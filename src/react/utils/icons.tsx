@@ -43,6 +43,7 @@ export const NoteIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M14.5
 export const CheckIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="20 6 9 17 4 12"/></Svg>;
 export const AlertCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></Svg>;
 export const ChevronDownIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="6 9 12 15 18 9"/></Svg>;
+export const ChevronUpIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="18 15 12 9 6 15"/></Svg>;
 export const MoreVerticalIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></Svg>;
 export const CodeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="16 18 22 12 16 6"/><polyline points="8 6 4 12 8 18"/></Svg>;
 export const TerminalIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="4 17 10 11 4 17"/><line x1="12" x2="20" y1="19" y2="19"/><rect width="20" height="16" x="2" y="4" rx="2"/></Svg>;
@@ -60,7 +61,7 @@ export const PanelRightIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><rect wi
 export const PlusIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></Svg>;
 export const PinIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></Svg>;
 export const QuoteIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V21z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3z"/></Svg>;
-export const ChatBubbleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4z"/><path d="m3 7 4 3"/></Svg>;
+export const ChatBubbleIconSvg = MessageIconSvg;
 export const ClockIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Svg>;
 export const ArrowDownIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" x2="12" y1="5" y2="19"/><polyline points="19 12 12 19 5 12"/></Svg>;
 export const ArrowLeftIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="19" x2="5" y1="12" y2="12"/><polyline points="12 19 5 12 12 5"/></Svg>;
@@ -86,10 +87,11 @@ export const GlobeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="1
 export const NewspaperIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></Svg>;
 export const RssIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></Svg>;
 export const SparklesIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></Svg>;
+export const ImageIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></Svg>;
 export const FileUpIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></Svg>;
 export const BroomIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m18 7 4 2-4 2"/><path d="m18 13 4-2-4-2"/><path d="m3 7 4 2-4 2"/><path d="m3 13 4-2-4-2"/><path d="M7 5v14"/><path d="M3 9a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2Z"/><path d="M3 15a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2Z"/></Svg>;
 export const PlayCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></Svg>;
-export const TrashCanIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></Svg>;
+export const TrashCanIconSvg = TrashIconSvg;
 
 // --- Icon name → component registry ---
 
@@ -108,11 +110,12 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   check: CheckIconSvg,
   alertCircle: AlertCircleIconSvg,
   chevronDown: ChevronDownIconSvg,
+  chevronUp: ChevronUpIconSvg,
   moreVertical: MoreVerticalIconSvg,
   code: CodeIconSvg,
   terminal: TerminalIconSvg,
   bot: BotIconSvg,
-  mask: MaskIconSvg,
+
   bolt: BoltIconSvg,
   play: PlayIconSvg,
   pause: PauseIconSvg,
@@ -121,7 +124,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   minus: MinusIconSvg,
   square: SquareIconSvg,
   panelLeft: PanelLeftIconSvg,
-  panelRight: PanelRightIconSvg,
+
   plus: PlusIconSvg,
   pin: PinIconSvg,
   quote: QuoteIconSvg,
@@ -147,6 +150,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   newspaper: NewspaperIconSvg,
   rss: RssIconSvg,
   sparkles: SparklesIconSvg,
+  image: ImageIconSvg,
   fileUp: FileUpIconSvg,
   broom: BroomIconSvg,
   playCircle: PlayCircleIconSvg,
@@ -188,6 +192,7 @@ export function SearchIcon(p: ConvenienceProps) { return <Icon name="search" {..
 export function PaperclipIcon(p: ConvenienceProps) { return <Icon name="paperclip" {...p} />; }
 export function CloseIcon(p: ConvenienceProps) { return <Icon name="x" {...p} />; }
 export function ChevronDownIcon(p: ConvenienceProps) { return <Icon name="chevronDown" {...p} />; }
+export function ChevronUpIcon(p: ConvenienceProps) { return <Icon name="chevronUp" {...p} />; }
 export function SettingsIcon(p: ConvenienceProps) { return <Icon name="settings" {...p} />; }
 export function PlusIcon(p: ConvenienceProps) { return <Icon name="plus" {...p} />; }
 export function PinIcon(p: ConvenienceProps) { return <Icon name="pin" {...p} />; }
@@ -203,7 +208,7 @@ export function MoreVerticalIcon(p: ConvenienceProps) { return <Icon name="moreV
 export function TerminalIcon(p: ConvenienceProps) { return <Icon name="terminal" {...p} />; }
 export function MinusIcon(p: ConvenienceProps) { return <Icon name="minus" {...p} />; }
 export function PlayIcon(p: ConvenienceProps) { return <Icon name="play" {...p} />; }
-export function MaskIcon(p: ConvenienceProps) { return <Icon name="mask" {...p} />; }
+
 export function ChatBubbleIcon(p: ConvenienceProps) { return <Icon name="chatBubble" {...p} />; }
 export function ClockIcon(p: ConvenienceProps) { return <Icon name="clock" {...p} />; }
 export function ArrowDownIcon(p: ConvenienceProps) { return <Icon name="arrowDown" {...p} />; }
@@ -229,6 +234,7 @@ export function GlobeIcon(p: ConvenienceProps) { return <Icon name="globe" {...p
 export function NewspaperIcon(p: ConvenienceProps) { return <Icon name="newspaper" {...p} />; }
 export function RssIcon(p: ConvenienceProps) { return <Icon name="rss" {...p} />; }
 export function SparklesIcon(p: ConvenienceProps) { return <Icon name="sparkles" {...p} />; }
+export function ImageIcon(p: ConvenienceProps) { return <Icon name="image" {...p} />; }
 export function FileUpIcon(p: ConvenienceProps) { return <Icon name="fileUp" {...p} />; }
 export function BroomIcon(p: ConvenienceProps) { return <Icon name="broom" {...p} />; }
 export function PlayCircleIcon(p: ConvenienceProps) { return <Icon name="playCircle" {...p} />; }

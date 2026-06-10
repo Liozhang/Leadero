@@ -11,7 +11,7 @@ import { selectedPromptIdAtom, promptTemplatesAtom } from '../../atoms/sidebar';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
-import { SendIcon, StopIcon, FileUpIcon, UndoIcon, CloseIcon, NoteIcon } from '../../utils/icons';
+import { SendIcon, StopIcon, FileUpIcon, UndoIcon, CloseIcon, NoteIcon, SparklesIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { Spinner } from '../ui/Spinner';
 import { AttachmentPreview } from './AttachmentPreview';
@@ -575,7 +575,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
             className="attachment-chip prompt-chip"
             title={activeTemplate.description || activeTemplate.name}
           >
-            <span className="prompt-chip-icon"><NoteIcon size={ICON.sm} /></span>
+            <span className="prompt-chip-icon"><SparklesIcon size={ICON.sm} /></span>
             <span className="prompt-chip-name">{activeTemplate.name}</span>
             <span className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
               <CloseIcon size={ICON.xs} />

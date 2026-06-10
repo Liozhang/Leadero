@@ -156,7 +156,7 @@ chat-input-attach-file = Attach file
 chat-input-attach-zotero-item = Attach Zotero item
 chat-input-clear = Clear
 chat-input-send = Send (Enter)
-quote-page-label = p.{$page}
+quote-page-label = p.{ $page }
 collection-chip-label = Collection
 collection-chip-items-count = { $count } items
 
@@ -260,7 +260,7 @@ ai-pane-generate-note = Generate Note
 ai-pane-generating = Generating...
 ai-pane-disabled-item = Select a regular item to see AI insights.
 context-pane-related-heading = { $count } Related Items
-context-pane-show-all = Show all { $count}
+context-pane-show-all = Show all { $count }
 context-pane-searching = Searching...
 
 # Item Tree
@@ -960,7 +960,7 @@ note-version-loading = Loading versions...
 # Quick Actions (LLM-free)
 menuitem-quick-actions = Quick Actions
 menuitem-check-retraction = Check Retraction
-tools-library-health-check = Library Health Check
+
 tools-open-brain = Academic Brain
 tools-open-research = Deep Research
 tools-open-usage = Token Usage
@@ -1010,7 +1010,7 @@ discovery-back = Back
 discovery-group-academic = Academic
 discovery-group-industry = Industry
 discovery-group-resources = Resources
-discovery-entity-total = {$count} entities
+discovery-entity-total = { $count } entities
 
 discovery-tab-overview = Overview
 discovery-tab-researcher = Researchers
@@ -1285,6 +1285,7 @@ tool-label-summarize = Summarize
 tool-label-graph = Relationship Graph
 tool-label-fulltext-qa = Full-text Q&A
 tool-label-figures = Figures
+tool-label-generate-image = Generate Image
 tool-label-score = Score Quality
 tool-label-review = Literature Review
 tool-label-gaps = Research Gaps
@@ -1861,3 +1862,25 @@ discovery-in-library-short = ✓ Lib
 discovery-mining-start-failed = Mining failed to start automatically. You can retry manually.
 discovery-entities-load-error = Failed to load entities
 discovery-delete-domain-error = Failed to delete domain
+
+research-copy-success = Copied to clipboard
+research-copy-failed = Failed to copy to clipboard
+reading-sessions = { $count ->
+  [one] session
+  *[other] sessions
+}
+usage-tokens-label = { $count ->
+  [one] token
+  *[other] tokens
+}
+usage-calls-label = { $count ->
+  [one] call
+  *[other] calls
+}
+prefs-no-souls = -- No souls --
+paper-graph-citations = { $count ->
+  [one] citation
+  *[other] citations
+}
+brain-domain-general = General
+brain-dash-title = Academic Brain

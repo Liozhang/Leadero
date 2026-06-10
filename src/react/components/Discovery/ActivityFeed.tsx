@@ -12,14 +12,16 @@ import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import type { DomainActivity } from '../../../types/discovery';
 
-const ACTIVITY_TYPE_LABELS: Record<string, string> = {
-  discovery: 'Discovery',
-  milestone: 'Milestone',
-  relation: 'Relation',
-  insight: 'Insight',
-  update: 'Update',
-  error: 'Error',
-};
+function getActivityTypeLabels(): Record<string, string> {
+  return {
+    discovery: getString('discovery-activity-discovery'),
+    milestone: getString('discovery-activity-milestone'),
+    relation: getString('discovery-activity-relation'),
+    insight: getString('discovery-activity-insight'),
+    update: getString('discovery-activity-update'),
+    error: getString('discovery-activity-error'),
+  };
+}
 
 interface Props {
   domainId: string;
@@ -82,7 +84,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
             <div className="discovery-timeline-content">
               <div className="discovery-timeline-title">
                 <span className="discovery-timeline-type-badge">
-                  {ACTIVITY_TYPE_LABELS[a.activity_type] || a.activity_type}
+                  {getActivityTypeLabels()[a.activity_type] || a.activity_type}
                 </span>
                 <span>{a.title}</span>
               </div>

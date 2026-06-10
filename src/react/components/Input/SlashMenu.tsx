@@ -30,7 +30,7 @@ function getCommands(): SlashMenuItem[] {
     { label: getString('slash-compact'), description: getString('slash-compact-desc'), command: '/compact', icon: 'minus' },
     { label: getString('slash-undo'), description: getString('slash-undo-desc'), command: '/undo', icon: 'undo' },
     { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), command: '/new', icon: 'plus' },
-    { label: getString('slash-export'), description: getString('slash-export-desc'), command: '/export', icon: 'fileUp' },
+    { label: getString('slash-export'), description: getString('slash-export-desc'), command: '/export', icon: 'fileDown' },
   ];
 }
 

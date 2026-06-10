@@ -27,6 +27,7 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-form-scope', 'research-form-scope-placeholder',
   'research-form-collection', 'research-form-collection-all',
   'research-form-start', 'research-form-starting', 'research-form-cancel',
+  'research-form-hint',
   // Progress
   'research-progress-title', 'research-tool-calls', 'research-cancel',
   'research-phase-exploration', 'research-phase-deep-dive', 'research-phase-outline',

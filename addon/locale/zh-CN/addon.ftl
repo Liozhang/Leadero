@@ -149,7 +149,7 @@ chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 条目
 chat-input-clear = 清空
 chat-input-send = 发送 (Enter)
-quote-page-label = 第 {$page} 页
+quote-page-label = 第 { $page } 页
 collection-chip-label = 文献集
 collection-chip-items-count = { $count } 篇文献
 
@@ -254,8 +254,8 @@ ai-pane-open-chat = 打开对话
 ai-pane-generate-note = 生成笔记
 ai-pane-generating = 生成中...
 ai-pane-disabled-item = 请选择常规条目以查看 AI 洞察。
-context-pane-related-heading = { $count} 个相关条目
-context-pane-show-all = 显示全部 { $count} 个
+context-pane-related-heading = { $count } 个相关条目
+context-pane-show-all = 显示全部 { $count } 个
 context-pane-searching = 搜索中...
 
 # Item Tree
@@ -902,7 +902,7 @@ review-card-import = 导入选中
 review-card-save-note = 保存为笔记
 review-card-cancel = 取消
 review-card-importing = 正在导入
-review-card-import-summary = 已导入 { $success}/{ $total } 项
+review-card-import-summary = 已导入 { $success }/{ $total } 项
 review-card-import-failed = 导入失败
 review-card-import-failed-items = { $count } 项导入失败
 
@@ -947,7 +947,7 @@ note-version-loading = 正在加载版本...
 # Quick Actions (LLM-free)
 menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 检查撤稿
-tools-library-health-check = 库健康检查
+
 tools-open-brain = 学术脑
 tools-open-research = 深度研究
 tools-open-usage = Token 用量
@@ -997,7 +997,7 @@ discovery-back = 返回
 discovery-group-academic = 学术
 discovery-group-industry = 产业
 discovery-group-resources = 资源
-discovery-entity-total = {$count} 个实体
+discovery-entity-total = { $count } 个实体
 
 discovery-tab-overview = 概览
 discovery-tab-researcher = 研究者
@@ -1194,7 +1194,7 @@ chat-status-generating = 生成中
 
 # Argument Display
 arg-badge-items = { $count } 项
-arg-badge-more = +{ $count} 更多
+arg-badge-more = +{ $count } 更多
 arg-badge-fields = { $count } 个字段
 
 # Token Usage
@@ -1250,6 +1250,7 @@ tool-label-summarize = 总结
 tool-label-graph = 关系图谱
 tool-label-fulltext-qa = 全文问答
 tool-label-figures = 图表分析
+tool-label-generate-image = 生成图片
 tool-label-score = 质量评分
 tool-label-review = 文献综述
 tool-label-gaps = 研究空白
@@ -1442,6 +1443,7 @@ semantic-limit-label = 结果数：
 profile-title = 用户模型
 profile-btn-refresh = 刷新
 profile-btn-extracting = 提取中...
+profile-btn-clear = 清除画像
 profile-btn-close = 关闭
 profile-section-summary = 总体概要
 profile-section-dimensions = 维度
@@ -1496,7 +1498,7 @@ session-batch-delete = 删除 ({ $count })
 session-batch-delete-confirm = 确定删除 { $count } 个会话？
 session-batch-delete-progress = 正在删除 { $current }/{ $total }...
 session-batch-delete-success = 已删除 { $count } 个会话
-session-batch-delete-partial = 已删除 { $success}/{ $total } 个会话（{ $failed } 个失败）
+session-batch-delete-partial = 已删除 { $success }/{ $total } 个会话（{ $failed } 个失败）
 session-batch-delete-aborted = 批量删除已中断，已删除 { $count } 个会话
 # Chat Errors
 chat-error-clear-messages = 清空消息失败
@@ -1694,7 +1696,7 @@ brain-insights-opt-weekly = 周报
 brain-insights-opt-domain = 领域报告
 brain-view-card = 卡片
 brain-view-table = 表格
-brain-selected-count = { $count } selected
+brain-selected-count = 已选择 { $count } 项
 brain-remove-selected = 移除选中
 
 # Extraction Panel
@@ -1825,6 +1827,16 @@ discovery-in-library-short = ✓ 已收藏
 discovery-mining-start-failed = 知识挖掘未能自动启动，可手动重试
 discovery-entities-load-error = 加载实体失败
 discovery-delete-domain-error = 删除领域失败
+
+research-copy-success = 已复制到剪贴板
+research-copy-failed = 复制到剪贴板失败
+reading-sessions = { $count } 次阅读
+usage-tokens-label = { $count } 个 token
+usage-calls-label = { $count } 次调用
+prefs-no-souls = -- 暂无 Soul --
+paper-graph-citations = { $count } 次引用
+brain-domain-general = 通用
+brain-dash-title = 学术脑
 
 # 阅读时间统计
 usage-tab-tokens = 用量统计

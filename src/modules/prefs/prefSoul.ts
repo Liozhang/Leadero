@@ -23,7 +23,7 @@ export function renderSoulList(doc: Document) {
     emptyItem.setAttribute("disabled", "true");
     const emptyDiv = doc.createElement("div");
     emptyDiv.className = "list-empty";
-    emptyDiv.textContent = "-- No souls --";
+    emptyDiv.textContent = getString("prefs-no-souls");
     emptyItem.appendChild(emptyDiv);
     soulList.appendChild(emptyItem);
     return;

@@ -10,6 +10,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
+import { MicroscopeIcon } from '../../utils/icons';
 import type { ResearchDomain } from '../../../types/discovery';
 
 function formatTime(ts: number): string {
@@ -65,7 +66,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
           </div>
         ) : domains.length === 0 ? (
           <div className="brain-empty">
-            <div className="brain-empty-icon">🔬</div>
+            <MicroscopeIcon size={32} className="brain-empty-icon" />
             <div className="brain-empty-title">
               {getString('discovery-empty-title') || 'No research domains yet'}
             </div>

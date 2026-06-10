@@ -300,7 +300,7 @@ pref-category-ai-desc = 配置 AI 供应商和功能分配
 pref-category-chat = 聊天与交互
 pref-category-chat-desc = 聊天设置、翻译、Soul 人格、技能和提示词模板
 pref-category-search = 搜索与集成
-pref-category-search-desc = 外部服务、API 密钥和通讯渠道
+pref-category-search-desc = 外部服务、PDF 分析和 API 密钥
 
 pref-category-automation = 自动化与高级
 pref-category-automation-desc = 自动分析、语义搜索和高级选项

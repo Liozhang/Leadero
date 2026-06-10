@@ -6,6 +6,9 @@
 import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
+import { PHASE_ORDER } from './SubtaskList';
+import { XIconSvg, CheckIconSvg } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 interface TaskCardProps {
   session: ResearchSessionSummary;
@@ -84,7 +87,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         onClick={handleDeleteClick}
         title={getString('research-delete-session')}
       >
-        {'\u2715'}
+        <XIconSvg size={ICON.xs} />
       </button>
       <div className="research-dash-task-status">
         {isRunning && (
@@ -98,13 +101,13 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         )}
         {isCompleted && (
           <span className="research-dash-task-status-completed">
-            <span className="research-dash-status-icon-green">{'\u2713'}</span>
+            <span className="research-dash-status-icon-green"><CheckIconSvg size={ICON.xs} /></span>
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
         {isFailed && (
           <span className="research-dash-task-status-failed">
-            <span className="research-dash-status-icon-red">{'\u2717'}</span>
+            <span className="research-dash-status-icon-red"><XIconSvg size={ICON.xs} /></span>
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
@@ -114,9 +117,11 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
       </div>
       <div className="research-dash-task-question">{session.question}</div>
       <div className="research-dash-task-meta">
-        {isRunning && session.currentPhaseIndex != null && (
-          <span>{getString('research-phase-label', { index: session.currentPhaseIndex, total: 5, name: '' })}</span>
-        )}
+        {isRunning && session.currentPhaseIndex != null && (() => {
+          const phaseIdx = Math.max(0, Math.min(session.currentPhaseIndex! - 1, PHASE_ORDER.length - 1));
+          const phaseName = getString(`research-phase-${PHASE_ORDER[phaseIdx]}`);
+          return <span>{getString('research-phase-label', { index: session.currentPhaseIndex, total: PHASE_ORDER.length, name: phaseName })}</span>;
+        })()}
         <span>{formatTimeAgo(session.updatedAt || session.createdAt)}</span>
       </div>
     </div>

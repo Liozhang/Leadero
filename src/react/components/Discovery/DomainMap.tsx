@@ -13,17 +13,19 @@ import { discRequest } from '../../utils/discoveryBridge';
 import { TYPE_COLORS } from './constants';
 import type { EntityGraph } from '../../../types/discovery';
 
-const RELATION_LABELS: Record<string, string> = {
-  works_at: 'Works at',
-  publishes_in: 'Publishes in',
-  uses_technology: 'Uses',
-  competes_with: 'Competes with',
-  collaborates_with: 'Collaborates',
-  funded_by: 'Funded by',
-  developed_by: 'Developed by',
-  presented_at: 'Presented at',
-  affiliated_with: 'Affiliated with',
-};
+function getRelationLabels(): Record<string, string> {
+  return {
+    works_at: getString('discovery-relation-works_at'),
+    publishes_in: getString('discovery-relation-publishes_in'),
+    uses_technology: getString('discovery-relation-uses_technology'),
+    competes_with: getString('discovery-relation-competes_with'),
+    collaborates_with: getString('discovery-relation-collaborates_with'),
+    funded_by: getString('discovery-relation-funded_by'),
+    developed_by: getString('discovery-relation-developed_by'),
+    presented_at: getString('discovery-relation-presented_at'),
+    affiliated_with: getString('discovery-relation-affiliated_with'),
+  };
+}
 
 interface Props {
   domainId: string;
@@ -118,7 +120,7 @@ export const DomainMap: React.FC<Props> = ({ domainId, entityType }) => {
                   fontSize={9}
                   className="discovery-edge-label"
                 >
-                  {RELATION_LABELS[edge.relation_type] || edge.relation_type}
+                  {getRelationLabels()[edge.relation_type] || edge.relation_type}
                 </text>
               )}
             </g>

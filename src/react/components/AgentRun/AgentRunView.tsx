@@ -23,7 +23,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import type { ChatMessage } from '../../../types/chat';
 import {
   CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
-  CheckIcon, CancelIcon, FileTextIcon,
+  CheckIcon, CancelIcon, FileTextIcon, BrainIcon, ImageIcon,
 } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
@@ -168,7 +168,7 @@ function MessageAttachmentChip({ attachment }: { attachment: { type: string; con
   if (attachment.type === 'image') {
     return (
       <div className="msg-att-chip image-att-chip">
-        <span className="msg-att-chip-icon"><FileTextIcon size={ICON.xs} /></span>
+        <span className="msg-att-chip-icon"><ImageIcon size={ICON.xs} /></span>
         <span className="msg-att-chip-text">{attachment.name || 'Image'}</span>
       </div>
     );
@@ -437,7 +437,7 @@ function ThinkingChip({ content, index }: { content: string; index: number }) {
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setThinkingExpanded((prev) => ({ ...prev, [`thinking-${index}`]: !(prev[`thinking-${index}`] ?? false) })); } }}
       title={content}
     >
-      <span className="leadero-thinking-chip-icon">&#x1F9E0;</span>
+      <span className="leadero-thinking-chip-icon"><BrainIcon size={ICON.sm} /></span>
       <span className="leadero-thinking-chip-text">{truncated}</span>
     </div>
   );

@@ -16,6 +16,11 @@ import { getEntityTypeLabel } from './constants';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { DomainEntity } from '../../../types/discovery';
 
+/** Convert camelCase key to display format: "hIndex" -> "H Index" */
+function formatMetaKey(key: string): string {
+  return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+}
+
 interface Props {
   entity: DomainEntity;
   onEdit?: (entity: DomainEntity) => void;
@@ -83,13 +88,13 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
           {/* Library status */}
           {entity.is_in_library === 1 && (
             <span className="discovery-entity-lib-badge" title={getString('discovery-in-library') || 'In your library'}>
-              ✓ Lib
+              {getString('discovery-in-library-short')}
             </span>
           )}
 
           {/* Source badge */}
           <span className={`discovery-entity-source-badge ${entity.source === 'manual' ? 'manual' : 'ai'}`}>
-            {entity.source === 'manual' ? 'Manual' : 'AI'}
+            {entity.source === 'manual' ? getString('discovery-source-manual') : getString('discovery-source-ai')}
           </span>
 
           {/* Action menu */}
@@ -132,7 +137,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
         }}>
           {metadataEntries.map(([key, val]) => (
             <div key={key} style={{ fontSize: 11 }}>
-              <span style={{ color: 'var(--fill-secondary)', textTransform: 'capitalize' }}>{key}: </span>
+              <span style={{ color: 'var(--fill-secondary)' }}>{formatMetaKey(key)}: </span>
               <span style={{ color: 'var(--fill-primary)', fontWeight: 500 }}>
                 {Array.isArray(val) ? val.join(', ') : String(val)}
               </span>

@@ -117,7 +117,7 @@ export function BrainDashboard(): React.ReactElement {
   return (
     <div className="brain-dashboard">
       <nav className="brain-nav">
-        <div className="brain-nav-header">Academic Brain</div>
+        <div className="brain-nav-header">{getString('brain-dash-title')}</div>
         {NAV_ITEMS.map(item => (
           <button
             key={item.id}

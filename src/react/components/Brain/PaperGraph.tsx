@@ -9,6 +9,7 @@ import {
 import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-force';
 import { yearToColor } from '../../../core/citation/CitationGraphBuilder';
 import type { PaperNode, PaperEdge } from '../../../core/citation/CitationGraphBuilder';
+import { getString } from '../../utils/locale';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -457,7 +458,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
         >
           <div className="brain-force-tooltip-title">{hovNode.title}</div>
           <div className="brain-force-tooltip-meta">
-            {hovNode.year || '?'} &middot; {hovNode.citationCount} connections
+            {hovNode.year || '?'} &middot; {hovNode.citationCount} {getString('paper-graph-citations' as any)}
           </div>
         </div>
       )}

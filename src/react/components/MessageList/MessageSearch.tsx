@@ -17,7 +17,7 @@ import {
   inChatSearchIndexAtom,
   inChatSearchCountAtom,
 } from '../../atoms/search';
-import { SearchIcon, CloseIcon, ChevronDownIcon, ChevronRightIcon } from '../../utils/icons';
+import { SearchIcon, CloseIcon, ChevronUpIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/tokens';
 import { getString } from '../../utils/locale';
 
@@ -142,7 +142,7 @@ export function MessageSearch() {
             aria-label={getString('chat-search-prev')}
             type="button"
           >
-            <ChevronDownIcon size={ICON.xs} />
+            <ChevronUpIcon size={ICON.xs} />
           </button>
           <button
             className="leadero-message-search-nav-btn"
@@ -152,7 +152,7 @@ export function MessageSearch() {
             aria-label={getString('chat-search-next')}
             type="button"
           >
-            <ChevronRightIcon size={ICON.xs} />
+            <ChevronDownIcon size={ICON.xs} />
           </button>
         </div>
         <button

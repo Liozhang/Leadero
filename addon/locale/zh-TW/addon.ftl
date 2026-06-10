@@ -141,7 +141,7 @@ chat-quote-block = [引用: { $role } { $time }]
 chat-thinking-label = 思考過程
 chat-thinking-and-tools = 思考過程 & 工具呼叫 ({ $count })
 chat-tool-calls-label = 工具呼叫 ({ $count })
-chat-tool-calls-summary = 工具呼叫 ({ $count} 次，{ $success} 成功，{ $failed} 失敗)
+chat-tool-calls-summary = 工具呼叫 ({ $count } 次，{ $success } 成功，{ $failed } 失敗)
 chat-tool-args = 參數
 chat-tool-result = 結果
 
@@ -152,7 +152,7 @@ chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 條目
 chat-input-clear = 清空
 chat-input-send = 發送 (Enter)
-quote-page-label = 第 {$page} 頁
+quote-page-label = 第 { $page } 頁
 collection-chip-label = 文獻集
 collection-chip-items-count = { $count } 篇文獻
 
@@ -257,8 +257,8 @@ ai-pane-open-chat = 開啟對話
 ai-pane-generate-note = 生成筆記
 ai-pane-generating = 生成中...
 ai-pane-disabled-item = 請選擇常規條目以查看 AI 洞察。
-context-pane-related-heading = { $count} 個相關條目
-context-pane-show-all = 顯示全部 { $count} 個
+context-pane-related-heading = { $count } 個相關條目
+context-pane-show-all = 顯示全部 { $count } 個
 context-pane-searching = 搜索中...
 
 # Item Tree
@@ -883,7 +883,7 @@ review-card-import = 匯入選取
 review-card-save-note = 儲存為筆記
 review-card-cancel = 取消
 review-card-importing = 正在匯入
-review-card-import-summary = 已匯入 { $success}/{ $total } 項
+review-card-import-summary = 已匯入 { $success }/{ $total } 項
 review-card-import-failed = 匯入失敗
 review-card-import-failed-items = { $count } 項匯入失敗
 
@@ -928,7 +928,7 @@ note-version-loading = 正在載入版本...
 # Quick Actions (LLM-free)
 menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 檢查撤回
-tools-library-health-check = 庫健康檢查
+
 tools-open-brain = 學術腦
 tools-open-usage = Token 用量
 
@@ -977,7 +977,7 @@ discovery-back = 返回
 discovery-group-academic = 學術
 discovery-group-industry = 產業
 discovery-group-resources = 資源
-discovery-entity-total = {$count} 個實體
+discovery-entity-total = { $count } 個實體
 
 discovery-tab-overview = 概覽
 discovery-tab-researcher = 研究者
@@ -1029,6 +1029,16 @@ discovery-delete-domain-confirm = 確定要刪除此研究領域嗎？此操作�
 discovery-delete-domain-error = 刪除領域失敗
 discovery-entities-load-error = 載入實體失敗
 discovery-mining-start-failed = 知識挖掘未能自動啟動，可手動重試
+
+research-copy-success = 已複製到剪貼簿
+research-copy-failed = 複製到剪貼簿失敗
+reading-sessions = { $count } 次閱讀
+usage-tokens-label = { $count } 個 token
+usage-calls-label = { $count } 次呼叫
+prefs-no-souls = -- 暫無 Soul --
+paper-graph-citations = { $count } 次引用
+brain-domain-general = 通用
+brain-dash-title = 學術腦
 
 discovery-search-placeholder = 搜尋實體...
 
@@ -1178,8 +1188,8 @@ chat-status-generating = 產生中
 
 # Argument Display
 arg-badge-items = { $count } 項
-arg-badge-more = +{ $count} 更多
-arg-badge-fields = { $count} 個欄位
+arg-badge-more = +{ $count } 更多
+arg-badge-fields = { $count } 個欄位
 
 # Token Usage
 token-usage-format = { $input } 入 / { $output } 出
@@ -1234,6 +1244,7 @@ tool-label-summarize = 總結
 tool-label-graph = 關係圖譜
 tool-label-fulltext-qa = 全文問答
 tool-label-figures = 圖表分析
+tool-label-generate-image = 生成圖片
 tool-label-score = 品質評分
 tool-label-review = 文獻綜述
 tool-label-gaps = 研究空白
@@ -1471,7 +1482,7 @@ session-batch-delete = 刪除 ({ $count })
 session-batch-delete-confirm = 確定刪除 { $count } 個會話？
 session-batch-delete-progress = 正在刪除 { $current }/{ $total }...
 session-batch-delete-success = 已刪除 { $count } 個會話
-session-batch-delete-partial = 已刪除 { $success}/{ $total } 個會話（{ $failed } 個失敗）
+session-batch-delete-partial = 已刪除 { $success }/{ $total } 個會話（{ $failed } 個失敗）
 session-batch-delete-aborted = 批次刪除已中斷，已刪除 { $count } 個會話
 # Chat Errors
 chat-error-clear-messages = 清空訊息失敗
@@ -1700,7 +1711,7 @@ brain-insights-opt-weekly = 週報
 brain-insights-opt-domain = 領域報告
 brain-view-card = 卡片
 brain-view-table = 表格
-brain-selected-count = { $count } selected
+brain-selected-count = 已選擇 { $count } 項
 brain-remove-selected = 移除選取
 
 # Extraction Panel

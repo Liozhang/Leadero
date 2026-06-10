@@ -7,6 +7,7 @@ import {
   forceCollide,
 } from 'd3-force';
 import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-force';
+import { getString } from '../../utils/locale';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -54,13 +55,16 @@ const LEVEL_COLORS: Record<string, string> = {
   L5: '#7c3aed',
 };
 
-const LEVEL_LABELS: Record<string, string> = {
-  L1: 'L1 — Implementation Details',
-  L2: 'L2 — Concrete Methods',
-  L3: 'L3 — Methodology',
-  L4: 'L4 — Theoretical Framework',
-  L5: 'L5 — Meta-Paradigm',
-};
+// Lazy resolver for level labels (avoids top-level getString call)
+function getLevelLabels(): Record<string, string> {
+  return {
+    L1: getString('brain-level-L1' as any),
+    L2: getString('brain-level-L2' as any),
+    L3: getString('brain-level-L3' as any),
+    L4: getString('brain-level-L4' as any),
+    L5: getString('brain-level-L5' as any),
+  };
+}
 const DEFAULT_NODE_COLOR = '#94a3b8';
 
 const EDGE_CFG: Record<string, { color: string; dash: string; directed: boolean }> = {
@@ -372,7 +376,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
         >
           <div className="brain-force-tooltip-title">{hovNode.label}</div>
           <div className="brain-force-tooltip-meta">
-            {LEVEL_LABELS[hovNode.level] || hovNode.level} &middot; {hovNode.domain || 'General'} &middot; {(hovNode.confidence * 100).toFixed(0)}%
+            {getLevelLabels()[hovNode.level] || hovNode.level} &middot; {hovNode.domain || getString('brain-domain-general' as any)} &middot; {(hovNode.confidence * 100).toFixed(0)}%
           </div>
         </div>
       )}

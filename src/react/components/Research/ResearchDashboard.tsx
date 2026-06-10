@@ -260,9 +260,9 @@ export function ResearchDashboard(): React.ReactElement {
     if (!content) return;
     try {
       await navigator.clipboard.writeText(content);
-      notify('success', 'Copied');
+      notify('success', getString('copy-success'));
     } catch {
-      notify('error', 'Failed to copy to clipboard');
+      notify('error', getString('copy-failed'));
     }
   };
 

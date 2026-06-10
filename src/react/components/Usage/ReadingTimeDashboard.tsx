@@ -297,7 +297,7 @@ const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColor
                 key={i}
                 className="usage-heatmap-cell"
                 data-level={cell.level}
-                title={`${cell.date}: ${formatReadingTime(cell.minutes)}${cell.sessions > 0 ? ` (${cell.sessions} sessions)` : ''}`}
+                title={`${cell.date}: ${formatReadingTime(cell.minutes)}${cell.sessions > 0 ? ` (${cell.sessions} ${getString('reading-sessions')})` : ''}`}
               />
             ))}
           </div>

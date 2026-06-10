@@ -322,7 +322,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
                 key={i}
                 className="usage-heatmap-cell"
                 data-level={cell.level}
-                title={`${cell.date}: ${cell.tokens.toLocaleString()} tokens${cell.count > 0 ? ` (${cell.count} calls)` : ''}`}
+                title={`${cell.date}: ${cell.tokens.toLocaleString()} ${getString('usage-tokens-label')}${cell.count > 0 ? ` (${cell.count} ${getString('usage-calls-label')})` : ''}`}
               />
             ))}
           </div>
@@ -424,7 +424,7 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
                   width: `${Math.max(d.pct, 0.5)}%`,
                   background: SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
                 }}
-                title={`${d.label}: ${d.pct.toFixed(1)}% (${formatTokens(d.tokens)} tokens)`}
+                title={`${d.label}: ${d.pct.toFixed(1)}% (${formatTokens(d.tokens)} ${getString('usage-tokens-label')})`}
               />
             ))}
           </div>

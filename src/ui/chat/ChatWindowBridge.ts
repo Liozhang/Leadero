@@ -662,6 +662,7 @@ export class ChatWindowBridge {
             'tool-label-format-citation', 'tool-label-bibliography',
             'tool-label-duplicates', 'tool-label-merge-duplicates',
             'tool-label-retraction', 'tool-label-scan-retractions', 'tool-label-diagnose',
+            'paper-graph-citations',
             'tool-label-update-profile', 'tool-label-extract-profile',
             'tool-label-remember', 'tool-label-get-memory', 'tool-label-search-memory',
             'tool-label-forget', 'tool-label-set-rule', 'tool-label-remove-rule',

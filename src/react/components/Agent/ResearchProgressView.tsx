@@ -13,6 +13,8 @@ import { useAtomValue } from 'jotai';
 import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
+import { MicroscopeIcon } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
 
@@ -57,7 +59,7 @@ export function ResearchProgressView() {
   return (
     <div className="research-progress">
       <div className="research-progress-header">
-        <span className="research-progress-icon">&#x1F52C;</span>
+        <span className="research-progress-icon"><MicroscopeIcon size={ICON.base} /></span>
         <span className="research-progress-title">{getString('research-progress-title')}</span>
         {summary.toolCallCount > 0 && (
           <span className="research-progress-meta">{getString('research-tool-calls', { count: summary.toolCallCount })}</span>

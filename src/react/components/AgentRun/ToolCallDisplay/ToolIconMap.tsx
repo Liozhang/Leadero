@@ -8,7 +8,7 @@ import React from 'react';
 import {
   SearchIcon, FileTextIcon, PlusIcon, EditIcon, TrashIcon, NoteIcon,
   CodeIcon, BookIcon, TagIcon, BrainIcon, BoltIcon, DownloadIcon,
-  CheckIcon, TerminalIcon, RefreshIcon, CopyIcon, ChevronDownIcon,
+  CheckIcon, TerminalIcon, RefreshIcon, RssIcon, ChevronDownIcon,
 } from '../../../utils/icons';
 import { getString } from '../../../utils/locale';
 
@@ -25,9 +25,9 @@ const CATEGORY_ICONS: Record<string, React.FC<{ size?: number; className?: strin
   collection: BookIcon,
   annotation: NoteIcon,
   maintenance: TerminalIcon,
-  memory: BrainIcon,
+  memory: BookIcon,
   task: CheckIcon,
-  feed: CopyIcon,
+  feed: RssIcon,
   skill: CodeIcon,
 };
 
