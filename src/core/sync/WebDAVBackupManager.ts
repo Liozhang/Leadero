@@ -515,7 +515,7 @@ class WebDAVBackupManager {
 
     // Close all chat windows before restoring to prevent memory cache conflicts
     try {
-      const chatWindowManager = await import("../ui/chat/ChatWindowManager");
+      const chatWindowManager = await import("../../ui/chat/ChatWindowManager");
       (chatWindowManager as any).default.closeAll();
     } catch {
       // ignore

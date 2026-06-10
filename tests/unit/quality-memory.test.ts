@@ -7,7 +7,7 @@
  */
 
 import { expect } from "chai";
-import { QualityMemory } from "../../src/core/search/QualityMemory";
+import { QualityMemory } from "../../src/core/search/SearchQualityFilter";
 
 // Pref keys used by QualityMemory
 const PREF_LOW = "extensions.zotero.leadero.search.qualityMemory";

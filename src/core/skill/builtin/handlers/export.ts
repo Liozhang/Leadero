@@ -84,7 +84,7 @@ const handlers = {
 
   async formatCitation(args: { itemId: number; style?: string }): Promise<{ success: boolean; citation?: string }> {
     try {
-      const CiteManager = (await import("../../../cite/CiteManager")).default;
+      const CiteManager = (await import("../../../citation/CiteManager")).default;
       const citation = await CiteManager.makeCitation(args.itemId, args.style || "apa");
       return { success: !!citation, citation };
     } catch {
@@ -94,7 +94,7 @@ const handlers = {
 
   async generateBibliography(args: { itemIds: number[] | string; style?: string }): Promise<{ success: boolean; bibliography?: string }> {
     try {
-      const CiteManager = (await import("../../../cite/CiteManager")).default;
+      const CiteManager = (await import("../../../citation/CiteManager")).default;
       const ids: number[] = typeof args.itemIds === "string"
         ? args.itemIds.split(",").map(s => parseInt(s.trim())).filter((n): n is number => !isNaN(n))
         : args.itemIds;

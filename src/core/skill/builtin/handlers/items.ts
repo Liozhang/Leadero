@@ -80,7 +80,7 @@ async function crossrefTitleToDoi(title: string): Promise<string | null> {
  */
 async function s2TitleToDoi(title: string, year?: string): Promise<string | null> {
   try {
-    const { getPref } = await import("../../../utils/prefs");
+    const { getPref } = await import("../../../../utils/prefs");
     const ssKey = getPref("apis.semanticScholar.apiKey") as string;
     let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(title)}&limit=1&fields=externalIds`;
     if (year) url += `&year=${encodeURIComponent(year)}`;

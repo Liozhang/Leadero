@@ -2,7 +2,7 @@
 
 import pdfFinder from "../../../metadata/PDFFinder";
 import fileManager from "../../../files/FileManager";
-import { LEADERO_HTTP_HEADERS } from "../../../utils/httpHeaders";
+import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
 
 const handlers = {
   async findAndAttachPDF(args: {

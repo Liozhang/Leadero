@@ -5,7 +5,7 @@
  * All tools are read-only — no writes to any module's data.
  */
 
-import type { BrainSearchFilters } from "../../../types/brain";
+import type { BrainSearchFilters } from "../../../../types/brain";
 
 const crosslinkHandlers = {
   /**
@@ -31,7 +31,7 @@ const crosslinkHandlers = {
     error?: string;
   }> {
     try {
-      const { default: academicBrainStore } = await import("../../brain/AcademicBrainStore");
+      const { default: academicBrainStore } = await import("../../../brain/AcademicBrainStore");
 
       const filters: BrainSearchFilters = {};
       if (args.domain) filters.domain = args.domain;

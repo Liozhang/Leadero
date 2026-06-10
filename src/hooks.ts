@@ -39,7 +39,7 @@ import progressWindowManager from "./core/progress/ProgressWindowManager";
 // Newly implemented Zotero 8 API managers
 import fileManager from "./core/files/FileManager";
 import fulltextManager from "./core/fulltext/FulltextManager";
-import citeManager from "./core/cite/CiteManager";
+import citeManager from "./core/citation/CiteManager";
 
 // Cron, Agent Router
 import cronScheduler from "./core/cron/CronScheduler";
@@ -148,7 +148,7 @@ async function onStartup() {
   // 1.1.1 Background: extract missing session summaries (fire-and-forget)
   (async () => {
     try {
-      const { default: backgroundExtractor } = await import("./core/memory/BackgroundExtractor");
+      const { default: backgroundExtractor } = await import("./core/memory/SessionSummaryBackfiller");
       const count = await backgroundExtractor.extractMissingSummaries();
       if (count > 0) {
         Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);

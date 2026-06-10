@@ -28,7 +28,7 @@ const MENU_ITEMS: CollectionMenuItemDef[] = [
         pw.addDescription(getString("menu-build-qa-index") || "Building Q&A Index...");
         pw.show();
 
-        const { default: CollectionIndexer } = await import("../core/team/CollectionIndexer");
+        const { default: CollectionIndexer } = await import("../core/search/CollectionIndexer");
         const result = await CollectionIndexer.buildIndex(collection.id, (current, total) => {
           if (pw) {
             pw.addDescription(`Progress: ${current}/${total}`);
