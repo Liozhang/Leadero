@@ -8,6 +8,7 @@
  */
 
 import FeedAdapter from "../../zotero/feedAdapter";
+import { fetchFullTextWithMetadata } from "../../search/scoring/web-content-fetcher";
 import type { ZoteroFeed, FeedItemSummary } from "../../../types/feeds";
 
 // Access Zotero global via globalThis to ensure consistent reference in test environment
@@ -184,6 +185,7 @@ export const feedSkills = {
             key: item.key,
             title: item.title,
             url: item.url,
+            abstract: item.abstract,
             isRead: item.isRead,
             isTranslated: item.isTranslated,
             dateAdded: item.dateAdded,
@@ -401,7 +403,7 @@ export const feedSkills = {
         const batch = allItems.slice(i, i + BATCH);
         const texts = batch.map(item => {
           const authors = Array.isArray(item.authors) ? item.authors.join(", ") : (item.authors || "");
-          return `${item.title || ""} ${authors}`;
+          return `${item.title || ""} ${item.abstract || ""} ${authors}`;
         });
 
         let embeddings: number[][] = [];
@@ -428,6 +430,7 @@ export const feedSkills = {
           items: scored.map(({ item, score }) => ({
             title: item.title,
             url: item.url,
+            abstract: item.abstract,
             authors: item.authors,
             dateAdded: item.dateAdded,
             relevanceScore: Math.round(score * 100) / 100,
@@ -436,6 +439,62 @@ export const feedSkills = {
       };
     } catch (err: any) {
       return { success: false, error: err.message || "Failed to score items" };
+    }
+  },
+
+  /**
+   * rss-read-article
+   *
+   * Fetch and extract full text content from an article URL.
+   * Uses static HTTP + DOMParser extraction (no JavaScript rendering).
+   * Use for individual articles, not batch reading.
+   */
+  async "rss-read-article"(
+    args: { url: string },
+    _context: SkillContext,
+  ): Promise<SkillResult> {
+    const { url } = args;
+
+    if (!url || typeof url !== "string") {
+      return { success: false, error: "A valid URL is required" };
+    }
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+      return { success: false, error: "URL must start with http:// or https://" };
+    }
+    if (url.endsWith(".pdf")) {
+      return {
+        success: false,
+        error: "This URL points to a PDF file. Use Zotero's PDF reader or import the article to read the full text.",
+      };
+    }
+
+    try {
+      const result = await fetchFullTextWithMetadata(url);
+
+      if (!result) {
+        return {
+          success: false,
+          error: "Content not accessible. The page may be behind a paywall, require JavaScript rendering, or be temporarily unavailable.",
+        };
+      }
+
+      return {
+        success: true,
+        data: {
+          title: result.metadata.ogTitle || "",
+          text: result.text,
+          metadata: {
+            publishedDate: result.metadata.publishedDate || "",
+            author: result.metadata.author || "",
+            description: result.metadata.description || "",
+          },
+        },
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err.message || "Failed to fetch article content",
+      };
     }
   },
 };
@@ -456,7 +515,7 @@ function keywordRelevanceFallback(
 ): SkillResult {
   const queryWords = new Set(query.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
   const scored = items.map(item => {
-    const text = `${item.title || ""} ${Array.isArray(item.authors) ? item.authors.join(" ") : (item.authors || "")}`.toLowerCase();
+    const text = `${item.title || ""} ${item.abstract || ""} ${Array.isArray(item.authors) ? item.authors.join(" ") : (item.authors || "")}`.toLowerCase();
     let hits = 0;
     for (const w of queryWords) {
       if (text.includes(w)) hits++;
@@ -474,6 +533,7 @@ function keywordRelevanceFallback(
       items: scored.map(({ item, score }) => ({
         title: item.title,
         url: item.url,
+        abstract: item.abstract,
         authors: item.authors,
         dateAdded: item.dateAdded,
         relevanceScore: Math.round(score * 100) / 100,

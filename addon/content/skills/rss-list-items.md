@@ -36,6 +36,7 @@ Returns:
         "key": "item-xyz",
         "title": "New paper on computer vision",
         "url": "https://arxiv.org/abs/...",
+        "abstract": "We propose a novel approach to...",
         "isRead": false,
         "isTranslated": false,
         "dateAdded": 1699123456789,

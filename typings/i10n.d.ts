@@ -1783,6 +1783,7 @@ export type FluentMessageId =
   | 'tool-label-review'
   | 'tool-label-rss-discover'
   | 'tool-label-rss-items'
+  | 'tool-label-rss-read'
   | 'tool-label-rss-list'
   | 'tool-label-rss-update'
   | 'tool-label-scan-retractions'

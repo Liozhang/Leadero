@@ -58,6 +58,7 @@ export interface FeedItemSummary {
   key: string;
   title: string;
   url: string;
+  abstract: string;
   isRead: boolean;
   isTranslated: boolean;
   dateAdded: number;

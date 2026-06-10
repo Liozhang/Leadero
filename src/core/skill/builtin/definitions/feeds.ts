@@ -149,6 +149,25 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "rss-read-article",
+        name: "Read RSS Article",
+        description:
+          "Fetch and extract the full text content from an article URL found in an RSS feed. Uses static HTTP fetching with DOMParser-based content extraction. Use for individual articles, not batch reading. For paywalled or JavaScript-rendered pages, this tool may only return partial content. PDF URLs are not supported — use Zotero's PDF reader instead. The returned text can be summarized or analyzed by AI after extraction.",
+        category: "feeds",
+        parameters: [
+          {
+            name: "url",
+            type: "string",
+            description: "Article URL to fetch and extract content from",
+            required: true,
+          },
+        ],
+        handler: "rssReadArticle",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

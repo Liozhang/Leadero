@@ -1266,6 +1266,7 @@ tool-label-rss-list = RSS 訂閱
 tool-label-rss-update = 更新 RSS
 tool-label-rss-items = RSS 項目
 tool-label-rss-discover = 發現 RSS
+tool-label-rss-read = 閱讀 RSS 文章
 
 # Agent Status
 status-tokens = { $count } tokens

@@ -39,13 +39,14 @@ category: workflow
 ### 第三步：管理建议
 在报告末尾提供：
 - 哪些订阅源长期无更新，建议清理
-- 哪些条目值得深入阅读
+- 哪些条目值得深入阅读（可使用 rss-read-article 获取全文）
 - 是否需要发现新的订阅源（rss-discover-from-url）
 
 ## 工具使用指南
 1. rss-list-feeds 获取订阅源概览
-2. rss-list-items(unreadOnly=true, limit=100) 获取未读条目
-3. rss-discover-from-url 发现新的订阅源
+2. rss-list-items(unreadOnly=true, limit=100) 获取未读条目（含 abstract 摘要）
+3. rss-read-article(url) 获取重点文章的全文内容
+4. rss-discover-from-url 发现新的订阅源
 
 ## 质量要求
 - 速览报告应简洁，每条不超过 2 行

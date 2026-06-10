@@ -90,6 +90,7 @@ class FeedAdapterClass {
       isRead: !!item.isRead,
       isTranslated: !!item.isTranslated,
       dateAdded: item.dateAdded,
+      abstract: item.getField?.("abstractNote") || "",
       authors: (item.creators || []).map((c: AnyZotero) => c.name || "").filter(Boolean),
     };
   }

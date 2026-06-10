@@ -128,6 +128,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Update RSS Feed': 'tool-label-rss-update',
   'List RSS Feed Items': 'tool-label-rss-items',
   'Discover RSS Feed from URL': 'tool-label-rss-discover',
+  'Read RSS Article': 'tool-label-rss-read',
 };
 
 /** Detect tool category from name */

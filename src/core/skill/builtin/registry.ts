@@ -174,6 +174,10 @@ export const executeSkill = {
     return feedSkills["rss-score-relevance"](args, null);
   },
 
+  async rssReadArticle(args: { url: string }): Promise<any> {
+    return feedSkills["rss-read-article"](args, null);
+  },
+
   async duplicatesFind(args: { libraryID?: number; limit?: number }): Promise<any> {
     return duplicateSkills["find-duplicates"](args, null);
   },

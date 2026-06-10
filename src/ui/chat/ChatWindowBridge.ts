@@ -667,7 +667,7 @@ export class ChatWindowBridge {
             'tool-label-forget', 'tool-label-set-rule', 'tool-label-remove-rule',
             'tool-label-session-history',
             'tool-label-subscribe-rss', 'tool-label-rss-list', 'tool-label-rss-update',
-            'tool-label-rss-items', 'tool-label-rss-discover',
+            'tool-label-rss-items', 'tool-label-rss-discover', 'tool-label-rss-read',
           ];
           const pluralKeys = new Set([
             'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
