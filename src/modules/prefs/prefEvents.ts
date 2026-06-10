@@ -150,6 +150,19 @@ export function bindButtonEvents() {
   bindApiKeyField(doc, "apis-pubmed-apiKey", "apis.pubmed.apiKey");
   bindApiKeyField(doc, "apis-github-token", "apis.github.token");
 
+  // ── TDM API Keys (clear PDF cache on change — cached headers may contain old key) ──
+  {
+    const clearPdfCache = () => { import("../../core/metadata/PDFCache").then(m => m.default?.clear?.()); };
+    const bindTdmKey = (doc: Document, elementId: string, prefKey: string) => {
+      const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
+      if (!input) return;
+      input.value = (getPrefDynamic(prefKey) as string) || "";
+      input.addEventListener("input", () => { setPrefDynamic(prefKey, input.value); clearPdfCache(); });
+    };
+    bindTdmKey(doc, "apis-elsevier-apiKey", "apis.elsevier.apiKey");
+    bindTdmKey(doc, "apis-wiley-tdmToken", "apis.wiley.tdmToken");
+  }
+
   // ── PDF Finder Custom Sources ──
   {
     const customSources = doc.getElementById(`${PREFIX}-pdffinder-custom-sources`) as HTMLTextAreaElement | null;

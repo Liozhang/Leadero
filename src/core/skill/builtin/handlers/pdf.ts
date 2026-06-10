@@ -2,6 +2,7 @@
 
 import pdfFinder from "../../../metadata/PDFFinder";
 import fileManager from "../../../files/FileManager";
+import { LEADERO_HTTP_HEADERS } from "../../../utils/httpHeaders";
 
 const handlers = {
   async findAndAttachPDF(args: {
@@ -100,11 +101,16 @@ const handlers = {
         return { success: false, reason: "Invalid PDF URL protocol", itemId };
       }
 
-      const attachment = await (Zotero as any).Attachments.importFromURL({
-        url: result.url,
-        parentItemID: itemId,
-        contentType: "application/pdf",
-      });
+      let attachment;
+      if (result.headers && Object.keys(result.headers).length > 0) {
+        attachment = await downloadWithHeaders(result.url, result.headers, itemId);
+      } else {
+        attachment = await (Zotero as any).Attachments.importFromURL({
+          url: result.url,
+          parentItemID: itemId,
+          contentType: "application/pdf",
+        });
+      }
 
       return {
         success: true,
@@ -212,6 +218,44 @@ const handlers = {
 };
 
 export default handlers;
+
+/**
+ * Download a PDF with custom HTTP headers (e.g., TDM API auth) and attach to item.
+ * Uses Zotero.HTTP.download() for streaming + Zotero.Attachments.importFromFile().
+ */
+async function downloadWithHeaders(
+  url: string,
+  headers: Record<string, string>,
+  parentItemID: number,
+): Promise<any> {
+  const tmpDir = (Zotero as any).getTempDirectory();
+  const tmpFile = tmpDir.clone();
+  tmpFile.append(`tdm-${Date.now()}.pdf`);
+
+  try {
+    await Zotero.HTTP.download(url, tmpFile.path, {
+      headers: { ...headers, ...LEADERO_HTTP_HEADERS },
+      timeout: 60000,
+    } as any);
+
+    // Validate PDF signature (Zotero.HTTP.download does not check Content-Type)
+    const sample = await Zotero.File.getContentsAsync(tmpFile.path, null, 5);
+    if (!sample || !sample.startsWith("%PDF-")) {
+      throw new Error("TDM response is not a valid PDF");
+    }
+
+    const attachment = await Zotero.Attachments.importFromFile({
+      file: tmpFile,
+      parentItemID,
+    });
+
+    return attachment;
+  } finally {
+    try {
+      if (tmpFile.exists()) tmpFile.remove(false);
+    } catch { /* cleanup failure non-critical */ }
+  }
+}
 
 /**
  * Translate Zotero BrowserRequest captcha-related errors into user-friendly messages.

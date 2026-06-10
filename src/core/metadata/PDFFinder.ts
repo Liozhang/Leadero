@@ -9,12 +9,15 @@ import { getPrefDynamic } from "../../utils/prefs";
 import pdfCache from "./PDFCache";
 import { queryPubMedCentral } from "./PubMedCentralClient";
 import { queryCrossref } from "./CrossrefClient";
+import { queryElsevierTDM } from "./ElsevierTDMClient";
+import { queryWileyTDM } from "./WileyTDMClient";
 import type { CustomPDFSource } from "../../types/pdf";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 export interface PDFFinderResult {
   url: string;
   source: string;
+  headers?: Record<string, string>;
 }
 
 export interface FindPDFOptions {
@@ -456,6 +459,20 @@ class PDFFinder {
         if (cacheKey) pdfCache.set(cacheKey, result);
         return result;
       }
+    }
+
+    // TDM APIs (publisher-authorized, parallel)
+    if (doi) {
+      const tdmResults = await Promise.all([
+        queryElsevierTDM(doi).catch((): null => null),
+        queryWileyTDM(doi).catch((): null => null),
+      ]);
+      const tdmSuccess = tdmResults.find(r => r !== null);
+      if (tdmSuccess) {
+        if (cacheKey) pdfCache.set(cacheKey, tdmSuccess);
+        return tdmSuccess;
+      }
+      await delay(500);
     }
 
     // Unpaywall (needs configured email)

@@ -544,3 +544,12 @@ pref-api-key-pubmed-placeholder =
     .placeholder = 提高速率: 3→10 req/sec
 pref-api-key-github-placeholder =
     .placeholder = 提高速率: 10→30 req/min
+
+# ========== 出版商 TDM API ==========
+pref-api-keys-tdm = 出版商 TDM API
+pref-api-key-elsevier = Elsevier API Key (TDM)
+pref-api-key-elsevier-placeholder =
+    .placeholder = https://dev.elsevier.com（需具备全文访问权限）
+pref-api-key-wiley = Wiley TDM 客户端令牌
+pref-api-key-wiley-placeholder =
+    .placeholder = https://onlinelibrary.wiley.com/tdm（通过 TDM 表单申请）

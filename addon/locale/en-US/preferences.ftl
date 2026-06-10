@@ -542,3 +542,12 @@ pref-api-key-pubmed-placeholder =
     .placeholder = Increase rate: 3→10 req/sec
 pref-api-key-github-placeholder =
     .placeholder = Increase rate: 10→30 req/min
+
+# ========== Publisher TDM APIs ==========
+pref-api-keys-tdm = Publisher TDM APIs
+pref-api-key-elsevier = Elsevier API Key (TDM)
+pref-api-key-elsevier-placeholder =
+    .placeholder = https://dev.elsevier.com (requires full-text access)
+pref-api-key-wiley = Wiley TDM Client Token
+pref-api-key-wiley-placeholder =
+    .placeholder = https://onlinelibrary.wiley.com/tdm
