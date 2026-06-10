@@ -26,8 +26,9 @@ export function SubtaskList({ title, items, subIndex }: {
     <div className="research-subtask-list">
       <div className="research-subtask-header">{title}</div>
       {items.map((item, i) => {
-        const isCompleted = subIndex !== undefined && subIndex > i + 1;
-        const isActive = subIndex === i + 1;
+        const allDone = subIndex !== undefined && subIndex >= items.length;
+        const isCompleted = allDone || (subIndex !== undefined && subIndex > i + 1);
+        const isActive = !allDone && subIndex === i + 1;
         return (
           <div
             key={i}

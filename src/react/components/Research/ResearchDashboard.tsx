@@ -120,12 +120,26 @@ export function ResearchDashboard(): React.ReactElement {
     const mergeProgress = (info: any) => {
       setProgress(prev => {
         const next = { ...prev, version: prev.version + 1 };
-        if (info.phaseEvents) next.phaseEvents = info.phaseEvents;
-        if (info.latestDetail != null) next.latestDetail = info.latestDetail;
-        if (info.stage) next.stage = info.stage;
-        if (info.dimensions) next.dimensions = info.dimensions;
-        if (info.sections) next.sections = info.sections;
-        if (info.toolCallCount != null) next.toolCallCount = info.toolCallCount;
+
+        // Phase event: backend sends { type: 'phase', phase: { name, index, total, subIndex?, subTotal? }, detail }
+        if (info?.type === 'phase' && info?.phase) {
+          const existing = [...next.phaseEvents];
+          const idx = existing.findIndex(e => e.phase.name === info.phase.name);
+          const entry = { phase: info.phase, detail: info.detail };
+          if (idx >= 0) {
+            existing[idx] = entry;
+          } else {
+            existing.push(entry);
+          }
+          next.phaseEvents = existing;
+        }
+
+        if (info?.dimensions) next.dimensions = info.dimensions;
+        if (info?.sections) next.sections = info.sections;
+        if (info?.toolCallCount != null) next.toolCallCount = info.toolCallCount;
+        if (info?.detail) next.latestDetail = info.detail;
+        if (info?.stage) next.stage = info.stage;
+
         return next;
       });
     };

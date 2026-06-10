@@ -37,7 +37,16 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
     const latestPhase = phaseEvents.length > 0
       ? phaseEvents[phaseEvents.length - 1]!.phase
       : null;
-    const completedNames = new Set(phaseEvents.map((e) => e.phase.name));
+    // A phase is completed only if a later phase has started (index > its index).
+    // The latest phase is active, not completed — even though it exists in phaseEvents.
+    const completedNames = new Set<string>();
+    if (latestPhase && latestPhase.index != null) {
+      for (const e of phaseEvents) {
+        if (e.phase.index != null && e.phase.index < latestPhase.index) {
+          completedNames.add(e.phase.name);
+        }
+      }
+    }
     return { latestPhase, completedNames };
   }, [progress.phaseEvents]);
 
@@ -53,18 +62,6 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
   return (
     <div className="research-dash-active">
       <div className="research-dash-active-question">{session.question}</div>
-
-      {/* Collection link */}
-      {session.researchCollectionId && (
-        <div className="research-dash-collection-link-wrap">
-          <span
-            className="research-dash-collection-link research-dash-collection-link-inline"
-            onClick={() => researchRequest('research.openCollection', { collectionId: session.researchCollectionId })}
-          >
-            {getString('research-open-collection')}
-          </span>
-        </div>
-      )}
 
       {/* 5-phase progress bar */}
       <div className="research-phase-bar">
@@ -115,24 +112,29 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
         />
       )}
 
-      {/* Tool call count */}
-      {progress.toolCallCount > 0 && (
-        <div className="research-progress-meta research-dash-tool-meta">
-          {getString('research-tool-calls', { count: progress.toolCallCount })}
-        </div>
-      )}
-
       {/* Actions */}
       <div className="research-dash-active-actions">
-        {isPaused ? (
-          <button className="brain-btn brain-btn-primary" onClick={onResume}>
-            {getString('research-resume')}
-          </button>
-        ) : (
-          <button className="brain-btn brain-btn-danger" onClick={onCancel}>
-            {getString('research-cancel')}
-          </button>
-        )}
+        <div className="research-dash-active-actions-left">
+          {session.researchCollectionId && (
+            <span
+              className="research-dash-collection-link research-dash-collection-link-inline"
+              onClick={() => researchRequest('research.openCollection', { collectionId: session.researchCollectionId })}
+            >
+              {getString('research-open-collection')}
+            </span>
+          )}
+        </div>
+        <div className="research-dash-active-actions-right">
+          {isPaused ? (
+            <button className="brain-btn brain-btn-primary" onClick={onResume}>
+              {getString('research-resume')}
+            </button>
+          ) : (
+            <button className="brain-btn brain-btn-danger" onClick={onCancel}>
+              {getString('research-cancel')}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

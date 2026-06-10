@@ -25,7 +25,16 @@ export function ResearchProgressView() {
     const latestPhase = phaseEvents.length > 0
       ? phaseEvents[phaseEvents.length - 1]!.phase
       : null;
-    const completedNames = new Set(phaseEvents.map((e) => e.phase.name));
+    // A phase is completed only if a later phase has started (index > its index).
+    // The latest phase is active, not completed — even though it exists in phaseEvents.
+    const completedNames = new Set<string>();
+    if (latestPhase && latestPhase.index != null) {
+      for (const e of phaseEvents) {
+        if (e.phase.index != null && e.phase.index < latestPhase.index) {
+          completedNames.add(e.phase.name);
+        }
+      }
+    }
     return { latestPhase, completedNames };
   }, [summary.phaseEvents]);
 
