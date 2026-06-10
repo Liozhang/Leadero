@@ -82,7 +82,7 @@ export class CodeExecutor {
       };
     }
 
-    const timeout = options.timeout || (getPref("security.codeExec.timeout") as number) || 300000;
+    const timeout = options.timeout ?? (getPref("security.codeExec.timeout") as number) ?? 300000;
     const maxLen = (getPref("security.codeExec.maxOutputLength") as number) || 100000;
 
     let tempPath: string | null = null;
@@ -171,7 +171,7 @@ export class CodeExecutor {
    * fall back to Cu.Sandbox with null principal (no file/network/XPCOM access).
    */
   private async executeJavaScript(code: string, inputArgs?: Record<string, any>, timeout?: number): Promise<ExecutionResult> {
-    const timeoutMs = timeout || (getPref("security.codeExec.timeout") as number) || 10000;
+    const timeoutMs = timeout ?? (getPref("security.codeExec.timeout") as number) ?? 300000;
 
     // Try Node.js first — external process can be killed on timeout / infinite loop
     const nodeResult = await this.executeJavaScriptViaNode(code, inputArgs, timeoutMs);

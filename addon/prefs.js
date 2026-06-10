@@ -142,13 +142,13 @@ pref("security.autoApproveReadOps", true);
 pref("pdfParser.mineru.enabled", false);
 pref("pdfParser.mineru.serverUrl", "");
 pref("pdfParser.mineru.apiKey", "");
-pref("pdfParser.mineru.backend", "auto");
+pref("pdfParser.mineru.backend", "hybrid-auto-engine");
 pref("pdfParser.mineru.parseMethod", "auto");
 
 pref("pdfParser.mineru.formulaEnable", true);
 pref("pdfParser.mineru.tableEnable", true);
 pref("pdfParser.mineru.returnImages", false);
-pref("pdfParser.mineru.timeout", 60);
+pref("pdfParser.mineru.timeout", 300);
 pref("pdfParser.mineru.autoWatch", false);
 
 // Native PDF Parser (Built-in)

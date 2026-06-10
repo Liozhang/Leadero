@@ -102,18 +102,18 @@ Level 1: 实现细节 (Detail)         "batch_size=32, lr=3e-5"                 
 
 ```typescript
 "brain.enabled"              : boolean  // default: false
-"brain.manualOnly"           : boolean  // default: false
+"brain.manualOnly"           : boolean  // default: true
 "brain.source.papers"        : boolean  // default: true
 "brain.source.annotations"   : boolean  // default: true
 "brain.source.notes"         : boolean  // default: true
 "brain.source.conversations" : boolean  // default: false
-"brain.abstractionLevel"     : string   // default: "auto" | "basic" | "medium" | "deep"
-"brain.batchLimit"           : number   // default: 10
-"brain.confidenceThreshold"  : number   // default: 60
+"brain.abstractionLevel"     : string   // default: "L3"
+"brain.batchLimit"           : number   // default: 5
+"brain.confidenceThreshold"  : number   // default: 0.5
 "brain.excludedCollections"  : string   // default: ""
 "brain.excludedTags"         : string   // default: ""
-"brain.autoCleanup"          : boolean  // default: true
-"brain.cleanupInterval"      : number   // default: 30
+"brain.autoCleanup"          : boolean  // default: false
+"brain.cleanupInterval"      : number   // default: 7
 "brain.tokenWarningAccepted" : boolean  // default: false
 ```
 

@@ -182,7 +182,7 @@ class AgentEngine {
 
     // Idle timeout: reset after each progress step (AI response or tool execution)
     // Only triggers if no progress is made for the configured duration
-    const idleTimeoutMs = input.idleTimeoutMs ?? (getPref("advanced.timeout") as number) ?? 120000;
+    const idleTimeoutMs = input.idleTimeoutMs ?? (getPref("advanced.timeout") as number) ?? 300000;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
     let executionAborted = false;
 

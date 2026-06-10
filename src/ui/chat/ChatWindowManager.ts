@@ -38,10 +38,10 @@ class ManagedChatWindow {
       sessionId,
       soulId,
       bounds: {
-        x: getPref("chat.window.defaultX") as number || 100,
-        y: getPref("chat.window.defaultY") as number || 100,
-        width: getPref("chat.window.defaultWidth") as number || 800,
-        height: getPref("chat.window.defaultHeight") as number || 600,
+        x: (getPref("chat.window.defaultX") as number) ?? 100,
+        y: (getPref("chat.window.defaultY") as number) ?? 100,
+        width: (getPref("chat.window.defaultWidth") as number) ?? 800,
+        height: (getPref("chat.window.defaultHeight") as number) ?? 600,
       },
       state: "normal",
     };
