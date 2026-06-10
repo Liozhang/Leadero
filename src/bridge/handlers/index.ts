@@ -24,6 +24,7 @@ export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
 
 /** Recommendation panel handler — fetches related papers for selected item */
 async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Promise<void> {
+  let cancelled = false;
   try {
     const { PaperRecommendService } = await import('../../core/crosslink/PaperRecommendService');
     const itemId = PaperRecommendService.getSelectedItemId();
@@ -40,19 +41,25 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
       data: result,
     });
 
-    // Categories load async — send incremental updates
+    // Poll for async category updates (citations, cited_by) with cancellation
     const pollUpdates = async () => {
-      const updated = PaperRecommendService.getRecommendations(itemId);
-      ctx.notify('progress', {
-        type: 'recommendations_updated',
-        data: updated,
-      });
-      // Stop polling when all categories are done
-      if (!updated.categories.some(c => c.loading)) return;
+      if (cancelled) return;
+      try {
+        const updated = await PaperRecommendService.getRecommendations(itemId);
+        if (cancelled) return;
+        ctx.notify('progress', {
+          type: 'recommendations_updated',
+          data: updated,
+        });
+        if (!updated.categories.some(c => c.loading)) return;
+      } catch { /* non-blocking */ }
       await new Promise(r => setTimeout(r, 2000));
       pollUpdates();
     };
     setTimeout(pollUpdates, 3000);
+
+    // Store cancel function for cleanup
+    (ctx as any)._cancelRecommendPoll = () => { cancelled = true; };
   } catch (e: any) {
     ctx.notify('progress', {
       type: 'recommendations_error',

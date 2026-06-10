@@ -64,6 +64,14 @@ chat-sidebar-group-date = By Date
 chat-sidebar-group-soul = By Soul
 chat-sidebar-group-all = All
 chat-sidebar-new-session = New Chat
+recommend-panel-button = Related Papers
+recommend-panel-title = Related Papers
+recommend-panel-loading = Loading recommendations...
+recommend-panel-empty = No recommendations available for this item.
+recommend-category-error = Failed to load
+recommend-category-empty = No results
+recommend-item-in-library = In Library
+recommend-item-doi = DOI
 chat-sidebar-messages-count = { $count } message{ $count ->
     [one]
     *[other] s

@@ -130,6 +130,9 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
       // Create a new session for this action
       const { id, session } = createSession(activeSoulId || 'default', itemId ? { itemId } : undefined);
 
+      // Switch back to chat view if currently showing recommendations
+      store.set(sidebarViewAtom, 'chat');
+
       // Prepend session to list
       const current = store.get(sessionsAtom);
       store.set(sessionsAtom, [session, ...current]);
