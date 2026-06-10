@@ -220,6 +220,7 @@ export interface AddEntityPayload {
   metadata?: Record<string, any>;
   relatedItemIds?: number[];
   aliases?: string[];
+  source?: string;
 }
 
 export interface UpdateEntityPayload {

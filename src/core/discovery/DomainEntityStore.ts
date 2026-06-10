@@ -278,13 +278,14 @@ class DomainEntityStore {
     const relatedIds = JSON.stringify(payload.relatedItemIds || []);
 
     return await Zotero.DB.executeTransaction(async () => {
+      const source = payload.source || 'manual';
       await Zotero.DB.queryAsync(
         `INSERT INTO leadero_domain_entities
          (entity_type, name, aliases, description, domain_id, domain_name, metadata,
           related_item_ids, source, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [payload.entityType, payload.name, aliases, payload.description,
-         payload.domainId, domain.name, metadata, relatedIds, now, now],
+         payload.domainId, domain.name, metadata, relatedIds, source, now, now],
       );
 
       const rows = await queryPlain(

@@ -58,25 +58,23 @@ const handlers = {
     searchResults: Array<{ title: string; abstract: string; url: string; snippet: string }>;
   }): Promise<{
     success: boolean;
-    entities: Array<{
-      entityType: EntityType;
-      name: string;
-      description: string;
-      metadata: Record<string, any>;
-      confidence: number;
-    }>;
+    summary: string;
+    hintCount: number;
   }> {
     try {
-      // This is a pass-through for the Agent's AI-powered extraction.
-      // The agent itself will analyze searchResults using its LLM and
-      // call discover-add-entity for each extracted entity.
-      // We return the raw results so the agent can process them.
-      return {
-        success: true,
-        entities: [], // Agent fills this via its own LLM analysis
-      };
+      if (!args.searchResults || args.searchResults.length === 0) {
+        return { success: true, summary: 'No search results to analyze.', hintCount: 0 };
+      }
+      // Analyze the search results to produce a structured summary
+      // that helps the agent quickly identify entities.
+      const papers = args.searchResults.filter(r => r.title);
+      const summaries = papers.slice(0, 20).map((r, i) =>
+        `[${i + 1}] "${r.title}"${r.url ? ` (${r.url})` : ''}\n${(r.abstract || r.snippet || '').slice(0, 300)}`
+      );
+      const summary = `Analyzed ${papers.length} results. Key findings:\n${summaries.join('\n\n')}`;
+      return { success: true, summary, hintCount: papers.length };
     } catch (e: any) {
-      return { success: false, entities: [] };
+      return { success: false, summary: '', hintCount: 0 };
     }
   },
 
@@ -119,14 +117,14 @@ const handlers = {
         metadata: args.metadata || {},
         aliases: args.aliases || [],
         relatedItemIds: [],
+        source: 'ai',
       });
 
-      // Update confidence and source if provided
+      // Patch optional fields if provided
       if (args.confidence || args.sourceUrls) {
         const patch: any = {};
         if (args.confidence) patch.confidence = args.confidence;
         if (args.sourceUrls) patch.source_urls = JSON.stringify(args.sourceUrls);
-        patch.source = 'ai';
         await store.updateEntity(entity.id, patch);
       }
 

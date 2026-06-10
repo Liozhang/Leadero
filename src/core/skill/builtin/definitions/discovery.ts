@@ -37,7 +37,7 @@ const definitions: SkillConfig[] = [
     id: "discover-extract-entities",
     name: "Extract Entities",
     description:
-      "Extract domain entities from search results. Analyzes a batch of search results (titles + abstracts + snippets) and identifies entities across all 11 dimensions: researchers, journals, technologies, labs, institutions, companies, conferences, funding agencies, datasets, open-source projects, and key papers. Returns structured entities ready to be added to the domain. Use this after discover-search-domain to convert raw search results into domain entities.",
+      "Analyze and summarize search results to help identify entities. Takes a batch of search results (titles + abstracts + snippets) and returns a structured summary with numbered entries, URLs, and truncated abstracts. Use this after discover-search-domain to quickly review what was found, then call discover-add-entity for each entity you identify from the summary.",
     category: "discovery",
     parameters: [
       {

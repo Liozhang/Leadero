@@ -80,6 +80,7 @@ function buildScopingPrompt(domain: ResearchDomain): string {
   const keywords = JSON.parse(domain.seed_keywords || '[]');
   return `## Domain Discovery — Phase 1: Scoping
 
+**Domain ID**: ${domain.id}
 You are exploring the research domain "${domain.name}".
 
 **Seed Keywords**: ${keywords.join(', ') || '(none)'}
@@ -103,6 +104,7 @@ function buildSearchPrompt(domain: ResearchDomain): string {
   const keywords = JSON.parse(domain.seed_keywords || '[]');
   return `## Domain Discovery — Phase 2: Systematic Search
 
+**Domain ID**: ${domain.id}
 You are mining the research domain "${domain.name}".
 
 **Context**: ${domain.scope || keywords.join(', ')}
@@ -135,6 +137,7 @@ Target: at least 3-5 entities per dimension. Quality over quantity — prefer we
 function buildRelationsPrompt(domain: ResearchDomain): string {
   return `## Domain Discovery — Phase 3: Relation Building
 
+**Domain ID**: ${domain.id}
 You are analyzing the entity graph for domain "${domain.name}".
 
 ### Your Task
@@ -164,6 +167,7 @@ Add at least 10-20 relations to build a meaningful graph.`;
 function buildSynthesisPrompt(domain: ResearchDomain): string {
   return `## Domain Discovery — Phase 4: Synthesis
 
+**Domain ID**: ${domain.id}
 You are completing the domain discovery for "${domain.name}".
 
 ### Your Task
@@ -207,6 +211,7 @@ export class DomainDiscoveryEngine {
   private currentDomainId: string = '';
   private totalEntitiesFound = 0;
   private totalQueriesRun = 0;
+  private seenToolIds = new Set<string>(); // deduplicate across onIteration calls
 
   async runDiscovery(
     domainId: string,
@@ -215,10 +220,15 @@ export class DomainDiscoveryEngine {
     this.cancelToken = { aborted: false };
     this.totalEntitiesFound = 0;
     this.totalQueriesRun = 0;
+    this.seenToolIds = new Set();
     this.onProgress = onProgress;
     this.currentDomainId = domainId;
 
     try {
+      // Clear tool result cache so AI sees fresh data during mining
+      const { default: toolResultCache } = await import('../cache/ToolResultCache');
+      toolResultCache.clear();
+
       // Transition domain to mining status
       const domain = await domainManager.startMining(domainId);
 
@@ -316,12 +326,30 @@ Be thorough but focused. Quality over quantity.`,
           }
         },
         onIteration: (_iteration: number, info: { status: string; tools?: any[] }) => {
-          // Count tool calls for progress
-          const tools = info.tools || [];
-          for (const tool of tools) {
-            this.totalQueriesRun++;
-            if (tool.name === 'discover-add-entity' && tool.success) {
-              this.totalEntitiesFound++;
+          if (info.status === 'executing' && info.tools) {
+            for (const tool of info.tools) {
+              // Count search-type tools as queries (executed at least once)
+              if (tool.success === true && !this.seenToolIds.has(tool.name)) {
+                // Only count search tools as "queries"
+                if (tool.name === 'discover-search-domain' || tool.name === 'search-web' ||
+                    tool.name === 'search-online-papers' || tool.name === 'deep-search') {
+                  this.seenToolIds.add(tool.name);
+                  this.totalQueriesRun++;
+                }
+              }
+              // Count successfully added entities (dedup by name)
+              if (tool.name === 'discover-add-entity' && tool.success === true) {
+                try {
+                  const args = typeof tool.arguments === 'string'
+                    ? JSON.parse(tool.arguments)
+                    : (tool.arguments || {});
+                  const key = `entity:${args.name}`;
+                  if (!this.seenToolIds.has(key)) {
+                    this.seenToolIds.add(key);
+                    this.totalEntitiesFound++;
+                  }
+                } catch { /* skip malformed args */ }
+              }
             }
           }
           this.reportProgress(phaseName, this.totalEntitiesFound, this.totalQueriesRun);
