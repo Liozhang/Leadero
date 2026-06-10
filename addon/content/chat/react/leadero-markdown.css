@@ -58,7 +58,7 @@
 }
 
 .leadero-root .leadero-tool-call-item-name {
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: 600;
   color: var(--fill-primary, #1a1a1a);
@@ -74,7 +74,7 @@
 }
 
 .leadero-root .leadero-tool-call-item-pre {
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-2xs);
   line-height: 1.4;
   color: var(--fill-secondary, #666666);

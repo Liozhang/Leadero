@@ -195,7 +195,7 @@
 }
 
 .leadero-root .leadero-model-response-content.source-mode {
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-2xs);
   white-space: pre-wrap;
   word-break: break-all;
@@ -410,7 +410,7 @@
 }
 
 .leadero-root .leadero-tool-call-name {
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   font-size: var(--text-2xs);
   color: var(--fill-primary, #1a1a1a);
@@ -440,7 +440,7 @@
 }
 
 .leadero-root .leadero-tool-call-pre {
-  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-2xs);
   line-height: 1.4;
   color: var(--fill-secondary, #666666);

@@ -239,7 +239,7 @@
   min-height: 30px;
   border-radius: var(--radius-md, 6px);
   cursor: pointer;
-  font-size: var(--text-xs, 12px);
+  font-size: var(--text-sm, 13px);
   font-weight: 500;
   color: var(--fill-secondary, #666666);
   transition: background-color var(--transition-fast), color var(--transition-fast);
