@@ -26,37 +26,95 @@ import type {
 const BATCH_SIZE = 900;
 
 /**
+ * Cache for PRAGMA table_info results to avoid repeated queries.
+ * Call invalidateTableColumnsCache() after schema migrations.
+ */
+const _tableColumnsCache = new Map<string, string[]>();
+
+/**
+ * Invalidate cached column names (e.g. after ALTER TABLE ADD COLUMN).
+ */
+export function invalidateTableColumnsCache(tableName?: string): void {
+  if (tableName) {
+    _tableColumnsCache.delete(tableName);
+  } else {
+    _tableColumnsCache.clear();
+  }
+}
+
+/**
+ * Get column names for a table via PRAGMA table_info.
+ * Uses getResultByIndex which is available on mozIStorageValueArray
+ * (parent of mozIStorageRow), unlike getColumnName which only exists
+ * on mozIStorageStatement.
+ */
+async function getTableColumns(tableName: string): Promise<string[]> {
+  const cached = _tableColumnsCache.get(tableName);
+  if (cached) return cached;
+
+  const cols: string[] = [];
+  await Zotero.DB.queryAsync(`PRAGMA table_info(${tableName})`, undefined, {
+    onRow: (row: any) => {
+      try {
+        const name = row.getResultByIndex(1);
+        if (typeof name === 'string') cols.push(name);
+      } catch { /* skip */ }
+    },
+  });
+  _tableColumnsCache.set(tableName, cols);
+  return cols;
+}
+
+/**
+ * Parse column aliases from a SELECT column list.
+ * Handles: `col1, col2`, `COUNT(*) as cnt`, `expr AS alias`.
+ */
+function parseSelectColumns(colPart: string): string[] {
+  return colPart.split(',').map(c => {
+    const trimmed = c.trim();
+    const asMatch = trimmed.match(/(?:\bAS\s+)?(\w+)\s*$/i);
+    return asMatch ? asMatch[1] : trimmed;
+  });
+}
+
+/**
  * Execute a SELECT query and return plain objects (not Zotero DB Proxy).
  *
  * Zotero DB wraps SELECT results in Proxy objects (db.js:677) that only
- * define `get` and `has` traps — no `ownKeys` trap. Object.keys() on such
- * a Proxy triggers ownKeys (falls back to target's own properties), which
- * for mozIStorageRow XPCOM objects does NOT include SQL column names.
+ * define `get` and `has` traps — no `ownKeys` trap.
  *
- * Using the onRow callback bypasses this: it receives the raw
- * mozIStorageRow *before* Proxy wrapping, so we can read numEntries
- * and getColumnName() to enumerate all SQL columns reliably.
+ * Using the onRow callback bypasses Proxy wrapping. Column names are resolved
+ * via SQL parsing (for explicit columns) or PRAGMA table_info (for SELECT *),
+ * and values are read via getResultByIndex() which is available on
+ * mozIStorageValueArray (parent of mozIStorageRow).
  */
 async function queryPlain(sql: string, params?: any[]): Promise<any[]> {
+  // Resolve column names before executing the query
+  let columns: string[] = [];
+  const selectMatch = sql.trim().match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)/i);
+  if (selectMatch) {
+    const colPart = selectMatch[1].trim();
+    const tableName = selectMatch[2].trim();
+    if (colPart !== '*') {
+      columns = parseSelectColumns(colPart);
+    } else {
+      columns = await getTableColumns(tableName);
+    }
+  }
+
+  if (columns.length === 0) {
+    throw new Error(`queryPlain: unable to resolve columns for: ${sql.slice(0, 80)}`);
+  }
+
   const rows: any[] = [];
-  let columns: string[] | null = null;
   await Zotero.DB.queryAsync(sql, params, {
     onRow: (row: any) => {
-      if (!columns) {
-        columns = [];
-        try {
-          const n = row.numEntries as number;
-          for (let i = 0; i < n; i++) {
-            columns.push(row.getColumnName(i));
-          }
-        } catch {
-          columns = null;
-        }
-      }
       const obj: any = {};
-      if (columns) {
-        for (const col of columns) {
-          try { obj[col] = row.getResultByName(col); } catch { /* skip */ }
+      for (let i = 0; i < columns.length; i++) {
+        try {
+          obj[columns[i]] = row.getResultByIndex(i);
+        } catch {
+          try { obj[columns[i]] = row.getResultByName(columns[i]); } catch { /* skip */ }
         }
       }
       rows.push(obj);
