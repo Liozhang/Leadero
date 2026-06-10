@@ -182,7 +182,7 @@
   color: var(--fill-tertiary, #999999);
   font-size: var(--text-xs);
   line-height: 1;
-  transition: opacity 0.15s, color 0.15s;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
 }
 
 .leadero-root .research-dash-task:hover .research-dash-task-delete {

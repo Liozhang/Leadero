@@ -168,7 +168,7 @@
   cursor: pointer;
   z-index: 20;
   color: var(--fill-secondary, #666666);
-  transition: all 0.2s ease;
+  transition: all var(--transition-normal);
 }
 
 .leadero-root .leadero-scroll-down:hover {

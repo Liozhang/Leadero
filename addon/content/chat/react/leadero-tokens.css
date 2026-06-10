@@ -105,6 +105,7 @@
   --user-bubble-text: #ffffff;
 
   /* ── Transitions ── */
+  --transition-instant: 0.05s ease;
   --transition-fast: 0.12s ease;
   --transition-normal: 0.2s ease;
 

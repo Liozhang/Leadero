@@ -47,7 +47,7 @@
   color: var(--fill-secondary, #666666);
   font-size: var(--text-sm);
   user-select: none;
-  transition: all 0.2s ease-in-out;
+  transition: all var(--transition-normal);
 }
 .leadero-root .leadero-header-btn-label {
   white-space: nowrap;
@@ -134,7 +134,7 @@
   cursor: pointer;
   font-size: var(--text-xs);
   color: var(--fill-secondary, #666666);
-  transition: all 0.15s ease-in-out;
+  transition: all var(--transition-fast);
 }
 
 .leadero-root .leadero-action-card:hover {
@@ -189,7 +189,7 @@
   padding: var(--space-1-5) var(--space-1);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color 0.1s;
+  transition: background-color var(--transition-fast);
 }
 
 .leadero-root .leadero-recent-chats-item:hover {

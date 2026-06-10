@@ -254,7 +254,7 @@
   font-size: var(--text-xs);
   color: var(--fill-primary, #1a1a1a);
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--transition-fast);
 }
 .leadero-root .translate-panel-lang-input:focus {
   border-color: var(--accent-blue, #2ea8e5);

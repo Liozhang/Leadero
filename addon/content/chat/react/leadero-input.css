@@ -23,7 +23,7 @@
   border-radius: var(--radius-md); font-size: var(--text-sm);
   background-color: var(--material-sidepane, #ffffff); border: 1px solid var(--fill-quarternary, #cccccc);
   box-shadow: var(--shadow-md); opacity: 0; transform: translateY(-8px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--transition-normal), transform var(--transition-normal);
 }
 .leadero-root .toast-visible { opacity: 1; transform: translateY(0); }
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary, #1a1a1a); }
@@ -127,7 +127,7 @@
 .leadero-root .toolbar-accordion-chevron {
   display: flex; align-items: center; justify-content: center;
   width: 14px; height: 14px; flex-shrink: 0;
-  transition: transform 0.15s ease;
+  transition: transform var(--transition-fast);
 }
 .leadero-root .toolbar-accordion-header.expanded .toolbar-accordion-chevron {
   color: var(--accent-blue, #2ea8e5);
@@ -278,7 +278,7 @@
   max-height: 200px;
   color: var(--fill-primary, #1a1a1a);
   caret-color: var(--fill-primary, #1a1a1a);
-  transition: box-shadow 0.15s ease;
+  transition: box-shadow var(--transition-fast);
 }
 .leadero-root .chat-input::placeholder { color: var(--fill-tertiary, #999); }
 .leadero-root .chat-input:disabled { opacity: 0.5; }
@@ -316,7 +316,7 @@
 .leadero-root .send-btn {
   flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center;
   justify-content: center; border-radius: 50%; background-color: var(--accent-blue, #2ea8e5);
-  color: #fff; cursor: pointer; transition: all 0.2s ease; border: none;
+  color: #fff; cursor: pointer; transition: all var(--transition-normal); border: none;
 }
 .leadero-root .send-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
 .leadero-root .send-btn:active { filter: brightness(0.9); transform: scale(0.95); }
@@ -357,13 +357,13 @@
 .leadero-root .attachment-chip.image-chip { padding: 2px; background: none; border: 1px solid var(--fill-quinary, #e0e0e0); }
 .leadero-root .attachment-thumb {
   width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm);
-  transition: transform 0.15s ease;
+  transition: transform var(--transition-fast);
 }
 .leadero-root .attachment-chip.image-chip:hover .attachment-thumb { transform: scale(1.08); }
 .leadero-root .attachment-remove {
   display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;
   border-radius: 50%; background-color: rgba(0, 0, 0, 0.4); color: var(--material-sidepane, #fff); cursor: pointer; flex-shrink: 0;
-  opacity: 0; transition: opacity 0.1s ease;
+  opacity: 0; transition: opacity var(--transition-fast);
 }
 .leadero-root .attachment-chip:hover .attachment-remove { opacity: 1; }
 .leadero-root .item-chip .attachment-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -433,7 +433,7 @@
 }
 .leadero-root .attachment-chip.quote-chip.clickable {
   cursor: pointer;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .leadero-root .attachment-chip.quote-chip.clickable:hover {
   background-color: rgba(46, 168, 229, 0.12);

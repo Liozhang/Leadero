@@ -744,7 +744,7 @@
   cursor: pointer;
   line-height: 1.6;
   text-align: center;
-  transition: background 0.12s;
+  transition: background var(--transition-fast);
 }
 
 .leadero-root .brain-force-btn:hover {
@@ -1088,7 +1088,7 @@
   cursor: pointer;
   border: 1px solid var(--color-danger, #e5534b);
   opacity: 0.9;
-  transition: opacity 0.2s;
+  transition: opacity var(--transition-normal);
 }
 .leadero-root .brain-error-banner:hover {
   opacity: 1;
