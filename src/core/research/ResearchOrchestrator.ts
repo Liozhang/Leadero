@@ -195,7 +195,24 @@ class ResearchOrchestrator {
   }
 
   async initialize(): Promise<void> {
-    // No special initialization needed — MemoryStore is initialized by hooks.ts
+    // Recover from unexpected shutdown: sessions stuck in 'executing'
+    // are ghost sessions — the in-memory orchestrator state is gone.
+    // Mark them as 'paused' so users can resume or cancel from the UI.
+    try {
+      const sessions = await this.listSessions();
+      const ghostSessions = sessions.filter(s => s.status === 'executing');
+      for (const session of ghostSessions) {
+        await this.saveSession(session.sessionId, {
+          status: 'paused',
+          updatedAt: Date.now(),
+        });
+      }
+      if (ghostSessions.length > 0) {
+        Zotero.debug(`[Leadero] Research: recovered ${ghostSessions.length} ghost session(s) to paused`);
+      }
+    } catch (e) {
+      Zotero.debug('[Leadero] Research: ghost session recovery failed: ' + e);
+    }
   }
 
   // --- Public API ---

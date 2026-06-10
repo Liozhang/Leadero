@@ -221,14 +221,19 @@ export class ResearchWindowBridge {
         }
         case 'research.reconnect': {
           const orchestrator = await getOrchestrator();
-          const sessions = await orchestrator.listSessions();
-          const active = sessions.find((s: any) => s.status === 'executing');
-          if (active) {
-            this.activeResearchSessionId = active.sessionId;
-            result = { reconnected: true, sessionId: active.sessionId };
-          } else {
-            result = { reconnected: false };
+          // Only report reconnected if truly running in memory (not a ghost session).
+          // After initialize(), ghost sessions are marked 'paused', so this find()
+          // should only match sessions that are actively running in this Zotero instance.
+          if (orchestrator.isRunning()) {
+            const sessions = await orchestrator.listSessions();
+            const active = sessions.find((s: any) => s.status === 'executing');
+            if (active) {
+              this.activeResearchSessionId = active.sessionId;
+              result = { reconnected: true, sessionId: active.sessionId };
+              break;
+            }
           }
+          result = { reconnected: false };
           break;
         }
         case 'research.getReport': {
