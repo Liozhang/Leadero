@@ -3,8 +3,8 @@
  * Domain Discovery Dashboard styles.
  *
  * Comprehensive styles for the Discovery interface covering:
- * Dashboard layout, Domain cards, Status badges, Tab bar,
- * Stats grid, Entity cards, Activity timeline, Forms,
+ * Dashboard layout, Domain cards, Status badges, Sidebar nav,
+ * Entity cards, Activity timeline, Forms,
  * Wizard step indicator, and Context menu.
  *
  * Design system: token-driven, accent-blue single-hue,
@@ -71,6 +71,7 @@
   display: flex;
   gap: var(--space-2);
   align-items: center;
+  position: relative;
 }
 
 /* ══════════════════════════════════════════════════════════════
