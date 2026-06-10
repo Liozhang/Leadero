@@ -4,6 +4,12 @@ import { getString } from '../../utils/locale';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import ForceGraph from './ForceGraph';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
+import {
+  BarChartIconSvg, LightbulbIconSvg, ShareNetworkIconSvg,
+  GridViewIconSvg, ListViewIconSvg, CheckSmallIconSvg,
+  PlayFillIconSvg, StopCircleIconSvg,
+} from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 
 type ViewType = 'overview' | 'concepts' | 'insights';
 
@@ -30,47 +36,10 @@ async function brainRequest<T = any>(method: string, payload?: any): Promise<T |
   return null;
 }
 
-/* ── Inline SVG icons (Lucide 16px, XUL-safe) ── */
-const BarChartIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
-    <line x1="12" x2="12" y1="20" y2="10" /><line x1="18" x2="18" y1="20" y2="4" /><line x1="6" x2="6" y1="20" y2="16" />
-  </svg>
-);
-
-const LightbulbIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
-    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" />
-  </svg>
-);
-
-const ShareNetworkIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
-    <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
-  </svg>
-);
-
-const GridViewIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
-    <rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" />
-  </svg>
-);
-
-const ListViewIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
-    <line x1="8" x2="21" y1="6" y2="6" /><line x1="8" x2="21" y1="12" y2="12" /><line x1="8" x2="21" y1="18" y2="18" /><line x1="3" x2="3.01" y1="6" y2="6" /><line x1="3" x2="3.01" y1="12" y2="12" /><line x1="3" x2="3.01" y1="18" y2="18" />
-  </svg>
-);
-
-const CheckSmallIcon = () => (
-  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
-
 const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
-  { id: 'overview', icon: BarChartIcon, labelKey: 'brain-nav-overview' },
-  { id: 'concepts', icon: LightbulbIcon, labelKey: 'brain-nav-concepts' },
-  { id: 'insights', icon: ShareNetworkIcon, labelKey: 'brain-nav-insights' },
+  { id: 'overview', icon: BarChartIconSvg, labelKey: 'brain-nav-overview' },
+  { id: 'concepts', icon: LightbulbIconSvg, labelKey: 'brain-nav-concepts' },
+  { id: 'insights', icon: ShareNetworkIconSvg, labelKey: 'brain-nav-insights' },
 ];
 
 const LEVEL_NAMES = (level: string): string => {
@@ -136,7 +105,7 @@ export function BrainDashboard(): React.ReactElement {
         )}
         {extractionStatus === 'running' && (
           <div className="brain-nav-extraction-badge">
-            <div className="brain-spinner" style={{ width: 12, height: 12, borderWidth: 2 }} />
+            <div className="brain-spinner brain-spinner-sm" />
             {extractionProgress.done}/{extractionProgress.total}
           </div>
         )}
@@ -146,7 +115,7 @@ export function BrainDashboard(): React.ReactElement {
         {loading ? (
           <div className="brain-empty">
             <div className="brain-spinner" />
-            <div style={{ marginTop: 'var(--space-3)' }}>{getString('brain-loading')}</div>
+            <div className="brain-loading-text">{getString('brain-loading')}</div>
           </div>
         ) : (
           <>
@@ -462,14 +431,14 @@ function BrainConceptsTab(): React.ReactElement {
             onClick={() => setViewMode('card')}
             title={getString('brain-view-card')}
           >
-            <GridViewIcon />
+            <GridViewIconSvg size={ICON.sm} />
           </button>
           <button
             className={`brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
             onClick={() => setViewMode('table')}
             title={getString('brain-view-table')}
           >
-            <ListViewIcon />
+            <ListViewIconSvg size={ICON.sm} />
           </button>
         </div>
       </div>
@@ -487,7 +456,7 @@ function BrainConceptsTab(): React.ReactElement {
           <button className="brain-btn" onClick={exportSelected}>
             {getString('brain-export')}
           </button>
-          <span style={{ flex: 1 }} />
+          <span className="brain-flex-1" />
           <span className="brain-total-count">{getString('brain-total-count', { count: total })}</span>
         </div>
       )}
@@ -501,8 +470,8 @@ function BrainConceptsTab(): React.ReactElement {
         /* ── Card View ── */
         <div className="brain-concept-grid">
           {items.map(c => (
-            <div key={c.id} className="brain-concept-card" style={{ position: 'relative' }} onClick={() => openDetail(c)}>
-              <div style={{ position: 'absolute', top: 8, right: 8 }} onClick={e => e.stopPropagation()}>
+            <div key={c.id} className="brain-concept-card" onClick={() => openDetail(c)}>
+              <div className="brain-insights-close" onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
               </div>
               <div className="brain-concept-header">
@@ -596,11 +565,11 @@ function BrainConceptsTab(): React.ReactElement {
       {detailTarget && (
         <div className="brain-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
           <div className="brain-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <h3 style={{ flex: 1 }}>{detailTarget.concept}</h3>
-              <button className="brain-btn" style={{ minWidth: 'auto', padding: '2px 8px', fontSize: 'var(--text-xs)' }} onClick={() => { setDetailTarget(null); setDetailData(null); }}>✕</button>
+            <div className="brain-row-between">
+              <h3 className="brain-flex-1">{detailTarget.concept}</h3>
+              <button className="brain-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}>✕</button>
             </div>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+            <div className="brain-concept-stats">
               <span className={`brain-concept-level ${detailTarget.level || 'L3'}`}>
                 {LEVEL_NAMES(detailTarget.level || 'L3')}
               </span>
@@ -612,42 +581,42 @@ function BrainConceptsTab(): React.ReactElement {
               )}
             </div>
             {detailTarget.description && (
-              <p style={{ lineHeight: 1.6 }}>{detailTarget.description}</p>
+              <p className="brain-detail-desc">{detailTarget.description}</p>
             )}
             {detailTarget.keywords?.length > 0 && (
-              <div style={{ marginBottom: 'var(--space-3)' }}>
-                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-secondary, #666)', marginRight: 6 }}>
+              <div className="brain-detail-keywords-section">
+                <span className="brain-label-secondary">
                   {getString('brain-detail-keywords')}:
                 </span>
                 {detailTarget.keywords.map((k: string) => (
-                  <span key={k} className="brain-seed-chip" style={{ fontSize: 11, padding: '2px 8px', margin: '0 3px 3px 0' }}>{k}</span>
+                  <span key={k} className="brain-seed-chip brain-domain-tag">{k}</span>
                 ))}
               </div>
             )}
             {detailTarget.createdAt && (
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)', marginBottom: 'var(--space-3)' }}>
+              <div className="brain-detail-date">
                 {getString('brain-detail-created')}: {new Date(detailTarget.createdAt).toLocaleDateString()}
               </div>
             )}
             {detailLoading ? (
-              <div style={{ padding: '12px 0', textAlign: 'center' }}><div className="brain-spinner" /></div>
+              <div className="brain-concept-center"><div className="brain-spinner" /></div>
             ) : detailData?.relations?.length > 0 ? (
               <div>
-                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                <div className="brain-section-title">
                   {getString('brain-detail-relations')} ({detailData.relations.length})
                 </div>
                 <div className="brain-relation-list">
                   {detailData.relations.map((r: any) => (
-                    <div key={r.id} className="brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })} style={{ cursor: 'pointer' }}>
+                    <div key={r.id} className="brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })}>
                       <span className="brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
                       <span className="brain-relation-name">{r.conceptName}</span>
-                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel}`} style={{ fontSize: 10 }}>{LEVEL_NAMES(r.conceptLevel)}</span>}
+                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel} brain-text-2xs`}>{LEVEL_NAMES(r.conceptLevel)}</span>}
                     </div>
                   ))}
                 </div>
               </div>
             ) : !detailLoading && (
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)' }}>
+              <div className="brain-detail-no-relations">
                 {getString('brain-detail-no-relations')}
               </div>
             )}
@@ -888,16 +857,15 @@ function BrainInsightsTab(): React.ReactElement {
       {/* ── Network Graph Mode ── */}
       {insightMode === 'network' && (
         <>
-          <div style={{ marginBottom: 'var(--space-3)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
+          <div className="brain-seed-section">
+            <div className="brain-seed-row">
               <span className="brain-section-label">{getString('brain-seed-label')}</span>
               {selectedSeeds.length > 0 && (
                 <span className="brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
               )}
             </div>
             <input
-              className="brain-search-input"
-              style={{ width: '100%', marginBottom: 'var(--space-2, 8px)' }}
+              className="brain-search-input brain-seed-search-input"
               placeholder={getString('brain-seed-search-placeholder')}
               value={seedQuery}
               onChange={e => setSeedQuery(e.target.value)}
@@ -909,7 +877,7 @@ function BrainInsightsTab(): React.ReactElement {
                   className={`brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
                   onClick={() => toggleSeed(c.concept)}
                 >
-                  <CheckSmallIcon />
+                  <CheckSmallIconSvg size={ICON.xs} />
                   {c.concept}
                 </button>
               ))}
@@ -942,7 +910,7 @@ function BrainInsightsTab(): React.ReactElement {
       {/* ── Concepts Browser Mode ── */}
       {insightMode === 'browser' && (
         <>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+          <div className="brain-controls-row">
             {domains.length > 0 && (
               <select
                 className="brain-filter-select"
@@ -970,12 +938,11 @@ function BrainInsightsTab(): React.ReactElement {
               </button>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
+          <div className="brain-time-range-row">
             {TIME_RANGE_OPTIONS.map(opt => (
               <button
                 key={opt.id}
-                className={`brain-btn ${browserTimeRange === opt.id ? 'brain-btn-primary' : ''}`}
-                style={{ fontSize: 12, padding: '4px 10px' }}
+                className={`brain-btn brain-action-btn ${browserTimeRange === opt.id ? 'brain-btn-primary' : ''}`}
                 onClick={() => setBrowserTimeRange(opt.id)}
               >
                 {getString(opt.labelKey)}
@@ -986,7 +953,7 @@ function BrainInsightsTab(): React.ReactElement {
             </button>
           </div>
           {digestError && (
-            <div style={{ color: 'var(--text-error, #dc3545)', padding: '12px', margin: '8px 0' }}>{digestError}</div>
+            <div className="brain-error-banner-custom">{digestError}</div>
           )}
           {digestLoading ? (
             <div className="brain-digest-loading"><div className="brain-spinner" /></div>
@@ -1016,18 +983,6 @@ function BrainInsightsTab(): React.ReactElement {
 /* ── Extraction Panel ── */
 
 type ExtractionMode = 'all' | 'collections' | 'unprocessed';
-
-const PlayIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 4 }}>
-    <polygon points="5 3 19 12 5 21 5 3" />
-  </svg>
-);
-
-const StopCircleIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 4 }}>
-    <circle cx="12" cy="12" r="10" /><rect x="9" y="9" width="6" height="6" />
-  </svg>
-);
 
 function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStatus, onSetProgress, onSetResult }: {
   stats: BrainStats;
@@ -1140,7 +1095,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
         <h3>{getString('brain-extraction-title')}</h3>
         {isRunning ? (
           <button className="brain-btn brain-btn-danger" onClick={handleCancel}>
-            <StopCircleIcon />
+            <StopCircleIconSvg size={ICON.sm} />
             {getString('brain-extraction-stop')}
           </button>
         ) : (
@@ -1149,7 +1104,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
             onClick={handleStart}
             disabled={mode === 'collections' && selectedIds.size === 0}
           >
-            <PlayIcon />
+            <PlayFillIconSvg size={ICON.sm} />
             {getString('brain-extraction-start')}
           </button>
         )}
@@ -1238,7 +1193,7 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
             }
           </div>
           {status === 'complete' && result?.failReasons && result.failReasons.length > 0 && (
-            <div style={{ marginTop: 6, padding: '6px 8px', background: 'var(--material-sidepane, #ffffff)', borderRadius: 4, fontSize: 12, lineHeight: 1.5, color: 'var(--fill-secondary, #666666)', maxHeight: 150, overflowY: 'auto' }}>
+            <div className="brain-knowledge-item">
               {result.failReasons.map((r, i) => <div key={i}>{r}</div>)}
             </div>
           )}

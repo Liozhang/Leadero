@@ -93,6 +93,21 @@ export const BroomIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m18 
 export const PlayCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></Svg>;
 export const TrashCanIconSvg = TrashIconSvg;
 
+// --- Brain dashboard icons ---
+
+export const BarChartIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></Svg>;
+export const LightbulbIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></Svg>;
+export const ShareNetworkIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></Svg>;
+export const GridViewIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/></Svg>;
+export const ListViewIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></Svg>;
+export const CheckSmallIconSvg: React.FC<SvgProps> = (p) => <Svg {...p} strokeWidth={3}><polyline points="20 6 9 17 4 12"/></Svg>;
+export const PlayFillIconSvg: React.FC<SvgProps> = ({ size = 16, color, className, style, ...rest }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={color || 'currentColor'} stroke="none" className={className} style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }} {...rest}>
+    <polygon points="5 3 19 12 5 21 5 3"/>
+  </svg>
+);
+export const StopCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></Svg>;
+
 // --- Icon name → component registry ---
 
 const iconRegistry: Record<string, React.FC<SvgProps>> = {
@@ -156,6 +171,14 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   playCircle: PlayCircleIconSvg,
   trashCan: TrashCanIconSvg,
   folder: FolderIconSvg,
+  barChart: BarChartIconSvg,
+  lightbulb: LightbulbIconSvg,
+  shareNetwork: ShareNetworkIconSvg,
+  gridView: GridViewIconSvg,
+  listView: ListViewIconSvg,
+  checkSmall: CheckSmallIconSvg,
+  playFill: PlayFillIconSvg,
+  stopCircle: StopCircleIconSvg,
 };
 
 // --- Public API (backward-compatible with existing consumers) ---
@@ -240,3 +263,11 @@ export function BroomIcon(p: ConvenienceProps) { return <Icon name="broom" {...p
 export function PlayCircleIcon(p: ConvenienceProps) { return <Icon name="playCircle" {...p} />; }
 export function TrashCanIcon(p: ConvenienceProps) { return <Icon name="trashCan" {...p} />; }
 export function FolderIcon(p: ConvenienceProps) { return <Icon name="folder" {...p} />; }
+export function BarChartIcon(p: ConvenienceProps) { return <Icon name="barChart" {...p} />; }
+export function LightbulbIcon(p: ConvenienceProps) { return <Icon name="lightbulb" {...p} />; }
+export function ShareNetworkIcon(p: ConvenienceProps) { return <Icon name="shareNetwork" {...p} />; }
+export function GridViewIcon(p: ConvenienceProps) { return <Icon name="gridView" {...p} />; }
+export function ListViewIcon(p: ConvenienceProps) { return <Icon name="listView" {...p} />; }
+export function CheckSmallIcon(p: ConvenienceProps) { return <Icon name="checkSmall" {...p} />; }
+export function PlayFillIcon(p: ConvenienceProps) { return <Icon name="playFill" {...p} />; }
+export function StopCircleIcon(p: ConvenienceProps) { return <Icon name="stopCircle" {...p} />; }

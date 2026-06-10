@@ -375,3 +375,24 @@
 .cron-form-feedback--error {
   color: var(--accent-red, #c62828);
 }
+
+/* ==================== Dark Mode Fallback ==================== */
+/* Only activates when Zotero theme is NOT injected (standalone / dev preview).
+   In normal Zotero usage, Zotero's own theme variables take precedence. */
+@media (prefers-color-scheme: dark) {
+  #leadero-cron-root:not(.theme-injected) {
+    --material-sidepane: #1e1e1e;
+    --material-background: #252526;
+    --fill-primary: #e0e0e0;
+    --fill-secondary: #999999;
+    --fill-tertiary: #2d2d2d;
+    --fill-quarternary: #3e3e3e;
+    --fill-quinary: #4a4a4a;
+    --fill-senary: #333333;
+    --color-accent: #4db8e8;
+    --accent-blue: #4db8e8;
+    --accent-red: #f85149;
+    --accent-green: #3fb950;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+}
