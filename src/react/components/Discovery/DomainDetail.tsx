@@ -170,18 +170,10 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 
-  if (!domain) {
-    return (
-      <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
-        <div className="discovery-header">
-          <button onClick={onBack} className="discovery-back-btn">←</button>
-          <div className="discovery-header-title">{getString('discovery-loading') || 'Loading...'}</div>
-        </div>
-      </div>
-    );
-  }
-
+  // Hooks must be called before any conditional return (Rules of Hooks).
+  // Guard internals with domain null-check.
   const headerMenuItems = useMemo<ContextMenuItem[]>(() => {
+    if (!domain) return [];
     const items: ContextMenuItem[] = [];
     if (domain.status === 'active') {
       items.push({
@@ -201,16 +193,27 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       danger: true,
     });
     return items;
-  }, [domain.status, domainId, fetchDomain, handleDeleteDomain]);
+  }, [domain, domainId, fetchDomain, handleDeleteDomain]);
 
   const tabBarTabs = useMemo<TabItem[]>(() =>
     ENTITY_TABS.map((tab) => ({
       key: tab.type,
       label: getString(tab.labelKey),
-      count: tab.type === 'overview' ? null : entityCounts[tab.type],
+      count: tab.type === 'overview' ? null : (entityCounts[tab.type] ?? null),
     })),
     [entityCounts],
   );
+
+  if (!domain) {
+    return (
+      <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
+        <div className="discovery-header">
+          <button onClick={onBack} className="discovery-back-btn">←</button>
+          <div className="discovery-header-title">{getString('discovery-loading') || 'Loading...'}</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
