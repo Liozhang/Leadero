@@ -22,6 +22,8 @@ class BrainWindowManager {
         this.brainWin.focus();
         return;
       } catch (_e) {
+        // focus failed — close stale window before reopening
+        try { this.brainWin.close(); } catch (_ignored) { /* ignore */ }
         this.brainWin = null;
         this.bridge = null;
       }

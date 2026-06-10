@@ -19,6 +19,8 @@ class DiscoveryWindowManager {
         this.discoveryWin.focus();
         return;
       } catch {
+        // focus failed — close stale window before reopening
+        try { this.discoveryWin.close(); } catch { /* ignore */ }
         this.discoveryWin = null;
         this.bridge = null;
       }

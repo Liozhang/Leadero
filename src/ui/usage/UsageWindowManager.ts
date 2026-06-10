@@ -19,6 +19,8 @@ class UsageWindowManager {
         this.usageWin.focus();
         return;
       } catch {
+        // focus failed — close stale window before reopening
+        try { this.usageWin.close(); } catch { /* ignore */ }
         this.usageWin = null;
         this.bridge = null;
       }

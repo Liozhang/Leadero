@@ -22,6 +22,8 @@ class ResearchWindowManager {
         this.researchWin.focus();
         return;
       } catch (_e) {
+        // focus failed — close stale window before reopening
+        try { this.researchWin.close(); } catch (_ignored) { /* ignore */ }
         this.researchWin = null;
         this.bridge = null;
       }
