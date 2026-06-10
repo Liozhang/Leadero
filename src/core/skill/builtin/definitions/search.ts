@@ -174,7 +174,7 @@ const definitions: SkillConfig[] = [
         id: "visit-webpage",
         name: "Visit Webpage",
         description:
-          "Visit a webpage URL and extract its main text content. Returns the page title, extracted body text (boilerplate removed), word count, and section headings. Use this to read full articles found via search-web, rather than relying on snippets alone. Only static HTML is available — JavaScript-rendered content cannot be extracted. Also returns any PDF links found in the page, which can be passed to download-pdf-from-url.",
+          "Visit a webpage URL and extract its main text content. Returns the page title, extracted body text (boilerplate removed), word count, and section headings. Use this to read full articles found via search-web, rather than relying on snippets alone. Automatically handles JavaScript-rendered pages (SPAs) when static extraction yields insufficient content. Also returns any PDF links found in the page, which can be passed to download-pdf-from-url.",
         category: "search",
         parameters: [
           {

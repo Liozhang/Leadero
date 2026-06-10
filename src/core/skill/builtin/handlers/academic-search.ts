@@ -874,6 +874,22 @@ const handlers = {
       }
       const pdfLinks = [...pdfUrlSet].slice(0, 10);
 
+      // 在 removeSelectors 清理前提取 SPA 检测所需数据
+      // 不能直接保存 doc 引用（引用别名会被 removeSelectors 修改）
+      const spaCheckData = {
+        scriptCount: doc.querySelectorAll("script").length,
+        bodyChildCount: doc.body?.children?.length ?? 0,
+        bodyTextLen: (doc.body?.textContent || "").replace(/\s+/g, "").length,
+        hasSpaRoot: !!["#__next", "#__nuxt", "#__sapper", "[data-reactroot]", "app-root", "[ng-version]"]
+          .some(sel => doc.querySelector(sel)),
+        hasNoscript: Array.from(doc.querySelectorAll("noscript"))
+          .some(ns => {
+            const c = (ns.textContent || "").toLowerCase();
+            return c.includes("javascript") && c.includes("enable");
+          }),
+        generatorMeta: (doc.querySelector('meta[name="generator"]')?.getAttribute("content") || "").toLowerCase(),
+      };
+
       // Remove boilerplate elements
       const removeSelectors = ["script", "style", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".advertisement", ".sidebar", ".comment", ".comments", "#comments"];
       for (const sel of removeSelectors) {
@@ -915,6 +931,26 @@ const handlers = {
       if (text.length > maxLength) {
         text = text.substring(0, maxLength) + "...";
       }
+
+      // SPA 检测：如果静态提取结果不足，尝试 JS 渲染
+      try {
+        const { needsJsRendering, fetchWithBrowser } = await import("../../../search/fetch-with-browser");
+        if (needsJsRendering(truncatedHtml, spaCheckData, text)) {
+          const jsResult = await fetchWithBrowser(args.url, maxLength);
+          // JS 渲染结果文本量达到静态结果的 1.5 倍以上才采用
+          if (jsResult && jsResult.text.length > text.length * 1.5) {
+            return {
+              url: args.url,
+              title: jsResult.title || title,
+              text: jsResult.text,
+              wordCount: jsResult.wordCount,
+              sections: jsResult.sections.length > 0 ? jsResult.sections : sections,
+              pdfLinks,
+              ...(args.goal ? { goal: args.goal } : {}),
+            };
+          }
+        }
+      } catch { /* JS 渲染失败，回退到静态结果 */ }
 
       return {
         url: args.url,
