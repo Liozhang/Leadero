@@ -21,27 +21,12 @@
 
 ---
 
-<!-- TODO: Screenshots — replace placeholder with actual images -->
-<!--
-<p align="center">
-  <img src="docs/screenshots/chat-panel.png" width="800" alt="Leadero Chat Panel" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/brain-graph.png" width="800" alt="Academic Brain Knowledge Graph" />
-</p>
-<p align="center">
-  <em>Screenshots: AI Chat Panel / Academic Brain Knowledge Graph / Deep Research Report</em>
-</p>
--->
-
----
-
 ## Key Features
 
 - **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels.
 - **Deep Research** -- A five-stage pipeline that surveys your library, deep-dives each dimension, writes a structured report with verified citations.
 - **Domain Discovery** -- Mines your library across 11 entity dimensions (methods, datasets, theories, researchers, institutions, and more).
-- **13 Specialist Agents** -- Peer Reviewer, Devil's Advocate, Rebuttal Strategist, Writing Coach, and 9 more -- each with isolated long-term memory.
+- **12 Specialist Agents** -- Peer Reviewer, Devil's Advocate, Rebuttal Strategist, Writing Coach, and 8 more -- each with isolated long-term memory.
 - **180+ Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
 - **Three-Layer Verification** -- Every output is checked for citation validity, claim-source consistency, and metadata accuracy before you see it.
 - **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
@@ -115,7 +100,7 @@ A four-stage mining engine that analyzes your library across 11 entity dimension
 
 ### Soul & Agent System
 
-13 purpose-built agents, each with distinct expertise, system prompt, and isolated long-term memory. Switch between them mid-conversation. Define custom Souls via Markdown + YAML.
+12 purpose-built agents, each with distinct expertise, system prompt, and isolated long-term memory. Switch between them mid-conversation. Define custom Souls via Markdown + YAML.
 
 | Category | Agents |
 |---|---|
@@ -131,16 +116,16 @@ A four-stage mining engine that analyzes your library across 11 entity dimension
 
 ## Why Leadero?
 
-|  | **Leadero** | **zotero-gpt** | **zotero-pdf-translate** |
-|---|---|---|---|
-| **Research output** | Full literature reviews with verified citations | Chat about individual papers | Translation only |
-| **Knowledge persistence** | Academic Brain builds a knowledge graph from everything you read | Resets every conversation | No memory |
-| **Output trust** | Three-layer verification (citation, claim, metadata) | No verification | N/A |
-| **Security model** | Permission system, sandboxed execution, auto-approved read-only | No security model | No security model |
-| **Automation** | Auto-actions, cron jobs, hooks, RSS monitoring | Manual interaction only | Manual interaction only |
-| **Agent specialization** | 13 specialist agents with isolated memory | One generic assistant | N/A |
-| **Library intelligence** | Domain Discovery across 11 dimensions | Basic search | N/A |
-| **Skill coverage** | 180+ built-in skills across the full research workflow | Limited tool set | Translation only |
+|  | **Leadero** | **Other Zotero AI plugins** |
+|---|---|---|
+| **Research output** | Full literature reviews with verified citations | Chat about individual papers, translation, or single-document Q&A |
+| **Knowledge persistence** | Academic Brain builds a knowledge graph from everything you read | Resets every conversation, no cross-session memory |
+| **Output trust** | Three-layer verification (citation, claim, metadata) | No verification of AI-generated content |
+| **Security model** | Permission system, sandboxed execution, auto-approved read-only | No security model |
+| **Automation** | Auto-actions, cron jobs, hooks, RSS monitoring | Manual interaction only |
+| **Agent specialization** | 12 specialist agents with isolated memory | One generic assistant |
+| **Library intelligence** | Domain Discovery across 11 dimensions | Basic search or no library analysis |
+| **Skill coverage** | 180+ built-in skills across the full research workflow | Limited tool set |
 
 ---
 
