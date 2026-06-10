@@ -349,8 +349,6 @@ export class SkillManager {
     // ── Import / download / attach ──
     "import-article",
     "download-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
-    // ── Export ──
-    "export-notes", "export-docx", "export-bibtex", "export-formatted-docx",
     // ── Image generation ──
     "generate-image", "edit-image",
     // ── Annotation operations ──
@@ -718,8 +716,9 @@ export class SkillManager {
                   undoAction: undoEntry.revert,
                 });
               }
-            } catch {
-              // Undo capture failure should not break tool execution
+            } catch (e: any) {
+              // Undo capture failure — log but don't break tool execution
+              Zotero.debug(`[Leadero] captureUndo failed for ${toolName}: ${e?.message || e}`);
             }
           }
 

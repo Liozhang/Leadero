@@ -174,26 +174,47 @@ export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promi
     ctx.setState({ sessionId: sid });
   }
   const sessionId = ctx.getState().sessionId;
-  const entry = undoStore.pop(sessionId);
+  const entry = undoStore.peek(sessionId);
   if (!entry) {
     ctx.notify('progress', { type: 'undo_empty', sessionId });
     return;
   }
   try {
     await entry.undoAction();
+    undoStore.pop(sessionId); // Remove only on success
     await ctx.addSystemMessage(`${entry.description} — 已撤销`);
     ctx.notify('progress', {
       type: 'undo_success',
       sessionId,
       info: { description: entry.description },
     });
+    // Sync updated undo stack state to UI
+    const nextEntry = undoStore.peek(sessionId);
+    ctx.notify('progress', {
+      type: 'undo_state',
+      sessionId,
+      info: nextEntry ? { description: nextEntry.description } : {},
+      metadata: { depth: undoStore.getDepth(sessionId) },
+    });
   } catch (err: any) {
+    // Keep entry in stack so user can retry
     ctx.notify('progress', {
       type: 'undo_failed',
       sessionId,
       info: { message: err.message || 'Unknown error' },
     });
   }
+}
+
+/** Handle getUndoState — return current undo stack info for a session */
+export async function handleGetUndoState(ctx: BridgeContext, payload: any): Promise<any> {
+  const sessionId = payload?.sessionId || ctx.getState().sessionId;
+  const depth = undoStore.getDepth(sessionId);
+  const entry = undoStore.peek(sessionId);
+  return {
+    depth,
+    description: entry?.description || null,
+  };
 }
 
 /** Handle listNoteVersions action — return version list for a note */

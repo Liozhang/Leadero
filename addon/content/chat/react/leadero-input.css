@@ -300,9 +300,18 @@
   flex-shrink: 0; width: 1.75rem; height: 1.75rem; display: flex; align-items: center;
   justify-content: center; border-radius: var(--radius-sm); color: var(--fill-tertiary, #999999);
   cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast);
+  position: relative;
 }
 .leadero-root .attachment-btn:hover { background-color: var(--fill-quinary, #e0e0e0); color: var(--fill-secondary, #666666); }
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary, #f5f5f5); }
+.leadero-root .attachment-btn.disabled { opacity: 0.35; pointer-events: none; }
+.leadero-root .undo-badge {
+  position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
+  padding: 0 3px; border-radius: 7px; background: var(--accent-blue, #2ea8e5);
+  color: #fff; font-size: 9px; line-height: 14px; text-align: center;
+  font-weight: 600; pointer-events: none;
+}
+
 
 .leadero-root .send-btn {
   flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center;

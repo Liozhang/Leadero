@@ -19,7 +19,7 @@ import {
   streamingContentAtom,
   isStreamingAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom, undoStateAtom } from '../atoms/agent';
 import type { ToolBadge, StatusBarInfo } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
@@ -40,7 +40,7 @@ export function useProgressEvents(sessionId: string) {
     // BridgeTransport delivers { type, info, sessionId, error, ... } directly
     // CustomEvent delivers { type, info } in event.detail
     const detail = event?.detail ?? event;
-    const { type, info } = detail || {};
+    const { type, info, metadata } = detail || {};
 
     // Filter by sessionId (ignore events from other sessions).
     // All events from ChatWindowBridge carry sessionId; events without
@@ -380,6 +380,14 @@ export function useProgressEvents(sessionId: string) {
 
       case 'undo_empty': {
         store.set(addToastAtom, { message: getString('undo-nothing'), severity: 'info' });
+        store.set(undoStateAtom, { depth: 0, description: null });
+        break;
+      }
+
+      case 'undo_state': {
+        const depth = metadata?.depth ?? 0;
+        const desc = info?.description ?? null;
+        store.set(undoStateAtom, { depth, description: desc });
         break;
       }
 
@@ -392,6 +400,8 @@ export function useProgressEvents(sessionId: string) {
         store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        // Reset undo state — will be re-synced by ChatInput useEffect
+        store.set(undoStateAtom, { depth: 0, description: null });
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);

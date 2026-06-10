@@ -101,3 +101,13 @@ export const statusBarAtom = atom<StatusBarInfo>({
   modelName: '',
   totalTokens: 0,
 });
+
+/** Undo stack state — depth and latest description, updated by progress events */
+export interface UndoState {
+  depth: number;
+  description: string | null; // null = no undo available
+}
+export const undoStateAtom = atom<UndoState>({
+  depth: 0,
+  description: null,
+});

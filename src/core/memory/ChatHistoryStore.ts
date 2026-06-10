@@ -1005,6 +1005,9 @@ class ChatHistoryStore {
       await Zotero.DB.queryAsync("DELETE FROM leadero_chat_messages");
       await Zotero.DB.queryAsync("DELETE FROM leadero_chat_sessions");
     });
+
+    // Clear orphaned undo stacks for all sessions
+    undoStore.clearAll();
   }
 
   // ==================== Private Helpers ====================

@@ -6,6 +6,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
 import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, addToastAtom, hasSeenSlashHintAtom, type ZoteroCollectionContext } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
+import { undoStateAtom } from '../../atoms/agent';
 import { selectedPromptIdAtom, promptTemplatesAtom } from '../../atoms/sidebar';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
@@ -54,12 +55,32 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
   const { navigate, add, setDraft, resetIndex } = useInputHistory();
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
+  const undoState = useAtomValue(undoStateAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setZoteroSelection = useSetAtom(zoteroSelectionAtom);
   const addToast = useSetAtom(addToastAtom);
   const zoteroCollection = useAtomValue(zoteroCollectionAtom);
   const [activeCollection, setActiveCollection] = useState<ZoteroCollectionContext | null>(null);
   const [undoing, setUndoing] = useState(false);
+  const setUndoState = useSetAtom(undoStateAtom);
+
+  // Sync undo stack state when session changes or execution ends
+  useEffect(() => {
+    if (!sessionId || isExecuting) return;
+    const fetchUndo = async () => {
+      try {
+        if (runningInIframe()) {
+          const bridge = (window as any).__bridge;
+          if (!bridge) return;
+          const res = await bridge.request('getUndoState', { sessionId });
+          if (res?.success) {
+            setUndoState({ depth: res.data?.depth ?? 0, description: res.data?.description ?? null });
+          }
+        }
+      } catch { /* best-effort */ }
+    };
+    fetchUndo();
+  }, [sessionId, isExecuting]);
   const [hasSeenSlashHint, setHasSeenSlashHint] = useAtom(hasSeenSlashHintAtom);
   const [showItemPicker, setShowItemPicker] = useState(false);
   const selectedPromptId = useAtomValue(selectedPromptIdAtom);
@@ -626,30 +647,33 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
         <div className="chat-input-float">
           {!isExecuting && sessionId && (
             <div
-              className={`attachment-btn${undoing ? ' disabled' : ''}`}
+              className={`attachment-btn${undoing || undoState.depth === 0 ? ' disabled' : ''}`}
               onClick={() => {
-                if (undoing) return;
+                if (undoing || undoState.depth === 0) return;
                 setUndoing(true);
                 sendToBackend('executeUndo', { sessionId });
-                // Reset after a short delay to prevent double-clicks;
-                // actual success/failure toast is handled by useProgressEvents
                 setTimeout(() => setUndoing(false), 2000);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  if (undoing) return;
+                  if (undoing || undoState.depth === 0) return;
                   setUndoing(true);
                   sendToBackend('executeUndo', { sessionId });
                   setTimeout(() => setUndoing(false), 2000);
                 }
               }}
               role="button"
-              tabIndex={undoing ? -1 : 0}
-              title={getString('chat-action-undo')}
+              tabIndex={undoing || undoState.depth === 0 ? -1 : 0}
+              title={undoState.description
+                ? `${getString('chat-action-undo')}: ${undoState.description}`
+                : getString('chat-action-undo')}
               aria-label={getString('chat-action-undo')}
             >
               {undoing ? <Spinner size={ICON.lg} /> : <UndoIcon size={ICON.lg} />}
+              {undoState.depth > 0 && (
+                <span className="undo-badge">{undoState.depth}</span>
+              )}
             </div>
           )}
           <div

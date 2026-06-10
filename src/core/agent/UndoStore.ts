@@ -54,6 +54,10 @@ class UndoStore {
   getDepth(sessionId: string): number {
     return this.stacks.get(sessionId)?.length || 0;
   }
+
+  clearAll(): void {
+    this.stacks.clear();
+  }
 }
 
 export default new UndoStore();
