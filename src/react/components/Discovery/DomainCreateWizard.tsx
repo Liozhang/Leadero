@@ -26,13 +26,12 @@ interface Props {
 
 type Step = 1 | 2 | 3;
 
-const STEP_LABELS = [
-  getString('discovery-step-basic') || 'Basic',
-  getString('discovery-step-review') || 'Review',
-  getString('discovery-step-mining') || 'Mining',
-];
-
 export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
+  const stepLabels = [
+    getString('discovery-step-basic') || 'Basic',
+    getString('discovery-step-review') || 'Review',
+    getString('discovery-step-mining') || 'Mining',
+  ];
   const [step, setStep] = useState<Step>(1);
   const [name, setName] = useState('');
   const [keywordInput, setKeywordInput] = useState('');
@@ -116,7 +115,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
         <div className="discovery-form-body" style={{ padding: 24 }}>
           {/* Step indicator */}
-          <StepIndicator steps={STEP_LABELS} current={0} />
+          <StepIndicator steps={stepLabels} current={0} />
 
           {/* Name */}
           <FormInput
@@ -213,7 +212,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
         <div className="discovery-form-body" style={{ padding: 24 }}>
           {/* Step indicator */}
-          <StepIndicator steps={STEP_LABELS} current={1} />
+          <StepIndicator steps={stepLabels} current={1} />
 
           {/* Summary card */}
           <div className="discovery-wizard-summary">
