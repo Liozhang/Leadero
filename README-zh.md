@@ -7,13 +7,12 @@
 <h1 align="center">Leadero</h1>
 
 <p align="center">
-  <strong>Leading open academic agent for Zotero</strong><br>
-  <em>与其从头造轮子，不如一起让它转得更好。</em>
+  <strong>Zotero AI 研究助手 —— 读论文、建知识图谱、写综述、理文献库，一个插件搞定。</strong>
 </p>
 
 <p align="center">
-  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-8.x-blue" alt="Zotero" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--blue.svg" alt="License" /></a>
+  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-7.x+-red" alt="Zotero" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-green" alt="License" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-blue" alt="TypeScript" /></a>
 </p>
 
@@ -21,292 +20,182 @@
   <a href="README.md">English</a>
 </p>
 
-## ✨ 特性
+---
 
-### 🤖 AI Agent 核心
-- **ReAct 循环**：Think → Act → Observe 智能推理
-- **工具调用**：支持 Zotero 数据查询、笔记创建、标注提取等
-- **多 Provider**：Anthropic (Claude)、OpenAI、Google (Gemini)，以及任意 OpenAI 兼容 API（DeepSeek、GLM、Ollama 等）
+## 核心特性
 
-### 🎭 Soul 系统
-- **预设人格（13）**：Default（通用助手）、Academic（学术严谨）、Creative（创意发散）、Digest Agent（文献摘要）、Reader Copilot（阅读助手）、Synthesis Agent（综合分析）、User Memory（用户画像）、Lab Senior（实验室前辈）、Peer Reviewer（同行评审）、Writing Coach（写作教练）、Devil's Advocate（魔鬼代言人）、Methodology Consultant（方法论顾问）、Rebuttal Strategist（反驳策略师）
-- **自定义人格**：通过 Markdown 定义，支持 YAML frontmatter 配置
-- **独立记忆**：每个 Soul 拥有独立的长期记忆和对话历史
-- **动态切换**：无缝切换人格，保持上下文连贯性
-
-### 🛠️ Skill 系统
-- **TypeScript 定义**：技能以 TypeScript 文件定义，易于扩展和维护
-- **内置技能（163 个）**：覆盖文献管理的全流程操作
-  - **搜索** (11)：search-library, search-online-papers, search-web, deep-search, search-annotations, get-item, check-missing-pdfs, trace-citation-chain, rank-items-by-relevance, discover-related-papers, generate-research-suggestions
-  - **读取** (11)：get-item, get-annotations, get-pdf-text, parse-pdf-to-markdown, get-note-sections, extract-paper-images, extract-paper-keywords, extract-paper-references, list-item-notes, get-reading-progress, update-reading-status
-  - **写入** (13)：create-note, update-note, delete-note, append-to-note, replace-in-note, insert-at-heading, import-article, download-and-attach-pdf, download-pdf-from-url, attach-web-snapshot, update-item-field, delete-item, link-citations
-  - **分析** (21)：summarize-paper, analyze-domain-trends, suggest-tags, score-paper, suggest-citations, check-citations, recommend-papers, recommend-journals, analyze-paper-figures, qa-paper-fulltext, build-relationship-graph, list-citing-papers, recommend-reading-list, parse-paper-structure, analyze-pdf-structure, extract-pdf-tables, get-pdf-body-text, analyze-journal-fit, format-review, list-format-templates, analyze-image-deep
-  - **综合** (6)：draft-review, find-research-gaps, qa-cross-papers, cluster-annotations, cross-analyze-papers, synthesize-notes
-  - **标注** (12)：create-annotation, update-annotation, delete-annotation, sync-annotation-tags, export-annotations-plain, export-annotations-grouped, export-annotations-structured, export-annotated-images, detect-external-annotations, auto-annotate-sections, summarize-highlights, batch-annotate-comments
-  - **收藏夹** (7)：create-collection, add-to-collection, list-collections, remove-from-collection, move-to-collection, delete-collection, modify-tags
-  - **批量** (8)：batch-update-item-fields, batch-replace-field, batch-format-creators, batch-normalize-metadata, batch-validate-attachments, batch-rename-attachments, batch-move-attachments, batch-merge-duplicates
-  - **导出** (6)：export-notes, export-docx, export-formatted-docx, format-citation, generate-bibliography, export-bibtex
-  - **维护** (10)：find-duplicates, merge-duplicates, merge-duplicate-sets, check-retraction, scan-retractions, diagnose-tools, analyze-tags, merge-tags, get-library-stats, library-health-report
-  - **记忆** (16)：record-profile-dimension, extract-user-profile, remember-fact, get-user-memory, search-user-memory, forget-fact, clear-user-profile, save-rule, delete-rule, get-recent-summaries, get-skill-stats, get-failure-patterns, diagnose-tool-health, get-experience-insights, record-knowledge, query-knowledge
-  - **大脑** (9)：brain-extract-concepts, brain-search-concepts, brain-get-network, brain-extract-from-conversation, brain-explain-concept, brain-forget-concept, brain-find-gaps, brain-generate-digest, brain-cleanup-data
-  - **任务** (6)：task-create, task-list, task-get, task-update, task-delete, task-stats
-  - **订阅** (6)：rss-subscribe, rss-list-feeds, rss-update-feed, rss-list-items, discover-rss-feeds, rss-score-relevance
-  - **定时** (5)：cron-list, cron-create, cron-update, cron-delete, cron-run
-  - **对话历史** (7)：chat-list-sessions, chat-get-session, chat-get-messages, chat-search-sessions, chat-search-messages, chat-search-exchange, chat-get-stats
-  - **阅读器** (5)：explain-text, summarize-section, read-clipboard, translate-text, execute-code
-  - **技能管理** (4)：get-skill, create-skill, update-skill, delete-skill
-
-### 📚 Memory 系统
-- **双层架构**：
-  - **Facts（长期记忆）**：用户偏好、重要决策、项目信息，支持漂移检测与自动过期
-  - **History（短期记忆）**：对话日志，AI 自动生成会话摘要
-- **Per-Soul 隔离**：不同人格的记忆完全隔离
-- **持久化存储**：基于 Zotero.DB，可靠存储
-
-### 🔌 MCP 客户端
-- **连接外部工具**：连接 MCP 服务器（stdio、SSE、HTTP），将外部工具引入 Leadero
-- **工具桥接**：MCP 工具与内置技能并列出现在 Agent 工具列表中
-- **中继支持**：通过中继连接远程 MCP 服务器
+- **学术知识图谱** —— 每添加一篇论文、每标注一段文字，自动提取概念、方法、理论，构建可导航的知识图谱。文献库不再是一堆 PDF，而是一张思想地图。
+- **深度研究** —— 给出研究问题，自动检索文献库、识别关键维度、逐节撰写并附引用、三层验证每条声明，交付完整报告。数周的工作缩短为数小时。
+- **领域发现** —— 挖掘文献库中隐藏的方法、数据集、理论、研究者、机构，映射它们之间的关联，呈现你可能错过的新兴趋势和研究空白。
+- **13 个专用 Agent** —— 同行评审、魔鬼代言人、反驳策略师、写作教练、方法论顾问、整理大师、中英翻译桥……每个 Agent 有独立人格和隔离记忆，对话中随时切换。
+- **三层自我验证** —— 引用有效性、声明与源文本一致性、元数据交叉校验。输出不靠谱的结论前，Leadero 自己会先拦住。
+- **180 个内置 Skill** —— 搜索、阅读、写作、标注、导出、批量操作、自动化……覆盖文献管理全流程。
+- **中英双向翻译桥** —— 术语一致的学术级翻译，学科感知，支持论文、摘要、笔记的中英互译。
+- **国产模型兼容** —— 支持 DeepSeek、智谱 GLM、Moonshot、Qwen 等国产模型，以及任意 OpenAI 兼容 API。
 
 ---
 
-## 🚀 快速开始
-
-### 安装插件
-
-1. **下载插件**
-   ```bash
-   git clone https://github.com/Liozhang/leadero.git
-   cd leadero
-   npm install
-   npm run build
-   ```
-
-2. **在 Zotero 8 中安装**
-   - 拖拽 `.scaffold/build/leadero.xpi` 到 Zotero 窗口
-   - 或：Zotero → Tools → Add-ons → Install Add-on from File
-
-3. **配置 AI Provider**
-   - 打开 Zotero → Edit → Preferences → Leadero
-   - 选择 AI 提供商（Anthropic、OpenAI、Google 或自定义 OpenAI 兼容 API）
-   - 配置 API Key、Base URL、模型
-
-4. **自定义供应商**
-   - 在 `ai.customProviders` JSON 配置中添加自定义供应商条目
-   - 支持任意 OpenAI 兼容 API（DeepSeek、GLM、Ollama、LM Studio 等）
-
-### 使用聊天面板
-
-1. 选中任意文献条目
-2. 在右侧 ItemPane 找到 "Leadero Chat"
-3. 输入消息并发送
-4. AI 将基于 Soul 人格和 Memory 记忆进行回复
-
-### 使用右键菜单
-
-1. 右键点击文献条目
-2. 选择 Leadero 子菜单：
-   - **Ask Leadero** - 打开聊天面板询问关于此条目
-   - **Summarize this item** - AI 生成摘要
-   - **Generate notes** - AI 创建阅读笔记
-   - **Find related items** - 查找相关文献
+<!-- TODO: add screenshots at docs/screenshots/chat-panel.png and docs/screenshots/brain-graph.png -->
+<!--
+<p align="center">
+  <img src="docs/screenshots/chat-panel.png" width="800" alt="Leadero 聊天面板" />
+</p>
+-->
 
 ---
 
-## ⚙️ 配置
+## 核心能力
 
-### AI 提供商设置
+### 学术脑 —— 你负责读，它负责建图谱
 
-打开 Zotero → Edit → Preferences → Leadero 标签页：
+**痛点：** 这学期读了 50 篇论文。其中某处藏着一个对方法论至关重要的洞见——但在哪篇？具体怎么说的？和其他论文有什么关联？你的 Zotero 文献库塞满了你无法调取的知识。
 
-1. **选择 AI 提供商**：Anthropic (Claude)、OpenAI、Google (Gemini) 或 Custom (OpenAI 兼容)
-2. **配置 Provider**：设置 API Key、Base URL、模型等参数
-3. **自定义 Provider**：通过 JSON 配置添加任意 OpenAI 兼容 API
+**做什么：** 每次添加论文、标注段落或写笔记，学术脑自动提取概念、方法、理论、范式——按五个抽象层级组织——构建可导航的知识图谱。日久天长，文献库不再是 PDF 堆，而是一张思想地图。
 
-### 自定义 AI 提供商
+[运作原理 →](docs/design-academic-brain.md)
 
-如需添加未内置的 AI 服务（DeepSeek、GLM、Ollama、Together AI 等），可通过 `ai.customProviders` JSON 配置：
+### 深度研究 —— 从问题到完整报告
 
-```json
-[
-  {
-    "id": "my-provider",
-    "name": "My Custom Provider",
-    "baseUrl": "https://api.example.com/v1",
-    "apiKey": "your-api-key",
-    "defaultModel": "model-name",
-    "enabled": true
-  }
-]
-```
+**痛点：** 写文献综述要花数周。搜论文、读、做笔记、找关联、列大纲、写、引——把这一切组织在一起的认知负荷令人精疲力尽。
 
----
+**做什么：** 告诉 Leadero 你的研究问题。它检索文献库、识别关键研究维度、逐维度深入调查、构建结构化大纲、逐节撰写并附引用、验证每条声明是否与源文本一致、交付完整报告。证据全程持久化——不受上下文窗口限制。
 
-## 🏗️ 项目结构
+[运作原理 →](docs/deep-research.md)
 
-```
-leadero/
-├── addon/                    # 插件资源
-│   ├── manifest.json         # 插件清单
-│   ├── bootstrap.js          # 生命周期脚本
-│   ├── prefs.js              # 默认偏好设置
-│   ├── content/
-│   │   ├── icons/            # 图标资源
-│   │   ├── css/              # 样式文件
-│   │   ├── skills/           # 技能功能说明文档 (10)
-│   │   ├── souls/            # 人格定义 (13)
-│   │   ├── prompts/          # 提示词模板 (27)
-│   │   └── format-templates/ # 引用格式模板 (5)
-│   └── locale/               # 本地化 (zh-CN/zh-TW/en-US)
-├── src/                      # TypeScript 源码
-│   ├── react/                # React UI (iframe 模式)
-│   ├── types/                # 类型定义
-│   ├── bridge/               # PostMessage 桥接 (iframe ↔ XUL)
-│   ├── core/                 # 核心系统
-│   │   ├── agent/            # Agent 引擎 (ReAct 循环)
-│   │   ├── ai/               # AI Provider (AIProviderRegistry)
-│   │   ├── brain/            # Brain 知识提取
-│   │   ├── context/          # 上下文管理
-│   │   ├── soul/             # Soul 人格系统
-│   │   ├── skill/            # Skill 系统
-│   │   │   └── builtin/      # 内置技能 (163)
-│   │   ├── memory/           # Memory 记忆系统
-│   │   ├── mcp/              # MCP 客户端
-│   │   ├── research/         # 研究辅助
-│   │   ├── search/           # 搜索管线
-│   │   ├── vision/           # 视觉分析
-│   │   ├── metadata/         # 元数据提取
-│   │   ├── reading/          # 阅读进度追踪
-│   │   ├── pdf/              # PDF 处理
-│   │   ├── export/           # 文档导出
-│   │   ├── cron/             # 定时任务
-│   │   ├── task/             # 任务管理
-│   │   ├── experience/       # 经验学习
-│   │   ├── verification/     # 声明验证
-│   │   ├── citation/         # 引用格式化
-│   │   ├── security/         # 代码执行沙箱
-│   │   ├── routing/          # Agent 路由
-│   │   ├── state/            # 状态管理
-│   │   └── ...               # 更多模块
-│   ├── ui/                   # XUL UI 组件
-│   │   ├── brain/            # Brain 知识面板
-│   │   ├── chat/             # 聊天窗口
-│   │   ├── notification/     # 通知组件
-│   │   ├── profile/          # 用户画像
-│   │   ├── semantic/         # 语义搜索
-│   │   ├── shortcuts/        # 快捷键管理
-│   │   ├── research/         # 研究 UI
-│   │   ├── usage/            # 用量展示
-│   │   ├── graph/            # 图谱仪表板
-│   │   └── extract/          # 文献提取
-│   ├── modules/              # Zotero 集成模块
-│   ├── utils/                # 工具函数
-│   ├── hooks.ts              # 应用钩子
-│   └── addon.ts              # 插件类
-└── tests/                    # 测试文件
-```
+### 领域发现 —— 看清文献库里到底有什么
+
+**痛点：** 多年导入后，文献库有几百条条目横跨多个子领域——但你脑中没地图。哪种方法占主导？哪些数据集用得最多？真正的研究空白在哪？
+
+**做什么：** 沿方法、数据集、理论、关键研究者、机构等维度挖掘你的文献库，映射它们之间的关联，呈现新兴趋势和研究空白。设置每周定时运行，文献库随时间自我组织。
+
+[运作原理 →](docs/domain-discovery.md)
+
+### 专用 Agent —— 每个任务都有对口专家
+
+通用 AI 助手给通用回答。但研究不是通用的——写综述需要综合能力，审稿需要严谨，反驳审稿人需要外交辞令。Leadero 内置 13 个专用 Agent，每个有独立专长和隔离长期记忆。对话中随时切换。
+
+| Agent | 解决什么 |
+|---|---|
+| **同行评审** | 投稿前获得期刊级反馈——对清晰度/可靠性/原创性打分，给修改建议 |
+| **魔鬼代言人** | 质疑你的假设——找到逻辑漏洞，提出反例 |
+| **反驳策略师** | 将审稿批评转化为录用——逐条分类意见，撰写外交级回复 |
+| **方法论顾问** | 避免统计陷阱——检查假设前提，警告 p-hacking 和 HARKing |
+| **写作教练** | 收紧学术写作——改进结构和论证流畅度，不抹去个人风格 |
+| **整理大师** | 修复文献库乱象——先诊断后修复，智能合并重复，规范化元数据 |
+| **中英翻译桥** | 中英双向学术翻译——术语一致性，学科感知，支持论文/摘要/笔记互译 |
+
+还有 Lab Senior、Digest Agent、Synthesis Agent、Reader Copilot、User Memory。可通过 Markdown + YAML 定义自定义 Soul。
+
+[全部 Soul →](docs/souls.md) · [整理大师设计 →](docs/design-organization-master.md)
+
+### 为什么可以信任它
+
+**它会自我事实核查。** 每次输出通过三层验证：引用有效性（这些论文真的在你的文献库里吗？）、声明验证（这句话真的与源文本一致吗？）、元数据交叉校验（AI 是否捏造了标题或年份？）。有问题，你会知道。
+
+**它从错误中学习。** 失败模式被自动检测和呈现——同一个工具反复出错时，Leadero 会注意到并适应。
+
+**它会征求许可。** 破坏性操作（删除、合并、清空）需要明确批准。代码执行在沙盒中运行，可配置白名单。只读操作自动放行。
+
+### 更多能力
+
+**阅读时有 AI。** 在 PDF 阅读器中选中文本即可获取解释、翻译或摘要。右键标注可触发 AI 操作。提取并分析表格、图表，解析论文结构到章节级别。
+
+**边写边引用。** 写作时 Leadero 实时从你的文献库中推荐引用并解释为何相关。导出 DOCX（学术排版格式）、BibTeX 或纯文本。
+
+**自动化一切。** Auto-actions 在后台静默运行（无需 LLM 调用）：新论文撤稿检查、标注标签同步、新条目重复检测。Cron 定时调度——文献监控、领域更新、文献库健康报告。Hook 系统支持自定义事件驱动自动化。
+
+[安全 →](docs/security.md) · [自动化 →](docs/automation.md) · [验证 →](docs/verification.md)
 
 ---
 
-## 🔧 开发
+## 快速开始
 
-### 环境要求
-
-- Node.js 18+
-- npm 或 yarn
-- Zotero 8.0+
-- TypeScript 5.8+
-
-### 构建命令
+### 安装
 
 ```bash
-# 安装依赖
-npm install
-
-# 开发模式（自动重载）
-npm start
-
-# 生产构建
-npm run build
-
-# 运行测试
-npm test
-
-# 发布新版本
-npm run release
+git clone https://github.com/Liozhang/leadero.git
+cd leadero && npm install && npm run build
 ```
 
----
+将 `build/leadero.xpi` 拖入 Zotero 窗口，然后打开 **Zotero → 首选项 → Leadero** 添加 API Key。
 
-## 📖 文档
+<!-- TODO: replace with .xpi download button when GitHub Releases available -->
 
-- [Zotero 8 开发指南](https://www.zotero.org/support/dev/zotero_8_for_developers)
-- [Zotero Plugin Template](https://github.com/windingwind/zotero-plugin-template)
+### 配置模型
 
----
+Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产模型配置示例：
 
-## 🤝 贡献与支持
+| 模型 | Base URL | 说明 |
+|---|---|---|
+| DeepSeek | `https://api.deepseek.com/v1` | 直接使用 OpenAI 兼容格式 |
+| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` | ChatGLM 系列 |
+| Moonshot | `https://api.moonshot.cn/v1` | Kimi 系列 |
+| Qwen | `https://dashscope.aliyuncs.com/compatible-mode/v1` | 通义千问系列 |
 
-Leadero 凝聚了开源社区的集体智慧——每一行代码背后，都有全球开发者的心血。
+在 **首选项 → Leadero → AI Configuration** 中添加 Provider，填入 Base URL 和 API Key 即可。可为不同功能（Chat、Agent、Translation、Embedding）分配不同模型。
 
-### 开源承诺
-
-本项目基于 [AGPL-3.0](LICENSE) 协议开源。任何基于本项目的二次开发必须同样开源。
-你可以 fork、修改、再分发，但源代码必须保持开放。知识应当自由流通。
-
-### 支持我们
-
-与其默默 fork 从头来过，不如成为贡献者：
-
-- 💬 **提 Issue 和功能需求** —— 每一条都会被认真对待
-- 🔧 **提 Pull Request** —— 代码、文档、翻译均可
-- ☕ **[赞助](FUNDING.md)** —— 帮助项目持续发展
-
-赞助者的功能需求会被优先考虑。我们不承诺全部实现，但承诺认真倾听。
-
-### 加入讨论
-
-Leadero 服务于全球研究者。我们欢迎：
-
-- 需要更好研究工具的学者
-- 想要塑造学术 AI 未来的开发者
-- 任何有想法、有反馈、有问题的人
-
-让我们一起把它做好。
-
-### 开发规范
-
-- 使用 TypeScript 编写代码
-- 遵循 ESLint 规则
-- 添加必要的注释
-- 更新相关文档
+[配置指南 →](docs/configuration.md)
 
 ---
 
-## 📄 许可证
+## 为什么选 Leadero？
 
-本项目采用 [AGPL-3.0](LICENSE) 开源许可证。
+|  | Leadero | 其他工具 |
+|---|---|---|
+| **研究能力** | 从文献库撰写完整综述，引用经过三层验证 | 对单篇论文问答 |
+| **记忆** | 从阅读行为构建知识图谱，跨对话持久化 | 每次对话重置 |
+| **可信度** | 展示结果前自我核查，三层验证 | 看到什么信什么 |
+| **安全** | 权限系统、沙盒执行、只读自动放行 | 无安全模型 |
+| **自动化** | Auto-actions、cron、hooks、定时领域发现 | 仅手动交互 |
+| **人格** | 13 个专用 Agent，独立隔离记忆 | 一个通用助手 |
+| **智能** | 学术脑、深度研究、领域发现 | 基础文档问答 |
+| **本地化** | 中英双向翻译桥、国产模型兼容 | 以英文为中心 |
 
 ---
 
-## 🙏 致谢
+## 常见问题
 
-- [Zotero Plugin Template](https://github.com/windingwind/zotero-plugin-template) - 插件脚手架
-- [Zotero 8 for Developers](https://www.zotero.org/support/dev/zotero_8_for_developers) - 官方开发文档
-- [Vercel AI SDK](https://sdk.vercel.ai/) - AI 对话与 Agent 框架
-- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629) - Agent 理论基础
+**支持哪些 Zotero 版本？** Zotero 7.0 及以上。
+
+**需要联网吗？** 需要。Leadero 调用 AI 模型的 API，但你可以使用本地部署的模型（如 Ollama），实现完全离线使用。
+
+**我的数据安全吗？** API Key 和所有数据存储在本地 Zotero Profile 中，不发送到任何第三方服务器。AI 对话仅在模型提供商与你的 Zotero 之间进行。
+
+**支持哪些 AI 模型？** Anthropic Claude、OpenAI GPT、Google Gemini，以及所有 OpenAI 兼容 API——包括 DeepSeek、智谱 GLM、Moonshot、Qwen、Ollama 等。
+
+**翻译功能怎么用？** 切换到 Translation Bridge Soul 即可获得中英双向学术翻译。也可在 PDF 阅读器中选中文本，右键翻译。还可在偏好设置中指定专用翻译模型。
+
+**Token 消耗大吗？** 学术脑和深度研究消耗较多 Token。建议为 Agent 功能使用能力较强的模型，为日常 Chat 使用性价比更高的模型。Leadero 支持按功能分配不同模型来控制成本。
 
 ---
 
-## 📮 联系方式
+## 文档
 
-- Issues: [GitHub Issues](https://github.com/Liozhang/leadero/issues)
-- Discussions: [GitHub Discussions](https://github.com/Liozhang/leadero/discussions)
+[深度研究](docs/deep-research.md) · [领域发现](docs/domain-discovery.md) · [全部 Soul](docs/souls.md) · [技能目录](docs/skills.md) · [验证系统](docs/verification.md) · [安全](docs/security.md) · [自动化](docs/automation.md) · [配置](docs/configuration.md) · [架构](docs/architecture.md)
+
+*开发者：[开发指南](docs/development.md) · [贡献指南](docs/contributing.md)*
+
+---
+
+## 致谢
+
+Leadero 的构建离不开以下 AI 与工具的支持：
+
+<p align="center">
+  <a href="https://github.com/zai-org"><img src="https://img.shields.io/badge/-zai--org-181717?style=flat&logo=github" alt="zai-org" /></a>
+  <a href="https://github.com/stepfun-ai"><img src="https://img.shields.io/badge/-stepfun--ai-181717?style=flat&logo=github" alt="stepfun-ai" /></a>
+  <a href="https://github.com/deepseek-ai"><img src="https://img.shields.io/badge/-deepseek--ai-181717?style=flat&logo=github" alt="deepseek-ai" /></a>
+  <a href="https://github.com/anthropics/claude-code"><img src="https://img.shields.io/badge/-anthropics%2Fclaude--code-181717?style=flat&logo=github" alt="claude-code" /></a>
+  <a href="https://github.com/XiaomiMiMo"><img src="https://img.shields.io/badge/-XiaomiMiMo-181717?style=flat&logo=github" alt="XiaomiMiMo" /></a>
+  <a href="https://github.com/MoonshotAI"><img src="https://img.shields.io/badge/-MoonshotAI-181717?style=flat&logo=github" alt="MoonshotAI" /></a>
+</p>
 
 ---
 
 <div align="center">
 
-**Built by researchers, for researchers.**
+[AGPL-3.0](LICENSE) · [Issues](https://github.com/Liozhang/leadero/issues) · [Discussions](https://github.com/Liozhang/leadero/discussions)
+
+**由研究者构建，为研究者服务。**
 
 </div>
