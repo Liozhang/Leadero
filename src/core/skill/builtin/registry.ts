@@ -833,7 +833,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         }
         // ── update-reading-status ──
         case "update-reading-status": {
-          const rpm = (await import("../../../reading/ReadingProgress")).default;
+          const rpm = (await import("../../reading/ReadingProgress")).default;
           await rpm.initialize();
           return await rpm.getEntry(args.itemId);
         }
@@ -964,7 +964,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         // ── task-update / task-delete ──
         case "task-update":
         case "task-delete": {
-          const { default: TaskManager } = await import("../../../task/TaskManager");
+          const { default: TaskManager } = await import("../../task/TaskManager");
           return await TaskManager.get(args.taskId);
         }
         // ── cron-create: no preState ──
@@ -972,7 +972,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         // ── cron-update / cron-delete ──
         case "cron-update":
         case "cron-delete": {
-          const cronScheduler = await import("../../../cron/CronScheduler").then(m => (m as any).default);
+          const cronScheduler = await import("../../cron/CronScheduler").then(m => (m as any).default);
           return await cronScheduler.getJob(args.id);
         }
         // ── cron-run: read-only trigger ──
@@ -983,38 +983,37 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         case "update-skill":
         case "delete-skill": {
           const { getCustomSkillPath } = await import("../skill-paths");
-          const { getFileManager } = await import("../../../file-manager");
-          const fm = getFileManager();
+          const { default: fm } = await import("../../files/FileManager");
           const filePath = getCustomSkillPath(args.skillId);
           try { return await fm.getContentsAsync(filePath); } catch { return null; }
         }
         // ── record-profile-dimension ──
         case "record-profile-dimension": {
-          const { default: ProfileManager } = await import("../../../memory/ProfileManager");
+          const { default: ProfileManager } = await import("../../memory/ProfileManager");
           await ProfileManager.initialize();
           return ProfileManager.getModel();
         }
         // ── remember-fact ──
         case "remember-fact": {
-          const { default: MemoryManager } = await import("../../../memory/MemoryManager");
+          const { default: MemoryManager } = await import("../../memory/MemoryManager");
           await MemoryManager.initialize();
           return (await MemoryManager.getFactByKey(args.key)) || null;
         }
         // ── forget-fact ──
         case "forget-fact": {
-          const { MemoryStore } = await import("../../../memory/MemoryStore");
-          return await MemoryStore.get(args.factId);
+          const { default: memoryStore } = await import("../../memory/MemoryStore");
+          return await memoryStore.get(args.factId);
         }
         // ── save-rule: no preState ──
         case "save-rule": { return null; }
         // ── delete-rule ──
         case "delete-rule": {
-          const { MemoryStore } = await import("../../../memory/MemoryStore");
-          return await MemoryStore.get(args.ruleId);
+          const { default: memoryStore } = await import("../../memory/MemoryStore");
+          return await memoryStore.get(args.ruleId);
         }
         // ── record-knowledge ──
         case "record-knowledge": {
-          const { default: MemoryManager } = await import("../../../memory/MemoryManager");
+          const { default: MemoryManager } = await import("../../memory/MemoryManager");
           await MemoryManager.initialize();
           const key = `knowledge:concept:${args.concept}`;
           return (await MemoryManager.getFactByKey(key)) || null;
@@ -1028,7 +1027,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         case "brain-extract-from-conversation": { return null; }
         // ── brain-forget-concept ──
         case "brain-forget-concept": {
-          const { default: AcademicBrainStore } = await import("../../../brain/AcademicBrainStore");
+          const { default: AcademicBrainStore } = await import("../../brain/AcademicBrainStore");
           await AcademicBrainStore.initialize();
           const ids = args.conceptIds || (args.conceptId ? [args.conceptId] : []);
           const states: Array<{ knowledge: any; relations: any[] }> = [];
@@ -1384,7 +1383,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Update reading status for item ${itemId}`,
             revert: async () => {
-              const rpm = (await import("../../../reading/ReadingProgress")).default;
+              const rpm = (await import("../../reading/ReadingProgress")).default;
               await rpm.initialize();
               if (oldEntry === null) {
                 await rpm.deleteEntry(itemId);
@@ -1579,7 +1578,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Create task "${result?.task?.title || taskId}"`,
             revert: async () => {
-              const { default: TM } = await import("../../../task/TaskManager");
+              const { default: TM } = await import("../../task/TaskManager");
               await TM.delete(taskId);
             },
           };
@@ -1592,7 +1591,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             description: `Update task "${oldTask.title || taskId}"`,
             revert: async () => {
               // Use TaskStore.update directly to bypass validateStatusTransition
-              const taskStore = (await import("../../../task/TaskStore")).default;
+              const taskStore = (await import("../../task/TaskStore")).default;
               await taskStore.update(taskId, {
                 title: oldTask.title, description: oldTask.description,
                 status: oldTask.status, priority: oldTask.priority,
@@ -1646,7 +1645,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Create cron job "${result?.job?.name || jobId}"`,
             revert: async () => {
-              const cs = (await import("../../../cron/CronScheduler")).default;
+              const cs = (await import("../../cron/CronScheduler")).default;
               await cs.removeJob(jobId);
             },
           };
@@ -1657,7 +1656,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Update cron job "${oldJob.name || args.id}"`,
             revert: async () => {
-              const cs = (await import("../../../cron/CronScheduler")).default;
+              const cs = (await import("../../cron/CronScheduler")).default;
               const patch: Record<string, any> = {};
               if (oldJob.name !== undefined) patch.name = oldJob.name;
               if (oldJob.schedule !== undefined) patch.schedule = oldJob.schedule;
@@ -1673,7 +1672,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Delete cron job "${oldJob.name || args.id}"`,
             revert: async () => {
-              const { save: CronSave } = await import("../../../cron/CronStore");
+              const { save: CronSave } = await import("../../cron/CronStore");
               await CronSave(oldJob);
             },
           };
@@ -1688,8 +1687,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             description: `Create skill "${skillId}"`,
             revert: async () => {
               const { getCustomSkillPath } = await import("../skill-paths");
-              const { getFileManager } = await import("../../../file-manager");
-              const fm = getFileManager();
+              const { default: fm } = await import("../../files/FileManager");
               try {
                 await fm.delete(getCustomSkillPath(skillId));
                 const { default: SM } = await import("../SkillManager");
@@ -1705,8 +1703,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             description: `Update skill "${args.skillId}"`,
             revert: async () => {
               const { getCustomSkillPath } = await import("../skill-paths");
-              const { getFileManager } = await import("../../../file-manager");
-              const fm = getFileManager();
+              const { default: fm } = await import("../../files/FileManager");
               try {
                 await fm.putContentsAsync(getCustomSkillPath(args.skillId), oldContent);
                 const { default: SM } = await import("../SkillManager");
@@ -1722,8 +1719,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             description: `Delete skill "${args.skillId}"`,
             revert: async () => {
               const { getCustomSkillPath } = await import("../skill-paths");
-              const { getFileManager } = await import("../../../file-manager");
-              const fm = getFileManager();
+              const { default: fm } = await import("../../files/FileManager");
               try {
                 await fm.putContentsAsync(getCustomSkillPath(args.skillId), oldContent);
                 const { default: SM } = await import("../SkillManager");
@@ -1740,7 +1736,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Update profile dimension "${args.dimension}"`,
             revert: async () => {
-              const { default: PM } = await import("../../../memory/ProfileManager");
+              const { default: PM } = await import("../../memory/ProfileManager");
               await PM.initialize();
               if (oldModel) await (PM as any).saveModel(oldModel);
             },
@@ -1752,7 +1748,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: "Remember fact",
             revert: async () => {
-              const { default: MM } = await import("../../../memory/MemoryManager");
+              const { default: MM } = await import("../../memory/MemoryManager");
               await MM.initialize();
               if (oldFact) {
                 await MM.updateFact(oldFact.id, oldFact.content);
@@ -1768,8 +1764,8 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: "Forget fact",
             revert: async () => {
-              const { MemoryStore } = await import("../../../memory/MemoryStore");
-              await MemoryStore.create(oldFact);
+              const { default: memoryStore } = await import("../../memory/MemoryStore");
+              await memoryStore.create(oldFact);
             },
           };
         }
@@ -1779,7 +1775,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: "Save rule",
             revert: async () => {
-              const { default: MM } = await import("../../../memory/MemoryManager");
+              const { default: MM } = await import("../../memory/MemoryManager");
               await MM.initialize();
               await MM.removeRule(ruleId);
             },
@@ -1791,8 +1787,8 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: "Delete rule",
             revert: async () => {
-              const { MemoryStore } = await import("../../../memory/MemoryStore");
-              await MemoryStore.create(oldRule);
+              const { default: memoryStore } = await import("../../memory/MemoryStore");
+              await memoryStore.create(oldRule);
             },
           };
         }
@@ -1802,7 +1798,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Record knowledge "${args.concept}"`,
             revert: async () => {
-              const { default: MM } = await import("../../../memory/MemoryManager");
+              const { default: MM } = await import("../../memory/MemoryManager");
               await MM.initialize();
               if (oldFact) {
                 await MM.updateFact(oldFact.id, oldFact.content);
@@ -1837,7 +1833,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Forget ${states.length} concept(s)`,
             revert: async () => {
-              const { default: ABS } = await import("../../../brain/AcademicBrainStore");
+              const { default: ABS } = await import("../../brain/AcademicBrainStore");
               await ABS.initialize();
               for (const state of states) {
                 try {

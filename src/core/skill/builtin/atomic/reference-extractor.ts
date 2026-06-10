@@ -93,7 +93,7 @@ const URL_PATTERN = /https?:\/\/[^\s,;)\]}>]+/gi;
 /**
  * Check if a line looks like a bibliography section header.
  */
-function isBibliographyHeader(line: string): boolean {
+export function isBibliographyHeader(line: string): boolean {
   let trimmed = line.trim();
   // Strip markdown heading prefix (##, ###, etc.) — renderMarkdown() wraps headings
   trimmed = trimmed.replace(/^#{1,6}\s+/, '');
@@ -103,7 +103,7 @@ function isBibliographyHeader(line: string): boolean {
 /**
  * Check if a line looks like a reference entry start.
  */
-function isReferenceEntryStart(line: string): boolean {
+export function isReferenceEntryStart(line: string): boolean {
   const trimmed = line.trim();
   return REFERENCE_ENTRY_PATTERNS.some(p => p.test(trimmed));
 }
