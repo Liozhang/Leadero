@@ -1597,11 +1597,6 @@ slash-group-shortcuts = Shortcuts
 slash-group-commands = Commands
 slash-group-other = Other
 
-# ── Command Suggestions (empty state) ──
-cmd-suggest-research = /research
-cmd-suggest-summarize = /summarize
-cmd-suggest-translate = /translate
-cmd-suggest-help = /help
 cmd-slash-hint = Type / to see more commands
 
 # ── Soul / Agent Names ──

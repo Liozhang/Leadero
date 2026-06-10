@@ -26,7 +26,6 @@ import { getString } from '../../utils/locale';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { SendOptions } from '../../../types/chat';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
-import { CommandSuggestions } from './CommandSuggestions';
 
 export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
@@ -531,25 +530,12 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
 
   const isEmptyConversation = !text && conversationLength === 0 && !isExecuting;
 
-  // Show command suggestions when input is empty and conversation is new
-  const showSuggestions = isEmptyConversation && !hasAttachments;
-
   // First-use hint: show once, then persist
   const showSlashHint = isEmptyConversation && !hasSeenSlashHint && !hasAttachments;
   const dismissSlashHint = useCallback(() => {
     setHasSeenSlashHint(true);
     try { localStorage.setItem('leadero-slash-hint-seen', '1'); } catch { /* storage unavailable */ }
   }, [setHasSeenSlashHint]);
-
-  function handleSuggestionSelect(prompt: string) {
-    if (prompt.startsWith('/') && !prompt.endsWith(' ')) {
-      // Self-contained command — send immediately
-      onSend(prompt);
-    } else {
-      setText(prompt);
-      requestAnimationFrame(() => textareaRef.current?.focus());
-    }
-  }
 
   return (
     <>
@@ -596,10 +582,6 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
             </span>
           </div>
         </div>
-      )}
-      {/* Command suggestions — empty state */}
-      {showSuggestions && (
-        <CommandSuggestions onSelect={handleSuggestionSelect} />
       )}
       <div
         className="chat-input-container"

@@ -1567,12 +1567,6 @@ slash-export-desc = 匯出對話
 slash-group-shortcuts = 快捷操作
 slash-group-commands = 命令
 slash-group-other = 其他
-
-# ── 命令建議（空狀態） ──
-cmd-suggest-research = /research
-cmd-suggest-summarize = /summarize
-cmd-suggest-translate = /translate
-cmd-suggest-help = /help
 cmd-slash-hint = 輸入 / 查看更多命令
 
 # ── Soul / Agent 名稱 ──

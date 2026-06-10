@@ -1561,11 +1561,6 @@ slash-group-shortcuts = 快捷操作
 slash-group-commands = 命令
 slash-group-other = 其他
 
-# ── 命令建议（空状态） ──
-cmd-suggest-research = /research
-cmd-suggest-summarize = /summarize
-cmd-suggest-translate = /translate
-cmd-suggest-help = /help
 cmd-slash-hint = 输入 / 查看更多命令
 
 # ── Soul / Agent 名称 ──
