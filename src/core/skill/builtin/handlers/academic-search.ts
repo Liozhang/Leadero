@@ -841,7 +841,7 @@ const handlers = {
 
       const html = resp.responseText || "";
       if (resp.status >= 400 || !html) {
-        return { url: args.url, error: `HTTP ${resp.status}: Failed to fetch page`, title: "", text: "", wordCount: 0, sections: [] };
+        return { url: args.url, error: `HTTP ${resp.status}: Failed to fetch page`, title: "", text: "", wordCount: 0, sections: [], pdfLinks: [] };
       }
 
       // Pre-truncate HTML to avoid DOMParser choke on huge pages (>500KB)
@@ -851,6 +851,28 @@ const handlers = {
       const parser = new DOMParser();
       const doc = parser.parseFromString(truncatedHtml, "text/html");
       const title = doc.querySelector("title")?.textContent?.trim() || "";
+
+      // Scan PDF links before removeSelectors cleans up iframe/embed elements
+      const pdfUrlSet = new Set<string>();
+      const pdfSelectors = [
+        { sel: 'a[href*="pdf" i]', attr: "href" },
+        { sel: 'embed[src*="pdf" i]', attr: "src" },
+        { sel: 'iframe[src*="pdf" i]', attr: "src" },
+        { sel: 'source[src*="pdf" i]', attr: "src" },
+      ];
+      for (const { sel, attr } of pdfSelectors) {
+        doc.querySelectorAll(sel).forEach((el: Element) => {
+          const raw = el.getAttribute(attr);
+          if (!raw) return;
+          try {
+            const absolute = new URL(raw, args.url).href;
+            // Filter out ads / tracking pixels (tiny or irrelevant patterns)
+            if (/ad[sx]?[/._-]|tracker|pixel|beacon|analytics/i.test(absolute)) return;
+            pdfUrlSet.add(absolute);
+          } catch { /* skip invalid URLs */ }
+        });
+      }
+      const pdfLinks = [...pdfUrlSet].slice(0, 10);
 
       // Remove boilerplate elements
       const removeSelectors = ["script", "style", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".advertisement", ".sidebar", ".comment", ".comments", "#comments"];
@@ -900,10 +922,11 @@ const handlers = {
         text,
         wordCount: text.split(/\s+/).length,
         sections,
+        pdfLinks,
         ...(args.goal ? { goal: args.goal } : {}),
       };
     } catch (e: any) {
-      return { url: args.url, error: e.message || "Failed to fetch page", title: "", text: "", wordCount: 0, sections: [] };
+      return { url: args.url, error: e.message || "Failed to fetch page", title: "", text: "", wordCount: 0, sections: [], pdfLinks: [] };
     }
   },
 
