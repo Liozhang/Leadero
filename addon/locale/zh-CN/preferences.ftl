@@ -145,6 +145,46 @@ pref-reset-all-failed = 重置失败：{ $error }
 
 pref-feature-config-action = 配置
 
+# WebDAV 云备份
+pref-webdav-backup-title = WebDAV 云备份
+pref-webdav-backup-desc = 使用 Zotero 的 WebDAV 存储备份 Leadero 数据。需要先在 Zotero 首选项 → 同步中配置 WebDAV 存储。
+pref-webdav-backup-auto = Zotero 同步后自动备份
+pref-webdav-backup-content-label = 备份内容
+pref-webdav-backup-group-chat = 对话记录
+pref-webdav-backup-group-memory = AI 记忆
+pref-webdav-backup-group-brain = 知识图谱
+pref-webdav-backup-group-agent = Agent
+pref-webdav-backup-group-experience = 经验学习
+pref-webdav-backup-group-token = Token 用量
+pref-webdav-backup-group-embeddings = Embeddings
+pref-webdav-backup-group-embeddings-desc = 可从文献库重新生成
+pref-webdav-backup-group-reading = 阅读数据
+pref-webdav-backup-group-refs = 引用匹配
+pref-webdav-backup-group-notes = 笔记版本
+pref-webdav-backup-group-discovery = Discovery
+pref-webdav-backup-group-cron = 定时任务
+pref-webdav-backup-now = 立即备份
+pref-webdav-backup-restore = 恢复备份
+pref-webdav-backup-delete = 删除远程备份
+pref-webdav-backup-not-configured = 未检测到 Zotero WebDAV 配置。请先在 Zotero 首选项 → 同步中配置 WebDAV 存储。
+pref-webdav-backup-exporting = 正在导出数据…
+pref-webdav-backup-uploading = 正在上传…
+pref-webdav-backup-downloading = 正在下载…
+pref-webdav-backup-importing = 正在导入…
+pref-webdav-backup-prepare-restore = 正在准备恢复（备份本地数据）…
+pref-webdav-backup-success = 备份成功（{ $size }）
+pref-webdav-backup-failed = 备份失败：{ $error }
+pref-webdav-backup-restore-success = 恢复成功（{ $count } 个表）。建议重启 Zotero。
+pref-webdav-backup-restore-failed = 恢复失败：{ $error }
+pref-webdav-backup-no-remote = 远程没有找到备份文件。
+pref-webdav-backup-conflict = 远程存在备份（{ $date }），继续上传将覆盖。是否继续？
+pref-webdav-backup-restore-confirm = 恢复将覆盖本地所有 Leadero 数据。建议先备份当前数据。此操作不可撤销，是否继续？
+pref-webdav-backup-delete-confirm = 确定要删除远程的所有 Leadero 备份文件吗？
+pref-webdav-backup-last-time = 上次备份：{ $date }（{ $size }）
+pref-webdav-backup-never = 从未备份
+pref-webdav-backup-emb-status = Embeddings：{ $status }
+pref-webdav-backup-emb-not-backed-up = 未备份
+
 # 关于
 pref-about = 关于
 pref-about-name = Leadero

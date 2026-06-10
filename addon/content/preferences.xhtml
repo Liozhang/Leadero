@@ -1200,6 +1200,96 @@
       </hbox>
     </groupbox>
 
+    <!-- ==================== WebDAV Cloud Backup ==================== -->
+    <groupbox aria-label="WebDAV Cloud Backup">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-webdav-backup-title">WebDAV 云备份</html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-webdav-backup-desc">
+        使用 Zotero 的 WebDAV 存储备份 Leadero 数据。需要先在 Zotero 首选项 → 同步中配置 WebDAV 存储。
+      </description>
+
+      <html:div class="form-grid">
+        <html:input type="checkbox"
+          id="zotero-prefpane-__addonRef__-backup-auto-sync"
+          preference="backup.autoOnSync" />
+        <html:label for="zotero-prefpane-__addonRef__-backup-auto-sync" data-l10n-id="pref-webdav-backup-auto">Zotero 同步后自动备份</html:label>
+      </html:div>
+
+      <separator class="thin"/>
+
+      <html:label class="section-label" data-l10n-id="pref-webdav-backup-content-label">备份内容</html:label>
+      <html:div class="backup-groups-grid">
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-chat" />
+          <html:span data-l10n-id="pref-webdav-backup-group-chat">对话记录</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-memory" />
+          <html:span data-l10n-id="pref-webdav-backup-group-memory">AI 记忆</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-brain" />
+          <html:span data-l10n-id="pref-webdav-backup-group-brain">知识图谱</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-agent" />
+          <html:span data-l10n-id="pref-webdav-backup-group-agent">Agent</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-experience" />
+          <html:span data-l10n-id="pref-webdav-backup-group-experience">经验学习</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-token" />
+          <html:span data-l10n-id="pref-webdav-backup-group-token">Token 用量</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-embeddings" />
+          <html:span>
+            <html:span data-l10n-id="pref-webdav-backup-group-embeddings">Embeddings</html:span>
+            <html:span class="pref-description-inline" data-l10n-id="pref-webdav-backup-group-embeddings-desc">（可从文献库重新生成）</html:span>
+          </html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-reading" />
+          <html:span data-l10n-id="pref-webdav-backup-group-reading">阅读数据</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-refs" />
+          <html:span data-l10n-id="pref-webdav-backup-group-refs">引用匹配</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-notes" />
+          <html:span data-l10n-id="pref-webdav-backup-group-notes">笔记版本</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-discovery" />
+          <html:span data-l10n-id="pref-webdav-backup-group-discovery">Discovery</html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-cron" />
+          <html:span data-l10n-id="pref-webdav-backup-group-cron">定时任务</html:span>
+        </html:label>
+      </html:div>
+
+      <html:div id="leadero-backup-detail" style="margin-top: 4px; font-size: 11px; color: var(--fill-secondary);"></html:div>
+
+      <hbox align="center" style="gap: 10px; margin-top: 6px;">
+        <html:div class="pref-action-link" role="button" tabindex="0"
+          data-l10n-id="pref-webdav-backup-now"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupNow', { window })">
+        </html:div>
+        <html:div class="pref-action-link" role="button" tabindex="0"
+          data-l10n-id="pref-webdav-backup-restore"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupRestore', { window })">
+        </html:div>
+        <html:div class="pref-action-link" role="button" tabindex="0"
+          data-l10n-id="pref-webdav-backup-delete"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupDelete', { window })">
+        </html:div>
+      </hbox>
+      <html:span id="leadero-backup-status" class="connection-message" style="white-space: pre-line;"></html:span>
+    </groupbox>
+
     <!-- ==================== Data Management ==================== -->
     <groupbox aria-label="Data Management">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-data-management">数据管理</html:h2></label>

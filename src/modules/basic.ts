@@ -1,4 +1,5 @@
 import { getString } from "../utils/locale";
+import { getPref } from "../utils/prefs";
 
 import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
@@ -177,11 +178,47 @@ export function registerNotifier() {
       }
     },
   });
+
+  // Register sync observer for auto backup
+  registerSyncObserver();
 }
 
 export function unregisterNotifierObserver() {
   if (_notifierID) {
     Zotero.Notifier.unregisterObserver(_notifierID);
     _notifierID = "";
+  }
+  unregisterSyncObserver();
+}
+
+// ─── Sync Observer (separate from main notifier) ─────────────────────
+
+let _syncObserverID: string | null = null;
+
+function registerSyncObserver() {
+  if (_syncObserverID) return;
+  _syncObserverID = Zotero.Notifier.registerObserver(
+    {
+      notify: async (event: string, type: string) => {
+        if (type === "sync" && event === "finish") {
+          if (Zotero.Prefs.get("sync.storage.protocol") !== "webdav") return;
+          if (!getPref("backup.autoOnSync")) return;
+          try {
+            const { default: manager } = await import("../core/sync/WebDAVBackupManager");
+            await manager.autoBackup();
+          } catch (e) {
+            Zotero.debug(`[Leadero] Auto backup failed: ${e}`);
+          }
+        }
+      },
+    } as any,
+    ["sync"] as any,
+  );
+}
+
+function unregisterSyncObserver() {
+  if (_syncObserverID) {
+    Zotero.Notifier.unregisterObserver(_syncObserverID);
+    _syncObserverID = null;
   }
 }

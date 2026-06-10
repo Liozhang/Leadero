@@ -143,6 +143,46 @@ pref-reset-all-prompt = 請輸入 "RESET" 以確認刪除所有資料
 pref-reset-all-success = 所有資料已清除。請完全關閉並重新啟動 Zotero。
 pref-reset-all-failed = 重置失敗：{ $error }
 
+# WebDAV 雲端備份
+pref-webdav-backup-title = WebDAV 雲端備份
+pref-webdav-backup-desc = 使用 Zotero 的 WebDAV 存儲備份 Leadero 資料。需要先在 Zotero 偏好設定 → 同步中配置 WebDAV 存儲。
+pref-webdav-backup-auto = Zotero 同步後自動備份
+pref-webdav-backup-content-label = 備份內容
+pref-webdav-backup-group-chat = 對話記錄
+pref-webdav-backup-group-memory = AI 記憶
+pref-webdav-backup-group-brain = 知識圖譜
+pref-webdav-backup-group-agent = Agent
+pref-webdav-backup-group-experience = 經驗學習
+pref-webdav-backup-group-token = Token 用量
+pref-webdav-backup-group-embeddings = Embeddings
+pref-webdav-backup-group-embeddings-desc = 可從文獻庫重新生成
+pref-webdav-backup-group-reading = 閱讀資料
+pref-webdav-backup-group-refs = 引用匹配
+pref-webdav-backup-group-notes = 筆記版本
+pref-webdav-backup-group-discovery = Discovery
+pref-webdav-backup-group-cron = 定時任務
+pref-webdav-backup-now = 立即備份
+pref-webdav-backup-restore = 恢復備份
+pref-webdav-backup-delete = 刪除遠端備份
+pref-webdav-backup-not-configured = 未檢測到 Zotero WebDAV 配置。請先在 Zotero 偏好設定 → 同步中配置 WebDAV 存儲。
+pref-webdav-backup-exporting = 正在匯出資料…
+pref-webdav-backup-uploading = 正在上傳…
+pref-webdav-backup-downloading = 正在下載…
+pref-webdav-backup-importing = 正在匯入…
+pref-webdav-backup-prepare-restore = 正在準備恢復（備份本地資料）…
+pref-webdav-backup-success = 備份成功（{ $size }）
+pref-webdav-backup-failed = 備份失敗：{ $error }
+pref-webdav-backup-restore-success = 恢復成功（{ $count } 個表）。建議重啟 Zotero。
+pref-webdav-backup-restore-failed = 恢復失敗：{ $error }
+pref-webdav-backup-no-remote = 遠端沒有找到備份檔案。
+pref-webdav-backup-conflict = 遠端存在備份（{ $date }），繼續上傳將覆蓋。是否繼續？
+pref-webdav-backup-restore-confirm = 恢復將覆蓋本地所有 Leadero 資料。建議先備份當前資料。此操作不可撤銷，是否繼續？
+pref-webdav-backup-delete-confirm = 確定要刪除遠端的所有 Leadero 備份檔案嗎？
+pref-webdav-backup-last-time = 上次備份：{ $date }（{ $size }）
+pref-webdav-backup-never = 從未備份
+pref-webdav-backup-emb-status = Embeddings：{ $status }
+pref-webdav-backup-emb-not-backed-up = 未備份
+
 # 關於
 pref-about = 關於
 pref-about-name = Leadero

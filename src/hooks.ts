@@ -453,6 +453,15 @@ async function onShutdown(): Promise<void> {
 
   // Destroy P0 utility singletons (if initialized)
   try {
+    const backupManager = (await import("./core/sync/WebDAVBackupManager")).default;
+    if (backupManager && typeof backupManager.destroy === "function") {
+      backupManager.destroy();
+    }
+  } catch (e) {
+    Zotero.debug("[Leadero] BackupManager shutdown error: " + e);
+  }
+
+  try {
     const { ClipboardManager } = await import("./core/utils/ClipboardManager");
     const cm = ClipboardManager.getInstance();
     if (cm && typeof cm.destroy === "function") {
@@ -540,6 +549,15 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       // Preferences window loaded - initialize all button events and UI
       if (prefWindow) {
         registerPrefsScripts(prefWindow);
+        // Initialize backup UI
+        (async () => {
+          try {
+            const { initBackupUI } = await import("./modules/prefs/prefBackup");
+            initBackupUI(prefWindow.document);
+          } catch (e) {
+            Zotero.debug(`[Leadero] Backup UI init failed: ${e}`);
+          }
+        })();
       }
       break;
 
@@ -708,6 +726,134 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         } else {
           Services.prompt.alert(null, "Leadero", `Failed to reset all data: ${e}`);
         }
+      }
+      break;
+    }
+
+    case "backupNow": {
+      const feedbackEl = prefWindow?.document.getElementById(
+        "leadero-backup-status",
+      ) as HTMLElement | null;
+      try {
+        const { default: backupManager, formatBytes } = await import("./core/sync/WebDAVBackupManager");
+        const { getSelectedGroups } = await import("./modules/prefs/prefBackup");
+        const groups = getSelectedGroups(prefWindow!.document);
+
+        await backupManager.backup({
+          groups,
+          progressCallback: (phase, detail) => {
+            if (feedbackEl) {
+              feedbackEl.textContent = detail;
+              feedbackEl.className = "connection-message";
+            }
+          },
+        });
+
+        const status = backupManager.getLastStatus();
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-webdav-backup-success", {
+            args: { size: formatBytes(status.lastMainSize ?? 0) },
+          });
+          feedbackEl.className = "connection-message success";
+        }
+        const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
+        await updateBackupStatusDisplay(prefWindow!.document);
+      } catch (e) {
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-webdav-backup-failed", {
+            args: { error: String(e) },
+          });
+          feedbackEl.className = "connection-message error";
+        } else {
+          Services.prompt.alert(null, "Leadero", String(e));
+        }
+      }
+      break;
+    }
+
+    case "backupRestore": {
+      const feedbackEl = prefWindow?.document.getElementById(
+        "leadero-backup-status",
+      ) as HTMLElement | null;
+      try {
+        const { default: backupManager } = await import("./core/sync/WebDAVBackupManager");
+        const { getSelectedGroups } = await import("./modules/prefs/prefBackup");
+
+        if (!backupManager.isConfigured() && !(await backupManager.init())) {
+          if (feedbackEl) {
+            feedbackEl.textContent = getString("pref-webdav-backup-not-configured");
+            feedbackEl.className = "connection-message error";
+          }
+          break;
+        }
+
+        const manifest = await backupManager.getManifest();
+        if (!manifest) {
+          if (feedbackEl) {
+            feedbackEl.textContent = getString("pref-webdav-backup-no-remote");
+            feedbackEl.className = "connection-message error";
+          }
+          break;
+        }
+
+        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
+          || (Zotero as any).getMainWindow();
+        const confirmed = ps?.confirm(null, getString("pref-webdav-backup-restore-confirm"));
+        if (!confirmed) break;
+
+        const groups = getSelectedGroups(prefWindow!.document);
+
+        await backupManager.restore({
+          groups,
+          progressCallback: (phase, detail) => {
+            if (feedbackEl) {
+              feedbackEl.textContent = detail;
+              feedbackEl.className = "connection-message";
+            }
+          },
+        });
+
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-webdav-backup-restore-success", {
+            args: { count: String(groups.length) },
+          });
+          feedbackEl.className = "connection-message success";
+        }
+        Services.prompt.alert(null, "Leadero", getString("pref-webdav-backup-restore-success", { args: { count: String(groups.length) } }));
+      } catch (e) {
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-webdav-backup-restore-failed", {
+            args: { error: String(e) },
+          });
+          feedbackEl.className = "connection-message error";
+        } else {
+          Services.prompt.alert(null, "Leadero", String(e));
+        }
+      }
+      break;
+    }
+
+    case "backupDelete": {
+      try {
+        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
+          || (Zotero as any).getMainWindow();
+        const confirmed = ps?.confirm(null, getString("pref-webdav-backup-delete-confirm"));
+        if (!confirmed) break;
+
+        const { default: backupManager } = await import("./core/sync/WebDAVBackupManager");
+        await backupManager.deleteRemoteBackup();
+
+        const feedbackEl = prefWindow?.document.getElementById(
+          "leadero-backup-status",
+        ) as HTMLElement | null;
+        if (feedbackEl) {
+          feedbackEl.textContent = getString("pref-webdav-backup-never");
+          feedbackEl.className = "connection-message";
+        }
+        const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
+        await updateBackupStatusDisplay(prefWindow!.document);
+      } catch (e) {
+        Services.prompt.alert(null, "Leadero", String(e));
       }
       break;
     }

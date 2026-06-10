@@ -155,6 +155,9 @@ declare namespace _ZoteroTypes {
       "autoActions.duplicateCheck": boolean;
       "autoActions.delay": number;
       "autoActions.retractionTagName": string;
+      "backup.autoOnSync": boolean;
+      "backup.selectedGroups": string;
+      "backup.lastStatus": string;
     };
   }
 }

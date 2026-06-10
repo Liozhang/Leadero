@@ -143,6 +143,46 @@ pref-reset-all-prompt = Type "RESET" to confirm deletion of all data
 pref-reset-all-success = All data cleared. Please fully close and restart Zotero.
 pref-reset-all-failed = Reset failed: { $error }
 
+# WebDAV Cloud Backup
+pref-webdav-backup-title = WebDAV Cloud Backup
+pref-webdav-backup-desc = Backup Leadero data using Zotero's WebDAV storage. Requires WebDAV storage configured in Zotero Preferences → Sync.
+pref-webdav-backup-auto = Auto backup after Zotero sync
+pref-webdav-backup-content-label = Backup content
+pref-webdav-backup-group-chat = Chat History
+pref-webdav-backup-group-memory = AI Memory
+pref-webdav-backup-group-brain = Knowledge Graph
+pref-webdav-backup-group-agent = Agent
+pref-webdav-backup-group-experience = Experience
+pref-webdav-backup-group-token = Token Usage
+pref-webdav-backup-group-embeddings = Embeddings
+pref-webdav-backup-group-embeddings-desc = Can be regenerated from library
+pref-webdav-backup-group-reading = Reading Data
+pref-webdav-backup-group-refs = Reference Matching
+pref-webdav-backup-group-notes = Note Versions
+pref-webdav-backup-group-discovery = Discovery
+pref-webdav-backup-group-cron = Cron Tasks
+pref-webdav-backup-now = Backup Now
+pref-webdav-backup-restore = Restore Backup
+pref-webdav-backup-delete = Delete Remote Backup
+pref-webdav-backup-not-configured = Zotero WebDAV not detected. Please configure WebDAV storage in Zotero Preferences → Sync.
+pref-webdav-backup-exporting = Exporting data…
+pref-webdav-backup-uploading = Uploading…
+pref-webdav-backup-downloading = Downloading…
+pref-webdav-backup-importing = Importing…
+pref-webdav-backup-prepare-restore = Preparing restore (backing up local data)…
+pref-webdav-backup-success = Backup successful ({ $size })
+pref-webdav-backup-failed = Backup failed: { $error }
+pref-webdav-backup-restore-success = Restore successful ({ $count } tables). Please restart Zotero.
+pref-webdav-backup-restore-failed = Restore failed: { $error }
+pref-webdav-backup-no-remote = No backup file found on remote.
+pref-webdav-backup-conflict = Remote backup exists ({ $date }). Continue to overwrite?
+pref-webdav-backup-restore-confirm = Restore will overwrite all local Leadero data. This action cannot be undone. Continue?
+pref-webdav-backup-delete-confirm = Are you sure you want to delete all remote Leadero backup files?
+pref-webdav-backup-last-time = Last backup: { $date } ({ $size })
+pref-webdav-backup-never = Never backed up
+pref-webdav-backup-emb-status = Embeddings: { $status }
+pref-webdav-backup-emb-not-backed-up = Not backed up
+
 # About
 pref-about = About
 pref-about-name = Leadero
