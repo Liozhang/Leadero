@@ -82,7 +82,7 @@
 
 .leadero-root .leadero-message-search-input:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 2px var(--accent-blue-ring, rgba(46, 168, 229, 0.15));
+  box-shadow: var(--focus-ring-subtle);
 }
 
 .leadero-root .leadero-message-search-count {

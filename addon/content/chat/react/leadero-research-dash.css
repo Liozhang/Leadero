@@ -259,7 +259,7 @@
   min-height: 80px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--material-sidepane, #ffffff);
   color: var(--fill-primary, #1a1a1a);
   font-size: var(--text-sm);
@@ -273,7 +273,7 @@
 
 .leadero-root .research-dash-form-textarea:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .research-dash-form-textarea::placeholder {
@@ -284,7 +284,7 @@
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--material-sidepane, #ffffff);
   color: var(--fill-primary, #1a1a1a);
   font-size: var(--text-sm);
@@ -296,7 +296,7 @@
 
 .leadero-root .research-dash-form-input:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .research-dash-form-input::placeholder {

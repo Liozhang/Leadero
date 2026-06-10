@@ -283,7 +283,7 @@
 .leadero-root .chat-input::placeholder { color: var(--fill-tertiary, #999); }
 .leadero-root .chat-input:disabled { opacity: 0.5; }
 .leadero-root .chat-input:focus {
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg);
+  box-shadow: var(--focus-ring);
 }
 
 /* Floating buttons inside input — anchored to bottom-right */
