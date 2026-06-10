@@ -499,8 +499,8 @@
   font-size: var(--text-2xs, 10px);
   padding: 1px 5px;
   border-radius: var(--radius-sm, 4px);
-  background: #dcfce7;
-  color: #166534;
+  background: var(--accent-green-bg);
+  color: var(--accent-green, #16a34a);
 }
 
 .leadero-root .discovery-entity-source-badge {
@@ -510,13 +510,13 @@
 }
 
 .leadero-root .discovery-entity-source-badge.manual {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--accent-yellow-bg);
+  color: var(--accent-yellow-text);
 }
 
 .leadero-root .discovery-entity-source-badge.ai {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -712,7 +712,7 @@
 
 .leadero-root .discovery-form-input:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .discovery-form-input::placeholder {
@@ -742,7 +742,7 @@
 
 .leadero-root .discovery-form-select:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 /* ── Textarea ── */
@@ -763,7 +763,7 @@
 
 .leadero-root .discovery-form-textarea:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .discovery-form-textarea::placeholder {
@@ -900,21 +900,21 @@
 .leadero-root .discovery-wizard-info {
   padding: var(--space-4, 16px);
   border-radius: var(--radius-lg, 10px);
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: var(--accent-blue-bg);
+  border: 1px solid var(--accent-blue-ring);
   margin-bottom: var(--space-4, 16px);
 }
 
 .leadero-root .discovery-wizard-info-title {
   font-size: var(--text-sm, 13px);
   font-weight: 500;
-  color: #0369a1;
+  color: var(--accent-blue);
   margin-bottom: var(--space-1, 4px);
 }
 
 .leadero-root .discovery-wizard-info-desc {
   font-size: var(--text-xs, 12px);
-  color: #0c4a6e;
+  color: var(--fill-secondary);
   line-height: 1.5;
 }
 
@@ -1209,13 +1209,8 @@
   to { opacity: 1; }
 }
 
-@keyframes leadero-discovery-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 .leadero-root .leadero-discovery-spinner {
-  animation: leadero-discovery-spin 2s linear infinite;
+  animation: leadero-spin 2s linear infinite;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1233,24 +1228,24 @@
 
 /* ── Status badges (legacy class names) ── */
 .leadero-root .leadero-discovery-status-draft {
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
 }
 .leadero-root .leadero-discovery-status-mining {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
 }
 .leadero-root .leadero-discovery-status-active {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--accent-green-bg);
+  color: var(--accent-green, #16a34a);
 }
 .leadero-root .leadero-discovery-status-paused {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--accent-yellow-bg);
+  color: var(--accent-yellow-text);
 }
 .leadero-root .leadero-discovery-status-archived {
-  background: #f3f4f6;
-  color: #9ca3af;
+  background: var(--fill-senary);
+  color: var(--fill-tertiary);
 }
 
 /* ── Entity Card (legacy class names) ── */

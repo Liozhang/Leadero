@@ -8,10 +8,10 @@
 .leadero-root .search-bar-icon { position: absolute; left: calc(var(--space-3) + 8px); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary, #999999); display: flex; pointer-events: none; }
 .leadero-root .search-bar-input {
   width: 100%; padding: var(--space-2) var(--space-8); border: 1px solid var(--fill-quarternary, #cccccc);
-  border-radius: var(--radius-lg); background: var(--material-sidepane, #ffffff); color: var(--fill-primary, #1a1a1a);
+  border-radius: var(--radius-md); background: var(--material-sidepane, #ffffff); color: var(--fill-primary, #1a1a1a);
   font-size: var(--text-sm); outline: none; box-sizing: border-box;
 }
-.leadero-root .search-bar-input:focus { border-color: var(--accent-blue, #2ea8e5); box-shadow: 0 0 0 2px var(--accent-blue-ring, rgba(46, 168, 229, 0.15)); }
+.leadero-root .search-bar-input:focus { border-color: var(--accent-blue, #2ea8e5); box-shadow: var(--focus-ring-subtle); }
 .leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + 8px); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary, #999999); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
 .leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary, #e0e0e0); }
 .leadero-root .search-results { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
@@ -206,8 +206,7 @@
 .leadero-root .research-phase-step.completed .research-phase-label { color: var(--fill-secondary, #666666); }
 .leadero-root .research-phase-connector { width: 20px; height: 2px; background: var(--fill-quarternary, #cccccc); margin-bottom: 18px; }
 .leadero-root .research-phase-connector.completed { background: var(--accent-green, #4caf50); }
-.leadero-root .research-phase-spinner { width: 12px; height: 12px; border: 2px solid var(--fill-quinary, #e0e0e0); border-top-color: var(--accent-blue, #2ea8e5); border-radius: 50%; animation: research-spin 0.8s linear infinite; }
-@keyframes research-spin { to { transform: rotate(360deg); } }
+.leadero-root .research-phase-spinner { width: 12px; height: 12px; border: 2px solid var(--fill-quinary, #e0e0e0); border-top-color: var(--accent-blue, #2ea8e5); border-radius: 50%; animation: leadero-spin 0.8s linear infinite; }
 /* Detail text */
 .leadero-root .research-detail { padding: var(--space-1-5) 0; font-size: var(--text-sm); color: var(--fill-secondary, #666666); }
 .leadero-root .research-detail-text { line-height: 1.4; }

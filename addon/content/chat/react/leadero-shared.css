@@ -31,7 +31,7 @@
 
 .leadero-root .brain-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .brain-btn:disabled {
@@ -90,11 +90,7 @@
   border: 2px solid var(--fill-quinary, #e0e0e0);
   border-top-color: var(--accent-blue, #2ea8e5);
   border-radius: 50%;
-  animation: brain-spin 0.6s linear infinite;
-}
-
-@keyframes brain-spin {
-  to { transform: rotate(360deg); }
+  animation: leadero-spin 0.6s linear infinite;
 }
 
 /* ── Empty State ── */

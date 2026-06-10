@@ -275,7 +275,7 @@
   flex: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--fill-senary, #f5f5f5);
   color: var(--fill-primary, #1a1a1a);
   font-size: var(--text-sm);
@@ -285,7 +285,7 @@
 
 .leadero-root .brain-search-input:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .brain-search-input::placeholder {
@@ -331,7 +331,7 @@
 
 .leadero-root .searchable-select-input:focus {
   border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .searchable-select-input::placeholder {
@@ -530,7 +530,7 @@
 
 .leadero-root .brain-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  box-shadow: var(--focus-ring);
 }
 
 .leadero-root .brain-btn:disabled {
@@ -1060,11 +1060,7 @@
   border: 2px solid var(--fill-quinary, #e0e0e0);
   border-top-color: var(--accent-blue, #2ea8e5);
   border-radius: 50%;
-  animation: brain-spin 0.6s linear infinite;
-}
-
-@keyframes brain-spin {
-  to { transform: rotate(360deg); }
+  animation: leadero-spin 0.6s linear infinite;
 }
 
 @keyframes brain-fade-in {
