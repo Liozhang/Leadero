@@ -14,7 +14,7 @@ import { researchProgressAtom } from '../../atoms/research';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { MicroscopeIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
 

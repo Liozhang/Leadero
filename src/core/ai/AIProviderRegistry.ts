@@ -180,7 +180,7 @@ export class UnifiedAIProvider implements IAIProvider {
     return (getPref("ai.model.maxContext") as number) ?? 128000;
   }
 
-  /** Abort the in-flight streaming XHR. Called by AgentEngine.cancelStream(). */
+  /** Abort the in-flight streaming XHR. Called by AgentEngine.cancelExecution(). */
   abort(): void {
     if (this.currentAbortSignal) {
       this.currentAbortSignal.aborted = true;

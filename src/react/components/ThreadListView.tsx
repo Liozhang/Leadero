@@ -9,7 +9,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
 import { activeSessionIdAtom } from '../atoms/chat';
 import { SearchIcon, CloseIcon, TrashIcon, EditIcon, CheckIcon, PinIcon } from '../utils/icons';
-import { ICON } from '../utils/tokens';
+import { ICON } from '../utils/iconSizes';
 import { getString, formatRelativeTime } from '../utils/locale';
 
 export interface ThreadListViewProps {

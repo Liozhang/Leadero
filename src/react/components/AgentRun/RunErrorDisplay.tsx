@@ -6,7 +6,7 @@ import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { errorExpandedAtom } from '../../atoms/messageUIState';
 import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 
 interface RunErrorDisplayProps {

@@ -15,7 +15,7 @@ import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
 import { ContextMenu } from '../ui/ContextMenu';
 import { MoreVerticalIconSvg } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import type { DomainEntity } from '../../../types/discovery';
 
 /** Convert camelCase key to display format: "hIndex" -> "H Index" */

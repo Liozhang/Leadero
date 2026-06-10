@@ -6,7 +6,7 @@
 import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
 
 export interface ContinuationCardProps {

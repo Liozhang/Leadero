@@ -206,7 +206,7 @@ export class ChatWindowBridge {
     }
 
     // Abort in-flight AI provider calls to stop billing immediately
-    AgentEngine.cancelStream();
+    AgentEngine.cancelExecution();
     // Clear centralized pending approvals/continuations via AgentEngine
     AgentEngine.clearAllPending();
     this.steeringQueue = [];
@@ -469,7 +469,7 @@ export class ChatWindowBridge {
             'chat-msg-role-user', 'chat-msg-role-assistant', 'chat-msg-role-system',
             // === Chat System Messages ===
             'chat-agent-max-iterations',
-            'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed', 'chat-compact-auto',
+            'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed', 'chat-compact-auto', 'chat-compact-too-short', 'chat-init-timeout',
             'context-warning-compact',
             'context-report-title', 'context-model', 'context-window', 'context-composition',
             'context-estimated', 'context-usage', 'context-actual-input', 'context-actual-output',
@@ -491,7 +491,7 @@ export class ChatWindowBridge {
             'session-batch-select-all', 'session-batch-deselect-all',
             'session-batch-delete', 'session-batch-delete-confirm',
             'session-batch-delete-progress', 'session-batch-delete-success',
-            'session-batch-delete-partial',
+            'session-batch-delete-partial', 'session-batch-delete-aborted',
             // === Header ===
             'header-chat-history', 'header-history', 'header-new-session',
             'header-new', 'header-search', 'header-back', 'header-close',
@@ -499,7 +499,7 @@ export class ChatWindowBridge {
             // === Sidebar ===
             'sidebar-soul-label', 'sidebar-agent-label', 'sidebar-export-chat', 'sidebar-import-history',
             'sidebar-jump-placeholder', 'sidebar-jump-not-found',
-            'sidebar-error-switch-soul', 'sidebar-error-export', 'sidebar-error-import',
+            'sidebar-error-switch-soul', 'sidebar-error-export', 'sidebar-error-import', 'sidebar-delete-confirm', 'chat-sidebar-delete-confirm', 'settings-default',
             'menuitem-leadero-label',
             // === Settings (shared keys used in XUL prefs and chat UI) ===
             'settings-soul-personality', 'settings-soul-values', 'settings-soul-constraints',
@@ -530,9 +530,9 @@ export class ChatWindowBridge {
             // === Tool Results ===
             'tool-result-no-output', 'tool-result-exit-code', 'tool-result-no-text',
             'tool-result-pages', 'tool-result-note', 'tool-result-item-id',
-            'tool-result-loading-image', 'tool-result-image-not-found',
+            // removed phantom keys: tool-result-loading-image, tool-result-image-not-found
             // === Token Usage ===
-            'token-usage-format',
+            'token-usage-format', 'usage-calls-label', 'usage-tokens-label',
             // === Agent Status ===
             'status-tokens',
             // === Live Progress ===
@@ -567,6 +567,8 @@ export class ChatWindowBridge {
             'search-result-untitled', 'search-result-et-al',
             // === Scroll ===
             'btn-scroll-to-bottom',
+            // === Error Boundary ===
+            'error-boundary-message', 'error-boundary-retry',
             // === Action Suggestions ===
             'action-summarize', 'action-take-notes', 'action-explain',
             'action-explain-selection', 'action-improve-note', 'action-improve-note-prompt',
@@ -608,8 +610,14 @@ export class ChatWindowBridge {
             'header-creating',
             // === Time (relative) ===
             'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+            // === Translate Panel ===
+            'language-auto',
+            'translate-panel-copied', 'translate-panel-copy', 'translate-panel-error',
+            'translate-panel-retry', 'translate-panel-translating',
+            'translate-refresh-selection', 'translate-select-text', 'translate-source-label',
+            'translate-target-lang-placeholder',
             // === Home ===
-            'homepage-tagline', 'homepage-tagline-reader',
+            'homepage-tagline', 'homepage-tagline-reader', 'brain-dash-title', 'brain-domain-general',
             // === Setup Wizard ===
             'setup-wizard-header', 'setup-wizard-desc', 'setup-wizard-no-key',
             'setup-wizard-testing', 'setup-wizard-test-success', 'setup-wizard-test-failed',
@@ -662,7 +670,7 @@ export class ChatWindowBridge {
             'tool-label-format-citation', 'tool-label-bibliography',
             'tool-label-duplicates', 'tool-label-merge-duplicates',
             'tool-label-retraction', 'tool-label-scan-retractions', 'tool-label-diagnose',
-            'paper-graph-citations',
+            'paper-graph-citations', 'paper-graph-building', 'paper-graph-no-relations', 'paper-graph-retry', 'reading-sessions',
             'tool-label-update-profile', 'tool-label-extract-profile',
             'tool-label-remember', 'tool-label-get-memory', 'tool-label-search-memory',
             'tool-label-forget', 'tool-label-set-rule', 'tool-label-remove-rule',

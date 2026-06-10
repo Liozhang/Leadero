@@ -76,8 +76,8 @@ export function buildLeaderoAPI(): LeaderoAPI {
       execute: async (input: any) => {
         return AgentEngine.execute(input);
       },
-      cancelStream: () => {
-        AgentEngine.cancelStream();
+      cancelExecution: () => {
+        AgentEngine.cancelExecution();
       },
       listAgents: async () => {
         const { default: AgentRouter } = await import('../core/routing/AgentRouter');

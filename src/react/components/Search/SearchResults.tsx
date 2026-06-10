@@ -7,7 +7,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import { formatRelativeTime } from '../../utils/locale';
 import { CloseIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export interface SearchResultsProps {
   onNavigate: (messageId: string) => void;

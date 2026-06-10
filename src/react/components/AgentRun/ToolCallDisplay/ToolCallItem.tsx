@@ -4,7 +4,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDownIcon, CheckIcon, CancelIcon } from '../../../utils/icons';
-import { ICON } from '../../../utils/tokens';
+import { ICON } from '../../../utils/iconSizes';
 import { getToolInfo } from './ToolIconMap';
 import { ArgumentDisplay } from './ArgumentDisplay';
 import { ResultDisplay } from './ResultDisplay';

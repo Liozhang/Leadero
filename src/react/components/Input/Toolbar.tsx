@@ -12,7 +12,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { skillsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom, selectedPromptIdAtom } from '../../atoms/sidebar';
 import { inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { runningInIframe } from '../../utils/bridge';
 import { getString, getSoulName } from '../../utils/locale';
 import { getStore } from '../../store';

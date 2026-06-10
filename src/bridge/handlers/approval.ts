@@ -9,7 +9,7 @@ import type { BridgeContext } from './BridgeContext';
 
 /** Handle cancelExecution action */
 export function handleCancelExecution(ctx: BridgeContext): void {
-  AgentEngine.cancelStream();
+  AgentEngine.cancelExecution();
   // Centralized clear: resolves all pending approvals/continuations in AgentEngine
   AgentEngine.clearAllPending();
   ctx.setState({ steeringQueue: [] });

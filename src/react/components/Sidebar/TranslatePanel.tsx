@@ -10,7 +10,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CopyIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
 

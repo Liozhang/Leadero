@@ -14,11 +14,12 @@ import {
   soulsAtom,
   agentsAtom,
   sidebarChatSessionIdAtom,
+  sidebarViewAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom, addToastAtom } from '../../atoms/chat';
 import { getString, getSoulName } from '../../utils/locale';
 import { PlusIcon, DownloadIcon, ChevronDownIcon, CheckIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { sendToBackend } from '../../utils/bridge';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { createSession } from '../../utils/sessionHelpers';
@@ -45,6 +46,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
   const setActiveSoulId = useSetAtom(activeSoulIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
+  const setSidebarView = useSetAtom(sidebarViewAtom);
   const addToast = useSetAtom(addToastAtom);
   const api = useLeaderoAPI();
 
@@ -213,15 +215,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     }
   }
 
-  function handleExportAll() {
-    try {
-      sendToBackend('exportChat', { sessionId: activeSessionId, format: 'markdown' });
-    } catch {
-      addToast({ message: getString('sidebar-error-export'), severity: 'error' });
-    }
-  }
-
-  function handleImportHistory() {
+  function handleAttachItems() {
     try {
       sendToBackend('attachItems');
     } catch {
@@ -367,10 +361,15 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     <div className="sidebar-container">
       <div className="sidebar-header">
         <span className="sidebar-title">Leadero</span>
-        <button className="new-session-btn" onClick={handleNewSession}>
-          <PlusIcon size={ICON.base} />
-          {getString('chat-sidebar-new-session')}
-        </button>
+        <div className="sidebar-header-actions">
+          <button className="new-session-btn" onClick={() => setSidebarView('recommend')}>
+            {getString('recommend-panel-button')}
+          </button>
+          <button className="new-session-btn" onClick={handleNewSession}>
+            <PlusIcon size={ICON.base} />
+            {getString('chat-sidebar-new-session')}
+          </button>
+        </div>
       </div>
 
       {/* Agent Selector */}
@@ -422,10 +421,10 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
                 <CheckIcon size={ICON.sm} />
               </button>
             )}
-            <button className="sidebar-icon-btn" onClick={handleExportAll} title={getString('sidebar-export-chat')}>
+            <button className="sidebar-icon-btn" onClick={() => handleExportSession(activeSessionId)} title={getString('sidebar-export-chat')}>
               <DownloadIcon size={ICON.sm} />
             </button>
-            <button className="sidebar-icon-btn" onClick={handleImportHistory} title={getString('sidebar-import-history')}>
+            <button className="sidebar-icon-btn" onClick={handleAttachItems} title={getString('sidebar-attach-items')}>
               <DownloadIcon size={ICON.sm} style={{ transform: 'rotate(180deg)' }} />
             </button>
           </div>

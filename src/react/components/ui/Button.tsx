@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { Spinner } from './Spinner';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export type ButtonVariant = 'solid' | 'surface' | 'outline' | 'subtle' | 'ghost' | 'surface-light' | 'ghost-secondary' | 'ghost-tertiary' | 'error';
 

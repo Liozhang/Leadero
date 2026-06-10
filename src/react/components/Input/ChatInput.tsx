@@ -12,7 +12,7 @@ import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
 import { useDragDrop } from '../../hooks/useDragDrop';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon, CloseIcon, NoteIcon, SparklesIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
 import { AttachmentPreview } from './AttachmentPreview';
 import { QuoteChip } from './QuoteBadges';

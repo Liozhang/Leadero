@@ -8,7 +8,7 @@ import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { PHASE_ORDER } from './SubtaskList';
 import { XIconSvg, CheckIconSvg } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 interface TaskCardProps {
   session: ResearchSessionSummary;

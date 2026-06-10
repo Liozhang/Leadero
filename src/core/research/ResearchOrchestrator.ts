@@ -515,7 +515,7 @@ class ResearchOrchestrator {
       }
     }
     // Cancel the research-dedicated AgentEngine instance
-    this.activeAgent?.cancelStream();
+    this.activeAgent?.cancelExecution();
   }
 
   getActiveSessionId(): string | null {

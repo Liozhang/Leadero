@@ -8,7 +8,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { CloseIcon, QuoteIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
 

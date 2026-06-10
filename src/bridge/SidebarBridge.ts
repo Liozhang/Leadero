@@ -95,7 +95,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
   // Clean up pending approvals, monitors, and transport when the window closes
   win.addEventListener('unload', () => {
     // Abort in-flight AI provider calls to stop billing immediately
-    AgentEngine.cancelStream();
+    AgentEngine.cancelExecution();
     AgentEngine.clearAllPending();
     for (const cb of cleanupCallbacks) cb();
     transport.destroy();

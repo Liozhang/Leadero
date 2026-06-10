@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { ArrowDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 
 export interface ScrollToBottomButtonProps {

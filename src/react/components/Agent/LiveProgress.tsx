@@ -12,7 +12,7 @@ import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
 import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
 import { CheckIcon, CancelIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export interface LiveProgressProps {
   steps: ProgressStep[];

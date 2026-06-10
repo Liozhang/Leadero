@@ -6,7 +6,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom, searchHistoryAtom } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { useSearchHistory } from '../../hooks/useSearchHistory';
 

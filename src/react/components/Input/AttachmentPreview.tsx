@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { CloseIcon, FileTextIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export interface ImageAttachment {
   dataUrl: string;

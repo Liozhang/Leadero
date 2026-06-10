@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
 
 export interface ApprovalCardProps {

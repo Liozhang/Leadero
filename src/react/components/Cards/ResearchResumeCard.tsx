@@ -6,7 +6,7 @@ import React from 'react';
 import { getString } from '../../utils/locale';
 import { formatRelativeTime } from '../../utils/locale';
 import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export interface PausedSession {
   sessionId: string;

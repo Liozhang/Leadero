@@ -25,7 +25,7 @@ import {
   CopyIcon, CodeIcon, RefreshIcon, NoteIcon, ChevronDownIcon,
   CheckIcon, CancelIcon, FileTextIcon, BrainIcon, ImageIcon,
 } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUIState';
 import { showSourceMessageIdAtom } from '../../atoms/chat';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';

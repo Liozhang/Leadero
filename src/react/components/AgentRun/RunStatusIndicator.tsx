@@ -6,7 +6,7 @@
 import React from 'react';
 import { useAtomValue } from 'jotai';
 import Spinner from '../ui/Spinner';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { progressStepsAtom, streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
 import { StreamingMessage } from './StreamingMessage';

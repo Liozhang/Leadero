@@ -9,7 +9,7 @@
 
 import React, { useCallback, useEffect } from 'react';
 import { CloseIcon, ClockIcon, PlusIcon, SearchIcon, ArrowLeftIcon, FileDownIcon } from '../utils/icons';
-import { ICON } from '../utils/tokens';
+import { ICON } from '../utils/iconSizes';
 import { getString } from '../utils/locale';
 import { Spinner } from './ui/Spinner';
 import { messagesAtom, activeSessionIdAtom, addToastAtom } from '../atoms/chat';

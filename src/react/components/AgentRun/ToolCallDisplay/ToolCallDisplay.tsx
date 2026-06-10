@@ -6,7 +6,7 @@
 import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ChevronDownIcon } from '../../../utils/icons';
-import { ICON } from '../../../utils/tokens';
+import { ICON } from '../../../utils/iconSizes';
 import { toolExpandedAtom } from '../../../atoms/messageUIState';
 import { getString } from '../../../utils/locale';
 import { ToolCallItem, type ToolCall } from './ToolCallItem';

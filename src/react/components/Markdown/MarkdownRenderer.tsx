@@ -22,7 +22,7 @@ import rehypeSanitize from 'rehype-sanitize';
 import { sanitizeSchema } from './sanitizeSchema';
 import { CodeBlock } from './CodeBlock';
 import { ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { escapeHtml } from '../../utils/escapeHtml';
 import { sanitizeSvgHtml } from '../../../utils/sanitizeSvgHtml';

@@ -17,7 +17,7 @@ export async function handleLoadSession(ctx: BridgeContext, payload: any): Promi
   // Cancel any in-flight execution before switching session
   const state = AgentEngine.getState();
   if (state.status !== 'idle') {
-    AgentEngine.cancelStream();
+    AgentEngine.cancelExecution();
   }
 
   if (sid) {

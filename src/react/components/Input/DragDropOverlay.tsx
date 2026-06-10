@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { FileTextIcon, BookIcon, PaperclipIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 
 interface DragDropOverlayProps {

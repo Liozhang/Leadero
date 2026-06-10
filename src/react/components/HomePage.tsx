@@ -10,7 +10,7 @@ import { ChatInput } from './Input/ChatInput';
 import { Toolbar } from './Input/Toolbar';
 import { GlobeSpinner } from './ui/GlobeSpinner';
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
-import { ICON } from '../utils/tokens';
+import { ICON } from '../utils/iconSizes';
 import { getString } from '../utils/locale';
 import type { SendOptions } from '../../types/chat';
 

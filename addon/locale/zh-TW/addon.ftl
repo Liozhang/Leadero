@@ -626,10 +626,10 @@ prompt-cross-paper-compare-desc = 從方法論、結論和發現等維度對兩�
 prompt-export-bibliography-name = 導出參考文獻
 prompt-export-bibliography-desc = 按指定格式和範圍導出參考文獻列表，支持多種引用樣式。
 
-prompt-paper-structure-name = 論文結構規劃
-prompt-paper-structure-desc = 分析目標期刊或領域的論文結構範式，幫助規劃論文框架。
-prompt-smart-annotation-name = 智能批註管理
-prompt-smart-annotation-desc = 整理、分類和提煉論文批註，生成批註摘要和關聯圖譜。
+prompt-paper-structure-name = 論文結構解析
+prompt-paper-structure-desc = 解析論文章節結構，提取各部分的摘要和關鍵句。
+prompt-smart-annotation-name = 智能標註工作流
+prompt-smart-annotation-desc = AI 批量標註論文關鍵句、彙總高亮為筆記、為標註添加 AI 評論。
 
 prompt-generate-notes-name = 生成學習筆記
 prompt-generate-notes-desc = 爲論文生成結構化學習筆記，包括核心論點、引文和方法論筆記。
@@ -663,10 +663,10 @@ prompt-reading-progress-desc = 跟蹤論文閱讀狀態，生成閱讀報告和�
 
 prompt-research-clarification-name = 研究問題澄清
 prompt-research-clarification-desc = 系統化澄清和細化模糊的研究問題，明確核心概念、邊界和假設。
-prompt-research-execution-name = 研究執行規劃
-prompt-research-execution-desc = 將研究問題分解爲可執行步驟，規劃數據收集和分析方法。
-prompt-research-review-name = 研究綜合評審
-prompt-research-review-desc = 綜合多篇論文的發現，進行批判性分析和交叉驗證。
+prompt-research-execution-name = 深度研究
+prompt-research-execution-desc = 引導 AI 自主執行連續深度研究循環。
+prompt-research-review-name = 研究審校（批判性思維）
+prompt-research-review-desc = Phase 5 審校階段 — 對研究報告進行嚴格的學術批判性審查。
 
 # Research mode
 research-usage = 用法: /research &lt;問題&gt; — 開始深度研究
@@ -1306,6 +1306,7 @@ export-filename = leadero-chat-{ $date }.md
 sidebar-soul-label = 智慧體：
 sidebar-export-chat = 匯出聊天
 sidebar-import-history = 匯入歷史
+sidebar-attach-items = 附加條目
 
 settings-default = 預設
 settings-soul-personality = 個性

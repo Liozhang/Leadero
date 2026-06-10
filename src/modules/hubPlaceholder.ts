@@ -1,5 +1,5 @@
 /**
- * LeaderoHub placeholder — shows "coming soon" dialog.
+ * TODO: Replace with real LeaderoHub implementation. Currently just shows "coming soon" dialog.
  */
 
 export function openHubPlaceholder(): void {

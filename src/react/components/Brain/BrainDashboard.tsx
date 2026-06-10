@@ -9,7 +9,7 @@ import {
   GridViewIconSvg, ListViewIconSvg, CheckSmallIconSvg,
   PlayFillIconSvg, StopCircleIconSvg, XIconSvg,
 } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 type ViewType = 'overview' | 'concepts' | 'insights';
 

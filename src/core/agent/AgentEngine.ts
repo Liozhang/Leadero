@@ -19,8 +19,8 @@ import MemoryManager from "../memory/MemoryManager";
 import { getPref } from "../../utils/prefs";
 
 import agentSessionManager from "./AgentSessionManager";
-import contextCompactor from "./ContextCompactor";
-import { HIGH_VALUE_TOOLS } from "./ContextCompactor";
+import contextCompactor from "./ContextTruncator";
+import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
 import { generateResearchSummary } from "./ConversationCompactor";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import modelRouter from "../ai/ModelRouter";
@@ -69,7 +69,7 @@ class AgentEngine {
   private cancelToken: { aborted: boolean } | null = null;
   private cancelExecution: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
-  /** Reference to the provider currently being used for streaming, so cancelStream()
+  /** Reference to the provider currently being used for streaming, so cancelExecution()
    *  can abort the correct one even after execute() restores the previous provider. */
   private streamingProvider: IAIProvider | null = null;
   private currentApprovalUICallback?: (skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">;
@@ -263,13 +263,13 @@ class AgentEngine {
     }
   }
 
-  cancelStream(): void {
+  cancelExecution(): void {
     if (this.cancelToken) {
       this.cancelToken.aborted = true;
     }
     // Abort at the provider level using the stored reference, not getActive().
     // execute() restores the previous provider in finally, so getActive() may
-    // return the wrong provider by the time cancelStream() is called.
+    // return the wrong provider by the time cancelExecution() is called.
     this.streamingProvider?.abort?.();
   }
 

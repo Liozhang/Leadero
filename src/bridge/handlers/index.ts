@@ -17,10 +17,49 @@ import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } fro
 import { handleResearchStart, handleResearchCancel, handleResumeResearch, handleDeleteResearchSession } from './research';
 import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
 import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage, handleCompactSession } from './session';
-import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleGetUndoState, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './misc';
+import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleGetUndoState, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './sharedActions';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
+
+/** Recommendation panel handler — fetches related papers for selected item */
+async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Promise<void> {
+  try {
+    const { PaperRecommendService } = await import('../../core/crosslink/PaperRecommendService');
+    const itemId = PaperRecommendService.getSelectedItemId();
+    if (!itemId) {
+      ctx.notify('progress', {
+        type: 'recommendations_loaded',
+        data: { itemId: null, doi: undefined, categories: [] },
+      });
+      return;
+    }
+    const result = await PaperRecommendService.getRecommendations(itemId);
+    ctx.notify('progress', {
+      type: 'recommendations_loaded',
+      data: result,
+    });
+
+    // Categories load async — send incremental updates
+    const pollUpdates = async () => {
+      const updated = PaperRecommendService.getRecommendations(itemId);
+      ctx.notify('progress', {
+        type: 'recommendations_updated',
+        data: updated,
+      });
+      // Stop polling when all categories are done
+      if (!updated.categories.some(c => c.loading)) return;
+      await new Promise(r => setTimeout(r, 2000));
+      pollUpdates();
+    };
+    setTimeout(pollUpdates, 3000);
+  } catch (e: any) {
+    ctx.notify('progress', {
+      type: 'recommendations_error',
+      data: { error: e.message || String(e) },
+    });
+  }
+}
 
 /**
  * Build the standard handler map from a BridgeContext.
@@ -56,6 +95,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     navigateToChat: (p) => handleNavigateToChat(ctx, p),
     listNoteVersions: (p) => handleListNoteVersions(ctx, p),
     restoreNoteVersion: (p) => handleRestoreNoteVersion(ctx, p),
+    getRecommendations: (p) => handleGetRecommendations(ctx, p),
   };
 }
 

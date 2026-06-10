@@ -14,6 +14,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
     }
   },
 
+  // TODO: not implemented — only shows "coming soon" placeholder
   commandMode: async (ctx: ShortcutContext) => {
     const cw = await ctx.chatWindowManager.openChat();
     if (cw) {
@@ -40,6 +41,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
     }
   },
 
+  // TODO: not implemented — only shows placeholder message, never calls executeSkill
   generateNotes: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
@@ -51,7 +53,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
     );
   },
 
-  findRelated: async (ctx: ShortcutContext) => {
+  findBacklinks: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
     const cw = await ctx.chatWindowManager.openChat();

@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CloseIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export interface ToastItemProps {
   id: string;

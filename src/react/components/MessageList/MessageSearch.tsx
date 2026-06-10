@@ -18,7 +18,7 @@ import {
   inChatSearchCountAtom,
 } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ChevronUpIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 
 export function MessageSearch() {

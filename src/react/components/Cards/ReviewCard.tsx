@@ -8,7 +8,7 @@ import type { ArticleResult } from '../../atoms/agent';
 import { addToastAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
 import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 
 export interface ReviewCardProps {
   articles: ArticleResult[];

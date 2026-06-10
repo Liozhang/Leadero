@@ -16,7 +16,7 @@
 import { expect } from "chai";
 import AgentEngineModule, { AgentEngine } from "../../src/core/agent/AgentEngine";
 import { truncateToolResult } from "../../src/core/agent/AgentEngine";
-import { HIGH_VALUE_TOOLS } from "../../src/core/agent/ContextCompactor";
+import { HIGH_VALUE_TOOLS } from "../../src/core/agent/ContextTruncator";
 
 // ─── Access helpers ─────────────────────────────────────────────────
 // The default export is a singleton instance (new AgentEngine()).

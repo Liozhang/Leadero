@@ -6,7 +6,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatSession } from '../../../types/chat';
 import { CloseIcon, PinIcon, CheckIcon } from '../../utils/icons';
-import { ICON } from '../../utils/tokens';
+import { ICON } from '../../utils/iconSizes';
 import { formatRelativeTime, getString } from '../../utils/locale';
 
 export interface SessionItemProps {

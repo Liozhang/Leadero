@@ -1312,6 +1312,7 @@ export-filename = leadero-chat-{ $date }.md
 sidebar-soul-label = 智能体：
 sidebar-export-chat = 导出聊天
 sidebar-import-history = 导入历史
+sidebar-attach-items = 附加条目
 
 settings-default = 默认
 settings-soul-personality = 个性

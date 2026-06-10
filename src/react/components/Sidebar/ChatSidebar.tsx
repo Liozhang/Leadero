@@ -12,6 +12,7 @@ import { useReaderTextSelection } from '../../hooks/useReaderTextSelection';
 import {
   sessionsAtom,
   sidebarChatSessionIdAtom,
+  sidebarViewAtom,
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
@@ -20,6 +21,7 @@ import { sendToBackend } from '../../utils/bridge';
 import { createSession } from '../../utils/sessionHelpers';
 import { ChatPane } from './ChatPane';
 import { SessionPane } from './SessionPane';
+import { PaperRecommendPanel } from '../CrossLink/PaperRecommendPanel';
 import { DialogContainer } from '../ui/DialogContainer';
 import { ToastContainer } from '../Toast/ToastContainer';
 
@@ -33,6 +35,8 @@ export interface ChatSidebarProps {
 export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSidebarProps) {
   const sidebarChatSessionId = useAtomValue(sidebarChatSessionIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
+  const sidebarView = useAtomValue(sidebarViewAtom);
+  const setSidebarView = useSetAtom(sidebarViewAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const readerAutoInitDone = useRef(false);
 
@@ -150,11 +154,30 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
     setSidebarChatSession(null);
   }
 
+  if (isWindow) {
+    return (
+      <>
+        <ChatPane sessionId={sessionId!} soulId={soulId!} isWindow />
+        <DialogContainer />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  // Recommendation panel view
+  if (sidebarView === 'recommend') {
+    return (
+      <>
+        <PaperRecommendPanel onClose={() => setSidebarView('chat')} />
+        <DialogContainer />
+        <ToastContainer />
+      </>
+    );
+  }
+
   return (
     <>
-      {isWindow ? (
-        <ChatPane sessionId={sessionId!} soulId={soulId!} isWindow />
-      ) : sidebarChatSessionId ? (
+      {sidebarChatSessionId ? (
         <ChatPane
           sessionId={sidebarChatSessionId}
           soulId={activeSoulId}

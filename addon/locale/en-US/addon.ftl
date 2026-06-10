@@ -1347,6 +1347,7 @@ export-filename = leadero-chat-{ $date }.md
 sidebar-soul-label = Agent:
 sidebar-export-chat = Export chat
 sidebar-import-history = Import history
+sidebar-attach-items = Attach items
 
 settings-default = Default
 settings-soul-personality = Personality
