@@ -790,7 +790,8 @@ export class ChatWindowBridge {
     // State-transition events (execution_start/end, error, approval, etc.)
     // are sent immediately to keep UI state consistent.
     const isThrottleable = channel === 'progress'
-      && event.type === 'research_progress';
+      && event.type === 'research_progress'
+      && event.info?.type !== 'phase';
 
     if (isThrottleable) {
       this.pendingProgressEvent = event;

@@ -498,7 +498,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     store.set(executionStateAtom, 'idle');
     store.set(progressStepsAtom, []);
     store.set(researchStateAtom, null);
-    store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+    store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
 
     setActiveSession(id);
     sendToBackend('loadSession', { sessionId: id });

@@ -194,9 +194,9 @@ export function useProgressEvents(sessionId: string) {
         const endResearch = store.get(researchStateAtom);
         if (endResearch?.phase === 'executing') {
           store.set(researchStateAtom, null);
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
         } else if (!endResearch) {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
         }
         // Reload messages in the background — TimelineView tool cards will
         // appear on the next render cycle, which is still fast enough to
@@ -220,7 +220,7 @@ export function useProgressEvents(sessionId: string) {
         if (errorResearch?.phase === 'executing') {
           store.set(researchStateAtom, { ...errorResearch, phase: 'paused' as const });
         } else {
-          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [] });
+          store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
         }
         reloadMessages(store, sessionIdRef.current);
         break;
