@@ -352,6 +352,72 @@
   box-shadow: var(--shadow-sm, 0 1px 4px rgba(0, 0, 0, 0.06));
 }
 
+/* Entity card layout helpers */
+.leadero-root .entity-card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.leadero-root .entity-card-name-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.leadero-root .entity-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5, 6px);
+  margin-bottom: 2px;
+}
+
+.leadero-root .entity-card-menu-wrap {
+  position: relative;
+}
+
+.leadero-root .entity-card-menu-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: var(--text-sm, 13px);
+  color: var(--fill-primary, #1a1a1a);
+  line-height: 1;
+}
+
+.leadero-root .entity-card-meta {
+  margin-top: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-2-5, 10px);
+  border-radius: var(--radius-md, 6px);
+  background: var(--fill-senary, #f5f5f5);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.leadero-root .entity-card-meta-item {
+  font-size: var(--text-2xs, 10px);
+}
+
+.leadero-root .entity-card-meta-key {
+  color: var(--fill-secondary, #666666);
+}
+
+.leadero-root .entity-card-meta-value {
+  color: var(--fill-primary, #1a1a1a);
+  font-weight: 500;
+}
+
+.leadero-root .entity-card-expand-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-2xs, 10px);
+  color: var(--accent-blue, #2ea8e5);
+  padding: 2px 0;
+  margin-top: 2px;
+}
+
 .leadero-root .discovery-entity-type-badge {
   font-size: var(--text-2xs, 10px);
   padding: 1px 6px;

@@ -479,7 +479,7 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
           </div>
         </>
       ) : (
-        <div className="usage-empty" style={{ minHeight: 80 }}>
+        <div className="usage-empty usage-empty-compact">
           <div className="usage-empty-desc">{getString('usage-empty-tab')}</div>
         </div>
       )}

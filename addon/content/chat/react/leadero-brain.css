@@ -420,6 +420,7 @@
 }
 
 .leadero-root .brain-concept-card {
+  position: relative;
   background: var(--material-sidepane, #ffffff);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-lg);
@@ -1385,5 +1386,171 @@
 
 /* Retry button below error message */
 .leadero-root .brain-retry-btn {
+  margin-top: var(--space-3);
+}
+
+/* ── Extracted inline styles ── */
+
+/* Close button for insights/detail dialog (position: absolute, top: 8, right: 8) */
+.leadero-root .brain-insights-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+/* Flex spacer (flex: 1) */
+.leadero-root .brain-flex-1 {
+  flex: 1;
+}
+
+/* Row with space-between alignment (flex row, justify-between, items-start) */
+.leadero-root .brain-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+/* Small tab-like button (min-width: auto, compact padding, small font) */
+.leadero-root .brain-insights-tab {
+  min-width: auto;
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* Concept stats row (flex, gap 6, center, margin-bottom space-3) */
+.leadero-root .brain-concept-stats {
+  display: flex;
+  gap: var(--space-1-5);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+/* Secondary label (small text, muted color, right margin) */
+.leadero-root .brain-label-secondary {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary, #666);
+  margin-right: var(--space-1-5);
+}
+
+/* Domain/tag chip (small font, compact padding, inline margin) */
+.leadero-root .brain-domain-tag {
+  font-size: var(--text-2xs, 11px);
+  padding: 2px var(--space-2);
+  margin: 0 3px 3px 0;
+}
+
+/* Centered content block (vertical padding, centered text) */
+.leadero-root .brain-concept-center {
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+/* Section title inside dialogs */
+.leadero-root .brain-section-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+/* Controls row (flex, gap 8, center, margin-bottom 8, wrap) */
+.leadero-root .brain-controls-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* Time range action button (small font, compact padding) */
+.leadero-root .brain-action-btn {
+  font-size: var(--text-2xs, 12px);
+  padding: 4px 10px;
+}
+
+/* Error banner for digest errors */
+.leadero-root .brain-error-banner-custom {
+  color: var(--text-error, #dc3545);
+  padding: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+/* Extra-extra-small text (10px) */
+.leadero-root .brain-text-2xs {
+  font-size: var(--text-2xs, 10px);
+}
+
+/* Knowledge fail-reasons item (card-like) */
+.leadero-root .brain-knowledge-item {
+  margin-top: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--material-sidepane, #ffffff);
+  border-radius: 4px;
+  font-size: var(--text-2xs, 12px);
+  line-height: 1.5;
+  color: var(--fill-secondary, #666666);
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+/* Detail dialog description (line-height: 1.6) */
+.leadero-root .brain-detail-desc {
+  line-height: 1.6;
+}
+
+/* Detail dialog keywords section */
+.leadero-root .brain-detail-keywords-section {
+  margin-bottom: var(--space-3);
+}
+
+/* Detail dialog created date */
+.leadero-root .brain-detail-date {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999);
+  margin-bottom: var(--space-3);
+}
+
+/* Detail dialog no-relations message */
+.leadero-root .brain-detail-no-relations {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary, #999);
+}
+
+/* Network graph seed section wrapper */
+.leadero-root .brain-seed-section {
+  margin-bottom: var(--space-3);
+}
+
+/* Network graph seed row (space-between header) */
+.leadero-root .brain-seed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+/* Seed search input (full width) */
+.leadero-root .brain-seed-search-input {
+  width: 100%;
+  margin-bottom: var(--space-2, 8px);
+}
+
+/* Browser time range row */
+.leadero-root .brain-time-range-row {
+  display: flex;
+  gap: var(--space-1-5);
+  align-items: center;
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Small nav spinner (12x12, 2px border) */
+.leadero-root .brain-spinner-sm {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
+/* Loading text margin */
+.leadero-root .brain-loading-text {
   margin-top: var(--space-3);
 }

@@ -411,6 +411,11 @@
   color: var(--fill-tertiary, #999999);
 }
 
+.leadero-root .usage-empty.usage-empty-compact {
+  min-height: 80px;
+  padding: var(--space-3) var(--space-4);
+}
+
 .leadero-root .usage-empty-title {
   font-size: var(--text-lg);
   font-weight: 600;

@@ -14,6 +14,8 @@ import React, { useState, useRef, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
 import { ContextMenu } from '../ui/ContextMenu';
+import { MoreVerticalIconSvg } from '../../utils/icons';
+import { ICON } from '../../utils/tokens';
 import type { DomainEntity } from '../../../types/discovery';
 
 /** Convert camelCase key to display format: "hIndex" -> "H Index" */
@@ -66,9 +68,9 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
   return (
     <div className="discovery-entity-card">
       {/* Top row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+      <div className="entity-card-top-row">
+        <div className="entity-card-name-col">
+          <div className="entity-card-name-row">
             <span className="discovery-entity-type-badge">
               {getEntityTypeLabel(entity.entity_type)}
             </span>
@@ -99,17 +101,13 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
 
           {/* Action menu */}
           {menuItems.length > 0 && (
-            <div style={{ position: 'relative' }}>
+            <div className="entity-card-menu-wrap">
               <button
                 ref={menuBtnRef}
                 onClick={() => menuOpen ? setMenuOpen(false) : handleMenuOpen()}
-                style={{
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  padding: '2px 4px', fontSize: 14, color: 'var(--fill-primary)',
-                  lineHeight: 1,
-                }}
+                className="entity-card-menu-btn"
               >
-                ⋯
+                <MoreVerticalIconSvg size={ICON.sm} />
               </button>
               {menuOpen && menuPos && (
                 <ContextMenu
@@ -130,15 +128,11 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
 
       {/* Metadata */}
       {expanded && metadataEntries.length > 0 && (
-        <div style={{
-          marginTop: 8, padding: '8px 10px', borderRadius: 6,
-          background: 'var(--fill-senary)',
-          display: 'flex', flexWrap: 'wrap', gap: 8,
-        }}>
+        <div className="entity-card-meta">
           {metadataEntries.map(([key, val]) => (
-            <div key={key} style={{ fontSize: 11 }}>
-              <span style={{ color: 'var(--fill-secondary)' }}>{formatMetaKey(key)}: </span>
-              <span style={{ color: 'var(--fill-primary)', fontWeight: 500 }}>
+            <div key={key} className="entity-card-meta-item">
+              <span className="entity-card-meta-key">{formatMetaKey(key)}: </span>
+              <span className="entity-card-meta-value">
                 {Array.isArray(val) ? val.join(', ') : String(val)}
               </span>
             </div>
@@ -150,10 +144,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
       {entity.description.length > 120 && (
         <button
           onClick={() => setExpanded(!expanded)}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer',
-            fontSize: 11, color: 'var(--accent-blue)', padding: '2px 0', marginTop: 2,
-          }}
+          className="entity-card-expand-btn"
         >
           {expanded
             ? (getString('discovery-show-less') || 'Show less')
