@@ -974,6 +974,11 @@ discovery-cancel = 取消
 discovery-next = 下一步
 discovery-back = 返回
 
+discovery-group-academic = 學術
+discovery-group-industry = 產業
+discovery-group-resources = 資源
+discovery-entity-total = {$count} 個實體
+
 discovery-tab-overview = 概覽
 discovery-tab-researcher = 研究者
 discovery-tab-journal = 期刊

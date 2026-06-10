@@ -180,86 +180,159 @@
 }
 
 /* ══════════════════════════════════════════════════════════════
-   Tab Bar
+   Detail View — Sidebar Navigation (replaces Tab Bar)
    ══════════════════════════════════════════════════════════════ */
-.leadero-root .discovery-tab-bar {
+
+/* ── Two-column layout ── */
+.leadero-root .discovery-detail-layout {
   display: flex;
-  gap: 2px;
-  padding: 0 var(--space-3);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
-  overflow-x: auto;
-  flex-shrink: 0;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  height: 100%;
 }
 
-.leadero-root .discovery-tab-bar::-webkit-scrollbar {
-  display: none;
+/* ── Sidebar ── */
+.leadero-root .discovery-detail-nav {
+  width: 180px;
+  min-width: 180px;
+  background: var(--fill-senary, #f5f5f5);
+  border-right: 1px solid var(--fill-quinary, #e0e0e0);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2-5, 10px);
+  gap: 1px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
-.leadero-root .discovery-tab-btn {
-  padding: var(--space-2) var(--space-3);
+/* ── Back button + domain name (sidebar top) ── */
+.leadero-root .discovery-nav-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-2, 8px);
+  font-size: var(--text-xs, 12px);
+  font-weight: 600;
+  color: var(--fill-primary, #1a1a1a);
+  cursor: pointer;
   border: none;
-  border-bottom: 2px solid transparent;
   background: none;
-  cursor: pointer;
-  font-size: var(--text-sm, 13px);
-  font-weight: 400;
-  color: var(--fill-secondary, #666666);
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  margin-bottom: var(--space-1, 4px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
-.leadero-root .discovery-tab-btn:hover {
-  color: var(--fill-primary, #1a1a1a);
+.leadero-root .discovery-nav-back:hover {
+  color: var(--accent-blue, #2ea8e5);
 }
 
-.leadero-root .discovery-tab-btn.active {
-  border-bottom: 2px solid var(--accent-blue, #2ea8e5);
-  color: var(--fill-primary, #1a1a1a);
-  font-weight: 600;
-}
-
-/* ══════════════════════════════════════════════════════════════
-   Stats Grid — Overview mini cards
-   ══════════════════════════════════════════════════════════════ */
-.leadero-root .discovery-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: var(--space-2, 8px);
-  margin-bottom: var(--space-4, 16px);
-}
-
-.leadero-root .discovery-stat-mini {
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg, 10px);
-  padding: var(--space-3, 12px);
-  text-align: center;
+/* ── Overview nav item ── */
+.leadero-root .discovery-nav-overview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px var(--space-2, 8px);
+  min-height: 30px;
+  border-radius: var(--radius-md, 6px);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
-}
-
-.leadero-root .discovery-stat-mini:hover {
-  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
-  border-color: var(--accent-blue, #2ea8e5);
-}
-
-.leadero-root .discovery-stat-mini .stat-value {
-  font-size: var(--text-2xl, 22px);
-  font-weight: 800;
-  color: var(--fill-primary, #1a1a1a);
-  line-height: 1.2;
-}
-
-.leadero-root .discovery-stat-mini .stat-label {
-  font-size: var(--text-2xs, 10px);
-  font-weight: 600;
+  font-size: var(--text-xs, 12px);
+  font-weight: 500;
   color: var(--fill-secondary, #666666);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.leadero-root .discovery-nav-overview:hover {
+  background: var(--fill-quinary, #e0e0e0);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .discovery-nav-overview.active {
+  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  color: var(--accent-blue, #2ea8e5);
+  font-weight: 600;
+}
+
+/* ── Group label ── */
+.leadero-root .discovery-nav-group-label {
+  font-size: 9px;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
-  margin-top: var(--space-0-5, 2px);
+  letter-spacing: 0.5px;
+  color: var(--fill-tertiary, #999999);
+  padding: var(--space-2, 8px) var(--space-2, 8px) var(--space-0-5, 2px);
+}
+
+/* ── Entity nav item ── */
+.leadero-root .discovery-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--space-2, 8px);
+  min-height: 28px;
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+  font-size: var(--text-xs, 12px);
+  color: var(--fill-secondary, #666666);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.leadero-root .discovery-nav-item:hover {
+  background: var(--fill-quinary, #e0e0e0);
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .discovery-nav-item.active {
+  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  color: var(--accent-blue, #2ea8e5);
+  font-weight: 600;
+}
+
+/* ── Color dot ── */
+.leadero-root .discovery-nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* ── Count badge ── */
+.leadero-root .discovery-nav-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--fill-tertiary, #999999);
+  font-variant-numeric: tabular-nums;
+}
+
+.leadero-root .discovery-nav-item.active .discovery-nav-count {
+  color: var(--accent-blue, #2ea8e5);
+}
+
+/* ── Footer stats ── */
+.leadero-root .discovery-nav-footer {
+  font-size: var(--text-2xs, 10px);
+  color: var(--fill-tertiary, #999999);
+  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  padding: var(--space-2, 8px) var(--space-1, 4px);
+  margin-top: auto;
+}
+
+/* ── Right content area ── */
+.leadero-root .discovery-detail-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1119,13 +1192,4 @@
 }
 .leadero-root .leadero-discovery-entity-card:hover {
   box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-}
-
-/* ── Tab bar scroll (legacy class name) ── */
-.leadero-root .leadero-discovery-tabs {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.leadero-root .leadero-discovery-tabs::-webkit-scrollbar {
-  display: none;
 }

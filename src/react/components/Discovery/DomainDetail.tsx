@@ -1,9 +1,9 @@
 /**
  * DomainDetail — Detail view for a single research domain.
  *
- * Shows domain header with status, tab bar for 11 entity dimensions,
- * entity cards with pagination, and the manual entity form modal.
- * Overview tab shows domain stats and recent activities.
+ * Uses a grouped sidebar navigation (modeled after Brain's brain-nav pattern)
+ * with 3 entity groups (Academic, Industry, Resources) plus an Overview item.
+ * Overview shows entity relationship graph and recent activity timeline.
  *
  * @module react/components/Discovery/DomainDetail
  */
@@ -16,13 +16,10 @@ import { EntityCard } from './EntityCard';
 import { ManualEntityForm } from './ManualEntityForm';
 import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
-import { TabBar } from '../ui/TabBar';
-import type { TabItem } from '../ui/TabBar';
-import { StatMiniCard } from '../ui/StatMiniCard';
 import { StatusBadge } from '../ui/StatusBadge';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
-import { getStatusLabel, ENTITY_TABS } from './constants';
+import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, TYPE_COLORS } from './constants';
 import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/discovery';
 
 // This runs inside the iframe. __bridge is set by index.tsx on the iframe window
@@ -195,12 +192,8 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     return items;
   }, [domain, domainId, fetchDomain, handleDeleteDomain]);
 
-  const tabBarTabs = useMemo<TabItem[]>(() =>
-    ENTITY_TABS.map((tab) => ({
-      key: tab.type,
-      label: getString(tab.labelKey),
-      count: tab.type === 'overview' ? null : (entityCounts[tab.type] ?? null),
-    })),
+  const totalEntityCount = useMemo(
+    () => Object.values(entityCounts).reduce((a, b) => a + b, 0),
     [entityCounts],
   );
 
@@ -217,159 +210,176 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
   return (
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
-      {/* Header */}
-      <div className="discovery-header">
-        <button onClick={onBack} className="discovery-back-btn">←</button>
-        <div className="discovery-header-title" style={{ flex: 1, minWidth: 0 }}>
-          <div className="discovery-domain-name">{domain.name}</div>
-        </div>
-        <StatusBadge status={domain.status} label={getStatusLabel(domain.status)} />
-        {onDeleteDomain && (
-          <div className="discovery-header-actions">
-            <button
-              onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
-              className="discovery-back-btn"
-              style={{ padding: '4px 6px', fontSize: 14 }}
-            >
-              ⋯
-            </button>
-            {headerMenuOpen && (
-              <ContextMenu
-                items={headerMenuItems}
-                onClose={() => setHeaderMenuOpen(false)}
-              />
+      <div className="discovery-detail-layout">
+        {/* ── Sidebar Navigation ── */}
+        <nav className="discovery-detail-nav" role="navigation" aria-label="Domain navigation">
+          {/* Back + domain name */}
+          <button className="discovery-nav-back" onClick={onBack}>
+            ← {domain.name}
+          </button>
+
+          {/* Overview */}
+          <button
+            className={`discovery-nav-overview${activeTab === 'overview' ? ' active' : ''}`}
+            role="tab" aria-selected={activeTab === 'overview'}
+            onClick={() => setActiveTab('overview')}
+          >
+            {getString('discovery-tab-overview')}
+          </button>
+
+          {/* Entity groups */}
+          {NAV_GROUPS.map((group) => (
+            <React.Fragment key={group.id}>
+              <div className="discovery-nav-group-label">{getString(group.labelKey)}</div>
+              {group.types.map((type) => (
+                <button
+                  key={type}
+                  className={`discovery-nav-item${activeTab === type ? ' active' : ''}`}
+                  role="tab" aria-selected={activeTab === type}
+                  onClick={() => { setActiveTab(type); setPage(1); }}
+                >
+                  <span className="discovery-nav-dot" style={{ background: TYPE_COLORS[type] }} />
+                  <span>{getEntityTypeLabel(type)}</span>
+                  <span className="discovery-nav-count">{entityCounts[type] || 0}</span>
+                </button>
+              ))}
+            </React.Fragment>
+          ))}
+
+          {/* Footer stats */}
+          <div className="discovery-nav-footer">
+            {getString('discovery-entity-total', { count: totalEntityCount })}
+          </div>
+        </nav>
+
+        {/* ── Content Area ── */}
+        <div className="discovery-detail-content">
+          {/* Header */}
+          <div className="discovery-header">
+            <div className="discovery-header-title" style={{ flex: 1, minWidth: 0 }}>
+              <div className="discovery-domain-name">{domain.name}</div>
+            </div>
+            <StatusBadge status={domain.status} label={getStatusLabel(domain.status)} />
+            {onDeleteDomain && (
+              <div className="discovery-header-actions">
+                <button
+                  onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
+                  className="discovery-back-btn"
+                  style={{ padding: '4px 6px', fontSize: 14 }}
+                >
+                  ⋯
+                </button>
+                {headerMenuOpen && (
+                  <ContextMenu
+                    items={headerMenuItems}
+                    onClose={() => setHeaderMenuOpen(false)}
+                  />
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Warning / Error banners */}
-      {miningWarning && (
-        <div className="discovery-warning-banner">
-          {getString('discovery-mining-start-failed') || 'Mining failed to start'}: {miningWarning}
-        </div>
-      )}
-      {domainError && (
-        <div className="discovery-error-banner">
-          <span>{domainError}</span>
-          <button onClick={() => setDomainError(null)} className="discovery-error-banner-close">x</button>
-        </div>
-      )}
-
-      {/* Tab bar */}
-      <TabBar
-        tabs={tabBarTabs}
-        activeKey={activeTab}
-        onChange={(key) => { setActiveTab(key as EntityType | 'overview'); setPage(1); }}
-      />
-
-      {/* Content */}
-      <div className="discovery-content-area">
-        {/* Overview Tab */}
-        {activeTab === 'overview' && (
-          <div>
-            {/* Stats */}
-            <div className="discovery-stats-grid">
-              {ENTITY_TABS.filter(t => t.type !== 'overview').map((tab) => (
-                <StatMiniCard
-                  key={tab.type}
-                  value={entityCounts[tab.type] || 0}
-                  label={getString(tab.labelKey)}
-                  onClick={() => setActiveTab(tab.type)}
-                />
-              ))}
+          {/* Warning / Error banners */}
+          {miningWarning && (
+            <div className="discovery-warning-banner">
+              {getString('discovery-mining-start-failed') || 'Mining failed to start'}: {miningWarning}
             </div>
-
-            {/* Entity Graph */}
-            <div className="discovery-section-block">
-              <div className="discovery-section-heading">
-                {getString('discovery-entity-graph') || 'Entity Graph'}
-              </div>
-              <DomainMap domainId={domainId} />
+          )}
+          {domainError && (
+            <div className="discovery-error-banner">
+              <span>{domainError}</span>
+              <button onClick={() => setDomainError(null)} className="discovery-error-banner-close">x</button>
             </div>
+          )}
 
-            {/* Recent activities */}
-            <div className="discovery-section-block">
-              <div className="discovery-section-heading">
-                {getString('discovery-recent-activity') || 'Recent Activity'}
-              </div>
-              <ActivityFeed domainId={domainId} maxItems={15} />
-            </div>
-          </div>
-        )}
-
-        {/* Entity Tabs */}
-        {activeTab !== 'overview' && (
-          <div>
-            {/* Toolbar */}
-            <div className="discovery-entity-toolbar">
-              <div className="discovery-entity-count">
-                {totalEntities} {getString('discovery-entities') || 'entities'}
-              </div>
-              <button
-                onClick={() => setShowAddForm(true)}
-                className="brain-btn"
-              >
-                + {getString('discovery-add-entity') || 'Add'}
-              </button>
-            </div>
-
-            {/* Entity list */}
-            {entityError ? (
-              <div className="discovery-error-state">
-                <div className="discovery-error-text">{entityError}</div>
-                <button
-                  onClick={fetchEntities}
-                  className="brain-btn"
-                >
-                  {getString('discovery-refresh') || 'Retry'}
-                </button>
-              </div>
-            ) : loading ? (
-              <div className="discovery-loading-state">
-                {getString('discovery-loading') || 'Loading...'}
-              </div>
-            ) : entities.length === 0 ? (
-              <div className="discovery-empty-state">
-                {getString('discovery-no-entities') || 'No entities found in this dimension.'}
-              </div>
-            ) : (
+          {/* Content */}
+          <div className="discovery-content-area">
+            {/* Overview */}
+            {activeTab === 'overview' && (
               <>
-                {entities.map((e) => (
-                  <EntityCard
-                    key={e.id}
-                    entity={e}
-                    onEdit={setEditEntity}
-                    onDelete={handleDeleteEntity}
-                  />
-                ))}
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="brain-pagination">
-                    <button
-                      disabled={page <= 1}
-                      onClick={() => setPage(p => p - 1)}
-                      className="brain-btn"
-                    >
-                      ←
-                    </button>
-                    <span className="brain-pagination-info">
-                      {page} / {totalPages}
-                    </span>
-                    <button
-                      disabled={page >= totalPages}
-                      onClick={() => setPage(p => p + 1)}
-                      className="brain-btn"
-                    >
-                      →
-                    </button>
+                <div className="discovery-section-block">
+                  <div className="discovery-section-heading">
+                    {getString('discovery-entity-graph') || 'Entity Graph'}
                   </div>
-                )}
+                  <DomainMap domainId={domainId} />
+                </div>
+
+                <div className="discovery-section-block">
+                  <div className="discovery-section-heading">
+                    {getString('discovery-recent-activity') || 'Recent Activity'}
+                  </div>
+                  <ActivityFeed domainId={domainId} maxItems={15} />
+                </div>
               </>
             )}
+
+            {/* Entity dimension */}
+            {activeTab !== 'overview' && (
+              <div>
+                {/* Toolbar */}
+                <div className="discovery-entity-toolbar">
+                  <div className="discovery-entity-count">
+                    {totalEntities} {getString('discovery-entities') || 'entities'}
+                  </div>
+                  <button onClick={() => setShowAddForm(true)} className="brain-btn">
+                    + {getString('discovery-add-entity') || 'Add'}
+                  </button>
+                </div>
+
+                {/* Entity list */}
+                {entityError ? (
+                  <div className="discovery-error-state">
+                    <div className="discovery-error-text">{entityError}</div>
+                    <button onClick={fetchEntities} className="brain-btn">
+                      {getString('discovery-refresh') || 'Retry'}
+                    </button>
+                  </div>
+                ) : loading ? (
+                  <div className="discovery-loading-state">
+                    {getString('discovery-loading') || 'Loading...'}
+                  </div>
+                ) : entities.length === 0 ? (
+                  <div className="discovery-empty-state">
+                    {getString('discovery-no-entities') || 'No entities found in this dimension.'}
+                  </div>
+                ) : (
+                  <>
+                    {entities.map((e) => (
+                      <EntityCard
+                        key={e.id}
+                        entity={e}
+                        onEdit={setEditEntity}
+                        onDelete={handleDeleteEntity}
+                      />
+                    ))}
+
+                    {totalPages > 1 && (
+                      <div className="brain-pagination">
+                        <button
+                          disabled={page <= 1}
+                          onClick={() => setPage(p => p - 1)}
+                          className="brain-btn"
+                        >
+                          ←
+                        </button>
+                        <span className="brain-pagination-info">
+                          {page} / {totalPages}
+                        </span>
+                        <button
+                          disabled={page >= totalPages}
+                          onClick={() => setPage(p => p + 1)}
+                          className="brain-btn"
+                        >
+                          →
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* Add/Edit Modal */}

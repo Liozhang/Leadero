@@ -1007,6 +1007,11 @@ discovery-cancel = Cancel
 discovery-next = Next
 discovery-back = Back
 
+discovery-group-academic = Academic
+discovery-group-industry = Industry
+discovery-group-resources = Resources
+discovery-entity-total = {$count} entities
+
 discovery-tab-overview = Overview
 discovery-tab-researcher = Researchers
 discovery-tab-journal = Journals

@@ -37,8 +37,15 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = Object.fromEntries(
   ENTITY_TYPES.map(t => [t.value, t.labelKey]),
 );
 
-// ── Domain tabs (Overview + 11 entity dimensions) ──────────────
+// ── Sidebar navigation groups ──────────────────────────────────
 
+export const NAV_GROUPS: { id: string; labelKey: string; types: EntityType[] }[] = [
+  { id: 'academic', labelKey: 'discovery-group-academic', types: ['researcher', 'journal', 'technology', 'lab', 'institution'] },
+  { id: 'industry', labelKey: 'discovery-group-industry', types: ['company', 'conference', 'funding_agency'] },
+  { id: 'resources', labelKey: 'discovery-group-resources', types: ['dataset', 'opensource_project', 'key_paper'] },
+];
+
+/** @deprecated Use NAV_GROUPS + ENTITY_TYPES instead. Sidebar nav replaces horizontal tabs. */
 export const ENTITY_TABS: { type: EntityType | 'overview'; labelKey: string }[] = [
   { type: 'overview', labelKey: 'discovery-tab-overview' },
   { type: 'researcher', labelKey: 'discovery-tab-researcher' },

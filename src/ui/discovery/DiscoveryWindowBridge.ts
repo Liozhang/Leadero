@@ -37,6 +37,8 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-tab-company', 'discovery-tab-conference', 'discovery-tab-dataset',
   'discovery-tab-funding_agency', 'discovery-tab-institution', 'discovery-tab-journal',
   'discovery-tab-key_paper', 'discovery-tab-lab', 'discovery-tab-opensource_project',
+  'discovery-entity-total',
+  'discovery-group-academic', 'discovery-group-industry', 'discovery-group-resources',
   'discovery-tab-overview', 'discovery-tab-researcher', 'discovery-tab-technology',
   // EntityCard
   'discovery-confidence', 'discovery-delete', 'discovery-edit',

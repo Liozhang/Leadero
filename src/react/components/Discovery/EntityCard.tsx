@@ -10,7 +10,7 @@
  * @module react/components/Discovery/EntityCard
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
 import { ContextMenu } from '../ui/ContextMenu';
@@ -25,6 +25,16 @@ interface Props {
 export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number }>();
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  const handleMenuOpen = useCallback(() => {
+    if (menuBtnRef.current) {
+      const rect = menuBtnRef.current.getBoundingClientRect();
+      setMenuPos({ top: rect.bottom + 4, left: rect.right - 140 });
+    }
+    setMenuOpen(true);
+  }, []);
 
   const confidencePct = Math.round(entity.confidence * 100);
   const confidenceLevel = confidencePct >= 80 ? 'high' : confidencePct >= 60 ? 'medium' : 'low';
@@ -86,7 +96,8 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
           {menuItems.length > 0 && (
             <div style={{ position: 'relative' }}>
               <button
-                onClick={() => setMenuOpen(!menuOpen)}
+                ref={menuBtnRef}
+                onClick={() => menuOpen ? setMenuOpen(false) : handleMenuOpen()}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
                   padding: '2px 4px', fontSize: 14, color: 'var(--fill-primary)',
@@ -95,10 +106,11 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
               >
                 ⋯
               </button>
-              {menuOpen && (
+              {menuOpen && menuPos && (
                 <ContextMenu
                   items={menuItems}
                   onClose={() => setMenuOpen(false)}
+                  position={menuPos}
                 />
               )}
             </div>

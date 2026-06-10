@@ -994,6 +994,11 @@ discovery-cancel = 取消
 discovery-next = 下一步
 discovery-back = 返回
 
+discovery-group-academic = 学术
+discovery-group-industry = 产业
+discovery-group-resources = 资源
+discovery-entity-total = {$count} 个实体
+
 discovery-tab-overview = 概览
 discovery-tab-researcher = 研究者
 discovery-tab-journal = 期刊
