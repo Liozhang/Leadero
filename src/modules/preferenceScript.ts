@@ -119,6 +119,11 @@ function initBrainUI(doc: Document): void {
   const updateEnabledState = () => {
     const accepted = tokenAcceptedCheckbox.checked;
     enabledCheckbox.disabled = !accepted;
+    // Sync wrapper label disabled class
+    const enabledWrapper = enabledCheckbox.closest('label.pref-checkbox') as HTMLElement | null;
+    if (enabledWrapper) {
+      enabledWrapper.classList.toggle('pref-checkbox-disabled', !accepted);
+    }
     if (!accepted) {
       enabledCheckbox.checked = false;
       enabledCheckbox.dispatchEvent(new Event("change", { bubbles: true }));
@@ -133,6 +138,11 @@ function initBrainUI(doc: Document): void {
       if (el) {
         if ('disabled' in el) {
           (el as any).disabled = !brainEnabled;
+        }
+        // Sync wrapper label disabled class
+        const wrapper = el.closest('label.pref-checkbox') as HTMLElement | null;
+        if (wrapper) {
+          wrapper.classList.toggle('pref-checkbox-disabled', !brainEnabled);
         }
       }
     }
@@ -160,6 +170,11 @@ function initToggleGating(doc: Document, parentId: string, childIds: string[]): 
     for (const child of children) {
       if ('disabled' in child) {
         child.disabled = !enabled;
+      }
+      // Sync .pref-checkbox-disabled on wrapping label for CSS fallback (no :has())
+      const wrapper = child.closest('label.pref-checkbox') as HTMLElement | null;
+      if (wrapper) {
+        wrapper.classList.toggle('pref-checkbox-disabled', !enabled);
       }
     }
   };

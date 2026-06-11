@@ -251,25 +251,42 @@ groupbox + groupbox > label > html|h2 {
   grid-column: 1 / -1;
 }
 
-/* All labels right-aligned (matching Zotero .form-grid) */
-.form-grid > label,
-.form-grid > [data-l10n-id]:not(.full-width):not(input):not(menulist):not(hbox):not(div) {
+/* ========== Checkbox Row — label wraps checkbox+span, spans both grid columns ========== */
+.form-grid > label.pref-checkbox {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin-block: 2px;
+  /* Override global .form-grid > label right-align */
+  justify-self: start;
+  text-align: start;
+  margin-inline-end: 0;
+}
+.form-grid > label.pref-checkbox > input[type="checkbox"] {
+  margin: 0;
+  flex-shrink: 0;
+}
+/* Indented child checkboxes (matching Zotero .indented-pref) */
+.form-grid > label.pref-checkbox.pref-checkbox-indented {
+  margin-inline-start: 2em;
+}
+/* Disabled state: :has() for Gecko 121+, class fallback for older engines */
+.form-grid > label.pref-checkbox.pref-checkbox-disabled,
+.form-grid > label.pref-checkbox:has(input[type="checkbox"]:disabled) {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* All labels right-aligned (matching Zotero .form-grid) — exclude pref-checkbox */
+.form-grid > label:not(.pref-checkbox),
+.form-grid > [data-l10n-id]:not(.full-width):not(.pref-checkbox):not(input):not(menulist):not(hbox):not(div):not(label) {
   justify-self: end;
   text-align: end;
   margin-inline-end: 5px;
 }
 
-/* Checkbox: in col 1, left-aligned, tight */
-.form-grid > input[type="checkbox"] {
-  justify-self: start;
-}
-/* Checkbox label: in col 2, left-aligned */
-.form-grid > input[type="checkbox"] + label,
-.form-grid > input[type="checkbox"] + [data-l10n-id] {
-  justify-self: start;
-  text-align: left;
-  cursor: pointer;
-}
 
 /* Text inputs and textareas fill remaining width */
 .form-grid > input[type="text"],
