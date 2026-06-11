@@ -656,21 +656,19 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "brainClearKnowledge": {
       try {
-        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
-          || (Zotero as any).getMainWindow();
-        const confirmed = ps?.confirm(
-          ps instanceof Window ? ps : undefined,
-          'Clear All Knowledge',
-          'This will permanently delete all extracted concepts, relations, and processing logs. Are you sure?',
+        const confirmed = Services.prompt.confirm(
+          null,
+          "Leadero",
+          getString("pref-brain-clear-confirm"),
         );
         if (!confirmed) break;
 
         const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
         await brainStore.clearAll();
-        Services.prompt.alert(null, "Leadero", "All brain knowledge has been cleared.");
+        Services.prompt.alert(null, "Leadero", getString("pref-brain-clear-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] brainClearKnowledge failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", `Failed to clear knowledge: ${e}`);
+        Services.prompt.alert(null, "Leadero", getString("pref-brain-clear-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -680,11 +678,12 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         `zotero-prefpane-${config.addonRef}-feedback-reset-all`
       ) as HTMLElement | null;
       try {
-        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
-          || (Zotero as any).getMainWindow();
-
         // First confirmation: explain consequences
-        const confirmed = ps?.confirm(ps, getString("pref-reset-all-confirm"));
+        const confirmed = Services.prompt.confirm(
+          null,
+          "Leadero",
+          getString("pref-reset-all-confirm"),
+        );
         if (!confirmed) break;
 
         // Second confirmation: require typing RESET
@@ -694,8 +693,6 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           "Leadero",
           getString("pref-reset-all-prompt"),
           input,
-          null as any,
-          null as any,
         );
         if (!ok || input.value.trim() !== "RESET") break;
 
@@ -796,9 +793,11 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           break;
         }
 
-        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
-          || (Zotero as any).getMainWindow();
-        const confirmed = ps?.confirm(null, getString("pref-webdav-backup-restore-confirm"));
+        const confirmed = Services.prompt.confirm(
+          null,
+          "Leadero",
+          getString("pref-webdav-backup-restore-confirm"),
+        );
         if (!confirmed) break;
 
         const groups = getSelectedGroups(prefWindow!.document);
@@ -835,9 +834,11 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "backupDelete": {
       try {
-        const ps = (Zotero as any).getActiveZoteroPane()?.document?.defaultView
-          || (Zotero as any).getMainWindow();
-        const confirmed = ps?.confirm(null, getString("pref-webdav-backup-delete-confirm"));
+        const confirmed = Services.prompt.confirm(
+          null,
+          "Leadero",
+          getString("pref-webdav-backup-delete-confirm"),
+        );
         if (!confirmed) break;
 
         const { default: backupManager } = await import("./core/sync/WebDAVBackupManager");

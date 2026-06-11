@@ -420,8 +420,6 @@ export function bindButtonEvents() {
         "Leadero",
         getString("prefs-shortcut-enter"),
         input,
-        null as any,
-        null as any,
       );
       if (ok && input.value) {
         const success = shortcutManager.updateKey(shortcutId, input.value);
