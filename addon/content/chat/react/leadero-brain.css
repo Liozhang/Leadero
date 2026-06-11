@@ -233,11 +233,10 @@
 }
 
 /* Unified accent-blue depth for activity dots */
-.leadero-root .brain-activity-dot.level-L1 { background: rgba(46, 168, 229, 0.2); }
-.leadero-root .brain-activity-dot.level-L2 { background: rgba(46, 168, 229, 0.4); }
-.leadero-root .brain-activity-dot.level-L3 { background: rgba(46, 168, 229, 0.6); }
-.leadero-root .brain-activity-dot.level-L4 { background: rgba(46, 168, 229, 0.8); }
-.leadero-root .brain-activity-dot.level-L5 { background: var(--accent-blue, #2ea8e5); }
+.leadero-root .brain-activity-dot.level-L1 { background: rgba(46, 168, 229, 0.25); }
+.leadero-root .brain-activity-dot.level-L2 { background: rgba(46, 168, 229, 0.5); }
+.leadero-root .brain-activity-dot.level-L3 { background: rgba(46, 168, 229, 0.75); }
+.leadero-root .brain-activity-dot.level-L4 { background: var(--accent-blue, #2ea8e5); }
 
 .leadero-root .brain-activity-concept {
   font-weight: 500;
@@ -475,9 +474,26 @@
 /* Unified accent-blue depth for level badges */
 .leadero-root .brain-concept-level.L1 { background: rgba(46, 168, 229, 0.03); color: rgba(46, 168, 229, 0.5); }
 .leadero-root .brain-concept-level.L2 { background: rgba(46, 168, 229, 0.06); color: rgba(46, 168, 229, 0.7); }
-.leadero-root .brain-concept-level.L3 { background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08)); color: var(--accent-blue, #2ea8e5); }
-.leadero-root .brain-concept-level.L4 { background: rgba(46, 168, 229, 0.15); color: #1e8abf; }
-.leadero-root .brain-concept-level.L5 { background: rgba(46, 168, 229, 0.22); color: #0d6fa5; }
+.leadero-root .brain-concept-level.L3 { background: var(--accent-blue-bg, rgba(46, 168, 229, 0.1)); color: var(--accent-blue, #2ea8e5); }
+.leadero-root .brain-concept-level.L4 { background: rgba(46, 168, 229, 0.18); color: #0d6fa5; }
+
+/* Knowledge type badges — warm palette for secondary dimension */
+.leadero-root .brain-concept-type,
+.leadero-root .cm-type {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  border-left: 2px solid;
+}
+.leadero-root .brain-concept-type.type-method,
+.leadero-root .cm-type { background: rgba(59, 130, 246, 0.08); color: #3b82f6; border-color: #3b82f6; }
+.leadero-root .brain-concept-type.type-theory { background: rgba(139, 92, 246, 0.08); color: #8b5cf6; border-color: #8b5cf6; }
+.leadero-root .brain-concept-type.type-fact { background: rgba(34, 197, 94, 0.08); color: #16a34a; border-color: #16a34a; }
+.leadero-root .brain-concept-type.type-metric { background: rgba(249, 115, 22, 0.08); color: #ea580c; border-color: #ea580c; }
+.leadero-root .brain-concept-type.type-problem { background: rgba(239, 68, 68, 0.08); color: #dc2626; border-color: #dc2626; }
+.leadero-root .brain-concept-type.type-tool { background: rgba(6, 182, 212, 0.08); color: #0891b2; border-color: #0891b2; }
 
 .leadero-root .brain-concept-desc {
   font-size: var(--text-sm);

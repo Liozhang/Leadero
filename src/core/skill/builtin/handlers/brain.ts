@@ -96,6 +96,7 @@ const handlers = {
               concept: concept.concept,
               description: concept.description,
               level: concept.level,
+              knowledgeType: concept.type,
               domain: concept.domain,
               confidence: concept.confidence,
               keywords: concept.keywords,
@@ -161,6 +162,7 @@ const handlers = {
     query: string;
     filters?: {
       level?: string;
+      knowledgeType?: string;
       domain?: string;
       sourceType?: string;
       minConfidence?: number;
@@ -334,6 +336,7 @@ const handlers = {
           concept: concept.concept,
           description: concept.description,
           level: concept.level,
+          knowledgeType: concept.type,
           domain: concept.domain,
           confidence: concept.confidence,
           keywords: concept.keywords,

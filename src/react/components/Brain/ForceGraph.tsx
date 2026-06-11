@@ -15,6 +15,7 @@ interface GraphNode {
   id: number;
   label: string;
   level: string;
+  knowledgeType: string | null;
   domain: string | null;
   confidence: number;
 }
@@ -30,6 +31,7 @@ interface SimNode extends SimulationNodeDatum {
   id: number;
   label: string;
   level: string;
+  knowledgeType: string | null;
   domain: string | null;
   confidence: number;
 }
@@ -51,8 +53,16 @@ const LEVEL_COLORS: Record<string, string> = {
   L1: '#dc2626',
   L2: '#f59e0b',
   L3: '#2ea8e5',
-  L4: '#16a34a',
-  L5: '#7c3aed',
+  L4: '#7c3aed',
+};
+
+const TYPE_COLORS: Record<string, string> = {
+  method: '#3b82f6',
+  theory: '#8b5cf6',
+  fact: '#22c55e',
+  metric: '#f97316',
+  problem: '#ef4444',
+  tool: '#06b6d4',
 };
 
 // Lazy resolver for level labels (avoids top-level getString call)
@@ -62,7 +72,17 @@ function getLevelLabels(): Record<string, string> {
     L2: getString('brain-level-L2' as any),
     L3: getString('brain-level-L3' as any),
     L4: getString('brain-level-L4' as any),
-    L5: getString('brain-level-L5' as any),
+  };
+}
+
+function getTypeLabels(): Record<string, string> {
+  return {
+    method: getString('brain-knowledge-type-method' as any),
+    theory: getString('brain-knowledge-type-theory' as any),
+    fact: getString('brain-knowledge-type-fact' as any),
+    metric: getString('brain-knowledge-type-metric' as any),
+    problem: getString('brain-knowledge-type-problem' as any),
+    tool: getString('brain-knowledge-type-tool' as any),
   };
 }
 const DEFAULT_NODE_COLOR = '#94a3b8';
@@ -335,7 +355,9 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
           {/* Nodes */}
           {sn.map(node => {
             if (node.x == null) return null;
-            const color = LEVEL_COLORS[node.level] || DEFAULT_NODE_COLOR;
+            const color = node.knowledgeType
+              ? (TYPE_COLORS[node.knowledgeType] || DEFAULT_NODE_COLOR)
+              : (LEVEL_COLORS[node.level] || DEFAULT_NODE_COLOR);
             const isHov = hovered === node.id;
             const isNb = neighborIds.has(node.id);
             const dim = hovered !== null && !isHov && !isNb;
@@ -376,7 +398,10 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
         >
           <div className="brain-force-tooltip-title">{hovNode.label}</div>
           <div className="brain-force-tooltip-meta">
-            {getLevelLabels()[hovNode.level] || hovNode.level} &middot; {hovNode.domain || getString('brain-domain-general' as any)} &middot; {(hovNode.confidence * 100).toFixed(0)}%
+            {getLevelLabels()[hovNode.level] || hovNode.level}
+            {hovNode.knowledgeType && <> &middot; {getTypeLabels()[hovNode.knowledgeType] || hovNode.knowledgeType}</>}
+            <> &middot; {hovNode.domain || getString('brain-domain-general' as any)}</>
+            <> &middot; {(hovNode.confidence * 100).toFixed(0)}%</>
           </div>
         </div>
       )}

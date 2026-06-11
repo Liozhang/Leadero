@@ -3,8 +3,11 @@
  * @module types/brain
  */
 
-/** Knowledge abstraction levels (1=detail → 5=meta-paradigm) */
-export type BrainLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
+/** Knowledge abstraction levels (1=instance → 4=paradigm) */
+export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4';
+
+/** Knowledge type categories */
+export type BrainKnowledgeType = 'method' | 'theory' | 'fact' | 'metric' | 'problem' | 'tool';
 
 /** Source type for knowledge extraction */
 export type BrainSourceType = 'paper' | 'annotation' | 'note' | 'conversation';
@@ -24,6 +27,7 @@ export interface BrainKnowledge {
   concept: string;
   description: string;
   level: BrainLevel;
+  knowledgeType: BrainKnowledgeType | null;
   domain: string | null;
   confidence: number;
   keywords: string[] | null;
@@ -66,11 +70,13 @@ export interface BrainStats {
   recentNew: number; // new in last 7 days
   byDomain: Record<string, number>;
   byLevel: Record<BrainLevel, number>;
+  byKnowledgeType: Record<string, number>;
 }
 
 /** Search filters for knowledge queries */
 export interface BrainSearchFilters {
   level?: BrainLevel;
+  knowledgeType?: BrainKnowledgeType;
   domain?: string;
   sourceType?: BrainSourceType;
   minConfidence?: number;
@@ -94,6 +100,7 @@ export interface BrainNetworkNode {
   id: number;
   label: string;
   level: BrainLevel;
+  knowledgeType: BrainKnowledgeType | null;
   domain: string | null;
   confidence: number;
 }
@@ -123,6 +130,7 @@ export interface ExtractedConcept {
   concept: string;
   description: string;
   level: BrainLevel;
+  type: BrainKnowledgeType;
   domain: string;
   confidence: number;
   keywords: string[];

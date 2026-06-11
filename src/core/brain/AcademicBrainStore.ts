@@ -19,6 +19,7 @@ import type {
   BrainProcessingLog,
   BrainSourceType,
   BrainLevel,
+  BrainKnowledgeType,
 } from '../../types/brain';
 
 const BATCH_SIZE = 900; // SQLite variable limit safety
@@ -38,6 +39,7 @@ class AcademicBrainStore {
     concept: string;
     description: string;
     level: BrainLevel;
+    knowledgeType?: BrainKnowledgeType | null;
     domain?: string | null;
     confidence: number;
     keywords?: string[] | null;
@@ -51,13 +53,14 @@ class AcademicBrainStore {
     try {
       let id = 0;
       const domainVal = entry.domain ?? null;
+      const typeVal = entry.knowledgeType ?? 'method';
       await Zotero.DB.executeTransaction(async () => {
         // Check for existing row with matching concept + domain.
         // SQLite treats NULLs as distinct in UNIQUE constraints, so
         // ON CONFLICT alone would allow duplicates when domain IS NULL.
         // We explicitly check first to prevent this.
         const existing = await Zotero.DB.queryAsync(
-          `SELECT id, description, level, confidence, keywords, source_item_ids FROM leadero_academic_knowledge
+          `SELECT id, description, level, confidence, keywords, source_item_ids, knowledge_type FROM leadero_academic_knowledge
            WHERE concept = ? AND domain IS ?`,
           [entry.concept, domainVal],
         );
@@ -76,6 +79,11 @@ class AcademicBrainStore {
           const newKeywords = (entry.keywords?.length ?? 0) > oldKeywordCount
             ? keywordsJson : old.keywords;
 
+          // Merge knowledge_type: keep existing if it's non-default, otherwise use new
+          const oldType = old.knowledge_type as string || 'method';
+          const newType = entry.knowledgeType || 'method';
+          const mergedType = oldType === 'method' ? newType : oldType;
+
           // Merge source_item_ids: union of old and new
           let mergedItemIds = old.source_item_ids as string | null;
           if (entry.itemId != null) {
@@ -90,16 +98,16 @@ class AcademicBrainStore {
           await Zotero.DB.queryAsync(
             `UPDATE leadero_academic_knowledge
              SET description = ?, level = ?, confidence = ?, keywords = ?,
-                 metadata = ?, source_item_ids = ?, updated_at = ?
+                 metadata = ?, source_item_ids = ?, knowledge_type = ?, updated_at = ?
              WHERE id = ?`,
-            [newDesc, newLevel, newConf, newKeywords, metadataJson, mergedItemIds, now, old.id],
+            [newDesc, newLevel, newConf, newKeywords, metadataJson, mergedItemIds, mergedType, now, old.id],
           );
           id = old.id;
         } else {
           await Zotero.DB.queryAsync(
-            `INSERT INTO leadero_academic_knowledge (concept, description, level, domain, confidence, keywords, metadata, source_item_ids, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [entry.concept, entry.description, entry.level, domainVal, entry.confidence, keywordsJson, metadataJson,
+            `INSERT INTO leadero_academic_knowledge (concept, description, level, knowledge_type, domain, confidence, keywords, metadata, source_item_ids, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [entry.concept, entry.description, entry.level, typeVal, domainVal, entry.confidence, keywordsJson, metadataJson,
              entry.itemId != null ? JSON.stringify([entry.itemId]) : null, now, now],
           );
           // Use last_insert_rowid() instead of re-querying by concept+domain
@@ -176,6 +184,10 @@ class AcademicBrainStore {
       if (filters.level) {
         conditions.push(`level = ?`);
         params.push(filters.level);
+      }
+      if (filters.knowledgeType) {
+        conditions.push(`knowledge_type = ?`);
+        params.push(filters.knowledgeType);
       }
       if (filters.domain) {
         conditions.push(`domain = ?`);
@@ -406,6 +418,7 @@ class AcademicBrainStore {
             id: k.id,
             label: k.concept,
             level: k.level,
+            knowledgeType: k.knowledgeType,
             domain: k.domain,
             confidence: k.confidence,
           });
@@ -708,7 +721,7 @@ class AcademicBrainStore {
       const [knowledgeRows, relationRows, processedRows, libraryRows, recentRows] =
         await Promise.all([
           Zotero.DB.queryAsync(
-            `SELECT domain, level, COUNT(*) as count FROM leadero_academic_knowledge GROUP BY domain, level`,
+            `SELECT domain, level, knowledge_type, COUNT(*) as count FROM leadero_academic_knowledge GROUP BY domain, level, knowledge_type`,
           ),
           Zotero.DB.queryAsync(`SELECT COUNT(*) as count FROM leadero_knowledge_relations`),
           Zotero.DB.queryAsync(
@@ -729,6 +742,7 @@ class AcademicBrainStore {
 
       const byDomain: Record<string, number> = {};
       const byLevel = {} as Record<BrainLevel, number>;
+      const byKnowledgeType: Record<string, number> = {};
       let totalKnowledge = 0;
 
       for (const row of knowledgeRows || []) {
@@ -736,6 +750,8 @@ class AcademicBrainStore {
         byDomain[domain] = (byDomain[domain] || 0) + row.count;
         const lv = row.level as BrainLevel;
         byLevel[lv] = (byLevel[lv] || 0) + row.count;
+        const kt = row.knowledge_type || 'method';
+        byKnowledgeType[kt] = (byKnowledgeType[kt] || 0) + row.count;
         totalKnowledge += row.count;
       }
 
@@ -747,6 +763,7 @@ class AcademicBrainStore {
         recentNew: recentRows?.[0]?.count ?? 0,
         byDomain,
         byLevel,
+        byKnowledgeType,
       };
     } catch (e) {
       return {
@@ -757,6 +774,7 @@ class AcademicBrainStore {
         recentNew: 0,
         byDomain: {},
         byLevel: {} as Record<BrainLevel, number>,
+        byKnowledgeType: {},
       };
     }
   }
@@ -831,17 +849,17 @@ class AcademicBrainStore {
 
       // CSV format
       const items = (rows || []).map((r: any) => this.rowToKnowledge(r));
-      const header = 'id,concept,description,level,domain,confidence,keywords,createdAt\n';
+      const header = 'id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n';
       const body = items
         .map(
           (i) =>
-            `${i.id},"${i.concept.replace(/"/g, '""')}","${i.description.replace(/"/g, '""')}",${i.level},"${i.domain || ''}",${i.confidence},"${(i.keywords || []).join(';')}",${i.createdAt}`,
+            `${i.id},"${i.concept.replace(/"/g, '""')}","${i.description.replace(/"/g, '""')}",${i.level},${i.knowledgeType || ''},"${i.domain || ''}",${i.confidence},"${(i.keywords || []).join(';')}",${i.createdAt}`,
         )
         .join('\n');
       return header + body;
     } catch (e) {
       // Return empty CSV header on error instead of JSON '[]'
-      return 'id,concept,description,level,domain,confidence,keywords,createdAt\n';
+      return 'id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n';
     }
   }
 
@@ -872,6 +890,7 @@ class AcademicBrainStore {
       concept: row.concept,
       description: row.description,
       level: row.level as BrainLevel,
+      knowledgeType: row.knowledge_type as BrainKnowledgeType || null,
       domain: row.domain,
       confidence: row.confidence,
       keywords: row.keywords ? JSON.parse(row.keywords) : null,

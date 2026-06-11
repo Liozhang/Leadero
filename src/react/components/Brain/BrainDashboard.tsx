@@ -44,9 +44,16 @@ const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
 
 const LEVEL_NAMES = (level: string): string => {
   const val = getString(`brain-level-${level}` as any);
-  // getString returns the raw key when locale not ready — fall back to level code
   return val.startsWith('leadero-brain-level-') ? level : val;
 };
+
+const TYPE_NAMES = (type: string): string => {
+  const val = getString(`brain-knowledge-type-${type}` as any);
+  return val.startsWith('leadero-brain-knowledge-type-') ? type : val;
+};
+
+const DEFAULT_LEVEL = 'L2';
+const DEFAULT_TYPE = 'method';
 
 export function BrainDashboard(): React.ReactElement {
   const [view, setView] = useState<ViewType>('overview');
@@ -247,7 +254,7 @@ function BrainRecentActivity(): React.ReactElement {
     <div className="brain-activity-list">
       {concepts.map(c => (
         <div key={c.id} className="brain-activity-item">
-          <div className={`brain-activity-dot level-${c.level || 'L3'}`} />
+          <div className={`brain-activity-dot level-${c.level || DEFAULT_LEVEL}`} />
           <span className="brain-activity-concept">{c.concept}</span>
           <span className="brain-activity-domain">{c.domain || '—'}</span>
           <span className="brain-activity-time">
@@ -474,9 +481,14 @@ function BrainConceptsTab(): React.ReactElement {
               </div>
               <div className="brain-concept-header">
                 <span className="brain-concept-name">{c.concept}</span>
-                <span className={`brain-concept-level ${c.level || 'L3'}`} title={LEVEL_NAMES(c.level || 'L3')}>
-                  {c.level || 'L3'}
+                <span className={`brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_NAMES(c.level || DEFAULT_LEVEL)}>
+                  {c.level || DEFAULT_LEVEL}
                 </span>
+                {(c as any).knowledgeType && (
+                  <span className={`brain-concept-type type-${(c as any).knowledgeType}`} title={TYPE_NAMES((c as any).knowledgeType)}>
+                    {TYPE_NAMES((c as any).knowledgeType)}
+                  </span>
+                )}
               </div>
               {c.description && <div className="brain-concept-desc">{c.description}</div>}
               <div className="brain-concept-meta">
@@ -519,7 +531,8 @@ function BrainConceptsTab(): React.ReactElement {
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
                 <span className="cm-name">{c.concept}</span>
                 <span className="cm-domain">{c.domain || '—'}</span>
-                <span className="cm-level" title={LEVEL_NAMES(c.level || 'L3')}>{c.level || 'L3'}</span>
+                <span className="cm-level" title={LEVEL_NAMES(c.level || DEFAULT_LEVEL)}>{c.level || DEFAULT_LEVEL}</span>
+                <span className="cm-type" title={TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}>{TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}</span>
               </div>
             ))}
           </div>
@@ -543,9 +556,14 @@ function BrainConceptsTab(): React.ReactElement {
               <button className="brain-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}><XIconSvg size={ICON.sm} /></button>
             </div>
             <div className="brain-concept-stats">
-              <span className={`brain-concept-level ${detailTarget.level || 'L3'}`}>
-                {LEVEL_NAMES(detailTarget.level || 'L3')}
+              <span className={`brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>
+                {LEVEL_NAMES(detailTarget.level || DEFAULT_LEVEL)}
               </span>
+              {(detailTarget as any).knowledgeType && (
+                <span className={`brain-concept-type type-${(detailTarget as any).knowledgeType}`}>
+                  {TYPE_NAMES((detailTarget as any).knowledgeType)}
+                </span>
+              )}
               {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
               {detailTarget.confidence != null && (
                 <span className="brain-concept-confidence">
@@ -626,7 +644,7 @@ function BrainInsightsTab(): React.ReactElement {
   const [selectedDomain, setSelectedDomain] = useState('');
   const [domains, setDomains] = useState<string[]>([]);
   const [browserTimeRange, setBrowserTimeRange] = useState<'all' | '7d' | '30d'>('all');
-  const [browserGroupBy, setBrowserGroupBy] = useState<'level' | 'domain'>('level');
+  const [browserGroupBy, setBrowserGroupBy] = useState<'level' | 'domain' | 'type'>('level');
 
   // Load top concepts on mount
   useEffect(() => {
@@ -762,11 +780,11 @@ function BrainInsightsTab(): React.ReactElement {
       if (browserGroupBy === 'level') {
         const byLevel: Record<string, any[]> = {};
         for (const c of concepts) {
-          const lv = c.level || 'L3';
+          const lv = c.level || DEFAULT_LEVEL;
           if (!byLevel[lv]) byLevel[lv] = [];
           byLevel[lv].push(c);
         }
-        for (const level of ['L1', 'L2', 'L3', 'L4', 'L5']) {
+        for (const level of ['L1', 'L2', 'L3', 'L4']) {
           const lvItems = byLevel[level];
           if (!lvItems || lvItems.length === 0) continue;
           lines.push(`## ${LEVEL_NAMES(level)} (${lvItems.length})\n`);
@@ -776,6 +794,24 @@ function BrainInsightsTab(): React.ReactElement {
             if (c.domain) lines.push(`${getString('brain-col-domain')}: ${c.domain}`);
             lines.push('');
           }
+        }
+      } else if (browserGroupBy === 'type') {
+        const byType: Record<string, any[]> = {};
+        for (const c of concepts) {
+          const t = (c as any).knowledgeType || DEFAULT_TYPE;
+          if (!byType[t]) byType[t] = [];
+          byType[t].push(c);
+        }
+        const TYPE_ORDER = ['method', 'theory', 'fact', 'metric', 'problem', 'tool'];
+        for (const type of TYPE_ORDER) {
+          const items = byType[type];
+          if (!items || items.length === 0) continue;
+          lines.push(`## ${TYPE_NAMES(type)} (${items.length})\n`);
+          for (const c of items) {
+            lines.push(`- **${c.concept}** (${LEVEL_NAMES(c.level || DEFAULT_LEVEL)}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
+            if (c.description) lines.push(`  ${c.description}`);
+          }
+          lines.push('');
         }
       } else {
         const byDomain: Record<string, any[]> = {};
@@ -787,7 +823,7 @@ function BrainInsightsTab(): React.ReactElement {
         for (const [dom, domItems] of Object.entries(byDomain)) {
           lines.push(`## ${dom} (${domItems.length})\n`);
           for (const c of domItems) {
-            lines.push(`- **${c.concept}** (${LEVEL_NAMES(c.level || 'L3')}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
+            lines.push(`- **${c.concept}** (${LEVEL_NAMES(c.level || DEFAULT_LEVEL)}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
             if (c.description) lines.push(`  ${c.description}`);
           }
           lines.push('');
@@ -901,6 +937,13 @@ function BrainInsightsTab(): React.ReactElement {
                 title={getString('brain-group-by-level')}
               >
                 {getString('brain-group-by-level')}
+              </button>
+              <button
+                className={`brain-view-toggle-btn ${browserGroupBy === 'type' ? 'active' : ''}`}
+                onClick={() => setBrowserGroupBy('type')}
+                title={getString('brain-group-by-type')}
+              >
+                {getString('brain-group-by-type')}
               </button>
               <button
                 className={`brain-view-toggle-btn ${browserGroupBy === 'domain' ? 'active' : ''}`}

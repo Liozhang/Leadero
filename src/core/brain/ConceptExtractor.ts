@@ -24,17 +24,27 @@ import type {
   ExtractedConcept,
   ExtractedRelation,
   BrainLevel,
+  BrainKnowledgeType,
 } from '../../types/brain';
 
 const EXTRACTION_PROMPT = `You are an academic knowledge extraction system. Your task is to extract transferable, public academic knowledge from the given text.
 
-## Abstraction Levels
+## Abstraction Levels (1=instance → 4=paradigm)
 
-- L5 (Meta-Paradigm): Broad paradigm shifts ("deep learning moved from supervised to self-supervised")
-- L4 (Theoretical Framework): Core architectures/theories ("Transformer's self-attention enables global dependency modeling")
-- L3 (Methodology): General methods/approaches ("two-stage retrieval: recall then rerank")
-- L2 (Specific Method): Only extract if the method appears in 3+ papers or is cross-domain transferable
-- L1 (Implementation Detail): Only extract when it represents important domain-specific knowledge (e.g., "ImageNet has 1000 classes", "BERT uses WordPiece tokenization"). Skip trivial specifics like random seeds or hardware configs.
+- L4 (Paradigm): Fundamental paradigm shifts — "deep learning moved from supervised to self-supervised"
+- L3 (Pattern): Cross-paper transferable methods and theories — "self-attention enables global dependency modeling", "two-stage retrieval: recall then rerank"
+- L2 (Concept): Specific instances of methods, theories, or facts — "ResNet skip connection", "BLEU score evaluates machine translation quality"
+- L1 (Instance): Specific parameters, configurations, or data values — ONLY extract when detail-level extraction is requested. Covers hyperparameters (lr=0.001), hardware configs (8×A100), dataset facts (ImageNet has 1000 classes), training tricks. Skip trivial specifics like random seeds.
+
+## Knowledge Types
+
+Each concept must also be categorized by type:
+- method: Algorithms, techniques, implementation approaches (e.g., "dropout regularization", "WordPiece tokenization", "two-stage retrieval")
+- theory: Theoretical frameworks, architectural principles, mathematical foundations (e.g., "self-attention mechanism", "information bottleneck theory")
+- fact: Objective domain facts, dataset properties, constants (e.g., "ImageNet has 1000 classes", "COCO contains 80 object categories")
+- metric: Evaluation criteria, measurement standards, benchmark definitions (e.g., "BLEU score", "F1 score", "NDCG", "pass@k")
+- problem: Open challenges, known limitations, unsolved issues (e.g., "catastrophic forgetting in continual learning", "long-tail distribution in real-world data")
+- tool: Research infrastructure, frameworks, platforms (e.g., "PyTorch autograd", "HuggingFace Transformers library")
 
 ## Critical Thinking Rules (IMPORTANT)
 
@@ -48,11 +58,12 @@ Knowledge from papers is NOT automatically correct. Apply critical evaluation:
 ## Extraction Rules
 
 1. Extract concepts that would be useful to ANOTHER researcher in the field
-2. Focus on: conceptual routes, paradigms, methodologies, processes, theoretical frameworks
-3. Skip: specific parameter values, hardware specs, implementation tricks (unless critically important domain knowledge like "ImageNet has 1000 classes")
-4. Each concept should be self-contained and understandable without the source paper
-5. Infer relationships between extracted concepts where possible
-6. Set confidence based on how well-supported the claim is in the broader literature, not just this one paper
+2. Each concept must have BOTH a level (L1-L4) AND a type (method/theory/fact/metric/problem/tool)
+3. When detail extraction is NOT requested: Skip L1 instance-level parameters, hardware specs. Still extract important domain facts (e.g., "ImageNet has 1000 classes") at L2+.
+4. When detail extraction IS requested: Also extract all L1 concrete parameters — hyperparameters, hardware, training config, data preprocessing details.
+5. Each concept should be self-contained and understandable without the source paper
+6. Infer relationships between extracted concepts where possible
+7. Set confidence based on how well-supported the claim is in the broader literature, not just this one paper
 
 ## Output Format
 
@@ -62,7 +73,8 @@ Return a JSON object with exactly this structure:
     {
       "concept": "short name (2-5 words)",
       "description": "clear 1-2 sentence explanation",
-      "level": "L3" | "L4" | "L5" | "L2" | "L1",
+      "level": "L1" | "L2" | "L3" | "L4",
+      "type": "method" | "theory" | "fact" | "metric" | "problem" | "tool",
       "domain": "field name (e.g., NLP, Computer Vision, Machine Learning)",
       "confidence": 0.0-1.0,
       "keywords": ["keyword1", "keyword2"]
@@ -170,7 +182,7 @@ class ConceptExtractor {
 
     // 2. Notes (priority=8) — all child notes, no truncation
     try {
-      const notesResult = await handlers.getNotes({ itemId });
+      const notesResult = await handlers.getItemNotes({ itemId });
       if (Array.isArray(notesResult)) {
         const noteTexts: string[] = [];
         for (const note of notesResult) {
@@ -552,9 +564,12 @@ class ConceptExtractor {
       // Resolve output language instruction
       const langInstruction = this.resolveLanguageInstruction();
 
+      // Resolve L0 extraction instruction if enabled
+      const l1Instruction = this.resolveDetailInstruction();
+
       const requestParams: any = {
         messages: [
-          { role: 'system', content: EXTRACTION_PROMPT + (langInstruction ? '\n\n' + langInstruction : '') },
+          { role: 'system', content: EXTRACTION_PROMPT + (langInstruction ? '\n\n' + langInstruction : '') + (l1Instruction ? '\n\n' + l1Instruction : '') },
           {
             role: 'user',
             content: `Extract academic knowledge from the following ${sourceType}:\n\n${text}`,
@@ -636,6 +651,25 @@ class ConceptExtractor {
     return `## Output Language\n\nOutput ALL concept names, descriptions, keywords, and relation descriptions in ${label}.`;
   }
 
+  /**
+   * Resolve L1 detail extraction instruction when brain.extractL1 is enabled.
+   */
+  private resolveDetailInstruction(): string {
+    const extractL1 = !!(getPref('brain.extractL1') as boolean);
+    if (!extractL1) return '';
+    return `## L1 Detail Extraction Enabled
+
+The user has enabled instance-level extraction. In addition to L2-L4 concepts, extract ALL L1 instance-level details:
+- Hyperparameters: learning rates, batch sizes, dropout rates, weight decay, optimizer settings
+- Hardware configurations: GPU models, counts, memory, training time
+- Training details: number of epochs, warmup steps, learning rate schedules, early stopping criteria
+- Data preprocessing: input sizes, normalization parameters, augmentation techniques, tokenization details
+- Model-specific constants: layer counts, hidden dimensions, attention heads, vocabulary sizes
+- Domain-specific facts: dataset sizes, class counts, benchmark scores
+
+For L1 concepts, use the format: "parameter_name=value" as the concept name, with a brief description of its role in the experiment.`;
+  }
+
   // ─── Response Parsing ────────────────────────────────────────────
 
   /**
@@ -670,9 +704,12 @@ class ConceptExtractor {
 
       // Read user-configured thresholds from preferences
       const minConfidence = (getPref('brain.confidenceThreshold') as number) || 0.5;
-      const minAbstraction = (getPref('brain.abstractionLevel') as string) || 'L3';
-      const levelOrder: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4, L5: 5 };
-      const minLevelNum = levelOrder[minAbstraction] ?? 3;
+      const minAbstraction = (getPref('brain.abstractionLevel') as string) || 'L2';
+      const extractL1 = !!(getPref('brain.extractL1') as boolean);
+      const levelOrder: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4 };
+      const minLevelNum = levelOrder[minAbstraction] ?? 2;
+      const validLevels = new Set(['L1', 'L2', 'L3', 'L4']);
+      const validTypes = new Set(['method', 'theory', 'fact', 'metric', 'problem', 'tool']);
 
       // Validate and filter concepts
       const concepts: ExtractedConcept[] = (parsed.concepts || [])
@@ -682,16 +719,18 @@ class ConceptExtractor {
           const conceptConf = Number(c.confidence);
           if (isNaN(conceptConf) || conceptConf < minConfidence) return false;
           // Filter by user-configured minimum abstraction level
+          // L1 bypasses minAbstraction when extractL1 is enabled
           const conceptLevelNum = levelOrder[c.level] ?? 0;
-          if (conceptLevelNum < minLevelNum) return false;
+          if (conceptLevelNum < minLevelNum && !(extractL1 && c.level === 'L1')) return false;
           // Validate level is a recognized BrainLevel
-          if (!['L1', 'L2', 'L3', 'L4', 'L5'].includes(c.level)) return false;
+          if (!validLevels.has(c.level)) return false;
           return true;
         })
         .map((c: any) => ({
           concept: String(c.concept).slice(0, 200),
           description: String(c.description).slice(0, 500),
           level: c.level as BrainLevel,
+          type: (validTypes.has(c.type) ? c.type : 'method') as BrainKnowledgeType,
           domain: String(c.domain || 'general').slice(0, 100),
           confidence: Math.min(1, Math.max(0, Number(c.confidence) || minConfidence)),
           keywords: Array.isArray(c.keywords)

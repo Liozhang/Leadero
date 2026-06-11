@@ -143,7 +143,7 @@ declare namespace _ZoteroTypes {
       "brain.batchLimit": number;
       "brain.confidenceThreshold": number;
       "brain.abstractionLevel": string;
-      "brain.extractL0": boolean;
+      "brain.extractL1": boolean;
       "brain.excludedTags": string;
       "brain.excludedConcepts": string;
       "brain.excludedCollections": string;

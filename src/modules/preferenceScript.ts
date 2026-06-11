@@ -111,6 +111,7 @@ function initBrainUI(doc: Document): void {
     `${P}-brain-batch-limit`,
     `${P}-brain-confidence`,
     `${P}-brain-abstraction`,
+    `${P}-brain-extractL1`,
     `${P}-brain-excluded-tags`,
     `${P}-brain-auto-cleanup`,
   ];

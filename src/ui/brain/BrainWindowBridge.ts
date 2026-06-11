@@ -26,7 +26,12 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-stat-processed', 'brain-stat-total-items', 'brain-stat-abstract',
   'brain-progress-label', 'brain-recent-extractions', 'brain-no-extractions', 'brain-browse-all',
   // Level names
-  'brain-level-L0', 'brain-level-L1', 'brain-level-L2', 'brain-level-L3', 'brain-level-L4', 'brain-level-L5',
+  'brain-level-L1', 'brain-level-L2', 'brain-level-L3', 'brain-level-L4',
+  // Knowledge type names
+  'brain-knowledge-type-method', 'brain-knowledge-type-theory', 'brain-knowledge-type-fact',
+  'brain-knowledge-type-metric', 'brain-knowledge-type-problem', 'brain-knowledge-type-tool',
+  // Knowledge type group label
+  'brain-group-by-type',
   // Concept Browser
   'brain-concepts-title', 'brain-concepts-desc', 'brain-search-placeholder', 'brain-all-domains',
   'brain-no-concepts', 'brain-no-concepts-desc', 'brain-confidence', 'brain-source',

@@ -262,6 +262,7 @@ class BrainTriggers {
           concept: concept.concept,
           description: concept.description,
           level: concept.level,
+          knowledgeType: concept.type,
           domain: concept.domain || null,
           confidence: concept.confidence,
           keywords: concept.keywords,

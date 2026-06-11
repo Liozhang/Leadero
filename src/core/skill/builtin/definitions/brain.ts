@@ -59,7 +59,14 @@ const definitions: SkillConfig[] = [
         type: "string",
         description: "Filter by concept abstraction level",
         required: false,
-        enum: ["L0", "L1", "L2", "L3", "L4", "L5"],
+        enum: ["L1", "L2", "L3", "L4"],
+      },
+      {
+        name: "knowledgeType",
+        type: "string",
+        description: "Filter by knowledge type",
+        required: false,
+        enum: ["method", "theory", "fact", "metric", "problem", "tool"],
       },
       {
         name: "domain",

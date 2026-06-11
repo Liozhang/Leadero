@@ -1020,13 +1020,20 @@
         <menulist id="zotero-prefpane-__addonRef__-brain-abstraction"
           preference="brain.abstractionLevel" native="true">
           <menupopup>
-            <menuitem label="L1 — 实现细节" value="L1" data-l10n-id="brain-level-L1" />
-            <menuitem label="L2 — 具体方法" value="L2" data-l10n-id="brain-level-L2" />
-            <menuitem label="L3 — 方法论 (推荐)" value="L3" data-l10n-id="brain-level-L3" />
-            <menuitem label="L4 — 理论框架" value="L4" data-l10n-id="brain-level-L4" />
-            <menuitem label="L5 — 元范式" value="L5" data-l10n-id="brain-level-L5" />
+            <menuitem label="L1 — 实例级" value="L1" data-l10n-id="brain-level-L1" />
+            <menuitem label="L2 — 概念级 (推荐)" value="L2" data-l10n-id="brain-level-L2" />
+            <menuitem label="L3 — 模式级" value="L3" data-l10n-id="brain-level-L3" />
+            <menuitem label="L4 — 范式级" value="L4" data-l10n-id="brain-level-L4" />
           </menupopup>
         </menulist>
+
+        <label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-extractL1" preference="brain.extractL1" />
+          <html:span data-l10n-id="pref-brain-extractL1">提取 L1 实例细节</html:span>
+        </label>
+        <html:div class="pref-indent-desc" data-l10n-id="pref-brain-extractL1-desc">
+          提取具体超参数、硬件配置、训练细节等 L1 级实例参数。会增加 Token 消耗。
+        </html:div>
 
         <html:label data-l10n-id="pref-brain-excluded-label">排除规则</html:label>
         <html:textarea

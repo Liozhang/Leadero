@@ -67,7 +67,7 @@ class AgentEngine {
   private readonly approvalManager = new AgentApprovalManager();
 
   private cancelToken: { aborted: boolean } | null = null;
-  private cancelExecution: (() => void) | null = null;
+  private cancelCallback: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
   /** Reference to the provider currently being used for streaming, so cancelExecution()
    *  can abort the correct one even after execute() restores the previous provider. */
@@ -195,7 +195,7 @@ class AgentEngine {
       if (idleTimer.unref) idleTimer.unref();
     };
 
-    this.cancelExecution = () => {
+    this.cancelCallback = () => {
       executionAborted = true;
       this.cancelToken = { aborted: true };
     };
@@ -245,7 +245,7 @@ class AgentEngine {
       }
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
-      this.cancelExecution = null;
+      this.cancelCallback = null;
       this.streamingProvider = null;
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;

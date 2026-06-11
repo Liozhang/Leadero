@@ -10,7 +10,7 @@ import "../setup";
 // Set brain prefs used by parseExtractionResult before importing the module
 const ZoteroGlobal = (globalThis as any).Zotero;
 ZoteroGlobal.Prefs.set("extensions.zotero.leadero.brain.confidenceThreshold", 0.3);
-ZoteroGlobal.Prefs.set("extensions.zotero.leadero.brain.abstractionLevel", "L3");
+ZoteroGlobal.Prefs.set("extensions.zotero.leadero.brain.abstractionLevel", "L2");
 
 import conceptExtractor from "../../src/core/brain/ConceptExtractor";
 const _ext = conceptExtractor as any;
@@ -28,7 +28,7 @@ describe("ConceptExtractor", () => {
     it("parses valid JSON with concepts and relations", () => {
       const raw = JSON.stringify({
         concepts: [
-          { concept: "Self-Attention", description: "Global dependency modeling", level: "L4", domain: "NLP", confidence: 0.9, keywords: ["attention"] },
+          { concept: "Self-Attention", description: "Global dependency modeling", level: "L3", type: "theory", domain: "NLP", confidence: 0.9, keywords: ["attention"] },
         ],
         relations: [
           { sourceConcept: "Self-Attention", targetConcept: "Transformer", relationType: "extends", strength: 0.8 },
@@ -39,11 +39,12 @@ describe("ConceptExtractor", () => {
       expect(result.concepts).to.have.length(1);
       expect(result.concepts[0].concept).to.equal("Self-Attention");
       expect(result.concepts[0].confidence).to.equal(0.9);
+      expect(result.concepts[0].type).to.equal("theory");
       expect(result.relations).to.have.length(0); // target concept not in concept list
     });
 
     it("extracts JSON from markdown code block", () => {
-      const raw = 'Here is the result:\n```json\n{"concepts":[{"concept":"BERT","description":"Pretrained LM","level":"L4","domain":"NLP","confidence":0.85,"keywords":["lm"]}],"relations":[]}\n```';
+      const raw = 'Here is the result:\n```json\n{"concepts":[{"concept":"BERT","description":"Pretrained LM","level":"L3","type":"method","domain":"NLP","confidence":0.85,"keywords":["lm"]}],"relations":[]}\n```';
 
       const result = parse(raw);
       expect(result.concepts).to.have.length(1);
@@ -51,7 +52,7 @@ describe("ConceptExtractor", () => {
     });
 
     it("finds JSON object buried in surrounding text", () => {
-      const raw = 'The analysis shows: {"concepts":[{"concept":"CNN","description":"Convolutional network","level":"L3","domain":"CV","confidence":0.8,"keywords":["convolution"]}],"relations":[]} end of output.';
+      const raw = 'The analysis shows: {"concepts":[{"concept":"CNN","description":"Convolutional network","level":"L2","type":"method","domain":"CV","confidence":0.8,"keywords":["convolution"]}],"relations":[]} end of output.';
 
       const result = parse(raw);
       expect(result.concepts).to.have.length(1);
@@ -61,8 +62,8 @@ describe("ConceptExtractor", () => {
     it("filters concepts below confidence threshold (0.3)", () => {
       const raw = JSON.stringify({
         concepts: [
-          { concept: "High", description: "d", level: "L4", domain: "ML", confidence: 0.8, keywords: [] },
-          { concept: "Low", description: "d", level: "L4", domain: "ML", confidence: 0.2, keywords: [] },
+          { concept: "High", description: "d", level: "L3", type: "theory", domain: "ML", confidence: 0.8, keywords: [] },
+          { concept: "Low", description: "d", level: "L3", type: "theory", domain: "ML", confidence: 0.2, keywords: [] },
         ],
         relations: [],
       });
@@ -72,22 +73,48 @@ describe("ConceptExtractor", () => {
       expect(result.concepts[0].concept).to.equal("High");
     });
 
-    it("filters concepts below abstraction level (L3)", () => {
+    it("accepts all levels L2-L4 with default L2 threshold", () => {
       const raw = JSON.stringify({
         concepts: [
-          { concept: "Meta", description: "d", level: "L5", domain: "ML", confidence: 0.8, keywords: [] },
-          { concept: "Detail", description: "d", level: "L2", domain: "ML", confidence: 0.9, keywords: [] },
-          { concept: "Mid", description: "d", level: "L3", domain: "ML", confidence: 0.7, keywords: [] },
+          { concept: "Paradigm", description: "d", level: "L4", type: "theory", domain: "ML", confidence: 0.8, keywords: [] },
+          { concept: "Pattern", description: "d", level: "L3", type: "method", domain: "ML", confidence: 0.9, keywords: [] },
+          { concept: "Concept", description: "d", level: "L2", type: "fact", domain: "ML", confidence: 0.7, keywords: [] },
         ],
         relations: [],
       });
 
       const result = parse(raw);
-      expect(result.concepts).to.have.length(2);
+      expect(result.concepts).to.have.length(3);
       const names = result.concepts.map((c: any) => c.concept);
-      expect(names).to.include("Meta");
-      expect(names).to.include("Mid");
-      expect(names).to.not.include("Detail");
+      expect(names).to.include("Paradigm");
+      expect(names).to.include("Pattern");
+      expect(names).to.include("Concept");
+    });
+
+    it("filters L1 concepts when extractL1 is disabled", () => {
+      const raw = JSON.stringify({
+        concepts: [
+          { concept: "Instance", description: "d", level: "L1", type: "method", domain: "ML", confidence: 0.8, keywords: [] },
+          { concept: "Concept", description: "d", level: "L2", type: "method", domain: "ML", confidence: 0.9, keywords: [] },
+        ],
+        relations: [],
+      });
+
+      const result = parse(raw);
+      expect(result.concepts).to.have.length(1);
+      expect(result.concepts[0].concept).to.equal("Concept");
+    });
+
+    it("normalizes unknown type to 'method'", () => {
+      const raw = JSON.stringify({
+        concepts: [
+          { concept: "A", description: "d", level: "L3", type: "unknown_type", domain: "D", confidence: 0.8, keywords: [] },
+        ],
+        relations: [],
+      });
+
+      const result = parse(raw);
+      expect(result.concepts[0].type).to.equal("method");
     });
 
     it("returns empty for non-JSON input", () => {
@@ -98,8 +125,8 @@ describe("ConceptExtractor", () => {
     it("normalizes unknown relationType to related_to", () => {
       const raw = JSON.stringify({
         concepts: [
-          { concept: "A", description: "d", level: "L4", domain: "D", confidence: 0.8, keywords: [] },
-          { concept: "B", description: "d", level: "L4", domain: "D", confidence: 0.8, keywords: [] },
+          { concept: "A", description: "d", level: "L3", type: "theory", domain: "D", confidence: 0.8, keywords: [] },
+          { concept: "B", description: "d", level: "L3", type: "method", domain: "D", confidence: 0.8, keywords: [] },
         ],
         relations: [
           { sourceConcept: "A", targetConcept: "B", relationType: "unknown_type", strength: 0.5 },
@@ -116,9 +143,9 @@ describe("ConceptExtractor", () => {
   describe("mergeResults", () => {
     it("deduplicates concepts by name+domain, keeps highest confidence", () => {
       const concepts = [
-        { concept: "Transformer", description: "first", level: "L4", domain: "NLP", confidence: 0.6, keywords: [] },
-        { concept: "Transformer", description: "second", level: "L4", domain: "NLP", confidence: 0.9, keywords: [] },
-        { concept: "Transformer", description: "other domain", level: "L4", domain: "CV", confidence: 0.8, keywords: [] },
+        { concept: "Transformer", description: "first", level: "L3", type: "theory", domain: "NLP", confidence: 0.6, keywords: [] },
+        { concept: "Transformer", description: "second", level: "L3", type: "theory", domain: "NLP", confidence: 0.9, keywords: [] },
+        { concept: "Transformer", description: "other domain", level: "L3", type: "theory", domain: "CV", confidence: 0.8, keywords: [] },
       ];
 
       const result = merge(concepts, [], 0);
@@ -130,8 +157,8 @@ describe("ConceptExtractor", () => {
 
     it("deduplicates relations by source+target+type, keeps highest strength", () => {
       const concepts = [
-        { concept: "A", description: "d", level: "L4", domain: "D", confidence: 0.8, keywords: [] },
-        { concept: "B", description: "d", level: "L4", domain: "D", confidence: 0.8, keywords: [] },
+        { concept: "A", description: "d", level: "L3", type: "method", domain: "D", confidence: 0.8, keywords: [] },
+        { concept: "B", description: "d", level: "L3", type: "method", domain: "D", confidence: 0.8, keywords: [] },
       ];
       const relations = [
         { sourceConcept: "A", targetConcept: "B", relationType: "extends", strength: 0.4 },
@@ -145,7 +172,7 @@ describe("ConceptExtractor", () => {
 
     it("skips relations referencing non-existent concepts", () => {
       const concepts = [
-        { concept: "A", description: "d", level: "L4", domain: "D", confidence: 0.8, keywords: [] },
+        { concept: "A", description: "d", level: "L3", type: "theory", domain: "D", confidence: 0.8, keywords: [] },
       ];
       const relations = [
         { sourceConcept: "A", targetConcept: "Z", relationType: "uses", strength: 0.5 },
