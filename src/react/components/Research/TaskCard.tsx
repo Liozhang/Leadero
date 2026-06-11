@@ -80,7 +80,10 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
   return (
     <div
       className={`research-dash-task${isSelected ? ' selected' : ''}`}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
     >
       <button
         className="research-dash-task-delete"

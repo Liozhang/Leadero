@@ -86,7 +86,10 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
               <div
                 key={d.id}
                 className="discovery-domain-card"
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectDomain(d.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectDomain(d.id); } }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1, 4px)' }}>
                   <span className="discovery-domain-name">{d.name || '(unnamed)'}</span>
