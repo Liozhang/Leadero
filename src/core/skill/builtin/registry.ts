@@ -35,7 +35,6 @@ import maintenanceHandlers from "./handlers/maintenance";
 import brainHandlers from "./handlers/brain";
 import htmlStorageHandlers from "./handlers/html-storage";
 import discoveryHandlers from "./handlers/discovery";
-import crosslinkHandlers from "./handlers/crosslink";
 
 // External skill modules (already split before this refactoring)
 import feedSkills from "./feedSkills";
@@ -136,7 +135,6 @@ export const executeSkill = {
   ...brainHandlers,
   ...htmlStorageHandlers,
   ...discoveryHandlers,
-  ...crosslinkHandlers,
 
   // ── Feed / Duplicate / Retraction forwarding ────────────────────
 
