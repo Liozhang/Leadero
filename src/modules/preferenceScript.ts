@@ -79,7 +79,6 @@ async function updatePrefsUI() {
     `${P}-mineru-api-key`,
     `${P}-mineru-backend`,
     `${P}-mineru-parse-method`,
-    `${P}-mineru-lang`,
     `${P}-mineru-formula`,
     `${P}-mineru-table`,
     `${P}-mineru-images`,
