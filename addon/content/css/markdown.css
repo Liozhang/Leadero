@@ -119,3 +119,34 @@
 .leadero-markdown .mermaid-source-view code {
   font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
 }
+
+/* ── Mermaid error display ── */
+
+.leadero-markdown .mermaid-error pre {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  font-size: var(--text-xs);
+}
+
+.leadero-markdown .mermaid-error-msg {
+  font-size: var(--text-2xs);
+  color: var(--accent-red, #e5534b);
+}
+
+/* ── Mermaid toolbar spacer (flex: 1) ── */
+
+.leadero-markdown .mermaid-toolbar-spacer {
+  flex: 1;
+}
+
+/* ── Mermaid zoom target (transition) ── */
+
+.leadero-markdown .mermaid-zoom-target {
+  transition: transform 0.15s ease;
+}
+
+/* ── Mermaid viewport hidden state (showCode active) ── */
+
+.leadero-markdown .mermaid-viewport-hidden {
+  display: none;
+}

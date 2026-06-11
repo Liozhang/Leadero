@@ -7,7 +7,7 @@
 .leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: var(--space-1-5); margin-top: var(--space-1-5); }
 .leadero-root .message-edit-btn { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: 1px solid var(--fill-quarternary); background: transparent; color: var(--fill-secondary); }
 .leadero-root .message-edit-btn:hover { background-color: var(--fill-quinary); }
-.leadero-root .message-edit-btn.save { background-color: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+.leadero-root .message-edit-btn.save { background-color: var(--accent-blue); color: var(--text-on-accent); border-color: var(--accent-blue); }
 .leadero-root .message-edit-btn.cancel { color: var(--fill-tertiary); }
 
 /* ==================== Search Overlay ==================== */
@@ -266,7 +266,7 @@
               filter var(--transition-fast);
 }
 .leadero-root .review-btn-import {
-  background-color: var(--accent-blue); color: #fff;
+  background-color: var(--accent-blue); color: var(--text-on-accent);
 }
 .leadero-root .review-btn-import:hover { filter: brightness(1.15); }
 .leadero-root .review-btn-import:active { filter: brightness(0.9); }
@@ -1109,7 +1109,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 .leadero-root .item-picker-checkbox.checked {
   background: var(--tag-blue-primary);
@@ -1168,7 +1168,7 @@
 .leadero-root .item-picker-btn.confirm {
   background: var(--tag-blue-primary);
   border-color: var(--tag-blue-primary);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 .leadero-root .item-picker-btn.confirm:hover {
   opacity: 0.9;
@@ -1176,4 +1176,39 @@
 .leadero-root .item-picker-btn.confirm:disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
+}
+
+/* ==================== ErrorBoundary ==================== */
+.leadero-root .error-boundary {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--fill-secondary);
+  font-family: sans-serif;
+}
+.leadero-root .error-boundary-message {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--color-error, #dc2626);
+  margin-bottom: var(--space-2);
+}
+.leadero-root .error-boundary-detail {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-4);
+  max-width: 400px;
+  word-break: break-word;
+}
+.leadero-root .error-boundary-retry {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--fill-primary);
+  color: var(--fill-primary);
+  cursor: pointer;
+  font-size: var(--text-sm);
 }

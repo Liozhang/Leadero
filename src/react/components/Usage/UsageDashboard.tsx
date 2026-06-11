@@ -463,16 +463,16 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
           {/* Legend */}
           <div className="usage-bar-legend">
             <span className="usage-bar-legend-item">
-              <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.input }} />
+              <span className="usage-bar-legend-swatch input" />
               {getString('usage-col-input')}
             </span>
             <span className="usage-bar-legend-item">
-              <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.output }} />
+              <span className="usage-bar-legend-swatch output" />
               {getString('usage-col-output')}
             </span>
             {isCostView && <>
               <span className="usage-bar-legend-item">
-                <span className="usage-bar-legend-swatch" style={{ background: SEGMENT_COLORS.cache }} />
+                <span className="usage-bar-legend-swatch cache" />
                 {getString('usage-col-cache')}
               </span>
             </>}

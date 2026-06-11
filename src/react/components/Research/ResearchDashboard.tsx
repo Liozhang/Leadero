@@ -302,7 +302,7 @@ export function ResearchDashboard(): React.ReactElement {
       <nav className="research-dash-nav">
         <div className="research-dash-nav-header">
           <span>{getString('research-dash-title')}</span>
-          <button className="leadero-btn leadero-btn-primary" style={{ padding: '2px 8px', fontSize: 'var(--text-sm)' }} onClick={handleNewResearch}>
+          <button className="leadero-btn leadero-btn-primary" onClick={handleNewResearch}>
             +
           </button>
         </div>

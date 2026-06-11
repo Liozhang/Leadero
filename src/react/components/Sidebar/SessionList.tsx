@@ -43,32 +43,18 @@ export interface SessionListProps {
 function SkeletonRow({ index }: { index: number }) {
   return (
     <div
-      className="session-item"
-      style={{ opacity: 0.4, pointerEvents: 'none' }}
+      className="session-item session-dimmed"
     >
       <span
-        className="session-title"
+        className="session-title skeleton-title"
         style={{
           width: `${60 + (index % 3) * 15}%`,
-          background: 'var(--fill-quaternary, #e0e0e0)',
-          borderRadius: '3px',
-          color: 'transparent',
-          display: 'inline-block',
-          height: '14px',
         }}
       >
         loading
       </span>
       <span
-        className="session-meta"
-        style={{
-          width: '40px',
-          background: 'var(--fill-quinary, #f0f0f0)',
-          borderRadius: '3px',
-          color: 'transparent',
-          display: 'inline-block',
-          height: '10px',
-        }}
+        className="session-meta skeleton-meta"
       >
         ...
       </span>
@@ -205,7 +191,7 @@ export function SessionList({
             return (
               <div
                 key={session.id}
-                style={isDeleting ? { opacity: 0.4, pointerEvents: 'none' } : undefined}
+                className={isDeleting ? 'session-dimmed' : undefined}
               >
                 <SessionItem
                   session={session}
@@ -220,12 +206,12 @@ export function SessionList({
                   onBatchSelect={onBatchSelect}
                 />
                 {isPinning && (
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)', padding: '0 8px 2px', marginTop: -2 }}>
+                  <div className="session-operation-hint">
                     ...
                   </div>
                 )}
                 {isRenaming && (
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-tertiary, #999)', padding: '0 8px 2px', marginTop: -2 }}>
+                  <div className="session-operation-hint">
                     ...
                   </div>
                 )}

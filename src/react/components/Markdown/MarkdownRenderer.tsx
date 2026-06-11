@@ -229,8 +229,8 @@ function InputHandler({ checked, disabled, type }: any): React.ReactElement {
 function MermaidErrorDisplay({ code, error }: { code: string; error: string }): React.ReactElement {
   return (
     <div className="mermaid-error">
-      <pre style={{ margin: '0 0 8px', whiteSpace: 'pre-wrap', fontSize: 'var(--text-xs)' }}><code>{code}</code></pre>
-      <div style={{ fontSize: 'var(--text-2xs)', color: 'var(--accent-red, #e5534b)' }}>{getString('markdown-mermaid-error')} {error}</div>
+      <pre><code>{code}</code></pre>
+      <div className="mermaid-error-msg">{getString('markdown-mermaid-error')} {error}</div>
     </div>
   );
 }
@@ -377,7 +377,7 @@ function MermaidBlockIframe({ code }: { code: string }) {
             <button className="mermaid-zoom-btn" onClick={() => setZoom(1)}>1:1</button>
           </>
         )}
-        <div style={{ flex: 1 }} />
+        <div className="mermaid-toolbar-spacer" />
         <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)}>
           {showCode ? getString('mermaid-btn-diagram') : getString('mermaid-btn-code')}
         </button>
@@ -395,8 +395,8 @@ function MermaidBlockIframe({ code }: { code: string }) {
           </button>
         )}
       </div>
-      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : { overflow: 'hidden' }}>
-        <div ref={mermaidContainerRef} style={{ transition: 'transform 0.15s ease' }} />
+      <div className={`mermaid-viewport${showCode ? ' mermaid-viewport-hidden' : ''}`}>
+        <div ref={mermaidContainerRef} className="mermaid-zoom-target" />
       </div>
       {showCode && (
         <pre className="mermaid-source-view"><code>{code}</code></pre>
@@ -605,7 +605,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
             <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title={getString('mermaid-tooltip-reset')}>1:1</button>
           </>
         )}
-        <div style={{ flex: 1 }} />
+        <div className="mermaid-toolbar-spacer" />
         <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)} title={showCode ? getString('mermaid-tooltip-view-diagram') : getString('mermaid-tooltip-view-source')}>
           {showCode ? getString('mermaid-btn-diagram') : getString('mermaid-btn-code')}
         </button>
@@ -624,7 +624,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         )}
       </div>
       {/* Container for manually-created HTML iframe (createElementNS) */}
-      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : undefined}>
+      <div className={`mermaid-viewport${showCode ? ' mermaid-viewport-hidden' : ''}`}>
         <div ref={containerRef} />
       </div>
       {showCode && (
@@ -691,7 +691,7 @@ function SvgBlockIframe({ code }: { code: string }) {
             <button className="mermaid-zoom-btn" onClick={() => setZoom(1)}>1:1</button>
           </>
         )}
-        <div style={{ flex: 1 }} />
+        <div className="mermaid-toolbar-spacer" />
         <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)}>
           {showCode ? getString('mermaid-btn-svg') : getString('mermaid-btn-code')}
         </button>
@@ -725,8 +725,8 @@ function SvgBlockIframe({ code }: { code: string }) {
           </button>
         )}
       </div>
-      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : { overflow: 'hidden' }}>
-        <div ref={svgContainerRef} style={{ transition: 'transform 0.15s ease' }} />
+      <div className={`mermaid-viewport${showCode ? ' mermaid-viewport-hidden' : ''}`}>
+        <div ref={svgContainerRef} className="mermaid-zoom-target" />
       </div>
       {showCode && (
         <pre className="mermaid-source-view"><code>{code}</code></pre>
@@ -895,7 +895,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
             <button className="mermaid-zoom-btn" onClick={() => setZoom(1)} title={getString('mermaid-tooltip-reset')}>1:1</button>
           </>
         )}
-        <div style={{ flex: 1 }} />
+        <div className="mermaid-toolbar-spacer" />
         <button className="mermaid-action-btn" onClick={() => setShowCode(s => !s)} title={showCode ? getString('mermaid-tooltip-view-svg') : getString('mermaid-tooltip-view-source')}>
           {showCode ? getString('mermaid-btn-svg') : getString('mermaid-btn-code')}
         </button>
@@ -913,7 +913,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
           </>
         )}
       </div>
-      <div className="mermaid-viewport" style={showCode ? { display: 'none' } : undefined}>
+      <div className={`mermaid-viewport${showCode ? ' mermaid-viewport-hidden' : ''}`}>
         <div ref={containerRef} />
       </div>
       {showCode && (

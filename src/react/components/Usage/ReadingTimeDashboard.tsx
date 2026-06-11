@@ -386,8 +386,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
                 </div>
                 <div className="usage-bar-track" style={{ width: `${barWidthPct}%` }}>
                   <div
-                    className="reading-bar-segment"
-                    style={{ width: '100%', background: READING_BAR_COLOR }}
+                    className="reading-bar-segment reading-bar-segment-full"
                   />
                 </div>
               </div>

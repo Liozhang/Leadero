@@ -41,36 +41,18 @@ export class ErrorBoundary extends React.Component<Props, State> {
         ? String(this.state.error.message)
         : '';
       return (
-        <div style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 40,
-          textAlign: 'center',
-          color: 'var(--fill-secondary)',
-          fontFamily: 'sans-serif',
-        }}>
-          <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-error, #dc2626)', marginBottom: 8 }}>
+        <div className="error-boundary">
+          <div className="error-boundary-message">
             {message}
           </div>
           {detail && (
-            <div style={{ fontSize: 12, color: 'var(--fill-tertiary)', marginBottom: 16, maxWidth: 400, wordBreak: 'break-word' }}>
+            <div className="error-boundary-detail">
               {detail}
             </div>
           )}
           <button
             onClick={this.handleRetry}
-            style={{
-              padding: '8px 24px',
-              borderRadius: 6,
-              border: '1px solid var(--border-primary)',
-              background: 'var(--fill-primary)',
-              color: 'var(--fill-primary)',
-              cursor: 'pointer',
-              fontSize: 13,
-            }}
+            className="error-boundary-retry"
           >
             {getString('error-boundary-retry')}
           </button>

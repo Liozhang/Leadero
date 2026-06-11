@@ -411,7 +411,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
             const next = groupBy === 'date' ? 'soul' : groupBy === 'soul' ? 'none' : 'date';
             setGroupBy(next);
           }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-secondary)', cursor: 'pointer' }}>
+            <span>
               {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('chat-sidebar-group-all')}
             </span>
           </div>
@@ -501,7 +501,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
           onKeyDown={(e) => { if (e.key === 'Enter') handleJumpToSession(); }}
         />
         {jumpError && (
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--fill-danger, #e74c3c)', padding: '2px 0 0 4px' }}>
+          <div className="jump-error">
             {jumpError}
           </div>
         )}

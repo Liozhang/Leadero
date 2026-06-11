@@ -110,10 +110,10 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           <div className="leadero-header-title">
             {getString('discovery-create-title') || 'New Research Domain'}
           </div>
-          <div style={{ width: 32 }} />
+          <div className="discovery-wizard-spacer" />
         </div>
 
-        <div className="discovery-form-body" style={{ padding: 24 }}>
+        <div className="discovery-form-body">
           {/* Step indicator */}
           <StepIndicator steps={stepLabels} current={0} />
 
@@ -131,7 +131,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             <label className="leadero-form-label">
               {getString('discovery-seed-keywords') || 'Seed Keywords'} *
             </label>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            <div className="discovery-wizard-keyword-input-row">
               <input
                 type="text"
                 value={keywordInput}
@@ -139,7 +139,6 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 onKeyDown={handleKeywordKeyDown}
                 placeholder={getString('discovery-keyword-placeholder') || 'Type a keyword and press Enter'}
                 className="leadero-form-input"
-                style={{ flex: 1 }}
               />
               <button
                 onClick={handleAddKeyword}
@@ -150,7 +149,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
               </button>
             </div>
             {keywords.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <div className="discovery-wizard-keyword-chips">
                 {keywords.map((kw) => (
                   <span key={kw} className="discovery-wizard-keyword-chip">
                     {kw}
@@ -207,24 +206,24 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           <div className="leadero-header-title">
             {getString('discovery-review-title') || 'Review & Confirm'}
           </div>
-          <div style={{ width: 32 }} />
+          <div className="discovery-wizard-spacer" />
         </div>
 
-        <div className="discovery-form-body" style={{ padding: 24 }}>
+        <div className="discovery-form-body">
           {/* Step indicator */}
           <StepIndicator steps={stepLabels} current={1} />
 
           {/* Summary card */}
           <div className="discovery-wizard-summary">
-            <h3 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px', color: 'var(--fill-primary)' }}>
+            <h3 className="discovery-wizard-summary-title">
               {name}
             </h3>
 
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, color: 'var(--fill-tertiary)', marginBottom: 4, textTransform: 'uppercase' }}>
+            <div className="discovery-wizard-summary-section">
+              <div className="discovery-wizard-summary-label">
                 {getString('discovery-seed-keywords') || 'Seed Keywords'}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+              <div className="discovery-wizard-summary-chips">
                 {keywords.map((kw) => (
                   <span key={kw} className="discovery-wizard-keyword-chip">{kw}</span>
                 ))}
@@ -233,10 +232,10 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
             {scope && (
               <div>
-                <div style={{ fontSize: 11, color: 'var(--fill-tertiary)', marginBottom: 4, textTransform: 'uppercase' }}>
+                <div className="discovery-wizard-summary-label">
                   {getString('discovery-scope') || 'Scope'}
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--fill-secondary)', lineHeight: 1.5 }}>{scope}</div>
+                <div className="discovery-wizard-summary-scope">{scope}</div>
               </div>
             )}
           </div>

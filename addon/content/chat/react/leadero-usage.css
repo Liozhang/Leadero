@@ -69,7 +69,7 @@
 /* Reuse leadero-btn system */
 .leadero-root .usage-options-bar .leadero-btn.active {
   background: var(--accent-blue);
-  color: #ffffff;
+  color: var(--text-on-accent);
   border-color: var(--accent-blue);
 }
 
@@ -306,6 +306,18 @@
   border-radius: 2px;
 }
 
+.leadero-root .usage-bar-legend-swatch.input {
+  background: #1a5276;
+}
+
+.leadero-root .usage-bar-legend-swatch.output {
+  background: #85c1e9;
+}
+
+.leadero-root .usage-bar-legend-swatch.cache {
+  background: #aab7b8;
+}
+
 /* ── Dashboard Tab Bar ── */
 .leadero-root .usage-dashboard-tabs {
   display: flex;
@@ -322,7 +334,7 @@
 
 .leadero-root .usage-dashboard-tab.active {
   background: var(--accent-blue);
-  color: #ffffff;
+  color: var(--text-on-accent);
   border-color: var(--accent-blue);
 }
 
@@ -339,6 +351,11 @@
   height: 100%;
   cursor: default;
   transition: opacity var(--transition-fast);
+}
+
+.leadero-root .reading-bar-segment-full {
+  width: 100%;
+  background: #2e6b5b;
 }
 
 .leadero-root .reading-bar-segment:hover {

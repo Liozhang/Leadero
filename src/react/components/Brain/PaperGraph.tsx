@@ -344,22 +344,24 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     >
       {/* Toolbar (hidden in compact) */}
       {!compact && (
-      <div className="brain-force-toolbar" style={{ gap: 8, flexWrap: 'wrap' }}>
+      <div className="brain-force-toolbar brain-force-toolbar-wrap">
         <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
         <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'\u2212'}</button>
         <button className="brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
         <span className="brain-force-info">{nodes.length} papers &middot; {edges.length} edges</span>
         {/* Year legend */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: 8 }}>
-          <span style={{ fontSize: 10, color: 'var(--fill-secondary, #666)' }}>{minYear}</span>
-          <div style={{
-            width: 100, height: 8, borderRadius: 4,
-            background: `linear-gradient(to right, ${yearStops.map(s => s.color).join(', ')})`,
-          }} />
-          <span style={{ fontSize: 10, color: 'var(--fill-secondary, #666)' }}>{maxYear}</span>
+        <div className="brain-force-year-legend">
+          <span className="brain-force-year-label">{minYear}</span>
+          <div
+            className="brain-force-year-bar"
+            style={{
+              background: `linear-gradient(to right, ${yearStops.map(s => s.color).join(', ')})`,
+            }}
+          />
+          <span className="brain-force-year-label">{maxYear}</span>
         </div>
         {/* Edge legend */}
-        <div style={{ display: 'flex', gap: 8, marginLeft: 8, fontSize: 10, color: 'var(--fill-secondary, #666)' }}>
+        <div className="brain-force-edge-legend">
           <span style={{ color: ACCENT_BLUE }}>&#8212; cites ({citesEdges})</span>
           <span style={{ color: ACCENT_RED }}>&#8212; cited-by ({citedByEdges})</span>
           <span style={{ color: EDGE_GRAY }}>- - similar ({similarEdges})</span>
@@ -438,7 +440,8 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
                 <text textAnchor="middle" dy={r + 12}
                   fontSize={10}
                   fontWeight={isHov ? 600 : 400}
-                  style={{ pointerEvents: 'none', userSelect: 'none', fill: dim ? 'var(--fill-tertiary, #999)' : 'var(--fill-primary, #333)' }}
+                  className="brain-force-node-label"
+                  style={{ fill: dim ? 'var(--fill-tertiary, #999)' : 'var(--fill-primary, #333)' }}
                 >
                   {trunc(node.title, labelTruncLen)}
                 </text>

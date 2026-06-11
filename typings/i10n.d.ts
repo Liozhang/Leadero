@@ -666,6 +666,11 @@ export type FluentMessageId =
   | 'itemtree-status-unknown'
   | 'itemtree-view-details'
   | 'language-auto'
+  | 'leadero-brain-window'
+  | 'leadero-chat-window'
+  | 'leadero-discovery-window'
+  | 'leadero-research-window'
+  | 'leadero-usage-window'
   | 'live-progress-done'
   | 'live-progress-running'
   | 'markdown-copied'
@@ -2051,9 +2056,4 @@ export type FluentMessageId =
   | 'usage-tokens'
   | 'usage-tokens-label'
   | 'usage-total-calls'
-  | 'usage-total-tokens'
-  | 'leadero-brain-window'
-  | 'leadero-research-window'
-  | 'leadero-discovery-window'
-  | 'leadero-usage-window'
-  | 'leadero-chat-window';
+  | 'usage-total-tokens';
