@@ -249,7 +249,15 @@ class BrainTriggers {
       }
 
       const conceptIds: number[] = [];
-      for (const concept of result.concepts) {
+      // Filter out user-excluded concept names
+      const excludedConceptsRaw = getPrefDynamic('brain.excludedConcepts') as string || '';
+      const excludedConcepts = excludedConceptsRaw.trim()
+        ? new Set(excludedConceptsRaw.split('\n').map((s: string) => s.trim().toLowerCase()).filter(Boolean))
+        : null;
+      const filteredConcepts = excludedConcepts
+        ? result.concepts.filter(c => !excludedConcepts.has(c.concept.toLowerCase()))
+        : result.concepts;
+      for (const concept of filteredConcepts) {
         const id = await brainStore.storeKnowledge({
           concept: concept.concept,
           description: concept.description,
