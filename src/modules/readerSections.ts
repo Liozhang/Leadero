@@ -39,7 +39,7 @@ function applyBrandColor(win: Window, body: HTMLElement, paneID: string): void {
   if (sidenav) {
     const btn = sidenav.querySelector(`.btn[data-pane="${CSS.escape(paneID)}"]`);
     if (btn) {
-      const btnEl = btn.querySelector('button[custom]') || btn.querySelector('button');
+      const btnEl = (btn.querySelector('button[custom]') || btn.querySelector('button')) as HTMLElement | null;
       if (btnEl) {
         btnEl.style.fill = color;
         btnEl.style.stroke = color;

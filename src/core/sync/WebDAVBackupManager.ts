@@ -86,7 +86,7 @@ async function getWebDAVConfig(): Promise<WebDAVConfig | null> {
   if (protocol !== "webdav" || verified !== true) return null;
 
   const scheme = Zotero.Prefs.get("sync.storage.scheme");
-  const url = Zotero.Prefs.get("sync.storage.url");
+  const url = Zotero.Prefs.get("sync.storage.url") as string;
   const username = Zotero.Prefs.get("sync.storage.username");
   if (!scheme || !url || !username) return null;
 

@@ -351,9 +351,13 @@ declare namespace Zotero {
 
   // DB
   namespace DB {
-    function queryAsync(sql: string, params?: any[]): Promise<any[]>;
+    function queryAsync(sql: string, params?: any[], options?: any): Promise<any[]>;
     function valueQueryAsync(sql: string, params?: any[]): Promise<any>;
+    function columnQueryAsync(sql: string, params?: any[]): Promise<any[]>;
     function executeTransaction<T>(fn: () => Promise<T>): Promise<T>;
+    function columnQuery(sql: string, params?: any[]): any[] | null;
+    function query(sql: string, params?: any[]): any[];
+    function valueQuery(sql: string, params?: any[]): any;
   }
 
   // HTTP
@@ -375,12 +379,20 @@ declare namespace Zotero {
         timeout?: number;
       }
     ): Promise<HTTPResponse>;
+    function download(
+      url: string,
+      path: string,
+      options?: {
+        headers?: Record<string, string>;
+        timeout?: number;
+      }
+    ): Promise<void>;
   }
 
   // File
   namespace File {
     function pathToFile(path: string): any;
-    function getContentsAsync(path: string): Promise<string>;
+    function getContentsAsync(path: string, encoding?: string | null, maxBytes?: number): Promise<string>;
     function putContentsAsync(path: string, content: string): Promise<void>;
     function exists(path: string): boolean;
     function createDirectory(path: string): void;

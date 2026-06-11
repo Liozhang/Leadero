@@ -857,8 +857,8 @@ const handlers = {
         bodyTextLen: (doc.body?.textContent || "").replace(/\s+/g, "").length,
         hasSpaRoot: !!["#__next", "#__nuxt", "#__sapper", "[data-reactroot]", "app-root", "[ng-version]"]
           .some(sel => doc.querySelector(sel)),
-        hasNoscript: Array.from(doc.querySelectorAll("noscript"))
-          .some(ns => {
+        hasNoscript: (Array.from(doc.querySelectorAll("noscript")) as Element[])
+          .some((ns: Element) => {
             const c = (ns.textContent || "").toLowerCase();
             return c.includes("javascript") && c.includes("enable");
           }),

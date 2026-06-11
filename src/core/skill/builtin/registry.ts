@@ -862,7 +862,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         case "batch-normalize-metadata": {
           const itemIds: number[] = args.itemIds || [];
           const rules = args.rules || [];
-          const fields = [...new Set(rules.map((r: any) => r.field))];
+          const fields: string[] = Array.from(new Set(rules.map((r: any) => r.field as string)));
           const states: Array<{ itemId: number; fields: Record<string, string> }> = [];
           for (const id of itemIds) {
             const item = await Zotero.Items.getAsync(id);

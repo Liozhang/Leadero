@@ -796,7 +796,7 @@ const handlers = {
           `In library (not linked): ${inLibraryNotLinked.length}`,
           `Can import: ${canImport.length}`,
           `Cannot import: ${cannotImport.length}`,
-        ]);
+        ].join("\n"));
         progressWindowManager.showSuccess(pwId, "Analysis complete");
       }
 
