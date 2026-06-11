@@ -12,8 +12,8 @@
   width: 100%;
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
   overflow: hidden;
 }
 
@@ -21,8 +21,8 @@
 .leadero-root .brain-nav {
   width: 220px;
   min-width: 220px;
-  background: var(--fill-senary, #f5f5f5);
-  border-right: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--fill-senary);
+  border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
   padding: var(--space-4);
@@ -32,7 +32,7 @@
 .leadero-root .brain-nav-header {
   font-size: var(--text-xl);
   font-weight: 700;
-  color: var(--color-accent, #2ea8e5);
+  color: var(--accent-blue);
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-4);
   letter-spacing: -0.3px;
@@ -47,7 +47,7 @@
   border-radius: var(--radius-md);
   cursor: pointer;
   font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
   border: none;
   background: transparent;
@@ -56,19 +56,19 @@
 }
 
 .leadero-root .brain-nav-item:hover {
-  background: var(--fill-senary, #f5f5f5);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--fill-senary);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-nav-item.active {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
-  color: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
   font-weight: 600;
 }
 
 .leadero-root .brain-nav-item svg {
-  width: var(--icon-lg, 16px);
-  height: var(--icon-lg, 16px);
+  width: var(--icon-lg);
+  height: var(--icon-lg);
   flex-shrink: 0;
 }
 
@@ -77,10 +77,10 @@
 }
 
 .leadero-root .brain-nav-stats {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  border-top: 1px solid var(--fill-quinary);
   margin-top: var(--space-3);
 }
 
@@ -88,11 +88,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-2xs, 10px);
-  color: var(--accent-blue, #2ea8e5);
+  font-size: var(--text-2xs);
+  color: var(--accent-blue);
   padding: var(--space-1) var(--space-3);
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
-  border-radius: var(--radius-md, 6px);
+  background: var(--accent-blue-bg);
+  border-radius: var(--radius-md);
   margin-top: var(--space-2);
 }
 
@@ -111,12 +111,12 @@
   font-size: var(--text-2xl);
   font-weight: 700;
   margin: 0 0 var(--space-1) 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-content-header p {
   font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin: 0;
 }
 
@@ -137,13 +137,13 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-bottom: var(--space-1);
 }
 
 .leadero-root .brain-progress-bar {
   height: 8px;
-  background: var(--fill-quinary, #e0e0e0);
+  background: var(--fill-quinary);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -151,7 +151,7 @@
 .leadero-root .brain-progress-fill {
   height: 100%;
   border-radius: var(--radius-sm);
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
   transition: width 0.3s ease;
 }
 
@@ -160,7 +160,7 @@
   font-size: var(--text-base);
   font-weight: 600;
   margin: 0 0 var(--space-3) 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-activity-list {
@@ -181,7 +181,7 @@
 }
 
 .leadero-root .brain-activity-item:hover {
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
 }
 
 .leadero-root .brain-activity-dot {
@@ -195,11 +195,11 @@
 .leadero-root .brain-activity-dot.level-L1 { background: rgba(46, 168, 229, 0.25); }
 .leadero-root .brain-activity-dot.level-L2 { background: rgba(46, 168, 229, 0.5); }
 .leadero-root .brain-activity-dot.level-L3 { background: rgba(46, 168, 229, 0.75); }
-.leadero-root .brain-activity-dot.level-L4 { background: var(--accent-blue, #2ea8e5); }
+.leadero-root .brain-activity-dot.level-L4 { background: var(--accent-blue); }
 
 .leadero-root .brain-activity-concept {
   font-weight: 500;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -208,15 +208,15 @@
 
 .leadero-root .brain-activity-domain {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
-  background: var(--fill-senary, #f5f5f5);
+  color: var(--fill-tertiary);
+  background: var(--fill-senary);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
 }
 
 .leadero-root .brain-activity-time {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   white-space: nowrap;
 }
 
@@ -232,30 +232,30 @@
 .leadero-root .brain-search-input {
   flex: 1;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
-  background: var(--fill-senary, #f5f5f5);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--fill-senary);
+  color: var(--fill-primary);
   font-size: var(--text-sm);
   outline: none;
   transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .leadero-root .brain-search-input:focus {
-  border-color: var(--accent-blue, #2ea8e5);
+  border-color: var(--accent-blue);
   box-shadow: var(--focus-ring);
 }
 
 .leadero-root .brain-search-input::placeholder {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .brain-filter-select {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
-  background: var(--material-sidepane, #ffffff);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
   font-size: var(--text-sm);
   cursor: pointer;
 }
@@ -277,10 +277,10 @@
   width: 100%;
   padding: var(--space-2) var(--space-3);
   padding-right: var(--space-5);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
-  background: var(--material-sidepane, #ffffff);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
   font-size: var(--text-sm);
   outline: none;
   cursor: pointer;
@@ -288,12 +288,12 @@
 }
 
 .leadero-root .searchable-select-input:focus {
-  border-color: var(--accent-blue, #2ea8e5);
+  border-color: var(--accent-blue);
   box-shadow: var(--focus-ring);
 }
 
 .leadero-root .searchable-select-input::placeholder {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .searchable-select-clear {
@@ -307,7 +307,7 @@
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -316,8 +316,8 @@
 }
 
 .leadero-root .searchable-select-clear:hover {
-  background: var(--fill-senary, #f5f5f5);
-  color: var(--fill-secondary, #666666);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .searchable-select-dropdown {
@@ -328,10 +328,10 @@
   z-index: 100;
   max-height: 240px;
   overflow-y: auto;
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg, 0 4px 16px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--shadow-lg);
   padding: var(--space-1);
   animation: leadero-fade-in 0.12s ease-out;
 }
@@ -350,11 +350,11 @@
 
 .leadero-root .searchable-select-option:hover,
 .leadero-root .searchable-select-option.highlighted {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  background: var(--accent-blue-bg);
 }
 
 .leadero-root .searchable-select-option.highlighted {
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
 }
 
 .leadero-root .searchable-select-option-label {
@@ -362,11 +362,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .searchable-select-empty .searchable-select-option {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   cursor: default;
 }
 
@@ -379,11 +379,11 @@
 
 .leadero-root .brain-concept-card {
   position: relative;
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -393,7 +393,7 @@
 
 .leadero-root .brain-concept-card:hover {
   border-color: rgba(46, 168, 229, 0.3);
-  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
+  box-shadow: var(--shadow-md);
 }
 
 .leadero-root .brain-concept-card.brain-concept-hidden,
@@ -418,7 +418,7 @@
 .leadero-root .brain-concept-name {
   font-size: var(--text-base);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   line-height: 1.3;
 }
 
@@ -433,7 +433,7 @@
 /* Unified accent-blue depth for level badges */
 .leadero-root .brain-concept-level.L1 { background: rgba(46, 168, 229, 0.03); color: rgba(46, 168, 229, 0.65); }
 .leadero-root .brain-concept-level.L2 { background: rgba(46, 168, 229, 0.06); color: rgba(46, 168, 229, 0.75); }
-.leadero-root .brain-concept-level.L3 { background: var(--accent-blue-bg, rgba(46, 168, 229, 0.1)); color: var(--accent-blue, #2ea8e5); }
+.leadero-root .brain-concept-level.L3 { background: var(--accent-blue-bg); color: var(--accent-blue); }
 .leadero-root .brain-concept-level.L4 { background: rgba(46, 168, 229, 0.18); color: #0d6fa5; }
 
 /* Knowledge type badges — warm palette for secondary dimension */
@@ -456,7 +456,7 @@
 
 .leadero-root .brain-concept-desc {
   font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -473,20 +473,20 @@
 
 .leadero-root .brain-concept-domain {
   font-size: var(--text-xs);
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .brain-concept-confidence {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .brain-concept-source {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   font-style: italic;
 }
 
@@ -502,26 +502,26 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2-5);
-  background: var(--fill-senary, #f5f5f5);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
   border-radius: 999px;
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast);
 }
 
 .leadero-root .brain-seed-chip:hover {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  background: var(--accent-blue-bg);
   border-color: rgba(46, 168, 229, 0.3);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 .leadero-root .brain-seed-chip.selected {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  background: var(--accent-blue-bg);
   border-color: rgba(46, 168, 229, 0.3);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
   font-weight: 500;
 }
 
@@ -531,13 +531,13 @@
 
 .leadero-root .brain-seed-chip svg {
   display: none;
-  width: var(--icon-xs, 10px);
-  height: var(--icon-xs, 10px);
+  width: var(--icon-xs);
+  height: var(--icon-xs);
 }
 
 .leadero-root .brain-seed-count {
   font-size: var(--text-xs);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
   font-weight: 600;
 }
 
@@ -578,7 +578,7 @@
   gap: 2px;
   padding: var(--space-1) var(--space-2);
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
@@ -589,7 +589,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fill-secondary, #57606a);
+  color: var(--fill-secondary);
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
@@ -599,13 +599,13 @@
 }
 
 .leadero-root .brain-force-btn:hover {
-  background: var(--fill-quinary, #eaeef2);
+  background: var(--fill-quinary);
 }
 
 .leadero-root .brain-force-info {
   margin-left: var(--space-2);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   white-space: nowrap;
 }
 
@@ -619,10 +619,10 @@
 }
 
 .leadero-root .brain-force-node {
-  stroke: var(--fill-quinary, rgba(0, 0, 0, 0.15));
+  stroke: var(--fill-quinary);
 }
 .leadero-root .brain-force-node.hov {
-  stroke: var(--material-sidepane, #fff);
+  stroke: var(--material-sidepane);
 }
 
 .leadero-root .brain-force-tooltip {
@@ -630,23 +630,23 @@
   z-index: 3;
   pointer-events: none;
   padding: 6px 10px;
-  background: var(--material-sidepane, rgba(255, 255, 255, 0.95));
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--shadow-sm);
   max-width: 260px;
 }
 
 .leadero-root .brain-force-tooltip-title {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   margin-bottom: 2px;
 }
 
 .leadero-root .brain-force-tooltip-meta {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .brain-checkbox-label {
@@ -654,13 +654,13 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-bottom: var(--space-4);
   cursor: pointer;
 }
 
 .leadero-root .brain-checkbox-label input {
-  accent-color: var(--accent-blue, #2ea8e5);
+  accent-color: var(--accent-blue);
 }
 
 /* ── Digest View ── */
@@ -671,36 +671,36 @@
 }
 
 .leadero-root .brain-digest-content {
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   line-height: 1.7;
   font-size: var(--text-sm);
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-digest-content h1 {
   font-size: var(--text-2xl);
   font-weight: 700;
   margin: 0 0 var(--space-3) 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-digest-content h2 {
   font-size: var(--text-xl);
   font-weight: 600;
   margin: var(--space-4) 0 var(--space-2) 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .brain-digest-content h3 {
   font-size: var(--text-lg);
   font-weight: 600;
   margin: var(--space-3) 0 var(--space-1) 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-digest-content p {
@@ -717,7 +717,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-8);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 /* ── Content Manager ── */
@@ -737,12 +737,12 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-1-5) var(--space-3);
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   font-weight: 600;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  border-bottom: 2px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 2px solid var(--fill-quinary);
   margin-bottom: var(--space-1);
 }
 
@@ -782,11 +782,11 @@
 }
 
 .leadero-root .brain-cm-row:hover {
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
 }
 
 .leadero-root .brain-cm-row.selected {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  background: var(--accent-blue-bg);
   border-color: rgba(46, 168, 229, 0.15);
 }
 
@@ -801,7 +801,7 @@
 .leadero-root .brain-cm-row .cm-domain,
 .leadero-root .brain-cm-row .cm-level {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .brain-cm-row .cm-domain {
@@ -822,20 +822,20 @@
 /* ── Section label (replaces inline style) ── */
 .leadero-root .brain-section-label {
   font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-bottom: var(--space-2);
 }
 
 /* ── Total count (replaces inline style) ── */
 .leadero-root .brain-total-count {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 /* ── View Toggle (Card / Table switch) ── */
 .leadero-root .brain-view-toggle {
   display: inline-flex;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin-left: 8px;
@@ -844,7 +844,7 @@
   padding: 4px 8px;
   border: none;
   background: transparent;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -852,23 +852,23 @@
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .brain-view-toggle-btn + .brain-view-toggle-btn {
-  border-left: 1px solid var(--fill-quinary, #e0e0e0);
+  border-left: 1px solid var(--fill-quinary);
 }
 .leadero-root .brain-view-toggle-btn.active {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
-  color: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
 }
 .leadero-root .brain-view-toggle-btn:hover:not(.active) {
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
 }
 
 /* ── Extraction Panel ── */
 .leadero-root .brain-extraction-panel {
   margin-top: var(--space-4);
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg, 8px);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   padding: var(--space-4);
 }
 
@@ -883,7 +883,7 @@
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-extraction-modes {
@@ -897,28 +897,28 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1-5) var(--space-3);
-  border-radius: var(--radius-md, 6px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  background: var(--fill-senary, #f5f5f5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--fill-quinary);
+  background: var(--fill-senary);
   cursor: pointer;
-  transition: background-color var(--transition-fast, 0.12s),
-              color var(--transition-fast, 0.12s),
-              border-color var(--transition-fast, 0.12s);
+  transition: background-color var(--transition-fast),
+              color var(--transition-fast),
+              border-color var(--transition-fast);
   font-size: var(--text-sm);
 }
 
 .leadero-root .brain-extraction-mode:hover {
-  border-color: var(--fill-quaternary, #ccc);
+  border-color: var(--fill-quaternary);
 }
 
 .leadero-root .brain-extraction-mode.active {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  background: var(--accent-blue-bg);
   border-color: rgba(46, 168, 229, 0.25);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 .leadero-root .brain-extraction-mode input[type="radio"] {
-  accent-color: var(--accent-blue, #2ea8e5);
+  accent-color: var(--accent-blue);
   margin: 0;
 }
 
@@ -933,23 +933,23 @@
 }
 
 .leadero-root .brain-extraction-count {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #888);
-  background: var(--fill-quinary, #e0e0e0);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  background: var(--fill-quinary);
   padding: 1px 6px;
   border-radius: 999px;
 }
 
 .leadero-root .brain-extraction-mode.active .brain-extraction-count {
   background: rgba(46, 168, 229, 0.12);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 .leadero-root .brain-extraction-collections {
   max-height: 200px;
   overflow-y: auto;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
   margin-bottom: var(--space-3);
 }
 
@@ -959,8 +959,8 @@
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-3);
   cursor: pointer;
-  transition: background var(--transition-fast, 0.12s);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  transition: background var(--transition-fast);
+  border-bottom: 1px solid var(--fill-quinary);
   font-size: var(--text-sm);
 }
 
@@ -969,15 +969,15 @@
 }
 
 .leadero-root .brain-extraction-collection-item:hover {
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
 }
 
 .leadero-root .brain-extraction-collection-item.selected {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
+  background: var(--accent-blue-bg);
 }
 
 .leadero-root .brain-extraction-collection-item input[type="checkbox"] {
-  accent-color: var(--accent-blue, #2ea8e5);
+  accent-color: var(--accent-blue);
   margin: 0;
   flex-shrink: 0;
 }
@@ -994,19 +994,19 @@
 }
 
 .leadero-root .brain-collection-stats {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #888);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
   white-space: nowrap;
 }
 
 .leadero-root .brain-extraction-collection-item.selected .brain-collection-stats {
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 .leadero-root .brain-extraction-empty {
   padding: var(--space-4);
   text-align: center;
-  color: var(--fill-tertiary, #888);
+  color: var(--fill-tertiary);
   font-size: var(--text-sm);
 }
 
@@ -1016,22 +1016,22 @@
 
 .leadero-root .brain-extraction-progress-bar {
   height: 6px;
-  background: var(--fill-quinary, #e0e0e0);
+  background: var(--fill-quinary);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .leadero-root .brain-extraction-progress-fill {
   height: 100%;
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
 
 .leadero-root .brain-extraction-progress-text {
   margin-top: var(--space-1);
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-secondary, #666);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
 }
 
 /* ── Concept Detail Dialog ── */
@@ -1050,7 +1050,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-3);
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   cursor: pointer;
@@ -1058,15 +1058,15 @@
 }
 
 .leadero-root .brain-relation-item:hover {
-  background: var(--fill-quinary, #e8e8e8);
+  background: var(--fill-quinary);
 }
 
 .leadero-root .brain-relation-type {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   padding: 1px 6px;
   border-radius: var(--radius-xs);
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.1));
-  color: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
   text-transform: capitalize;
   white-space: nowrap;
 }
@@ -1074,7 +1074,7 @@
 .leadero-root .brain-relation-name {
   flex: 1;
   font-weight: 500;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 /* ==================== Graph Dashboard ==================== */
@@ -1086,16 +1086,16 @@
   width: 100%;
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
   overflow: hidden;
 }
 
 .leadero-root .brain-graph-header {
   flex-shrink: 0;
-  border-bottom: 1px solid var(--color-border, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
   padding: var(--space-3) var(--space-4);
-  background: var(--material-sidepane, #ffffff);
+  background: var(--material-sidepane);
 }
 
 .leadero-root .brain-graph-title-row {
@@ -1109,7 +1109,7 @@
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-graph-controls {
@@ -1122,30 +1122,30 @@
   flex: 1;
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-md);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  background: var(--fill-senary, #f5f5f5);
+  border: 1px solid var(--fill-quinary);
+  background: var(--fill-senary);
   font-size: var(--text-sm);
   max-width: 350px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .brain-graph-paper-info.empty {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .brain-graph-statusbar {
   flex-shrink: 0;
-  border-top: 1px solid var(--color-border, #e0e0e0);
+  border-top: 1px solid var(--fill-quinary);
   padding: var(--space-1-5) var(--space-4);
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  background: var(--material-sidepane, #ffffff);
+  background: var(--material-sidepane);
 }
 
 /* Graph body area — flex container for the graph canvas */
@@ -1157,7 +1157,7 @@
 
 /* Error title in graph/extract views */
 .leadero-root .brain-error-title {
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
 }
 
 /* Retry button below error message */
@@ -1204,13 +1204,13 @@
 /* Secondary label (small text, muted color, right margin) */
 .leadero-root .brain-label-secondary {
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666);
+  color: var(--fill-secondary);
   margin-right: var(--space-1-5);
 }
 
 /* Domain/tag chip (small font, compact padding, inline margin) */
 .leadero-root .brain-domain-tag {
-  font-size: var(--text-2xs, 11px);
+  font-size: var(--text-2xs);
   padding: 2px var(--space-2);
   margin: 0 3px 3px 0;
 }
@@ -1239,31 +1239,31 @@
 
 /* Time range action button (small font, compact padding) */
 .leadero-root .brain-action-btn {
-  font-size: var(--text-2xs, 12px);
+  font-size: var(--text-2xs);
   padding: 4px 10px;
 }
 
 /* Error banner for digest errors */
 .leadero-root .brain-error-banner-custom {
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
   padding: var(--space-3);
   margin: var(--space-2) 0;
 }
 
 /* Extra-extra-small text (10px) */
 .leadero-root .brain-text-2xs {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
 }
 
 /* Knowledge fail-reasons item (card-like) */
 .leadero-root .brain-knowledge-item {
   margin-top: var(--space-1-5);
   padding: var(--space-1-5) var(--space-2);
-  background: var(--material-sidepane, #ffffff);
+  background: var(--material-sidepane);
   border-radius: var(--radius-sm);
-  font-size: var(--text-2xs, 12px);
+  font-size: var(--text-2xs);
   line-height: 1.5;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   max-height: 150px;
   overflow-y: auto;
 }
@@ -1281,14 +1281,14 @@
 /* Detail dialog created date */
 .leadero-root .brain-detail-date {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999);
+  color: var(--fill-tertiary);
   margin-bottom: var(--space-3);
 }
 
 /* Detail dialog no-relations message */
 .leadero-root .brain-detail-no-relations {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999);
+  color: var(--fill-tertiary);
 }
 
 /* Network graph seed section wrapper */
@@ -1307,7 +1307,7 @@
 /* Seed search input (full width) */
 .leadero-root .brain-seed-search-input {
   width: 100%;
-  margin-bottom: var(--space-2, 8px);
+  margin-bottom: var(--space-2);
 }
 
 /* Browser time range row */

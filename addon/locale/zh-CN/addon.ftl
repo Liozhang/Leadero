@@ -1891,3 +1891,14 @@ reading-empty-tab = 该视图暂无数据
 reading-legend-less = 少
 reading-legend-more = 多
 
+leadero-brain-window =
+    .title = Leadero 学术脑
+leadero-research-window =
+    .title = Leadero 深度研究
+leadero-discovery-window =
+    .title = Leadero 领域发现
+leadero-usage-window =
+    .title = Leadero 用量统计
+leadero-chat-window =
+    .title = Leadero
+

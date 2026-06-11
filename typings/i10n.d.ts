@@ -2051,4 +2051,9 @@ export type FluentMessageId =
   | 'usage-tokens'
   | 'usage-tokens-label'
   | 'usage-total-calls'
-  | 'usage-total-tokens';
+  | 'usage-total-tokens'
+  | 'leadero-brain-window'
+  | 'leadero-research-window'
+  | 'leadero-discovery-window'
+  | 'leadero-usage-window'
+  | 'leadero-chat-window';

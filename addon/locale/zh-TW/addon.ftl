@@ -1892,3 +1892,14 @@ reading-empty-tab = 該檢視暫無資料
 reading-legend-less = 少
 reading-legend-more = 多
 
+leadero-brain-window =
+    .title = Leadero 學術腦
+leadero-research-window =
+    .title = Leadero 深度研究
+leadero-discovery-window =
+    .title = Leadero 領域發現
+leadero-usage-window =
+    .title = Leadero 用量統計
+leadero-chat-window =
+    .title = Leadero
+

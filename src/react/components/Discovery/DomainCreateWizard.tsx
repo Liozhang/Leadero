@@ -284,7 +284,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         </div>
       </div>
       <div className="discovery-wizard-progress">
-        <div className="discovery-wizard-progress-icon leadero-discovery-spinner"></div>
+        <div className="discovery-wizard-progress-icon leadero-spinner"></div>
         <div className="discovery-wizard-progress-title">
           {getString('discovery-mining-domain', { name })}
         </div>

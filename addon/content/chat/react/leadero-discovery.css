@@ -16,22 +16,22 @@
    ══════════════════════════════════════════════════════════════ */
 .leadero-root {
   /* Discovery status colors */
-  --discovery-active-bg: var(--accent-green-bg, rgba(34,197,94,0.10));
-  --discovery-active-text: var(--accent-green, #16a34a);
-  --discovery-mining-bg: var(--accent-yellow-bg, rgba(245,158,11,0.10));
-  --discovery-mining-text: var(--accent-yellow, #f59e0b);
-  --discovery-draft-text: var(--fill-tertiary, #999);
-  --discovery-paused-text: var(--accent-yellow, #f59e0b);
-  --discovery-archived-text: var(--fill-tertiary, #999);
-  --discovery-error-bg: var(--accent-red-bg, rgba(229,83,75,0.10));
-  --discovery-error-text: var(--accent-red, #dc2626);
-  --discovery-warning-bg: var(--accent-yellow-bg, rgba(245,158,11,0.10));
-  --discovery-warning-text: var(--accent-yellow-text, #92400e);
+  --discovery-active-bg: var(--accent-green-bg);
+  --discovery-active-text: var(--accent-green);
+  --discovery-mining-bg: var(--accent-yellow-bg);
+  --discovery-mining-text: var(--accent-yellow);
+  --discovery-draft-text: var(--fill-tertiary);
+  --discovery-paused-text: var(--accent-yellow);
+  --discovery-archived-text: var(--fill-tertiary);
+  --discovery-error-bg: var(--accent-red-bg);
+  --discovery-error-text: var(--accent-red);
+  --discovery-warning-bg: var(--accent-yellow-bg);
+  --discovery-warning-text: var(--accent-yellow-text);
 
   /* Confidence color scale */
-  --discovery-confidence-high: var(--accent-green, #16a34a);
-  --discovery-confidence-medium: var(--accent-yellow, #f59e0b);
-  --discovery-confidence-low: var(--accent-red, #dc2626);
+  --discovery-confidence-high: var(--accent-green);
+  --discovery-confidence-medium: var(--accent-yellow);
+  --discovery-confidence-low: var(--accent-red);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -44,8 +44,8 @@
   width: 100%;
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
   overflow: hidden;
 }
 
@@ -55,15 +55,15 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
   flex-shrink: 0;
-  background: var(--material-sidepane, #ffffff);
+  background: var(--material-sidepane);
 }
 
 .leadero-root .discovery-header-title {
   font-size: var(--text-base);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   margin: 0;
 }
 
@@ -79,46 +79,46 @@
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-domain-card {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg, 10px);
-  background: var(--material-sidepane, #ffffff);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--material-sidepane);
   cursor: pointer;
   transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .leadero-root .discovery-domain-card:hover {
-  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
-  border-color: var(--accent-blue, #2ea8e5);
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent-blue);
 }
 
 .leadero-root .discovery-domain-name {
-  font-size: var(--text-base, 15px);
+  font-size: var(--text-base);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .leadero-root .discovery-domain-scope {
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: var(--space-0-5, 2px);
+  margin-top: var(--space-0-5);
 }
 
 .leadero-root .discovery-domain-meta {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
-  margin-top: var(--space-1, 4px);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-1);
 }
 
 .leadero-root .discovery-card-delete-btn {
   background: none;
   border: none;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   font-size: 16px;
   cursor: pointer;
   padding: 0 4px;
@@ -132,7 +132,7 @@
 }
 
 .leadero-root .discovery-card-delete-btn:hover {
-  color: var(--accent-red, #e53e3e);
+  color: var(--accent-red);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -141,38 +141,38 @@
 .leadero-root .discovery-status-badge {
   display: inline-flex;
   align-items: center;
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   padding: 2px 8px;
-  border-radius: var(--radius-lg, 10px);
+  border-radius: var(--radius-lg);
   white-space: nowrap;
   font-weight: 500;
   line-height: 1.4;
 }
 
 .leadero-root .discovery-status-badge.active {
-  background: var(--discovery-active-bg, rgba(34,197,94,0.10));
-  color: var(--discovery-active-text, #16a34a);
+  background: var(--discovery-active-bg);
+  color: var(--discovery-active-text);
 }
 
 .leadero-root .discovery-status-badge.mining {
-  background: var(--discovery-mining-bg, rgba(245,158,11,0.10));
-  color: var(--discovery-mining-text, #f59e0b);
+  background: var(--discovery-mining-bg);
+  color: var(--discovery-mining-text);
   animation: discovery-mining-pulse 2s ease-in-out infinite;
 }
 
 .leadero-root .discovery-status-badge.draft {
-  background: var(--fill-senary, #f3f4f6);
-  color: var(--discovery-draft-text, #6b7280);
+  background: var(--fill-senary);
+  color: var(--discovery-draft-text);
 }
 
 .leadero-root .discovery-status-badge.paused {
-  background: var(--discovery-mining-bg, rgba(245,158,11,0.10));
-  color: var(--discovery-paused-text, #f59e0b);
+  background: var(--discovery-mining-bg);
+  color: var(--discovery-paused-text);
 }
 
 .leadero-root .discovery-status-badge.archived {
-  background: var(--fill-senary, #f3f4f6);
-  color: var(--discovery-archived-text, #9ca3af);
+  background: var(--fill-senary);
+  color: var(--discovery-archived-text);
 }
 
 @keyframes discovery-mining-pulse {
@@ -194,11 +194,11 @@
 .leadero-root .discovery-detail-nav {
   width: 180px;
   min-width: 180px;
-  background: var(--fill-senary, #f5f5f5);
-  border-right: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--fill-senary);
+  border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
-  padding: var(--space-2-5, 10px);
+  padding: var(--space-2-5);
   gap: 1px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -209,17 +209,17 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: var(--space-2, 8px);
-  font-size: var(--text-xs, 12px);
+  padding: var(--space-2);
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   cursor: pointer;
   border: none;
   background: none;
   width: 100%;
   text-align: left;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
-  margin-bottom: var(--space-1, 4px);
+  border-bottom: 1px solid var(--fill-quinary);
+  margin-bottom: var(--space-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -227,7 +227,7 @@
 }
 
 .leadero-root .discovery-nav-back:hover {
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 /* ── Overview nav item ── */
@@ -235,13 +235,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px var(--space-2, 8px);
+  padding: 5px var(--space-2);
   min-height: 30px;
-  border-radius: var(--radius-md, 6px);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  font-size: var(--text-sm, 13px);
+  font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
   border: none;
   background: transparent;
@@ -250,13 +250,13 @@
 }
 
 .leadero-root .discovery-nav-overview:hover {
-  background: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 
 .leadero-root .discovery-nav-overview.active {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
-  color: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
   font-weight: 600;
 }
 
@@ -265,8 +265,8 @@
   font-size: var(--text-2xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--fill-tertiary, #999999);
-  padding: var(--space-2, 8px) var(--space-2, 8px) var(--space-0-5, 2px);
+  color: var(--fill-tertiary);
+  padding: var(--space-2) var(--space-2) var(--space-0-5);
 }
 
 /* ── Entity nav item ── */
@@ -274,12 +274,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px var(--space-2, 8px);
+  padding: 4px var(--space-2);
   min-height: 28px;
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
   border: none;
   background: transparent;
@@ -288,13 +288,13 @@
 }
 
 .leadero-root .discovery-nav-item:hover {
-  background: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 
 .leadero-root .discovery-nav-item.active {
-  background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
-  color: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
   font-weight: 600;
 }
 
@@ -310,20 +310,20 @@
 .leadero-root .discovery-nav-count {
   margin-left: auto;
   font-size: 10px;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
 .leadero-root .discovery-nav-item.active .discovery-nav-count {
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 /* ── Footer stats ── */
 .leadero-root .discovery-nav-footer {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
-  padding: var(--space-2, 8px) var(--space-1, 4px);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  border-top: 1px solid var(--fill-quinary);
+  padding: var(--space-2) var(--space-1);
   margin-top: auto;
 }
 
@@ -340,16 +340,16 @@
    Entity Card
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-entity-card {
-  padding: var(--space-3, 12px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg, 10px);
-  background: var(--material-sidepane, #ffffff);
-  margin-bottom: var(--space-1-5, 6px);
+  padding: var(--space-3);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--material-sidepane);
+  margin-bottom: var(--space-1-5);
   transition: box-shadow var(--transition-fast);
 }
 
 .leadero-root .discovery-entity-card:hover {
-  box-shadow: var(--shadow-sm, 0 1px 4px rgba(0, 0, 0, 0.06));
+  box-shadow: var(--shadow-sm);
 }
 
 /* Entity card layout helpers */
@@ -367,7 +367,7 @@
 .leadero-root .entity-card-name-row {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5, 6px);
+  gap: var(--space-1-5);
   margin-bottom: 2px;
 }
 
@@ -380,31 +380,31 @@
   border: none;
   cursor: pointer;
   padding: 2px 4px;
-  font-size: var(--text-sm, 13px);
-  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
   line-height: 1;
 }
 
 .leadero-root .entity-card-meta {
-  margin-top: var(--space-2, 8px);
-  padding: var(--space-2, 8px) var(--space-2-5, 10px);
-  border-radius: var(--radius-md, 6px);
-  background: var(--fill-senary, #f5f5f5);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2-5);
+  border-radius: var(--radius-md);
+  background: var(--fill-senary);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2, 8px);
+  gap: var(--space-2);
 }
 
 .leadero-root .entity-card-meta-item {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
 }
 
 .leadero-root .entity-card-meta-key {
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .entity-card-meta-value {
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   font-weight: 500;
 }
 
@@ -412,37 +412,37 @@
   background: none;
   border: none;
   cursor: pointer;
-  font-size: var(--text-2xs, 10px);
-  color: var(--accent-blue, #2ea8e5);
+  font-size: var(--text-2xs);
+  color: var(--accent-blue);
   padding: 2px 0;
   margin-top: 2px;
 }
 
 .leadero-root .discovery-entity-type-badge {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   padding: 1px 6px;
-  border-radius: var(--radius-sm, 4px);
-  background: var(--fill-senary, #f5f5f5);
-  color: var(--fill-secondary, #666666);
+  border-radius: var(--radius-sm);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   flex-shrink: 0;
 }
 
 .leadero-root .discovery-entity-name {
-  font-size: var(--text-sm, 13px);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .leadero-root .discovery-entity-desc {
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
   line-height: 1.4;
-  margin-top: var(--space-1, 4px);
+  margin-top: var(--space-1);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -450,7 +450,7 @@
 }
 
 .leadero-root .discovery-entity-confidence {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -458,15 +458,15 @@
 }
 
 .leadero-root .discovery-entity-confidence.high {
-  color: var(--discovery-confidence-high, #16a34a);
+  color: var(--discovery-confidence-high);
 }
 
 .leadero-root .discovery-entity-confidence.medium {
-  color: var(--discovery-confidence-medium, #f59e0b);
+  color: var(--discovery-confidence-medium);
 }
 
 .leadero-root .discovery-entity-confidence.low {
-  color: var(--discovery-confidence-low, #dc2626);
+  color: var(--discovery-confidence-low);
 }
 
 .leadero-root .discovery-entity-confidence-dot {
@@ -477,36 +477,36 @@
 }
 
 .leadero-root .discovery-entity-confidence.high .discovery-entity-confidence-dot {
-  background: var(--discovery-confidence-high, #16a34a);
+  background: var(--discovery-confidence-high);
 }
 
 .leadero-root .discovery-entity-confidence.medium .discovery-entity-confidence-dot {
-  background: var(--discovery-confidence-medium, #f59e0b);
+  background: var(--discovery-confidence-medium);
 }
 
 .leadero-root .discovery-entity-confidence.low .discovery-entity-confidence-dot {
-  background: var(--discovery-confidence-low, #dc2626);
+  background: var(--discovery-confidence-low);
 }
 
 .leadero-root .discovery-entity-badges {
   display: flex;
   align-items: center;
-  gap: var(--space-1, 4px);
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
 .leadero-root .discovery-entity-lib-badge {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   padding: 1px 5px;
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-sm);
   background: var(--accent-green-bg);
-  color: var(--accent-green, #16a34a);
+  color: var(--accent-green);
 }
 
 .leadero-root .discovery-entity-source-badge {
   font-size: var(--text-2xs);
   padding: 1px 5px;
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-sm);
 }
 
 .leadero-root .discovery-entity-source-badge.manual {
@@ -516,7 +516,7 @@
 
 .leadero-root .discovery-entity-source-badge.ai {
   background: var(--accent-blue-bg);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -524,23 +524,23 @@
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-timeline {
   position: relative;
-  padding-left: var(--space-5, 20px);
-  margin-left: var(--space-1-5, 6px);
-  border-left: 1px solid var(--fill-quinary, #e0e0e0);
+  padding-left: var(--space-5);
+  margin-left: var(--space-1-5);
+  border-left: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .discovery-timeline-item {
   position: relative;
   display: flex;
-  gap: var(--space-1, 4px);
-  padding: var(--space-0-5, 2px) 0;
-  margin-bottom: var(--space-3, 12px);
-  padding-left: var(--space-1, 4px);
+  gap: var(--space-1);
+  padding: var(--space-0-5) 0;
+  margin-bottom: var(--space-3);
+  padding-left: var(--space-1);
 }
 
 .leadero-root .discovery-timeline-dot {
   position: absolute;
-  left: calc(-1 * var(--space-5, 20px) - 4px);
+  left: calc(-1 * var(--space-5) - 4px);
   top: 2px;
   width: 8px;
   height: 8px;
@@ -549,27 +549,27 @@
 }
 
 .leadero-root .discovery-timeline-dot.discovery {
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
 }
 
 .leadero-root .discovery-timeline-dot.milestone {
-  background: var(--accent-green, #16a34a);
+  background: var(--accent-green);
 }
 
 .leadero-root .discovery-timeline-dot.relation {
-  background: var(--accent-yellow, #f59e0b);
+  background: var(--accent-yellow);
 }
 
 .leadero-root .discovery-timeline-dot.insight {
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
 }
 
 .leadero-root .discovery-timeline-dot.update {
-  background: var(--fill-tertiary, #999999);
+  background: var(--fill-tertiary);
 }
 
 .leadero-root .discovery-timeline-dot.error {
-  background: var(--accent-red, #dc2626);
+  background: var(--accent-red);
 }
 
 .leadero-root .discovery-timeline-content {
@@ -578,40 +578,40 @@
 }
 
 .leadero-root .discovery-timeline-text {
-  font-size: var(--text-sm, 13px);
-  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
   line-height: 1.4;
 }
 
 .leadero-root .discovery-timeline-title {
-  font-size: var(--text-xs, 12px);
+  font-size: var(--text-xs);
   font-weight: 500;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   display: flex;
   align-items: center;
-  gap: var(--space-1-5, 6px);
+  gap: var(--space-1-5);
 }
 
 .leadero-root .discovery-timeline-type-badge {
   font-size: var(--text-2xs);
   padding: 1px 5px;
-  border-radius: var(--radius-sm, 4px);
-  background: var(--fill-senary, #f5f5f5);
-  color: var(--fill-secondary, #666666);
+  border-radius: var(--radius-sm);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
 
 .leadero-root .discovery-timeline-desc {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
   line-height: 1.4;
   margin-top: 2px;
 }
 
 .leadero-root .discovery-timeline-time {
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
   margin-top: 2px;
 }
 
@@ -633,30 +633,30 @@
 
 /* ── Dialog container ── */
 .leadero-root .discovery-form-dialog {
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-xl, 20px);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-xl);
   width: 440px;
   max-width: 90vw;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.15));
+  box-shadow: var(--shadow-lg);
 }
 
 /* ── Dialog header ── */
 .leadero-root .discovery-form-header {
   padding: var(--space-3-5) var(--space-4-5);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
 .leadero-root .discovery-form-title {
-  font-size: var(--text-lg, 16px);
+  font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   margin: 0;
 }
 
@@ -665,79 +665,79 @@
   border: none;
   cursor: pointer;
   font-size: 18px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   padding: 2px 6px;
   line-height: 1;
   transition: color var(--transition-fast);
 }
 
 .leadero-root .discovery-form-close:hover {
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 /* ── Dialog body ── */
 .leadero-root .discovery-form-body {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-4-5, 18px);
+  padding: var(--space-4-5);
 }
 
 /* ── Field group ── */
 .leadero-root .discovery-form-group {
-  margin-bottom: var(--space-3-5, 14px);
+  margin-bottom: var(--space-3-5);
 }
 
 /* ── Form controls: see leadero-form-* in leadero-shared.css ── */
 
 /* ── Footer / Actions (modifier on leadero-dialog-actions) ── */
 .leadero-root .discovery-form-actions {
-  padding: var(--space-3, 12px) var(--space-4-5, 18px);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  padding: var(--space-3) var(--space-4-5);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 /* ── Error message: see leadero-form-error in leadero-shared.css ── */
 
 /* ── Extra fields container ── */
 .leadero-root .discovery-form-extra-fields {
-  padding: var(--space-2-5, 10px);
-  border-radius: var(--radius-md, 6px);
-  background: var(--fill-senary, #f5f5f5);
-  margin-bottom: var(--space-3-5, 14px);
+  padding: var(--space-2-5);
+  border-radius: var(--radius-md);
+  background: var(--fill-senary);
+  margin-bottom: var(--space-3-5);
 }
 
 .leadero-root .discovery-form-extra-fields-title {
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   font-weight: 500;
-  margin-bottom: var(--space-2, 8px);
-  color: var(--fill-secondary, #666666);
+  margin-bottom: var(--space-2);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .discovery-form-extra-field-group {
-  margin-bottom: var(--space-2, 8px);
+  margin-bottom: var(--space-2);
 }
 
 .leadero-root .discovery-form-extra-field-label {
   display: block;
-  font-size: var(--text-2xs, 10px);
+  font-size: var(--text-2xs);
   margin-bottom: 2px;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .discovery-form-extra-field-input {
   width: 100%;
-  padding: var(--space-1-5, 6px) var(--space-2, 8px);
-  border-radius: var(--radius-sm, 4px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  background: var(--material-sidepane, #ffffff);
-  color: var(--fill-primary, #1a1a1a);
-  font-size: var(--text-xs, 12px);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--fill-quinary);
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
+  font-size: var(--text-xs);
   box-sizing: border-box;
   outline: none;
   transition: border-color var(--transition-fast);
 }
 
 .leadero-root .discovery-form-extra-field-input:focus {
-  border-color: var(--accent-blue, #2ea8e5);
+  border-color: var(--accent-blue);
   box-shadow: var(--focus-ring);
 }
 
@@ -747,83 +747,83 @@
 .leadero-root .discovery-wizard-steps {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
-  margin-bottom: var(--space-6, 24px);
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
   justify-content: center;
 }
 
 .leadero-root .discovery-wizard-step {
   width: 28px;
   height: 28px;
-  border-radius: var(--radius-xl, 20px);
+  border-radius: var(--radius-xl);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-xs, 12px);
+  font-size: var(--text-xs);
   font-weight: 600;
-  background: var(--fill-senary, #f5f5f5);
-  color: var(--fill-tertiary, #999999);
+  background: var(--fill-senary);
+  color: var(--fill-tertiary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .leadero-root .discovery-wizard-step.active {
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
   color: #ffffff;
 }
 
 .leadero-root .discovery-wizard-step.completed {
-  background: var(--accent-green, #16a34a);
+  background: var(--accent-green);
   color: #ffffff;
 }
 
 .leadero-root .discovery-wizard-connector {
   flex: 1;
   height: 1px;
-  background: var(--fill-quinary, #e0e0e0);
+  background: var(--fill-quinary);
   max-width: 40px;
 }
 
 .leadero-root .discovery-wizard-connector.completed {
-  background: var(--accent-green, #16a34a);
+  background: var(--accent-green);
 }
 
 /* ── Wizard form footer ── */
 .leadero-root .discovery-wizard-footer {
-  padding: var(--space-3, 12px) var(--space-6, 24px);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--fill-quinary);
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2, 8px);
+  gap: var(--space-2);
 }
 
 /* ── Wizard summary card ── */
 .leadero-root .discovery-wizard-summary {
-  padding: var(--space-5, 20px);
-  border-radius: var(--radius-lg, 10px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  background: var(--material-sidepane, #ffffff);
-  margin-bottom: var(--space-4, 16px);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--fill-quinary);
+  background: var(--material-sidepane);
+  margin-bottom: var(--space-4);
 }
 
 /* ── Wizard info card (mining explanation) ── */
 .leadero-root .discovery-wizard-info {
-  padding: var(--space-4, 16px);
-  border-radius: var(--radius-lg, 10px);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
   background: var(--accent-blue-bg);
   border: 1px solid var(--accent-blue-ring);
-  margin-bottom: var(--space-4, 16px);
+  margin-bottom: var(--space-4);
 }
 
 .leadero-root .discovery-wizard-info-title {
-  font-size: var(--text-sm, 13px);
+  font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--accent-blue, #2ea8e5);
-  margin-bottom: var(--space-1, 4px);
+  color: var(--accent-blue);
+  margin-bottom: var(--space-1);
 }
 
 .leadero-root .discovery-wizard-info-desc {
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
   line-height: 1.5;
 }
 
@@ -831,12 +831,12 @@
 .leadero-root .discovery-wizard-keyword-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-0-5, 2px);
-  padding: var(--space-1, 4px) var(--space-2-5, 10px);
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-2-5);
   border-radius: 14px;
-  background: var(--fill-senary, #f5f5f5);
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--fill-senary);
+  font-size: var(--text-xs);
+  color: var(--fill-primary);
 }
 
 .leadero-root .discovery-wizard-keyword-remove {
@@ -845,13 +845,13 @@
   cursor: pointer;
   padding: 0 2px;
   font-size: 14px;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   line-height: 1;
   transition: color var(--transition-fast);
 }
 
 .leadero-root .discovery-wizard-keyword-remove:hover {
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 /* ── Wizard mining progress ── */
@@ -861,25 +861,28 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--space-8, 32px);
+  padding: var(--space-8);
   text-align: center;
 }
 
-.leadero-root .discovery-wizard-progress-icon {
-  font-size: 32px;
-  margin-bottom: var(--space-4, 16px);
+.leadero-root .discovery-wizard-progress-icon.leadero-spinner {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  animation-duration: 2s;
+  margin-bottom: var(--space-4);
 }
 
 .leadero-root .discovery-wizard-progress-title {
-  font-size: var(--text-base, 15px);
+  font-size: var(--text-base);
   font-weight: 500;
-  color: var(--fill-primary, #1a1a1a);
-  margin-bottom: var(--space-2, 8px);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-2);
 }
 
 .leadero-root .discovery-wizard-progress-desc {
-  font-size: var(--text-sm, 13px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
   max-width: 360px;
 }
 
@@ -895,11 +898,11 @@
 .leadero-root .discovery-context-menu {
   position: absolute;
   z-index: 100;
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-md, 6px);
-  box-shadow: var(--shadow-lg, 0 4px 12px rgba(0, 0, 0, 0.10));
-  padding: var(--space-1, 4px);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1);
   min-width: 140px;
   overflow: hidden;
 }
@@ -907,45 +910,45 @@
 .leadero-root .discovery-context-item {
   display: block;
   width: 100%;
-  padding: var(--space-2, 8px) var(--space-3-5, 14px);
+  padding: var(--space-2) var(--space-3-5);
   border: none;
   background: none;
   cursor: pointer;
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-xs);
+  color: var(--fill-primary);
   text-align: left;
   transition: background-color var(--transition-fast);
 }
 
 .leadero-root .discovery-context-item:hover {
-  background: var(--fill-senary, #f5f5f5);
+  background: var(--fill-senary);
 }
 
 .leadero-root .discovery-context-item.danger {
-  color: var(--accent-red, #dc2626);
+  color: var(--accent-red);
 }
 
 .leadero-root .discovery-context-item.danger:hover {
-  background: var(--accent-red-bg, rgba(229, 83, 75, 0.10));
+  background: var(--accent-red-bg);
 }
 
 /* ══════════════════════════════════════════════════════════════
    Warning / Error Banners (inline)
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-warning-banner {
-  padding: var(--space-2, 8px) var(--space-3-5, 14px);
-  background: var(--discovery-warning-bg, rgba(245,158,11,0.10));
-  color: var(--discovery-warning-text, #92400e);
-  font-size: var(--text-xs, 12px);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  padding: var(--space-2) var(--space-3-5);
+  background: var(--discovery-warning-bg);
+  color: var(--discovery-warning-text);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .discovery-error-banner {
-  padding: var(--space-2, 8px) var(--space-3-5, 14px);
-  background: var(--discovery-error-bg, rgba(229,83,75,0.10));
-  color: var(--discovery-error-text, #dc2626);
-  font-size: var(--text-xs, 12px);
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  padding: var(--space-2) var(--space-3-5);
+  background: var(--discovery-error-bg);
+  color: var(--discovery-error-text);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--fill-quinary);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -955,9 +958,9 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--accent-red, #dc2626);
+  color: var(--accent-red);
   font-size: 14px;
-  padding: 0 var(--space-1, 4px);
+  padding: 0 var(--space-1);
   line-height: 1;
 }
 
@@ -968,28 +971,28 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-2-5, 10px);
+  margin-bottom: var(--space-2-5);
 }
 
 .leadero-root .discovery-entity-count {
-  font-size: var(--text-xs, 12px);
-  color: var(--fill-secondary, #666666);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .discovery-content-area {
   flex: 1;
   overflow: auto;
-  padding: var(--space-3, 12px);
+  padding: var(--space-3);
 }
 
 /* ══════════════════════════════════════════════════════════════
    Section heading — reusable within discovery views
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-section-heading {
-  font-size: var(--text-sm, 13px);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
-  margin-bottom: var(--space-2, 8px);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-2);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1000,21 +1003,21 @@
   border: none;
   cursor: pointer;
   padding: 4px 8px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   font-size: 18px;
   line-height: 1;
   transition: color var(--transition-fast);
 }
 
 .leadero-root .discovery-back-btn:hover {
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 /* ══════════════════════════════════════════════════════════════
    Detail view — Section block (graph / activity wrapper)
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-section-block {
-  margin-bottom: var(--space-4, 16px);
+  margin-bottom: var(--space-4);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1022,27 +1025,27 @@
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-loading-state {
   text-align: center;
-  padding: var(--space-8, 30px);
-  color: var(--fill-secondary, #666666);
-  font-size: var(--text-sm, 13px);
+  padding: var(--space-8);
+  color: var(--fill-secondary);
+  font-size: var(--text-sm);
 }
 
 .leadero-root .discovery-empty-state {
   text-align: center;
   padding: 40px;
-  color: var(--fill-secondary, #666666);
-  font-size: var(--text-sm, 13px);
+  color: var(--fill-secondary);
+  font-size: var(--text-sm);
 }
 
 .leadero-root .discovery-error-state {
   text-align: center;
-  padding: var(--space-8, 30px);
+  padding: var(--space-8);
 }
 
 .leadero-root .discovery-error-text {
-  color: var(--accent-red, #dc2626);
-  font-size: var(--text-sm, 13px);
-  margin-bottom: var(--space-2-5, 10px);
+  color: var(--accent-red);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-2-5);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1058,15 +1061,15 @@
 
 /* ── Edge styles ── */
 .leadero-root .discovery-edge-default {
-  stroke: var(--fill-quinary, #d1d5db);
+  stroke: var(--fill-quinary);
 }
 
 .leadero-root .discovery-edge-highlighted {
-  stroke: var(--accent-blue, #3b82f6);
+  stroke: var(--accent-blue);
 }
 
 .leadero-root .discovery-edge-label {
-  fill: var(--accent-blue, #3b82f6);
+  fill: var(--accent-blue);
 }
 
 /* ── Node interaction ── */
@@ -1076,12 +1079,12 @@
 
 /* ── Node labels ── */
 .leadero-root .discovery-node-label {
-  fill: var(--fill-secondary, #666666);
+  fill: var(--fill-secondary);
   pointer-events: none;
 }
 
 .leadero-root .discovery-node-label-dimmed {
-  fill: var(--fill-quinary, #d1d5db);
+  fill: var(--fill-quinary);
   pointer-events: none;
 }
 
@@ -1089,8 +1092,8 @@
 .leadero-root .discovery-graph-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   justify-content: center;
 }
 
@@ -1099,7 +1102,7 @@
   align-items: center;
   gap: 3px;
   font-size: 10px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .discovery-graph-legend-dot {
@@ -1110,10 +1113,4 @@
   flex-shrink: 0;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   Animations
-   ══════════════════════════════════════════════════════════════ */
-.leadero-root .leadero-discovery-spinner {
-  animation: leadero-spin 2s linear infinite;
-}
 

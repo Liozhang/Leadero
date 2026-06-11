@@ -1915,3 +1915,14 @@ paper-graph-citations = { $count ->
 }
 brain-domain-general = General
 brain-dash-title = Academic Brain
+
+leadero-brain-window =
+    .title = Leadero Academic Brain
+leadero-research-window =
+    .title = Leadero Deep Research
+leadero-discovery-window =
+    .title = Leadero Discovery
+leadero-usage-window =
+    .title = Leadero Token Usage
+leadero-chat-window =
+    .title = Leadero
