@@ -13,6 +13,7 @@ import AICache from '../cache/AICache';
 import EmbeddingStore from '../search/EmbeddingStore';
 
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
+import { LEADERO_HTTP_HEADERS } from '../../utils/httpHeaders';
 import AIProviderRegistry from './AIProviderRegistry';
 import ConfigManager from '../../utils/config/ConfigManager';
 
@@ -70,9 +71,7 @@ export class EmbeddingsManager {
       // Inject Leadero plugin identity headers for tracking
       const enhancedHeaders = {
         ...headers,
-        'X-Plugin-Name': 'leadero',
-        'X-Leadero-Version': '0.1.0',
-        'X-Addon-ID': 'leadero@leadero.dev',
+        ...LEADERO_HTTP_HEADERS,
       };
 
       const response = await Zotero.HTTP.request(

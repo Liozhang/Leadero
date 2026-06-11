@@ -278,7 +278,7 @@ class MCPClient {
         },
         clientInfo: {
           name: "leadero",
-          version: "0.1.0",
+          version: LEADERO_HTTP_HEADERS["X-Leadero-Version"],
         },
       },
     };

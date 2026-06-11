@@ -9,6 +9,7 @@
  */
 
 import { getPref } from "../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 // ─── Types ───────────────────────────────────────────────────────────────
 
@@ -70,9 +71,7 @@ function loadConfig(): MinerUConfig {
 
 function buildHeaders(config: MinerUConfig): Record<string, string> {
   const headers: Record<string, string> = {
-    "X-Plugin-Name": "leadero",
-    "X-Leadero-Version": "0.1.0",
-    "X-Addon-ID": "leadero@leadero.dev",
+    ...LEADERO_HTTP_HEADERS,
   };
   if (config.apiKey) {
     headers["Authorization"] = `Bearer ${config.apiKey}`;
@@ -91,9 +90,7 @@ export async function checkHealth(serverUrl?: string): Promise<HealthResult> {
   try {
     const resp = await Zotero.HTTP.request("GET", `${url}/health`, {
       headers: {
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       responseType: "json",
       timeout: 5000,

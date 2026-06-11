@@ -30,6 +30,8 @@ export interface MetadataExtractionResult {
   zoteroItemId?: number;
 }
 
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+
 export type TranslationSource =
   | "url"
   | "doi"
@@ -175,9 +177,7 @@ class MetadataExtractor {
         {
           headers: {
             Accept: "application/json",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
         }
       );
@@ -217,9 +217,7 @@ class MetadataExtractor {
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 15000,
       } as any);

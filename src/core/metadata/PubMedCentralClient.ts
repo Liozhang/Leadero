@@ -7,6 +7,7 @@
 
 import type { PDFFinderResult } from "./PDFFinder";
 import { verifyPdfUrl } from "./PDFFinder";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 /**
  * Query PubMed Central for an open-access PDF.
@@ -19,9 +20,7 @@ export async function queryPubMedCentral(doi: string): Promise<PDFFinderResult |
     const searchResp = await Zotero.HTTP.request("GET", searchUrl, {
       headers: {
         Accept: "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       timeout: 10000,
     } as any);

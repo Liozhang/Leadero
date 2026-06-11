@@ -12,6 +12,7 @@
  */
 
 import { getPrefDynamic } from "../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 type HealthStatus = "ok" | "unreachable" | "untested";
 
@@ -33,9 +34,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
       const resp = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 8000,
         responseType: "text",
@@ -52,9 +51,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
         headers: {
           "Content-Type": "application/json",
           "X-API-KEY": keys["search.web.serper.apiKey"],
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: JSON.stringify({ q: "test", num: 1 }),
         timeout: 8000,
@@ -72,9 +69,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
         headers: {
           Accept: "application/json",
           "X-Subscription-Token": keys["search.web.brave.apiKey"],
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 8000,
         responseType: "text",
@@ -90,9 +85,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
       const resp = await Zotero.HTTP.request("POST", "https://api.tavily.com/search", {
         headers: {
           "Content-Type": "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: JSON.stringify({ api_key: keys["search.web.tavily.apiKey"], query: "test", max_results: 1 }),
         timeout: 8000,
@@ -110,9 +103,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
       const resp = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 8000,
         responseType: "text",
@@ -129,9 +120,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${keys["search.web.perplexity.apiKey"]}`,
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: JSON.stringify({ model: "sonar", messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
         timeout: 8000,
@@ -149,9 +138,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
         headers: {
           "Content-Type": "application/json",
           "x-api-key": keys["search.web.exa.apiKey"],
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: JSON.stringify({ query: "test", numResults: 1, type: "auto" }),
         timeout: 8000,
@@ -169,9 +156,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
         headers: {
           Accept: "application/json",
           "Ocp-Apim-Subscription-Key": keys["search.web.bing.apiKey"],
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 8000,
         responseType: "text",
@@ -189,9 +174,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
       if (!/^https?:\/\//.test(instanceUrl)) return false;
       const resp = await Zotero.HTTP.request("GET", `${instanceUrl}?q=test&format=json`, {
         headers: {
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 8000,
         responseType: "text",
@@ -209,9 +192,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${keys["apis.dimensions.apiKey"]}`,
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: JSON.stringify({ type: "documents", limit: 1, search_documents: "test" }),
         timeout: 8000,

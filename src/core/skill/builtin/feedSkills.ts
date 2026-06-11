@@ -9,6 +9,7 @@
 
 import FeedAdapter from "../../zotero/feedAdapter";
 import { fetchFullTextWithMetadata } from "../../search/scoring/web-content-fetcher";
+import { LEADERO_HTTP_HEADERS } from "../../../utils/httpHeaders";
 import type { ZoteroFeed, FeedItemSummary } from "../../../types/feeds";
 
 // Access Zotero global via globalThis to ensure consistent reference in test environment
@@ -236,11 +237,9 @@ export const feedSkills = {
       // Fetch the webpage with Leadero identity headers
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; leadero/1.0)",
+          "User-Agent": `Mozilla/5.0 (compatible; leadero/${__buildVersion__})`,
           "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 30000,
         responseType: "text",

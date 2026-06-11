@@ -14,6 +14,7 @@ const OAUTH_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const JWT_URL = "https://api.github.com/copilot_internal/v2/token";
 const MODELS_URL = "https://api.githubcopilot.com/models";
 const GITHUB_TOKEN_PREF = "extensions.zotero.leadero.ai.copilot.githubToken";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 // ==================== Token Persistence ====================
 
@@ -65,9 +66,7 @@ export async function startDeviceFlow(): Promise<DeviceFlowResult> {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       body: JSON.stringify({
         client_id: COPILOT_CLIENT_ID,
@@ -119,9 +118,7 @@ export async function pollDeviceAuth(params: {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: JSON.stringify({
           client_id: COPILOT_CLIENT_ID,
@@ -187,9 +184,7 @@ async function fetchJwt(githubToken: string): Promise<string> {
             "Editor-Version": "vscode/1.96.0",
             "Editor-Plugin-Version": "copilot-chat/0.24.2",
             "User-Agent": "GithubCopilot/1.246.0",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
           responseType: "text",
           timeout: 30000,
@@ -297,9 +292,7 @@ export async function fetchModelList(): Promise<CopilotModelInfo[]> {
     {
       headers: {
         ...buildCopilotHeaders(jwt),
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       responseType: "text",
       timeout: 30000,

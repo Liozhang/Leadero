@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { getPref } from "../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 /** Known context window sizes for common models (tokens). */
 const MODEL_CONTEXT_WINDOWS: Array<{ pattern: string; context: number }> = [
@@ -83,9 +84,7 @@ class ZoteroFetch {
     // Inject Leadero plugin identity headers for server-side tracking
     headers = {
       ...headers,
-      'X-Plugin-Name': 'leadero',
-      'X-Leadero-Version': '0.1.0',
-      'X-Addon-ID': 'leadero@leadero.dev',
+      ...LEADERO_HTTP_HEADERS,
     };
 
     const body = options.body as string | undefined;

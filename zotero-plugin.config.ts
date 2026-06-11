@@ -31,6 +31,7 @@ export default defineConfig({
         entryPoints: ["src/index.ts"],
         define: {
           __env__: `"${process.env.NODE_ENV}"`,
+          __buildVersion__: JSON.stringify(pkg.version),
         },
         banner: {
           js: `

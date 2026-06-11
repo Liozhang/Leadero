@@ -1,6 +1,7 @@
 /** academic-search skill handlers. */
 
 import { getPrefDynamic } from "../../../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
 import MetadataExtractor from "../../../metadata/MetadataExtractor";
 
 /** Strip JATS XML tags from CrossRef abstracts */
@@ -35,9 +36,7 @@ const handlers = {
 
     const headers: Record<string, string> = {
       Accept: "application/json",
-      "X-Plugin-Name": "leadero",
-      "X-Leadero-Version": "0.1.0",
-      "X-Addon-ID": "leadero@leadero.dev",
+      ...LEADERO_HTTP_HEADERS,
     };
     const ssKey = getPrefDynamic("apis.semanticScholar.apiKey") as string;
     if (ssKey) headers["x-api-key"] = ssKey;
@@ -109,9 +108,7 @@ const handlers = {
     const response = await Zotero.HTTP.request("GET", url, {
       headers: {
         Accept: "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       timeout: 30000,
       errorDelayMax: 0,
@@ -185,9 +182,7 @@ const handlers = {
           const cxResp = await Zotero.HTTP.request("GET", cxUrl, {
             headers: {
               Accept: "application/json",
-              "X-Plugin-Name": "leadero",
-              "X-Leadero-Version": "0.1.0",
-              "X-Addon-ID": "leadero@leadero.dev",
+              ...LEADERO_HTTP_HEADERS,
             },
             timeout: 15000,
             errorDelayMax: 0,
@@ -282,9 +277,7 @@ const handlers = {
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 30000,
         errorDelayMax: 0,
@@ -351,9 +344,7 @@ const handlers = {
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/atom+xml",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         responseType: "text",
         timeout: 30000,
@@ -423,9 +414,7 @@ const handlers = {
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 30000,
         errorDelayMax: 0,
@@ -483,9 +472,7 @@ const handlers = {
     const maxResults = Math.min(args.maxResults || 10, 20);
     const headers: Record<string, string> = {
       Accept: "application/json",
-      "X-Plugin-Name": "leadero",
-      "X-Leadero-Version": "0.1.0",
-      "X-Addon-ID": "leadero@leadero.dev",
+      ...LEADERO_HTTP_HEADERS,
     };
     const coreApiKey = getPrefDynamic("apis.core.apiKey") as string;
     if (coreApiKey) {
@@ -576,9 +563,7 @@ const handlers = {
       const response = await Zotero.HTTP.request("GET", url, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 30000,
         errorDelayMax: 0,
@@ -649,9 +634,7 @@ const handlers = {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${apiKey}`,
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         body: dsl,
         timeout: 30000,
@@ -698,9 +681,7 @@ const handlers = {
       const searchResp = await Zotero.HTTP.request("GET", searchUrl, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 15000,
         errorDelayMax: 0,
@@ -724,9 +705,7 @@ const handlers = {
       const summaryResp = await Zotero.HTTP.request("GET", summaryUrl, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 15000,
       } as any);
@@ -747,9 +726,7 @@ const handlers = {
         const fetchResp = await Zotero.HTTP.request("GET", fetchUrl, {
           headers: {
             Accept: "application/xml",
-            "X-Plugin-Name": "leadero",
-            "X-Leadero-Version": "0.1.0",
-            "X-Addon-ID": "leadero@leadero.dev",
+            ...LEADERO_HTTP_HEADERS,
           },
           timeout: 15000,
           errorDelayMax: 0,
@@ -829,9 +806,7 @@ const handlers = {
     try {
       const resp = await Zotero.HTTP.request("GET", args.url, {
         headers: {
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         responseType: "text",
         timeout: 30000,
@@ -980,7 +955,7 @@ const handlers = {
 
     const headers: Record<string, string> = {
       Accept: "application/vnd.github.v3+json",
-      "X-Plugin-Name": "leadero",
+      ...LEADERO_HTTP_HEADERS,
     };
 
     const token = getPrefDynamic("apis.github.token") as string;

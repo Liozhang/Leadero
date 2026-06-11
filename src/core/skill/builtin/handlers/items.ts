@@ -4,6 +4,7 @@ import pdfFinder from "../../../metadata/PDFFinder";
 import modelRouter from "../../../ai/ModelRouter";
 import { getPdfFullText } from "../../../pdf/PdfTextProvider";
 import progressWindowManager from "../../../progress/ProgressWindowManager";
+import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
 
 function normalizeDOI(doi: string): string {
   return doi.replace(/^https?:\/\/doi\.org\//i, "").trim().toLowerCase();
@@ -52,9 +53,7 @@ async function crossrefTitleToDoi(title: string): Promise<string | null> {
       const cxResp = await Zotero.HTTP.request("GET", cxUrl, {
         headers: {
           Accept: "application/json",
-          "X-Plugin-Name": "leadero",
-          "X-Leadero-Version": "0.1.0",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         timeout: 15000,
         errorDelayMax: 0,
@@ -86,9 +85,7 @@ async function s2TitleToDoi(title: string, year?: string): Promise<string | null
     if (year) url += `&year=${encodeURIComponent(year)}`;
     const headers: Record<string, string> = {
       Accept: "application/json",
-      "X-Plugin-Name": "leadero",
-      "X-Leadero-Version": "0.1.0",
-      "X-Addon-ID": "leadero@leadero.dev",
+      ...LEADERO_HTTP_HEADERS,
     };
     if (ssKey) headers["x-api-key"] = ssKey;
 

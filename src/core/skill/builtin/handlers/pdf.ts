@@ -160,8 +160,7 @@ const handlers = {
       // Fetch raw HTML directly and save as attachment (preserves full content)
       const resp = await Zotero.HTTP.request("GET", args.url, {
         headers: {
-          "X-Plugin-Name": "leadero",
-          "X-Addon-ID": "leadero@leadero.dev",
+          ...LEADERO_HTTP_HEADERS,
         },
         responseType: "text",
         timeout: 30000,

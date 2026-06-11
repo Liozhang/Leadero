@@ -4,6 +4,8 @@
  * Extracted from paper-scorer.ts for SRP.
  */
 
+import { LEADERO_HTTP_HEADERS } from "../../../utils/httpHeaders";
+
 /** Metadata extracted from web pages */
 export interface PageMetadata {
   ogTitle: string;
@@ -211,9 +213,7 @@ export async function fetchFullTextWithMetadata(url: string): Promise<FetchResul
   try {
     const resp = await Zotero.HTTP.request("GET", url, {
       headers: {
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
       responseType: "text",
       timeout: 15000,

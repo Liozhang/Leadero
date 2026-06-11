@@ -7,6 +7,7 @@
  */
 
 import { getPrefDynamic } from "../../../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
 
 // --- Paper metadata cache (Semantic Scholar + OpenAlex) ---
 
@@ -34,9 +35,7 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
     const s2Resp = await Zotero.HTTP.request("GET", s2Url, {
       headers: {
         Accept: "application/json",
-        "X-Plugin-Name": "leadero",
-        "X-Leadero-Version": "0.1.0",
-        "X-Addon-ID": "leadero@leadero.dev",
+        ...LEADERO_HTTP_HEADERS,
       },
     } as any);
     if (s2Resp.status < 400) {
@@ -53,9 +52,7 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
     const oaEmail = getPrefDynamic("apis.openalex.apiKey") as string;
     const oaHeaders: Record<string, string> = {
       Accept: "application/json",
-      "X-Plugin-Name": "leadero",
-      "X-Leadero-Version": "0.1.0",
-      "X-Addon-ID": "leadero@leadero.dev",
+      ...LEADERO_HTTP_HEADERS,
     };
     if (oaEmail) {
       oaHeaders["mailto"] = oaEmail; // OpenAlex polite pool
