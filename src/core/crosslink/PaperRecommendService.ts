@@ -3,15 +3,18 @@
  * for the sidebar recommendation panel.
  *
  * Data sources:
- *   - Citations: extract-paper-references → local library match
+ *   - Citations: extract-paper-references → DOI-first local library match
  *   - Cited By: Semantic Scholar cited-by API (requires DOI)
- *   - Similar: SemanticSearch.findSimilarItems (local embedding)
- *   - In Library: SemanticSearch.findSimilarItems with high threshold (after Similar completes)
+ *   - Similar: SemanticSearch.findSimilarItems (local embedding, threshold 0.5)
+ *   - In Library: SemanticSearch.findSimilarItems (threshold 0.65, deduped vs Similar)
  *
- * Results are cached per itemId to avoid redundant computation.
+ * Results are cached per itemId. getRecommendations() returns a deep copy
+ * so async fetchers can mutate internal state without affecting callers.
  */
 
 import type { SemanticSearchResult } from '../search/SemanticSearch';
+import { getPrefDynamic } from '../../utils/prefs';
+import { LEADERO_HTTP_HEADERS } from '../../utils/httpHeaders';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -30,7 +33,6 @@ export interface RecommendedPaper {
 
 export interface RecommendCategory {
   key: 'citations' | 'cited_by' | 'similar' | 'in_library';
-  label: string;
   papers: RecommendedPaper[];
   loading: boolean;
   error?: string;
@@ -42,7 +44,7 @@ export interface RecommendationResult {
   categories: RecommendCategory[];
 }
 
-// ── Cache ─────────────────────────────────────────────────────────
+// ── Cache (immutable snapshots) ──────────────────────────────────
 
 const cache = new Map<number, RecommendationResult>();
 const cacheTimestamps = new Map<number, number>();
@@ -61,8 +63,14 @@ function getCached(itemId: number): RecommendationResult | null {
 }
 
 function setCached(itemId: number, result: RecommendationResult): void {
-  cache.set(itemId, result);
+  // Store a deep copy so async mutations on the live object don't corrupt cache
+  cache.set(itemId, JSON.parse(JSON.stringify(result)));
   cacheTimestamps.set(itemId, Date.now());
+}
+
+/** Return a deep copy so callers can read safely while async fetchers mutate */
+function snapshot(result: RecommendationResult): RecommendationResult {
+  return JSON.parse(JSON.stringify(result));
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -90,28 +98,66 @@ async function getItemDOI(itemId: number): Promise<string | undefined> {
 }
 
 /**
- * Match references against local library using Zotero quick search.
- * Returns papers that exist in the library.
+ * Match references against local library.
+ * Strategy: DOI match first (exact), then title match (one-by-one, joinMode all).
+ * DOI matches are exact and reliable. Title matches use full title with
+ * joinMode=all (AND semantics) to avoid false positives from short prefixes.
  */
 async function matchReferencesInLibrary(
   references: Array<{ title?: string; doi?: string; authors?: string; year?: number }>,
-): Promise<Array<{ itemId: number; title: string; year?: string }>> {
+): Promise<Array<{ itemId: number; title: string; year?: string; doi?: string }>> {
   if (references.length === 0) return [];
 
-  const titleRefs = references.filter(r => r.title && r.title.length > 5);
-  if (titleRefs.length === 0) return [];
+  const matches: Array<{ itemId: number; title: string; year?: string; doi?: string }> = [];
+  const matchedDOIs = new Set<string>();
+  const unmatchedByTitle: Array<{ title: string }> = [];
 
-  const matches: Array<{ itemId: number; title: string; year?: string }> = [];
-
-  // Search in small batches to avoid overly complex queries
-  const BATCH = 5;
-  for (let i = 0; i < titleRefs.length && matches.length < 20; i += BATCH) {
-    const batch = titleRefs.slice(i, i + BATCH);
+  // Pass 1: DOI exact match via Zotero.Search
+  const doiRefs = references.filter(r => r.doi);
+  if (doiRefs.length > 0) {
     try {
       const s = new Zotero.Search();
-      s.addCondition('joinMode', 'any');
+      s.addCondition('joinMode', 'any', '');
+      for (const ref of doiRefs) {
+        s.addCondition('DOI', 'is', ref.doi!);
+      }
+      const ids = await s.search();
+      for (const id of ids) {
+        if (matches.length >= 20) break;
+        const item = Zotero.Items.get(id);
+        if (item) {
+          const itemDOI = (item as any).getField('DOI') || '';
+          matchedDOIs.add(itemDOI);
+          matches.push({
+            itemId: id,
+            title: item.getDisplayTitle(),
+            year: (item as any).getField('date')?.slice(0, 4) || undefined,
+            doi: itemDOI || undefined,
+          });
+        }
+      }
+    } catch { /* search failed, continue with title matching */ }
+  }
+
+  // Pass 2: Title match for refs without DOI (or whose DOI didn't match)
+  for (const ref of references) {
+    if (matches.length >= 20) break;
+    if (!ref.title || ref.title.length <= 5) continue;
+    // Skip if DOI already matched
+    if (ref.doi && matchedDOIs.has(ref.doi)) continue;
+
+    unmatchedByTitle.push({ title: ref.title });
+  }
+
+  // Search title refs one-by-one with full title to avoid prefix false positives
+  const BATCH = 3;
+  for (let i = 0; i < unmatchedByTitle.length && matches.length < 20; i += BATCH) {
+    const batch = unmatchedByTitle.slice(i, i + BATCH);
+    try {
+      const s = new Zotero.Search();
+      s.addCondition('joinMode', 'all', '');
       for (const ref of batch) {
-        s.addCondition('title', 'contains', ref.title!.slice(0, 60));
+        s.addCondition('title', 'contains', ref.title);
       }
       const ids = await s.search();
       for (const id of ids) {
@@ -131,56 +177,99 @@ async function matchReferencesInLibrary(
   return matches;
 }
 
+/**
+ * Call Semantic Scholar API via Zotero.HTTP (respects proxy, timeout, API key).
+ */
+async function s2Citations(doi: string): Promise<any | null> {
+  try {
+    const url = `https://api.semanticscholar.org/graph/v1/paper/${encodeURIComponent(doi)}/citations?fields=title,year,externalIds,citationCount&limit=15`;
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...LEADERO_HTTP_HEADERS,
+    };
+    const ssKey = getPrefDynamic('apis.semanticScholar.apiKey') as string;
+    if (ssKey) headers['x-api-key'] = ssKey;
+
+    const resp = await Zotero.HTTP.request('GET', url, {
+      headers,
+      timeout: 30000,
+      errorDelayMax: 0,
+    } as any);
+
+    if (resp.status === 429 || resp.status >= 500) return null;
+    if (resp.status !== 200) return null;
+    return JSON.parse(resp.responseText ?? '');
+  } catch {
+    return null;
+  }
+}
+
+/** Log-scale confidence from citation count: maps [1, 10000] → [0.1, 1.0] */
+function citationConfidence(count: number): number {
+  if (count <= 0) return 0;
+  return Math.min(1, 0.1 + 0.9 * Math.log10(count + 1) / 4);
+}
+
 // ── Service ───────────────────────────────────────────────────────
 
 export const PaperRecommendService = {
-  /**
-   * Get current selected item ID from Zotero.
-   */
   getSelectedItemId,
 
   /**
    * Fetch recommendations for the given item.
-   * Local sources (similar, in_library) start immediately.
-   * Async sources (citations, cited_by) load in background.
+   * Returns an immutable snapshot — async fetchers mutate internal state
+   * which is stored in cache separately.
    */
   async getRecommendations(itemId: number): Promise<RecommendationResult> {
-    // Check cache
     const cached = getCached(itemId);
-    if (cached) return cached;
+    if (cached) return snapshot(cached);
 
     const doi = await getItemDOI(itemId);
 
-    // Initialize categories
+    // Internal mutable state (not exposed to callers)
     const categories: RecommendCategory[] = [
-      { key: 'citations', label: 'Citations', papers: [], loading: true },
-      { key: 'cited_by', label: 'Cited By', papers: [], loading: true },
-      { key: 'similar', label: 'Similar', papers: [], loading: true },
-      { key: 'in_library', label: 'In Library', papers: [], loading: true },
+      { key: 'citations', papers: [], loading: true },
+      { key: 'cited_by', papers: [], loading: true },
+      { key: 'similar', papers: [], loading: true },
+      { key: 'in_library', papers: [], loading: true },
     ];
 
     const result: RecommendationResult = { itemId, doi, categories };
+
+    // Seed cache with empty result so subsequent calls return snapshot while loading
     setCached(itemId, result);
 
-    // Fire local sources: similar first, then in_library (depends on similar)
+    // Local sources: similar → in_library (chained)
     this.fetchSimilar(itemId, categories).then(() => {
       this.fetchInLibrary(itemId, categories);
+      this.refreshCache(itemId, categories);
     });
 
-    // Fire async sources in parallel
-    this.fetchCitations(itemId, categories);
+    // Async sources (fire and refresh cache when each completes)
+    this.fetchCitations(itemId, categories).then(() => {
+      this.refreshCache(itemId, categories);
+    });
+
     if (doi) {
-      this.fetchCitedBy(itemId, doi, categories);
+      this.fetchCitedBy(doi, categories).then(() => {
+        this.refreshCache(itemId, categories);
+      });
     } else {
       const cat = categories.find(c => c.key === 'cited_by');
       if (cat) { cat.loading = false; cat.error = 'no_doi'; }
+      this.refreshCache(itemId, categories);
     }
 
-    return result;
+    return snapshot(result);
+  },
+
+  /** Update cache with current category state after a fetcher completes */
+  refreshCache(itemId: number, categories: RecommendCategory[]): void {
+    setCached(itemId, { itemId, doi: getCached(itemId)?.doi, categories });
   },
 
   /**
-   * Fetch similar papers via SemanticSearch.findSimilarItems.
+   * Fetch similar papers via SemanticSearch (threshold 0.5).
    */
   async fetchSimilar(itemId: number, categories: RecommendCategory[]): Promise<void> {
     const cat = categories.find(c => c.key === 'similar');
@@ -209,8 +298,8 @@ export const PaperRecommendService = {
   },
 
   /**
-   * Fetch papers in library that are highly similar (threshold 0.65+).
-   * Runs AFTER fetchSimilar completes to avoid reading intermediate state.
+   * Fetch highly similar papers (threshold 0.65+) not already in Similar.
+   * Runs AFTER fetchSimilar to enable dedup.
    */
   async fetchInLibrary(itemId: number, categories: RecommendCategory[]): Promise<void> {
     const cat = categories.find(c => c.key === 'in_library');
@@ -225,7 +314,6 @@ export const PaperRecommendService = {
         excludeSelf: true,
       });
 
-      // De-duplicate against similar category (now complete since we're chained after it)
       const similarIds = new Set(similarCat.papers.map(p => p.itemId));
       cat.papers = results
         .filter(r => !similarIds.has(r.itemID))
@@ -245,6 +333,7 @@ export const PaperRecommendService = {
 
   /**
    * Extract references from the paper and match against local library.
+   * DOI-first matching for accuracy.
    */
   async fetchCitations(itemId: number, categories: RecommendCategory[]): Promise<void> {
     const cat = categories.find(c => c.key === 'citations');
@@ -256,11 +345,19 @@ export const PaperRecommendService = {
 
       if (result.success && result.references?.length > 0) {
         const matches = await matchReferencesInLibrary(result.references);
-        cat.papers = matches;
+        cat.papers = matches.map(m => ({
+          itemId: m.itemId,
+          title: m.title,
+          year: m.year ? parseInt(m.year) : undefined,
+          doi: m.doi,
+          source: 'citations' as const,
+          inLibrary: true,
+        }));
 
         // Also include unmatched refs as non-library items (first 10)
         const matchedTitles = new Set(matches.map(m => m.title));
-        const unmatched = result.references
+        const refItems: Array<{ title?: string; doi?: string; authors?: string; year?: number }> = result.references;
+        const unmatched = refItems
           .filter(r => r.title && !matchedTitles.has(r.title))
           .slice(0, 10)
           .map(r => ({
@@ -284,24 +381,24 @@ export const PaperRecommendService = {
 
   /**
    * Fetch cited-by data from Semantic Scholar API.
+   * Uses Zotero.HTTP for proxy/key support, correct field name citingPaper.
    */
-  async fetchCitedBy(itemId: number, doi: string, categories: RecommendCategory[]): Promise<void> {
+  async fetchCitedBy(doi: string, categories: RecommendCategory[]): Promise<void> {
     const cat = categories.find(c => c.key === 'cited_by');
     if (!cat) return;
 
     try {
-      const response = await fetch(
-        `https://api.semanticscholar.org/graph/v1/paper/${encodeURIComponent(doi)}/citations?fields=title,authors,year,citationCount,externalIds&limit=15`,
-        { headers: { 'Accept': 'application/json' } },
-      );
-
-      if (!response.ok) {
-        throw new Error(`Semantic Scholar API returned ${response.status}`);
+      const data = await s2Citations(doi);
+      if (!data?.data) {
+        cat.papers = [];
+        cat.loading = false;
+        return;
       }
 
-      const data = await response.json() as any;
-      const citingPapers: RecommendedPaper[] = (data.data || data.citations || []).map((c: any) => {
-        const paper = c.citedPaper || c;
+      // S2 /citations returns entries with citingPaper field
+      const citingPapers: RecommendedPaper[] = data.data.map((c: any) => {
+        const paper = c.citingPaper;
+        if (!paper) return null;
         return {
           title: paper.title || 'Untitled',
           authors: paper.authors?.map((a: any) => a.name).join(', '),
@@ -309,19 +406,34 @@ export const PaperRecommendService = {
           doi: paper.externalIds?.DOI,
           source: 'cited_by' as const,
           inLibrary: false,
-          confidence: paper.citationCount ? Math.min(1, paper.citationCount / 100) : undefined,
+          confidence: paper.citationCount ? citationConfidence(paper.citationCount) : undefined,
         };
-      });
+      }).filter(Boolean) as RecommendedPaper[];
 
-      // Try to match citing papers against local library
+      // Match citing papers against local library (DOI-first)
       const matches = await matchReferencesInLibrary(
         citingPapers.map(p => ({ title: p.title, doi: p.doi })),
       );
+      const matchedDOIs = new Set(matches.map(m => m.doi));
       const matchedTitles = new Set(matches.map(m => m.title));
 
       cat.papers = [
-        ...matches.map(m => ({ ...m, source: 'cited_by' as const, inLibrary: true })),
-        ...citingPapers.filter(p => !matchedTitles.has(p.title)).slice(0, 10),
+        ...matches.map(m => ({
+          itemId: m.itemId,
+          title: m.title,
+          year: m.year ? parseInt(m.year) : undefined,
+          doi: m.doi,
+          source: 'cited_by' as const,
+          inLibrary: true,
+        })),
+        ...citingPapers
+          .filter(p => {
+            // Dedup: skip if DOI or title already matched
+            if (p.doi && matchedDOIs.has(p.doi)) return false;
+            if (matchedTitles.has(p.title)) return false;
+            return true;
+          })
+          .slice(0, 10),
       ];
     } catch (e: any) {
       cat.error = e.message || String(e);
@@ -330,17 +442,11 @@ export const PaperRecommendService = {
     }
   },
 
-  /**
-   * Invalidate cache for a specific item.
-   */
   invalidateCache(itemId: number): void {
     cache.delete(itemId);
     cacheTimestamps.delete(itemId);
   },
 
-  /**
-   * Clear all cached data.
-   */
   clearCache(): void {
     cache.clear();
     cacheTimestamps.clear();
