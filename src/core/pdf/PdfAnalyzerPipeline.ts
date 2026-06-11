@@ -225,6 +225,7 @@ export async function analyzePdf(
       filteredText: "",
       filteredMarkdown: "PDF analysis is disabled. Enable it in Leadero preferences.",
       confidence: 0,
+      hasRawItems: false,
       processingMs: Date.now() - startTime,
     };
   }
@@ -243,6 +244,7 @@ export async function analyzePdf(
       filteredText: "",
       filteredMarkdown: "No PDF attachment found.",
       confidence: 0,
+      hasRawItems: false,
       processingMs: Date.now() - startTime,
     };
   }
