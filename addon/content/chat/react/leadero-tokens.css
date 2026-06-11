@@ -105,7 +105,10 @@
   --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
   /* User bubble: Zotero accent color = "this is my message" */
   --user-bubble-bg: var(--color-accent);
-  --user-bubble-text: #ffffff;
+  --user-bubble-text: var(--text-on-accent);
+
+  /* ── Text on accent/solid backgrounds ── */
+  --text-on-accent: #ffffff;
 
   /* ── Transitions ── */
   --transition-instant: 0.05s ease;
@@ -132,4 +135,8 @@
   --doc-citation-bg: rgba(46, 168, 229, 0.04);
   --doc-table-header-bg: transparent;
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
+
+  /* ── Dashboard nav (Brain / Research / Discovery) ── */
+  --dash-nav-width: 220px;
+  --dash-nav-min-width: 220px;
 }

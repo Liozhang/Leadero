@@ -119,9 +119,9 @@
   background: none;
   border: none;
   color: var(--fill-tertiary);
-  font-size: 16px;
+  font-size: var(--text-lg);
   cursor: pointer;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   line-height: 1;
   opacity: 0;
   transition: color var(--transition-fast), opacity var(--transition-fast);
@@ -142,7 +142,7 @@
   display: inline-flex;
   align-items: center;
   font-size: var(--text-2xs);
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-lg);
   white-space: nowrap;
   font-weight: 500;
@@ -192,8 +192,8 @@
 
 /* ── Sidebar ── */
 .leadero-root .discovery-detail-nav {
-  width: 180px;
-  min-width: 180px;
+  width: var(--dash-nav-width);
+  min-width: var(--dash-nav-min-width);
   background: var(--fill-senary);
   border-right: 1px solid var(--fill-quinary);
   display: flex;
@@ -234,8 +234,8 @@
 .leadero-root .discovery-nav-overview {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px var(--space-2);
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
   min-height: 30px;
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -273,8 +273,8 @@
 .leadero-root .discovery-nav-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px var(--space-2);
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
   min-height: 28px;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -309,7 +309,7 @@
 /* ── Count badge ── */
 .leadero-root .discovery-nav-count {
   margin-left: auto;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   font-variant-numeric: tabular-nums;
 }
@@ -379,7 +379,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: var(--space-0-5) var(--space-1);
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: 1;
@@ -414,13 +414,13 @@
   cursor: pointer;
   font-size: var(--text-2xs);
   color: var(--accent-blue);
-  padding: 2px 0;
-  margin-top: 2px;
+  padding: var(--space-0-5) 0;
+  margin-top: var(--space-0-5);
 }
 
 .leadero-root .discovery-entity-type-badge {
   font-size: var(--text-2xs);
-  padding: 1px 6px;
+  padding: 1px var(--space-1-5);
   border-radius: var(--radius-sm);
   background: var(--fill-senary);
   color: var(--fill-secondary);
@@ -497,7 +497,7 @@
 
 .leadero-root .discovery-entity-lib-badge {
   font-size: var(--text-2xs);
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--accent-green-bg);
   color: var(--accent-green);
@@ -505,7 +505,7 @@
 
 .leadero-root .discovery-entity-source-badge {
   font-size: var(--text-2xs);
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
   border-radius: var(--radius-sm);
 }
 
@@ -594,7 +594,7 @@
 
 .leadero-root .discovery-timeline-type-badge {
   font-size: var(--text-2xs);
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--fill-senary);
   color: var(--fill-secondary);
@@ -619,29 +619,14 @@
    Form — Shared form elements (ManualEntityForm + DomainCreateWizard)
    ══════════════════════════════════════════════════════════════ */
 
-/* ── Overlay ── */
-.leadero-root .discovery-form-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
-  animation: leadero-dialog-fade-in 0.12s ease-out;
-}
-
-/* ── Dialog container ── */
+/* ── Overlay — reuses .leadero-dialog-overlay base (shared.css) ── */
+/* ── Dialog container — extends .leadero-dialog with wider width ── */
 .leadero-root .discovery-form-dialog {
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-xl);
   width: 440px;
   max-width: 90vw;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-lg);
 }
 
 /* ── Dialog header ── */
@@ -664,9 +649,9 @@
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 18px;
+  font-size: var(--text-xl);
   color: var(--fill-secondary);
-  padding: 2px 6px;
+  padding: var(--space-0-5) var(--space-1-5);
   line-height: 1;
   transition: color var(--transition-fast);
 }
@@ -768,12 +753,12 @@
 
 .leadero-root .discovery-wizard-step.active {
   background: var(--accent-blue);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .leadero-root .discovery-wizard-step.completed {
   background: var(--accent-green);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .leadero-root .discovery-wizard-connector {
@@ -843,8 +828,8 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0 2px;
-  font-size: 14px;
+  padding: 0 var(--space-0-5);
+  font-size: var(--text-base);
   color: var(--fill-tertiary);
   line-height: 1;
   transition: color var(--transition-fast);
@@ -959,7 +944,7 @@
   border: none;
   cursor: pointer;
   color: var(--accent-red);
-  font-size: 14px;
+  font-size: var(--text-base);
   padding: 0 var(--space-1);
   line-height: 1;
 }
@@ -1002,9 +987,9 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   color: var(--fill-secondary);
-  font-size: 18px;
+  font-size: var(--text-xl);
   line-height: 1;
   transition: color var(--transition-fast);
 }
@@ -1032,7 +1017,7 @@
 
 .leadero-root .discovery-empty-state {
   text-align: center;
-  padding: 40px;
+  padding: var(--space-8);
   color: var(--fill-secondary);
   font-size: var(--text-sm);
 }
@@ -1101,7 +1086,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
@@ -1111,6 +1096,58 @@
   border-radius: var(--radius-sm);
   display: inline-block;
   flex-shrink: 0;
+}
+
+/* ── Wizard inline style extraction ── */
+
+.leadero-root .discovery-wizard-spacer {
+  width: 32px;
+}
+
+.leadero-root .discovery-wizard-keyword-input-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.leadero-root .discovery-wizard-keyword-input-row .leadero-form-input {
+  flex: 1;
+}
+
+.leadero-root .discovery-wizard-keyword-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.leadero-root .discovery-wizard-summary-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 0 0 var(--space-3);
+  color: var(--fill-primary);
+}
+
+.leadero-root .discovery-wizard-summary-section {
+  margin-bottom: 12px;
+}
+
+.leadero-root .discovery-wizard-summary-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-1);
+  text-transform: uppercase;
+}
+
+.leadero-root .discovery-wizard-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.leadero-root .discovery-wizard-summary-scope {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: 1.5;
 }
 
 

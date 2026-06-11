@@ -19,8 +19,8 @@
 
 /* ── Left Navigation ── */
 .leadero-root .brain-nav {
-  width: 220px;
-  min-width: 220px;
+  width: var(--dash-nav-width);
+  min-width: var(--dash-nav-min-width);
   background: var(--fill-senary);
   border-right: 1px solid var(--fill-quinary);
   display: flex;
@@ -577,7 +577,7 @@
   align-items: center;
   gap: 2px;
   padding: var(--space-1) var(--space-2);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
@@ -1322,4 +1322,42 @@
 /* Loading text margin */
 .leadero-root .brain-loading-text {
   margin-top: var(--space-3);
+}
+
+/* ── PaperGraph toolbar helpers ── */
+
+.leadero-root .brain-force-toolbar-wrap {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.leadero-root .brain-force-year-legend {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+}
+
+.leadero-root .brain-force-year-label {
+  font-size: 10px;
+  color: var(--fill-secondary, #666);
+}
+
+.leadero-root .brain-force-year-bar {
+  width: 100px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.leadero-root .brain-force-edge-legend {
+  display: flex;
+  gap: 8px;
+  margin-left: 8px;
+  font-size: 10px;
+  color: var(--fill-secondary, #666);
+}
+
+.leadero-root .brain-force-node-label {
+  pointer-events: none;
+  user-select: none;
 }
