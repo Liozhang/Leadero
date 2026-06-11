@@ -299,7 +299,8 @@ groupbox + groupbox > label > html|h2 {
 .form-grid > input[type="text"],
 .form-grid > input[type="url"],
 .form-grid > input:not([type]),
-.form-grid > textarea {
+.form-grid > textarea,
+.form-grid > html|textarea {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -553,6 +554,12 @@ groupbox + groupbox > label > html|h2 {
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: modal-fade-in 0.15s ease;
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .modal-backdrop {
@@ -677,6 +684,10 @@ groupbox + groupbox > label > html|h2 {
   transition: transform 0.15s ease;
 }
 
+.pref-section-chevron.open {
+  transform: rotate(90deg);
+}
+
 /* Collapsible section content */
 .pref-section-content {
   overflow: hidden;
@@ -691,6 +702,46 @@ groupbox + groupbox > label > html|h2 {
 .soul-section .pref-section-content {
   margin-top: 4px;
   padding: 4px 0;
+}
+
+/* ========== API Key Collapsible Groups ========== */
+.pref-api-group {
+  margin-top: 6px;
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--pref-radius-base);
+  overflow: hidden;
+}
+
+.pref-api-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--material-mix-quinary);
+  transition: background var(--transition-fast, 0.12s ease);
+}
+
+.pref-api-group-header:hover {
+  background: var(--fill-quinary, #e0e0e0);
+}
+
+.pref-api-group-title {
+  font-size: var(--pref-font-size-small, 12px);
+  font-weight: 600;
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.pref-api-group-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--fill-secondary, #666666);
+}
+
+.pref-api-group-content.collapsed,
+.pref-api-group-content[collapsed] {
+  display: none;
 }
 
 /* ========== Field Readonly State ========== */

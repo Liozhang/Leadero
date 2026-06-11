@@ -607,6 +607,8 @@ pref-api-key-github-placeholder =
     .placeholder = Increase rate: 10→30 req/min
 
 # ========== Publisher TDM APIs ==========
+pref-api-group-count-configured = { $configured }/{ $total } configured
+pref-api-group-count-total = { $total } keys
 pref-api-keys-tdm = Publisher TDM APIs
 pref-api-key-elsevier = Elsevier API Key (TDM)
 pref-api-key-elsevier-placeholder =

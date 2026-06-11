@@ -368,17 +368,17 @@
 
                 <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
-                  rows="3" style="width: 100%; box-sizing: border-box;"
+                  rows="3"
                   placeholder="思维方式、性格、做事风格、语言习惯" data-l10n-id="pref-soul-style-placeholder"></html:textarea>
 
                 <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
-                  rows="2" style="width: 100%; box-sizing: border-box;"
+                  rows="2"
                   placeholder="擅长的领域、知识范围、不允许做的事" data-l10n-id="pref-soul-boundary-placeholder"></html:textarea>
 
                 <html:label data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
-                  rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace;" />
+                  rows="8" style="font-family: monospace;" />
               </html:div>
             </html:div>
 
@@ -449,13 +449,13 @@
           <html:div class="pref-section-content" id="leadero-agent-soul-content">
             <html:div class="form-grid" style="align-items: start;">
               <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
-              <html:textarea id="leadero-agent-personality" rows="3" style="width: 100%; box-sizing: border-box;" />
+              <html:textarea id="leadero-agent-personality" rows="3" />
               <html:label data-l10n-id="pref-agent-values-label">价值观</html:label>
-              <html:textarea id="leadero-agent-values" rows="2" style="width: 100%; box-sizing: border-box;" />
+              <html:textarea id="leadero-agent-values" rows="2" />
               <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
-              <html:textarea id="leadero-agent-constraints" rows="2" style="width: 100%; box-sizing: border-box;" />
+              <html:textarea id="leadero-agent-constraints" rows="2" />
               <html:label data-l10n-id="pref-agent-examples-label">示例与指南</html:label>
-              <html:textarea id="leadero-agent-examples" rows="3" style="width: 100%; box-sizing: border-box;" />
+              <html:textarea id="leadero-agent-examples" rows="3" />
             </html:div>
           </html:div>
         </html:div>
@@ -612,7 +612,7 @@
 
               <html:label data-l10n-id="pref-prompts-content-label">模板内容</html:label>
               <html:textarea id="zotero-prefpane-__addonRef__-prompts-content"
-                rows="12" style="width: 100%; box-sizing: border-box; font-family: monospace;" />
+                rows="12" style="font-family: monospace;" />
             </html:div>
           </html:div>
         </html:div>
@@ -829,123 +829,150 @@
         配置搜索服务的 API 密钥（留空则使用无密钥模式或跳过该服务）
       </description>
 
-      <label class="section-label" data-l10n-id="pref-api-keys-web-search">网页搜索</label>
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-search-default-provider">默认搜索引擎</html:label>
-        <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
-          preference="extensions.zotero.leadero.search.web.defaultProvider" native="true">
-          <menupopup>
-            <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" data-l10n-id="pref-search-engine-duckduckgo" />
-            <menuitem label="Serper.dev (Google)" value="serper" data-l10n-id="pref-search-engine-serper" />
-            <menuitem label="Brave Search" value="brave" data-l10n-id="pref-search-engine-brave" />
-            <menuitem label="Tavily" value="tavily" data-l10n-id="pref-search-engine-tavily" />
-            <menuitem label="SerpAPI (Google)" value="serpapi" data-l10n-id="pref-search-engine-serpapi" />
-            <menuitem label="Google Custom Search" value="google" data-l10n-id="pref-search-engine-google" />
-            <menuitem label="Perplexity（AI 搜索）" value="perplexity" data-l10n-id="pref-search-engine-perplexity" />
-            <menuitem label="Exa.ai（语义搜索）" value="exa" data-l10n-id="pref-search-engine-exa" />
-            <menuitem label="Bing Search" value="bing" data-l10n-id="pref-search-engine-bing" />
-            <menuitem label="SearXNG（自托管）" value="searxng" data-l10n-id="pref-search-engine-searxng" />
-            <menuitem label="Wikipedia（免费）" value="wikipedia" data-l10n-id="pref-search-engine-wikipedia" />
-            <menuitem label="archive.org（免费）" value="archive" data-l10n-id="pref-search-engine-archive" />
-          </menupopup>
-        </menulist>
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="web-search" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-web-search">网页搜索</html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="web-search"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="web-search">
+          <label class="section-label" data-l10n-id="pref-api-keys-web-search">网页搜索</label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-search-default-provider">默认搜索引擎</html:label>
+            <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
+              preference="extensions.zotero.leadero.search.web.defaultProvider" native="true">
+              <menupopup>
+                <menuitem label="DuckDuckGo（免费，无需密钥）" value="duckduckgo" data-l10n-id="pref-search-engine-duckduckgo" />
+                <menuitem label="Serper.dev (Google)" value="serper" data-l10n-id="pref-search-engine-serper" />
+                <menuitem label="Brave Search" value="brave" data-l10n-id="pref-search-engine-brave" />
+                <menuitem label="Tavily" value="tavily" data-l10n-id="pref-search-engine-tavily" />
+                <menuitem label="SerpAPI (Google)" value="serpapi" data-l10n-id="pref-search-engine-serpapi" />
+                <menuitem label="Google Custom Search" value="google" data-l10n-id="pref-search-engine-google" />
+                <menuitem label="Perplexity（AI 搜索）" value="perplexity" data-l10n-id="pref-search-engine-perplexity" />
+                <menuitem label="Exa.ai（语义搜索）" value="exa" data-l10n-id="pref-search-engine-exa" />
+                <menuitem label="Bing Search" value="bing" data-l10n-id="pref-search-engine-bing" />
+                <menuitem label="SearXNG（自托管）" value="searxng" data-l10n-id="pref-search-engine-searxng" />
+                <menuitem label="Wikipedia（免费）" value="wikipedia" data-l10n-id="pref-search-engine-wikipedia" />
+                <menuitem label="archive.org（免费）" value="archive" data-l10n-id="pref-search-engine-archive" />
+              </menupopup>
+            </menulist>
 
-        <html:label data-l10n-id="pref-api-key-serpapi">SerpAPI Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-serpapi"
-          placeholder="https://serpapi.com" />
+            <html:label data-l10n-id="pref-api-key-serpapi">SerpAPI Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-serpapi"
+              placeholder="https://serpapi.com" />
 
-        <html:label data-l10n-id="pref-api-key-brave">Brave Search Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-brave"
-          placeholder="https://brave.com/search/api/" />
+            <html:label data-l10n-id="pref-api-key-brave">Brave Search Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-brave"
+              placeholder="https://brave.com/search/api/" />
 
-        <html:label data-l10n-id="pref-api-key-tavily">Tavily Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-tavily"
-          placeholder="https://tavily.com" />
+            <html:label data-l10n-id="pref-api-key-tavily">Tavily Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-tavily"
+              placeholder="https://tavily.com" />
 
-        <html:label data-l10n-id="pref-api-key-google">Google API Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-google"
-          placeholder="Google Cloud API Key" />
+            <html:label data-l10n-id="pref-api-key-google">Google API Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-google"
+              placeholder="Google Cloud API Key" />
 
-        <html:label data-l10n-id="pref-api-key-google-cx">Google Custom Search ID (cx)</html:label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-search-web-google-cx"
-          placeholder="Search Engine ID" />
+            <html:label data-l10n-id="pref-api-key-google-cx">Google Custom Search ID (cx)</html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-search-web-google-cx"
+              placeholder="Search Engine ID" />
 
-        <html:label data-l10n-id="pref-api-key-serper">Serper.dev Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-serper"
-          data-l10n-id="pref-api-key-serper-placeholder" />
+            <html:label data-l10n-id="pref-api-key-serper">Serper.dev Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-serper"
+              data-l10n-id="pref-api-key-serper-placeholder" />
 
-        <html:label data-l10n-id="pref-api-key-perplexity">Perplexity Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-perplexity"
-          data-l10n-id="pref-api-key-perplexity-placeholder" />
+            <html:label data-l10n-id="pref-api-key-perplexity">Perplexity Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-perplexity"
+              data-l10n-id="pref-api-key-perplexity-placeholder" />
 
-        <html:label data-l10n-id="pref-api-key-exa">Exa.ai Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-exa"
-          placeholder="https://exa.ai" />
+            <html:label data-l10n-id="pref-api-key-exa">Exa.ai Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-exa"
+              placeholder="https://exa.ai" />
 
-        <html:label data-l10n-id="pref-api-key-bing">Bing Search Key</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-search-web-bing"
-          placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
+            <html:label data-l10n-id="pref-api-key-bing">Bing Search Key</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-bing"
+              placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
 
-        <html:label data-l10n-id="pref-api-key-searxng">SearXNG 实例地址</html:label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-search-web-searxng"
-          placeholder="https://searx.example.com" />
+            <html:label data-l10n-id="pref-api-key-searxng">SearXNG 实例地址</html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-search-web-searxng"
+              placeholder="https://searx.example.com" />
+          </html:div>
+        </html:div>
       </html:div>
 
-      <label class="section-label" data-l10n-id="pref-api-keys-academic-search">学术搜索</label>
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-api-key-core">CORE API Key（可选）</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-core-apiKey"
-          data-l10n-id="pref-api-key-core-placeholder"
- />
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="academic" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-academic-search">学术搜索</html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="academic"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="academic">
+          <label class="section-label" data-l10n-id="pref-api-keys-academic-search">学术搜索</label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-api-key-core">CORE API Key（可选）</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-core-apiKey"
+              data-l10n-id="pref-api-key-core-placeholder"
+     />
 
-        <html:label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-semanticscholar-apiKey"
-          data-l10n-id="pref-api-key-semanticscholar-placeholder" />
+            <html:label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-semanticscholar-apiKey"
+              data-l10n-id="pref-api-key-semanticscholar-placeholder" />
 
-        <html:label data-l10n-id="pref-api-key-openalex">OpenAlex Email（可选）</html:label>
-        <html:input type="text"
-          id="zotero-prefpane-__addonRef__-apis-openalex-apiKey"
-          data-l10n-id="pref-api-key-openalex-placeholder" />
+            <html:label data-l10n-id="pref-api-key-openalex">OpenAlex Email（可选）</html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-apis-openalex-apiKey"
+              data-l10n-id="pref-api-key-openalex-placeholder" />
 
-        <html:label data-l10n-id="pref-api-key-dimensions">Dimensions API Key（可选）</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
-          placeholder="https://app.dimensions.ai" />
+            <html:label data-l10n-id="pref-api-key-dimensions">Dimensions API Key（可选）</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
+              placeholder="https://app.dimensions.ai" />
 
-        <html:label data-l10n-id="pref-api-key-pubmed">PubMed API Key（可选）</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
-          data-l10n-id="pref-api-key-pubmed-placeholder" />
+            <html:label data-l10n-id="pref-api-key-pubmed">PubMed API Key（可选）</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
+              data-l10n-id="pref-api-key-pubmed-placeholder" />
 
-        <html:label data-l10n-id="pref-api-key-github">GitHub Token（可选）</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-github-token"
-          data-l10n-id="pref-api-key-github-placeholder" />
+            <html:label data-l10n-id="pref-api-key-github">GitHub Token（可选）</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-github-token"
+              data-l10n-id="pref-api-key-github-placeholder" />
+          </html:div>
+        </html:div>
       </html:div>
 
-      <label class="section-label" data-l10n-id="pref-api-keys-tdm">出版商 TDM API</label>
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-api-key-elsevier">Elsevier API Key (TDM)</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-elsevier-apiKey"
-          data-l10n-id="pref-api-key-elsevier-placeholder" />
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="tdm" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-tdm">出版商 TDM API</html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="tdm"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="tdm">
+          <label class="section-label" data-l10n-id="pref-api-keys-tdm">出版商 TDM API</label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-api-key-elsevier">Elsevier API Key (TDM)</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-elsevier-apiKey"
+              data-l10n-id="pref-api-key-elsevier-placeholder" />
 
-        <html:label data-l10n-id="pref-api-key-wiley">Wiley TDM Client Token</html:label>
-        <html:input type="password"
-          id="zotero-prefpane-__addonRef__-apis-wiley-tdmToken"
-          data-l10n-id="pref-api-key-wiley-placeholder" />
+            <html:label data-l10n-id="pref-api-key-wiley">Wiley TDM Client Token</html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-wiley-tdmToken"
+              data-l10n-id="pref-api-key-wiley-placeholder" />
+          </html:div>
+        </html:div>
       </html:div>
     </groupbox>
 

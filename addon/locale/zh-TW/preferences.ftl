@@ -601,6 +601,8 @@ pref-api-key-github-placeholder =
     .placeholder = 提高速率: 10→30 req/min
 
 # ========== 出版商 TDM API ==========
+pref-api-group-count-configured = 已配置 { $configured }/{ $total }
+pref-api-group-count-total = { $total } 個密鑰
 pref-api-keys-tdm = 出版商 TDM API
 pref-api-key-elsevier = Elsevier API Key (TDM)
 pref-api-key-elsevier-placeholder =

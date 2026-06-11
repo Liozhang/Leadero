@@ -455,6 +455,42 @@ export function bindListFilters(doc: Document) {
 
 // ========== Collapsible Panels ==========
 
+function updateApiGroupCounts(doc: Document) {
+  const counts: Record<string, { total: number; configured: number }> = {
+    "web-search": { total: 10, configured: 0 },
+    "academic": { total: 6, configured: 0 },
+    "tdm": { total: 2, configured: 0 },
+  };
+
+  const webSearchFields = ["search-web-serpapi", "search-web-serper", "search-web-brave", "search-web-tavily", "search-web-google", "search-web-google-cx", "search-web-perplexity", "search-web-exa", "search-web-bing", "search-web-searxng"];
+  const academicFields = ["apis-core-apiKey", "apis-semanticscholar-apiKey", "apis-openalex-apiKey", "apis-dimensions-apiKey", "apis-pubmed-apiKey", "apis-github-token"];
+  const tdmFields = ["apis-elsevier-apiKey", "apis-wiley-tdmToken"];
+
+  const fieldMap: Record<string, string[]> = {
+    "web-search": webSearchFields,
+    "academic": academicFields,
+    "tdm": tdmFields,
+  };
+
+  for (const [groupId, fields] of Object.entries(fieldMap)) {
+    let configured = 0;
+    for (const fieldId of fields) {
+      const input = doc.getElementById(`${PREFIX}-${fieldId}`) as HTMLInputElement | null;
+      if (input && input.value?.trim()) configured++;
+    }
+    counts[groupId].configured = configured;
+  }
+
+  for (const [groupId, { configured, total }] of Object.entries(counts)) {
+    const badge = doc.querySelector(`[data-api-group-count="${groupId}"]`);
+    if (badge) {
+      badge.textContent = configured > 0
+        ? getString("pref-api-group-count-configured", { args: { configured, total } })
+        : getString("pref-api-group-count-total", { args: { total } });
+    }
+  }
+}
+
 export function initCollapsiblePanels(doc: Document) {
   const defaultCollapsed = ["search", "automation", "system"];
   const saved = getPrefDynamic("ui.collapsedCategories") as string;
@@ -499,4 +535,39 @@ export function initCollapsiblePanels(doc: Document) {
       setPrefDynamic("ui.collapsedCategories", JSON.stringify(names));
     });
   });
+
+  // Restore API key subgroup collapsed states
+  try {
+    const collapsedGroups = JSON.parse(getPrefDynamic("ui.collapsedApiGroups") as string || "{}");
+    for (const [groupId, collapsed] of Object.entries(collapsedGroups)) {
+      if (collapsed) {
+        const header = doc.querySelector(`[data-api-group="${groupId}"]`);
+        const content = doc.querySelector(`[data-api-group-content="${groupId}"]`);
+        if (header && content) {
+          content.classList.add("collapsed");
+          header.classList.add("open");
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
+  // API key subgroup toggles
+  doc.querySelectorAll('[data-action="toggle-api-group"]').forEach((el: Element) => {
+    el.addEventListener("click", () => {
+      const groupId = el.getAttribute("data-api-group");
+      const content = doc.querySelector(`[data-api-group-content="${groupId}"]`);
+      if (!content) return;
+      const collapsed = content.classList.toggle("collapsed");
+      el.classList.toggle("open");
+      // Persist subgroup state (separate from category persistence)
+      try {
+        const prefs = JSON.parse(getPrefDynamic("ui.collapsedApiGroups") as string || "{}");
+        prefs[groupId] = collapsed;
+        setPrefDynamic("ui.collapsedApiGroups", JSON.stringify(prefs));
+      } catch { /* ignore */ }
+    });
+  });
+
+  // Update API key group counts
+  updateApiGroupCounts(doc);
 }

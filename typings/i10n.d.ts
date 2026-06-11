@@ -841,6 +841,8 @@ export type FluentMessageId =
   | 'pref-api-key-tavily'
   | 'pref-api-key-wiley'
   | 'pref-api-key-wiley-placeholder'
+  | 'pref-api-group-count-configured'
+  | 'pref-api-group-count-total'
   | 'pref-api-keys-academic-search'
   | 'pref-api-keys-description'
   | 'pref-api-keys-tdm'
