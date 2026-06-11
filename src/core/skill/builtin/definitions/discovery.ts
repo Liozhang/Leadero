@@ -366,6 +366,70 @@ const definitions: SkillConfig[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },
+  {
+    id: "discover-add-evidence",
+    name: "Add Evidence",
+    description:
+      "Record a traceable evidence item that supports an entity's existence or properties. Evidence provides provenance — the source material (URL, PDF, paper, webpage) from which an entity was discovered. Each evidence item is timestamped and linked to its parent entity. Use this after discover-add-entity to document what sources support the entity's information.",
+    category: "discovery",
+    parameters: [
+      {
+        name: "entityId",
+        type: "number",
+        description: "The entity ID this evidence belongs to",
+        required: true,
+      },
+      {
+        name: "evidenceType",
+        type: "string",
+        description: "Type of evidence source",
+        required: true,
+        enum: ["pdf-text", "webpage", "academic-search", "imported", "ai-reasoning"],
+      },
+      {
+        name: "source",
+        type: "string",
+        description: "The source identifier: URL for webpages, itemId for papers, query text for search results",
+        required: true,
+      },
+      {
+        name: "title",
+        type: "string",
+        description: "Title of the evidence source (paper title, webpage title, search query)",
+        required: true,
+      },
+      {
+        name: "excerpt",
+        type: "string",
+        description: "Brief excerpt or summary of the evidence content (max 300 chars for display)",
+        required: false,
+      },
+      {
+        name: "confidence",
+        type: "string",
+        description: "Confidence level: high (verified), medium (likely), low (unverified)",
+        required: false,
+        enum: ["high", "medium", "low"],
+        default: "medium",
+      },
+      {
+        name: "parentItemId",
+        type: "number",
+        description: "Zotero item ID if the evidence comes from a library paper",
+        required: false,
+      },
+      {
+        name: "miningRunId",
+        type: "string",
+        description: "The mining run ID that produced this evidence (auto-filled by engine)",
+        required: false,
+      },
+    ],
+    handler: "discoverAddEvidence",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
 ];
 
 export default definitions;

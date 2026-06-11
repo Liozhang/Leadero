@@ -102,6 +102,15 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-updated',
   // Graph
   'discovery-entity-graph', 'discovery-no-relations',
+  // Evidence
+  'discovery-evidence-title', 'discovery-no-evidence', 'discovery-evidence-open-source',
+  'discovery-evidence-confidence-high', 'discovery-evidence-confidence-medium',
+  'discovery-evidence-confidence-low', 'discovery-evidence-type-pdf-text',
+  'discovery-evidence-type-webpage', 'discovery-evidence-type-academic-search',
+  'discovery-evidence-type-imported', 'discovery-evidence-type-ai-reasoning',
+  'discovery-evidence-excerpt', 'discovery-evidence-time', 'discovery-evidence-source',
+  'discovery-entity-detail-back', 'discovery-entity-relations-title',
+  'discovery-entity-evidence-title',
 ];
 
 export class DiscoveryWindowBridge {
@@ -297,8 +306,19 @@ export class DiscoveryWindowBridge {
         case 'discovery.getEntityDetail': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           const entity = await store.getEntity(payload?.entityId);
-          const relations = await store.getRelationsForEntity(payload?.entityId);
-          result = { entity, relations };
+          if (!entity) { error = `Entity ${payload?.entityId} not found`; break; }
+          const [relations, evidence] = await Promise.all([
+            store.getRelationsForEntity(payload?.entityId),
+            store.getEvidenceForEntity(payload?.entityId),
+          ]);
+          result = { entity, relations, evidence };
+          break;
+        }
+
+        // === Evidence ===
+        case 'discovery.getEvidenceForEntity': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.getEvidenceForEntity(payload?.entityId);
           break;
         }
 
@@ -330,6 +350,22 @@ export class DiscoveryWindowBridge {
         case 'discovery.checkLibrary': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           result = await store.checkLibrary(payload?.entityNames, payload?.entityType);
+          break;
+        }
+
+        // === URL / URI opening (runs in XUL context) ===
+        case 'discovery.openUrl': {
+          if (payload?.url) {
+            Zotero.launchURL(payload.url);
+            result = true;
+          }
+          break;
+        }
+        case 'discovery.openZoteroUri': {
+          if (payload?.uri) {
+            Zotero.launchURL(payload.uri);
+            result = true;
+          }
           break;
         }
 

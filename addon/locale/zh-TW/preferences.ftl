@@ -1,13 +1,13 @@
-pref-title = Leadero 设置
+pref-title = Leadero 設置
 pref-help = 建構於 { $time }
 
-# 分区标题
+# 分區標題
 pref-tab-ai = AI 提供商
 pref-tab-soul = Soul 人格
-pref-tab-chat = 聊天设置
-pref-tab-shortcuts = 快捷键
-pref-tab-mcp = MCP 服务器
-pref-tab-advanced = 高级设置
+pref-tab-chat = 聊天設置
+pref-tab-shortcuts = 快捷鍵
+pref-tab-mcp = MCP 服務器
+pref-tab-advanced = 高級設置
 
 # AI 供應商
 pref-ai-provider-label = AI 供應商
@@ -25,11 +25,11 @@ pref-thinking-model-label = 思考模型
 pref-soul-system-prompt-label = 系統提示詞
 pref-soul-edit = 編輯
 pref-prompts-title = 提示詞模板
-pref-prompts-description = 配置自定义提示词模板目录。目录中的 .md 文件将作为可选模板加载到 Chat 的 Prompts 下拉菜单中。
-pref-prompts-custom-dir-label = 自定义模板目录
+pref-prompts-description = 配置自定義提示詞模板目錄。目錄中的 .md 文件將作爲可選模板加載到 Chat 的 Prompts 下拉菜單中。
+pref-prompts-custom-dir-label = 自定義模板目錄
 pref-prompts-custom-dir-placeholder =
-    .placeholder = 留空只使用内置模板
-pref-prompts-browse = 浏览...
+    .placeholder = 留空只使用內置模板
+pref-prompts-browse = 瀏覽...
 pref-prompts-refresh = 刷新列表
 pref-prompts-add = + 新增模板
 pref-prompts-modal-title = 提示詞模板詳情
@@ -44,19 +44,19 @@ pref-prompts-name-label = 名稱
 pref-prompts-category-label = 分類
 pref-prompts-desc-label = 描述
 pref-prompts-content-label = 模板內容
-pref-scihub-title = Sci-Hub 设置
-pref-scihub-description = 配置 Sci-Hub 镜像列表。多个镜像用逗号分隔，按顺序尝试。留空使用内置默认列表。
-pref-scihub-mirrors-label = 镜像列表
-pref-api-keys-title = API 密钥
-pref-api-keys-description = 配置搜索服务的 API 密钥（留空则使用无密钥模式或跳过该服务）
-pref-api-keys-web-search = 网页搜索
-pref-api-keys-academic-search = 学术搜索
-pref-mcp-status-unknown = 状态：未知
-pref-shortcuts-reset = 恢复默认
+pref-scihub-title = Sci-Hub 設置
+pref-scihub-description = 配置 Sci-Hub 鏡像列表。多個鏡像用逗號分隔，按順序嘗試。留空使用內置默認列表。
+pref-scihub-mirrors-label = 鏡像列表
+pref-api-keys-title = API 密鑰
+pref-api-keys-description = 配置搜索服務的 API 密鑰（留空則使用無密鑰模式或跳過該服務）
+pref-api-keys-web-search = 網頁搜索
+pref-api-keys-academic-search = 學術搜索
+pref-mcp-status-unknown = 狀態：未知
+pref-shortcuts-reset = 恢復默認
 pref-shortcut-category-other = 其他
-pref-shortcuts-edit = 编辑选中
+pref-shortcuts-edit = 編輯選中
 pref-skills-custom-dir-placeholder =
-    .placeholder = 留空使用默认目录
+    .placeholder = 留空使用默認目錄
 
 # Soul
 pref-soul-desc = 配置系統提示詞範本，為不同場景選擇合適的 Soul
@@ -80,34 +80,34 @@ pref-soul-save-failed = 儲存 Soul 失敗
 
 # Skills
 pref-tab-skills = 技能管理
-pref-skills-custom-dir = 自定义技能目录
-pref-skills-browse = 浏览...
+pref-skills-custom-dir = 自定義技能目錄
+pref-skills-browse = 瀏覽...
 pref-skills-category-other = 其他
-pref-skills-enable-all = 全部启用
+pref-skills-enable-all = 全部啓用
 pref-skills-disable-all = 全部禁用
-pref-skills-import = 导入技能...
+pref-skills-import = 導入技能...
 pref-skills-refresh = 刷新列表
-pref-skills-builtin = 内置
+pref-skills-builtin = 內置
 pref-skills-preset = 預設
 pref-skills-col-type = 類型
 pref-prompts-col-source = 來源
 pref-shortcuts-col-function = 功能
 pref-shortcuts-col-key = 快捷鍵
 pref-list-col-name = 名稱
-pref-skills-custom-tag = 自定义
+pref-skills-custom-tag = 自定義
 
 # MCP
-pref-mcp-label = MCP 服务器
+pref-mcp-label = MCP 服務器
 pref-mcp-tools = MCP 工具
-pref-mcp-client = MCP 客户端
-pref-mcp-servers = 服务器配置
+pref-mcp-client = MCP 客戶端
+pref-mcp-servers = 服務器配置
 pref-mcp-relay-url = Relay URL
-# 自动分析
-pref-tab-auto-analysis = 自动分析
-pref-auto-new-label = 新建条目时自动分析
-pref-auto-tag-label = 标签变更时重新分析
-pref-auto-annotation-label = 添加标注时分析
-pref-auto-delay = 分析延迟 (ms)
+# 自動分析
+pref-tab-auto-analysis = 自動分析
+pref-auto-new-label = 新建條目時自動分析
+pref-auto-tag-label = 標籤變更時重新分析
+pref-auto-annotation-label = 添加標註時分析
+pref-auto-delay = 分析延遲 (ms)
 
 # 自動掃描
 pref-auto-scan-enabled-label = 自動掃描條目元資料
@@ -121,19 +121,19 @@ pref-auto-actions-annotation-tag-sync-label = 標注標籤同步到父條目
 pref-auto-actions-duplicate-check-label = 新增條目時檢查重複
 pref-auto-actions-delay = 操作延遲 (ms)
 
-# 语义搜索 & 视觉
-pref-tab-semantic = 语义搜索 & 视觉
-pref-vision-enabled-label = 启用视觉分析（图像输入）
+# 語義搜索 & 視覺
+pref-tab-semantic = 語義搜索 & 視覺
+pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
-# 高级
+# 高級
 pref-enable-debug-label = 啟用調試日誌
 pref-ui-globe-animated-label = 首頁地球儀動畫
 pref-timeout-label = 請求逾時（毫秒）
-# 快捷键
-pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
+# 快捷鍵
+pref-shortcuts-desc = 自定義 Leadero 操作的鍵盤快捷鍵
 
-# 数据管理
-pref-data-management = 数据管理
+# 數據管理
+pref-data-management = 數據管理
 pref-clear-cache = 清除 AI 快取
 pref-clear-cache-success = 快取已清除
 pref-clear-cache-failed = 清除失敗：{ $error }
@@ -196,7 +196,7 @@ pref-about-name = Leadero
 pref-about-version = v{ $version }
 pref-about-description = Zotero 的 AI 學術研究助手。提供智慧對話、文獻分析、多智慧體協作、學術知識圖譜等功能。
 pref-about-feature-chat = AI 對話與文獻分析
-pref-about-feature-soul = Soul 人格定制
+pref-about-feature-soul = Soul 人格定製
 pref-about-feature-search = 多源搜尋與發現
 pref-about-feature-brain = 學術知識圖譜
 pref-about-link-repo = GitHub 倉庫
@@ -204,7 +204,7 @@ pref-about-link-issues = 問題回報
 pref-about-link-license = 授權條款 (MIT)
 pref-about-copyright = Copyright 2025 nicepkg. 以 MIT 授權條款發佈。
 
-# 聊天历史操作
+# 聊天曆史操作
 pref-chat-clear-history = 清除聊天歷史
 pref-chat-clear-history-success = 聊天歷史已清除。
 pref-chat-export-history = 導出聊天歷史
@@ -212,8 +212,8 @@ pref-chat-clear-history-failed = 清除聊天歷史失敗：{ $error }
 
 # Soul 描述
 soul-personality = 性格
-soul-values = 价值观
-soul-constraints = 约束
+soul-values = 價值觀
+soul-constraints = 約束
 
 # ========== 統一模型配置 ==========
 pref-unified-section = AI 模型配置
@@ -301,7 +301,7 @@ pref-feature-section = AI 功能分配
 pref-feature-desc = 為每個功能選擇一個模型
 pref-feature-config-action = 配置
 
-# ========== 多供应商功能分配 (新增) ==========
+# ========== 多供應商功能分配 (新增) ==========
 pref-ai-feature-chat-label = 聊天 (Chat)
 pref-ai-feature-chat-desc = 對話與通用文本任務：解釋、總結、結構化提取
 pref-ai-feature-translation-label = 快速翻譯 (Translate)
@@ -340,7 +340,7 @@ pref-category-brain = 學術腦
 pref-category-brain-desc = AI 驅動的學術知識提取與管理
 pref-brain-title = 學術腦設定
 pref-brain-token-warning = ⚠️ 學術腦功能將消耗大量 AI tokens。啟用前請確認您的 token 預算充足。
-pref-brain-token-accepted = 我已了解 token 消耗風險
+pref-brain-token-accepted = 我已瞭解 token 消耗風險
 pref-brain-enabled = 啟用學術腦
 pref-brain-manual-only = 僅手動觸發（不自動學習）
 pref-brain-sources = 知識來源

@@ -27,9 +27,10 @@ interface Props {
   entity: DomainEntity;
   onEdit?: (entity: DomainEntity) => void;
   onDelete?: (entity: DomainEntity) => void;
+  onViewDetail?: (entity: DomainEntity) => void;
 }
 
-export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
+export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDetail }) => {
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number }>();
@@ -74,7 +75,12 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete }) => {
             <span className="discovery-entity-type-badge">
               {getEntityTypeLabel(entity.entity_type)}
             </span>
-            <span className="discovery-entity-name">
+            <span
+              className="discovery-entity-name"
+              onClick={onViewDetail ? () => onViewDetail(entity) : undefined}
+              role={onViewDetail ? 'button' : undefined}
+              tabIndex={onViewDetail ? 0 : undefined}
+            >
               {entity.name}
             </span>
           </div>

@@ -113,6 +113,47 @@ export interface MiningProgress {
 export interface DomainConfig {
   cronEnabled: boolean;
   cronSchedule: string;
+  miningMode?: 'quick-scan' | 'deep-mining';
+  followFrequency?: 'daily' | 'weekly' | 'biweekly' | 'manual';
+}
+
+/** Evidence types for entity provenance */
+export type EvidenceType =
+  | 'pdf-text'
+  | 'webpage'
+  | 'academic-search'
+  | 'imported'
+  | 'ai-reasoning';
+
+/** A traceable evidence item supporting an entity */
+export interface EntityEvidence {
+  id: number;
+  entity_id: number;
+  domain_id: string;
+  evidence_type: EvidenceType;
+  source: string;
+  title: string;
+  note_id: number | null;
+  parent_item_id: number | null;
+  excerpt: string | null;
+  confidence: 'high' | 'medium' | 'low';
+  mining_run_id: string | null;
+  created_at: number;
+}
+
+/** A mining run execution record */
+export interface MiningRun {
+  id: string;
+  domain_id: string;
+  run_type: 'initial' | 'incremental';
+  mode: 'quick-scan' | 'deep-mining';
+  status: 'running' | 'completed' | 'failed';
+  entities_found: number;
+  entities_updated: number;
+  evidence_added: number;
+  started_at: number;
+  completed_at: number | null;
+  error: string | null;
 }
 
 // ── Per-entity-type metadata (stored in metadata JSON column) ──

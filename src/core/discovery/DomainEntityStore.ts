@@ -21,6 +21,9 @@ import type {
   EntityGraph,
   LibraryCheckResult,
   PaginatedResult,
+  EntityEvidence,
+  EvidenceType,
+  MiningRun,
 } from '../../types/discovery';
 
 const BATCH_SIZE = 900;
@@ -496,6 +499,115 @@ class DomainEntityStore {
     await Zotero.DB.queryAsync(
       `UPDATE leadero_domain_activities SET is_read = 1 WHERE id = ?`,
       [activityId],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // Evidence CRUD
+  // ═══════════════════════════════════════════════════════════════
+
+  async addEvidence(evidence: {
+    entityId: number;
+    domainId: string;
+    evidenceType: EvidenceType;
+    source: string;
+    title: string;
+    excerpt?: string;
+    confidence?: string;
+    parentItemId?: number;
+    miningRunId?: string;
+  }): Promise<EntityEvidence> {
+    const now = Date.now();
+
+    return await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_entity_evidence
+         (entity_id, domain_id, evidence_type, source, title, excerpt, confidence, parent_item_id, mining_run_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [evidence.entityId, evidence.domainId, evidence.evidenceType, evidence.source,
+         evidence.title, evidence.excerpt ?? null, evidence.confidence ?? 'medium',
+         evidence.parentItemId ?? null, evidence.miningRunId ?? null, now],
+      );
+
+      const rows = await queryPlain(
+        `SELECT * FROM leadero_entity_evidence WHERE entity_id = ? ORDER BY id DESC LIMIT 1`,
+        [evidence.entityId],
+      );
+      return rows[0];
+    });
+  }
+
+  async getEvidenceForEntity(entityId: number): Promise<EntityEvidence[]> {
+    return await queryPlain(
+      `SELECT * FROM leadero_entity_evidence
+       WHERE entity_id = ? ORDER BY created_at DESC`,
+      [entityId],
+    );
+  }
+
+  async getEvidenceByMiningRun(runId: string): Promise<EntityEvidence[]> {
+    return await queryPlain(
+      `SELECT * FROM leadero_entity_evidence
+       WHERE mining_run_id = ? ORDER BY created_at DESC`,
+      [runId],
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // Mining Runs
+  // ═══════════════════════════════════════════════════════════════
+
+  async createMiningRun(run: {
+    id: string;
+    domainId: string;
+    runType: 'initial' | 'incremental';
+    mode: 'quick-scan' | 'deep-mining';
+  }): Promise<MiningRun> {
+    const now = Date.now();
+
+    return await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_mining_runs
+         (id, domain_id, run_type, mode, status, started_at)
+         VALUES (?, ?, ?, ?, 'running', ?)`,
+        [run.id, run.domainId, run.runType, run.mode, now],
+      );
+
+      const rows = await queryPlain(
+        `SELECT * FROM leadero_mining_runs WHERE id = ?`,
+        [run.id],
+      );
+      return rows[0];
+    });
+  }
+
+  async completeMiningRun(
+    runId: string,
+    stats: { entitiesFound?: number; entitiesUpdated?: number; evidenceAdded?: number; error?: string },
+  ): Promise<void> {
+    const now = Date.now();
+    const status = stats.error ? 'failed' : 'completed';
+    const fields = ['status = ?', 'completed_at = ?'];
+    const values: any[] = [status, now];
+
+    if (stats.entitiesFound !== undefined) { fields.push('entities_found = ?'); values.push(stats.entitiesFound); }
+    if (stats.entitiesUpdated !== undefined) { fields.push('entities_updated = ?'); values.push(stats.entitiesUpdated); }
+    if (stats.evidenceAdded !== undefined) { fields.push('evidence_added = ?'); values.push(stats.evidenceAdded); }
+    if (stats.error !== undefined) { fields.push('error = ?'); values.push(stats.error); }
+
+    values.push(runId);
+
+    await Zotero.DB.queryAsync(
+      `UPDATE leadero_mining_runs SET ${fields.join(', ')} WHERE id = ?`,
+      values,
+    );
+  }
+
+  async getMiningRuns(domainId: string): Promise<MiningRun[]> {
+    return await queryPlain(
+      `SELECT * FROM leadero_mining_runs
+       WHERE domain_id = ? ORDER BY started_at DESC`,
+      [domainId],
     );
   }
 

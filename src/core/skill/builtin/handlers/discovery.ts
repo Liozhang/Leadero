@@ -1,6 +1,7 @@
 /** discovery skill handlers — domain mining entity operations. */
 
 import type { EntityType } from "../../../../types/discovery";
+import type { EntityEvidence } from "../../../../types/discovery";
 
 const handlers = {
 
@@ -252,6 +253,45 @@ const handlers = {
 
       await store.updateEntity(args.entityId, patch);
       return { success: true };
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
+
+  // ── Add Evidence ───────────────────────────────────────────
+
+  async discoverAddEvidence(args: {
+    entityId: number;
+    evidenceType: string;
+    source: string;
+    title: string;
+    excerpt?: string;
+    confidence?: string;
+    parentItemId?: number;
+    miningRunId?: string;
+  }): Promise<{ success: boolean; evidence?: EntityEvidence; error?: string }> {
+    try {
+      const { default: store } = await import("../../../discovery/DomainEntityStore");
+
+      // Verify entity exists
+      const entity = await store.getEntity(args.entityId);
+      if (!entity) {
+        return { success: false, error: `Entity ${args.entityId} not found` };
+      }
+
+      const evidence = await store.addEvidence({
+        entityId: args.entityId,
+        domainId: entity.domain_id,
+        evidenceType: args.evidenceType as EntityEvidence['evidence_type'],
+        source: args.source,
+        title: args.title,
+        excerpt: args.excerpt,
+        confidence: args.confidence || 'medium',
+        parentItemId: args.parentItemId,
+        miningRunId: args.miningRunId,
+      });
+
+      return { success: true, evidence };
     } catch (e: any) {
       return { success: false, error: e.message || String(e) };
     }

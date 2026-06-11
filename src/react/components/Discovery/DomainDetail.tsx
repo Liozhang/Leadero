@@ -13,6 +13,7 @@ import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { EntityCard } from './EntityCard';
+import { EntityDetailView } from './EntityDetailView';
 import { ManualEntityForm } from './ManualEntityForm';
 import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
@@ -44,6 +45,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   const [showAddForm, setShowAddForm] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [editEntity, setEditEntity] = useState<DomainEntity | null>(null);
+  const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
   const [entityError, setEntityError] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
   const PAGE_SIZE = 20;
@@ -314,7 +316,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
             )}
 
             {/* Entity dimension */}
-            {activeTab !== 'overview' && (
+            {activeTab !== 'overview' && !selectedEntityId && (
               <div>
                 {/* Toolbar */}
                 <div className="discovery-entity-toolbar">
@@ -350,6 +352,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                         entity={e}
                         onEdit={setEditEntity}
                         onDelete={handleDeleteEntity}
+                        onViewDetail={(ent) => setSelectedEntityId(ent.id)}
                       />
                     ))}
 
@@ -381,6 +384,17 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
           </div>
         </div>
       </div>
+
+      {/* Entity Detail View */}
+      {selectedEntityId && (
+        <div className="discovery-detail-content" style={{ flex: 1, overflow: 'auto' }}>
+          <EntityDetailView
+            entityId={selectedEntityId}
+            domainId={domainId}
+            onBack={() => setSelectedEntityId(null)}
+          />
+        </div>
+      )}
 
       {/* Add/Edit Modal */}
       {(showAddForm || editEntity) && (

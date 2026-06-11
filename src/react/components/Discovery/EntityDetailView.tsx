@@ -1,0 +1,189 @@
+/**
+ * EntityDetailView — Full detail view for a single entity.
+ *
+ * Shows entity header (name, type, metadata), relations list,
+ * and evidence timeline. Entered from EntityCard click.
+ *
+ * @module react/components/Discovery/EntityDetailView
+ */
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { discRequest } from '../../utils/discoveryBridge';
+import { getString } from '../../utils/locale';
+import { getEntityTypeLabel } from './constants';
+import { EvidenceList } from './EvidenceList';
+import type { DomainEntity, EntityRelation, EntityEvidence } from '../../../types/discovery';
+
+/** Convert camelCase key to display format */
+function formatMetaKey(key: string): string {
+  return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+}
+
+interface Props {
+  entityId: number;
+  domainId: string;
+  onBack: () => void;
+}
+
+export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }) => {
+  const [entity, setEntity] = useState<DomainEntity | null>(null);
+  const [relations, setRelations] = useState<EntityRelation[]>([]);
+  const [evidence, setEvidence] = useState<EntityEvidence[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDetail = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const detail = await discRequest<{
+        entity: DomainEntity;
+        relations: EntityRelation[];
+        evidence: EntityEvidence[];
+      }>('discovery.getEntityDetail', { entityId });
+
+      if (detail) {
+        setEntity(detail.entity);
+        setRelations(detail.relations || []);
+        setEvidence(detail.evidence || []);
+      } else {
+        setError('Failed to load entity detail');
+      }
+    } catch (e: any) {
+      setError(typeof e?.message === 'string' ? e.message : String(e));
+    }
+    setLoading(false);
+  }, [entityId]);
+
+  useEffect(() => { fetchDetail(); }, [fetchDetail]);
+
+  if (loading) {
+    return (
+      <div className="discovery-entity-detail-view">
+        <div className="discovery-entity-detail-back">
+          <button onClick={onBack} className="discovery-back-btn">
+            ← {getString('discovery-entity-detail-back') || 'Back'}
+          </button>
+        </div>
+        <div className="discovery-loading-state">
+          {getString('discovery-loading') || 'Loading...'}
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !entity) {
+    return (
+      <div className="discovery-entity-detail-view">
+        <div className="discovery-entity-detail-back">
+          <button onClick={onBack} className="discovery-back-btn">
+            ← {getString('discovery-entity-detail-back') || 'Back'}
+          </button>
+        </div>
+        <div className="discovery-error-state">{error || 'Entity not found'}</div>
+      </div>
+    );
+  }
+
+  let metadata: Record<string, any> = {};
+  try { metadata = JSON.parse(entity.metadata || '{}'); } catch { /* empty */ }
+  const metaEntries = Object.entries(metadata).filter(
+    ([, v]) => v != null && v !== '' && (!Array.isArray(v) || v.length > 0),
+  );
+
+  const confidencePct = Math.round(entity.confidence * 100);
+  const confidenceLevel = confidencePct >= 80 ? 'high' : confidencePct >= 60 ? 'medium' : 'low';
+
+  return (
+    <div className="discovery-entity-detail-view">
+      {/* Back button */}
+      <div className="discovery-entity-detail-back">
+        <button onClick={onBack} className="discovery-back-btn">
+          ← {getString('discovery-entity-detail-back') || 'Back'}
+        </button>
+      </div>
+
+      {/* Entity Header */}
+      <div className="discovery-entity-detail-header">
+        <div className="discovery-entity-detail-name-row">
+          <span className="discovery-entity-type-badge">
+            {getEntityTypeLabel(entity.entity_type)}
+          </span>
+          <span className="discovery-entity-detail-name">{entity.name}</span>
+        </div>
+
+        <div className="discovery-entity-detail-badges">
+          <span className={`discovery-entity-confidence ${confidenceLevel}`}>
+            <span className="discovery-entity-confidence-dot" />
+            {confidencePct}%
+          </span>
+          {entity.is_in_library === 1 && (
+            <span className="discovery-entity-lib-badge">{getString('discovery-in-library-short')}</span>
+          )}
+          <span className={`discovery-entity-source-badge ${entity.source === 'manual' ? 'manual' : 'ai'}`}>
+            {entity.source === 'manual' ? getString('discovery-source-manual') : getString('discovery-source-ai')}
+          </span>
+        </div>
+      </div>
+
+      {/* Description */}
+      <div className="discovery-entity-detail-desc">{entity.description}</div>
+
+      {/* Metadata */}
+      {metaEntries.length > 0 && (
+        <div className="discovery-entity-detail-meta">
+          {metaEntries.map(([key, val]) => (
+            <div key={key} className="entity-card-meta-item">
+              <span className="entity-card-meta-key">{formatMetaKey(key)}: </span>
+              <span className="entity-card-meta-value">
+                {Array.isArray(val) ? val.join(', ') : String(val)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Relations */}
+      {relations.length > 0 && (
+        <div className="discovery-entity-detail-section">
+          <div className="discovery-section-heading">
+            {getString('discovery-entity-relations-title') || 'Relations'}
+          </div>
+          <div className="discovery-entity-relations-list">
+            {relations.map((rel) => {
+              // Determine the "other" entity (not the current one)
+              const isSource = rel.source_type === entity.entity_type && rel.source_name === entity.name;
+              const otherName = isSource ? rel.target_name : rel.source_name;
+              const otherType = isSource ? rel.target_type : rel.source_type;
+              const dir = isSource ? '→' : '←';
+
+              return (
+                <div key={rel.id} className="discovery-entity-relation-item">
+                  <span className="discovery-relation-dir">{dir}</span>
+                  <span className="discovery-relation-type">{rel.relation_type}</span>
+                  <span className="discovery-entity-type-badge small">{getEntityTypeLabel(otherType)}</span>
+                  <span className="discovery-relation-target">{otherName}</span>
+                  {rel.strength > 0 && (
+                    <span className="discovery-relation-strength">
+                      {(rel.strength * 100).toFixed(0)}%
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Evidence Timeline */}
+      <div className="discovery-entity-detail-section">
+        <div className="discovery-section-heading">
+          {getString('discovery-entity-evidence-title') || 'Evidence'}
+        </div>
+        <EvidenceList evidence={evidence} />
+      </div>
+    </div>
+  );
+};
+
+export default EntityDetailView;

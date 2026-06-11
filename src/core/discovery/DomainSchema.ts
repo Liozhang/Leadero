@@ -1,15 +1,16 @@
 /**
  * DomainSchema — Database schema initialization for Domain Discovery.
  *
- * Creates and migrates four tables:
- *   leadero_domains, leadero_domain_entities, leadero_entity_relations, leadero_domain_activities.
+ * Creates and migrates six tables:
+ *   leadero_domains, leadero_domain_entities, leadero_entity_relations,
+ *   leadero_domain_activities, leadero_entity_evidence, leadero_mining_runs.
  *
  * Follows the BrainSchema pattern.
  *
  * @module core/discovery/DomainSchema
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const PREF_KEY = "discovery.schemaVersion";
 
 class DomainSchema {
@@ -117,7 +118,68 @@ class DomainSchema {
           ON leadero_domain_activities(domain_id, timestamp)
         `);
 
-        // Future migrations: if (currentVersion < 2) { ... }
+        // ── v2: leadero_entity_evidence + leadero_mining_runs + domain columns ──
+        if (currentVersion < 2) {
+          await Zotero.DB.queryAsync(`
+            CREATE TABLE IF NOT EXISTS leadero_entity_evidence (
+              id              INTEGER PRIMARY KEY AUTOINCREMENT,
+              entity_id       INTEGER NOT NULL REFERENCES leadero_domain_entities(id) ON DELETE CASCADE,
+              domain_id       TEXT NOT NULL REFERENCES leadero_domains(id) ON DELETE CASCADE,
+              evidence_type   TEXT NOT NULL,
+              source          TEXT NOT NULL,
+              title           TEXT NOT NULL,
+              note_id          INTEGER,
+              parent_item_id   INTEGER,
+              excerpt         TEXT,
+              confidence      TEXT NOT NULL DEFAULT 'medium',
+              mining_run_id   TEXT,
+              created_at      INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000)
+            )
+          `);
+          await Zotero.DB.queryAsync(`
+            CREATE INDEX IF NOT EXISTS idx_evidence_entity_time
+            ON leadero_entity_evidence(entity_id, created_at DESC)
+          `);
+          await Zotero.DB.queryAsync(`
+            CREATE INDEX IF NOT EXISTS idx_evidence_domain
+            ON leadero_entity_evidence(domain_id)
+          `);
+          await Zotero.DB.queryAsync(`
+            CREATE INDEX IF NOT EXISTS idx_evidence_mining_run
+            ON leadero_entity_evidence(mining_run_id)
+          `);
+          await Zotero.DB.queryAsync(`
+            CREATE INDEX IF NOT EXISTS idx_evidence_parent_item
+            ON leadero_entity_evidence(parent_item_id)
+          `);
+
+          await Zotero.DB.queryAsync(`
+            CREATE TABLE IF NOT EXISTS leadero_mining_runs (
+              id              TEXT PRIMARY KEY,
+              domain_id       TEXT NOT NULL REFERENCES leadero_domains(id) ON DELETE CASCADE,
+              run_type        TEXT NOT NULL,
+              mode            TEXT NOT NULL,
+              status          TEXT NOT NULL DEFAULT 'running',
+              entities_found  INTEGER NOT NULL DEFAULT 0,
+              entities_updated INTEGER NOT NULL DEFAULT 0,
+              evidence_added  INTEGER NOT NULL DEFAULT 0,
+              started_at      INTEGER NOT NULL,
+              completed_at    INTEGER,
+              error           TEXT
+            )
+          `);
+
+          await Zotero.DB.queryAsync(`
+            ALTER TABLE leadero_domains ADD COLUMN last_mining_run_id TEXT
+          `);
+          await Zotero.DB.queryAsync(`
+            ALTER TABLE leadero_domains ADD COLUMN last_mining_at INTEGER
+          `);
+
+          // Invalidate column cache so queryPlain() picks up new columns
+          const { invalidateTableColumnsCache } = await import('../discovery/DomainEntityStore');
+          invalidateTableColumnsCache('leadero_domains');
+        }
       });
 
       Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);
