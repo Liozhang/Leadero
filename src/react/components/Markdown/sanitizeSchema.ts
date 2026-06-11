@@ -22,6 +22,8 @@ export const sanitizeSchema: Schema = {
       'dataTimestamp',
       'dataAuthor',
       'dataYear',
+      'dataPageLabel',
+      'dataAnnotationKey',
     ],
     a: [
       ...defaultSchema.attributes!.a,

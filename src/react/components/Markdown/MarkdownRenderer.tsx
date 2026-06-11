@@ -29,17 +29,28 @@ import { sanitizeSvgHtml } from '../../../utils/sanitizeSvgHtml';
 
 /* ==================== Citation Preprocessing ==================== */
 
-/** Replace [[itemId:123]] with <span> citation links */
+/** Replace [[itemId:123]], [[itemId:123:page=5]], [[itemId:123:ann=ABC]] with <span> citation links */
 function preprocessCitations(md: string): string {
   let result = md.replace(
-    /\[\[itemId:(\d+)\]\]/g,
-    '<span class="citation-link" data-item-id="$1">[$1]</span>',
+    /\[\[itemId:(\d+)(?::([\w=]+))?\]\]/g,
+    (_match, itemId: string, extra: string | undefined) => {
+      let dataAttrs = `data-item-id="${itemId}"`;
+      if (extra) {
+        if (extra.startsWith('page=')) {
+          dataAttrs += ` data-page-label="${escapeHtml(extra.slice(5))}"`;
+        } else if (extra.startsWith('ann=')) {
+          dataAttrs += ` data-annotation-key="${escapeHtml(extra.slice(4))}"`;
+        }
+      }
+      return `<span class="citation-link" ${dataAttrs}>[${itemId}]</span>`;
+    },
   );
 
   // Fallback: strip malformed [[itemId:non-digit]] → plain text
+  // Keep valid formats (with or without :page=N or :ann=K); strip unknown prefixes but preserve base itemId
   result = result.replace(
     /\[\[itemId:([^\]]+)\]\]/g,
-    (_match, inner: string) => /^\d+$/.test(inner) ? _match : inner,
+    (_match, inner: string) => /^\d+(?::(page=\w+|ann=\w+|[\w=]+))?$/.test(inner) ? _match : inner,
   );
 
   // Chat history references: [[chat:sessionId:timestamp]] → clickable link
@@ -1028,7 +1039,12 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
       if (itemId) {
         e.preventDefault();
         e.stopPropagation();
-        sendToBackend('navigateToPdf', { itemId: parseInt(itemId, 10) });
+        const payload: any = { itemId: parseInt(itemId, 10) };
+        const pageLabel = citationLink.getAttribute('data-page-label');
+        const annotationKey = citationLink.getAttribute('data-annotation-key');
+        if (pageLabel) payload.pageLabel = pageLabel;
+        if (annotationKey) payload.annotationKey = annotationKey;
+        sendToBackend('navigateToPdf', payload);
         return;
       }
 

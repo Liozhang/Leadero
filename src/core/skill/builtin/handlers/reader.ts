@@ -134,6 +134,64 @@ const handlers = {
 
     return { itemId: args.itemId, updated: true };
   },
+
+  /**
+   * Open a PDF in the Zotero Reader and navigate to a specific location.
+   * Priority: annotationKey > pageIndex > pageLabel > default
+   */
+  async navigateToPdf(args: {
+    itemId: number;
+    pageIndex?: number;
+    pageLabel?: string;
+    annotationKey?: string;
+  }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) return { success: false, error: `Item ${args.itemId} not found` };
+
+    const { getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
+    const pdfAttId = getFirstPdfAttachment(args.itemId);
+    if (!pdfAttId) return { success: false, error: "No PDF attachment found" };
+
+    try {
+      const location: any = {};
+
+      if (args.annotationKey) {
+        location.annotationID = args.annotationKey;
+      } else if (args.pageIndex !== undefined) {
+        location.pageIndex = args.pageIndex;
+      } else if (args.pageLabel) {
+        // Numeric pageLabel: "5" → pageIndex 4
+        const numeric = parseInt(args.pageLabel, 10);
+        if (!isNaN(numeric) && String(numeric) === args.pageLabel.trim()) {
+          location.pageIndex = numeric - 1;
+        } else {
+          // Non-numeric label (e.g. "iv"): let Zotero Reader resolve it
+          location.pageLabel = args.pageLabel;
+        }
+      }
+
+      if (Object.keys(location).length > 0) {
+        await (Zotero.Reader as any).open(pdfAttId, { location });
+      } else {
+        await (Zotero.Reader as any).open(pdfAttId);
+      }
+
+      return {
+        success: true,
+        itemId: args.itemId,
+        attachmentId: pdfAttId,
+        navigatedTo: args.annotationKey
+          ? `annotation ${args.annotationKey}`
+          : args.pageIndex !== undefined
+            ? `page index ${args.pageIndex}`
+            : args.pageLabel
+              ? `page label ${args.pageLabel}`
+              : "default",
+      };
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
 };
 
 export default handlers;

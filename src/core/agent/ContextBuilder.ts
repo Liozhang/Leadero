@@ -129,9 +129,12 @@ class ContextBuilder {
 
     const citationFormat = `## Citation Format — MANDATORY RULES
 When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
+You can include a location hint to navigate directly to a specific page: [[itemId:123:page=5]] (1-based page number) or [[itemId:123:ann=ABCDEF12]] (Zotero annotation key from tool results). When you know the page from get-pdf-text or get-annotations results, always include :page=N for better UX.
 NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:concept]] or [[itemId:some text]] — only digits are valid inside the brackets.
 Only cite items whose ID appeared in tool results. If unsure whether an ID is correct, call get-item to verify before citing. Do NOT fabricate item IDs.
 CORRECT: [[itemId:123]] (after get-item returned ID 123)
+CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
+CORRECT: [[itemId:123:ann=ABCD1234]] (to link to a specific annotation)
 INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result)
 
 ## Citation & Relation Tools — When to Use

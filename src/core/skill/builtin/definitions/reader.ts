@@ -113,6 +113,49 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "navigate-to-pdf",
+        name: "Navigate to PDF Location",
+        description:
+          "Open a PDF in the Zotero Reader and navigate to a specific location. " +
+          "Supports navigation by page index (0-based), page label string (e.g. 'iv'), " +
+          "or annotation key (8-char Zotero key). " +
+          "When citing a paper in your response, prefer using the [[itemId:N:page=P]] citation format instead — " +
+          "that creates a clickable link for the user. Use this tool when you need to programmatically open " +
+          "a PDF at a specific location, such as after creating an annotation or when the user asks you to open a paper. " +
+          "Requires the itemId of the parent library item (not the attachment ID).",
+        category: "reader",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Parent Zotero item ID (not attachment ID)",
+            required: true,
+          },
+          {
+            name: "pageIndex",
+            type: "number",
+            description: "0-based page index to navigate to (page 1 = index 0)",
+            required: false,
+          },
+          {
+            name: "pageLabel",
+            type: "string",
+            description: "Page label string (e.g. '5', 'iv') — used if pageIndex is not provided",
+            required: false,
+          },
+          {
+            name: "annotationKey",
+            type: "string",
+            description: "Zotero annotation key (8-char string) to navigate to the annotation's exact position",
+            required: false,
+          },
+        ],
+        handler: "navigateToPdf",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
