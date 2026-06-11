@@ -14,8 +14,8 @@
   box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
   overflow-y: auto;
   padding: var(--space-6);
   gap: var(--space-6);
@@ -29,12 +29,12 @@
   font-size: var(--text-2xl);
   font-weight: 700;
   margin: 0 0 var(--space-1) 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .usage-content-header p {
   font-size: var(--text-sm);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin: 0;
 }
 
@@ -68,17 +68,17 @@
 
 /* Reuse leadero-btn system */
 .leadero-root .usage-options-bar .leadero-btn.active {
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
   color: #ffffff;
-  border-color: var(--accent-blue, #2ea8e5);
+  border-color: var(--accent-blue);
 }
 
 /* ── Heatmap ── */
 .leadero-root .usage-heatmap-section {
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+  box-shadow: var(--shadow-sm);
   padding: var(--space-5);
 }
 
@@ -92,7 +92,7 @@
 .leadero-root .usage-heatmap-header span {
   font-size: var(--text-base);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .leadero-root .usage-heatmap {
@@ -106,8 +106,8 @@
   min-width: calc(53 * 15px - 2px);
   margin-left: 32px;
   margin-bottom: var(--space-1);
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .usage-heatmap-body {
@@ -119,8 +119,8 @@
   flex-direction: column;
   gap: var(--space-0-5);
   margin-right: var(--space-1-5);
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
   line-height: 13px;
 }
 
@@ -139,22 +139,22 @@
   width: 13px;
   height: 13px;
   border-radius: 2px;
-  background: var(--fill-quinary, #ebedf0);
+  background: var(--fill-quinary);
 }
 .leadero-root .usage-heatmap-cell[data-level="1"] {
-  background: var(--usage-heatmap-color, #39d353);
+  background: var(--usage-heatmap-color);
   opacity: 0.25;
 }
 .leadero-root .usage-heatmap-cell[data-level="2"] {
-  background: var(--usage-heatmap-color, #39d353);
+  background: var(--usage-heatmap-color);
   opacity: 0.5;
 }
 .leadero-root .usage-heatmap-cell[data-level="3"] {
-  background: var(--usage-heatmap-color, #39d353);
+  background: var(--usage-heatmap-color);
   opacity: 0.75;
 }
 .leadero-root .usage-heatmap-cell[data-level="4"] {
-  background: var(--usage-heatmap-color, #39d353);
+  background: var(--usage-heatmap-color);
   opacity: 1;
 }
 
@@ -164,8 +164,8 @@
   align-items: center;
   gap: var(--space-1);
   margin-top: var(--space-3);
-  font-size: var(--text-2xs, 10px);
-  color: var(--fill-tertiary, #999999);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
 }
 .leadero-root .usage-heatmap-legend-cell {
   width: 13px;
@@ -189,10 +189,10 @@
   transition: border-color var(--transition-fast);
 }
 .leadero-root .usage-color-dot:hover {
-  border-color: var(--fill-tertiary, #999);
+  border-color: var(--fill-tertiary);
 }
 .leadero-root .usage-color-dot.active {
-  border-color: var(--fill-primary, #333);
+  border-color: var(--fill-primary);
 }
 
 /* ── Scroll Area (removed: sections now flat) ── */
@@ -200,10 +200,10 @@
 
 /* ── Breakdown ── */
 .leadero-root .usage-breakdown {
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+  box-shadow: var(--shadow-sm);
   padding: var(--space-5);
 }
 
@@ -213,7 +213,7 @@
   height: 10px;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--fill-quinary, #ebedf0);
+  background: var(--fill-quinary);
   margin-bottom: var(--space-4);
 }
 
@@ -250,7 +250,7 @@
 
 .leadero-root .usage-bar-name {
   font-weight: 500;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -259,7 +259,7 @@
 
 .leadero-root .usage-bar-meta {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   white-space: nowrap;
   margin-left: var(--space-2);
 }
@@ -269,7 +269,7 @@
   display: flex;
   border-radius: var(--radius-xs);
   overflow: hidden;
-  background: var(--fill-quinary, #ebedf0);
+  background: var(--fill-quinary);
   max-width: 100%;
 }
 
@@ -288,7 +288,7 @@
   display: flex;
   gap: var(--space-4);
   padding-top: var(--space-2);
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .usage-bar-legend-item {
@@ -296,7 +296,7 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .usage-bar-legend-swatch {
@@ -321,9 +321,9 @@
 }
 
 .leadero-root .usage-dashboard-tab.active {
-  background: var(--accent-blue, #2ea8e5);
+  background: var(--accent-blue);
   color: #ffffff;
-  border-color: var(--accent-blue, #2ea8e5);
+  border-color: var(--accent-blue);
 }
 
 /* ── Reading Stats Grid ── */

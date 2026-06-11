@@ -93,18 +93,18 @@
   --accent-yellow-text: #92400e;
 
   /* ── Focus rings ── */
-  --focus-ring: 0 0 0 1.5px var(--accent-blue, #2ea8e5), 0 0 0 3px var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
-  --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring, rgba(46, 168, 229, 0.15));
+  --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
+  --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
 
   /* ── Window background: Leadero identity ── */
   --leadero-window-bg: #e6e2dc;
 
   /* ── Message bubbles ── */
   /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */
-  --bubble-bg: color-mix(in srgb, var(--fill-senary, #f5f5f5) 40%, transparent);
-  --bubble-border: color-mix(in srgb, var(--fill-quinary, #e0e0e0) 80%, transparent);
+  --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
+  --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
   /* User bubble: Zotero accent color = "this is my message" */
-  --user-bubble-bg: var(--color-accent, #2ea8e5);
+  --user-bubble-bg: var(--color-accent);
   --user-bubble-text: #ffffff;
 
   /* ── Transitions ── */
@@ -120,15 +120,15 @@
 
   /* Bubble / conversational layout */
   --bubble-max-width: 85%;
-  --timestamp-color: var(--fill-tertiary, #999999);
+  --timestamp-color: var(--fill-tertiary);
   --timestamp-font-size: var(--text-2xs);
 
   /* Inline timeline / tool calls */
-  --timeline-tool-bg: var(--fill-senary, #f5f5f5);
-  --timeline-tool-border: var(--fill-quinary, #e0e0e0);
+  --timeline-tool-bg: var(--fill-senary);
+  --timeline-tool-border: var(--fill-quinary);
 
   /* Document feel */
-  --doc-citation-border: var(--accent-blue, #2ea8e5);
+  --doc-citation-border: var(--accent-blue);
   --doc-citation-bg: rgba(46, 168, 229, 0.04);
   --doc-table-header-bg: transparent;
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);

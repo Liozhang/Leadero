@@ -70,13 +70,13 @@
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   max-width: min(220px, 100%);
 }
 
 .leadero-root .msg-att-chip-icon {
   flex-shrink: 0;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .msg-att-chip-text {
@@ -100,8 +100,8 @@
 .leadero-root .msg-att-chip.image-att-chip,
 .leadero-root .msg-att-chip.file-att-chip,
 .leadero-root .msg-att-chip.item-att-chip {
-  background-color: var(--fill-senary, #f5f5f5);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
 }
 
 /* User bubble context: invert attachment chips for accent background */
@@ -178,13 +178,13 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   max-width: fit-content;
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 .leadero-root .leadero-thinking-chip:hover {
-  background-color: var(--fill-senary, #f5f5f5);
+  background-color: var(--fill-senary);
 }
 .leadero-root .leadero-thinking-chip-icon {
   flex-shrink: 0;
@@ -214,12 +214,12 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .inline-tool-call-header:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
 }
 .leadero-root .inline-tool-call-name {
   font-weight: 500;
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -228,13 +228,13 @@
 }
 .leadero-root .inline-tool-call-status {
   flex-shrink: 0;
-  color: var(--accent-green, #22c55e);
+  color: var(--accent-green);
 }
 .leadero-root .inline-tool-call.failed {
   border-color: rgba(229, 83, 75, 0.12);
 }
 .leadero-root .inline-tool-call.failed .inline-tool-call-status {
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
 }
 .leadero-root .inline-tool-call-body {
   padding: var(--space-1) var(--space-2) var(--space-1-5) 28px;
@@ -269,8 +269,8 @@
   display: inline-block;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--fill-quinary, #e0e0e0);
-  border-top-color: var(--accent-blue, #2ea8e5);
+  border: 2px solid var(--fill-quinary);
+  border-top-color: var(--accent-blue);
   border-radius: 50%;
   animation: leadero-spin 0.8s linear infinite;
   flex-shrink: 0;
@@ -283,7 +283,7 @@
 /* LiveProgress v2 — label text */
 .leadero-root .live-progress-v2-label {
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   font-weight: 500;
 }
 
@@ -318,44 +318,44 @@
 
 /* LiveProgress v2 — thinking step */
 .leadero-root .live-progress-v2-step.thinking .lpv2-icon.thinking-icon {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
 }
 .leadero-root .live-progress-v2-step.thinking .lpv2-text {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   font-style: italic;
 }
 
 /* LiveProgress v2 — tool step */
 .leadero-root .live-progress-v2-step.tool .lpv2-icon {
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
 }
 .leadero-root .live-progress-v2-step.tool .lpv2-tool-name {
   font-family: var(--font-mono);
   font-weight: 500;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 /* LiveProgress v2 — tool step done (success) */
 .leadero-root .live-progress-v2-step.tool .lpv2-icon svg {
-  color: var(--accent-green, #22c55e);
+  color: var(--accent-green);
 }
 
 /* LiveProgress v2 — tool step failed */
 .leadero-root .live-progress-v2-step.tool.failed .lpv2-icon {
   background-color: rgba(229, 83, 75, 0.15);
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
 }
 .leadero-root .live-progress-v2-step.tool.failed .lpv2-tool-name {
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
 }
 
 /* LiveProgress v2 — system step */
 .leadero-root .live-progress-v2-step.system .lpv2-icon {
-  background-color: var(--fill-quinary, #e0e0e0);
-  color: var(--accent-yellow, #f59e0b);
+  background-color: var(--fill-quinary);
+  color: var(--accent-yellow);
 }
 .leadero-root .live-progress-v2-step.system .lpv2-text {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   font-style: italic;
 }
 
@@ -363,7 +363,7 @@
 .leadero-root .lpv2-text {
   flex: 1;
   min-width: 0;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;

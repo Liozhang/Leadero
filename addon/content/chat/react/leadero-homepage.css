@@ -11,7 +11,7 @@
   padding: var(--space-2) var(--space-3);
   flex-shrink: 0;
   background-color: transparent;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 /* Standalone window: unified with sidebar — no card-on-gray */
 
@@ -33,7 +33,7 @@
 .leadero-root .leadero-header-divider {
   width: 1px;
   height: 1rem;
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
   align-self: center;
 }
 
@@ -44,7 +44,7 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
   cursor: pointer;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   font-size: var(--text-sm);
   user-select: none;
   transition: background-color var(--transition-normal), color var(--transition-normal);
@@ -54,11 +54,11 @@
 }
 
 .leadero-root .leadero-header-btn:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
+  background-color: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 .leadero-root .leadero-header-btn:active {
-  background-color: var(--fill-senary, #f5f5f5);
+  background-color: var(--fill-senary);
 }
 
 /* ==================== HomePage (vertically centered with spacers) ==================== */
@@ -98,7 +98,7 @@
   font-weight: 700;
   text-align: center;
   padding: var(--space-2);
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 /* Tagline below globe */
@@ -109,7 +109,7 @@
 .leadero-root .leadero-tagline-text {
   font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   letter-spacing: 0.5px;
 }
 
@@ -128,29 +128,29 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1-5) var(--space-3);
-  background-color: var(--fill-senary, #f5f5f5);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   cursor: pointer;
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .leadero-root .leadero-action-card:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
-  border-color: var(--fill-quaternary, #cccccc);
-  color: var(--fill-primary, #1a1a1a);
+  background-color: var(--fill-quinary);
+  border-color: var(--fill-quaternary);
+  color: var(--fill-primary);
 }
 .leadero-root .leadero-action-card:active {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
   box-shadow: var(--shadow-sm);
 }
 
 /* Recent Chats */
 .leadero-root .leadero-recent-chats {
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  border-top: 1px solid var(--fill-quinary);
   padding-top: var(--space-2);
 }
 
@@ -164,7 +164,7 @@
 .leadero-root .leadero-recent-chats-label {
   font-size: var(--text-2xs);
   font-weight: 500;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   display: flex;
@@ -174,7 +174,7 @@
 
 .leadero-root .leadero-recent-chats-view-all {
   font-size: var(--text-2xs);
-  color: var(--accent-blue, #2ea8e5);
+  color: var(--accent-blue);
   cursor: pointer;
   font-weight: 500;
 }
@@ -194,10 +194,10 @@
 }
 
 .leadero-root .leadero-recent-chats-item:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
 }
 .leadero-root .leadero-recent-chats-item:active {
-  background-color: var(--fill-senary, #f5f5f5);
+  background-color: var(--fill-senary);
 }
 
 .leadero-root .leadero-recent-chats-item-name {
@@ -206,12 +206,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .leadero-recent-chats-item-time {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   flex-shrink: 0;
   margin-left: var(--space-2);
 }

@@ -18,12 +18,12 @@
 
 .leadero-markdown .mermaid-error {
   display: block;
-  border: 1px solid var(--accent-red, #e5534b);
+  border: 1px solid var(--accent-red);
   background: rgba(239, 68, 68, 0.05);
   padding: 0.75em;
   border-radius: var(--radius-md);
   font-family: monospace;
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -36,7 +36,7 @@
 /* ── Mermaid interactive container ── */
 
 .leadero-markdown .mermaid-container {
-  border: 1px solid var(--leadero-border, #d0d7de);
+  border: 1px solid var(--leadero-border);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin: 12px 0;
@@ -49,7 +49,7 @@
   align-items: center;
   gap: 2px;
   padding: 5px 8px;
-  border-bottom: 1px solid var(--leadero-border, #d0d7de);
+  border-bottom: 1px solid var(--leadero-border);
   background: #f6f8fa;
 }
 
@@ -113,7 +113,7 @@
   background: #f6f8fa;
   max-height: 400px;
   overflow: auto;
-  border-top: 1px solid var(--leadero-border, #d0d7de);
+  border-top: 1px solid var(--leadero-border);
 }
 
 .leadero-markdown .mermaid-source-view code {

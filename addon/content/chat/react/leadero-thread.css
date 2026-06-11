@@ -24,7 +24,7 @@
      Smooth scrolling is applied explicitly via scrollTo({ behavior: 'smooth' })
      in useAutoScroll.ts for user-initiated actions only. */
   scrollbar-width: thin;
-  scrollbar-color: var(--fill-quinary, #e0e0e0) transparent;
+  scrollbar-color: var(--fill-quinary) transparent;
 }
 
 /* Scrollbar styling */
@@ -37,12 +37,12 @@
 }
 
 .leadero-root .leadero-thread-view::-webkit-scrollbar-thumb {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
   border-radius: 3px;
 }
 
 .leadero-root .leadero-thread-view::-webkit-scrollbar-thumb:hover {
-  background-color: var(--fill-quarternary, #cccccc);
+  background-color: var(--fill-quarternary);
 }
 
 /* ==================== In-Conversation Search Bar ==================== */
@@ -50,8 +50,8 @@
 .leadero-root .leadero-message-search {
   flex-shrink: 0;
   padding: var(--space-1) var(--space-3);
-  border-bottom: 1px solid var(--fill-quarternary, #cccccc);
-  background: var(--material-sidepane, #ffffff);
+  border-bottom: 1px solid var(--fill-quarternary);
+  background: var(--material-sidepane);
 }
 
 .leadero-root .leadero-message-search-inner {
@@ -62,7 +62,7 @@
 }
 
 .leadero-root .leadero-message-search-icon {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   flex-shrink: 0;
   pointer-events: none;
 }
@@ -70,10 +70,10 @@
 .leadero-root .leadero-message-search-input {
   flex: 1;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--fill-quarternary, #cccccc);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
-  background: var(--material-sidepane, #ffffff);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
   font-size: var(--text-sm);
   outline: none;
   box-sizing: border-box;
@@ -81,13 +81,13 @@
 }
 
 .leadero-root .leadero-message-search-input:focus {
-  border-color: var(--accent-blue, #2ea8e5);
+  border-color: var(--accent-blue);
   box-shadow: var(--focus-ring-subtle);
 }
 
 .leadero-root .leadero-message-search-count {
   font-size: var(--text-xs);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   white-space: nowrap;
   flex-shrink: 0;
   padding: 0 var(--space-1);
@@ -96,7 +96,7 @@
 }
 
 .leadero-root .leadero-message-search-no-results {
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .leadero-message-search-nav {
@@ -115,14 +115,14 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   cursor: pointer;
   border-radius: 2px;
 }
 
 .leadero-root .leadero-message-search-nav-btn:hover:not(:disabled) {
-  background-color: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
+  background-color: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 
 .leadero-root .leadero-message-search-nav-btn:disabled {
@@ -139,24 +139,24 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--fill-tertiary, #999999);
+  color: var(--fill-tertiary);
   cursor: pointer;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
 .leadero-root .leadero-message-search-close:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
+  background-color: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 
 /* ==================== Search Highlight ==================== */
 
 .leadero-root mark.leadero-search-highlight {
-  background-color: var(--accent-yellow, #fff3b0);
+  background-color: var(--accent-yellow);
   color: inherit;
   padding: 1px 0;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--accent-yellow, #fff3b0);
+  box-shadow: 0 0 0 1px var(--accent-yellow);
 }
 
