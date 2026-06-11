@@ -272,6 +272,13 @@ groupbox + groupbox > label > html|h2 {
 .form-grid > label.pref-checkbox.pref-checkbox-indented {
   margin-inline-start: 2em;
 }
+/* Indented description under a full-width checkbox */
+.form-grid > .pref-indent-desc {
+  grid-column: 1 / -1;
+  margin-inline-start: 2em;
+  font-size: var(--pref-font-size-small);
+  color: var(--fill-secondary, #666666);
+}
 /* Disabled state: :has() for Gecko 121+, class fallback for older engines */
 .form-grid > label.pref-checkbox.pref-checkbox-disabled,
 .form-grid > label.pref-checkbox:has(input[type="checkbox"]:disabled) {
@@ -319,6 +326,8 @@ groupbox + groupbox > label > html|h2 {
 
 .form-grid > menulist {
   min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* ========== Feature Assignment ========== */
