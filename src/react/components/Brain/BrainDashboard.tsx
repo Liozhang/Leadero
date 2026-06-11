@@ -42,9 +42,13 @@ const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
   { id: 'insights', icon: ShareNetworkIconSvg, labelKey: 'brain-nav-insights' },
 ];
 
-const LEVEL_NAMES = (level: string): string => {
-  const val = getString(`brain-level-${level}` as any);
-  return val.startsWith('leadero-brain-level-') ? level : val;
+const LEVEL_NAMES = (level: string): string => level;
+
+const LEVEL_TOOLTIPS: Record<string, string> = {
+  L1: 'L1 — Instance',
+  L2: 'L2 — Concept',
+  L3: 'L3 — Pattern',
+  L4: 'L4 — Paradigm',
 };
 
 const TYPE_NAMES = (type: string): string => {
@@ -481,7 +485,7 @@ function BrainConceptsTab(): React.ReactElement {
               </div>
               <div className="brain-concept-header">
                 <span className="brain-concept-name">{c.concept}</span>
-                <span className={`brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_NAMES(c.level || DEFAULT_LEVEL)}>
+                <span className={`brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>
                   {c.level || DEFAULT_LEVEL}
                 </span>
                 {(c as any).knowledgeType && (
@@ -531,7 +535,7 @@ function BrainConceptsTab(): React.ReactElement {
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
                 <span className="cm-name">{c.concept}</span>
                 <span className="cm-domain">{c.domain || '—'}</span>
-                <span className="cm-level" title={LEVEL_NAMES(c.level || DEFAULT_LEVEL)}>{c.level || DEFAULT_LEVEL}</span>
+                <span className="cm-level" title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>{c.level || DEFAULT_LEVEL}</span>
                 <span className={`cm-type type-${(c as any).knowledgeType || DEFAULT_TYPE}`} title={TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}>{TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}</span>
               </div>
             ))}
