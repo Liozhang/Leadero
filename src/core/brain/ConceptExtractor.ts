@@ -514,22 +514,6 @@ class ConceptExtractor {
   }
 
   /**
-   * Extract concepts from raw text (e.g. research reports, summaries).
-   * Domain hint is optional — AI infers domain from content if not provided.
-   */
-  async extractFromText(
-    text: string,
-    domainHint?: string,
-  ): Promise<ExtractResult> {
-    const MAX_CHARS = 30000;
-    const truncated = text.length > MAX_CHARS ? text.slice(0, MAX_CHARS) : text;
-    const parts: string[] = [`Source: text document`];
-    if (domainHint) parts.push(`Domain context: ${domainHint}`);
-    parts.push(`Content: ${truncated}`);
-    return this.extract(parts.join('\n\n'), 'text');
-  }
-
-  /**
    * Extract concepts from conversation content (conservative)
    */
   async extractFromConversation(
