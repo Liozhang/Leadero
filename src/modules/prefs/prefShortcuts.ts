@@ -14,7 +14,7 @@ export function updateShortcutsUI(doc: Document) {
 
   const grouped = new Map<string, typeof shortcuts>();
   for (const shortcut of shortcuts) {
-    const category = shortcut.category || "Other";
+    const category = shortcut.category || getString("pref-shortcut-category-other");
     if (!grouped.has(category)) {
       grouped.set(category, []);
     }

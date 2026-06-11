@@ -60,7 +60,7 @@ export async function renderAgentList(doc: Document) {
     emptyItem.setAttribute("disabled", "true");
     const emptyDiv = doc.createElement("div");
     emptyDiv.className = "list-empty";
-    emptyDiv.textContent = "-- No agents --";
+    emptyDiv.textContent = getString("pref-no-agents");
     emptyItem.appendChild(emptyDiv);
     list.appendChild(emptyItem);
     return;
@@ -104,7 +104,7 @@ export async function renderAgentList(doc: Document) {
     const defaultSpan = doc.createElement("span");
     if (agent.default) {
       const badge = doc.createElement("span");
-      badge.textContent = "Default";
+      badge.textContent = getString("pref-agent-default-badge");
       badge.className = "feature-badge";
       defaultSpan.appendChild(badge);
     }

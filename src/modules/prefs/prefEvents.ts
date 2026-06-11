@@ -120,7 +120,7 @@ export function bindButtonEvents() {
         setPref("skills.customDir", dirPath as string);
       }
     } catch (e) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "Failed to select directory");
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-browse-dir-failed"));
     }
   });
 
@@ -329,7 +329,7 @@ export function bindButtonEvents() {
         Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "Failed to open file picker");
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-file-picker-failed"));
     }
   });
 
@@ -354,7 +354,7 @@ export function bindButtonEvents() {
       await promptTemplateManager.reload();
       updatePromptsList(doc);
     } catch (e) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "Failed to select directory");
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-browse-dir-failed"));
     }
   });
 

@@ -115,7 +115,7 @@ async function handleCopilotLogin(doc: Document) {
     } catch (_) {
       // Browser launch failed — show URL for manual copy
       Services.prompt.alert(NULL_WIN, "GitHub Copilot",
-        `Could not open browser. Please visit: ${device.verification_uri}`);
+        getString("pref-browser-open-failed", { args: { url: device.verification_uri } }));
     }
 
     const ok = Services.prompt.confirm(
@@ -174,7 +174,7 @@ async function handleCodexLogin(doc: Document) {
       Zotero.launchURL(device.verification_uri);
     } catch (_) {
       Services.prompt.alert(NULL_WIN, "Codex (ChatGPT)",
-        `Could not open browser. Please visit: ${device.verification_uri}`);
+        getString("pref-browser-open-failed", { args: { url: device.verification_uri } }));
     }
 
     const ok = Services.prompt.confirm(
@@ -219,7 +219,7 @@ async function fetchAndShowCopilotModels(doc: Document, statusEl: HTMLElement) {
   try {
     const models = await CopilotAuth.fetchModelList();
     if (models.length === 0) {
-      statusEl.textContent = getString("pref-copilot-connected") + " (no models)";
+      statusEl.textContent = getString("pref-copilot-connected") + " " + getString("pref-no-models");
       return;
     }
     const ids = models.map(m => m.id).join(", ");
@@ -1073,7 +1073,7 @@ function bindProviderFieldSave(doc: Document, elementId: string, field: keyof Pr
     // API key must be ASCII-only — HTTP headers reject non-ASCII bytes
     if (field === "apiKey" && input.value && /[^\x20-\x7E]/.test(input.value)) {
       input.style.borderColor = "var(--color-danger, red)";
-      input.title = "API key contains non-ASCII characters which will cause HTTP errors. Please remove them.";
+      input.title = getString("pref-apikey-non-ascii-error");
     } else if (field === "apiKey") {
       input.style.borderColor = "";
       input.title = "";
@@ -1552,7 +1552,7 @@ async function testProviderConnection(doc: Document) {
 
     if (apiKey && /[^\x20-\x7E]/.test(apiKey)) {
       showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
-        "API key contains non-ASCII characters. Please remove them.");
+        getString("pref-apikey-non-ascii-error"));
       return;
     }
 

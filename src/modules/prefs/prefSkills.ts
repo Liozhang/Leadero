@@ -43,7 +43,7 @@ export function updateSkillsList(doc: Document) {
 
   const grouped = new Map<string, typeof skills>();
   for (const skill of skills) {
-    const cat = skill.category || "other";
+    const cat = skill.category || getString("pref-skills-category-other");
     if (!grouped.has(cat)) {
       grouped.set(cat, []);
     }

@@ -567,7 +567,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         Services.prompt.alert(null, "Leadero", getString("pref-chat-clear-history-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] clearChatHistory failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", `Failed to clear chat history: ${e}`);
+        Services.prompt.alert(null, "Leadero", getString("pref-chat-clear-history-failed", { args: { error: String(e) } }));
       }
       break;
 
@@ -576,7 +576,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         const { saveFile } = await import("./utils/filePicker");
         const exported = await chatHistoryStore.exportAllSessions("", "json");
         const filePath = await saveFile({
-          title: "Export Chat History",
+          title: getString("pref-chat-export-history"),
           defaultName: `leadero-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
           filters: [{ name: "JSON", extensions: ["json"] }],
         });
@@ -611,7 +611,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         await brainWindowManager.openBrain();
       } catch (e) {
         Zotero.debug(`[Leadero] openBrainDashboard failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", `Failed to open Brain Dashboard: ${e}`);
+        Services.prompt.alert(null, "Leadero", getString("pref-brain-dashboard-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -628,7 +628,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         const { saveFile } = await import("./utils/filePicker");
         const exported = await brainStore.exportKnowledge(undefined, 'json');
         const filePath = await saveFile({
-          title: "Export Brain Knowledge",
+          title: getString("pref-brain-export-title"),
           defaultName: `leadero-brain-export-${new Date().toISOString().slice(0, 10)}.json`,
           filters: [{ name: "JSON", extensions: ["json"] }],
         });
@@ -638,7 +638,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         }
       } catch (e) {
         Zotero.debug(`[Leadero] brainExportKnowledge failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", `Failed to export knowledge: ${e}`);
+        Services.prompt.alert(null, "Leadero", getString("pref-brain-export-failed", { args: { error: String(e) } }));
       }
       break;
     }
