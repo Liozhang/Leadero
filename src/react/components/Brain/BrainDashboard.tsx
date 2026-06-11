@@ -161,7 +161,7 @@ function BrainOverview({ stats, onNavigate, onRefresh, extractionStatus, extract
   onSetExtractionResult: (r: { processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] } | null) => void;
 }): React.ReactElement {
   const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, byDomain: {}, byLevel: {} };
-  const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
+  const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0);
   const pct = s.totalKnowledge > 0 ? Math.round((l3plus / s.totalKnowledge) * 100) : 0;
   const domainCount = Object.keys(s.byDomain || {}).length;
 
@@ -532,7 +532,7 @@ function BrainConceptsTab(): React.ReactElement {
                 <span className="cm-name">{c.concept}</span>
                 <span className="cm-domain">{c.domain || '—'}</span>
                 <span className="cm-level" title={LEVEL_NAMES(c.level || DEFAULT_LEVEL)}>{c.level || DEFAULT_LEVEL}</span>
-                <span className="cm-type" title={TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}>{TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}</span>
+                <span className={`cm-type type-${(c as any).knowledgeType || DEFAULT_TYPE}`} title={TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}>{TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}</span>
               </div>
             ))}
           </div>

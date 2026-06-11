@@ -564,7 +564,7 @@ class ConceptExtractor {
       // Resolve output language instruction
       const langInstruction = this.resolveLanguageInstruction();
 
-      // Resolve L0 extraction instruction if enabled
+      // Resolve L1 detail extraction instruction if enabled
       const l1Instruction = this.resolveDetailInstruction();
 
       const requestParams: any = {
