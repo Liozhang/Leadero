@@ -49,6 +49,29 @@ function clearTestStatus(doc: Document, statusElId: string, messageElId: string)
   if (messageEl) { messageEl.textContent = ""; messageEl.className = "connection-message"; }
 }
 
+/** Close a modal overlay with optional fade-out animation. Handles reentry and prefers-reduced-motion. */
+function closeModal(doc: Document, overlayId: string, onClosed?: () => void) {
+  const overlay = doc.getElementById(overlayId) as HTMLElement | null;
+  if (!overlay || overlay.style.display === "none") return;
+  if ((overlay as any)._closing) return; // reentry guard
+  const motionOk = !doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (motionOk) {
+    (overlay as any)._closing = true;
+    overlay.style.animation = "pref-modal-fadeout var(--pref-transition-fast, 0.12s) ease forwards";
+    const done = () => {
+      overlay.style.display = "none";
+      overlay.style.animation = "";
+      delete (overlay as any)._closing;
+      onClosed?.();
+    };
+    overlay.addEventListener("animationend", done, { once: true });
+    setTimeout(done, 300); // fallback
+  } else {
+    overlay.style.display = "none";
+    onClosed?.();
+  }
+}
+
 function reapplyListFilter(doc: Document, listId: string) {
   const filterInput = doc.querySelector(`[data-filter-target="${listId}"]`) as HTMLInputElement | null;
   if (!filterInput?.value) return;
@@ -61,4 +84,4 @@ function reapplyListFilter(doc: Document, listId: string) {
   });
 }
 
-export { logError, safeJsonParse, createXUL, showFeedback, showConnectionResultGeneric, clearTestStatus, reapplyListFilter };
+export { logError, safeJsonParse, createXUL, showFeedback, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, closeModal };

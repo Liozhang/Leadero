@@ -1,7 +1,6 @@
 import { config } from "../../package.json";
 import SoulManager from "../core/soul/SoulManager";
 import { initProviderModelUI } from "./prefs/prefProvider";
-import { renderSoulList } from "./prefs/prefSoul";
 import { initAgentUI } from "./prefs/prefAgent";
 import { updateSkillsList } from "./prefs/prefSkills";
 import { updatePromptsList } from "./prefs/prefPrompts";
@@ -58,7 +57,6 @@ async function updatePrefsUI() {
   // Each module initializes independently — one failure doesn't block others
   safeInit("SoulManager", () => SoulManager.initialize());
   safeInit("providerModel", () => initProviderModelUI(doc));
-  safeInit("soulList", () => renderSoulList(doc));
   safeInit("agent", () => initAgentUI(doc));
   safeInit("shortcuts", () => updateShortcutsUI(doc));
   safeInit("skills", () => updateSkillsList(doc));

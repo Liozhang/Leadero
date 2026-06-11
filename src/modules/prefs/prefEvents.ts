@@ -4,12 +4,9 @@ import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
 import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, NULL_WIN } from "./prefUtils";
-import { renderSoulList, showSoulDetail, switchToSoulEdit, handleSoulConfirm, handleSoulCancel } from "./prefSoul";
 import { updateSkillsList } from "./prefSkills";
 import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
-import { parseSoulMarkdown, soulFromParsed } from "../../core/soul/SoulParser";
-import SoulManager from "../../core/soul/SoulManager";
 
 // ==================== Event Binding ====================
 
@@ -21,78 +18,21 @@ function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
   input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
 }
 
+/** Bind a XUL menulist to a pref, setting value on load and syncing on command event. */
+function bindMenulist(doc: Document, elementId: string, prefKey: string, defaultValue: string) {
+  const el = doc.getElementById(`${PREFIX}-${elementId}`) as any;
+  if (!el) return;
+  el.value = (getPref(prefKey as any) as string) || defaultValue;
+  el.addEventListener("command", () => setPref(prefKey as any, el.value));
+}
+
 export function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  // Soul add button
-  doc.getElementById(`${PREFIX}-soul-add-btn`)?.addEventListener("click", () => {
-    const soulList = doc.getElementById(`${PREFIX}-soul-list`) as any;
-    if (soulList) soulList.clearSelection();
-    showSoulDetail(doc);
-  });
-
-  // Soul edit button (switch from view to edit mode)
-  doc.getElementById(`${PREFIX}-soul-edit-btn`)?.addEventListener("click", () => {
-    switchToSoulEdit(doc);
-  });
-
-  // Soul confirm button
-  doc.getElementById(`${PREFIX}-soul-confirm-btn`)?.addEventListener("click", () => {
-    handleSoulConfirm(doc);
-  });
-
-  // Soul cancel button
-  doc.getElementById(`${PREFIX}-soul-cancel-btn`)?.addEventListener("click", () => {
-    handleSoulCancel(doc);
-  });
-
-  // Soul modal close button (×) — always hide the modal
-  doc.getElementById(`${PREFIX}-soul-modal-close`)?.addEventListener("click", () => {
-    const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
-    if (detail) detail.style.display = "none";
-  });
-
-  // Soul modal backdrop click — always hide the modal
-  const soulBackdrop = doc.getElementById(`${PREFIX}-soul-backdrop`);
-  if (soulBackdrop) {
-    soulBackdrop.addEventListener("click", () => {
-      const detail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
-      if (detail) detail.style.display = "none";
-    });
-  }
-
-  // Soul import button
-  doc.getElementById(`${PREFIX}-soul-import-btn`)?.addEventListener("click", async () => {
-    try {
-      const { openFile } = await import("../../utils/filePicker");
-      const filePath = await openFile({
-        title: getString("prefs-select-soul-file"),
-        filters: [{ name: "Markdown", extensions: ["md"] }],
-      });
-      if (!filePath) return;
-
-      const content = await Zotero.File.getContentsAsync(filePath as string);
-      try {
-        const parsed = parseSoulMarkdown(content as string);
-        const soul = soulFromParsed(parsed, false);
-        await SoulManager.addCustomSoul(soul);
-        renderSoulList(doc);
-      } catch (e) {
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-soul-import-failed", { args: { error: (e as Error).message } }));
-      }
-    } catch (e) {
-      Zotero.debug("[Leadero] Soul import file error: " + e);
-    }
-  });
-// ESC key to close soul modal or prompt modal
+  // ESC key to close prompt modal
   doc.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape") {
-      const soulDetail = doc.getElementById(`${PREFIX}-soul-detail`) as HTMLElement | null;
-      if (soulDetail && soulDetail.style.display !== "none") {
-        soulDetail.style.display = "none";
-        e.preventDefault();
-      }
       if (isPromptModalOpen(doc)) {
         hidePromptModal(doc);
         e.preventDefault();
@@ -220,15 +160,8 @@ export function bindButtonEvents() {
 
     bindApiKeyField(doc, "mineru-api-key", "pdfParser.mineru.apiKey");
 
-    function bindMenulist(elementId: string, prefKey: string, defaultValue: string) {
-      const el = doc.getElementById(`${PREFIX}-${elementId}`) as any;
-      if (!el) return;
-      el.value = (getPref(prefKey as any) as string) || defaultValue;
-      el.addEventListener("command", () => setPref(prefKey as any, el.value));
-    }
-
-    bindMenulist("mineru-backend", "pdfParser.mineru.backend", "hybrid-auto-engine");
-    bindMenulist("mineru-parse-method", "pdfParser.mineru.parseMethod", "auto");
+    bindMenulist(doc, "mineru-backend", "pdfParser.mineru.backend", "hybrid-auto-engine");
+    bindMenulist(doc, "mineru-parse-method", "pdfParser.mineru.parseMethod", "auto");
 
     const mineruFormula = doc.getElementById(`${PREFIX}-mineru-formula`) as HTMLInputElement | null;
     if (mineruFormula) {
@@ -500,41 +433,9 @@ export function initCollapsiblePanels(doc: Document) {
   // Restore collapsed state
   collapsed.forEach((name) => {
     const content = doc.querySelector(`[data-category-content="${name}"]`);
-    if (content) content.setAttribute("collapsed", "");
+    if (content) content.classList.add("collapsed");
     const chevron = doc.querySelector(`[data-category="${name}"] .pref-category-chevron`);
     if (chevron) chevron.textContent = "\u25B6";
-  });
-
-  // Bind toggle clicks
-  doc.querySelectorAll("[data-action='toggle-category']").forEach((header: Element) => {
-    header.addEventListener("click", () => {
-      const name = (header as HTMLElement).dataset.category!;
-      const content = doc.querySelector(`[data-category-content="${name}"]`);
-      const chevron = header.querySelector(".pref-category-chevron");
-      if (!content) return;
-
-      const isCollapsed = content.hasAttribute("collapsed");
-      if (isCollapsed) {
-        content.removeAttribute("collapsed");
-        if (chevron) chevron.textContent = "\u25BC";
-        // Re-sync menulist labels (value setter can't update label while display:none)
-        content.querySelectorAll("menulist").forEach((ml: Element) => {
-          const el = ml as any;
-          const v = el.value;
-          if (v !== undefined) { el.value = ""; el.value = v; }
-        });
-      } else {
-        content.setAttribute("collapsed", "");
-        if (chevron) chevron.textContent = "\u25B6";
-      }
-
-      // Persist state
-      const names: string[] = [];
-      doc.querySelectorAll("[data-category-content][collapsed]").forEach((el: Element) => {
-        names.push((el as HTMLElement).dataset.categoryContent!);
-      });
-      setPrefDynamic("ui.collapsedCategories", JSON.stringify(names));
-    });
   });
 
   // Restore API key subgroup collapsed states
@@ -552,20 +453,61 @@ export function initCollapsiblePanels(doc: Document) {
     }
   } catch { /* ignore */ }
 
-  // API key subgroup toggles
-  doc.querySelectorAll('[data-action="toggle-api-group"]').forEach((el: Element) => {
-    el.addEventListener("click", () => {
-      const groupId = el.getAttribute("data-api-group");
-      const content = doc.querySelector(`[data-api-group-content="${groupId}"]`);
-      if (!content) return;
-      const collapsed = content.classList.toggle("collapsed");
-      el.classList.toggle("open");
-      // Persist subgroup state (separate from category persistence)
-      try {
-        const prefs = JSON.parse(getPrefDynamic("ui.collapsedApiGroups") as string || "{}");
-        prefs[groupId] = collapsed;
-        setPrefDynamic("ui.collapsedApiGroups", JSON.stringify(prefs));
-      } catch { /* ignore */ }
+  // Unified toggle handler: category, api-group, section
+  doc.querySelectorAll("[data-action='toggle-category'], [data-action='toggle-api-group'], [data-action='toggle-section']").forEach((header: Element) => {
+    const action = (header as HTMLElement).dataset.action!;
+
+    const toggle = () => {
+      if (action === "toggle-category") {
+        const name = (header as HTMLElement).dataset.category!;
+        const content = doc.querySelector(`[data-category-content="${name}"]`);
+        const chevron = header.querySelector(".pref-category-chevron");
+        if (!content) return;
+
+        const isCollapsed = content.classList.contains("collapsed");
+        if (isCollapsed) {
+          content.classList.remove("collapsed");
+          if (chevron) chevron.textContent = "\u25BC";
+          // Re-sync menulist labels (value setter can't update label while display:none)
+          content.querySelectorAll("menulist").forEach((ml: Element) => {
+            const el = ml as any;
+            const v = el.value;
+            if (v !== undefined) { el.value = ""; el.value = v; }
+          });
+        } else {
+          content.classList.add("collapsed");
+          if (chevron) chevron.textContent = "\u25B6";
+        }
+
+        // Persist category collapsed state
+        const names: string[] = [];
+        doc.querySelectorAll("[data-category-content].collapsed").forEach((el: Element) => {
+          names.push((el as HTMLElement).dataset.categoryContent!);
+        });
+        setPrefDynamic("ui.collapsedCategories", JSON.stringify(names));
+      } else if (action === "toggle-api-group") {
+        const groupId = header.getAttribute("data-api-group");
+        const content = doc.querySelector(`[data-api-group-content="${groupId}"]`);
+        if (!content) return;
+        const collapsed = content.classList.toggle("collapsed");
+        header.classList.toggle("open");
+        try {
+          const prefs = JSON.parse(getPrefDynamic("ui.collapsedApiGroups") as string || "{}");
+          prefs[groupId!] = collapsed;
+          setPrefDynamic("ui.collapsedApiGroups", JSON.stringify(prefs));
+        } catch { /* ignore */ }
+      } else if (action === "toggle-section") {
+        const content = header.nextElementSibling;
+        const chevron = header.querySelector(".pref-section-chevron");
+        if (!content) return;
+        const isCollapsed = content.classList.toggle("collapsed");
+        if (chevron) chevron.textContent = isCollapsed ? "\u25B6" : "\u25BC";
+      }
+    };
+
+    header.addEventListener("click", toggle);
+    header.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
     });
   });
 

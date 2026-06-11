@@ -14,21 +14,25 @@
   --pref-radius-sm: 3px;
   --pref-radius-base: 4px;
   --pref-radius-lg: 6px;
-  --pref-danger-color: var(--accent-red, #db2c3a);
+  --pref-danger-color: var(--accent-red);
+  --pref-transition-fast: 0.12s ease;
 }
+
+/* ========== Utility Classes ========== */
+.font-mono { font-family: monospace; }
 
 /* ========== List Header — matching VirtualizedTable header ========== */
 .list-header {
   display: flex;
   align-items: center;
   padding: 0 8px;
-  padding-inline-end: calc(8px + var(--scrollbar-width, 0px));
+  padding-inline-end: calc(8px + var(--scrollbar-width));
   height: 22px;
   background: var(--material-background);
   border-bottom: 1px solid var(--material-border-quarternary);
   font-size: 12px;
   font-weight: 400;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   box-sizing: border-box;
 }
 .list-header-col {
@@ -41,13 +45,13 @@
 
 /* ========== Richlistbox — matching VirtualizedTable body ========== */
 richlistbox {
-  border: 1px solid var(--material-panedivider, var(--fill-quarternary, #cccccc));
+  border: var(--material-panedivider);
   background: var(--material-background);
   padding: 4px 8px 8px;
 }
 /* Odd row stripe */
 richlistitem:nth-child(odd) > div {
-  background: var(--material-stripe, transparent);
+  background: var(--material-stripe);
 }
 /* Row wrapper — matching VirtualizedTable .row */
 richlistitem > div {
@@ -74,21 +78,21 @@ richlistitem[selected] > div:hover {
 }
 /* Selected but not focused — matching VirtualizedTable focus-within */
 richlistbox:not(:focus-within) richlistitem[selected] > div {
-  background-color: var(--color-quarternary-on-sidepane, var(--fill-quarternary, #cccccc));
-  color: var(--fill-primary, #1a1a1a);
+  background-color: var(--color-quarternary-on-sidepane);
+  color: var(--fill-primary);
 }
 richlistbox:not(:focus-within) richlistitem[selected] > div span {
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 /* Disabled/header rows */
 richlistitem[disabled] > div {
   background: none;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 /* Text color inside rows */
 richlistitem div,
 richlistitem span {
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 /* Delete button — matching VirtualizedTable .icon-action */
 .list-row-delete {
@@ -99,18 +103,18 @@ richlistitem span {
   height: 20px;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   font-size: 14px;
   flex-shrink: 0;
 }
 .list-row-delete:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
 }
 .list-row-delete:active {
-  background-color: var(--fill-quarternary, #cccccc);
+  background-color: var(--fill-quarternary);
 }
 .list-row-delete:focus-visible {
-  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  outline: var(--default-focusring-width) dotted var(--color-accent);
   border-radius: 5px;
 }
 richlistitem[selected] > div .list-row-delete {
@@ -126,7 +130,7 @@ richlistitem[selected] > div .list-row-delete:active {
 .list-empty {
   padding: 16px 8px;
   text-align: center;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   font-size: 12px;
 }
 
@@ -139,11 +143,11 @@ richlistitem[selected] > div .list-row-delete:active {
 }
 .pref-category-chevron {
   font-size: 10px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-left: auto;
   flex-shrink: 0;
 }
-.pref-category-content[collapsed] {
+.pref-category-content.collapsed {
   display: none;
 }
 /* Disabled controls — cascading disable for toggle groups */
@@ -181,7 +185,7 @@ input[type="checkbox"][disabled] + [data-l10n-id] {
   margin-top: var(--pref-space-md);
   margin-bottom: var(--pref-space-sm);
   padding: 8px 12px;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
   padding-bottom: 6px;
   cursor: pointer;
   user-select: none;
@@ -193,12 +197,12 @@ input[type="checkbox"][disabled] + [data-l10n-id] {
 .pref-category-title {
   font-size: 17px;
   font-weight: 400;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   margin: 0;
 }
 .pref-category-subtitle {
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 
 /* ========== Groupbox & Sections ========== */
@@ -215,23 +219,23 @@ groupbox + groupbox > label > html|h2 {
 .groupbox-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   margin: 0;
 }
 
 .section-label {
   font-size: var(--pref-font-size-small);
   font-weight: 600;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-top: 6px;
   margin-bottom: 2px;
   padding-top: 6px;
-  border-top: 1px solid var(--fill-quarternary, #cccccc);
+  border-top: 1px solid var(--fill-quarternary);
 }
 
 .pref-description {
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-bottom: var(--pref-space-xs);
 }
 
@@ -277,7 +281,7 @@ groupbox + groupbox > label > html|h2 {
   grid-column: 1 / -1;
   margin-inline-start: 2em;
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 /* Disabled state: :has() for Gecko 121+, class fallback for older engines */
 .form-grid > label.pref-checkbox.pref-checkbox-disabled,
@@ -342,28 +346,25 @@ groupbox + groupbox > label > html|h2 {
   align-items: center;
   gap: var(--pref-space-min) var(--pref-space-xs);
   padding: 7px 0;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 .feature-row:last-child {
   border-bottom: none;
   padding-bottom: 0;
 }
 .feature-name {
-  order: 1;
   font-weight: 600;
   font-size: 13px;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 .feature-row > checkbox,
 .feature-row > input[type="checkbox"] {
-  order: 2;
   margin-left: auto;
 }
 .feature-desc {
-  order: 3;
   flex-basis: 100%;
   font-size: 12px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   white-space: normal;
   line-height: 1.4;
 }
@@ -372,14 +373,12 @@ groupbox + groupbox > label > html|h2 {
 /* XUL <button> auto-inherits Zotero global button styles (28px height, gradient border, hover/active/focus ring).
    Only override for Leadero-specific accent border. */
 .pref-action-link {
-  border-color: color-mix(in srgb, var(--color-accent, #4072e5) 40%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 .pref-action-link.pref-danger-link {
   border-color: color-mix(in srgb, var(--pref-danger-color) 40%, transparent);
   color: var(--pref-danger-color);
 }
-
-/* ========== Soul ========== */
 
 /* ========== Connection Status ========== */
 .connection-status {
@@ -389,22 +388,22 @@ groupbox + groupbox > label > html|h2 {
   text-align: center;
 }
 .connection-status.success { color: var(--color-accent); }
-.connection-status.error { color: var(--color-danger, #e5534b); }
-.connection-status.testing { color: var(--color-warning, #d29922); }
+.connection-status.error { color: var(--color-danger); }
+.connection-status.testing { color: var(--color-warning); }
 
 .connection-message {
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-left: 5px;
 }
 .connection-message.success { color: var(--color-accent); }
-.connection-message.error { color: var(--color-danger, #e5534b); }
+.connection-message.error { color: var(--color-danger); }
 
 /* ========== Form Help ========== */
 .form-help {
   grid-column: 1 / -1;
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-top: -4px;
   padding-left: 2px;
 }
@@ -414,7 +413,7 @@ groupbox + groupbox > label > html|h2 {
   width: 100%;
   margin-top: 4px;
   padding: 4px 8px;
-  border: 1px solid var(--fill-quarternary, #cccccc);
+  border: 1px solid var(--fill-quarternary);
   border-radius: 4px;
   font-size: var(--pref-font-size-small);
   box-sizing: border-box;
@@ -445,66 +444,9 @@ groupbox + groupbox > label > html|h2 {
 }
 .model-info-label {
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-left: 8px;
   white-space: nowrap;
-}
-
-/* ========== Soul Radio ========== */
-.soul-radio {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  flex-shrink: 0;
-  font-size: 14px;
-  color: var(--fill-quarternary, #cccccc);
-}
-.soul-radio.active {
-  color: var(--color-accent);
-}
-.soul-radio:hover {
-  color: var(--color-accent);
-}
-.pref-soul-view-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
-  margin: 0 0 12px;
-}
-.pref-soul-view-section {
-  margin-bottom: 12px;
-}
-.pref-soul-view-label {
-  font-size: var(--pref-font-size-small);
-  font-weight: 600;
-  color: var(--fill-secondary, #666666);
-  margin-bottom: 4px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--fill-quarternary, #cccccc);
-}
-.pref-soul-view-content {
-  font-size: 13px;
-  color: var(--fill-primary, #1a1a1a);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.pref-soul-view-prompt {
-  font-family: monospace;
-  font-size: var(--pref-font-size-small);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-background);
-  border: 1px solid var(--fill-quarternary, #cccccc);
-  border-radius: 4px;
-  padding: 8px;
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow: auto;
-  max-height: 200px;
 }
 
 /* ========== Feature Badges (unified model list) ========== */
@@ -514,7 +456,7 @@ groupbox + groupbox > label > html|h2 {
   border-radius: 3px;
   font-size: var(--pref-font-size-small);
   margin-right: 2px;
-  background: var(--fill-quinary, #f0f0f0);
+  background: var(--fill-quinary);
   color: var(--fill-secondary);
   line-height: 14px;
 }
@@ -536,11 +478,11 @@ groupbox + groupbox > label > html|h2 {
 .pref-detail-section-features > label > html|h3 {
   font-size: 13px;
   font-weight: 600;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   padding-bottom: 4px;
   margin-bottom: 6px;
   margin-top: 8px;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 
 /* ========== Modal Overlay ========== */
@@ -561,6 +503,10 @@ groupbox + groupbox > label > html|h2 {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes pref-modal-fadeout {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 
 .modal-backdrop {
   position: absolute;
@@ -573,7 +519,7 @@ groupbox + groupbox > label > html|h2 {
 
 .modal-dialog {
   position: relative;
-  background: var(--material-background, #fff);
+  background: var(--material-background);
   border-radius: var(--pref-radius-lg);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
   width: 560px;
@@ -589,7 +535,7 @@ groupbox + groupbox > label > html|h2 {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
   flex-shrink: 0;
 }
 
@@ -597,7 +543,7 @@ groupbox + groupbox > label > html|h2 {
   font-size: 15px;
   font-weight: 600;
   margin: 0;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .modal-close {
@@ -615,14 +561,14 @@ groupbox + groupbox > label > html|h2 {
   cursor: pointer;
   border-radius: 4px;
   font-size: 18px;
-  color: var(--fill-secondary, #666);
+  color: var(--fill-secondary);
   flex-shrink: 0;
   user-select: none;
 }
 
 .modal-close:hover {
-  background: var(--fill-quinary, #e0e0e0);
-  color: var(--fill-primary, #1a1a1a);
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 
 .modal-body {
@@ -633,7 +579,7 @@ groupbox + groupbox > label > html|h2 {
 
 .modal-footer {
   padding: 8px 16px 10px;
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  border-top: 1px solid var(--fill-quinary);
   flex-shrink: 0;
 }
 
@@ -656,11 +602,11 @@ groupbox + groupbox > label > html|h2 {
 .pref-detail-section[data-section] > label > html|h3 {
   font-size: 13px;
   font-weight: 600;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   padding-bottom: 4px;
   margin-bottom: 6px;
   margin-top: 8px;
-  border-bottom: 1px solid var(--fill-quinary, #e0e0e0);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 
 /* Section toggle (clickable header for collapsible sections) */
@@ -679,7 +625,7 @@ groupbox + groupbox > label > html|h2 {
 /* Chevron arrow for collapsible sections */
 .pref-section-chevron {
   font-size: 12px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   flex-shrink: 0;
   transition: transform 0.15s ease;
 }
@@ -704,10 +650,50 @@ groupbox + groupbox > label > html|h2 {
   padding: 4px 0;
 }
 
+/* ========== Prompts View Mode ========== */
+.pref-prompts-view-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fill-primary);
+  margin: 0 0 12px;
+}
+.pref-prompts-view-section {
+  margin-bottom: 12px;
+}
+.pref-prompts-view-label {
+  font-size: var(--pref-font-size-small);
+  font-weight: 600;
+  color: var(--fill-secondary);
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--fill-quarternary);
+}
+.pref-prompts-view-content {
+  font-size: 13px;
+  color: var(--fill-primary);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pref-prompts-view-prompt {
+  font-family: monospace;
+  font-size: var(--pref-font-size-small);
+  color: var(--fill-primary);
+  background: var(--material-background);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: 4px;
+  padding: 8px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+  max-height: 200px;
+}
+
 /* ========== API Key Collapsible Groups ========== */
 .pref-api-group {
   margin-top: 6px;
-  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--pref-radius-base);
   overflow: hidden;
 }
@@ -720,27 +706,26 @@ groupbox + groupbox > label > html|h2 {
   cursor: pointer;
   user-select: none;
   background: var(--material-mix-quinary);
-  transition: background var(--transition-fast, 0.12s ease);
+  transition: background var(--pref-transition-fast);
 }
 
 .pref-api-group-header:hover {
-  background: var(--fill-quinary, #e0e0e0);
+  background: var(--fill-quinary);
 }
 
 .pref-api-group-title {
-  font-size: var(--pref-font-size-small, 12px);
+  font-size: var(--pref-font-size-small);
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 
 .pref-api-group-count {
   margin-left: auto;
   font-size: 11px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 
-.pref-api-group-content.collapsed,
-.pref-api-group-content[collapsed] {
+.pref-api-group-content.collapsed {
   display: none;
 }
 
@@ -753,7 +738,7 @@ groupbox + groupbox > label > html|h2 {
 /* ========== About Card ========== */
 .pref-about-card {
   padding: 12px 16px;
-  border: 1px solid var(--fill-quarternary, #cccccc);
+  border: 1px solid var(--fill-quarternary);
   border-radius: 6px;
   background: var(--material-background);
   margin-top: 4px;
@@ -770,23 +755,23 @@ groupbox + groupbox > label > html|h2 {
 .pref-about-name {
   font-size: 18px;
   font-weight: 600;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
 }
 .pref-about-version {
   font-size: 13px;
   font-weight: 400;
-  color: var(--fill-secondary, #666666);
-  background: var(--fill-quinary, #f0f0f0);
+  color: var(--fill-secondary);
+  background: var(--fill-quinary);
   padding: 1px 6px;
   border-radius: 3px;
 }
 .pref-about-build {
   font-size: 12px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
 }
 .pref-about-desc {
   font-size: 13px;
-  color: var(--fill-primary, #1a1a1a);
+  color: var(--fill-primary);
   line-height: 1.5;
   margin: 0 0 10px;
 }
@@ -801,25 +786,30 @@ groupbox + groupbox > label > html|h2 {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   line-height: 1.6;
 }
 .pref-about-feature-dot {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--color-accent, #2196f3);
+  background: var(--color-accent);
   flex-shrink: 0;
 }
 .pref-about-links {
   display: flex;
   gap: 12px;
   padding: 8px 0;
-  border-top: 1px solid var(--fill-quinary, #e0e0e0);
+  border-top: 1px solid var(--fill-quinary);
 }
 .pref-about-link {
+  -moz-appearance: none;
+  appearance: none;
+  background: none;
+  border: none;
+  font: inherit;
   font-size: var(--pref-font-size-small);
-  color: var(--color-accent, #2196f3);
+  color: var(--color-accent);
   cursor: pointer;
   padding: 2px 0;
   user-select: none;
@@ -829,13 +819,13 @@ groupbox + groupbox > label > html|h2 {
   text-decoration: underline;
 }
 .pref-about-link:focus-visible {
-  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  outline: var(--default-focusring-width) dotted var(--color-accent);
   outline-offset: 1px;
   border-radius: 2px;
 }
 .pref-about-footer {
   font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   margin-top: 8px;
 }
 
@@ -848,18 +838,18 @@ groupbox + groupbox > label > html|h2 {
   height: 20px;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--fill-secondary, #666666);
+  color: var(--fill-secondary);
   font-size: 14px;
   flex-shrink: 0;
 }
 .list-row-clone:hover {
-  background-color: var(--fill-quinary, #e0e0e0);
+  background-color: var(--fill-quinary);
 }
 .list-row-clone:active {
-  background-color: var(--fill-quarternary, #cccccc);
+  background-color: var(--fill-quarternary);
 }
 .list-row-clone:focus-visible {
-  outline: var(--default-focusring-width, 2px) dotted var(--color-accent);
+  outline: var(--default-focusring-width) dotted var(--color-accent);
   border-radius: 5px;
 }
 richlistitem[selected] > div .list-row-clone {

@@ -226,24 +226,9 @@
       </html:div>
     </html:div>
 
-    <!-- Hidden: legacy elements kept for TS code compatibility -->
+    <!-- Hidden: legacy elements kept for prefProvider.ts compatibility -->
     <html:div style="display: none;">
-      <richlistbox id="leadero-provider-list" style="height: 1px;"></richlistbox>
-      <html:div id="leadero-provider-detail"></html:div>
       <button class="pref-action-link" id="leadero-provider-add-btn"></button>
-      <menulist id="leadero-model-filter" native="true">
-        <menupopup>
-          <menuitem label="--" value="" />
-        </menupopup>
-      </menulist>
-      <!-- Removed from unified form, kept for JS compat -->
-      <html:div id="leadero-provider-info">
-        <html:span id="leadero-provider-info-name"></html:span>
-        <html:span id="leadero-provider-info-adapter"></html:span>
-        <html:span id="leadero-provider-info-baseurl"></html:span>
-        <html:span id="leadero-provider-info-apikey"></html:span>
-      </html:div>
-      <html:div id="leadero-provider-empty"></html:div>
       <button class="pref-action-link" id="leadero-provider-edit-btn"></button>
       <html:div id="leadero-provider-edit-form"></html:div>
       <html:input type="text" id="leadero-provider-name" />
@@ -306,90 +291,6 @@
           id="zotero-prefpane-__addonRef__-translate-maxchars"
           preference="extensions.zotero.leadero.translate.maxChars" min="100" max="50000" step="100" value="10000"
           class="pref-number-input-short" />
-      </html:div>
-    </groupbox>
-
-    <!-- ==================== Soul ==================== -->
-    <groupbox aria-label="Soul" style="display: none;">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h2></label>
-      <description class="pref-description" data-l10n-id="pref-soul-desc">配置系统提示词模板，为不同场景选择合适的 Soul</description>
-
-      <hbox align="center" style="gap: 8px; margin-bottom: 4px;">
-        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-add-btn" data-l10n-id="pref-soul-add">+ 添加</button>
-        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn">导入 .md 文件</button>
-      </hbox>
-
-      <html:div class="list-header">
-        <html:span class="list-header-col" style="width: 24px;"></html:span>
-        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-soul-col-name">名称</html:span>
-        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-soul-col-type">类型</html:span>
-        <html:span class="list-header-col" style="width: 30px;"></html:span>
-      </html:div>
-      <richlistbox id="zotero-prefpane-__addonRef__-soul-list" style="height: 200px;">
-        <!-- Dynamically populated -->
-      </richlistbox>
-
-      <!-- Soul detail modal -->
-      <html:div id="zotero-prefpane-__addonRef__-soul-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="zotero-prefpane-__addonRef__-soul-modal-title">
-        <html:div class="modal-backdrop" id="zotero-prefpane-__addonRef__-soul-backdrop"></html:div>
-        <html:div class="modal-dialog">
-          <html:div class="modal-header">
-            <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-soul-modal-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h3>
-            <button class="modal-close" id="zotero-prefpane-__addonRef__-soul-modal-close" aria-label="Close">&#215;</button>
-          </html:div>
-          <html:div class="modal-body">
-
-            <!-- View mode: formatted preview -->
-            <html:div id="zotero-prefpane-__addonRef__-soul-view">
-              <hbox style="align-items: center; margin-bottom: 8px;">
-                <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-soul-view-name" />
-                <spacer flex="1" />
-                <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-edit-btn" data-l10n-id="pref-soul-edit" style="display: none;">编辑</button>
-              </hbox>
-              <html:div class="pref-soul-view-section">
-                <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-style-label">风格与习惯</html:div>
-                <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-style" />
-              </html:div>
-              <html:div class="pref-soul-view-section">
-                <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:div>
-                <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-soul-view-boundary" />
-              </html:div>
-              <html:div class="pref-soul-view-section">
-                <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:div>
-                <html:pre class="pref-soul-view-prompt" id="zotero-prefpane-__addonRef__-soul-view-prompt" />
-              </html:div>
-            </html:div>
-
-            <!-- Edit mode: form fields -->
-            <html:div id="zotero-prefpane-__addonRef__-soul-edit" style="display: none;">
-              <html:div class="form-grid" style="align-items: start;">
-                <html:label data-l10n-id="pref-soul-name-label">名称</html:label>
-                <html:input type="text" id="zotero-prefpane-__addonRef__-soul-name" />
-
-                <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
-                <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
-                  rows="3"
-                  placeholder="思维方式、性格、做事风格、语言习惯" data-l10n-id="pref-soul-style-placeholder"></html:textarea>
-
-                <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
-                <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
-                  rows="2"
-                  placeholder="擅长的领域、知识范围、不允许做的事" data-l10n-id="pref-soul-boundary-placeholder"></html:textarea>
-
-                <html:label data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:label>
-                <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
-                  rows="8" style="font-family: monospace;" />
-              </html:div>
-            </html:div>
-
-          </html:div>
-          <html:div class="modal-footer">
-            <hbox align="center" style="gap: 10px;">
-              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-confirm-btn" data-l10n-id="pref-soul-save">保存</button>
-              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</button>
-            </hbox>
-          </html:div>
-        </html:div>
       </html:div>
     </groupbox>
 
@@ -580,21 +481,21 @@
           <!-- View mode -->
           <html:div id="zotero-prefpane-__addonRef__-prompts-view">
             <hbox style="align-items: center; margin-bottom: 8px;">
-              <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-prompts-view-name" />
+              <html:h3 class="pref-prompts-view-name" id="zotero-prefpane-__addonRef__-prompts-view-name" />
               <spacer flex="1" />
               <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-edit-btn" data-l10n-id="pref-prompts-edit" style="display: none;"></button>
             </hbox>
-            <html:div class="pref-soul-view-section">
-              <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-category-label"></html:div>
-              <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-prompts-view-category" />
+            <html:div class="pref-prompts-view-section">
+              <html:div class="pref-prompts-view-label" data-l10n-id="pref-prompts-view-category-label"></html:div>
+              <html:div class="pref-prompts-view-content" id="zotero-prefpane-__addonRef__-prompts-view-category" />
             </html:div>
-            <html:div class="pref-soul-view-section">
-              <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-desc-label"></html:div>
-              <html:div class="pref-soul-view-content" id="zotero-prefpane-__addonRef__-prompts-view-desc" />
+            <html:div class="pref-prompts-view-section">
+              <html:div class="pref-prompts-view-label" data-l10n-id="pref-prompts-view-desc-label"></html:div>
+              <html:div class="pref-prompts-view-content" id="zotero-prefpane-__addonRef__-prompts-view-desc" />
             </html:div>
-            <html:div class="pref-soul-view-section">
-              <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-content-label"></html:div>
-              <html:pre class="pref-soul-view-prompt" id="zotero-prefpane-__addonRef__-prompts-view-content" />
+            <html:div class="pref-prompts-view-section">
+              <html:div class="pref-prompts-view-label" data-l10n-id="pref-prompts-view-content-label"></html:div>
+              <html:pre class="pref-prompts-view-prompt" id="zotero-prefpane-__addonRef__-prompts-view-content" />
             </html:div>
           </html:div>
 
@@ -612,7 +513,7 @@
 
               <html:label data-l10n-id="pref-prompts-content-label">模板内容</html:label>
               <html:textarea id="zotero-prefpane-__addonRef__-prompts-content"
-                rows="12" style="font-family: monospace;" />
+                rows="12" class="font-mono" />
             </html:div>
           </html:div>
         </html:div>
@@ -1451,23 +1352,23 @@
 
         <!-- Links -->
         <html:div class="pref-about-links">
-          <html:div class="pref-about-link" role="link" tabindex="0"
+          <html:button type="button" class="pref-about-link"
             onclick="Zotero.launchURL('https://github.com/Liozhang/leadero')">
             <html:span data-l10n-id="pref-about-link-repo">GitHub 仓库</html:span>
-          </html:div>
-          <html:div class="pref-about-link" role="link" tabindex="0"
+          </html:button>
+          <html:button type="button" class="pref-about-link"
             onclick="Zotero.launchURL('https://github.com/Liozhang/leadero/issues')">
             <html:span data-l10n-id="pref-about-link-issues">问题反馈</html:span>
-          </html:div>
-          <html:div class="pref-about-link" role="link" tabindex="0"
+          </html:button>
+          <html:button type="button" class="pref-about-link"
             onclick="Zotero.launchURL('https://github.com/Liozhang/leadero/blob/main/LICENSE')">
             <html:span data-l10n-id="pref-about-link-license">许可证 (MIT)</html:span>
-          </html:div>
+          </html:button>
         </html:div>
 
         <!-- Footer -->
         <html:div class="pref-about-footer">
-          <html:span data-l10n-id="pref-about-copyright">Copyright 2025 nicepkg. Released under MIT License.</html:span>
+          <html:span data-l10n-id="pref-about-copyright">Copyright 2025-2026 nicepkg. Released under MIT License.</html:span>
         </html:div>
       </html:div>
     </groupbox>
