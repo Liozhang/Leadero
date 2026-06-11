@@ -4,9 +4,10 @@
  *
  * Categories: Citations, Cited By, Similar, In Library.
  * Data flows via bridge notify/onBackendEvent pattern.
+ * Filters events by itemId to prevent stale data.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import type { RecommendationResult } from '../../../core/crosslink/PaperRecommendService';
 import { RecommendCategory } from './RecommendCategory';
 import { sendToBackend, onBackendEvent } from '../../utils/bridge';
@@ -20,17 +21,32 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
   const [result, setResult] = useState<RecommendationResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Track which itemId this panel is showing, to filter stale events
+  const activeItemId = useRef<number | null>(null);
 
-  // Listen for recommendation data via progress events
+  // Listen for recommendation data via progress events, filtered by itemId
   useEffect(() => {
     const unsub1 = onBackendEvent('progress', (event: any) => {
+      const data = event?.data;
       if (event?.type === 'recommendations_loaded') {
-        setResult(event.data);
+        const itemId = data?.itemId;
+        if (itemId == null) {
+          setResult(data);
+          setLoading(false);
+          return;
+        }
+        // First load — capture itemId
+        if (activeItemId.current === null) {
+          activeItemId.current = itemId;
+        }
+        if (data.itemId !== activeItemId.current) return;
+        setResult(data);
         setLoading(false);
       } else if (event?.type === 'recommendations_updated') {
-        setResult(event.data);
+        if (data?.itemId !== activeItemId.current) return;
+        setResult(data);
       } else if (event?.type === 'recommendations_error') {
-        setError(event.data?.error || 'Unknown error');
+        setError(data?.error || 'Unknown error');
         setLoading(false);
       }
     });
@@ -38,9 +54,12 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
     return unsub1;
   }, []);
 
-  // Request recommendations on mount
+  // Request recommendations on mount, cancel polling on unmount
   useEffect(() => {
     sendToBackend('getRecommendations', {});
+    return () => {
+      sendToBackend('cancelRecommendations', {});
+    };
   }, []);
 
   const visibleCategories = result?.categories.filter(

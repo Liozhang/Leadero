@@ -5,7 +5,7 @@
 import React from 'react';
 import type { RecommendedPaper } from '../../../core/crosslink/PaperRecommendService';
 import { sendToBackend } from '../../utils/bridge';
-import { getString } from '../../../utils/locale';
+import { getString } from '../../utils/locale';
 
 interface RecommendItemProps {
   paper: RecommendedPaper;

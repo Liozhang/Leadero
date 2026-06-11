@@ -677,6 +677,13 @@ export class ChatWindowBridge {
             'tool-label-session-history',
             'tool-label-subscribe-rss', 'tool-label-rss-list', 'tool-label-rss-update',
             'tool-label-rss-items', 'tool-label-rss-discover', 'tool-label-rss-read',
+            // === Recommend Panel ===
+            'recommend-panel-button', 'recommend-panel-title',
+            'recommend-panel-loading', 'recommend-panel-empty',
+            'recommend-category-error', 'recommend-category-empty',
+            'recommend-item-in-library', 'recommend-item-doi',
+            'recommend-category-citations', 'recommend-category-cited-by',
+            'recommend-category-similar', 'recommend-category-in-library',
           ];
           const pluralKeys = new Set([
             'time-minutes-ago', 'time-hours-ago', 'time-days-ago',

@@ -72,6 +72,10 @@ recommend-category-error = Failed to load
 recommend-category-empty = No results
 recommend-item-in-library = In Library
 recommend-item-doi = DOI
+recommend-category-citations = Citations
+recommend-category-cited-by = Cited By
+recommend-category-similar = Similar
+recommend-category-in-library = In Library
 chat-sidebar-messages-count = { $count } message{ $count ->
     [one]
     *[other] s

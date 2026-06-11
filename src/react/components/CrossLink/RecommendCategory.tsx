@@ -5,14 +5,22 @@
 import React, { useState } from 'react';
 import type { RecommendCategory as RecommendCategoryType } from '../../../core/crosslink/PaperRecommendService';
 import { RecommendItem } from './RecommendItem';
-import { getString } from '../../../utils/locale';
+import { getString } from '../../utils/locale';
 
 interface RecommendCategoryProps {
   category: RecommendCategoryType;
 }
 
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  citations: 'recommend-category-citations',
+  cited_by: 'recommend-category-cited-by',
+  similar: 'recommend-category-similar',
+  in_library: 'recommend-category-in-library',
+};
+
 export function RecommendCategory({ category }: RecommendCategoryProps) {
   const [expanded, setExpanded] = useState(false);
+  const label = getString(CATEGORY_LABEL_KEYS[category.key]) || category.key;
 
   const count = category.papers.length;
   const isLoading = category.loading;
@@ -31,7 +39,7 @@ export function RecommendCategory({ category }: RecommendCategoryProps) {
         <span className="recommend-category-arrow">
           {expanded ? '\u25BC' : '\u25B6'}
         </span>
-        <span className="recommend-category-label">{category.label}</span>
+        <span className="recommend-category-label">{label}</span>
         <span className="recommend-category-count">
           {isLoading ? '...' : count}
         </span>

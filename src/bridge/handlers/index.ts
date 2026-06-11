@@ -22,8 +22,14 @@ import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArti
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
 
+/** Cancel token for active recommendation polling */
+let recommendCancelFn: (() => void) | null = null;
+
 /** Recommendation panel handler — fetches related papers for selected item */
 async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Promise<void> {
+  // Cancel any previous polling
+  if (recommendCancelFn) { recommendCancelFn(); recommendCancelFn = null; }
+
   let cancelled = false;
   try {
     const { PaperRecommendService } = await import('../../core/crosslink/PaperRecommendService');
@@ -36,20 +42,24 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
       return;
     }
     const result = await PaperRecommendService.getRecommendations(itemId);
+    if (cancelled) return;
     ctx.notify('progress', {
       type: 'recommendations_loaded',
-      data: result,
+      data: { ...result, itemId },
     });
 
-    // Poll for async category updates (citations, cited_by) with cancellation
+    // Poll for async category updates with cancellation and timeout
+    let pollCount = 0;
+    const MAX_POLLS = 30; // 30 × 2s = 60s safety timeout
     const pollUpdates = async () => {
       if (cancelled) return;
+      if (++pollCount > MAX_POLLS) return;
       try {
         const updated = await PaperRecommendService.getRecommendations(itemId);
         if (cancelled) return;
         ctx.notify('progress', {
           type: 'recommendations_updated',
-          data: updated,
+          data: { ...updated, itemId },
         });
         if (!updated.categories.some(c => c.loading)) return;
       } catch { /* non-blocking */ }
@@ -58,13 +68,20 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
     };
     setTimeout(pollUpdates, 3000);
 
-    // Store cancel function for cleanup
-    (ctx as any)._cancelRecommendPoll = () => { cancelled = true; };
+    recommendCancelFn = () => { cancelled = true; };
   } catch (e: any) {
     ctx.notify('progress', {
       type: 'recommendations_error',
       data: { error: e.message || String(e) },
     });
+  }
+}
+
+/** Cancel active recommendation polling (called on panel unmount) */
+function handleCancelRecommendations(_ctx: BridgeContext, _payload: any): void {
+  if (recommendCancelFn) {
+    recommendCancelFn();
+    recommendCancelFn = null;
   }
 }
 
@@ -103,6 +120,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     listNoteVersions: (p) => handleListNoteVersions(ctx, p),
     restoreNoteVersion: (p) => handleRestoreNoteVersion(ctx, p),
     getRecommendations: (p) => handleGetRecommendations(ctx, p),
+    cancelRecommendations: () => handleCancelRecommendations(ctx, {}),
   };
 }
 
