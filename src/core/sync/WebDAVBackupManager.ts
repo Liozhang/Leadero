@@ -429,6 +429,7 @@ class WebDAVBackupManager {
 
     // Handle embeddings
     let embSize = 0;
+    let embZipPath: string | null = null;
     if (hasEmbeddings) {
       const embTables = resolveTablesForGroups(["embeddings"]);
       if (embTables.length > 0) {
@@ -437,7 +438,7 @@ class WebDAVBackupManager {
           columns: embResult.columns,
           rowCount: embResult.rowCount,
         };
-        const embZipPath = getTempPath("embeddings.zip.tmp");
+        embZipPath = getTempPath("embeddings.zip.tmp");
         await createZip(
           [{ path: `data/${embTables[0]}.json`, data: { columns: embResult.columns, rows: embResult.data } }],
           embZipPath,
@@ -461,7 +462,7 @@ class WebDAVBackupManager {
     await this.putText("manifest.json", JSON.stringify(manifest, null, 2));
 
     // Cleanup embeddings zip
-    if (embSize > 0) {
+    if (embSize > 0 && embZipPath) {
       try {
         (globalThis as any).IOUtils.remove(embZipPath);
       } catch {
