@@ -37,8 +37,9 @@ async function updatePrefsUI() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
 
-  // Make action links keyboard-accessible
+  // Make non-button action links keyboard-accessible
   doc.querySelectorAll(".pref-action-link").forEach((el: HTMLElement) => {
+    if (el.tagName === "BUTTON") return;
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
     el.addEventListener("keydown", (e: KeyboardEvent) => {
