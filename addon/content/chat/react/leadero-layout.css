@@ -70,7 +70,7 @@
 
 /* ==================== XUL Reset ==================== */
 /* Specific property resets instead of `all: revert` to avoid nuking
-   styles set by component CSS (.brain-btn, .sidebar-icon-btn, etc.).
+   styles set by component CSS (.leadero-btn, .sidebar-icon-btn, etc.).
    `all: revert` has specificity 0,1,1 which overrides any 0,1,0 class
    selector, causing silent style loss on <button>/<input>/<select>. */
 .leadero-root button,

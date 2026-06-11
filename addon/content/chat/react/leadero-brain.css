@@ -431,8 +431,8 @@
 }
 
 /* Unified accent-blue depth for level badges */
-.leadero-root .brain-concept-level.L1 { background: rgba(46, 168, 229, 0.03); color: rgba(46, 168, 229, 0.5); }
-.leadero-root .brain-concept-level.L2 { background: rgba(46, 168, 229, 0.06); color: rgba(46, 168, 229, 0.7); }
+.leadero-root .brain-concept-level.L1 { background: rgba(46, 168, 229, 0.03); color: rgba(46, 168, 229, 0.65); }
+.leadero-root .brain-concept-level.L2 { background: rgba(46, 168, 229, 0.06); color: rgba(46, 168, 229, 0.75); }
 .leadero-root .brain-concept-level.L3 { background: var(--accent-blue-bg, rgba(46, 168, 229, 0.1)); color: var(--accent-blue, #2ea8e5); }
 .leadero-root .brain-concept-level.L4 { background: rgba(46, 168, 229, 0.18); color: #0d6fa5; }
 
@@ -1245,7 +1245,7 @@
 
 /* Error banner for digest errors */
 .leadero-root .brain-error-banner-custom {
-  color: var(--text-error, #dc3545);
+  color: var(--accent-red, #e5534b);
   padding: var(--space-3);
   margin: var(--space-2) 0;
 }
@@ -1317,13 +1317,6 @@
   align-items: center;
   margin-bottom: var(--space-3);
   flex-wrap: wrap;
-}
-
-/* Small nav spinner (12x12, 2px border) */
-.leadero-root .brain-spinner-sm {
-  width: 12px;
-  height: 12px;
-  border-width: 2px;
 }
 
 /* Loading text margin */

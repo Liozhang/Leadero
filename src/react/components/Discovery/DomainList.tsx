@@ -41,14 +41,14 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
         </div>
         <div className="discovery-header-actions">
           <button
-            className="brain-btn"
+            className="leadero-btn"
             onClick={onRefresh}
             title={getString('discovery-refresh') || 'Refresh'}
           >
             ↻
           </button>
           <button
-            className="brain-btn brain-btn-primary"
+            className="leadero-btn leadero-btn-primary"
             onClick={onCreateClick}
           >
             + {getString('discovery-create-btn') || 'New Domain'}
@@ -58,23 +58,23 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
 
       <div className="discovery-content-area">
         {loading ? (
-          <div className="brain-empty">
-            <div className="brain-spinner" />
-            <div className="brain-empty-title">
+          <div className="leadero-empty">
+            <div className="leadero-spinner" />
+            <div className="leadero-empty-title">
               {getString('discovery-loading') || 'Loading...'}
             </div>
           </div>
         ) : domains.length === 0 ? (
-          <div className="brain-empty">
-            <MicroscopeIcon size={32} className="brain-empty-icon" />
-            <div className="brain-empty-title">
+          <div className="leadero-empty">
+            <MicroscopeIcon size={32} className="leadero-empty-icon" />
+            <div className="leadero-empty-title">
               {getString('discovery-empty-title') || 'No research domains yet'}
             </div>
-            <div className="brain-empty-desc">
+            <div className="leadero-empty-desc">
               {getString('discovery-empty-desc') || 'Define a research domain and let AI discover key researchers, papers, technologies, and more across multiple dimensions.'}
             </div>
             <button
-              className="brain-btn brain-btn-primary"
+              className="leadero-btn leadero-btn-primary"
               onClick={onCreateClick}
             >
               {getString('discovery-create-first') || 'Create Your First Domain'}

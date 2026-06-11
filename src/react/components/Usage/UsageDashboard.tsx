@@ -159,13 +159,13 @@ export function UsageDashboard(): React.ReactElement {
       {/* Top-level tab bar */}
       <div className="usage-dashboard-tabs">
         <button
-          className={`usage-dashboard-tab ${dashboardTab === 'tokens' ? 'active' : ''}`}
+          className={`leadero-btn usage-dashboard-tab ${dashboardTab === 'tokens' ? 'active' : ''}`}
           onClick={() => setDashboardTab('tokens')}
         >
           {getString('usage-tab-tokens')}
         </button>
         <button
-          className={`usage-dashboard-tab ${dashboardTab === 'reading' ? 'active' : ''}`}
+          className={`leadero-btn usage-dashboard-tab ${dashboardTab === 'reading' ? 'active' : ''}`}
           onClick={() => setDashboardTab('reading')}
         >
           {getString('usage-tab-reading')}
@@ -175,12 +175,12 @@ export function UsageDashboard(): React.ReactElement {
       {dashboardTab === 'reading' ? (
         <ReadingTimeDashboard />
       ) : loading ? (
-        <div className="usage-empty"><div className="brain-spinner" /></div>
+        <div className="leadero-empty"><div className="leadero-spinner" /></div>
       ) : error ? (
-        <div className="usage-empty">
-          <div className="usage-empty-title">{getString('usage-load-error')}</div>
-          <div className="usage-empty-desc">{error}</div>
-          <button className="brain-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
+        <div className="leadero-empty">
+          <div className="leadero-empty-title">{getString('usage-load-error')}</div>
+          <div className="leadero-empty-desc">{error}</div>
+          <button className="leadero-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
         </div>
       ) : stats && stats.totalCalls > 0 ? (
         <>
@@ -196,9 +196,9 @@ export function UsageDashboard(): React.ReactElement {
           <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} range={range} onRangeChange={setRange} />
         </>
       ) : (
-        <div className="usage-empty">
-          <div className="usage-empty-title">{getString('usage-no-data')}</div>
-          <div className="usage-empty-desc">{getString('usage-no-data-desc')}</div>
+        <div className="leadero-empty">
+          <div className="leadero-empty-title">{getString('usage-no-data')}</div>
+          <div className="leadero-empty-desc">{getString('usage-no-data-desc')}</div>
         </div>
       )}
     </div>
@@ -209,19 +209,19 @@ export function UsageDashboard(): React.ReactElement {
 const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
   return (
     <div className="usage-stats-grid">
-      <div className="usage-stat-card primary">
+      <div className="leadero-stat-card primary">
         <span className="stat-label">{getString('usage-input-tokens')}</span>
         <span className="stat-value">{formatTokens(stats.totalInputTokens)}</span>
       </div>
-      <div className="usage-stat-card">
+      <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-output-tokens')}</span>
         <span className="stat-value">{formatTokens(stats.totalOutputTokens)}</span>
       </div>
-      <div className="usage-stat-card">
+      <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-cache-hit')}</span>
         <span className="stat-value">{formatTokens(stats.totalCacheReadTokens)}</span>
       </div>
-      <div className="usage-stat-card">
+      <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-total-calls')}</span>
         <span className="stat-value">{stats.totalCalls.toLocaleString()}</span>
       </div>
@@ -392,7 +392,7 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
           {tabs.map(t => (
             <button
               key={t.id}
-              className={`brain-btn ${view === t.id ? 'active' : ''}`}
+              className={`leadero-btn ${view === t.id ? 'active' : ''}`}
               onClick={() => onViewChange(t.id)}
             >
               {getString(t.labelKey)}
@@ -403,7 +403,7 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
           {(['7d', '30d', 'all'] as RangeType[]).map(r => (
             <button
               key={r}
-              className={`brain-btn ${range === r ? 'active' : ''}`}
+              className={`leadero-btn ${range === r ? 'active' : ''}`}
               onClick={() => onRangeChange(r)}
             >
               {getString(`usage-${r}`)}
@@ -479,8 +479,8 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
           </div>
         </>
       ) : (
-        <div className="usage-empty usage-empty-compact">
-          <div className="usage-empty-desc">{getString('usage-empty-tab')}</div>
+        <div className="leadero-empty usage-empty-compact">
+          <div className="leadero-empty-desc">{getString('usage-empty-tab')}</div>
         </div>
       )}
     </div>

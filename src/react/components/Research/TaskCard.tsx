@@ -61,13 +61,13 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         </div>
         <div className="research-dash-delete-confirm-actions">
           <button
-            className="brain-btn brain-btn-danger research-dash-delete-confirm-btn"
+            className="leadero-btn leadero-btn-danger research-dash-delete-confirm-btn"
             onClick={handleConfirm}
           >
             {getString('research-delete-session')}
           </button>
           <button
-            className="brain-btn research-dash-delete-confirm-btn"
+            className="leadero-btn research-dash-delete-confirm-btn"
             onClick={handleCancelConfirm}
           >
             {getString('research-delete-cancel')}
@@ -92,7 +92,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
       <div className="research-dash-task-status">
         {isRunning && (
           <span className="research-dash-task-status-running research-dash-task-status-running-layout">
-            <span className="brain-spinner research-dash-task-spinner-sm" />
+            <span className="leadero-spinner leadero-spinner-sm" />
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}

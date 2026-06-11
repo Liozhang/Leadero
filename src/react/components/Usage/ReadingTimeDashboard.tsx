@@ -141,12 +141,12 @@ export function ReadingTimeDashboard(): React.ReactElement {
   return (
     <div style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {loading ? (
-        <div className="usage-empty"><div className="brain-spinner" /></div>
+        <div className="leadero-empty"><div className="leadero-spinner" /></div>
       ) : error ? (
-        <div className="usage-empty">
-          <div className="usage-empty-title">{getString('reading-load-error')}</div>
-          <div className="usage-empty-desc">{error}</div>
-          <button className="brain-btn" onClick={() => fetchData()}>{getString('reading-retry')}</button>
+        <div className="leadero-empty">
+          <div className="leadero-empty-title">{getString('reading-load-error')}</div>
+          <div className="leadero-empty-desc">{error}</div>
+          <button className="leadero-btn" onClick={() => fetchData()}>{getString('reading-retry')}</button>
         </div>
       ) : stats && (stats.totalMinutes > 0 || stats.totalSessions > 0) ? (
         <>
@@ -169,9 +169,9 @@ export function ReadingTimeDashboard(): React.ReactElement {
           />
         </>
       ) : (
-        <div className="usage-empty">
-          <div className="usage-empty-title">{getString('reading-no-data')}</div>
-          <div className="usage-empty-desc">{getString('reading-no-data-desc')}</div>
+        <div className="leadero-empty">
+          <div className="leadero-empty-title">{getString('reading-no-data')}</div>
+          <div className="leadero-empty-desc">{getString('reading-no-data-desc')}</div>
         </div>
       )}
     </div>
@@ -184,19 +184,19 @@ const ReadingStatsCards = React.memo(function ReadingStatsCards({ stats, streak 
 }): React.ReactElement {
   return (
     <div className="reading-stats-grid">
-      <div className="usage-stat-card primary">
+      <div className="leadero-stat-card primary">
         <span className="stat-label">{getString('reading-total-time')}</span>
         <span className="stat-value">{formatReadingTime(stats.totalMinutes)}</span>
       </div>
-      <div className="usage-stat-card">
+      <div className="leadero-stat-card">
         <span className="stat-label">{getString('reading-today-time')}</span>
         <span className="stat-value">{formatReadingTime(stats.todayMinutes)}</span>
       </div>
-      <div className="usage-stat-card">
+      <div className="leadero-stat-card">
         <span className="stat-label">{getString('reading-total-sessions')}</span>
         <span className="stat-value">{stats.totalSessions.toLocaleString()}</span>
       </div>
-      <div className="usage-stat-card">
+      <div className="leadero-stat-card">
         <span className="stat-label">{getString('reading-streak')}</span>
         <span className="stat-value">{streak}</span>
       </div>
@@ -347,7 +347,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
           {tabs.map(t => (
             <button
               key={t.id}
-              className={`brain-btn ${view === t.id ? 'active' : ''}`}
+              className={`leadero-btn ${view === t.id ? 'active' : ''}`}
               onClick={() => onViewChange(t.id)}
             >
               {getString(t.labelKey)}
@@ -358,7 +358,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
           {(['7d', '30d', 'all'] as ReadingRangeType[]).map(r => (
             <button
               key={r}
-              className={`brain-btn ${range === r ? 'active' : ''}`}
+              className={`leadero-btn ${range === r ? 'active' : ''}`}
               onClick={() => onRangeChange(r)}
             >
               {getString(`usage-${r}`)}
@@ -395,8 +395,8 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
           })}
         </div>
       ) : (
-        <div className="usage-empty usage-empty-compact">
-          <div className="usage-empty-desc">{getString('reading-no-data')}</div>
+        <div className="leadero-empty usage-empty-compact">
+          <div className="leadero-empty-desc">{getString('reading-no-data')}</div>
         </div>
       )}
     </div>

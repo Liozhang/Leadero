@@ -628,7 +628,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.3);
-  animation: discovery-fade-in 0.12s ease-out;
+  animation: leadero-dialog-fade-in 0.12s ease-out;
 }
 
 /* ── Dialog container ── */
@@ -687,107 +687,15 @@
   margin-bottom: var(--space-3-5, 14px);
 }
 
-/* ── Label ── */
-.leadero-root .discovery-form-label {
-  display: block;
-  font-size: var(--text-xs, 12px);
-  font-weight: 600;
-  color: var(--fill-secondary, #666666);
-  margin-bottom: var(--space-1, 4px);
-}
+/* ── Form controls: see leadero-form-* in leadero-shared.css ── */
 
-/* ── Input ── */
-.leadero-root .discovery-form-input {
-  width: 100%;
-  padding: var(--space-2, 8px) var(--space-2-5, 10px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-md, 6px);
-  font-size: var(--text-sm, 13px);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.leadero-root .discovery-form-input:focus {
-  border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: var(--focus-ring);
-}
-
-.leadero-root .discovery-form-input::placeholder {
-  color: var(--fill-tertiary, #999999);
-}
-
-.leadero-root .discovery-form-input:disabled {
-  opacity: var(--opacity-disabled, 0.6);
-  cursor: default;
-}
-
-/* ── Select ── */
-.leadero-root .discovery-form-select {
-  width: 100%;
-  padding: var(--space-2, 8px) var(--space-2-5, 10px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-md, 6px);
-  font-size: var(--text-sm, 13px);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
-  outline: none;
-  box-sizing: border-box;
-  cursor: pointer;
-  appearance: auto;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.leadero-root .discovery-form-select:focus {
-  border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: var(--focus-ring);
-}
-
-/* ── Textarea ── */
-.leadero-root .discovery-form-textarea {
-  width: 100%;
-  padding: var(--space-2, 8px) var(--space-2-5, 10px);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-md, 6px);
-  font-size: var(--text-sm, 13px);
-  color: var(--fill-primary, #1a1a1a);
-  background: var(--material-sidepane, #ffffff);
-  outline: none;
-  box-sizing: border-box;
-  min-height: 80px;
-  resize: vertical;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.leadero-root .discovery-form-textarea:focus {
-  border-color: var(--accent-blue, #2ea8e5);
-  box-shadow: var(--focus-ring);
-}
-
-.leadero-root .discovery-form-textarea::placeholder {
-  color: var(--fill-tertiary, #999999);
-}
-
-/* ── Footer / Actions ── */
+/* ── Footer / Actions (modifier on leadero-dialog-actions) ── */
 .leadero-root .discovery-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2, 8px);
   padding: var(--space-3, 12px) var(--space-4-5, 18px);
   border-top: 1px solid var(--fill-quinary, #e0e0e0);
 }
 
-/* ── Error message ── */
-.leadero-root .discovery-form-error {
-  font-size: var(--text-xs, 12px);
-  color: var(--accent-red, #dc2626);
-  margin-top: var(--space-0-5, 2px);
-  padding: var(--space-1-5, 6px) var(--space-2-5, 10px);
-  background: var(--accent-red-bg, rgba(229, 83, 75, 0.06));
-  border-radius: var(--radius-sm, 4px);
-}
+/* ── Error message: see leadero-form-error in leadero-shared.css ── */
 
 /* ── Extra fields container ── */
 .leadero-root .discovery-form-extra-fields {
@@ -830,6 +738,7 @@
 
 .leadero-root .discovery-form-extra-field-input:focus {
   border-color: var(--accent-blue, #2ea8e5);
+  box-shadow: var(--focus-ring);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1204,54 +1113,7 @@
 /* ══════════════════════════════════════════════════════════════
    Animations
    ══════════════════════════════════════════════════════════════ */
-@keyframes discovery-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 .leadero-root .leadero-discovery-spinner {
   animation: leadero-spin 2s linear infinite;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   Legacy — preserved for backward compatibility with existing TSX
-   ══════════════════════════════════════════════════════════════ */
-
-/* ── Domain List (legacy class names) ── */
-.leadero-root .leadero-discovery-domain-card {
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
-}
-.leadero-root .leadero-discovery-domain-card:hover {
-  border-color: var(--accent-blue, #2ea8e5) !important;
-  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
-}
-
-/* ── Status badges (legacy class names) ── */
-.leadero-root .leadero-discovery-status-draft {
-  background: var(--fill-senary);
-  color: var(--fill-secondary, #666666);
-}
-.leadero-root .leadero-discovery-status-mining {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue, #2ea8e5);
-}
-.leadero-root .leadero-discovery-status-active {
-  background: var(--accent-green-bg);
-  color: var(--accent-green, #16a34a);
-}
-.leadero-root .leadero-discovery-status-paused {
-  background: var(--accent-yellow-bg);
-  color: var(--accent-yellow-text);
-}
-.leadero-root .leadero-discovery-status-archived {
-  background: var(--fill-senary);
-  color: var(--fill-tertiary);
-}
-
-/* ── Entity Card (legacy class names) ── */
-.leadero-root .leadero-discovery-entity-card {
-  transition: box-shadow var(--transition-fast);
-}
-.leadero-root .leadero-discovery-entity-card:hover {
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-}

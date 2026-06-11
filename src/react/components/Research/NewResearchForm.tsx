@@ -52,9 +52,9 @@ export function NewResearchForm({ onStart, onCancel }: NewResearchFormProps): Re
   return (
     <div className="research-dash-form">
       <div className="research-dash-form-group">
-        <label className="research-dash-form-label">{getString('research-form-question')}</label>
+        <label className="leadero-form-label research-dash-form-label">{getString('research-form-question')}</label>
         <textarea
-          className="research-dash-form-textarea"
+          className="leadero-form-textarea"
           rows={3}
           placeholder={getString('research-form-question-placeholder')}
           value={question}
@@ -71,9 +71,9 @@ export function NewResearchForm({ onStart, onCancel }: NewResearchFormProps): Re
       </div>
 
       <div className="research-dash-form-group research-dash-form-group-spaced">
-        <label className="research-dash-form-label">{getString('research-form-scope')}</label>
+        <label className="leadero-form-label research-dash-form-label">{getString('research-form-scope')}</label>
         <textarea
-          className="research-dash-form-textarea"
+          className="leadero-form-textarea"
           rows={2}
           placeholder={getString('research-form-scope-placeholder')}
           value={scope}
@@ -83,9 +83,9 @@ export function NewResearchForm({ onStart, onCancel }: NewResearchFormProps): Re
 
       {collections.length > 0 && (
         <div className="research-dash-form-group research-dash-form-group-spaced">
-          <label className="research-dash-form-label">{getString('research-form-collection')}</label>
+          <label className="leadero-form-label research-dash-form-label">{getString('research-form-collection')}</label>
           <select
-            className="research-dash-form-input"
+            className="leadero-form-input"
             value={collectionId ?? ''}
             onChange={e => setCollectionId(e.target.value ? Number(e.target.value) : undefined)}
           >
@@ -98,11 +98,11 @@ export function NewResearchForm({ onStart, onCancel }: NewResearchFormProps): Re
       )}
 
       <div className="research-dash-form-actions">
-        <button className="brain-btn" onClick={onCancel}>
+        <button className="leadero-btn" onClick={onCancel}>
           {getString('research-form-cancel')}
         </button>
         <button
-          className="brain-btn brain-btn-primary"
+          className="leadero-btn leadero-btn-primary"
           disabled={!canStart}
           onClick={handleStart}
         >

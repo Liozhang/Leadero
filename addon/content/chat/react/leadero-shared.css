@@ -1,18 +1,14 @@
 /*
  * leadero-shared.css
  * Shared component styles — single source of truth for cross-Dashboard components.
- * Loaded by all Leadero interfaces (Brain, Discovery, Extract, Graph).
- *
- * Originally extracted from leadero-brain.css as a duplicate set.
- * Now the canonical source: brain.css duplicates are removed,
- * and shared.css is loaded AFTER brain.css so its rules take precedence.
+ * Loaded by all Leadero interfaces (Brain, Discovery, Extract, Graph, Usage, Research).
  *
  * Design system: token-driven, accent-blue single-hue,
  * surface + shadow hierarchy, --transition-fast interactions.
  */
 
 /* ── Buttons — 3-tier: Ghost / Accent / Danger ── */
-.leadero-root .brain-btn {
+.leadero-root .leadero-btn {
   padding: var(--space-1-5) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--text-xs);
@@ -26,39 +22,48 @@
               filter var(--transition-fast);
 }
 
-.leadero-root .brain-btn:hover {
+.leadero-root .leadero-btn:hover {
   background: var(--fill-senary, #f5f5f5);
   color: var(--fill-primary, #1a1a1a);
 }
 
-.leadero-root .brain-btn:focus-visible {
+.leadero-root .leadero-btn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.leadero-root .brain-btn:disabled {
+/* ── Universal Focus Visible ── */
+.leadero-root button:focus-visible,
+.leadero-root [role="button"]:focus-visible,
+.leadero-root [tabindex="0"]:focus-visible,
+.leadero-root select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.leadero-root .leadero-btn:disabled {
   opacity: var(--opacity-disabled, 0.6);
   cursor: default;
 }
 
 /* Accent (primary action) */
-.leadero-root .brain-btn-primary {
+.leadero-root .leadero-btn-primary {
   background: var(--accent-blue, #2ea8e5);
   color: #ffffff;
   border-color: var(--accent-blue, #2ea8e5);
 }
 
-.leadero-root .brain-btn-primary:hover {
+.leadero-root .leadero-btn-primary:hover {
   filter: brightness(1.1);
   color: #ffffff;
   box-shadow: 0 2px 4px rgba(46, 168, 229, 0.3);
 }
 
-.leadero-root .brain-btn-primary:active {
+.leadero-root .leadero-btn-primary:active {
   filter: brightness(0.95);
 }
 
-.leadero-root .brain-btn-primary:disabled {
+.leadero-root .leadero-btn-primary:disabled {
   background: var(--fill-quinary, #e0e0e0);
   border-color: var(--fill-quinary, #e0e0e0);
   color: var(--fill-tertiary, #999999);
@@ -67,25 +72,25 @@
 }
 
 /* Danger (destructive action) */
-.leadero-root .brain-btn-danger {
+.leadero-root .leadero-btn-danger {
   color: var(--accent-red, #e5534b);
   border-color: rgba(229, 83, 75, 0.2);
 }
 
-.leadero-root .brain-btn-danger:hover {
+.leadero-root .leadero-btn-danger:hover {
   background: var(--accent-red-bg, rgba(229, 83, 75, 0.10));
   border-color: var(--accent-red, #e5534b);
   color: var(--accent-red, #e5534b);
 }
 
 /* Small variant */
-.leadero-root .brain-btn-sm {
+.leadero-root .leadero-btn-sm {
   padding: var(--space-0-5) var(--space-2);
   font-size: var(--text-2xs, 10px);
 }
 
 /* ── Loading Spinner ── */
-.leadero-root .brain-spinner {
+.leadero-root .leadero-spinner {
   display: inline-block;
   width: 20px;
   height: 20px;
@@ -95,8 +100,14 @@
   animation: leadero-spin 0.6s linear infinite;
 }
 
+.leadero-root .leadero-spinner-sm {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
 /* ── Empty State ── */
-.leadero-root .brain-empty {
+.leadero-root .leadero-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -106,26 +117,26 @@
   color: var(--fill-tertiary, #999999);
 }
 
-.leadero-root .brain-empty-icon {
+.leadero-root .leadero-empty-icon {
   font-size: 48px;
   margin-bottom: var(--space-3);
   opacity: 0.4;
 }
 
-.leadero-root .brain-empty-title {
+.leadero-root .leadero-empty-title {
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--fill-secondary, #666666);
   margin-bottom: var(--space-1);
 }
 
-.leadero-root .brain-empty-desc {
+.leadero-root .leadero-empty-desc {
   font-size: var(--text-sm);
   max-width: 400px;
 }
 
 /* ── Error Banner ── */
-.leadero-root .brain-error-banner {
+.leadero-root .leadero-error-banner {
   background: var(--fill-quinary, #fef2f2);
   color: var(--color-danger, #e5534b);
   padding: 8px 12px;
@@ -138,12 +149,12 @@
   transition: opacity var(--transition-normal);
 }
 
-.leadero-root .brain-error-banner:hover {
+.leadero-root .leadero-error-banner:hover {
   opacity: 1;
 }
 
 /* ── Stat Card ── */
-.leadero-root .brain-stat-card {
+.leadero-root .leadero-stat-card {
   background: var(--material-sidepane, #ffffff);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-lg);
@@ -155,15 +166,15 @@
   transition: box-shadow var(--transition-fast);
 }
 
-.leadero-root .brain-stat-card.primary {
+.leadero-root .leadero-stat-card.primary {
   border-left: 3px solid var(--accent-blue, #2ea8e5);
 }
 
-.leadero-root .brain-stat-card:hover {
+.leadero-root .leadero-stat-card:hover {
   box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
 }
 
-.leadero-root .brain-stat-card .stat-label {
+.leadero-root .leadero-stat-card .stat-label {
   font-size: var(--text-xs);
   color: var(--fill-tertiary, #999999);
   text-transform: uppercase;
@@ -171,21 +182,21 @@
   font-weight: 600;
 }
 
-.leadero-root .brain-stat-card .stat-value {
+.leadero-root .leadero-stat-card .stat-value {
   font-size: var(--text-3xl);
   font-weight: 800;
   color: var(--fill-primary, #1a1a1a);
   line-height: 1.1;
 }
 
-.leadero-root .brain-stat-card .stat-sub {
+.leadero-root .leadero-stat-card .stat-sub {
   font-size: var(--text-xs);
   color: var(--accent-blue, #2ea8e5);
   font-weight: 500;
 }
 
 /* ── Pagination ── */
-.leadero-root .brain-pagination {
+.leadero-root .leadero-pagination {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -193,7 +204,7 @@
   margin-top: var(--space-6);
 }
 
-.leadero-root .brain-pagination button {
+.leadero-root .leadero-pagination button {
   padding: var(--space-1-5) var(--space-3);
   border: 1px solid var(--fill-quinary, #e0e0e0);
   border-radius: var(--radius-md);
@@ -204,30 +215,30 @@
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.leadero-root .brain-pagination button:hover {
+.leadero-root .leadero-pagination button:hover {
   background: var(--fill-senary, #f5f5f5);
   color: var(--fill-primary, #1a1a1a);
 }
 
-.leadero-root .brain-pagination button.active {
+.leadero-root .leadero-pagination button.active {
   background: var(--accent-blue-bg, rgba(46, 168, 229, 0.08));
   color: var(--accent-blue, #2ea8e5);
   border-color: rgba(46, 168, 229, 0.3);
   font-weight: 500;
 }
 
-.leadero-root .brain-pagination button:disabled {
+.leadero-root .leadero-pagination button:disabled {
   opacity: var(--opacity-disabled, 0.6);
   cursor: default;
 }
 
-.leadero-root .brain-pagination-info {
+.leadero-root .leadero-pagination-info {
   font-size: var(--text-xs);
   color: var(--fill-tertiary, #999999);
 }
 
 /* ── Dialog Overlay ── */
-.leadero-root .brain-dialog-overlay {
+.leadero-root .leadero-dialog-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.4);
@@ -235,10 +246,10 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  animation: brain-fade-in 0.12s ease-out;
+  animation: leadero-dialog-fade-in 0.12s ease-out;
 }
 
-.leadero-root .brain-dialog {
+.leadero-root .leadero-dialog {
   background: var(--material-sidepane, #ffffff);
   border-radius: var(--radius-xl);
   padding: var(--space-6);
@@ -247,27 +258,114 @@
   box-shadow: var(--shadow-lg, 0 4px 16px rgba(0, 0, 0, 0.12));
 }
 
-.leadero-root .brain-dialog h3 {
+.leadero-root .leadero-dialog h3 {
   font-size: var(--text-lg);
   font-weight: 600;
   margin: 0 0 var(--space-3) 0;
   color: var(--fill-primary, #1a1a1a);
 }
 
-.leadero-root .brain-dialog p {
+.leadero-root .leadero-dialog p {
   font-size: var(--text-sm);
   color: var(--fill-secondary, #666666);
   margin: 0 0 var(--space-4) 0;
   line-height: 1.5;
 }
 
-.leadero-root .brain-dialog-actions {
+.leadero-root .leadero-dialog-actions {
   display: flex;
   gap: var(--space-2);
   justify-content: flex-end;
 }
 
-@keyframes brain-fade-in {
+@keyframes leadero-dialog-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* ── Form Controls ── */
+.leadero-root .leadero-form-label {
+  display: block;
+  font-size: var(--text-xs, 12px);
+  font-weight: 600;
+  color: var(--fill-secondary, #666666);
+  margin-bottom: var(--space-1, 4px);
+}
+
+.leadero-root .leadero-form-input {
+  width: 100%;
+  padding: var(--space-2, 8px) var(--space-2-5, 10px);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md, 6px);
+  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm, 13px);
+  font-family: var(--font-sans);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .leadero-form-input:focus {
+  border-color: var(--accent-blue, #2ea8e5);
+  box-shadow: var(--focus-ring);
+}
+.leadero-root .leadero-form-input::placeholder {
+  color: var(--fill-tertiary, #999999);
+}
+.leadero-root .leadero-form-input:disabled {
+  opacity: var(--opacity-disabled, 0.6);
+  cursor: default;
+}
+
+.leadero-root .leadero-form-select {
+  width: 100%;
+  padding: var(--space-2, 8px) var(--space-2-5, 10px);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md, 6px);
+  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm, 13px);
+  font-family: var(--font-sans);
+  outline: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  appearance: auto;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .leadero-form-select:focus {
+  border-color: var(--accent-blue, #2ea8e5);
+  box-shadow: var(--focus-ring);
+}
+
+.leadero-root .leadero-form-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: var(--space-2, 8px) var(--space-2-5, 10px);
+  border: 1px solid var(--fill-quinary, #e0e0e0);
+  border-radius: var(--radius-md, 6px);
+  background: var(--material-sidepane, #ffffff);
+  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm, 13px);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .leadero-form-textarea:focus {
+  border-color: var(--accent-blue, #2ea8e5);
+  box-shadow: var(--focus-ring);
+}
+.leadero-root .leadero-form-textarea::placeholder {
+  color: var(--fill-tertiary, #999999);
+}
+
+.leadero-root .leadero-form-error {
+  font-size: var(--text-xs, 12px);
+  color: var(--accent-red, #dc2626);
+  margin-top: var(--space-0-5, 2px);
+  padding: var(--space-1-5, 6px) var(--space-2-5, 10px);
+  background: var(--accent-red-bg, rgba(229, 83, 75, 0.06));
+  border-radius: var(--radius-sm, 4px);
 }

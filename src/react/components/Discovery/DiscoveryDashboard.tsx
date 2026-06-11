@@ -112,11 +112,11 @@ export const DiscoveryDashboard: React.FC = () => {
             {getString('discovery-title') || 'Domain Discovery'}
           </div>
         </div>
-        <div className="brain-empty">
-          <div className="brain-error-banner">
+        <div className="leadero-empty">
+          <div className="leadero-error-banner">
             {error}
           </div>
-          <button className="brain-btn" onClick={fetchDomains}>
+          <button className="leadero-btn" onClick={fetchDomains}>
             {getString('discovery-refresh') || 'Retry'}
           </button>
         </div>

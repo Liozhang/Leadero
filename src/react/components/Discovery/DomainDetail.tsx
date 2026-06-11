@@ -321,7 +321,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <div className="discovery-entity-count">
                     {totalEntities} {getString('discovery-entities') || 'entities'}
                   </div>
-                  <button onClick={() => setShowAddForm(true)} className="brain-btn">
+                  <button onClick={() => setShowAddForm(true)} className="leadero-btn">
                     + {getString('discovery-add-entity') || 'Add'}
                   </button>
                 </div>
@@ -330,7 +330,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 {entityError ? (
                   <div className="discovery-error-state">
                     <div className="discovery-error-text">{entityError}</div>
-                    <button onClick={fetchEntities} className="brain-btn">
+                    <button onClick={fetchEntities} className="leadero-btn">
                       {getString('discovery-refresh') || 'Retry'}
                     </button>
                   </div>
@@ -354,21 +354,21 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                     ))}
 
                     {totalPages > 1 && (
-                      <div className="brain-pagination">
+                      <div className="leadero-pagination">
                         <button
                           disabled={page <= 1}
                           onClick={() => setPage(p => p - 1)}
-                          className="brain-btn"
+                          className="leadero-btn"
                         >
                           ←
                         </button>
-                        <span className="brain-pagination-info">
+                        <span className="leadero-pagination-info">
                           {page} / {totalPages}
                         </span>
                         <button
                           disabled={page >= totalPages}
                           onClick={() => setPage(p => p + 1)}
-                          className="brain-btn"
+                          className="leadero-btn"
                         >
                           →
                         </button>

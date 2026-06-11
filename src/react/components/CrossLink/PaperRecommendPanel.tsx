@@ -78,7 +78,7 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
       <div className="recommend-panel-content">
         {loading && !result && (
           <div className="recommend-panel-loading">
-            <div className="brain-spinner" />
+            <div className="leadero-spinner" />
             <div className="recommend-panel-loading-text">
               {getString('recommend-panel-loading')}
             </div>

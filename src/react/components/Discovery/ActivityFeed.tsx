@@ -53,9 +53,9 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
   if (loading && activities.length === 0) {
     return (
-      <div className="brain-empty">
-        <div className="brain-spinner" />
-        <div className="brain-empty-title">
+      <div className="leadero-empty">
+        <div className="leadero-spinner" />
+        <div className="leadero-empty-title">
           {getString('discovery-loading') || 'Loading...'}
         </div>
       </div>
@@ -64,8 +64,8 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
   if (activities.length === 0) {
     return (
-      <div className="brain-empty">
-        <div className="brain-empty-title">
+      <div className="leadero-empty">
+        <div className="leadero-empty-title">
           {getString('discovery-no-activity') || 'No activity yet.'}
         </div>
       </div>
@@ -103,7 +103,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
       {hasMore && (
         <button
-          className="brain-btn"
+          className="leadero-btn"
           onClick={() => setPage(p => p + 1)}
           disabled={loading}
           style={{ display: 'block', width: '100%', marginTop: 'var(--space-2, 8px)' }}

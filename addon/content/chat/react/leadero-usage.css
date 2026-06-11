@@ -46,47 +46,6 @@
   margin-bottom: var(--space-6);
 }
 
-.leadero-root .usage-stat-card {
-  background: var(--material-sidepane, #ffffff);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  transition: box-shadow var(--transition-fast);
-}
-
-.leadero-root .usage-stat-card.primary {
-  border-left: 3px solid var(--accent-blue, #2ea8e5);
-}
-
-.leadero-root .usage-stat-card:hover {
-  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
-}
-
-.leadero-root .usage-stat-card .stat-label {
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999999);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  font-weight: 600;
-}
-
-.leadero-root .usage-stat-card .stat-value {
-  font-size: var(--text-3xl);
-  font-weight: 800;
-  color: var(--fill-primary, #1a1a1a);
-  line-height: 1.1;
-}
-
-.leadero-root .usage-stat-card .stat-sub {
-  font-size: var(--text-xs);
-  color: var(--accent-blue, #2ea8e5);
-  font-weight: 500;
-}
-
 /* ── Section Options Bar (breakdown tabs / range selector) ── */
 .leadero-root .usage-options-bar {
   display: flex;
@@ -107,8 +66,8 @@
   flex-wrap: wrap;
 }
 
-/* Reuse brain-btn system */
-.leadero-root .usage-options-bar .brain-btn.active {
+/* Reuse leadero-btn system */
+.leadero-root .usage-options-bar .leadero-btn.active {
   background: var(--accent-blue, #2ea8e5);
   color: #ffffff;
   border-color: var(--accent-blue, #2ea8e5);
@@ -355,23 +314,10 @@
   margin-bottom: var(--space-4);
 }
 
+/* Tab modifier on leadero-btn */
 .leadero-root .usage-dashboard-tab {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: 500;
   padding: var(--space-1-5) var(--space-5);
-  border: 1px solid var(--fill-quinary, #e0e0e0);
-  border-radius: var(--radius-md);
-  background: var(--material-sidepane, #ffffff);
-  color: var(--fill-secondary, #666666);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast);
-}
-
-.leadero-root .usage-dashboard-tab:hover {
-  background: var(--fill-quinary, #f5f5f5);
-  color: var(--fill-primary, #1a1a1a);
+  font-size: var(--text-sm);
 }
 
 .leadero-root .usage-dashboard-tab.active {
@@ -399,32 +345,8 @@
   opacity: 0.75;
 }
 
-/* ── Empty State ── */
-.leadero-root .usage-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  min-height: 300px;
-  padding: var(--space-8) var(--space-4);
-  text-align: center;
-  color: var(--fill-tertiary, #999999);
-}
-
-.leadero-root .usage-empty.usage-empty-compact {
+/* ── Empty State Compact modifier (use with .leadero-empty) ── */
+.leadero-root .usage-empty-compact {
   min-height: 80px;
   padding: var(--space-3) var(--space-4);
-}
-
-.leadero-root .usage-empty-title {
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--fill-secondary, #666666);
-  margin-bottom: var(--space-1);
-}
-
-.leadero-root .usage-empty-desc {
-  font-size: var(--text-sm);
-  max-width: 400px;
 }

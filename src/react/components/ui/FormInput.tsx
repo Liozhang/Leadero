@@ -32,11 +32,11 @@ export function FormInput({
   className,
   style,
 }: FormInputProps): React.ReactElement {
-  const inputClass = type === 'textarea' ? 'discovery-form-textarea' : 'discovery-form-input';
+  const inputClass = type === 'textarea' ? 'leadero-form-textarea' : 'leadero-form-input';
 
   return (
     <div className={className} style={style}>
-      <label className="discovery-form-label">
+      <label className="leadero-form-label">
         {label}
         {required && <span style={{ color: 'var(--accent-red, #dc2626)', marginLeft: 2 }}>*</span>}
       </label>
@@ -57,7 +57,7 @@ export function FormInput({
           placeholder={placeholder}
         />
       )}
-      {error && <div className="discovery-form-error">{error}</div>}
+      {error && <div className="leadero-form-error">{error}</div>}
     </div>
   );
 }

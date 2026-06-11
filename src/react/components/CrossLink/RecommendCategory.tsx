@@ -49,7 +49,7 @@ export function RecommendCategory({ category }: RecommendCategoryProps) {
         <div className="recommend-category-content">
           {isLoading && (
             <div className="recommend-category-loading">
-              <div className="brain-spinner brain-spinner-sm" />
+              <div className="leadero-spinner leadero-spinner-sm" />
             </div>
           )}
           {hasError && !isLoading && (

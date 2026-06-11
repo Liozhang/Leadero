@@ -126,11 +126,11 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
         </div>
         <div className="research-dash-active-actions-right">
           {isPaused ? (
-            <button className="brain-btn brain-btn-primary" onClick={onResume}>
+            <button className="leadero-btn leadero-btn-primary" onClick={onResume}>
               {getString('research-resume')}
             </button>
           ) : (
-            <button className="brain-btn brain-btn-danger" onClick={onCancel}>
+            <button className="leadero-btn leadero-btn-danger" onClick={onCancel}>
               {getString('research-cancel')}
             </button>
           )}

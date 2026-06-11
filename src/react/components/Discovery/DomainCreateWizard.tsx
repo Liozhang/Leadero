@@ -128,7 +128,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
           {/* Keywords */}
           <div className="discovery-form-group">
-            <label className="discovery-form-label">
+            <label className="leadero-form-label">
               {getString('discovery-seed-keywords') || 'Seed Keywords'} *
             </label>
             <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
@@ -138,13 +138,13 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 onChange={(e) => setKeywordInput(e.target.value)}
                 onKeyDown={handleKeywordKeyDown}
                 placeholder={getString('discovery-keyword-placeholder') || 'Type a keyword and press Enter'}
-                className="discovery-form-input"
+                className="leadero-form-input"
                 style={{ flex: 1 }}
               />
               <button
                 onClick={handleAddKeyword}
                 disabled={!keywordInput.trim()}
-                className={`brain-btn${keywordInput.trim() ? ' brain-btn-primary' : ''}`}
+                className={`leadero-btn${keywordInput.trim() ? ' leadero-btn-primary' : ''}`}
               >
                 {getString('discovery-add') || 'Add'}
               </button>
@@ -176,16 +176,16 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           />
 
           {error && (
-            <div className="discovery-form-error">{error}</div>
+            <div className="leadero-form-error">{error}</div>
           )}
         </div>
 
         {/* Footer */}
         <div className="discovery-wizard-footer">
-          <button onClick={onCancel} className="brain-btn">
+          <button onClick={onCancel} className="leadero-btn">
             {getString('discovery-cancel') || 'Cancel'}
           </button>
-          <button onClick={handleNext} className="brain-btn-primary brain-btn">
+          <button onClick={handleNext} className="leadero-btn-primary leadero-btn">
             {getString('discovery-next') || 'Next'} →
           </button>
         </div>
@@ -252,19 +252,19 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           </div>
 
           {error && (
-            <div className="discovery-form-error">{error}</div>
+            <div className="leadero-form-error">{error}</div>
           )}
         </div>
 
         {/* Footer */}
         <div className="discovery-wizard-footer">
-          <button onClick={() => setStep(1)} className="brain-btn">
+          <button onClick={() => setStep(1)} className="leadero-btn">
             ← {getString('discovery-back') || 'Back'}
           </button>
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            className="brain-btn-primary brain-btn"
+            className="leadero-btn-primary leadero-btn"
           >
             {submitting
               ? (getString('discovery-creating') || 'Creating...')

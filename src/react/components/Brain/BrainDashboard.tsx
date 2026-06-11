@@ -116,7 +116,7 @@ export function BrainDashboard(): React.ReactElement {
         )}
         {extractionStatus === 'running' && (
           <div className="brain-nav-extraction-badge">
-            <div className="brain-spinner brain-spinner-sm" />
+            <div className="leadero-spinner leadero-spinner-sm" />
             {extractionProgress.done}/{extractionProgress.total}
           </div>
         )}
@@ -124,8 +124,8 @@ export function BrainDashboard(): React.ReactElement {
 
       <main className="brain-content">
         {loading ? (
-          <div className="brain-empty">
-            <div className="brain-spinner" />
+          <div className="leadero-empty">
+            <div className="leadero-spinner" />
             <div className="brain-loading-text">{getString('brain-loading')}</div>
           </div>
         ) : (
@@ -177,22 +177,22 @@ function BrainOverview({ stats, onNavigate, onRefresh, extractionStatus, extract
       </div>
 
       <div className="brain-stats-grid">
-        <div className="brain-stat-card primary">
+        <div className="leadero-stat-card primary">
           <span className="stat-label">{getString('brain-stat-total')}</span>
           <span className="stat-value">{s.totalKnowledge}</span>
           <span className="stat-sub">{getString('brain-stat-recent-new', { count: s.recentNew })}</span>
         </div>
-        <div className="brain-stat-card">
+        <div className="leadero-stat-card">
           <span className="stat-label">{getString('brain-stat-relations')}</span>
           <span className="stat-value">{s.totalRelations}</span>
           <span className="stat-sub">{getString('brain-stat-domains-count', { count: domainCount })}</span>
         </div>
-        <div className="brain-stat-card">
+        <div className="leadero-stat-card">
           <span className="stat-label">{getString('brain-stat-processed')}</span>
           <span className="stat-value">{s.processedItems}</span>
           <span className="stat-sub">{getString('brain-stat-total-items', { count: s.totalLibraryItems })}</span>
         </div>
-        <div className="brain-stat-card">
+        <div className="leadero-stat-card">
           <span className="stat-label">{getString('brain-stat-abstract')}</span>
           <span className="stat-value">{l3plus}</span>
           <span className="stat-sub">L3+ {pct}%</span>
@@ -226,7 +226,7 @@ function BrainOverview({ stats, onNavigate, onRefresh, extractionStatus, extract
       />
 
       <div className="brain-cta-area">
-        <button className="brain-btn brain-btn-primary" onClick={() => onNavigate('concepts')}>
+        <button className="leadero-btn leadero-btn-primary" onClick={() => onNavigate('concepts')}>
           {getString('brain-browse-all')}
         </button>
       </div>
@@ -251,7 +251,7 @@ function BrainRecentActivity(): React.ReactElement {
   }, []);
 
   if (concepts.length === 0) {
-    return <div className="brain-empty-desc">{getString('brain-no-extractions')}</div>;
+    return <div className="leadero-empty-desc">{getString('brain-no-extractions')}</div>;
   }
 
   return (
@@ -459,10 +459,10 @@ function BrainConceptsTab(): React.ReactElement {
             <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
             {getString('brain-selected-count', { count: selected.size })}
           </label>
-          <button className="brain-btn brain-btn-danger" onClick={deleteSelected}>
+          <button className="leadero-btn leadero-btn-danger" onClick={deleteSelected}>
             {getString('brain-remove-selected')}
           </button>
-          <button className="brain-btn" onClick={exportSelected}>
+          <button className="leadero-btn" onClick={exportSelected}>
             {getString('brain-export')}
           </button>
           <span className="brain-flex-1" />
@@ -471,9 +471,9 @@ function BrainConceptsTab(): React.ReactElement {
       )}
 
       {items.length === 0 ? (
-        <div className="brain-empty">
-          <div className="brain-empty-title">{getString('brain-no-concepts')}</div>
-          <div className="brain-empty-desc">{getString('brain-no-concepts-desc')}</div>
+        <div className="leadero-empty">
+          <div className="leadero-empty-title">{getString('brain-no-concepts')}</div>
+          <div className="leadero-empty-desc">{getString('brain-no-concepts-desc')}</div>
         </div>
       ) : viewMode === 'card' ? (
         /* ── Card View ── */
@@ -507,7 +507,7 @@ function BrainConceptsTab(): React.ReactElement {
                 )}
               </div>
               <div className="brain-concept-actions" onClick={e => e.stopPropagation()}>
-                <button className="brain-btn" onClick={() => handleToggleHidden(c.id, !c.isHidden)}>
+                <button className="leadero-btn" onClick={() => handleToggleHidden(c.id, !c.isHidden)}>
                   {c.isHidden ? getString('brain-unhide') : getString('brain-hide')}
                 </button>
               </div>
@@ -544,20 +544,20 @@ function BrainConceptsTab(): React.ReactElement {
       )}
 
       {totalPages > 1 && (
-        <div className="brain-pagination">
+        <div className="leadero-pagination">
           <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
-          <span className="brain-pagination-info">{page} / {totalPages}</span>
+          <span className="leadero-pagination-info">{page} / {totalPages}</span>
           <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
         </div>
       )}
 
       {/* ── Concept Detail Dialog ── */}
       {detailTarget && (
-        <div className="brain-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
-          <div className="brain-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
+        <div className="leadero-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
+          <div className="leadero-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
             <div className="brain-row-between">
               <h3 className="brain-flex-1">{detailTarget.concept}</h3>
-              <button className="brain-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}><XIconSvg size={ICON.sm} /></button>
+              <button className="leadero-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}><XIconSvg size={ICON.sm} /></button>
             </div>
             <div className="brain-concept-stats">
               <span className={`brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>
@@ -594,7 +594,7 @@ function BrainConceptsTab(): React.ReactElement {
               </div>
             )}
             {detailLoading ? (
-              <div className="brain-concept-center"><div className="brain-spinner" /></div>
+              <div className="brain-concept-center"><div className="leadero-spinner" /></div>
             ) : detailData?.relations?.length > 0 ? (
               <div>
                 <div className="brain-section-title">
@@ -859,7 +859,7 @@ function BrainInsightsTab(): React.ReactElement {
         {INSIGHT_OPTIONS.map(opt => (
           <button
             key={opt.id}
-            className={`brain-btn ${insightMode === opt.id ? 'brain-btn-primary' : ''}`}
+            className={`leadero-btn ${insightMode === opt.id ? 'leadero-btn-primary' : ''}`}
             onClick={() => { setInsightMode(opt.id); setContent(''); setDigestError(''); }}
           >
             {getString(opt.labelKey)}
@@ -895,26 +895,26 @@ function BrainInsightsTab(): React.ReactElement {
                 </button>
               ))}
               {displayConcepts.length === 0 && seedQuery.trim() && (
-                <span className="brain-empty-desc">{getString('brain-seed-search-empty')}</span>
+                <span className="leadero-empty-desc">{getString('brain-seed-search-empty')}</span>
               )}
             </div>
           </div>
           <div className="brain-graph-toolbar">
-            <button className="brain-btn brain-btn-primary" onClick={buildGraph} disabled={netLoading}>
+            <button className="leadero-btn leadero-btn-primary" onClick={buildGraph} disabled={netLoading}>
               {netLoading ? getString('brain-generating') : getString('brain-generate-graph')}
             </button>
           </div>
           {graphData ? (
             <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
           ) : netError ? (
-            <div className="brain-empty">
-              <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
-              <div className="brain-empty-desc">{getString('brain-network-error')}</div>
+            <div className="leadero-empty">
+              <div className="leadero-empty-title">{getString('brain-network-empty-title')}</div>
+              <div className="leadero-empty-desc">{getString('brain-network-error')}</div>
             </div>
           ) : (
-            <div className="brain-empty">
-              <div className="brain-empty-title">{getString('brain-network-empty-title')}</div>
-              <div className="brain-empty-desc">{getString('brain-network-empty-desc')}</div>
+            <div className="leadero-empty">
+              <div className="leadero-empty-title">{getString('brain-network-empty-title')}</div>
+              <div className="leadero-empty-desc">{getString('brain-network-empty-desc')}</div>
             </div>
           )}
         </>
@@ -962,13 +962,13 @@ function BrainInsightsTab(): React.ReactElement {
             {TIME_RANGE_OPTIONS.map(opt => (
               <button
                 key={opt.id}
-                className={`brain-btn brain-action-btn ${browserTimeRange === opt.id ? 'brain-btn-primary' : ''}`}
+                className={`leadero-btn brain-action-btn ${browserTimeRange === opt.id ? 'leadero-btn-primary' : ''}`}
                 onClick={() => setBrowserTimeRange(opt.id)}
               >
                 {getString(opt.labelKey)}
               </button>
             ))}
-            <button className="brain-btn brain-btn-primary" onClick={() => generateDigest(1)} disabled={digestLoading}>
+            <button className="leadero-btn leadero-btn-primary" onClick={() => generateDigest(1)} disabled={digestLoading}>
               {digestLoading ? getString('brain-generating') : getString('brain-generate-digest')}
             </button>
           </div>
@@ -976,22 +976,22 @@ function BrainInsightsTab(): React.ReactElement {
             <div className="brain-error-banner-custom">{digestError}</div>
           )}
           {digestLoading ? (
-            <div className="brain-digest-loading"><div className="brain-spinner" /></div>
+            <div className="brain-digest-loading"><div className="leadero-spinner" /></div>
           ) : content ? (
             <>
               <MarkdownRenderer content={content} className="brain-digest-content" />
               {totalDigestPages > 1 && (
-                <div className="brain-pagination">
-                  <button className="brain-btn" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</button>
+                <div className="leadero-pagination">
+                  <button className="leadero-btn" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</button>
                   <span>{currentPage} / {totalDigestPages}</span>
-                  <button className="brain-btn" disabled={currentPage >= totalDigestPages} onClick={() => generateDigest(currentPage + 1)}>{getString('brain-next-page')}</button>
+                  <button className="leadero-btn" disabled={currentPage >= totalDigestPages} onClick={() => generateDigest(currentPage + 1)}>{getString('brain-next-page')}</button>
                 </div>
               )}
             </>
           ) : (
-            <div className="brain-empty">
-              <div className="brain-empty-title">{getString('brain-digest-empty-title')}</div>
-              <div className="brain-empty-desc">{getString('brain-digest-empty-desc')}</div>
+            <div className="leadero-empty">
+              <div className="leadero-empty-title">{getString('brain-digest-empty-title')}</div>
+              <div className="leadero-empty-desc">{getString('brain-digest-empty-desc')}</div>
             </div>
           )}
         </>
@@ -1107,20 +1107,20 @@ function ExtractionPanel({ stats, onRefresh, status, progress, result, onSetStat
   return (
     <div className="brain-extraction-panel">
       {extractionError && (
-        <div className="brain-error-banner" onClick={() => setExtractionError('')}>
+        <div className="leadero-error-banner" onClick={() => setExtractionError('')}>
           {extractionError}
         </div>
       )}
       <div className="brain-extraction-header">
         <h3>{getString('brain-extraction-title')}</h3>
         {isRunning ? (
-          <button className="brain-btn brain-btn-danger" onClick={handleCancel}>
+          <button className="leadero-btn leadero-btn-danger" onClick={handleCancel}>
             <StopCircleIconSvg size={ICON.sm} />
             {getString('brain-extraction-stop')}
           </button>
         ) : (
           <button
-            className="brain-btn brain-btn-primary"
+            className="leadero-btn leadero-btn-primary"
             onClick={handleStart}
             disabled={mode === 'collections' && selectedIds.size === 0}
           >

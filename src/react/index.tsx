@@ -53,8 +53,9 @@ try {
   injectStyles(
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
-    leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoBrainCss, leaderoSharedCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss,
+    leaderoSharedCss, leaderoCardsCss,
+    leaderoUtilitiesCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }

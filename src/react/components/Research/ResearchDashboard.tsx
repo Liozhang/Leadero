@@ -302,7 +302,7 @@ export function ResearchDashboard(): React.ReactElement {
       <nav className="research-dash-nav">
         <div className="research-dash-nav-header">
           <span>{getString('research-dash-title')}</span>
-          <button className="brain-btn brain-btn-primary" style={{ padding: '2px 8px', fontSize: 'var(--text-sm)' }} onClick={handleNewResearch}>
+          <button className="leadero-btn leadero-btn-primary" style={{ padding: '2px 8px', fontSize: 'var(--text-sm)' }} onClick={handleNewResearch}>
             +
           </button>
         </div>
@@ -323,7 +323,7 @@ export function ResearchDashboard(): React.ReactElement {
         {/* Task list */}
         <div className="research-dash-tasks">
           {loading ? (
-            <div className="brain-spinner" style={{ margin: 'var(--space-4) auto' }} />
+            <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
           ) : filteredSessions.length === 0 ? (
             <div className="research-dash-empty-list">
               {getString('research-no-sessions')}
@@ -345,7 +345,7 @@ export function ResearchDashboard(): React.ReactElement {
       {/* Right content panel */}
       <main className="research-dash-content">
         {loading ? (
-          <div className="brain-spinner" style={{ margin: 'auto' }} />
+          <div className="leadero-spinner" style={{ margin: 'auto' }} />
         ) : view === 'empty' ? (
           <EmptyResearchState onStartNew={handleNewResearch} />
         ) : view === 'new' ? (

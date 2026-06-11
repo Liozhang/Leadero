@@ -121,22 +121,22 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
         {confirmingDelete ? (
           <div className="research-dash-delete-confirm">
             <span className="research-dash-delete-confirm-text">{getString('research-delete-confirm')}</span>
-            <button className="brain-btn brain-btn-danger research-dash-delete-confirm-btn" onClick={handleDeleteConfirm}>
+            <button className="leadero-btn leadero-btn-danger research-dash-delete-confirm-btn" onClick={handleDeleteConfirm}>
               {getString('research-delete-session')}
             </button>
-            <button className="brain-btn research-dash-delete-confirm-btn" onClick={handleDeleteCancel}>
+            <button className="leadero-btn research-dash-delete-confirm-btn" onClick={handleDeleteCancel}>
               {getString('research-delete-cancel')}
             </button>
           </div>
         ) : (
           <>
-            <button className="brain-btn" onClick={onCopy}>
+            <button className="leadero-btn" onClick={onCopy}>
               {getString('research-report-copy')}
             </button>
-            <button className="brain-btn" onClick={onExport}>
+            <button className="leadero-btn" onClick={onExport}>
               {getString('research-report-export')}
             </button>
-            <button className="brain-btn brain-btn-danger research-dash-delete-auto" onClick={handleDeleteClick}>
+            <button className="leadero-btn leadero-btn-danger research-dash-delete-auto" onClick={handleDeleteClick}>
               {getString('research-delete-session')}
             </button>
           </>
@@ -235,7 +235,7 @@ function renderEvidenceTab(report: ResearchReport | null | undefined, onOpenItem
           </span>
           {entry.parentItemId && (
             <button
-              className="brain-btn research-dash-evidence-btn"
+              className="leadero-btn research-dash-evidence-btn"
               onClick={() => onOpenItem(entry.parentItemId!)}
             >
               #{entry.parentItemId}

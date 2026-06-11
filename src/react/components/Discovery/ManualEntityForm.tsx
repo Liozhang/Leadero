@@ -105,14 +105,14 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         <div className="discovery-form-body">
           {/* Entity Type */}
           <div className="discovery-form-group">
-            <label className="discovery-form-label">
+            <label className="leadero-form-label">
               {getString('discovery-entity-type') || 'Type'}
             </label>
             <select
               value={entityType}
               onChange={(e) => setEntityType(e.target.value as EntityType)}
               disabled={isEdit}
-              className="discovery-form-select"
+              className="leadero-form-select"
             >
               {ENTITY_TYPES.map((t) => (
                 <option key={t.value} value={t.value}>{getString(t.labelKey)}</option>
@@ -161,19 +161,19 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
           )}
 
           {error && (
-            <div className="discovery-form-error">{error}</div>
+            <div className="leadero-form-error">{error}</div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="discovery-form-actions">
-          <button onClick={onCancel} className="brain-btn">
+        <div className="leadero-dialog-actions discovery-form-actions">
+          <button onClick={onCancel} className="leadero-btn">
             {getString('discovery-cancel') || 'Cancel'}
           </button>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="brain-btn-primary brain-btn"
+            className="leadero-btn-primary leadero-btn"
           >
             {saving
               ? (getString('discovery-saving') || 'Saving...')
