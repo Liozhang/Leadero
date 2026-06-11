@@ -87,8 +87,8 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
   const extraFieldDefs = ENTITY_EXTRA_FIELDS[entityType] || [];
 
   return (
-    <div className="discovery-form-overlay">
-      <div className="discovery-form-dialog" onClick={(e) => e.stopPropagation()}>
+    <div className="leadero-dialog-overlay">
+      <div className="leadero-dialog discovery-form-dialog" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="discovery-form-header">
           <span className="discovery-form-title">
