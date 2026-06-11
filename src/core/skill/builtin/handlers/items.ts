@@ -1045,7 +1045,7 @@ const handlers = {
   }): Promise<any> {
     try {
       const { default: sectionTreeCache } = await import("../../../pdf/SectionTreeCache");
-      const { findSectionByHeading } = await import("../../../pdf/SectionTreeBuilder");
+      const { findSectionByHeading, listAllHeadings } = await import("../../../pdf/SectionTreeBuilder");
 
       const tree = sectionTreeCache.get(args.itemId);
       if (!tree) {
