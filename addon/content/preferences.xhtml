@@ -8,7 +8,7 @@
 
   <!-- ========== Category: AI 设置 ========== -->
   <html:div class="pref-category">
-    <html:div class="pref-category-header cat-ai"
+    <html:div class="pref-category-header"
          data-action="toggle-category" data-category="ai" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-ai">AI 设置</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-ai-desc">配置 AI 供应商和功能分配</html:span>
@@ -22,7 +22,7 @@
 
       <!-- Toolbar: add + preset provider quick-add -->
       <hbox align="center" style="justify-content: flex-end; gap: 8px;">
-        <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-model-add-btn" data-l10n-id="pref-model-add">+ 添加模型</html:div>
+        <button class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add">+ 添加模型</button>
         <menulist id="leadero-preset-provider-select" native="true">
           <menupopup>
             <menuitem label="-- 预设供应商 --" value="" data-l10n-id="pref-preset-provider-placeholder" />
@@ -50,17 +50,17 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-ai-tool-concurrency"
           preference="ai.toolConcurrency" min="1" max="10" step="1" value="3"
-          style="width: 120px;" />
+          class="pref-number-input" />
 
         <html:label data-l10n-id="pref-max-iterations-label">最大迭代次数</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-ai-max-iterations"
           preference="ai.maxIterations" min="1" max="200" step="1" value="100"
-          style="width: 120px;" />
+          class="pref-number-input" />
 
         <html:label data-l10n-id="pref-feature-section">功能默认模型</html:label>
-        <html:div class="pref-action-link" role="button" tabindex="0"
-          id="leadero-feature-config-btn" data-l10n-id="pref-feature-config-action">配置</html:div>
+        <button class="pref-action-link"
+          id="leadero-feature-config-btn" data-l10n-id="pref-feature-config-action">配置</button>
       </html:div>
 
       <!-- Modal overlay for model configuration -->
@@ -69,7 +69,7 @@
         <html:div class="modal-dialog">
           <html:div class="modal-header">
             <html:h3 class="modal-title" id="leadero-modal-title" data-l10n-id="pref-model-section">AI 模型配置</html:h3>
-            <html:div class="modal-close" id="leadero-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+            <button class="modal-close" id="leadero-modal-close" aria-label="Close">&#215;</button>
           </html:div>
           <html:div class="modal-body">
 
@@ -98,8 +98,8 @@
             <!-- 3. Base URL — auto-filled for presets (locked), editable for custom -->
             <html:label data-l10n-id="pref-provider-baseurl-label">Base URL</html:label>
             <hbox align="center" style="gap: 4px;">
-              <html:input type="text" id="leadero-provider-baseurl" style="flex: 1;" />
-              <html:span id="leadero-baseurl-lock" style="display: none; color: var(--fill-secondary); font-size: 11px;"></html:span>
+              <html:input type="text" id="leadero-provider-baseurl" />
+              <html:span id="leadero-baseurl-lock" style="display: none; color: var(--fill-secondary);"></html:span>
             </hbox>
 
             <html:label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label">API Key</html:label>
@@ -112,10 +112,10 @@
                 <html:div class="auth-section" style="flex: 1;">
                   <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
                   <hbox align="center" style="gap: 10px; margin-top: 4px;">
-                    <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-auth-login-btn"
-                          data-l10n-id="pref-auth-login">Login</html:div>
-                    <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-auth-logout-btn"
-                          data-l10n-id="pref-auth-logout" style="display: none;">Logout</html:div>
+                    <button class="pref-action-link" id="leadero-auth-login-btn"
+                          data-l10n-id="pref-auth-login">Login</button>
+                    <button class="pref-action-link" id="leadero-auth-logout-btn"
+                          data-l10n-id="pref-auth-logout" style="display: none;">Logout</button>
                   </hbox>
                 </html:div>
               </html:div>
@@ -128,16 +128,16 @@
           <label><html:h3 data-l10n-id="pref-detail-section-model">模型参数</html:h3></label>
           <html:div class="form-grid">
             <html:label data-l10n-id="pref-model-id-label">模型 ID</html:label>
-            <html:input type="text" id="leadero-model-modelid" list="leadero-model-recommended-list" style="flex: 1;" />
+            <html:input type="text" id="leadero-model-modelid" list="leadero-model-recommended-list" />
 
             <html:label data-l10n-id="pref-model-temperature-label">温度</html:label>
-            <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 120px;" />
+            <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" class="pref-number-input" />
 
             <html:label data-l10n-id="pref-model-contextwindow-label">上下文窗口</html:label>
-            <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" style="width: 120px;" />
+            <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" class="pref-number-input" />
 
             <html:label data-l10n-id="pref-model-maxoutput-label">最大输出上下文</html:label>
-            <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" style="width: 120px;" />
+            <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" class="pref-number-input" />
           </html:div>
           <html:div class="form-grid">
               <html:input type="checkbox" id="leadero-model-thinking" />
@@ -185,9 +185,9 @@
           </html:div>
           <html:div class="modal-footer">
           <hbox align="center" style="gap: 10px;">
-            <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</html:div>
-            <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
-            <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</html:div>
+            <button class="pref-action-link" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm">确认添加</button>
+            <button class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</button>
+            <button class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection">测试连接</button>
           </hbox>
           <html:div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
             <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
@@ -206,7 +206,7 @@
       <html:div class="modal-dialog" style="width: 480px;">
         <html:div class="modal-header">
           <html:h3 class="modal-title" id="leadero-feature-config-title" data-l10n-id="pref-feature-section">AI 功能分配</html:h3>
-          <html:div class="modal-close" id="leadero-feature-config-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+          <button class="modal-close" id="leadero-feature-config-close" aria-label="Close">&#215;</button>
         </html:div>
         <html:div class="modal-body">
           <description class="pref-description" data-l10n-id="pref-feature-desc">为每个功能选择一个模型</description>
@@ -216,7 +216,7 @@
         </html:div>
         <html:div class="modal-footer">
           <hbox align="center" style="gap: 10px;">
-            <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-feature-config-save" data-l10n-id="pref-save">保存</html:div>
+            <button class="pref-action-link" id="leadero-feature-config-save" data-l10n-id="pref-save">保存</button>
           </hbox>
         </html:div>
       </html:div>
@@ -226,7 +226,7 @@
     <html:div style="display: none;">
       <richlistbox id="leadero-provider-list" style="height: 1px;"></richlistbox>
       <html:div id="leadero-provider-detail"></html:div>
-      <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-provider-add-btn"></html:div>
+      <button class="pref-action-link" id="leadero-provider-add-btn"></button>
       <menulist id="leadero-model-filter" native="true">
         <menupopup>
           <menuitem label="--" value="" />
@@ -240,11 +240,11 @@
         <html:span id="leadero-provider-info-apikey"></html:span>
       </html:div>
       <html:div id="leadero-provider-empty"></html:div>
-      <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-provider-edit-btn"></html:div>
+      <button class="pref-action-link" id="leadero-provider-edit-btn"></button>
       <html:div id="leadero-provider-edit-form"></html:div>
       <html:input type="text" id="leadero-provider-name" />
-      <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-provider-confirm-btn"></html:div>
-      <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-provider-cancel-btn"></html:div>
+      <button class="pref-action-link" id="leadero-provider-confirm-btn"></button>
+      <button class="pref-action-link" id="leadero-provider-cancel-btn"></button>
     </html:div>
 
     </html:div>
@@ -252,7 +252,7 @@
 
   <!-- ========== Category: 聊天与交互 ========== -->
   <html:div class="pref-category">
-    <html:div class="pref-category-header cat-chat"
+    <html:div class="pref-category-header"
          data-action="toggle-category" data-category="chat" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-chat">聊天与交互</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-chat-desc">聊天设置、翻译、Soul 人格、技能和提示词模板</html:span>
@@ -265,10 +265,10 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-chat">聊天设置</html:h2></label>
 
       <hbox pack="end">
-        <html:div class="pref-action-link" role="button" tabindex="0" data-l10n-id="pref-chat-clear-history"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" data-l10n-id="pref-chat-export-history"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></html:div>
+        <button class="pref-action-link" data-l10n-id="pref-chat-clear-history"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></button>
+        <button class="pref-action-link" data-l10n-id="pref-chat-export-history"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></button>
       </hbox>
 
       <html:div class="form-grid">
@@ -295,7 +295,7 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-translate-maxchars"
           preference="translate.maxChars" min="100" max="50000" step="100" value="10000"
-          style="width: 100px;" />
+          class="pref-number-input-short" />
       </html:div>
     </groupbox>
 
@@ -305,8 +305,8 @@
       <description class="pref-description" data-l10n-id="pref-soul-desc">配置系统提示词模板，为不同场景选择合适的 Soul</description>
 
       <hbox align="center" style="gap: 8px; margin-bottom: 4px;">
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-soul-add-btn" data-l10n-id="pref-soul-add">+ 添加</html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn">导入 .md 文件</html:div>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-add-btn" data-l10n-id="pref-soul-add">+ 添加</button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-import-btn" data-l10n-id="pref-soul-import-btn">导入 .md 文件</button>
       </hbox>
 
       <html:div class="list-header">
@@ -325,7 +325,7 @@
         <html:div class="modal-dialog">
           <html:div class="modal-header">
             <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-soul-modal-title" data-l10n-id="pref-tab-soul">Soul 人格</html:h3>
-            <html:div class="modal-close" id="zotero-prefpane-__addonRef__-soul-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+            <button class="modal-close" id="zotero-prefpane-__addonRef__-soul-modal-close" aria-label="Close">&#215;</button>
           </html:div>
           <html:div class="modal-body">
 
@@ -334,7 +334,7 @@
               <hbox style="align-items: center; margin-bottom: 8px;">
                 <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-soul-view-name" />
                 <spacer flex="1" />
-                <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-soul-edit-btn" data-l10n-id="pref-soul-edit" style="display: none;">编辑</html:div>
+                <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-edit-btn" data-l10n-id="pref-soul-edit" style="display: none;">编辑</button>
               </hbox>
               <html:div class="pref-soul-view-section">
                 <html:div class="pref-soul-view-label" data-l10n-id="pref-soul-style-label">风格与习惯</html:div>
@@ -358,25 +358,25 @@
 
                 <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-style"
-                  rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;"
+                  rows="3" style="width: 100%; box-sizing: border-box;"
                   placeholder="思维方式、性格、做事风格、语言习惯" data-l10n-id="pref-soul-style-placeholder"></html:textarea>
 
                 <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-boundary"
-                  rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;"
+                  rows="2" style="width: 100%; box-sizing: border-box;"
                   placeholder="擅长的领域、知识范围、不允许做的事" data-l10n-id="pref-soul-boundary-placeholder"></html:textarea>
 
                 <html:label data-l10n-id="pref-soul-system-prompt-label">系统提示词</html:label>
                 <html:textarea id="zotero-prefpane-__addonRef__-soul-system-prompt"
-                  rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
+                  rows="8" style="width: 100%; box-sizing: border-box; font-family: monospace;" />
               </html:div>
             </html:div>
 
           </html:div>
           <html:div class="modal-footer">
             <hbox align="center" style="gap: 10px;">
-              <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-soul-confirm-btn" data-l10n-id="pref-soul-save">保存</html:div>
-              <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-soul-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-confirm-btn" data-l10n-id="pref-soul-save">保存</button>
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-soul-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</button>
             </hbox>
           </html:div>
         </html:div>
@@ -391,7 +391,7 @@
       </description>
 
       <hbox align="center" style="gap: 8px; margin-bottom: 4px;">
-        <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-add-btn" data-l10n-id="pref-agent-add">+ 添加 Agent</html:div>
+        <button class="pref-action-link" id="leadero-agent-add-btn" data-l10n-id="pref-agent-add">+ 添加 Agent</button>
       </hbox>
 
       <html:div class="list-header">
@@ -415,7 +415,7 @@
               <html:h3 class="modal-title" id="leadero-agent-modal-title" data-l10n-id="pref-agent-section">Agent 配置</html:h3>
               <html:span class="agent-level-badge" id="leadero-agent-level-badge"></html:span>
             </html:div>
-            <html:div class="modal-close" id="leadero-agent-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+            <button class="modal-close" id="leadero-agent-modal-close" aria-label="Close">&#215;</button>
           </html:div>
           <html:div class="modal-body">
 
@@ -439,13 +439,13 @@
           <html:div class="pref-section-content" id="leadero-agent-soul-content">
             <html:div class="form-grid" style="align-items: start;">
               <html:label data-l10n-id="pref-soul-style-label">风格与习惯</html:label>
-              <html:textarea id="leadero-agent-personality" rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:textarea id="leadero-agent-personality" rows="3" style="width: 100%; box-sizing: border-box;" />
               <html:label data-l10n-id="pref-agent-values-label">价值观</html:label>
-              <html:textarea id="leadero-agent-values" rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:textarea id="leadero-agent-values" rows="2" style="width: 100%; box-sizing: border-box;" />
               <html:label data-l10n-id="pref-soul-boundary-label">知识与权限边界</html:label>
-              <html:textarea id="leadero-agent-constraints" rows="2" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:textarea id="leadero-agent-constraints" rows="2" style="width: 100%; box-sizing: border-box;" />
               <html:label data-l10n-id="pref-agent-examples-label">示例与指南</html:label>
-              <html:textarea id="leadero-agent-examples" rows="3" style="width: 100%; box-sizing: border-box; font-size: 12px;" />
+              <html:textarea id="leadero-agent-examples" rows="3" style="width: 100%; box-sizing: border-box;" />
             </html:div>
           </html:div>
         </html:div>
@@ -461,7 +461,7 @@
           </html:div>
           <html:div class="form-grid" style="margin-top: 6px;">
             <html:label data-l10n-id="pref-model-temperature-label">温度</html:label>
-            <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" style="width: 80px;" />
+            <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" />
             <html:label data-l10n-id="pref-agent-default-label">默认 Agent</html:label>
             <html:label style="display: flex; align-items: center; gap: 4px;">
               <html:input type="checkbox" id="leadero-agent-default" />
@@ -473,10 +473,10 @@
           </html:div>
           <html:div class="modal-footer">
             <hbox align="center" style="gap: 10px;">
-              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</html:div>
-              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</html:div>
-              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-restore-btn" data-l10n-id="pref-agent-restore-default" style="display: none;">恢复默认</html:div>
-              <html:div class="pref-action-link" role="button" tabindex="0" id="leadero-agent-clone-btn" data-l10n-id="pref-agent-clone">克隆</html:div>
+              <button class="pref-action-link" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm">确认</button>
+              <button class="pref-action-link" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;">取消</button>
+              <button class="pref-action-link" id="leadero-agent-restore-btn" data-l10n-id="pref-agent-restore-default" style="display: none;">恢复默认</button>
+              <button class="pref-action-link" id="leadero-agent-clone-btn" data-l10n-id="pref-agent-clone">克隆</button>
             </hbox>
           </html:div>
         </html:div>
@@ -495,7 +495,7 @@
             preference="skills.customDir"
             style="flex: 1;"
             placeholder="留空使用默认目录" data-l10n-id="pref-skills-custom-dir-placeholder" />
-          <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-skills-browse-dir" data-l10n-id="pref-skills-browse"></html:div>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-browse-dir" data-l10n-id="pref-skills-browse"></button>
         </hbox>
       </html:div>
 
@@ -514,10 +514,10 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-skills-enable-all" data-l10n-id="pref-skills-enable-all"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-skills-disable-all" data-l10n-id="pref-skills-disable-all"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-skills-import" data-l10n-id="pref-skills-import"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-skills-refresh" data-l10n-id="pref-skills-refresh"></html:div>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-enable-all" data-l10n-id="pref-skills-enable-all"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-disable-all" data-l10n-id="pref-skills-disable-all"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-import" data-l10n-id="pref-skills-import"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-skills-refresh" data-l10n-id="pref-skills-refresh"></button>
       </hbox>
     </groupbox>
 
@@ -536,7 +536,7 @@
             preference="prompts.customDir"
             style="flex: 1;"
             placeholder="留空只使用内置模板" data-l10n-id="pref-prompts-custom-dir-placeholder" />
-          <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-browse-dir" data-l10n-id="pref-prompts-browse"></html:div>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-browse-dir" data-l10n-id="pref-prompts-browse"></button>
         </hbox>
       </html:div>
 
@@ -553,8 +553,8 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-add" data-l10n-id="pref-prompts-add"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh"></html:div>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-add" data-l10n-id="pref-prompts-add"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh"></button>
       </hbox>
     </groupbox>
 
@@ -564,7 +564,7 @@
       <html:div class="modal-dialog">
         <html:div class="modal-header">
           <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-prompts-modal-title" data-l10n-id="pref-prompts-modal-title"></html:h3>
-          <html:div class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" role="button" tabindex="0" aria-label="Close">&#215;</html:div>
+          <button class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" aria-label="Close">&#215;</button>
         </html:div>
         <html:div class="modal-body">
           <!-- View mode -->
@@ -572,7 +572,7 @@
             <hbox style="align-items: center; margin-bottom: 8px;">
               <html:h3 class="pref-soul-view-name" id="zotero-prefpane-__addonRef__-prompts-view-name" />
               <spacer flex="1" />
-              <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-edit-btn" data-l10n-id="pref-prompts-edit" style="display: none;"></html:div>
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-edit-btn" data-l10n-id="pref-prompts-edit" style="display: none;"></button>
             </hbox>
             <html:div class="pref-soul-view-section">
               <html:div class="pref-soul-view-label" data-l10n-id="pref-prompts-view-category-label"></html:div>
@@ -602,15 +602,15 @@
 
               <html:label data-l10n-id="pref-prompts-content-label">模板内容</html:label>
               <html:textarea id="zotero-prefpane-__addonRef__-prompts-content"
-                rows="12" style="width: 100%; box-sizing: border-box; font-family: monospace; font-size: 12px;" />
+                rows="12" style="width: 100%; box-sizing: border-box; font-family: monospace;" />
             </html:div>
           </html:div>
         </html:div>
         <html:div class="modal-footer">
           <hbox align="center" style="gap: 10px;">
-            <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-save-btn" data-l10n-id="pref-prompts-save" style="display: none;"></html:div>
-            <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-cancel-btn" data-l10n-id="pref-prompts-cancel" style="display: none;"></html:div>
-            <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-prompts-close-btn" data-l10n-id="pref-prompts-close"></html:div>
+            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-save-btn" data-l10n-id="pref-prompts-save" style="display: none;"></button>
+            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-cancel-btn" data-l10n-id="pref-prompts-cancel" style="display: none;"></button>
+            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-close-btn" data-l10n-id="pref-prompts-close"></button>
           </hbox>
         </html:div>
       </html:div>
@@ -621,7 +621,7 @@
 
   <!-- ========== Category: 搜索与集成 ========== -->
   <html:div class="pref-category">
-    <html:div class="pref-category-header cat-search"
+    <html:div class="pref-category-header"
          data-action="toggle-category" data-category="search" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-search">搜索与集成</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-search-desc">外部服务、API 密钥和通讯渠道</html:span>
@@ -642,7 +642,6 @@
           id="zotero-prefpane-__addonRef__-scihub-mirrors"
           preference="scihub.mirrors"
           rows="2"
-          style="flex: 1;"
           placeholder="如：sci-hub.se,sci-hub.st,sci-hub.ru（留空使用默认）" data-l10n-id="pref-scihub-mirrors-placeholder"></html:textarea>
       </html:div>
     </groupbox>
@@ -672,14 +671,12 @@
         <html:textarea
           id="zotero-prefpane-__addonRef__-discovery-blacklist-domains"
           rows="3"
-          style="flex: 1; font-size: 12px;"
           placeholder="如：mdpi.com, hindawi.com（每行一个）" data-l10n-id="pref-discovery-blacklist-domains-placeholder" />
 
         <html:label data-l10n-id="pref-discovery-blacklist-journals-label">排除期刊</html:label>
         <html:textarea
           id="zotero-prefpane-__addonRef__-discovery-blacklist-journals"
           rows="3"
-          style="flex: 1; font-size: 12px;"
           placeholder="如：IEEE Access, Sensors（每行一个）" data-l10n-id="pref-discovery-blacklist-journals-placeholder" />
       </html:div>
     </groupbox>
@@ -769,7 +766,7 @@
 
       <html:div class="full-width" style="margin-top: 8px;">
         <hbox align="center" style="gap: 10px;">
-          <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-mineru-test-btn" data-l10n-id="prefs-mineru-test">测试连接</html:div>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-mineru-test-btn" data-l10n-id="prefs-mineru-test">测试连接</button>
           <html:span id="zotero-prefpane-__addonRef__-mineru-test-status" class="connection-status"></html:span>
           <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
         </hbox>
@@ -788,7 +785,6 @@
         <html:textarea
           id="zotero-prefpane-__addonRef__-pdffinder-custom-sources"
           rows="3"
-          style="flex: 1;"
           placeholder='[{"name":"大学代理","urlTemplate":"https://proxy.edu.cn/login?url={doi}","enabled":true,"priority":1}]' data-l10n-id="pref-custom-pdf-placeholder"></html:textarea>
       </html:div>
     </groupbox>
@@ -878,7 +874,7 @@
         <html:input type="password"
           id="zotero-prefpane-__addonRef__-apis-core-apiKey"
           data-l10n-id="pref-api-key-core-placeholder"
-          style="flex: 1;" />
+ />
 
         <html:label data-l10n-id="pref-api-key-semanticscholar">Semantic Scholar API Key（可选）</html:label>
         <html:input type="password"
@@ -923,7 +919,7 @@
 
   <!-- ========== Category: 学术脑 ========== -->
   <html:div class="pref-category">
-    <html:div class="pref-category-header cat-brain"
+    <html:div class="pref-category-header"
          data-action="toggle-category" data-category="brain" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-brain">学术脑</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-brain-desc">AI 驱动的学术知识提取与管理</html:span>
@@ -965,13 +961,13 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-brain-batch-limit"
           preference="brain.batchLimit" min="1" max="20" step="1" value="5"
-          style="width: 80px;" />
+          />
 
         <html:label data-l10n-id="pref-brain-confidence">最低置信度</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-brain-confidence"
           preference="brain.confidenceThreshold" min="0" max="1" step="0.1" value="0.5"
-          style="width: 80px;" />
+          />
 
         <html:label data-l10n-id="pref-brain-abstraction">最低抽象层级</html:label>
         <menulist id="zotero-prefpane-__addonRef__-brain-abstraction"
@@ -990,7 +986,6 @@
           id="zotero-prefpane-__addonRef__-brain-excluded-tags"
           preference="brain.excludedTags"
           rows="3"
-          style="flex: 1; font-size: 12px;"
           placeholder="每行一个概念，如：&#10;实验参数&#10;配置选项" data-l10n-id="pref-brain-excluded-placeholder" />
       </html:div>
 
@@ -1001,12 +996,12 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-management">知识管理</html:h2></label>
 
       <hbox pack="end" style="gap: 10px;">
-        <html:div class="pref-action-link" role="button" tabindex="0" data-l10n-id="pref-brain-open-dashboard"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" data-l10n-id="pref-brain-export"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainExportKnowledge', { window })"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" data-l10n-id="pref-brain-clear"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></html:div>
+        <button class="pref-action-link" data-l10n-id="pref-brain-open-dashboard"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></button>
+        <button class="pref-action-link" data-l10n-id="pref-brain-export"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainExportKnowledge', { window })"></button>
+        <button class="pref-action-link" data-l10n-id="pref-brain-clear"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></button>
       </hbox>
 
       <html:div class="form-grid">
@@ -1020,7 +1015,7 @@
 
   <!-- ========== Category: 自动化与高级 ========== -->
   <html:div class="pref-category">
-    <html:div class="pref-category-header cat-automation"
+    <html:div class="pref-category-header"
          data-action="toggle-category" data-category="automation" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-automation">自动化与高级</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-automation-desc">自动分析、语义搜索和高级选项</html:span>
@@ -1042,7 +1037,7 @@
           id="zotero-prefpane-__addonRef__-mcp-client-servers"
           preference="mcp.client.servers"
           rows="3"
-          style="flex: 1; font-family: monospace; font-size: 11px;"
+          style="font-family: monospace;"
           placeholder='[{"name":"filesystem","transport":"stdio","command":"npx","args":["-y","@anthropic/mcp-server-filesystem","/path"]}]' />
 
         <html:label data-l10n-id="pref-mcp-relay-url">Relay URL</html:label>
@@ -1079,7 +1074,7 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-autoAnalyze-delay"
           preference="autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
-          style="width: 100px;" />
+          class="pref-number-input-short" />
       </html:div>
     </groupbox>
 
@@ -1105,7 +1100,7 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-auto-actions-delay"
           preference="autoActions.delay" min="1000" max="30000" step="1000" value="3000"
-          style="width: 100px;" />
+          class="pref-number-input-short" />
       </html:div>
     </groupbox>
 
@@ -1132,7 +1127,7 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-timeout"
           preference="advanced.timeout" min="5000" max="120000" step="1000" value="30000"
-          style="width: 100px;" />
+          class="pref-number-input-short" />
       </html:div>
     </groupbox>
 
@@ -1152,13 +1147,13 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-code-exec-timeout"
           preference="security.codeExec.timeout" min="10000" max="3600000" step="10000" value="300000"
-          style="width: 100px;" />
+          class="pref-number-input-short" />
 
         <html:label data-l10n-id="pref-code-exec-max-output">最大输出长度</html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-code-exec-max-output"
           preference="security.codeExec.maxOutputLength" min="1000" max="1000000" step="1000" value="100000"
-          style="width: 120px;" />
+          class="pref-number-input" />
       </html:div>
     </groupbox>
 
@@ -1167,7 +1162,7 @@
 
   <!-- ========== Category: 系统与维护 ========== -->
   <html:div class="pref-category">
-    <html:div class="pref-category-header cat-system"
+    <html:div class="pref-category-header"
          data-action="toggle-category" data-category="system" role="button" tabindex="0">
       <html:h2 class="pref-category-title" data-l10n-id="pref-category-system">系统与维护</html:h2>
       <html:span class="pref-category-subtitle" data-l10n-id="pref-category-system-desc">快捷键、数据管理和关于</html:span>
@@ -1195,8 +1190,8 @@
         data-l10n-id="pref-list-filter-placeholder" />
 
       <hbox pack="end">
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-shortcuts-reset" data-l10n-id="pref-shortcuts-reset"></html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0" id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit"></html:div>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-reset" data-l10n-id="pref-shortcuts-reset"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit"></button>
       </hbox>
     </groupbox>
 
@@ -1271,21 +1266,21 @@
         </html:label>
       </html:div>
 
-      <html:div id="leadero-backup-detail" style="margin-top: 4px; font-size: 11px; color: var(--fill-secondary);"></html:div>
+      <html:div id="leadero-backup-detail" style="margin-top: 4px; color: var(--fill-secondary);"></html:div>
 
       <hbox align="center" style="gap: 10px; margin-top: 6px;">
-        <html:div class="pref-action-link" role="button" tabindex="0"
+        <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-now"
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupNow', { window })">
-        </html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0"
+        </button>
+        <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-restore"
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupRestore', { window })">
-        </html:div>
-        <html:div class="pref-action-link" role="button" tabindex="0"
+        </button>
+        <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-delete"
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupDelete', { window })">
-        </html:div>
+        </button>
       </hbox>
       <html:span id="leadero-backup-status" class="connection-message" style="white-space: pre-line;"></html:span>
     </groupbox>
@@ -1295,16 +1290,16 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-data-management">数据管理</html:h2></label>
 
       <hbox pack="end">
-        <html:div class="pref-action-link" role="button" tabindex="0" data-l10n-id="pref-clear-cache"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></html:div>
+        <button class="pref-action-link" data-l10n-id="pref-clear-cache"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></button>
         <html:span id="zotero-prefpane-__addonRef__-feedback-clear-cache"></html:span>
       </hbox>
 
       <separator class="thin"/>
 
       <hbox pack="end">
-        <html:div class="pref-action-link pref-danger-link" role="button" tabindex="0" data-l10n-id="pref-reset-all"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('resetAllData', { window })"></html:div>
+        <button class="pref-action-link pref-danger-link" data-l10n-id="pref-reset-all"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('resetAllData', { window })"></button>
         <html:span id="zotero-prefpane-__addonRef__-feedback-reset-all"></html:span>
       </hbox>
     </groupbox>
@@ -1374,7 +1369,7 @@
 
     <!-- ==================== Security Note ==================== -->
     <groupbox aria-label="Security">
-      <description class="pref-description" data-l10n-id="pref-security-note" style="color: var(--fill-secondary); font-size: 12px;">
+      <description class="pref-description" data-l10n-id="pref-security-note" style="color: var(--fill-secondary);">
         API 密钥存储在本地 Zotero 配置文件中。请确保 Zotero 数据目录的访问权限受系统保护。
       </description>
     </groupbox>
