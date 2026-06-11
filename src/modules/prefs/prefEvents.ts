@@ -420,6 +420,8 @@ export function bindButtonEvents() {
         "Leadero",
         getString("prefs-shortcut-enter"),
         input,
+        "",
+        { value: false },
       );
       if (ok && input.value) {
         const success = shortcutManager.updateKey(shortcutId, input.value);
@@ -478,6 +480,12 @@ export function initCollapsiblePanels(doc: Document) {
       if (isCollapsed) {
         content.removeAttribute("collapsed");
         if (chevron) chevron.textContent = "\u25BC";
+        // Re-sync menulist labels (value setter can't update label while display:none)
+        content.querySelectorAll("menulist").forEach((ml: Element) => {
+          const el = ml as any;
+          const v = el.value;
+          if (v !== undefined) { el.value = ""; el.value = v; }
+        });
       } else {
         content.setAttribute("collapsed", "");
         if (chevron) chevron.textContent = "\u25B6";

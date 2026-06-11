@@ -145,7 +145,6 @@ declare namespace _ZoteroTypes {
       "brain.abstractionLevel": string;
       "brain.extractL1": boolean;
       "brain.excludedTags": string;
-      "brain.excludedConcepts": string;
       "brain.excludedCollections": string;
       "brain.autoCleanup": boolean;
       "brain.cleanupInterval": number;
