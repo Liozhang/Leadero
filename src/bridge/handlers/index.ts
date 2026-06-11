@@ -22,13 +22,10 @@ import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArti
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
 
-/** Cancel token for active recommendation polling */
-let recommendCancelFn: (() => void) | null = null;
-
 /** Recommendation panel handler — fetches related papers for selected item */
 async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Promise<void> {
   // Cancel any previous polling
-  if (recommendCancelFn) { recommendCancelFn(); recommendCancelFn = null; }
+  if (ctx.recommendCancelFn) { ctx.recommendCancelFn(); ctx.recommendCancelFn = null; }
 
   let cancelled = false;
   try {
@@ -68,7 +65,7 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
     };
     setTimeout(pollUpdates, 3000);
 
-    recommendCancelFn = () => { cancelled = true; };
+    ctx.recommendCancelFn = () => { cancelled = true; };
   } catch (e: any) {
     ctx.notify('progress', {
       type: 'recommendations_error',
@@ -78,10 +75,10 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
 }
 
 /** Cancel active recommendation polling (called on panel unmount) */
-function handleCancelRecommendations(_ctx: BridgeContext, _payload: any): void {
-  if (recommendCancelFn) {
-    recommendCancelFn();
-    recommendCancelFn = null;
+function handleCancelRecommendations(ctx: BridgeContext, _payload: any): void {
+  if (ctx.recommendCancelFn) {
+    ctx.recommendCancelFn();
+    ctx.recommendCancelFn = null;
   }
 }
 

@@ -78,6 +78,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     ensureSessionPersisted,
     addSystemMessage,
     isSidebarMode: () => true, // SidebarBridge is always sidebar mode
+    recommendCancelFn: null,
   };
 
   // Register all shared action handlers

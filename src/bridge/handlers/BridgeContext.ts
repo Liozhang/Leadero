@@ -36,4 +36,6 @@ export interface BridgeContext {
   addSystemMessage(content: string): Promise<void>;
   /** Whether this bridge runs in PDF reader sidebar mode (true) or standalone window (false) */
   isSidebarMode(): boolean;
+  /** Cancel function for active recommendation polling (per-bridge instance) */
+  recommendCancelFn: (() => void) | null;
 }

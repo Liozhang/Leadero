@@ -78,6 +78,7 @@ export class ChatWindowBridge {
       ensureSessionPersisted: () => this.ensureSessionPersisted(),
       addSystemMessage: (content) => this.addSystemMessage(content),
       isSidebarMode: () => this.isSidebarMode,
+      recommendCancelFn: null,
     };
 
     // Build shared handler map from context
