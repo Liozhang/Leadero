@@ -35,20 +35,8 @@ describe("Plugin Startup Integration", () => {
 // ============================================================
 describe("Team Modules", () => {
   it("CollectionIndexer should be importable", async () => {
-    const mod = await import("../src/core/team/CollectionIndexer");
+    const mod = await import("../src/core/search/CollectionIndexer");
     expect(mod.default).to.exist;
-  });
-
-  it("AnnotationClusterer should be importable", async () => {
-    const mod = await import("../src/core/team/AnnotationClusterer");
-    expect(mod.default).to.exist;
-  });
-
-  it("AnnotationClusterer.clusterByTopic() handles empty input", async () => {
-    const mod = await import("../src/core/team/AnnotationClusterer");
-    const clusterer = mod.default;
-    const result = await clusterer.clusterByTopic([]);
-    expect(result.clusters).to.deep.equal([]);
   });
 });
 

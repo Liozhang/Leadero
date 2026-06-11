@@ -394,21 +394,9 @@ describe("Full Verify: AI Provider", function () {
 // ============================================================
 describe("Full Verify: Team Modules", () => {
   it("CollectionIndexer should be importable and have buildIndex", async () => {
-    const mod = await import("../src/core/team/CollectionIndexer");
+    const mod = await import("../src/core/search/CollectionIndexer");
     expect(mod.default).to.exist;
     expect(typeof mod.default.buildIndex).to.equal("function");
-  });
-
-  it("AnnotationClusterer should be importable and have clusterByTopic", async () => {
-    const mod = await import("../src/core/team/AnnotationClusterer");
-    expect(mod.default).to.exist;
-    expect(typeof mod.default.clusterByTopic).to.equal("function");
-  });
-
-  it("AnnotationClusterer.clusterByTopic should handle empty input", async () => {
-    const mod = await import("../src/core/team/AnnotationClusterer");
-    const result = await mod.default.clusterByTopic([]);
-    expect(result.clusters).to.deep.equal([]);
   });
 });
 
