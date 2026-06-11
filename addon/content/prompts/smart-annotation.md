@@ -26,7 +26,7 @@ category: annotation
 
 ### 2. 汇总高亮为笔记
 
-使用 `summarize-highlights` 将多篇论文的高亮标注整理为结构化笔记。
+使用 `summarize-annotations` 将多篇论文的高亮标注整理为结构化笔记。
 
 **分组策略**：
 - `section`：按论文分组（默认）

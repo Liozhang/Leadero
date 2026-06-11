@@ -290,8 +290,8 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "query-knowledge",
-        name: "Query Academic Knowledge",
+        id: "search-recorded-knowledge",
+        name: "Search Recorded Knowledge",
         description: "Search long-term memory for previously recorded academic concepts. Returns matching concept entries with descriptions, related concepts, and sources. For searching the brain knowledge base (auto-extracted from papers), use brain-search-concepts instead.",
         category: "memory",
         parameters: [
@@ -302,7 +302,7 @@ const definitions: SkillConfig[] = [
             required: true,
           },
         ],
-        handler: "queryKnowledge",
+        handler: "searchRecordedKnowledge",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

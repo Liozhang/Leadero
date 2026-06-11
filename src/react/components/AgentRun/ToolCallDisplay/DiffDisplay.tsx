@@ -40,7 +40,7 @@ function ReplaceDiff({ args }: { args: Record<string, any> }) {
   );
 }
 
-/* ==================== update-note ==================== */
+/* ==================== replace-note-content ==================== */
 
 function UpdateNoteDiff({ preState, result }: { preState: any; result: Record<string, any> }) {
   const before = typeof preState === 'string' ? preState : '';
@@ -206,7 +206,7 @@ export const DiffDisplay: React.FC<DiffDisplayProps> = ({ toolName, args, result
     case 'replace-in-note':
       return <ReplaceDiff args={args} />;
 
-    case 'update-note':
+    case 'replace-note-content':
       return <UpdateNoteDiff preState={preState} result={result} />;
 
     case 'append-to-note':

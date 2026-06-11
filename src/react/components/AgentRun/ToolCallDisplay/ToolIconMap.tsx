@@ -57,7 +57,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Extract Paper References': 'tool-label-references',
   // Write
   'Create Note': 'tool-label-create-note',
-  'Update Note': 'tool-label-update-note',
+  'Replace Note Content': 'tool-label-replace-note-content',
   'Delete Note': 'tool-label-delete-note',
   'Delete Item': 'tool-label-delete-item',
   'Append to Note': 'tool-label-append-note',
@@ -75,7 +75,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Add to Collection': 'tool-label-add-collection',
   'Get Collections': 'tool-label-get-collections',
   'Remove from Collection': 'tool-label-remove-collection',
-  'Move to Collection': 'tool-label-move-collection',
+  'Move Items to Collection': 'tool-label-move-items-collection',
   'Delete Collection': 'tool-label-delete-collection',
   // Analysis
   'Suggest Tags': 'tool-label-suggest-tags',
@@ -109,9 +109,9 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   // Maintenance
   'Find Duplicate Items': 'tool-label-duplicates',
   'Merge Duplicate Items': 'tool-label-merge-duplicates',
-  'Check Item for Retraction': 'tool-label-retraction',
-  'Scan Library for Retracted Items': 'tool-label-scan-retractions',
-  'Diagnose All Tools': 'tool-label-diagnose',
+  'Check Item Retraction': 'tool-label-retraction',
+  'Scan Library for Retractions': 'tool-label-scan-retractions',
+  'Smoke Test Builtin Tools': 'tool-label-diagnose',
   // Memory
   'Update User Profile': 'tool-label-update-profile',
   'Extract User Profile': 'tool-label-extract-profile',

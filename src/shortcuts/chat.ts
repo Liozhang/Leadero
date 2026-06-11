@@ -63,7 +63,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
       const item = Zotero.Items.get(id);
       const title = item ? item.getField("title") : `Item ${id}`;
       try {
-        const r = await ctx.executeSkill.findBacklinks({ itemId: id });
+        const r = await ctx.executeSkill.findItemBacklinks({ itemId: id });
         const count = (r as any).backlinks?.length ?? 0;
         await cw.addSystemMessage(
           `**${title}** — ${count} backlink(s) found.`

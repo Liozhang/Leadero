@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "export-notes",
         name: "Export Notes",
-        description: "Export notes attached to Zotero items in markdown, plain text, or JSON format. Omit itemId to export all notes in the library, or specify a single item to export only its notes. Note: Zotero notes are stored as HTML; the 'markdown' format wraps the raw HTML in markdown headers but does not convert HTML to markdown. Use JSON when you need structured data for further processing. Does not export annotations — for annotated highlights and comments, use the annotation export tools instead.",
+        description: "Export notes attached to Zotero items in markdown, plain text, or JSON format. Omit itemId to export all notes in the library, or specify a single item to export only its notes. WARNING: The 'markdown' format wraps raw HTML in markdown headers — it does NOT convert HTML to markdown. Use JSON when you need structured data for further processing. Does not export annotations — for annotated highlights and comments, use the annotation export tools instead.",
         category: "export",
         parameters: [
           {

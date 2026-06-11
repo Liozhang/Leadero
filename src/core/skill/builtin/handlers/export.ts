@@ -52,7 +52,7 @@ const handlers = {
   async exportNotes(args: { itemId?: number; format?: "markdown" | "json" }): Promise<any> {
     // Dynamic import to get getNotes from items handler
     const itemsHandlers = (await import("./items")).default;
-    const notes = await itemsHandlers.getNotes(args);
+    const notes = await itemsHandlers.getItemNotes(args);
 
     if (args.format === "json") {
       return {

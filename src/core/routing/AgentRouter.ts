@@ -219,7 +219,7 @@ class AgentRouter {
           // Content reading
           "read-section", "get-pdf-text", "get-pdf-body-text", "parse-pdf-to-markdown",
           // Metadata & annotations
-          "get-item", "get-annotations", "list-item-notes", "get-note-sections",
+          "get-item", "get-annotations", "get-item-notes", "get-note-sections",
           // Text operations
           "explain-text", "summarize-section", "translate-text",
           // Visual analysis
@@ -227,11 +227,11 @@ class AgentRouter {
           // Paper understanding
           "extract-paper-keywords",
           // Writing & progress
-          "create-note", "update-reading-status",
+          "create-note", "set-reading-status",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "list-item-notes", "get-note-sections",
+            "get-item", "get-annotations", "get-item-notes", "get-note-sections",
             "get-pdf-text", "read-section", "get-pdf-body-text",
             "extract-paper-images", "extract-pdf-tables", "translate-text",
           ],
@@ -242,23 +242,23 @@ class AgentRouter {
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
         skills: [
-          "qa-cross-papers", "search-library", "get-annotations", "list-item-notes", "get-item",
+          "qa-cross-papers", "search-library", "get-annotations", "get-item-notes", "get-item",
           "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
           "extract-paper-keywords", "extract-paper-references",
           "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
         ],
         permissions: {
-          autoApprove: ["search-library", "get-item", "get-annotations", "list-item-notes", "get-pdf-text"],
+          autoApprove: ["search-library", "get-item", "get-annotations", "get-item-notes", "get-pdf-text"],
         },
       },
       {
         id: "digest-agent",
         name: "Annotation Synthesizer",
         description: "Cluster annotations by topic and generate structured synthesis notes",
-        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "list-item-notes", "create-note",
+        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "get-item-notes", "create-note",
           "get-user-memory", "search-user-memory", "extract-user-profile"],
         permissions: {
-          autoApprove: ["get-annotations", "list-item-notes", "cluster-annotations"],
+          autoApprove: ["get-annotations", "get-item-notes", "cluster-annotations"],
           alwaysConfirm: ["synthesize-notes"],
         },
       },
@@ -269,7 +269,7 @@ class AgentRouter {
         skills: [
           // Read-only diagnostics
           "get-item", "search-library", "list-collections", "get-annotations",
-          "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+          "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
           "get-reading-progress", "extract-paper-keywords", "suggest-tags",
           "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
           // New diagnostic skills
@@ -277,24 +277,24 @@ class AgentRouter {
           // Modification tools
           "modify-tags", "merge-tags",
           "create-collection", "add-to-collection", "remove-from-collection",
-          "move-to-collection", "delete-collection",
+          "move-items-to-collection", "delete-collection",
           "update-item-field", "batch-update-item-fields",
           "batch-normalize-metadata", "batch-format-creators",
           "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
           "batch-rename-attachments", "batch-move-attachments",
           "download-and-attach-pdf",
-          "scan-retractions", "check-retraction",
+          "scan-library-retractions", "check-item-retraction",
           "create-note", "append-to-note",
           "recommend-reading-list",
         ],
         permissions: {
           autoApprove: [
             "get-item", "search-library", "list-collections", "get-annotations",
-            "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+            "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
             "get-reading-progress", "extract-paper-keywords", "suggest-tags",
             "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
             "analyze-tags", "get-library-stats", "library-health-report",
-            "recommend-reading-list", "scan-retractions",
+            "recommend-reading-list", "scan-library-retractions",
           ],
           alwaysConfirm: [
             "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
@@ -325,8 +325,8 @@ class AgentRouter {
     const PRESET_BASE = [
       // Shared: read paper metadata, search library, notes, user memory
       "get-item", "get-annotations", "get-pdf-text", "search-library",
-      "list-item-notes", "extract-paper-keywords", "extract-paper-references",
-      "create-note", "append-to-note", "update-note",
+      "get-item-notes", "extract-paper-keywords", "extract-paper-references",
+      "create-note", "append-to-note", "replace-note-content",
       "get-user-memory", "search-user-memory", "remember-fact",
       "record-profile-dimension",
     ] as const;
@@ -352,7 +352,7 @@ class AgentRouter {
             "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
             "extract-paper-images", "extract-pdf-tables", "extract-paper-keywords",
             "extract-paper-references", "get-user-memory", "search-user-memory",
-            "list-item-notes", "search-library", "get-note-sections",
+            "get-item-notes", "search-library", "get-note-sections",
             "analyze-pdf-structure", "parse-paper-structure",
           ],
         },
@@ -371,7 +371,7 @@ class AgentRouter {
           autoApprove: [
             "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
             "extract-paper-keywords", "get-user-memory", "search-user-memory",
-            "list-item-notes", "search-library", "get-note-sections",
+            "get-item-notes", "search-library", "get-note-sections",
           ],
         },
       },
@@ -382,14 +382,14 @@ class AgentRouter {
         skills: [...PRESET_BASE,
           "get-pdf-body-text", "parse-paper-structure",
           "search-online-papers", "search-web", "visit-webpage",
-          "list-citing-papers", "trace-citation-chain",
+          "find-item-backlinks", "trace-citation-chain",
           "cross-analyze-papers", "qa-cross-papers", "get-note-sections",
         ],
         permissions: {
           autoApprove: [
             "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
             "extract-paper-keywords", "extract-paper-references", "get-user-memory",
-            "search-user-memory", "list-item-notes", "search-library", "get-note-sections",
+            "search-user-memory", "get-item-notes", "search-library", "get-note-sections",
           ],
         },
       },
@@ -424,7 +424,7 @@ class AgentRouter {
           autoApprove: [
             "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
             "extract-paper-keywords", "extract-paper-references", "get-user-memory",
-            "search-user-memory", "list-item-notes", "search-library",
+            "search-user-memory", "get-item-notes", "search-library",
             "extract-pdf-tables", "parse-paper-structure",
           ],
         },
@@ -444,7 +444,7 @@ class AgentRouter {
           autoApprove: [
             "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
             "extract-paper-keywords", "get-user-memory", "search-user-memory",
-            "list-item-notes", "search-library", "search-online-papers", "search-web",
+            "get-item-notes", "search-library", "search-online-papers", "search-web",
             "recommend-papers", "recommend-journals", "rank-items-by-relevance",
             "get-reading-progress",
           ],
@@ -465,7 +465,7 @@ class AgentRouter {
           autoApprove: [
             "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
             "extract-paper-keywords", "extract-paper-references", "get-user-memory",
-            "search-user-memory", "list-item-notes", "search-library", "search-online-papers",
+            "search-user-memory", "get-item-notes", "search-library", "search-online-papers",
             "recommend-papers", "check-citations", "suggest-citations",
           ],
         },

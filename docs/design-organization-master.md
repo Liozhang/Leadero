@@ -40,7 +40,7 @@
 - **Description**: Many items have metadata but no attached PDF. Users imported references from reading lists, syllabi, or paper bibliographies without downloading. Some PDFs were lost after device migration or sync issues.
 - **How common**: Very
 - **Pain level**: 3/5 (annoying but not blocking)
-- **Solvable with existing tools?** Yes. `check-missing-pdfs` identifies them, `download-and-attach-pdf` finds and downloads open-access PDFs. This is well-covered.
+- **Solvable with existing tools?** Yes. `list-missing-pdfs` identifies them, `download-and-attach-pdf` finds and downloads open-access PDFs. This is well-covered.
 
 #### 5. Messy / Incomplete Metadata
 - **Description**: Missing DOIs, incomplete abstracts, wrong journal abbreviations, date formats inconsistent, author names in different formats, missing volume/issue/pages. Especially bad after bulk imports from non-standard sources.
@@ -52,13 +52,13 @@
 - **Description**: User has hundreds or thousands of papers they collected "to read later" but never read. No reading priority, no progress tracking, no sense of what's important vs. hoarded.
 - **How common**: Very
 - **Pain level**: 3/5 (psychological burden)
-- **Solvable with existing tools?** Partially. `get-reading-progress`, `update-reading-status`, `recommend-reading-list` exist. But there is no holistic "reading backlog triage" workflow that assesses papers, suggests what to read first, and what to discard.
+- **Solvable with existing tools?** Partially. `get-reading-progress`, `set-reading-status`, `recommend-reading-list` exist. But there is no holistic "reading backlog triage" workflow that assesses papers, suggests what to read first, and what to discard.
 
 #### 7. Broken / Moved Attachments
 - **Description**: Linked PDF files moved or renamed outside Zotero, leaving broken links. Especially common with cloud sync, external drives, or OS upgrades.
 - **How common**: Common
 - **Pain level**: 4/5 (papers appear to exist but can't be opened)
-- **Solvable with existing tools?** Partially. `batch-validate-attachments` detects issues, `batch-move-attachments` with "relink" mode can fix them. But the user must know the new base directory.
+- **Solvable with existing tools?** Partially. `batch-check-attachments` detects issues, `batch-move-attachments` with "relink" mode can fix them. But the user must know the new base directory.
 
 #### 8. Obsolete / Irrelevant Papers
 - **Description**: Papers added years ago for a completed project, outdated survey papers, papers from a field the user no longer works in. They clutter search results and make the library feel overwhelming.
@@ -76,7 +76,7 @@
 - **Description**: Papers that have been formally retracted are still in the library and might be cited unknowingly. Especially dangerous for literature reviews.
 - **How common**: Occasional (but high-impact when it happens)
 - **Pain level**: 5/5 (career-risk if cited)
-- **Solvable with existing tools?** Yes. `check-retraction` and `scan-retractions` exist and are well-implemented.
+- **Solvable with existing tools?** Yes. `check-item-retraction` and `scan-library-retractions` exist and are well-implemented.
 
 ---
 
@@ -158,7 +158,7 @@ The agent should be added to `ROLE_PLAY_SOUL_IDS` in `SoulManager.ts` so it uses
 
 **Description**: A comprehensive diagnostic scan of the library, generating a structured health report.
 
-**Tools used**: `search-library`, `check-missing-pdfs`, `find-duplicates`, `batch-validate-attachments`, `scan-retractions`, `analyze-domain-trends`, `list-collections`, `get-item`
+**Tools used**: `search-library`, `list-missing-pdfs`, `find-duplicates`, `batch-check-attachments`, `scan-library-retractions`, `analyze-domain-trends`, `list-collections`, `get-item`
 
 **New skills needed**: `library-health-report` (aggregates diagnostic data from multiple tools)
 
@@ -166,8 +166,8 @@ The agent should be added to `ROLE_PLAY_SOUL_IDS` in `SoulManager.ts` so it uses
 1. User says "帮我检查一下图书馆的健康状况" or selects "Library Health Check" from menu
 2. Agent runs parallel diagnostics:
    - `find-duplicates` (limit: 100) to count duplicate sets
-   - `check-missing-pdfs` (maxResults: 100) to count items without PDFs
-   - `batch-validate-attachments` (maxResults: 200) to find broken attachments
+   - `list-missing-pdfs` (maxResults: 100) to count items without PDFs
+   - `batch-check-attachments` (maxResults: 200) to find broken attachments
    - `list-collections` (includeItemCount: true) to check collection coverage
    - `search-library` ("*") to get total item count
 3. Agent computes statistics:
@@ -380,13 +380,13 @@ The agent should be added to `ROLE_PLAY_SOUL_IDS` in `SoulManager.ts` so it uses
 
 **Description**: Find and fix broken attachments, rename files consistently, download missing PDFs.
 
-**Tools used**: `batch-validate-attachments`, `batch-rename-attachments`, `check-missing-pdfs`, `download-and-attach-pdf`, `batch-move-attachments`
+**Tools used**: `batch-check-attachments`, `batch-rename-attachments`, `list-missing-pdfs`, `download-and-attach-pdf`, `batch-move-attachments`
 
 **New skills needed**: None
 
 **Flow**:
-1. Agent runs `batch-validate-attachments` to find issues
-2. Agent runs `check-missing-pdfs` to find items without PDFs
+1. Agent runs `batch-check-attachments` to find issues
+2. Agent runs `list-missing-pdfs` to find items without PDFs
 3. Agent categorizes issues:
    - Broken links (file not found)
    - Missing PDFs (no attachment at all)
@@ -495,7 +495,7 @@ The agent should be added to `ROLE_PLAY_SOUL_IDS` in `SoulManager.ts` so it uses
 - Returns a JSON report that the agent formats for display
 
 **Why existing tools can't do it**:
-Individual diagnostic tools exist (find-duplicates, check-missing-pdfs, batch-validate-attachments) but they must be called separately and their results require manual aggregation and scoring. The agent has to orchestrate 5+ tool calls and synthesize results, consuming significant context window.
+Individual diagnostic tools exist (find-duplicates, list-missing-pdfs, batch-check-attachments) but they must be called separately and their results require manual aggregation and scoring. The agent has to orchestrate 5+ tool calls and synthesize results, consuming significant context window.
 
 **Implementation approach**:
 ```typescript
@@ -700,7 +700,7 @@ permissions: {
   autoApprove: [
     // Read-only diagnostics
     "get-item", "search-library", "list-collections", "get-annotations",
-    "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+    "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
     "get-reading-progress", "extract-paper-keywords", "suggest-tags",
     "analyze-domain-trends", "score-paper",
     // New read-only skills
@@ -799,7 +799,7 @@ permissions: {
      skills: [
        // Read-only diagnostics
        "get-item", "search-library", "list-collections", "get-annotations",
-       "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+       "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
        "get-reading-progress", "extract-paper-keywords", "suggest-tags",
        "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
        // New diagnostic skills
@@ -807,24 +807,24 @@ permissions: {
        // Modification tools
        "modify-tags", "merge-tags",
        "create-collection", "add-to-collection", "remove-from-collection",
-       "move-to-collection", "delete-collection",
+       "move-items-to-collection", "delete-collection",
        "update-item-field", "batch-update-item-fields",
        "batch-normalize-metadata", "batch-format-creators",
        "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
        "batch-rename-attachments", "batch-move-attachments",
        "download-and-attach-pdf",
-       "scan-retractions", "check-retraction",
+       "scan-library-retractions", "check-item-retraction",
        "create-note", "append-to-note",
        "recommend-reading-list",
      ],
      permissions: {
        autoApprove: [
          "get-item", "search-library", "list-collections", "get-annotations",
-         "check-missing-pdfs", "find-duplicates", "batch-validate-attachments",
+         "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
          "get-reading-progress", "extract-paper-keywords", "suggest-tags",
          "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
          "analyze-tags", "get-library-stats", "library-health-report",
-         "recommend-reading-list", "scan-retractions",
+         "recommend-reading-list", "scan-library-retractions",
        ],
        alwaysConfirm: [
          "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
@@ -881,11 +881,11 @@ This design is built on Leadero's existing architecture:
 
 | Category | Skills |
 |----------|--------|
-| Batch | batch-update-item-fields, batch-replace-field, batch-format-creators, batch-normalize-metadata, batch-validate-attachments, batch-rename-attachments, batch-move-attachments, batch-merge-duplicates |
-| Collections | create-collection, add-to-collection, list-collections, remove-from-collection, move-to-collection, delete-collection |
+| Batch | batch-update-item-fields, batch-replace-field, batch-format-creators, batch-normalize-metadata, batch-check-attachments, batch-rename-attachments, batch-move-attachments, batch-merge-duplicates |
+| Collections | create-collection, add-to-collection, list-collections, remove-from-collection, move-items-to-collection, delete-collection |
 | Tags | modify-tags, suggest-tags |
-| Maintenance | find-duplicates, merge-duplicates, merge-duplicate-sets, check-retraction, scan-retractions, diagnose-tools |
+| Maintenance | find-duplicates, merge-duplicates, merge-duplicate-sets, check-item-retraction, scan-library-retractions, smoke-test-tools |
 | Analysis | analyze-domain-trends, score-paper, recommend-reading-list, rank-items-by-relevance |
 | Read | get-item, get-annotations, get-pdf-text, extract-paper-keywords, get-reading-progress |
 | Write | update-item-field, create-note, append-to-note, download-and-attach-pdf, import-article, delete-item |
-| Search | search-library, check-missing-pdfs |
+| Search | search-library, list-missing-pdfs |

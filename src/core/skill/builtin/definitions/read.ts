@@ -21,8 +21,8 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "list-item-notes",
-        name: "Get Notes",
+        id: "get-item-notes",
+        name: "Get Item Notes",
         description:
           "Get all notes linked to an item, or list all library notes if no itemId. Returns note IDs, content, and parent item info. Use this to review existing notes or find note IDs for updates. For creating new notes, see write tools.",
         category: "read",
@@ -34,7 +34,7 @@ const definitions: SkillConfig[] = [
             required: false,
           },
         ],
-        handler: "getNotes",
+        handler: "getItemNotes",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -288,9 +288,9 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "update-reading-status",
-        name: "Update Reading Status",
-        description: "Manually update the reading status or progress of a paper. Use when the user says 'mark as read' or 'I'm on page 15'.",
+        id: "set-reading-status",
+        name: "Set Reading Status",
+        description: "Set the reading status or progress of a paper. Use when the user says 'mark as read' or 'I'm on page 15'.",
         category: "write",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID", required: true },
@@ -298,7 +298,7 @@ const definitions: SkillConfig[] = [
           { name: "currentPage", type: "number", description: "Current page number", required: false },
           { name: "priority", type: "number", description: "Reading priority (0-5)", required: false, minimum: 0, maximum: 5 },
         ],
-        handler: "updateReadingStatus",
+        handler: "setReadingStatus",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

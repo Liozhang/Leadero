@@ -108,7 +108,7 @@ const definitions: SkillConfig[] = [
       {
         id: "remove-from-collection",
         name: "Remove from Collection",
-        description: "Remove items from a collection. Items stay in the library. IMPORTANT: Confirm with user first — tell them which items and which collection. Use remove-from-collection for selective removal; use move-to-collection when transferring items. Supports batch mode with multiple itemIds.",
+        description: "Remove items from a collection. Items stay in the library. IMPORTANT: Confirm with user first — tell them which items and which collection. Use remove-from-collection for selective removal; use move-items-to-collection when transferring items. Supports batch mode with multiple itemIds.",
         category: "collections",
         parameters: [
           {
@@ -131,9 +131,9 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "move-to-collection",
-        name: "Move to Collection",
-        description: "Move items between collections. Optionally remove from source. Items are NOT deleted. Use move-to-collection instead of separate add-to-collection and remove-from-collection calls when the intent is transfer. If fromCollectionId is omitted, items are only added to the target.",
+        id: "move-items-to-collection",
+        name: "Move Items to Collection",
+        description: "Add or move items to a target collection. Items already in the target are silently skipped. Set fromCollectionId to also remove items from a source collection. Items are NOT deleted from the library. Use this instead of separate add-to-collection and remove-from-collection calls when the intent is transfer. If fromCollectionId is omitted, items are only added to the target.",
         category: "collections",
         parameters: [
           {

@@ -298,7 +298,7 @@ const handlers = {
     }
   },
 
-  async queryKnowledge(args: {
+  async searchRecordedKnowledge(args: {
     concept: string;
   }): Promise<{ found: boolean; entries?: Array<{ concept: string; description: string; related: string[]; sources: string[] }> }> {
     try {

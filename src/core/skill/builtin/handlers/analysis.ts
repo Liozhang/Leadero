@@ -139,7 +139,7 @@ const handlers = {
     return { itemId: args.itemId, suggestions: unique };
   },
 
-  async findBacklinks(args: {
+  async findItemBacklinks(args: {
     itemId: number;
     includeTransitive?: boolean;
   }): Promise<any> {

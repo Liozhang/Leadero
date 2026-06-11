@@ -34,7 +34,7 @@ const handlers = {
     return { id: note.id, success: true };
   },
 
-  async updateNote(args: { noteId: number; content: string }, context?: any): Promise<any> {
+  async replaceNoteContent(args: { noteId: number; content: string }, context?: any): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);
     if (!note) {
       throw new Error(`Note ${args.noteId} not found`);
@@ -50,7 +50,7 @@ const handlers = {
         args.noteId,
         currentContent,
         "ai",
-        "update-note",
+        "replace-note-content",
         context?.sessionId,
       );
     }

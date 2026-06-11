@@ -22,7 +22,7 @@ const TTL_CONFIG: Array<{ prefix: string; ttl: number }> = [
   { prefix: "list-collections", ttl: Infinity },
   { prefix: "visit-webpage", ttl: 10 * 60 * 1000 },  // 10 min
   { prefix: "get-item", ttl: 5 * 60 * 1000 },  // 5 min
-  { prefix: "list-item-notes", ttl: 5 * 60 * 1000 },
+  { prefix: "get-item-notes", ttl: 5 * 60 * 1000 },
   { prefix: "get-annotations", ttl: 5 * 60 * 1000 },
   { prefix: "search-web", ttl: 2 * 60 * 1000 },  // 2 min
 ];

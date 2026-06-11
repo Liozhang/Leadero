@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
     id: "cron-list",
     name: "List Cron Jobs",
     description: "List all scheduled cron jobs. Returns job names, schedules, enabled status, and last run info.",
-    category: "tasks",
+    category: "cron",
     parameters: [],
     handler: "cronListJobs",
     isPreset: true,
@@ -16,7 +16,7 @@ const definitions: SkillConfig[] = [
     id: "cron-create",
     name: "Create Cron Job",
     description: "Create a new scheduled task. Supports interval-based ('every N minutes') or cron-expression schedules. The task will execute an agent turn with the specified message.",
-    category: "tasks",
+    category: "cron",
     parameters: [
       {
         name: "name",
@@ -52,7 +52,7 @@ const definitions: SkillConfig[] = [
     id: "cron-update",
     name: "Update Cron Job",
     description: "Update an existing cron job's name, schedule, message, or enabled status.",
-    category: "tasks",
+    category: "cron",
     parameters: [
       {
         name: "id",
@@ -94,7 +94,7 @@ const definitions: SkillConfig[] = [
     id: "cron-delete",
     name: "Delete Cron Job",
     description: "Delete a scheduled cron job by ID.",
-    category: "tasks",
+    category: "cron",
     parameters: [
       {
         name: "id",
@@ -112,7 +112,7 @@ const definitions: SkillConfig[] = [
     id: "cron-run",
     name: "Run Cron Job Now",
     description: "Immediately execute a cron job regardless of its schedule.",
-    category: "tasks",
+    category: "cron",
     parameters: [
       {
         name: "id",

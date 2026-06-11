@@ -243,13 +243,13 @@ export class EvidenceStore {
         + (excerpt ? `\n   Excerpt: ${excerpt}` : '');
 
       if (totalLen + line.length + 1 > MAX_MANIFEST_LENGTH) {
-        lines.push(`\n... ${this.entries.length - i} more entries not shown, use list-item-notes to read`);
+        lines.push(`\n... ${this.entries.length - i} more entries not shown, use get-item-notes to read`);
         break;
       }
       lines.push(line);
       totalLen += line.length + 1;
     }
-    lines.push("When synthesizing the report, cite references using [[itemId:N]] format (only cite entries with [[itemId:N]] markers). Use list-item-notes to read evidence content by note ID.");
+    lines.push("When synthesizing the report, cite references using [[itemId:N]] format (only cite entries with [[itemId:N]] markers). Use get-item-notes to read evidence content by note ID.");
     return lines.join("\n");
   }
 

@@ -68,7 +68,7 @@ describe("diagnostics handler", () => {
       // Known skip entries
       expect(skippedIds).to.include("import-article");
       expect(skippedIds).to.include("delete-item");
-      expect(skippedIds).to.include("diagnose-tools");
+      expect(skippedIds).to.include("smoke-test-tools");
     });
 
     it("should include failed tools with error details", async function () {

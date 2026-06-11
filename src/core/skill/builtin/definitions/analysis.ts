@@ -18,15 +18,15 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "list-citing-papers",
-        name: "Find Backlinks",
+        id: "find-item-backlinks",
+        name: "Find Item Backlinks",
         description: "Find items that reference the given item via Zotero's relations. Set includeTransitive=true for indirect references. Use this instead of recommend-papers when you need citation provenance rather than similarity. Only works for items that have been explicitly linked via Zotero relations; it does not scan full-text for mentions.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to find backlinks for", required: true },
           { name: "includeTransitive", type: "boolean", description: "Include indirect backlinks via BFS (default: false)", required: false },
         ],
-        handler: "findBacklinks",
+        handler: "findItemBacklinks",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -48,7 +48,7 @@ const definitions: SkillConfig[] = [
       {
         id: "recommend-papers",
         name: "Recommend Papers",
-        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (needs Semantic Scholar), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use list-citing-papers for known citation links. Each call requires exactly one itemId as the seed.",
+        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (needs Semantic Scholar), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use find-item-backlinks for known citation links. Each call requires exactly one itemId as the seed.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Source item ID", required: true },
@@ -78,7 +78,7 @@ const definitions: SkillConfig[] = [
       {
         id: "build-relationship-graph",
         name: "Build Relationship Graph",
-        description: "Build a knowledge graph from seed items showing co-authorship, shared tags, venues, and relations. No AI required. Provide seedItemIds to populate the graph. Use this for visualizing research networks; not a replacement for list-citing-papers which traces directed citation links. Without seedItemIds the graph is empty.",
+        description: "Build a knowledge graph from seed items showing co-authorship, shared tags, venues, and relations. No AI required. Provide seedItemIds to populate the graph. Use this for visualizing research networks; not a replacement for find-item-backlinks which traces directed citation links. Without seedItemIds the graph is empty.",
         category: "analysis",
         parameters: [
           { name: "seedItemIds", type: "array", description: "Seed item IDs to start graph from", items: { type: "number" }, required: false },

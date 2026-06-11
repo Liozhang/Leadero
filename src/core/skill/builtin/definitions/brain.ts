@@ -45,7 +45,7 @@ const definitions: SkillConfig[] = [
     id: "brain-search-concepts",
     name: "Search Brain Concepts",
     description:
-      "Search the brain knowledge base for concepts matching a query. Returns matching concepts with descriptions, relationships, source papers, and relevance scores. Supports filtering by abstraction level and domain. Use this to retrieve conceptual knowledge before explaining topics or identifying connections between ideas. For searching manually recorded concepts (via record-knowledge), use query-knowledge instead.",
+      "Search the brain knowledge base for concepts matching a query. Returns matching concepts with descriptions, relationships, source papers, and relevance scores. Supports filtering by abstraction level and domain. Use this to retrieve conceptual knowledge before explaining topics or identifying connections between ideas. For searching manually recorded concepts (via record-knowledge), use search-recorded-knowledge instead.",
     category: "brain",
     parameters: [
       {
@@ -59,7 +59,7 @@ const definitions: SkillConfig[] = [
         type: "string",
         description: "Filter by concept abstraction level",
         required: false,
-        enum: ["L2", "L3", "L4", "L5"],
+        enum: ["L0", "L1", "L2", "L3", "L4", "L5"],
       },
       {
         name: "domain",
@@ -265,11 +265,11 @@ const definitions: SkillConfig[] = [
     updatedAt: Date.now(),
   },
   {
-    id: "brain-cleanup-data",
-    name: "Cleanup Brain Data",
+    id: "reset-data",
+    name: "Reset Data",
     description:
-      "Clean up and reset Leadero data stores. Supports scoped cleanup: 'all' clears everything (brain knowledge, token usage, research sessions, orphan concepts), 'brain'/'knowledge' resets academic brain data including processed papers count, 'token'/'usage' clears token usage records, 'research'/'sessions' clears deep research sessions, 'orphans' removes orphan concepts only. This is a destructive operation — always confirm with the user before executing.",
-    category: "brain",
+      "Reset Leadero data stores. Supports scoped reset: 'all' clears everything (brain knowledge, token usage, research sessions, orphan concepts), 'brain'/'knowledge' resets academic brain data including processed papers count, 'token'/'usage' clears token usage records, 'research'/'sessions' clears deep research sessions, 'orphans' removes orphan concepts only. This is a destructive operation — always confirm with the user before executing.",
+    category: "maintenance",
     parameters: [
       {
         name: "scope",
@@ -279,7 +279,7 @@ const definitions: SkillConfig[] = [
         enum: ["all", "brain", "knowledge", "token", "usage", "research", "sessions", "orphans"],
       },
     ],
-    handler: "brainCleanupData",
+    handler: "resetData",
     isPreset: true,
     createdAt: Date.now(),
     updatedAt: Date.now(),

@@ -332,7 +332,7 @@ export class SkillManager {
   private static readonly WRITE_SKILL_IDS = new Set([
     // ── Note operations ──
     "create-note",
-    "update-note", "delete-note", "delete-item", "append-to-note",
+    "replace-note-content", "delete-note", "delete-item", "append-to-note",
     "replace-in-note", "insert-at-heading",
     "add-citation-to-note",
     "synthesize-notes",
@@ -341,9 +341,9 @@ export class SkillManager {
     "modify-tags", "merge-tags",
     // ── Collection operations ──
     "create-collection", "delete-collection", "add-to-collection",
-    "remove-from-collection", "move-to-collection",
+    "remove-from-collection", "move-items-to-collection",
     // ── Item field operations ──
-    "update-item-field", "update-reading-status",
+    "update-item-field", "set-reading-status",
     // ── Citation linking ──
     "link-citations", "import-missing-references",
     // ── Import / download / attach ──
@@ -367,7 +367,7 @@ export class SkillManager {
     "cron-create", "cron-update", "cron-delete", "cron-run",
     // ── Code / skill management ──
     "execute-code", "create-skill",
-    "update-skill", "delete-skill",
+    "replace-skill-content", "delete-skill",
     // ── Memory writes ──
     "record-profile-dimension", "remember-fact", "forget-fact",
     "save-rule", "delete-rule", "record-knowledge",
@@ -400,7 +400,7 @@ export class SkillManager {
     "summarize-paper", "qa-paper-fulltext", "score-paper",
     "recommend-papers", "recommend-journals", "analyze-journal-fit",
     "recommend-reading-list", "analyze-domain-trends",
-    "list-citing-papers", "build-relationship-graph",
+    "find-item-backlinks", "build-relationship-graph",
     "list-format-templates",
     // ── Synthesis ──
     "cross-analyze-papers", "draft-review", "find-research-gaps",
@@ -412,13 +412,13 @@ export class SkillManager {
     // ── Annotations (export/sync/user-friendly) ──
     "export-annotations-plain", "export-annotations-grouped",
     "export-annotations-structured", "sync-annotation-tags",
-    "detect-external-annotations", "summarize-highlights",
+    "detect-external-annotations", "summarize-annotations",
     "auto-annotate-sections",
     // ── Export ──
     "export-notes", "export-docx", "export-bibtex",
     "export-formatted-docx", "format-citation", "generate-bibliography",
     // ── Maintenance (user-facing) ──
-    "check-retraction", "scan-retractions", "find-duplicates",
+    "check-item-retraction", "scan-library-retractions", "find-duplicates",
     "get-library-stats", "library-health-report",
     // ── Read (select few) ──
     "extract-paper-keywords", "extract-paper-references",

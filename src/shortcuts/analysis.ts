@@ -32,7 +32,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     const results: any[] = [];
     for (const id of ids.slice(0, 5)) {
       try {
-        const r = await ctx.executeSkill.findBacklinks({ itemId: id, includeTransitive: false });
+        const r = await ctx.executeSkill.findItemBacklinks({ itemId: id, includeTransitive: false });
         results.push(r);
       } catch (e: any) {
         results.push({ itemId: id, error: e.message });

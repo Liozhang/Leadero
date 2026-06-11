@@ -36,7 +36,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     'discover-search-domain',
     'discover-extract-entities',
     'discover-add-entity',
-    'discover-check-library',
+    'check-entities-in-library',
     'discover-get-domain-state',
     'discover-search-entities',
     'discover-update-entity',
@@ -49,7 +49,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     'deep-search',
     // Read tools
     'get-item',
-    'list-item-notes',
+    'get-item-notes',
     'get-annotations',
     'get-pdf-text',
     'extract-paper-keywords',
@@ -128,7 +128,7 @@ Systematically discover entities across ALL 11 dimensions:
 For each dimension:
 1. Use **discover-search-domain** with targeted queries (e.g., "leading researchers in ${keywords[0] || domain.name}")
 2. Analyze results and call **discover-add-entity** for each discovered entity
-3. Use **discover-check-library** to see which entities are already in the user's Zotero library
+3. Use **check-entities-in-library** to see which entities are already in the user's Zotero library
 4. Record important findings with **discover-log-activity**
 
 Target: at least 3-5 entities per dimension. Quality over quantity — prefer well-verified entities with source URLs and type-specific metadata.`;

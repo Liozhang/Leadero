@@ -111,17 +111,17 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "summarize-highlights",
-        name: "Summarize Highlights to Note",
+        id: "summarize-annotations",
+        name: "Summarize Annotations to Note",
         description:
-          "Collect highlights from one or more papers and generate a structured synthesis note. Groups highlights by strategy (section, color, chronological, topic) and creates a Zotero child note with the organized summary. Use after annotating papers to consolidate your reading into a review note. Requires AI to generate the synthesis text.",
+          "Collect annotations (highlights and comments) from one or more papers and generate a structured synthesis note. Groups annotations by strategy (section, color, chronological, topic) and creates a Zotero child note with the organized summary. Use after annotating papers to consolidate your reading into a review note. Requires AI to generate the synthesis text.",
         category: "write",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs to summarize", items: { type: "number" }, required: true },
           { name: "groupBy", type: "string", description: "Grouping strategy", required: false, enum: ["section", "color", "chronological", "topic"], default: "section" },
           { name: "noteTitle", type: "string", description: "Title for the generated note", required: false },
         ],
-        handler: "summarizeHighlights",
+        handler: "summarizeAnnotations",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

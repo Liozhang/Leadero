@@ -26,7 +26,7 @@ interface ResultDisplayProps {
 /** Tool names that should use DiffDisplay for result rendering */
 const DIFF_TOOLS = new Set([
   'replace-in-note',
-  'update-note',
+  'replace-note-content',
   'append-to-note',
   'insert-at-heading',
   'create-annotation',

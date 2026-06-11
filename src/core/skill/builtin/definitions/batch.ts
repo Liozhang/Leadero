@@ -76,10 +76,10 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "batch-validate-attachments",
+        id: "batch-check-attachments",
         name: "Batch Check Attachment Integrity",
         description: "Scan items for attachment issues: missing files, empty content types, invalid paths. Read-only diagnostic, does not modify any data. Use this before library migrations or after syncing across devices to identify broken attachment links. Scope to a collection with collectionId or scan the entire library (capped at maxResults). Returns a structured list of issues with severity levels. Does not auto-fix — use batch-move-attachments with relink mode to repair broken paths afterward.",
-        category: "batch",
+        category: "maintenance",
         parameters: [
           { name: "collectionId", type: "number", description: "Collection ID to scope scan (omit for entire library)", required: false },
           { name: "maxResults", type: "number", description: "Maximum items to scan (default: 200)", required: false },

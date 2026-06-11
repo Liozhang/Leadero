@@ -207,7 +207,7 @@ Phase 4: Synthesis（综合总结）     -- 生成领域概览和活动日志
 - `discover-search-domain` —— 搜索域
 - `discover-extract-entities` —— 提取实体
 - `discover-add-entity` / `discover-add-relation` —— 添加实体和关系
-- `discover-check-library` —— 检查文献库
+- `check-entities-in-library` —— 检查文献库
 - `discover-get-domain-state` —— 获取域状态
 - `discover-search-entities` —— 搜索实体
 - `discover-update-entity` —— 更新实体
@@ -330,7 +330,7 @@ AI 会调用 `create-skill` 工具帮你创建。
 |---|---|
 | `get-skill` | 查看某个 Skill 的详情 |
 | `create-skill` | 创建新 Skill |
-| `update-skill` | 更新已有 Skill |
+| `replace-skill-content` | 替换已有 Skill 内容 |
 | `delete-skill` | 删除 Skill |
 
 Skill 也可以通过文件系统管理：在 `Leadero 设置 → Skills → 自定义目录` 中放置 Skill 定义文件，支持批量启用/禁用和导入。

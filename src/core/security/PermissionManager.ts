@@ -253,7 +253,7 @@ export class PermissionManager {
    * Human-readable descriptions for write skills.
    */
   private static readonly TOOL_DESCRIPTIONS: Record<string, string> = {
-    "update-note": "Update a note",
+    "replace-note-content": "Replace a note",
     "delete-note": "Delete a note",
     "delete-item": "Delete a Zotero item",
     "append-to-note": "Append content to a note",
@@ -262,7 +262,7 @@ export class PermissionManager {
     "delete-collection": "Delete a collection",
     "add-to-collection": "Add items to a collection",
     "remove-from-collection": "Remove items from a collection",
-    "move-to-collection": "Move items between collections",
+    "move-items-to-collection": "Move items between collections",
     "update-item-field": "Modify item metadata fields",
     "export-notes": "Export notes",
     "export-docx": "Export to Word document",

@@ -101,10 +101,10 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "check-retraction",
-        name: "Check Item for Retraction",
+        id: "check-item-retraction",
+        name: "Check Item Retraction",
         description:
-          "Check if a specific item has been retracted by querying the Retraction Watch Database. Returns retraction status, reason, and source if applicable. Use this before citing a paper in your own work to ensure you are not building on retracted research. Requires the item to have a DOI — items without a DOI cannot be checked. For checking many items at once, use scan-retractions instead.",
+          "Check if a specific item has been retracted by querying the Retraction Watch Database. Returns retraction status, reason, and source if applicable. Use this before citing a paper in your own work to ensure you are not building on retracted research. Requires the item to have a DOI — items without a DOI cannot be checked. For checking many items at once, use scan-library-retractions instead.",
         category: "maintenance",
         parameters: [
           {
@@ -120,10 +120,10 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "scan-retractions",
-        name: "Scan Library for Retracted Items",
+        id: "scan-library-retractions",
+        name: "Scan Library for Retractions",
         description:
-          "Scan the entire library (or a specific collection) for retracted papers. Reports all items that appear in the Retraction Watch Database. This is a long-running operation on large libraries. Use this periodically as a library health check, especially after bulk imports. Optionally scope to a single collection to reduce runtime. Only items with DOIs can be checked. For checking a single item quickly, use check-retraction instead.",
+          "Scan the entire library (or a specific collection) for retracted papers. Reports all items that appear in the Retraction Watch Database. This is a long-running operation on large libraries. Use this periodically as a library health check, especially after bulk imports. Optionally scope to a single collection to reduce runtime. Only items with DOIs can be checked. For checking a single item quickly, use check-item-retraction instead.",
         category: "maintenance",
         parameters: [
           {
@@ -146,13 +146,13 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "diagnose-tools",
-        name: "Diagnose All Tools",
+        id: "smoke-test-tools",
+        name: "Smoke Test Builtin Tools",
         description:
           "Run automated smoke tests on all builtin tool handlers. Returns a structured report with pass/fail status, error messages, and timing for each tool. Skips write operations and network downloads to avoid side effects. Use this after installing a new version of Leadero or after modifying tool handlers to verify everything is wired correctly. Read-only — safe to run at any time. Each test calls the handler with minimal stub parameters and checks whether it returns without throwing.",
         category: "maintenance",
         parameters: [],
-        handler: "diagnoseTools",
+        handler: "smokeTestTools",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),

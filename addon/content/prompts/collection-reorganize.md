@@ -50,14 +50,14 @@ category: organization
 ### 第三步：执行重组
 获得用户确认后，使用集合管理工具执行：
 - create-collection 创建新集合
-- move-to-collection 批量移动条目
+- move-items-to-collection 批量移动条目
 - deleteCollection 删除空集合
 - update-tags 辅助分类
 
 ## 工具使用指南
 1. get-collections(includeItemCount=true) 获取集合结构
 2. search-library 获取条目信息辅助分类决策
-3. create-collection + move-to-collection 执行重组
+3. create-collection + move-items-to-collection 执行重组
 4. 每次批量移动不超过 30 个条目
 
 ## 质量要求

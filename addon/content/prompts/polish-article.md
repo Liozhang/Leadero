@@ -56,7 +56,7 @@ category: writing
 ## 工具使用指南
 1. get-notes(itemId) 获取笔记内容进行润色
 2. get-pdf-text(itemId, startPage, endPage) 获取论文段落
-3. update-note(noteId, content) 将润色结果保存回笔记
+3. replace-note-content(noteId, content) 将润色结果保存回笔记
 4. 也可以直接处理用户粘贴的文本
 
 ## 质量要求

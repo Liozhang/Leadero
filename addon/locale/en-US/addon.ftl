@@ -438,8 +438,8 @@ skill-search-library-desc = Search the Zotero library for items matching a query
 skill-get-item-name = Get Item Details
 skill-get-item-desc = Get detailed information about a specific Zotero item by its ID.
 
-skill-list-item-notes-name = Get Notes
-skill-list-item-notes-desc = Get all notes associated with a specific item or the entire library.
+skill-get-item-notes-name = Get Item Notes
+skill-get-item-notes-desc = Get all notes associated with a specific item or the entire library.
 
 skill-get-annotations-name = Get Annotations
 skill-get-annotations-desc = Get all annotations (highlights, notes) from a specific item's PDF.
@@ -450,8 +450,8 @@ skill-create-note-desc = Create a new note in the Zotero library.
 skill-get-pdf-text-name = Get PDF Text
 skill-get-pdf-text-desc = Extract text content from a PDF attachment of a Zotero item.
 
-skill-update-note-name = Update Note
-skill-update-note-desc = Update the content of an existing note.
+skill-replace-note-content-name = Replace Note Content
+skill-replace-note-content-desc = Replace the entire content of an existing note.
 
 skill-delete-note-name = Delete Note
 skill-delete-note-desc = Delete a note by its ID.
@@ -477,8 +477,8 @@ skill-list-collections-desc = List all collections in the library.
 skill-remove-from-collection-name = Remove from Collection
 skill-remove-from-collection-desc = Remove one or more items from a collection. The items themselves are not deleted.
 
-skill-move-to-collection-name = Move to Collection
-skill-move-to-collection-desc = Move items to a target collection. Optionally remove them from the source collection.
+skill-move-items-to-collection-name = Move Items to Collection
+skill-move-items-to-collection-desc = Add or move items to a target collection. Optionally remove them from a source collection.
 
 skill-delete-collection-name = Delete Collection
 skill-delete-collection-desc = Delete a collection from the library. Items inside the collection remain in the library.
@@ -546,11 +546,11 @@ skill-merge-duplicates-desc = Merge two duplicate items into one. The primary it
 skill-merge-duplicate-sets-name = Merge Duplicate Set
 skill-merge-duplicate-sets-desc = Merge an entire duplicate set into a single item. Keeps the best version of each field.
 
-skill-check-retraction-name = Check Item for Retraction
-skill-check-retraction-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
+skill-check-item-retraction-name = Check Item Retraction
+skill-check-item-retraction-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
 
-skill-scan-retractions-name = Scan Library for Retracted Items
-skill-scan-retractions-desc = Scan the entire library (or a specific collection) for retracted papers.
+skill-scan-library-retractions-name = Scan Library for Retractions
+skill-scan-library-retractions-desc = Scan the entire library (or a specific collection) for retracted papers.
 
 skill-update-item-field-name = Update Item Field
 skill-update-item-field-desc = Update a specific field on an item (title, abstract, date, etc.).
@@ -839,7 +839,7 @@ research-paused-quota = Research paused (API quota exhausted)
 research-paused-quota-detail = Research paused (API quota exhausted, switch model to continue)
 research-paused-generic = Research paused
 research-paused-with-error = Research paused: { $error }
-research-truncated-notice = [Content truncated due to length. Full evidence archived in Zotero notes — use list-item-notes to read]
+research-truncated-notice = [Content truncated due to length. Full evidence archived in Zotero notes — use get-item-notes to read]
 research-citation-invalid = ⚠️ Invalid citation (item #{ $id } not found)
 research-citation-unverified = ⚠️ Unverified citation (item #{ $id } was not read during writing)
 research-citation-low-similarity = ⚠️ Suspicious citation (text-to-source similarity is too low, please verify)
@@ -1271,7 +1271,7 @@ tool-label-images = Images
 tool-label-keywords = Keywords
 tool-label-references = References
 tool-label-create-note = Create Note
-tool-label-update-note = Update Note
+tool-label-replace-note-content = Replace Note Content
 tool-label-delete-note = Delete Note
 tool-label-delete-item = Delete Item
 tool-label-append-note = Append Note
@@ -1694,12 +1694,10 @@ brain-no-concepts = No Concepts Yet
 brain-no-concepts-desc = Use "extract paper knowledge" in chat or let the Agent auto-learn to accumulate academic concepts
 brain-confidence = Confidence
 brain-source = Source
-brain-ignore = Ignore
-brain-ignore-title = Ignore This Concept
-brain-ignore-confirm = Remove "{ $concept }"? You can re-extract it from papers later.
-brain-ignore-exclude-future = Add to exclusion list to prevent future auto-extraction
-brain-cancel = Cancel
-brain-confirm-remove = Confirm Removal
+brain-hide = Hide
+brain-unhide = Unhide
+brain-show-hidden = Show hidden
+brain-hidden-label = Hidden
 brain-network-title = Knowledge Graph
 brain-network-desc = Visualize concept relationship networks
 brain-seed-label = Select seed concepts (leave empty for Top 5):

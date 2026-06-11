@@ -166,7 +166,7 @@ const handlers = {
 
   // ── Check Library ──────────────────────────────────────────
 
-  async discoverCheckLibrary(args: {
+  async checkEntitiesInLibrary(args: {
     entityNames: string[];
     entityType?: string;
   }): Promise<{ success: boolean; results: Array<{ name: string; itemIds: number[]; isInLibrary: boolean }> }> {

@@ -425,8 +425,8 @@ skill-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回�
 skill-get-item-name = 获取条目详情
 skill-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
 
-skill-list-item-notes-name = 获取笔记
-skill-list-item-notes-desc = 获取特定条目或整个库的所有笔记。
+skill-get-item-notes-name = 获取条目笔记
+skill-get-item-notes-desc = 获取特定条目或整个库的所有笔记。
 
 skill-get-annotations-name = 获取批注
 skill-get-annotations-desc = 从特定条目的 PDF 附件中获取所有批注（高亮、笔记）。
@@ -437,8 +437,8 @@ skill-create-note-desc = 在 Zotero 库中创建新笔记。
 skill-get-pdf-text-name = 获取 PDF 文本
 skill-get-pdf-text-desc = 从 Zotero 条目的 PDF 附件中提取文本内容。
 
-skill-update-note-name = 更新笔记
-skill-update-note-desc = 更新现有笔记的内容。
+skill-replace-note-content-name = 替换笔记内容
+skill-replace-note-content-desc = 替换现有笔记的全部内容。
 
 skill-delete-note-name = 删除笔记
 skill-delete-note-desc = 通过 ID 删除笔记。
@@ -464,8 +464,8 @@ skill-list-collections-desc = 列出库中的所有收藏夹。
 skill-remove-from-collection-name = 从收藏夹移除
 skill-remove-from-collection-desc = 从一个收藏夹中移除一个或多个条目。条目本身不会从库中删除。支持批量操作。重要：执行前必须与用户确认。
 
-skill-move-to-collection-name = 移动到收藏夹
-skill-move-to-collection-desc = 将条目移动到目标收藏夹。可选择从源收藏夹移除。条目不会被删除。
+skill-move-items-to-collection-name = 移动条目到收藏夹
+skill-move-items-to-collection-desc = 将条目添加或移动到目标收藏夹。可选择从源收藏夹移除。条目不会被删除。
 
 skill-delete-collection-name = 删除收藏夹
 skill-delete-collection-desc = 从库中删除收藏夹。收藏夹内的条目会被保留——仅删除容器。重要：删除前必须告知用户收藏夹名称及其包含的条目数量，并询问"确定吗？"
@@ -533,11 +533,11 @@ skill-merge-duplicates-desc = 将两个重复条目合并为一个。保留主�
 skill-merge-duplicate-sets-name = 合并重复组
 skill-merge-duplicate-sets-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
 
-skill-check-retraction-name = 检查条目是否被撤回
-skill-check-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
+skill-check-item-retraction-name = 检查条目是否被撤回
+skill-check-item-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
 
-skill-scan-retractions-name = 扫描库中的撤回论文
-skill-scan-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
+skill-scan-library-retractions-name = 扫描库中的撤回论文
+skill-scan-library-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
 
 skill-update-item-field-name = 更新条目字段
 skill-update-item-field-desc = 更新条目的特定字段。
@@ -826,7 +826,7 @@ research-paused-quota = 研究已暂停（API配额用尽）
 research-paused-quota-detail = 研究已暂停（API配额用尽，切换模型后可继续）
 research-paused-generic = 研究已暂停
 research-paused-with-error = 研究已暂停: { $error }
-research-truncated-notice = [内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 list-item-notes 读取]
+research-truncated-notice = [内容因长度限制截断，完整证据已归档到 Zotero 笔记，可用 get-item-notes 读取]
 research-citation-invalid = ⚠️ 引用无效（条目 #{ $id } 未找到）
 research-citation-unverified = ⚠️ 引用未验证（条目 #{ $id } 未在写作阶段读取）
 research-citation-low-similarity = ⚠️ 引用可疑（正文与来源内容相似度过低，请核实）
@@ -1236,7 +1236,7 @@ tool-label-images = 提取图片
 tool-label-keywords = 提取关键词
 tool-label-references = 提取参考文献
 tool-label-create-note = 创建笔记
-tool-label-update-note = 更新笔记
+tool-label-replace-note-content = 替换笔记内容
 tool-label-delete-note = 删除笔记
 tool-label-delete-item = 删除条目
 tool-label-append-note = 追加笔记
@@ -1659,12 +1659,10 @@ brain-no-concepts = 暂无概念
 brain-no-concepts-desc = 在对话中使用"提取论文知识"或让 Agent 自动学习来积累学术概念
 brain-confidence = 置信度
 brain-source = 来源
-brain-ignore = 不关注
-brain-ignore-title = 不关注此概念
-brain-ignore-confirm = 确定要移除「{ $concept }」吗？移除后可重新通过论文提取。
-brain-ignore-exclude-future = 同时加入排除列表，避免未来自动提取
-brain-cancel = 取消
-brain-confirm-remove = 确认移除
+brain-hide = 隐藏
+brain-unhide = 取消隐藏
+brain-show-hidden = 显示已隐藏
+brain-hidden-label = 已隐藏
 brain-network-title = 知识图谱
 brain-network-desc = 可视化概念之间的关系网络
 brain-seed-label = 选择种子概念（留空则使用 Top 5）：

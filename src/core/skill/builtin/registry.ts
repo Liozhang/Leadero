@@ -70,7 +70,7 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
 
   // Smart Annotation: AI-powered annotation workflow
   "auto-annotate-sections": "chat",
-  "summarize-highlights": "chat",
+  "summarize-annotations": "chat",
   "batch-annotate-comments": "chat",
 
   // Vision: image analysis (figures, charts)
@@ -253,14 +253,14 @@ export const executeSkill = {
   },
 
   async retractionsCheck(args: { itemId: number }): Promise<any> {
-    return (retractionSkills as any)["check-retraction"](args, null);
+    return (retractionSkills as any)["check-item-retraction"](args, null);
   },
 
   async retractionsScanLibrary(args: {
     libraryID?: number;
     collectionId?: number;
   }): Promise<any> {
-    return (retractionSkills as any)["scan-retractions"](args, null);
+    return (retractionSkills as any)["scan-library-retractions"](args, null);
   },
 
   async retractionsLookup(args: { identifier: string }): Promise<any> {
@@ -740,7 +740,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           }
           return states;
         }
-        case "update-note":
+        case "replace-note-content":
         case "append-to-note":
         case "replace-in-note":
         case "insert-at-heading":
@@ -748,7 +748,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           const note = await Zotero.Items.getAsync(args.noteId);
           return note ? note.getNote() : null;
         }
-        case "move-to-collection": {
+        case "move-items-to-collection": {
           const itemIds: number[] = args.itemIds || [];
           const collections: Array<{ itemId: number; collectionIds: number[] }> = [];
           for (const id of itemIds) {
@@ -831,8 +831,8 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         case "remove-from-collection": {
           return { collectionId: args.collectionId, itemIds: args.itemIds || [] };
         }
-        // ── update-reading-status ──
-        case "update-reading-status": {
+        // ── set-reading-status ──
+        case "set-reading-status": {
           const rpm = (await import("../../reading/ReadingProgress")).default;
           await rpm.initialize();
           return await rpm.getEntry(args.itemId);
@@ -979,8 +979,8 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         case "cron-run": { return null; }
         // ── create-skill: no preState ──
         case "create-skill": { return null; }
-        // ── update-skill / delete-skill: capture old file content ──
-        case "update-skill":
+        // ── replace-skill-content / delete-skill: capture old file content ──
+        case "replace-skill-content":
         case "delete-skill": {
           const { getCustomSkillPath } = await import("../skill-paths");
           const { default: fm } = await import("../../files/FileManager");
@@ -1088,7 +1088,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
-        case "update-note": {
+        case "replace-note-content": {
           const originalContent: string = preState;
           if (originalContent === null) return null;
           return {
@@ -1162,7 +1162,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
-        case "move-to-collection": {
+        case "move-items-to-collection": {
           const itemIds: number[] = args.itemIds || [];
           const toCollectionId: number = args.toCollectionId;
           const preCollections: Array<{ itemId: number; collectionIds: number[] }> = preState || [];
@@ -1377,7 +1377,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
-        case "update-reading-status": {
+        case "set-reading-status": {
           const itemId: number = args.itemId;
           const oldEntry: any = preState;
           return {
@@ -1696,7 +1696,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             },
           };
         }
-        case "update-skill": {
+        case "replace-skill-content": {
           const oldContent: string | null = preState;
           if (!oldContent) return null;
           return {

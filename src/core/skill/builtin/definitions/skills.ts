@@ -59,10 +59,10 @@ const definitions: SkillConfig[] = [
 
       // === Dynamic Skill Mutation ===
       {
-        id: "update-skill",
-        name: "Update Skill",
+        id: "replace-skill-content",
+        name: "Replace Skill Content",
         description:
-          "Update an existing custom skill by providing the complete new markdown content. Builtin skills cannot be edited.",
+          "Replace the entire markdown content of an existing custom skill. Builtin skills cannot be edited.",
         category: "tools",
         parameters: [
           { name: "skillId", type: "string", description: "Skill ID to edit", required: true },

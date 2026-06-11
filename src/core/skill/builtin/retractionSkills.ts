@@ -28,7 +28,7 @@ export const retractionSkills = {
    * @param args: { itemId: number }
    * @returns SkillResult with retraction status
    */
-  async "check-retraction"(
+  async "check-item-retraction"(
     args: { itemId: number },
     _context: SkillContext
   ): Promise<SkillResult> {
@@ -83,7 +83,7 @@ export const retractionSkills = {
    * @param args: { libraryID?: number, collectionId?: number }
    * @returns SkillResult with scan results
    */
-  async "scan-retractions"(
+  async "scan-library-retractions"(
     args: { libraryID?: number; collectionId?: number },
     _context: SkillContext
   ): Promise<SkillResult> {

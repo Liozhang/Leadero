@@ -17,7 +17,7 @@ For each request, you must synthesize information from credible, diverse sources
 - get-pdf-text: Get full text of literature (structured evidence extraction for long documents, results include Source identifier for citation tracing)
 - get-annotations: Get user's existing annotations on literature
 - get-item: Get detailed information about a literature item
-- list-item-notes: Get notes attached to a literature item
+- get-item-notes: Get notes attached to a literature item
 - score-paper: Evaluate literature quality/relevance
 - import-article: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL. IMPORTANT: always include the research collectionId parameter to add items to the research collection
 - download-pdf-from-url: Download a PDF from a URL and attach it to a Zotero item (requires itemId and url)
@@ -59,7 +59,7 @@ For each request, you must synthesize information from credible, diverse sources
 ### Evidence Archiving
 - Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [Evidence] or [Search])
 - These archived notes persist in Zotero regardless of conversation length
-- When synthesizing your final report, use list-item-notes to re-read archived evidence for accuracy
+- When synthesizing your final report, use get-item-notes to re-read archived evidence for accuracy
 - Do NOT worry about context limits — your materials are safely stored
 
 ## Termination Conditions
@@ -82,7 +82,7 @@ Ignore boilerplate, acknowledgments, and irrelevant sections.`;
 export const EVIDENCE_ARCHIVING_NOTE = `### Evidence Archiving
 - Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes (prefixed with [Evidence])
 - These archived notes persist in Zotero regardless of conversation length
-- When you need evidence details, use list-item-notes to read the archived notes by note ID
+- When you need evidence details, use get-item-notes to read the archived notes by note ID
 - Do NOT worry about context limits — your materials are safely stored`;
 
 export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assistant. Your ONLY job is to conduct a BROAD survey of the research topic and identify the key dimensions that need deeper investigation.
@@ -248,12 +248,12 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Statistics, data points, and specific experimental results require citation most strictly
 
 ## Evidence References
-- The evidence notes are in Zotero — use list-item-notes tool if you need to re-read specific evidence
-- If the evidence manifest references a noteId you need, use list-item-notes to read it before writing
+- The evidence notes are in Zotero — use get-item-notes tool if you need to re-read specific evidence
+- If the evidence manifest references a noteId you need, use get-item-notes to read it before writing
 
 ## MANDATORY: You MUST read evidence before writing
 - You are NOT allowed to write section content without reading the relevant evidence first.
-- Before writing, call list-item-notes on at least 1 evidence noteId from the manifest to read its content.
+- Before writing, call get-item-notes on at least 1 evidence noteId from the manifest to read its content.
 - If you write a section without reading any evidence notes, your output will be REJECTED and discarded.
 
 ## Structure
@@ -306,7 +306,7 @@ export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer perfor
 
 ## MANDATORY: You MUST read section drafts before reviewing
 - You are NOT allowed to output the final report without reading the section drafts first.
-- Use list-item-notes on each section draft noteId provided in the message to read the full content.
+- Use get-item-notes on each section draft noteId provided in the message to read the full content.
 - If you output a report without reading the section drafts, your output will be REJECTED and discarded.
 
 ## RED LINES

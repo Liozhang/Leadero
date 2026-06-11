@@ -192,8 +192,8 @@ describe("PermissionManager", () => {
     });
 
     it("should hit session cache for previously allowed tools", async () => {
-      (pm as any).getSessionCache().add("tool:update-note");
-      const result = await pm.checkToolApproval("update-note", '{"noteId": "n1"}');
+      (pm as any).getSessionCache().add("tool:replace-note-content");
+      const result = await pm.checkToolApproval("replace-note-content", '{"noteId": "n1"}');
       expect(result).to.be.true;
     });
 
@@ -212,7 +212,7 @@ describe("PermissionManager", () => {
         callbackInvoked = true;
         return "allow_once" as any;
       };
-      const result = await pm.checkToolApproval("update-note", '{"noteId": "n1"}', callback);
+      const result = await pm.checkToolApproval("replace-note-content", '{"noteId": "n1"}', callback);
       expect(callbackInvoked).to.be.true;
       expect(result).to.be.true;
     });

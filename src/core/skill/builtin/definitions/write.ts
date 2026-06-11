@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "create-note",
         name: "Create Note",
-        description: "Create a new note in the library. Content is stored as-is — provide HTML for formatted notes (Zotero's native format). Plain text is also accepted but will not have formatting. Optionally link to a parent item. Use append-to-note to add content to existing notes. Use update-note to replace a note's full content.",
+        description: "Create a new note in the library. Content is stored as-is — provide HTML for formatted notes (Zotero's native format). Plain text is also accepted but will not have formatting. Optionally link to a parent item. Use append-to-note to add content to existing notes. Use replace-note-content to replace a note's full content.",
         category: "write",
         parameters: [
           {
@@ -27,9 +27,9 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "update-note",
-        name: "Update Note",
-        description: "Replace the entire content of an existing note. Use append-to-note to add content without replacing. Use list-item-notes first to retrieve the current content if you only need partial changes.",
+        id: "replace-note-content",
+        name: "Replace Note Content",
+        description: "Replace the entire content of an existing note. Use append-to-note to add content without replacing. Use get-item-notes first to retrieve the current content if you only need partial changes.",
         category: "write",
         parameters: [
           {
@@ -45,7 +45,7 @@ const definitions: SkillConfig[] = [
             required: true,
           },
         ],
-        handler: "updateNote",
+        handler: "replaceNoteContent",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -53,7 +53,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-note",
         name: "Delete Note",
-        description: "Move a note to the Zotero trash. The note can be recovered from the trash before emptying. IMPORTANT: Always confirm with the user before deleting. Use list-item-notes first if you need to verify the note content or find the correct note ID.",
+        description: "Move a note to the Zotero trash. The note can be recovered from the trash before emptying. IMPORTANT: Always confirm with the user before deleting. Use get-item-notes first if you need to verify the note content or find the correct note ID.",
         category: "write",
         parameters: [
           {
@@ -90,7 +90,7 @@ const definitions: SkillConfig[] = [
       {
         id: "append-to-note",
         name: "Append to Note",
-        description: "Add content to the END of an existing note without modifying existing content. Use this to incrementally build up notes across multiple steps. Prefer this over update-note when adding new sections or appending analysis results.",
+        description: "Add content to the END of an existing note without modifying existing content. Use this to incrementally build up notes across multiple steps. Prefer this over replace-note-content when adding new sections or appending analysis results.",
         category: "write",
         parameters: [
           {
@@ -303,7 +303,7 @@ const definitions: SkillConfig[] = [
         id: "replace-in-note",
         name: "Replace in Note",
         description:
-          "Find and replace text inside an existing note using DOM-level manipulation. Safely handles HTML entities and text spanning multiple elements. Use this for precise edits without rewriting the entire note. For appending content, use append-to-note instead.",
+          "Find and replace text inside an existing note using DOM-level manipulation. Safely handles HTML entities and text spanning multiple elements. Use this for precise edits without rewriting the entire note. For appending content, use append-to-note instead. For replacing all content, use replace-note-content instead.",
         category: "write",
         parameters: [
           {

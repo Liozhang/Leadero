@@ -649,7 +649,7 @@ export class ChatWindowBridge {
             'tool-label-pdf-text', 'tool-label-pdf-layout', 'tool-label-pdf-tables',
             'tool-label-pdf-body', 'tool-label-structure', 'tool-label-parse-pdf',
             'tool-label-images', 'tool-label-keywords', 'tool-label-references',
-            'tool-label-create-note', 'tool-label-update-note', 'tool-label-delete-note',
+            'tool-label-create-note', 'tool-label-replace-note-content', 'tool-label-delete-note',
             'tool-label-delete-item', 'tool-label-append-note', 'tool-label-import-article',
             'tool-label-attach-pdf', 'tool-label-download-pdf', 'tool-label-web-snapshot',
             'tool-label-update-field', 'tool-label-generate-image',

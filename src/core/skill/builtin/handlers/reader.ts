@@ -110,7 +110,7 @@ const handlers = {
     return result;
   },
 
-  async updateReadingStatus(args: {
+  async setReadingStatus(args: {
     itemId: number;
     status?: string;
     currentPage?: number;

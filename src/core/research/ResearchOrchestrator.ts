@@ -82,7 +82,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     "trace-citation-chain", "rank-items-by-relevance", "search-annotations",
     "deep-search",
     // Read
-    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "get-item", "get-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
     "get-note-sections",
     // Import / download
@@ -102,7 +102,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     "trace-citation-chain", "rank-items-by-relevance", "search-annotations",
     "deep-search",
     // Read
-    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "get-item", "get-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
     "get-note-sections",
     // Import / download
@@ -113,9 +113,9 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     "list-collections",
     // Analysis (deep)
     "qa-paper-fulltext", "summarize-paper", "summarize-section",
-    "recommend-papers", "list-citing-papers", "score-paper",
+    "recommend-papers", "find-item-backlinks", "score-paper",
     "suggest-tags", "extract-paper-images", "analyze-paper-figures",
-    "check-retraction",
+    "check-item-retraction",
   ],
 
   // Phase 3: Outline — minimal tools, primarily reading and searching
@@ -123,7 +123,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     // Search (limited)
     "search-library", "search-online-papers",
     // Read
-    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "get-item", "get-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "extract-paper-keywords", "get-note-sections",
     // Notes (for outline drafting)
     "create-note",
@@ -138,11 +138,11 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     // Search (limited)
     "search-library", "search-web", "visit-webpage",
     // Read
-    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "get-item", "get-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "extract-paper-keywords", "extract-paper-references",
     "get-note-sections",
     // Notes (heavy writing)
-    "create-note", "update-note", "append-to-note", "replace-in-note",
+    "create-note", "replace-note-content", "append-to-note", "replace-in-note",
     "insert-at-heading",
     // Import / download
     "import-article", "download-and-attach-pdf",
@@ -158,10 +158,10 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
   // Phase 5: Review — read-only + citation + export, NO search
   review: [
     // Read
-    "get-item", "list-item-notes", "get-annotations", "get-pdf-text",
+    "get-item", "get-item-notes", "get-annotations", "get-pdf-text",
     "parse-pdf-to-markdown", "get-note-sections",
     // Notes (for corrections)
-    "create-note", "update-note", "append-to-note", "replace-in-note",
+    "create-note", "replace-note-content", "append-to-note", "replace-in-note",
     "insert-at-heading",
     // Collections (read-only)
     "list-collections",
@@ -697,8 +697,8 @@ class ResearchOrchestrator {
           );
           evidenceStore.archiveIfNeeded(tool.name, tool.arguments, tool.result, tool.success);
 
-          // P1: Track noteIds read by list-item-notes tool for citation verification
-          if (tool.name === 'list-item-notes' && tool.success && readNoteIds) {
+          // P1: Track noteIds read by get-item-notes tool for citation verification
+          if (tool.name === 'get-item-notes' && tool.success && readNoteIds) {
             try {
               const parsed = JSON.parse(tool.result);
               if (Array.isArray(parsed)) {
@@ -1110,7 +1110,7 @@ class ResearchOrchestrator {
 
     // Inject evidence manifest so the writer knows what evidence is available
     if (evidenceManifest) {
-      parts.push(`\n## Available Evidence Notes (use list-item-notes to read full content)\n${evidenceManifest}`);
+      parts.push(`\n## Available Evidence Notes (use get-item-notes to read full content)\n${evidenceManifest}`);
     }
 
     // P0: Closed Citation Universe — inject allowed itemId list
@@ -1124,13 +1124,13 @@ class ResearchOrchestrator {
 
     parts.push(
       '\n\nWrite this section based on the outline and evidence. ' +
-      'Use list-item-notes to read specific evidence when needed.',
+      'Use get-item-notes to read specific evidence when needed.',
     );
     return parts.join('\n');
   }
 
   /**
-   * R5: Build review message with section draft noteIds for list-item-notes access,
+   * R5: Build review message with section draft noteIds for get-item-notes access,
    * plus evidence manifest for source material cross-referencing.
    */
   private buildReviewMessage(
@@ -1146,10 +1146,10 @@ class ResearchOrchestrator {
       `\n## Outline\n${this.smartTruncate(outline, 3000)}`,
     ];
 
-    // Provide noteIds for deep review via list-item-notes
+    // Provide noteIds for deep review via get-item-notes
     const draftNoteIds = sectionDraftNoteIds.filter(id => id > 0);
     if (draftNoteIds.length > 0) {
-      parts.push('\n## Section Drafts (read full content using list-item-notes)');
+      parts.push('\n## Section Drafts (read full content using get-item-notes)');
       for (let i = 0; i < sectionDraftNoteIds.length; i++) {
         if (sectionDraftNoteIds[i] > 0) {
           parts.push(`- Section ${i + 1}: noteId ${sectionDraftNoteIds[i]}`);
@@ -1159,7 +1159,7 @@ class ResearchOrchestrator {
 
     // Inject evidence manifest for source material cross-referencing
     if (evidenceManifest) {
-      parts.push(`\n## Available Evidence Notes (use list-item-notes to read full content)\n${evidenceManifest}`);
+      parts.push(`\n## Available Evidence Notes (use get-item-notes to read full content)\n${evidenceManifest}`);
     }
 
     // P0: Closed Citation Universe — inject allowed itemId list
@@ -1172,7 +1172,7 @@ class ResearchOrchestrator {
     }
 
     parts.push(
-      '\n\nRead full section drafts using list-item-notes on the noteIds above. ' +
+      '\n\nRead full section drafts using get-item-notes on the noteIds above. ' +
       'Review for global consistency, transition quality, citation accuracy, and duplicate content. ' +
       'Produce the complete final report.',
     );

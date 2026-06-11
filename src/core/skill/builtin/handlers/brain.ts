@@ -622,7 +622,7 @@ const handlers = {
 
   // ── Cleanup brain & related data ─────────────────────────────
 
-  async brainCleanupData(args: {
+  async resetData(args: {
     scope: 'all' | 'brain' | 'knowledge' | 'token' | 'usage' | 'research' | 'sessions' | 'orphans';
   }): Promise<{
     success: boolean;

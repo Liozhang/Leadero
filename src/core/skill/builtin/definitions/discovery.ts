@@ -190,8 +190,8 @@ const definitions: SkillConfig[] = [
     updatedAt: Date.now(),
   },
   {
-    id: "discover-check-library",
-    name: "Check Library",
+    id: "check-entities-in-library",
+    name: "Check Entities in Library",
     description:
       "Check whether entities exist in the user's Zotero library. Searches by entity name against library items. Returns for each entity whether it was found and the matching item IDs. Use this to annotate discovered entities with library presence, helping the user identify which key people/journals/papers they already have in their collection.",
     category: "discovery",
@@ -210,7 +210,7 @@ const definitions: SkillConfig[] = [
         required: false,
       },
     ],
-    handler: "discoverCheckLibrary",
+    handler: "checkEntitiesInLibrary",
     isPreset: true,
     createdAt: Date.now(),
     updatedAt: Date.now(),

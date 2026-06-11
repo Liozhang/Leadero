@@ -265,7 +265,7 @@ const handlers = {
     return result;
   },
 
-  async getNotes(args: { itemId?: number }): Promise<any> {
+  async getItemNotes(args: { itemId?: number }): Promise<any> {
     let notes: Zotero.Item[];
     if (args.itemId) {
       const item = await Zotero.Items.getAsync(args.itemId);

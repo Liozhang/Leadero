@@ -766,7 +766,7 @@ const handlers = {
   /**
    * Summarize highlights from papers into a structured note.
    */
-  async summarizeHighlights(args: {
+  async summarizeAnnotations(args: {
     itemIds: number[];
     groupBy?: "section" | "color" | "chronological" | "topic";
     noteTitle?: string;

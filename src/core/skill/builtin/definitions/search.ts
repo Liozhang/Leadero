@@ -30,11 +30,11 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "check-missing-pdfs",
+        id: "list-missing-pdfs",
         name: "List Missing PDFs",
         description:
           "List library items that do not have a PDF attachment. Supports filtering by collection, year range, and item type. Use as a diagnostic step before download-and-attach-pdf to identify papers needing PDF downloads. No PDFs are downloaded by this tool.",
-        category: "search",
+        category: "maintenance",
         parameters: [
           {
             name: "collectionId",
