@@ -1023,6 +1023,10 @@ discovery-tab-funding_agency = 资助机构
 discovery-tab-dataset = 数据集
 discovery-tab-opensource_project = 开源项目
 discovery-tab-key_paper = 关键论文
+discovery-tab-patent = 专利
+discovery-tab-standard = 标准
+discovery-tab-regulation = 法规
+discovery-tab-grant = 资助项目
 
 discovery-confidence = 置信度
 discovery-in-library = 已在文库中
@@ -1792,6 +1796,10 @@ discovery-type-funding_agency = 资助机构
 discovery-type-dataset = 数据集
 discovery-type-opensource_project = 开源项目
 discovery-type-key_paper = 关键论文
+discovery-type-patent = 专利
+discovery-type-standard = 标准
+discovery-type-regulation = 法规
+discovery-type-grant = 资助项目
 
 # Discovery entity extra fields
 discovery-field-affiliation = 所属机构
@@ -1813,6 +1821,18 @@ discovery-field-repository-url = 仓库地址
 discovery-field-doi = DOI
 discovery-field-year = 年份
 discovery-field-citations = 引用次数
+# New fields for 15-dimension expansion
+discovery-field-patent-number = 专利号
+discovery-field-jurisdiction = 管辖区域
+discovery-field-assignee = 专利权人
+discovery-field-organization = 发布组织
+discovery-field-version = 版本
+discovery-field-status = 状态
+discovery-field-regulatory-body = 监管机构
+discovery-field-effective-date = 生效日期
+discovery-field-deadline = 截止日期
+discovery-field-amount = 资助金额
+discovery-field-program-code = 项目编号
 
 # Discovery activity types
 discovery-activity-discovery = 发现

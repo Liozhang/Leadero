@@ -1036,6 +1036,10 @@ discovery-tab-funding_agency = Funding Agencies
 discovery-tab-dataset = Datasets
 discovery-tab-opensource_project = Open Source Projects
 discovery-tab-key_paper = Key Papers
+discovery-tab-patent = Patents
+discovery-tab-standard = Standards
+discovery-tab-regulation = Regulations
+discovery-tab-grant = Grants
 
 discovery-confidence = Confidence
 discovery-in-library = In Library
@@ -1827,6 +1831,10 @@ discovery-type-funding_agency = Funding Agency
 discovery-type-dataset = Dataset
 discovery-type-opensource_project = Open Source Project
 discovery-type-key_paper = Key Paper
+discovery-type-patent = Patent
+discovery-type-standard = Standard
+discovery-type-regulation = Regulation
+discovery-type-grant = Grant
 
 # Discovery entity extra fields
 discovery-field-affiliation = Affiliation
@@ -1848,6 +1856,18 @@ discovery-field-repository-url = Repository URL
 discovery-field-doi = DOI
 discovery-field-year = Year
 discovery-field-citations = Citations
+# New fields for 15-dimension expansion
+discovery-field-patent-number = Patent Number
+discovery-field-jurisdiction = Jurisdiction
+discovery-field-assignee = Assignee
+discovery-field-organization = Organization
+discovery-field-version = Version
+discovery-field-status = Status
+discovery-field-regulatory-body = Regulatory Body
+discovery-field-effective-date = Effective Date
+discovery-field-deadline = Deadline
+discovery-field-amount = Amount
+discovery-field-program-code = Program Code
 
 # Discovery activity types
 discovery-activity-discovery = Discovery

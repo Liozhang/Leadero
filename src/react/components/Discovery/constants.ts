@@ -24,6 +24,10 @@ export const ENTITY_TYPES: { value: EntityType; labelKey: string }[] = [
   { value: 'dataset', labelKey: 'discovery-type-dataset' },
   { value: 'opensource_project', labelKey: 'discovery-type-opensource_project' },
   { value: 'key_paper', labelKey: 'discovery-type-key_paper' },
+  { value: 'patent', labelKey: 'discovery-type-patent' },
+  { value: 'standard', labelKey: 'discovery-type-standard' },
+  { value: 'regulation', labelKey: 'discovery-type-regulation' },
+  { value: 'grant', labelKey: 'discovery-type-grant' },
 ];
 
 /** Get localized label for an entity type */
@@ -41,8 +45,8 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = Object.fromEntries(
 
 export const NAV_GROUPS: { id: string; labelKey: string; types: EntityType[] }[] = [
   { id: 'academic', labelKey: 'discovery-group-academic', types: ['researcher', 'journal', 'technology', 'lab', 'institution'] },
-  { id: 'industry', labelKey: 'discovery-group-industry', types: ['company', 'conference', 'funding_agency'] },
-  { id: 'resources', labelKey: 'discovery-group-resources', types: ['dataset', 'opensource_project', 'key_paper'] },
+  { id: 'industry', labelKey: 'discovery-group-industry', types: ['company', 'conference', 'funding_agency', 'grant', 'regulation'] },
+  { id: 'resources', labelKey: 'discovery-group-resources', types: ['dataset', 'opensource_project', 'key_paper', 'patent', 'standard'] },
 ];
 
 /** @deprecated Use NAV_GROUPS + ENTITY_TYPES instead. Sidebar nav replaces horizontal tabs. */
@@ -59,6 +63,10 @@ export const ENTITY_TABS: { type: EntityType | 'overview'; labelKey: string }[] 
   { type: 'dataset', labelKey: 'discovery-tab-dataset' },
   { type: 'opensource_project', labelKey: 'discovery-tab-opensource_project' },
   { type: 'key_paper', labelKey: 'discovery-tab-key_paper' },
+  { type: 'patent', labelKey: 'discovery-tab-patent' },
+  { type: 'standard', labelKey: 'discovery-tab-standard' },
+  { type: 'regulation', labelKey: 'discovery-tab-regulation' },
+  { type: 'grant', labelKey: 'discovery-tab-grant' },
 ];
 
 // ── Domain status ────────────────────────────────────────────
@@ -115,6 +123,10 @@ export const TYPE_COLORS: Record<string, string> = {
   dataset: '#f97316',
   opensource_project: '#14b8a6',
   key_paper: '#6366f1',
+  patent: '#a855f7',
+  standard: '#64748b',
+  regulation: '#b91c1c',
+  grant: '#65a30d',
 };
 
 // ── Manual entity form extra fields ───────────────────────────
@@ -161,5 +173,25 @@ export const ENTITY_EXTRA_FIELDS: Record<string, { key: string; labelKey: string
     { key: 'doi', labelKey: 'discovery-field-doi', type: 'text' },
     { key: 'year', labelKey: 'discovery-field-year', type: 'number' },
     { key: 'citations', labelKey: 'discovery-field-citations', type: 'number' },
+  ],
+  patent: [
+    { key: 'patentNumber', labelKey: 'discovery-field-patent-number', type: 'text' },
+    { key: 'jurisdiction', labelKey: 'discovery-field-jurisdiction', type: 'text' },
+    { key: 'assignee', labelKey: 'discovery-field-assignee', type: 'text' },
+  ],
+  standard: [
+    { key: 'organization', labelKey: 'discovery-field-organization', type: 'text' },
+    { key: 'version', labelKey: 'discovery-field-version', type: 'text' },
+    { key: 'status', labelKey: 'discovery-field-status', type: 'text' },
+  ],
+  regulation: [
+    { key: 'jurisdiction', labelKey: 'discovery-field-jurisdiction', type: 'text' },
+    { key: 'regulatoryBody', labelKey: 'discovery-field-regulatory-body', type: 'text' },
+    { key: 'effectiveDate', labelKey: 'discovery-field-effective-date', type: 'text' },
+  ],
+  grant: [
+    { key: 'deadline', labelKey: 'discovery-field-deadline', type: 'text' },
+    { key: 'amount', labelKey: 'discovery-field-amount', type: 'text' },
+    { key: 'programCode', labelKey: 'discovery-field-program-code', type: 'text' },
   ],
 };

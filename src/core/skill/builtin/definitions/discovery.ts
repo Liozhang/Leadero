@@ -77,7 +77,7 @@ const definitions: SkillConfig[] = [
         type: "string",
         description: "Entity type (researcher, journal, technology, lab, institution, company, conference, funding_agency, dataset, opensource_project, key_paper)",
         required: true,
-        enum: ["researcher", "journal", "technology", "lab", "institution", "company", "conference", "funding_agency", "dataset", "opensource_project", "key_paper"],
+        enum: ["researcher", "journal", "technology", "lab", "institution", "company", "conference", "funding_agency", "dataset", "opensource_project", "key_paper", "patent", "standard", "regulation", "grant"],
       },
       {
         name: "name",

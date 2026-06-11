@@ -1,6 +1,6 @@
 // ── Domain Discovery Type Definitions ──
 
-/** 11 entity types across research dimensions */
+/** 15 entity types across research dimensions */
 export type EntityType =
   | 'researcher'
   | 'journal'
@@ -12,7 +12,11 @@ export type EntityType =
   | 'funding_agency'
   | 'dataset'
   | 'opensource_project'
-  | 'key_paper';
+  | 'key_paper'
+  | 'patent'
+  | 'standard'
+  | 'regulation'
+  | 'grant';
 
 /** 9 relation types */
 export type RelationType =
@@ -191,6 +195,30 @@ export interface KeyPaperMetadata {
   citations?: number;
   venue?: string;
   isInLibrary?: boolean;
+}
+
+export interface PatentMetadata {
+  patentNumber?: string;
+  jurisdiction?: string;
+  assignee?: string;
+}
+
+export interface StandardMetadata {
+  organization?: string;
+  version?: string;
+  status?: string;
+}
+
+export interface RegulationMetadata {
+  jurisdiction?: string;
+  regulatoryBody?: string;
+  effectiveDate?: string;
+}
+
+export interface GrantMetadata {
+  deadline?: string;
+  amount?: string;
+  programCode?: string;
 }
 
 // ── API payload types ──

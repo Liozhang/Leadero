@@ -1003,6 +1003,10 @@ discovery-tab-funding_agency = 資助機構
 discovery-tab-dataset = 資料集
 discovery-tab-opensource_project = 開源專案
 discovery-tab-key_paper = 關鍵論文
+discovery-tab-patent = 專利
+discovery-tab-standard = 標準
+discovery-tab-regulation = 法規
+discovery-tab-grant = 資助項目
 
 discovery-confidence = 置信度
 discovery-in-library = 已在文庫中
@@ -1807,6 +1811,10 @@ discovery-type-funding_agency = 資助機構
 discovery-type-dataset = 資料集
 discovery-type-opensource_project = 開源專案
 discovery-type-key_paper = 關鍵論文
+discovery-type-patent = 專利
+discovery-type-standard = 標準
+discovery-type-regulation = 法規
+discovery-type-grant = 資助項目
 
 # Discovery entity extra fields
 discovery-field-affiliation = 所屬機構
@@ -1828,6 +1836,18 @@ discovery-field-repository-url = 倉庫地址
 discovery-field-doi = DOI
 discovery-field-year = 年份
 discovery-field-citations = 引用次數
+# New fields for 15-dimension expansion
+discovery-field-patent-number = 專利號
+discovery-field-jurisdiction = 管轄區域
+discovery-field-assignee = 專利權人
+discovery-field-organization = 發布組織
+discovery-field-version = 版本
+discovery-field-status = 狀態
+discovery-field-regulatory-body = 監管機構
+discovery-field-effective-date = 生效日期
+discovery-field-deadline = 截止日期
+discovery-field-amount = 資助金額
+discovery-field-program-code = 項目編號
 
 # Discovery activity types
 discovery-activity-discovery = 發現

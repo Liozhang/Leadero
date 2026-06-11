@@ -3,7 +3,7 @@
  *
  * Orchestrates 4 phases of domain discovery:
  *   Phase 1: Scoping — quick scan to estimate scope and discover sub-directions
- *   Phase 2: Systematic Search — deep search across all 11 entity dimensions
+ *   Phase 2: Systematic Search — deep search across all 15 entity dimensions
  *   Phase 3: Relation Building — discover relations between entities
  *   Phase 4: Synthesis — generate overview summary and activity log
  *
@@ -110,7 +110,7 @@ You are mining the research domain "${domain.name}".
 **Context**: ${domain.scope || keywords.join(', ')}
 
 ### Your Task
-Systematically discover entities across ALL 11 dimensions:
+Systematically discover entities across ALL 15 dimensions:
 
 1. **researcher** — Key researchers, lab heads, rising stars
 2. **journal** — Top journals, specialized venues
@@ -123,6 +123,10 @@ Systematically discover entities across ALL 11 dimensions:
 9. **dataset** — Key datasets, benchmarks
 10. **opensource_project** — Open-source tools, repositories
 11. **key_paper** — Landmark papers, highly-cited works
+12. **patent** — Key patents, IP landscape
+13. **standard** — Technical standards, protocols (ISO, IEEE, etc.)
+14. **regulation** — Regulatory frameworks, compliance requirements
+15. **grant** — Funding opportunities, grant programs
 
 ### Process
 For each dimension:
