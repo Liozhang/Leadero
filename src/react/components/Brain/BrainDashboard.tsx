@@ -273,18 +273,19 @@ function BrainConceptsTab(): React.ReactElement {
   const [collections, setCollections] = useState<Array<{ id: number; name: string }>>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
-  const [excludeTarget, setExcludeTarget] = useState<any>(null);
+  const [showHidden, setShowHidden] = useState(false);
   const [detailTarget, setDetailTarget] = useState<any>(null);
   const [detailData, setDetailData] = useState<any>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const pageSize = 12;
 
-  const search = useCallback(async (q: string, d: string, p: number, fItemId?: number, fColId?: number) => {
+  const search = useCallback(async (q: string, d: string, p: number, fItemId?: number, fColId?: number, hidden?: boolean) => {
     try {
       const filters: Record<string, any> = {};
       if (d) filters.domain = d;
       if (fItemId != null) filters.itemId = fItemId;
       if (fColId != null) filters.collectionId = fColId;
+      if (hidden) filters.showHidden = true;
       const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
         query: q,
         filters,
@@ -316,22 +317,17 @@ function BrainConceptsTab(): React.ReactElement {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => { search(query, domain, page, filterItemId, filterCollectionId); }, 300);
+    const timer = setTimeout(() => { search(query, domain, page, filterItemId, filterCollectionId, showHidden); }, 300);
     return () => clearTimeout(timer);
-  }, [query, domain, page, filterItemId, filterCollectionId, search]);
+  }, [query, domain, page, filterItemId, filterCollectionId, showHidden, search]);
 
   const totalPages = Math.ceil(total / pageSize);
 
-  const handleExclude = async (addToExclusion: boolean) => {
-    if (!excludeTarget) return;
+  const handleToggleHidden = async (id: number, hidden: boolean) => {
     try {
-      const res = await brainRequest<{ success: boolean }>('brain.excludeConcept', {
-        conceptId: excludeTarget.id,
-        addToExclusion,
-      });
+      const res = await brainRequest<{ success: boolean }>('brain.toggleHidden', { id, hidden });
       if (res) {
-        setExcludeTarget(null);
-        search(query, domain, page, filterItemId, filterCollectionId);
+        setItems(prev => prev.map(c => c.id === id ? { ...c, isHidden: hidden } : c));
       }
     } catch { /* silent */ }
   };
@@ -369,7 +365,7 @@ function BrainConceptsTab(): React.ReactElement {
       const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
       if (res) {
         setSelected(new Set());
-        search(query, domain, page, filterItemId, filterCollectionId);
+        search(query, domain, page, filterItemId, filterCollectionId, showHidden);
       }
     } catch { /* silent */ }
   };
@@ -441,9 +437,11 @@ function BrainConceptsTab(): React.ReactElement {
             <ListViewIconSvg size={ICON.sm} />
           </button>
         </div>
+        <label className="brain-checkbox-label brain-show-hidden-toggle">
+          <input type="checkbox" checked={showHidden} onChange={e => { setShowHidden(e.target.checked); setPage(1); }} />
+          {getString('brain-show-hidden')}
+        </label>
       </div>
-
-      {/* Batch actions bar */}
       {selected.size > 0 && (
         <div className="brain-cm-toolbar">
           <label className="brain-checkbox-label">
@@ -470,7 +468,7 @@ function BrainConceptsTab(): React.ReactElement {
         /* ── Card View ── */
         <div className="brain-concept-grid">
           {items.map(c => (
-            <div key={c.id} className="brain-concept-card" onClick={() => openDetail(c)}>
+            <div key={c.id} className={`brain-concept-card ${c.isHidden ? 'brain-concept-hidden' : ''}`} onClick={() => openDetail(c)}>
               <div className="brain-insights-close" onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
               </div>
@@ -493,8 +491,8 @@ function BrainConceptsTab(): React.ReactElement {
                 )}
               </div>
               <div className="brain-concept-actions" onClick={e => e.stopPropagation()}>
-                <button className="brain-btn brain-btn-danger" onClick={() => setExcludeTarget(c)}>
-                  {getString('brain-ignore')}
+                <button className="brain-btn" onClick={() => handleToggleHidden(c.id, !c.isHidden)}>
+                  {c.isHidden ? getString('brain-unhide') : getString('brain-hide')}
                 </button>
               </div>
             </div>
@@ -515,7 +513,7 @@ function BrainConceptsTab(): React.ReactElement {
             {items.map(c => (
               <div
                 key={c.id}
-                className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''}`}
+                className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''} ${c.isHidden ? 'brain-concept-hidden' : ''}`}
                 onClick={() => openDetail(c)}
               >
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
@@ -533,31 +531,6 @@ function BrainConceptsTab(): React.ReactElement {
           <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
           <span className="brain-pagination-info">{page} / {totalPages}</span>
           <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
-        </div>
-      )}
-
-      {excludeTarget && (
-        <div className="brain-dialog-overlay" onClick={() => setExcludeTarget(null)}>
-          <div className="brain-dialog" onClick={e => e.stopPropagation()}>
-            <h3>{getString('brain-ignore-title')}</h3>
-            <p>{getString('brain-ignore-confirm', { concept: excludeTarget.concept })}</p>
-            <label className="brain-checkbox-label">
-              <input type="checkbox" id="brain-exclude-add" defaultChecked />
-              {getString('brain-ignore-exclude-future')}
-            </label>
-            <div className="brain-dialog-actions">
-              <button className="brain-btn" onClick={() => setExcludeTarget(null)}>{getString('brain-cancel')}</button>
-              <button
-                className="brain-btn brain-btn-danger"
-                onClick={() => {
-                  const el = document.getElementById('brain-exclude-add') as HTMLInputElement;
-                  handleExclude(el?.checked ?? false);
-                }}
-              >
-                {getString('brain-confirm-remove')}
-              </button>
-            </div>
-          </div>
         </div>
       )}
 

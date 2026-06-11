@@ -7,7 +7,7 @@
  * @module core/brain/schema
  */
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const PREF_KEY = "brain.schemaVersion";
 
 class BrainSchema {
@@ -103,6 +103,15 @@ class BrainSchema {
           try {
             await Zotero.DB.queryAsync(
               "ALTER TABLE leadero_academic_knowledge ADD COLUMN source_item_ids TEXT"
+            );
+          } catch { /* column may already exist */ }
+        }
+
+        // v2 -> v3: add is_hidden flag to knowledge table
+        if (currentVersion < 3) {
+          try {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_academic_knowledge ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0"
             );
           } catch { /* column may already exist */ }
         }

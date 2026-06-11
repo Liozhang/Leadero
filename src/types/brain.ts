@@ -4,7 +4,7 @@
  */
 
 /** Knowledge abstraction levels (1=detail → 5=meta-paradigm) */
-export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
+export type BrainLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 
 /** Source type for knowledge extraction */
 export type BrainSourceType = 'paper' | 'annotation' | 'note' | 'conversation';
@@ -30,6 +30,7 @@ export interface BrainKnowledge {
   metadata: Record<string, any> | null;
   createdAt: number;
   updatedAt: number;
+  isHidden?: boolean;
 }
 
 /** Relation between two knowledge entries */
@@ -77,6 +78,7 @@ export interface BrainSearchFilters {
   dateTo?: number;
   itemId?: number;
   collectionId?: number;
+  showHidden?: boolean;
 }
 
 /** Paginated search result */

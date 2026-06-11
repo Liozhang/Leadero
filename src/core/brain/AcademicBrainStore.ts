@@ -167,6 +167,11 @@ class AcademicBrainStore {
         params.push(likeQuery, likeQuery, likeQuery);
       }
 
+      // Hidden filter — default hides hidden concepts
+      if (!filters.showHidden) {
+        conditions.push(`is_hidden = 0`);
+      }
+
       // Filters
       if (filters.level) {
         conditions.push(`level = ?`);
@@ -266,6 +271,17 @@ class AcademicBrainStore {
           batch,
         );
       });
+    }
+  }
+
+  async toggleHidden(id: number, hidden: boolean): Promise<void> {
+    try {
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_academic_knowledge SET is_hidden = ?, updated_at = ? WHERE id = ?`,
+        [hidden ? 1 : 0, Date.now(), id],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.toggleHidden failed: ${e}`);
     }
   }
 
@@ -862,6 +878,7 @@ class AcademicBrainStore {
       metadata: row.metadata ? JSON.parse(row.metadata) : null,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      isHidden: !!row.is_hidden,
     };
   }
 

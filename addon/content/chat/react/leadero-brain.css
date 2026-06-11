@@ -438,6 +438,18 @@
   box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
 }
 
+.leadero-root .brain-concept-card.brain-concept-hidden,
+.leadero-root .brain-cm-row.brain-concept-hidden {
+  opacity: 0.5;
+}
+
+.leadero-root .brain-show-hidden-toggle {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  white-space: nowrap;
+}
+
 .leadero-root .brain-concept-header {
   display: flex;
   justify-content: space-between;

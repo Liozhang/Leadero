@@ -476,20 +476,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await store.deleteKnowledge(ids);
         return { success: true };
       },
-      excludeConcept: async (conceptId: number, addToExclusion?: boolean) => {
+      toggleHidden: async (id: number, hidden: boolean) => {
         const { default: store } = await import('../core/brain/AcademicBrainStore');
-        const concept = await store.getKnowledge(conceptId);
-        if (concept) {
-          await store.deleteKnowledge([concept.id]);
-          if (addToExclusion) {
-            const existing = getPrefDynamic('brain.excludedTags') as string || '';
-            const tags = existing ? existing.split('\n') : [];
-            if (!tags.includes(concept.concept)) {
-              tags.push(concept.concept);
-              setPrefDynamic('brain.excludedTags', tags.join('\n'));
-            }
-          }
-        }
+        await store.toggleHidden(id, hidden);
         return { success: true };
       },
       getNetwork: async (seedConcepts: string[], depth?: number, maxNodes?: number) => {

@@ -26,12 +26,11 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'brain-stat-processed', 'brain-stat-total-items', 'brain-stat-abstract',
   'brain-progress-label', 'brain-recent-extractions', 'brain-no-extractions', 'brain-browse-all',
   // Level names
-  'brain-level-L1', 'brain-level-L2', 'brain-level-L3', 'brain-level-L4', 'brain-level-L5',
+  'brain-level-L0', 'brain-level-L1', 'brain-level-L2', 'brain-level-L3', 'brain-level-L4', 'brain-level-L5',
   // Concept Browser
   'brain-concepts-title', 'brain-concepts-desc', 'brain-search-placeholder', 'brain-all-domains',
-  'brain-no-concepts', 'brain-no-concepts-desc', 'brain-confidence', 'brain-source', 'brain-ignore',
-  'brain-ignore-title', 'brain-ignore-confirm', 'brain-ignore-exclude-future',
-  'brain-cancel', 'brain-confirm-remove',
+  'brain-no-concepts', 'brain-no-concepts-desc', 'brain-confidence', 'brain-source',
+  'brain-hide', 'brain-unhide', 'brain-show-hidden', 'brain-hidden-label',
   // Network Graph
   'brain-seed-label', 'brain-seed-selected',
   'brain-seed-search-placeholder', 'brain-seed-search-empty',
@@ -159,21 +158,9 @@ export class BrainWindowBridge {
           result = { success: true };
           break;
         }
-        case 'brain.excludeConcept': {
+        case 'brain.toggleHidden': {
           const { default: store } = await import('../../core/brain/AcademicBrainStore');
-          const concept = await store.getKnowledge(payload?.conceptId);
-          if (concept) {
-            await store.deleteKnowledge([concept.id]);
-            if (payload?.addToExclusion) {
-              const { getPrefDynamic, setPrefDynamic } = await import('../../utils/prefs');
-              const existing = getPrefDynamic('brain.excludedTags') as string || '';
-              const tags = existing ? existing.split('\n') : [];
-              if (!tags.includes(concept.concept)) {
-                tags.push(concept.concept);
-                setPrefDynamic('brain.excludedTags', tags.join('\n'));
-              }
-            }
-          }
+          await store.toggleHidden(payload?.id, !!payload?.hidden);
           result = { success: true };
           break;
         }
