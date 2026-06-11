@@ -13,6 +13,14 @@ import SoulManager from "../../core/soul/SoulManager";
 
 // ==================== Event Binding ====================
 
+/** Bind a password/text input to a dynamic pref, setting value on load and syncing on input. */
+function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
+  const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
+  if (!input) return;
+  input.value = (getPrefDynamic(prefKey) as string) || "";
+  input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
+}
+
 export function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
@@ -124,14 +132,6 @@ export function bindButtonEvents() {
     }
   });
 
-  // Skills: CORE API Key
-  function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
-    const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
-    if (!input) return;
-    input.value = (getPrefDynamic(prefKey) as string) || "";
-    input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
-  }
-
   // API Keys
   bindApiKeyField(doc, "search-web-serpapi", "search.web.serpapi.apiKey");
   bindApiKeyField(doc, "search-web-serper", "search.web.serper.apiKey");
@@ -157,7 +157,8 @@ export function bindButtonEvents() {
       const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
       if (!input) return;
       input.value = (getPrefDynamic(prefKey) as string) || "";
-      input.addEventListener("input", () => { setPrefDynamic(prefKey, input.value); clearPdfCache(); });
+      input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
+      input.addEventListener("change", clearPdfCache);
     };
     bindTdmKey(doc, "apis-elsevier-apiKey", "apis.elsevier.apiKey");
     bindTdmKey(doc, "apis-wiley-tdmToken", "apis.wiley.tdmToken");

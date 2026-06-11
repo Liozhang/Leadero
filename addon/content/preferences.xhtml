@@ -270,9 +270,9 @@
 
       <hbox pack="end">
         <button class="pref-action-link" data-l10n-id="pref-chat-clear-history"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></button>
         <button class="pref-action-link" data-l10n-id="pref-chat-export-history"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></button>
       </hbox>
 
       <html:div class="form-grid">
@@ -1080,11 +1080,11 @@
 
       <hbox pack="end" style="gap: 10px;">
         <button class="pref-action-link" data-l10n-id="pref-brain-open-dashboard"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></button>
         <button class="pref-action-link" data-l10n-id="pref-brain-export"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainExportKnowledge', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('brainExportKnowledge', { window })"></button>
         <button class="pref-action-link" data-l10n-id="pref-brain-clear"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></button>
       </hbox>
 
       <html:div class="form-grid">
@@ -1376,15 +1376,15 @@
       <hbox align="center" style="gap: 10px; margin-top: 6px;">
         <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-now"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupNow', { window })">
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupNow', { window })">
         </button>
         <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-restore"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupRestore', { window })">
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupRestore', { window })">
         </button>
         <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-delete"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('backupDelete', { window })">
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupDelete', { window })">
         </button>
       </hbox>
       <html:span id="leadero-backup-status" class="connection-message" style="white-space: pre-line;"></html:span>
@@ -1396,7 +1396,7 @@
 
       <hbox pack="end">
         <button class="pref-action-link" data-l10n-id="pref-clear-cache"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></button>
         <html:span id="zotero-prefpane-__addonRef__-feedback-clear-cache"></html:span>
       </hbox>
 
@@ -1404,7 +1404,7 @@
 
       <hbox pack="end">
         <button class="pref-action-link pref-danger-link" data-l10n-id="pref-reset-all"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('resetAllData', { window })"></button>
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('resetAllData', { window })"></button>
         <html:span id="zotero-prefpane-__addonRef__-feedback-reset-all"></html:span>
       </hbox>
     </groupbox>
