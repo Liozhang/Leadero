@@ -48,6 +48,7 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
     // Poll for async category updates with cancellation and timeout
     let pollCount = 0;
     const MAX_POLLS = 30; // 30 × 2s = 60s safety timeout
+    let pollTimer: ReturnType<typeof setTimeout> | null = null;
     const pollUpdates = async () => {
       if (cancelled) return;
       if (++pollCount > MAX_POLLS) return;
@@ -61,11 +62,15 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
         if (!updated.categories.some(c => c.loading)) return;
       } catch { /* non-blocking */ }
       await new Promise(r => setTimeout(r, 2000));
-      pollUpdates();
+      if (cancelled) return;
+      return pollUpdates();
     };
-    setTimeout(pollUpdates, 3000);
+    pollTimer = setTimeout(pollUpdates, 3000);
 
-    ctx.recommendCancelFn = () => { cancelled = true; };
+    ctx.recommendCancelFn = () => {
+      cancelled = true;
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    };
   } catch (e: any) {
     ctx.notify('progress', {
       type: 'recommendations_error',

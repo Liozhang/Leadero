@@ -729,7 +729,7 @@ export class ChatWindowBridge {
   /** Send a structured response back to the request source (iframe or transport) */
   private sendResponse(id: string, payload: any, source?: Window): void {
     const target = source || this.iframeWin;
-    if (target) {
+    if (target && !target.closed) {
       target.postMessage({ type: 'leadero-res', id, payload: replaceUndefined(payload) }, '*');
     }
   }

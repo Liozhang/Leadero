@@ -66,6 +66,7 @@ export class PostMessageBridge {
    */
   request<T = any>(method: string, payload?: any, timeoutMs = 30000): Promise<T> {
     if (this.destroyed) return Promise.reject(new Error('PostMessageBridge destroyed'));
+    this.ensureListener();
     return new Promise((resolve, reject) => {
       const id = nextId();
       const timer = window.setTimeout(() => {
@@ -101,13 +102,29 @@ export class PostMessageBridge {
       this.handlers.set(event, new Set());
     }
     this.handlers.get(event)!.add(handler);
+    this.ensureListener();
     return () => {
       const set = this.handlers.get(event);
       if (set) {
         set.delete(handler);
-        if (set.size === 0) this.handlers.delete(event);
+        if (set.size === 0) {
+          this.handlers.delete(event);
+          // Remove window listener when no handlers and no pending requests remain
+          if (this.handlers.size === 0 && this.pending.size === 0 && this.boundListener) {
+            window.removeEventListener('message', this.boundListener);
+            this.boundListener = null;
+          }
+        }
       }
     };
+  }
+
+  /** Re-attach window message listener if it was removed (e.g. all handlers unsubscribed). */
+  private ensureListener(): void {
+    if (!this.boundListener) {
+      this.boundListener = (e: MessageEvent) => this.handleMessage(e);
+      window.addEventListener('message', this.boundListener);
+    }
   }
 
   /** Destroy all listeners and pending requests. */

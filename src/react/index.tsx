@@ -297,6 +297,11 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
     function cleanup() {
       clearTimeout(initTimeout);
       window.removeEventListener('message', onInit);
+      const prevBridge = (window as any).__bridge;
+      if (prevBridge && typeof prevBridge.destroy === 'function') {
+        prevBridge.destroy();
+      }
+      (window as any).__bridge = null;
     }
     let initTimeout = window.setTimeout(() => {
       window.removeEventListener('message', onInit);

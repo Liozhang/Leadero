@@ -152,7 +152,7 @@ class AgentEngine {
             this.approvalManager.requestApproval(approvalId, (decision) => {
               clearTimeout(timer);
               resolve(decision as "block" | "allow_once" | "allow_session");
-            });
+            }, timer);
             input.onToolApproval!(skillId, argsSummary, approvalId);
           });
         }
@@ -167,7 +167,7 @@ class AgentEngine {
             this.approvalManager.requestContinuation(continuationId, (shouldContinue) => {
               clearTimeout(timer);
               resolve(shouldContinue);
-            });
+            }, timer);
             input.onContinuation!(iterations, continuationId);
           });
         }
@@ -533,6 +533,10 @@ class AgentEngine {
     let currentIteration = 0;
     while (true) {
       if (this.cancelToken?.aborted) break;
+
+      // Reset retry counters each iteration so every API call gets a full retry budget
+      this.retryCount = 0;
+      this.http500RetryCount = 0;
 
       // Check for pending steering messages (non-blocking poll)
       if (this.currentSteeringCallback) {
