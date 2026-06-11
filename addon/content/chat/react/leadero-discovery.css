@@ -262,7 +262,7 @@
 
 /* ── Group label ── */
 .leadero-root .discovery-nav-group-label {
-  font-size: 9px;
+  font-size: var(--text-2xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--fill-tertiary, #999999);
@@ -302,7 +302,7 @@
 .leadero-root .discovery-nav-dot {
   width: 8px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
@@ -504,7 +504,7 @@
 }
 
 .leadero-root .discovery-entity-source-badge {
-  font-size: 9px;
+  font-size: var(--text-2xs);
   padding: 1px 5px;
   border-radius: var(--radius-sm, 4px);
 }
@@ -593,7 +593,7 @@
 }
 
 .leadero-root .discovery-timeline-type-badge {
-  font-size: 9px;
+  font-size: var(--text-2xs);
   padding: 1px 5px;
   border-radius: var(--radius-sm, 4px);
   background: var(--fill-senary, #f5f5f5);
@@ -1196,7 +1196,7 @@
 .leadero-root .discovery-graph-legend-dot {
   width: 8px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   display: inline-block;
   flex-shrink: 0;
 }

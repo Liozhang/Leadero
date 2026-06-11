@@ -1,10 +1,11 @@
 /*
  * leadero-shared.css
- * Shared utility classes extracted from leadero-brain.css.
+ * Shared component styles — single source of truth for cross-Dashboard components.
  * Loaded by all Leadero interfaces (Brain, Discovery, Extract, Graph).
  *
- * These classes are duplicated here for cross-interface reuse.
- * The originals remain in leadero-brain.css for backward compatibility.
+ * Originally extracted from leadero-brain.css as a duplicate set.
+ * Now the canonical source: brain.css duplicates are removed,
+ * and shared.css is loaded AFTER brain.css so its rules take precedence.
  *
  * Design system: token-driven, accent-blue single-hue,
  * surface + shadow hierarchy, --transition-fast interactions.
@@ -21,7 +22,8 @@
   background: transparent;
   color: var(--fill-secondary, #666666);
   transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+              border-color var(--transition-fast), box-shadow var(--transition-fast),
+              filter var(--transition-fast);
 }
 
 .leadero-root .brain-btn:hover {
@@ -153,6 +155,10 @@
   transition: box-shadow var(--transition-fast);
 }
 
+.leadero-root .brain-stat-card.primary {
+  border-left: 3px solid var(--accent-blue, #2ea8e5);
+}
+
 .leadero-root .brain-stat-card:hover {
   box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.10));
 }
@@ -239,6 +245,26 @@
   max-width: 420px;
   width: 90%;
   box-shadow: var(--shadow-lg, 0 4px 16px rgba(0, 0, 0, 0.12));
+}
+
+.leadero-root .brain-dialog h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 0 0 var(--space-3) 0;
+  color: var(--fill-primary, #1a1a1a);
+}
+
+.leadero-root .brain-dialog p {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary, #666666);
+  margin: 0 0 var(--space-4) 0;
+  line-height: 1.5;
+}
+
+.leadero-root .brain-dialog-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
 }
 
 @keyframes brain-fade-in {

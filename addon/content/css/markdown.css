@@ -13,7 +13,7 @@
   margin: 1em 0;
   overflow-x: auto;
   padding: 0.75em;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .leadero-markdown .mermaid-error {
@@ -21,7 +21,7 @@
   border: 1px solid var(--accent-red, #e5534b);
   background: rgba(239, 68, 68, 0.05);
   padding: 0.75em;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-family: monospace;
   color: var(--accent-red, #e5534b);
   white-space: pre-wrap;
@@ -37,7 +37,7 @@
 
 .leadero-markdown .mermaid-container {
   border: 1px solid var(--leadero-border, #d0d7de);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   margin: 12px 0;
   background: #fff;
@@ -56,7 +56,7 @@
 .leadero-markdown .mermaid-toolbar button {
   padding: 2px 8px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: #57606a;
   font-size: 12px;

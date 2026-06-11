@@ -340,7 +340,7 @@
 }
 .leadero-root .pg-section-retry {
   padding: 4px 12px; border: 1px solid var(--fill-quaternary, #ccc);
-  border-radius: 4px; background: none; cursor: pointer; color: var(--fill-primary, #333);
+  border-radius: var(--radius-sm); background: none; cursor: pointer; color: var(--fill-primary, #333);
 }
 .leadero-root .pg-section-retry:hover { background: var(--fill-quinary, #e0e0e0); }
 .leadero-root .pg-section-empty {

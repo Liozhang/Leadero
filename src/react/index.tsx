@@ -54,7 +54,7 @@ try {
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoSharedCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    leaderoUtilitiesCss, leaderoBrainCss, leaderoSharedCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }
