@@ -17,6 +17,23 @@ import type { AgentEngine } from '../agent/AgentEngine';
 import type { ResearchDomain } from '../../types/discovery';
 import domainEntityStore from './DomainEntityStore';
 import domainManager from './DomainManager';
+import { DiscoveryEvidenceArchiver } from './DiscoveryEvidenceArchiver';
+
+export type MiningMode = 'quick-scan' | 'deep-mining';
+
+export interface MiningOptions {
+  miningMode?: MiningMode;
+}
+
+/** Evidence archiver tool names for Phase 2 deep-mining */
+const DEEP_MINING_EXTRA_TOOLS = [
+  'discover-add-evidence',
+];
+
+/** Generate a unique mining run ID (format: run_<timestamp>_<random>) */
+function generateMiningRunId(): string {
+  return `run_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 // ── Per-phase tool restrictions ───────────────────────────────────
 
@@ -36,6 +53,7 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
     'discover-search-domain',
     'discover-extract-entities',
     'discover-add-entity',
+    'discover-add-evidence',
     'check-entities-in-library',
     'discover-get-domain-state',
     'discover-search-entities',
@@ -216,10 +234,16 @@ export class DomainDiscoveryEngine {
   private totalEntitiesFound = 0;
   private totalQueriesRun = 0;
   private seenToolIds = new Set<string>(); // deduplicate across onIteration calls
+  private miningMode: MiningMode = 'quick-scan';
+  private miningRunId: string = '';
+  private archiver: DiscoveryEvidenceArchiver | null = null;
+  /** Track recently added entity IDs for evidence linking */
+  private recentEntityIds = new Map<string, number>(); // name → entityId
 
   async runDiscovery(
     domainId: string,
     onProgress: DiscoveryProgressCallback,
+    options?: MiningOptions,
   ): Promise<void> {
     this.cancelToken = { aborted: false };
     this.totalEntitiesFound = 0;
@@ -227,6 +251,9 @@ export class DomainDiscoveryEngine {
     this.seenToolIds = new Set();
     this.onProgress = onProgress;
     this.currentDomainId = domainId;
+    this.miningMode = options?.miningMode || 'quick-scan';
+    this.miningRunId = generateMiningRunId();
+    this.recentEntityIds = new Map();
 
     try {
       // Clear tool result cache so AI sees fresh data during mining
@@ -236,6 +263,17 @@ export class DomainDiscoveryEngine {
       // Transition domain to mining status
       const domain = await domainManager.startMining(domainId);
 
+      // Create evidence archiver
+      this.archiver = new DiscoveryEvidenceArchiver(domainId, this.miningRunId);
+
+      // Create mining run record
+      await domainEntityStore.createMiningRun({
+        id: this.miningRunId,
+        domainId,
+        runType: 'initial',
+        mode: this.miningMode,
+      });
+
       // Create dedicated AgentEngine instance (isolated from chat singleton)
       const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
       this.agent = new AgentEngineClass();
@@ -244,6 +282,7 @@ export class DomainDiscoveryEngine {
       if (this.cancelToken.aborted) return;
       this.reportProgress('scoping', 0, 0);
       await this.executePhase('scoping', buildScopingPrompt(domain));
+      if (this.archiver) await this.archiver.flush();
 
       // Update domain status after scoping
       const updatedDomain = await domainEntityStore.getDomain(domainId);
@@ -251,7 +290,11 @@ export class DomainDiscoveryEngine {
       // ── Phase 2: Systematic Search ──
       if (this.cancelToken.aborted) return;
       this.reportProgress('systematic-search', this.totalEntitiesFound, this.totalQueriesRun);
-      await this.executePhase('systematic-search', buildSearchPrompt(updatedDomain!));
+      const searchPrompt = this.miningMode === 'deep-mining'
+        ? await this.buildDeepSearchPrompt(updatedDomain!)
+        : buildSearchPrompt(updatedDomain!);
+      await this.executePhase('systematic-search', searchPrompt);
+      if (this.archiver) await this.archiver.flush();
 
       // ── Phase 3: Relation Building ──
       if (this.cancelToken.aborted) return;
@@ -263,12 +306,32 @@ export class DomainDiscoveryEngine {
       this.reportProgress('synthesis', this.totalEntitiesFound, this.totalQueriesRun);
       await this.executePhase('synthesis', buildSynthesisPrompt(updatedDomain!));
 
-      // Complete
+      // Final flush and complete mining run
+      if (this.archiver) {
+        await this.archiver.flush();
+        const evidenceCount = this.archiver.getEvidenceCount();
+        await domainEntityStore.completeMiningRun(this.miningRunId, {
+          entitiesFound: this.totalEntitiesFound,
+          evidenceAdded: evidenceCount,
+        });
+      }
+
+      // Update domain with mining run reference
+      await domainEntityStore.updateDomain(domainId, {
+        last_mining_run_id: this.miningRunId,
+        last_mining_at: Date.now(),
+      } as any);
+
       await domainEntityStore.updateDomainStatus(domainId, 'active');
       const entityCounts = await domainEntityStore.getDomainEntityCounts(domainId);
       onProgress('miningComplete', { domainId, entityCounts });
 
     } catch (e: any) {
+      // Record error in mining run
+      try {
+        await domainEntityStore.completeMiningRun(this.miningRunId, { error: e.message || String(e) });
+      } catch { /* best effort */ }
+
       if (this.cancelToken.aborted) {
         // Restore domain status on cancel (C4)
         await domainEntityStore.updateDomainStatus(domainId, 'draft').catch(() => {});
@@ -277,9 +340,73 @@ export class DomainDiscoveryEngine {
         onProgress('miningError', { domainId, error: e.message || String(e) });
       }
     } finally {
+      // Ensure archiver flushes even on cancellation
+      if (this.archiver) {
+        try { await this.archiver.flush(); } catch { /* best effort */ }
+        this.archiver.cancel();
+        this.archiver = null;
+      }
       this.agent = null;
       this.onProgress = null;
     }
+  }
+
+  /** Build deep-mining search prompt with Brain context injection and evidence requirements */
+  private async buildDeepSearchPrompt(domain: ResearchDomain): Promise<string> {
+    const keywords = JSON.parse(domain.seed_keywords || '[]');
+    let brainContext = '';
+    try {
+      const { default: brainContextBuilder } = await import('../brain/BrainContextBuilder');
+      const ctx = await brainContextBuilder.build(keywords.join(' ') + ' ' + (domain.name || ''));
+      if (ctx.valid) brainContext = ctx.formattedText;
+    } catch { /* Brain context is optional */ }
+
+    return `## Domain Discovery — Phase 2: Deep Mining
+
+**Domain ID**: ${domain.id}
+You are performing DEEP mining in the research domain "${domain.name}".
+
+**Context**: ${domain.scope || keywords.join(', ')}
+
+${brainContext}
+
+### Deep Mining Protocol
+This is deep-mining mode — you must verify each entity with multiple sources.
+
+**Requirements:**
+1. For each dimension, search with 2-3 different query formulations
+2. For **key_paper** entities, you MUST use **get-pdf-text** to read the full paper content
+3. Each entity must have at least 2 independent source verifications
+4. After adding each entity, call **discover-add-evidence** to record the sources that support it
+5. Cross-reference discovered entities against the user's Zotero library with **check-entities-in-library**
+
+### Entity Dimensions (15 total)
+1. **researcher** — Key researchers, lab heads, rising stars
+2. **journal** — Top journals, specialized venues
+3. **technology** — Methods, tools, techniques, algorithms
+4. **lab** — Research groups, labs, teams
+5. **institution** — Universities, research institutes
+6. **company** — Companies commercializing the technology
+7. **conference** — Major conferences, workshops
+8. **funding_agency** — Grant agencies, foundations
+9. **dataset** — Key datasets, benchmarks
+10. **opensource_project** — Open-source tools, repositories
+11. **key_paper** — Landmark papers, highly-cited works (MUST read full text)
+12. **patent** — Key patents, IP landscape
+13. **standard** — Technical standards, protocols (ISO, IEEE, etc.)
+14. **regulation** — Regulatory frameworks, compliance requirements
+15. **grant** — Funding opportunities, grant programs
+
+### Process
+For each dimension:
+1. Use **discover-search-domain** with targeted queries
+2. Analyze results with **discover-extract-entities**
+3. Call **discover-add-entity** for each verified entity
+4. Call **discover-add-evidence** for each source used
+5. Use **check-entities-in-library** for cross-referencing
+6. Record important findings with **discover-log-activity**
+
+Target: 5+ well-verified entities per dimension with documented evidence.`;
   }
 
   cancel(): void {
@@ -331,10 +458,11 @@ Be thorough but focused. Quality over quantity.`,
         },
         onIteration: (_iteration: number, info: { status: string; tools?: any[] }) => {
           if (info.status === 'executing' && info.tools) {
+            const currentEntityIds = [...this.recentEntityIds.values()];
+
             for (const tool of info.tools) {
               // Count search-type tools as queries (executed at least once)
               if (tool.success === true && !this.seenToolIds.has(tool.name)) {
-                // Only count search tools as "queries"
                 if (tool.name === 'discover-search-domain' || tool.name === 'search-web' ||
                     tool.name === 'search-online-papers' || tool.name === 'deep-search') {
                   this.seenToolIds.add(tool.name);
@@ -351,8 +479,42 @@ Be thorough but focused. Quality over quantity.`,
                   if (!this.seenToolIds.has(key)) {
                     this.seenToolIds.add(key);
                     this.totalEntitiesFound++;
+                    // Track entity ID for evidence linking
+                    const result = tool.result;
+                    if (result?.entity?.id) {
+                      this.recentEntityIds.set(args.name, result.entity.id);
+                    }
                   }
                 } catch { /* skip malformed args */ }
+              }
+
+              // Archive evidence in deep-mining mode
+              if (this.archiver && this.miningMode === 'deep-mining') {
+                try {
+                  const args = typeof tool.arguments === 'string'
+                    ? JSON.parse(tool.arguments)
+                    : (tool.arguments || {});
+                  this.archiver.archiveIfNeeded(
+                    tool.name, args, tool.result, tool.success === true,
+                    currentEntityIds,
+                  );
+                } catch { /* evidence archival is best-effort */ }
+              }
+
+              // Brain learning: import-article succeeded → trigger auto-extraction
+              if (tool.name === 'import-article' && tool.success === true) {
+                try {
+                  const args = typeof tool.arguments === 'string'
+                    ? JSON.parse(tool.arguments)
+                    : (tool.arguments || {});
+                  const itemId = args?.itemId || args?.item_id;
+                  if (itemId) {
+                    // Fire-and-forget, don't block mining
+                    import('../brain/BrainTriggers').then(({ default: brainTriggers }) => {
+                      brainTriggers.processItemAuto(itemId).catch(() => {});
+                    }).catch(() => {});
+                  }
+                } catch { /* best effort */ }
               }
             }
           }

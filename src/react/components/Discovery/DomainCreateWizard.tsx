@@ -14,12 +14,17 @@ import { FormInput } from '../ui/FormInput';
 import { StepIndicator } from '../ui/StepIndicator';
 import * as discoveryTypes from '../../../types/discovery';
 
+type MiningMode = 'quick-scan' | 'deep-mining';
+type FollowFrequency = 'manual' | 'daily' | 'weekly' | 'biweekly';
+
 interface Props {
   onCreate: (payload: {
     name: string;
     seedKeywords: string[];
     seedPaperIds: number[];
     scope: string;
+    miningMode: MiningMode;
+    followFrequency: FollowFrequency;
   }) => Promise<discoveryTypes.ResearchDomain | null>;
   onCancel: () => void;
 }
@@ -37,6 +42,8 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
   const [keywordInput, setKeywordInput] = useState('');
   const [keywords, setKeywords] = useState<string[]>([]);
   const [scope, setScope] = useState('');
+  const [miningMode, setMiningMode] = useState<MiningMode>('deep-mining');
+  const [followFrequency, setFollowFrequency] = useState<FollowFrequency>('manual');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,6 +89,8 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         seedKeywords: keywords,
         seedPaperIds: [],
         scope: scope.trim(),
+        miningMode,
+        followFrequency,
       });
       if (!result) {
         setError(getString('discovery-create-error') || 'Failed to create domain');
@@ -236,6 +245,61 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                   {getString('discovery-scope') || 'Scope'}
                 </div>
                 <div className="discovery-wizard-summary-scope">{scope}</div>
+              </div>
+            )}
+          </div>
+
+          {/* Mining mode + Follow frequency */}
+          <div className="discovery-wizard-config">
+            <div className="discovery-wizard-config-row">
+              <div className="discovery-wizard-config-label">
+                {getString('discovery-mining-mode-label') || 'Mining Mode'}
+              </div>
+              <div className="discovery-wizard-config-options">
+                <button
+                  className={`discovery-wizard-config-btn${miningMode === 'quick-scan' ? ' active' : ''}`}
+                  onClick={() => setMiningMode('quick-scan')}
+                >
+                  {getString('discovery-mining-mode-quick') || 'Quick Scan'}
+                </button>
+                <button
+                  className={`discovery-wizard-config-btn${miningMode === 'deep-mining' ? ' active' : ''}`}
+                  onClick={() => setMiningMode('deep-mining')}
+                >
+                  {getString('discovery-mining-mode-deep') || 'Deep Mining'}
+                </button>
+              </div>
+            </div>
+            {miningMode === 'quick-scan' && (
+              <div className="discovery-wizard-config-hint">
+                {getString('discovery-mining-mode-quick-hint') || 'Faster, broader coverage, no full-text reading.'}
+              </div>
+            )}
+            {miningMode === 'deep-mining' && (
+              <div className="discovery-wizard-config-hint">
+                {getString('discovery-mining-mode-deep-hint') || 'Reads full papers, verifies with multiple sources, archives evidence. Takes longer but produces higher quality results.'}
+              </div>
+            )}
+
+            <div className="discovery-wizard-config-row">
+              <div className="discovery-wizard-config-label">
+                {getString('discovery-follow-frequency-label') || 'Follow-up'}
+              </div>
+              <div className="discovery-wizard-config-options">
+                {(['manual', 'daily', 'weekly', 'biweekly'] as FollowFrequency[]).map(freq => (
+                  <button
+                    key={freq}
+                    className={`discovery-wizard-config-btn${followFrequency === freq ? ' active' : ''}`}
+                    onClick={() => setFollowFrequency(freq)}
+                  >
+                    {getString(`discovery-follow-${freq}`) || freq}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {followFrequency === 'manual' && (
+              <div className="discovery-wizard-config-hint">
+                {getString('discovery-follow-manual-hint') || 'You can trigger follow-up mining manually later.'}
               </div>
             )}
           </div>

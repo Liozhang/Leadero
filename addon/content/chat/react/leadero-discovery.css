@@ -1394,3 +1394,61 @@
 .leadero-root .discovery-evidence-type-label {
   text-transform: capitalize;
 }
+
+/* ══════════════════════════════════════════════════════════════
+   Mining Config (mode + follow frequency)
+   ══════════════════════════════════════════════════════════════ */
+
+.leadero-root .discovery-wizard-config {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.leadero-root .discovery-wizard-config-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leadero-root .discovery-wizard-config-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--fill-secondary);
+}
+
+.leadero-root .discovery-wizard-config-options {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.leadero-root .discovery-wizard-config-btn {
+  font-size: var(--text-sm);
+  padding: 4px 10px;
+  border: 1px solid var(--stroke-secondary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.leadero-root .discovery-wizard-config-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.leadero-root .discovery-wizard-config-btn.active {
+  background: var(--accent-blue-bg);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+.leadero-root .discovery-wizard-config-hint {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: 1.4;
+}

@@ -1058,6 +1058,19 @@ discovery-entity-type = Type
 discovery-entity-detail-back = Back
 discovery-entity-relations-title = Relations
 discovery-entity-evidence-title = Evidence
+
+# Discovery Mining Mode + Follow Frequency
+discovery-mining-mode-label = Mining Mode
+discovery-mining-mode-quick = Quick Scan
+discovery-mining-mode-deep = Deep Mining
+discovery-mining-mode-quick-hint = Faster, broader coverage. Suitable for initial exploration.
+discovery-mining-mode-deep-hint = Reads full papers, verifies with multiple sources, archives evidence. Higher quality but takes longer.
+discovery-follow-frequency-label = Follow-up
+discovery-follow-manual = Manual
+discovery-follow-daily = Daily
+discovery-follow-weekly = Weekly
+discovery-follow-biweekly = Biweekly
+discovery-follow-manual-hint = You can trigger follow-up mining manually from the domain detail page.
 discovery-entity-description = Description
 discovery-entity-desc-placeholder = Brief description of this entity
 discovery-entity-details = Additional Details

@@ -162,16 +162,17 @@ class DomainEntityStore {
     return rows?.[0] ?? null;
   }
 
-  async createDomain(payload: CreateDomainPayload): Promise<ResearchDomain> {
+  async createDomain(payload: CreateDomainPayload & { config?: string }): Promise<ResearchDomain> {
     const id = generateDomainId();
     const now = Date.now();
     const keywords = JSON.stringify(payload.seedKeywords || []);
     const paperIds = JSON.stringify(payload.seedPaperIds || []);
+    const config = payload.config || '{}';
 
     await Zotero.DB.queryAsync(
       `INSERT INTO leadero_domains (id, name, seed_keywords, seed_paper_ids, scope, status, config, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'draft', '{}', ?, ?)`,
-      [id, payload.name, keywords, paperIds, payload.scope || '', now, now],
+       VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
+      [id, payload.name, keywords, paperIds, payload.scope || '', config, now, now],
     );
 
     return (await this.getDomain(id))!;

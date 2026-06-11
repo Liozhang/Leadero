@@ -111,6 +111,11 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-evidence-excerpt', 'discovery-evidence-time', 'discovery-evidence-source',
   'discovery-entity-detail-back', 'discovery-entity-relations-title',
   'discovery-entity-evidence-title',
+  // Mining mode + follow frequency
+  'discovery-mining-mode-label', 'discovery-mining-mode-quick', 'discovery-mining-mode-deep',
+  'discovery-mining-mode-quick-hint', 'discovery-mining-mode-deep-hint',
+  'discovery-follow-frequency-label', 'discovery-follow-manual', 'discovery-follow-daily',
+  'discovery-follow-weekly', 'discovery-follow-biweekly', 'discovery-follow-manual-hint',
 ];
 
 export class DiscoveryWindowBridge {
@@ -175,7 +180,17 @@ export class DiscoveryWindowBridge {
         }
         case 'discovery.createDomain': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          result = await store.createDomain(payload);
+          // Embed mining mode and follow frequency into domain config
+          const configPayload = {
+            ...payload,
+            config: JSON.stringify({
+              cronEnabled: false,
+              cronSchedule: '',
+              miningMode: payload?.miningMode || 'deep-mining',
+              followFrequency: payload?.followFrequency || 'manual',
+            }),
+          };
+          result = await store.createDomain(configPayload);
           break;
         }
         case 'discovery.updateDomain': {
@@ -215,6 +230,7 @@ export class DiscoveryWindowBridge {
           const engine = new DomainDiscoveryEngine();
           this.miningEngines.set(payload?.domainId, engine);
           const domainId = payload?.domainId;
+          const options = payload?.miningMode ? { miningMode: payload.miningMode as 'quick-scan' | 'deep-mining' } : undefined;
           engine.runDiscovery(domainId, (event, p) => {
             if (event === 'miningProgress') {
               this.sendNotifyToIframe('discovery.miningProgress', p);

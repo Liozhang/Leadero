@@ -1045,6 +1045,19 @@ discovery-entity-type = 类型
 discovery-entity-detail-back = 返回
 discovery-entity-relations-title = 关联
 discovery-entity-evidence-title = 证据
+
+# Discovery Mining Mode + Follow Frequency
+discovery-mining-mode-label = 挖掘模式
+discovery-mining-mode-quick = 快速扫描
+discovery-mining-mode-deep = 深度挖掘
+discovery-mining-mode-quick-hint = 更快、更广的覆盖。适合初步探索。
+discovery-mining-mode-deep-hint = 阅读全文、多源验证、归档证据。质量更高但耗时更长。
+discovery-follow-frequency-label = 跟进更新
+discovery-follow-manual = 手动
+discovery-follow-daily = 每天
+discovery-follow-weekly = 每周
+discovery-follow-biweekly = 每两周
+discovery-follow-manual-hint = 可以在领域详情页手动触发跟进挖掘。
 discovery-entity-description = 描述
 discovery-entity-desc-placeholder = 简要描述此实体
 discovery-entity-details = 更多详情
