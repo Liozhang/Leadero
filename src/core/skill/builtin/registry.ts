@@ -945,7 +945,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
               const annItem = Zotero.Items.get(typeof ann === "number" ? ann : ann.id);
               if (!annItem) continue;
               // Only highlight annotations (type=1) that handler would process
-              if ((annItem.annotationType as number) !== 1) continue;
+              if ((annItem.annotationType as any) !== 1) continue;
               const text = (annItem.annotationText || "").trim();
               if (!text || text.length < 10) continue;
               const color = annItem.annotationColor || "#ffd400";
@@ -990,7 +990,6 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         // ── record-profile-dimension ──
         case "record-profile-dimension": {
           const { default: ProfileManager } = await import("../../memory/ProfileManager");
-          await ProfileManager.initialize();
           return ProfileManager.getModel();
         }
         // ── remember-fact ──
@@ -1478,7 +1477,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
                 try {
                   const att = Zotero.Items.get(s.attId);
                   if (att && s.oldName) {
-                    await att.renameAttachmentFile(s.oldName, { overwrite: false, unique: true, updateTitle: true, out: {} });
+                    await (att as any).renameAttachmentFile(s.oldName, { overwrite: false, unique: true, updateTitle: true, out: {} });
                   }
                 } catch { /* best-effort */ }
               }
@@ -1737,7 +1736,6 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
             description: `Update profile dimension "${args.dimension}"`,
             revert: async () => {
               const { default: PM } = await import("../../memory/ProfileManager");
-              await PM.initialize();
               if (oldModel) await (PM as any).saveModel(oldModel);
             },
           };
