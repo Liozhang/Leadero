@@ -178,6 +178,7 @@ pref-webdav-backup-no-remote = 遠端沒有找到備份檔案。
 pref-webdav-backup-conflict = 遠端存在備份（{ $date }），繼續上傳將覆蓋。是否繼續？
 pref-webdav-backup-restore-confirm = 恢復將覆蓋本地所有 Leadero 資料。建議先備份當前資料。此操作不可撤銷，是否繼續？
 pref-webdav-backup-delete-confirm = 確定要刪除遠端的所有 Leadero 備份檔案嗎？
+pref-webdav-backup-delete-success = 遠端備份已刪除。
 pref-webdav-backup-last-time = 上次備份：{ $date }（{ $size }）
 pref-webdav-backup-never = 從未備份
 pref-webdav-backup-emb-status = Embeddings：{ $status }
@@ -198,8 +199,9 @@ pref-about-link-license = 授權條款 (MIT)
 pref-about-copyright = Copyright 2025 nicepkg. 以 MIT 授權條款發佈。
 
 # 聊天历史操作
-pref-chat-clear-history = 清除聊天历史
-pref-chat-export-history = 导出聊天历史
+pref-chat-clear-history = 清除聊天歷史
+pref-chat-clear-history-success = 聊天歷史已清除。
+pref-chat-export-history = 導出聊天歷史
 
 # Soul 描述
 soul-personality = 性格
@@ -370,6 +372,9 @@ pref-brain-management = 知識管理
 pref-brain-open-dashboard = 打開學術腦面板
 pref-brain-export = 匯出知識
 pref-brain-clear = 清空所有知識
+pref-brain-clear-confirm = 這將永久刪除所有已提取的概念、關係和處理日誌。確定要繼續嗎？
+pref-brain-clear-success = 所有知識資料已清空。
+pref-brain-clear-failed = 清空知識失敗：{ $error }
 pref-brain-auto-cleanup = 自動清理孤立知識
 pref-category-system = 系統與維護
 pref-category-system-desc = 快捷鍵、資料管理和關於

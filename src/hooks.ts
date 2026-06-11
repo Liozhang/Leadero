@@ -564,6 +564,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "clearChatHistory":
       try {
         await chatHistoryStore.clearAllHistory();
+        Services.prompt.alert(null, "Leadero", getString("pref-chat-clear-history-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] clearChatHistory failed: ${e}`);
         Services.prompt.alert(null, "Leadero", `Failed to clear chat history: ${e}`);
@@ -593,25 +594,13 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       break;
 
     case "clearCache": {
-      const feedbackEl = prefWindow?.document.getElementById(
-        `zotero-prefpane-${config.addonRef}-feedback-clear-cache`
-      ) as HTMLElement | null;
       try {
         const AICache = (await import("./core/cache/AICache")).default;
-        await AICache.clear();
-        if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-clear-cache-success");
-          feedbackEl.className = "connection-message success";
-          setTimeout(() => { feedbackEl.textContent = ""; }, 3000);
-        }
+        AICache.clear();
+        Services.prompt.alert(null, "Leadero", getString("pref-clear-cache-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] clearCache failed: ${e}`);
-        if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-clear-cache-failed", { args: { error: String(e) } });
-          feedbackEl.className = "connection-message error";
-        } else {
-          Services.prompt.alert(null, "Leadero", `Failed to clear cache: ${e}`);
-        }
+        Services.prompt.alert(null, "Leadero", getString("pref-clear-cache-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -674,9 +663,6 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     }
 
     case "resetAllData": {
-      const feedbackEl = prefWindow?.document.getElementById(
-        `zotero-prefpane-${config.addonRef}-feedback-reset-all`
-      ) as HTMLElement | null;
       try {
         // First confirmation: explain consequences
         const confirmed = Services.prompt.confirm(
@@ -693,6 +679,8 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           "Leadero",
           getString("pref-reset-all-prompt"),
           input,
+          "",
+          { value: false },
         );
         if (!ok || input.value.trim() !== "RESET") break;
 
@@ -709,20 +697,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         // Delete all plugin preferences in one shot
         Services.prefs.deleteBranch(`${config.prefsPrefix}.`);
 
-        if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-reset-all-success");
-          feedbackEl.className = "connection-message success";
-        } else {
-          Services.prompt.alert(null, "Leadero", getString("pref-reset-all-success"));
-        }
+        Services.prompt.alert(null, "Leadero", getString("pref-reset-all-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] resetAllData failed: ${e}`);
-        if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-reset-all-failed", { args: { error: String(e) } });
-          feedbackEl.className = "connection-message error";
-        } else {
-          Services.prompt.alert(null, "Leadero", `Failed to reset all data: ${e}`);
-        }
+        Services.prompt.alert(null, "Leadero", getString("pref-reset-all-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -747,12 +725,14 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         });
 
         const status = backupManager.getLastStatus();
+        const successMsg = getString("pref-webdav-backup-success", {
+          args: { size: formatBytes(status.lastMainSize ?? 0) },
+        });
         if (feedbackEl) {
-          feedbackEl.textContent = getString("pref-webdav-backup-success", {
-            args: { size: formatBytes(status.lastMainSize ?? 0) },
-          });
+          feedbackEl.textContent = successMsg;
           feedbackEl.className = "connection-message success";
         }
+        Services.prompt.alert(null, "Leadero", successMsg);
         const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
         await updateBackupStatusDisplay(prefWindow!.document);
       } catch (e) {
@@ -851,6 +831,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           feedbackEl.textContent = getString("pref-webdav-backup-never");
           feedbackEl.className = "connection-message";
         }
+        Services.prompt.alert(null, "Leadero", getString("pref-webdav-backup-delete-success"));
         const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
         await updateBackupStatusDisplay(prefWindow!.document);
       } catch (e) {

@@ -178,6 +178,7 @@ pref-webdav-backup-no-remote = No backup file found on remote.
 pref-webdav-backup-conflict = Remote backup exists ({ $date }). Continue to overwrite?
 pref-webdav-backup-restore-confirm = Restore will overwrite all local Leadero data. This action cannot be undone. Continue?
 pref-webdav-backup-delete-confirm = Are you sure you want to delete all remote Leadero backup files?
+pref-webdav-backup-delete-success = Remote backup deleted successfully.
 pref-webdav-backup-last-time = Last backup: { $date } ({ $size })
 pref-webdav-backup-never = Never backed up
 pref-webdav-backup-emb-status = Embeddings: { $status }
@@ -199,6 +200,7 @@ pref-about-copyright = Copyright 2025 nicepkg. Released under MIT License.
 
 # Chat History Actions
 pref-chat-clear-history = Clear Chat History
+pref-chat-clear-history-success = Chat history cleared successfully.
 pref-chat-export-history = Export Chat History
 
 # Soul description
@@ -385,6 +387,9 @@ pref-brain-management = Knowledge Management
 pref-brain-open-dashboard = Open Brain Dashboard
 pref-brain-export = Export Knowledge
 pref-brain-clear = Clear All Knowledge
+pref-brain-clear-confirm = This will permanently delete all extracted concepts, relations, and processing logs. Are you sure?
+pref-brain-clear-success = All brain knowledge has been cleared.
+pref-brain-clear-failed = Failed to clear knowledge: { $error }
 pref-brain-auto-cleanup = Auto cleanup orphaned knowledge
 pref-category-system = System & Maintenance
 pref-category-system-desc = Shortcuts, data management, and about
