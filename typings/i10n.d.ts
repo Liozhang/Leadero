@@ -514,6 +514,8 @@ export type FluentMessageId =
   | 'discovery-load-more'
   | 'discovery-loading'
   | 'discovery-manual-mine-btn'
+  | 'discovery-mining-config'
+  | 'discovery-mining-config-title'
   | 'discovery-mining-domain'
   | 'discovery-mining-info-desc'
   | 'discovery-mining-info-title'

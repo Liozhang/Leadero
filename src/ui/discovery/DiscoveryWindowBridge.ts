@@ -122,6 +122,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-follow-weekly', 'discovery-follow-biweekly', 'discovery-follow-manual-hint',
   'discovery-follow-7days', 'discovery-follow-monthly', 'discovery-follow-3months',
   'discovery-cron-config-title', 'discovery-manual-mine-btn',
+  'discovery-mining-config', 'discovery-mining-config-title',
   // Shared UI components
   'error-boundary-message', 'error-boundary-retry',
   'markdown-loading', 'searchable-select-no-match',
