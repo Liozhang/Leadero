@@ -184,6 +184,8 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
             <p>{getString('usage-desc')}</p>
           </div>
 
+          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
+
           <div className="usage-global-range">
             {(['7d', '30d', 'all'] as RangeType[]).map(r => (
               <button
@@ -197,8 +199,6 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           </div>
 
           <UsageStatsCards stats={stats} />
-
-          <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
 
           <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} />
         </>
