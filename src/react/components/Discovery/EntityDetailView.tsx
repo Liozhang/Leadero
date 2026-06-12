@@ -7,11 +7,14 @@
  * @module react/components/Discovery/EntityDetailView
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { discRequest } from '../../utils/discoveryBridge';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
 import { EvidenceList } from './EvidenceList';
+import { MiningConfigModal } from './MiningConfigModal';
+import { ContextMenu } from '../ui/ContextMenu';
+import type { ContextMenuItem } from '../ui/ContextMenu';
 import type { DomainEntity, EntityRelation, EntityEvidence } from '../../../types/discovery';
 
 /** Convert camelCase key to display format */
@@ -23,15 +26,20 @@ interface Props {
   entityId: number;
   domainId: string;
   onBack: () => void;
+  domainConfig: string;
+  domainStatus: string;
+  onConfigChanged: () => void;
 }
 
-export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }) => {
+export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, domainConfig, domainStatus, onConfigChanged }) => {
   const [entity, setEntity] = useState<DomainEntity | null>(null);
   const [relations, setRelations] = useState<EntityRelation[]>([]);
   const [evidence, setEvidence] = useState<EntityEvidence[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [researchStatus, setResearchStatus] = useState<'idle' | 'starting' | 'error'>('idle');
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [miningConfigOpen, setMiningConfigOpen] = useState(false);
 
   const fetchDetail = useCallback(async () => {
     setLoading(true);
@@ -95,13 +103,35 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }
   const confidencePct = Math.round(entity.confidence * 100);
   const confidenceLevel = confidencePct >= 80 ? 'high' : confidencePct >= 60 ? 'medium' : 'low';
 
+  const headerMenuItems = useMemo<ContextMenuItem[]>(() => [
+    {
+      label: getString('discovery-mining-config') || 'Mining Config',
+      onClick: () => setMiningConfigOpen(true),
+    },
+  ], []);
+
   return (
     <div className="discovery-entity-detail-view">
-      {/* Back button */}
-      <div className="discovery-entity-detail-back">
+      {/* Header with back + menu */}
+      <div className="discovery-entity-detail-back" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button onClick={onBack} className="discovery-back-btn">
           ← {getString('discovery-entity-detail-back') || 'Back'}
         </button>
+        <div className="discovery-header-actions">
+          <button
+            onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
+            className="discovery-back-btn"
+            style={{ padding: '4px 6px', fontSize: 14 }}
+          >
+            ⋯
+          </button>
+          {headerMenuOpen && (
+            <ContextMenu
+              items={headerMenuItems}
+              onClose={() => setHeaderMenuOpen(false)}
+            />
+          )}
+        </div>
       </div>
 
       {/* Entity Header */}
@@ -211,6 +241,17 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }
         </div>
         <EvidenceList evidence={evidence} />
       </div>
+
+      {/* Mining Config Modal */}
+      {miningConfigOpen && (
+        <MiningConfigModal
+          domainId={domainId}
+          domainConfig={domainConfig}
+          domainStatus={domainStatus}
+          onClose={() => setMiningConfigOpen(false)}
+          onConfigChanged={onConfigChanged}
+        />
+      )}
     </div>
   );
 };
