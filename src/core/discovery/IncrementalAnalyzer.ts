@@ -170,9 +170,19 @@ export async function syncToBrain(
     const recentEntities = await domainEntityStore.getEntities(domainId, undefined, 1, 20);
 
     for (const entity of recentEntities.items) {
-      // Skip if this concept already exists in Brain
-      const existing = await brainStore.searchKnowledge(entity.name, { showHidden: false }, 1, 5);
-      if (existing?.total && existing.total > 0) continue;
+      // Skip if this concept already exists in Brain (exact match via rowToKnowledge check)
+      // Use a specific search to avoid fuzzy LIKE matching missing partial matches
+      const exactRows = await brainStore.searchKnowledge(entity.name, {
+        showHidden: false,
+        domain: entity.entity_type,
+      }, 1, 5);
+      if (exactRows?.total && exactRows.total > 0) {
+        // Verify it's an exact match, not a partial LIKE hit
+        const match = exactRows.items.find(
+          (c: any) => c.concept === entity.name && c.domain === entity.entity_type,
+        );
+        if (match) continue;
+      }
 
       // Store as a Brain knowledge entry from discovery
       await brainStore.storeKnowledge({
@@ -182,6 +192,7 @@ export async function syncToBrain(
         level: 'L1',
         keywords: [entity.entity_type, entity.name],
         confidence: entity.confidence || 0.5,
+        metadata: { source: 'discovery', domainId },
       });
     }
   } catch { /* Brain sync is best-effort */ }
