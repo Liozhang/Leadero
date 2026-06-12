@@ -684,7 +684,7 @@ class SearchPipeline {
     // Detect query language for prompt matching
     const isChineseQuery = /[\u4e00-\u9fff]/.test(query);
     const langInstruction = isChineseQuery
-      ? "用中文输出 relevance_reason、key_contribution、tags 和 primary_domain。"
+      ? "Output relevance_reason, key_contribution, tags, and primary_domain in Chinese."
       : "Output relevance_reason, key_contribution, tags, and primary_domain in English.";
 
     const paperSummaries = scored.map((s, i) => ({

@@ -10,6 +10,7 @@
 import TaskStore from "./TaskStore";
 import progressTracker from "../progress/ProgressTracker";
 import SoulManager from "../soul/SoulManager";
+import { getString } from "../../utils/locale";
 import type {
   TaskData,
   TaskStatus,
@@ -237,7 +238,7 @@ class TaskManager {
     const progressId = progressTracker.start({
       type: "task",
       name: task.title,
-      message: `正在执行任务: ${task.title}`,
+      message: getString('task-executing', { args: { title: task.title } }),
     });
 
     try {

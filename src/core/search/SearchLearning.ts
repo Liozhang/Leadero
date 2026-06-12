@@ -214,29 +214,29 @@ export class SearchLearning {
       return `${i + 1}. [${p.title}] ${abstract}${tags ? ` | tags: ${tags}` : ""}`;
     });
 
-    const prompt = `你是一个学术搜索策略专家。基于以下高质量论文，发现新的搜索方向。
+    const prompt = `You are an academic search strategy expert. Based on the following high-quality papers, discover new search directions.
 
-## 原始查询
+## Original Query
 ${query}
 
-## 高质量论文 (score >= 70)
+## High-Quality Papers (score >= 70)
 ${summaries.join("\n")}
 
-## 已知有效查询
+## Known Effective Queries
 ${this.getEffectiveQueries(10).map((e) => `- "${e.query}" (score: ${e.avgScore.toFixed(0)})`).join("\n")}
 
-## 高质量域名
+## High-Quality Domains
 ${Array.from(this.getHighQualityDomains().entries())
       .slice(0, 10)
-      .map(([d, c]) => `- ${d} (${c}次)`)
+      .map(([d, c]) => `- ${d} (${c} occurrences)`)
       .join("\n")}
 
-## 任务
-1. 分析这些高质量论文的共同主题和技术方向
-2. 提取原始查询未覆盖的新搜索词 (new_search_queries)
-3. 识别值得加入白名单的新学术域名 (new_domains_for_whitelist)
+## Task
+1. Analyze common themes and technical directions across these high-quality papers
+2. Extract new search terms not covered by the original query (new_search_queries)
+3. Identify new academic domains worth whitelisting (new_domains_for_whitelist)
 
-## 输出格式 (纯JSON, 无markdown代码块)
+## Output Format (pure JSON, no markdown code block)
 {"new_search_queries":["query1","query2","query3"],"new_domains_for_whitelist":["domain1","domain2"]}`;
 
     const provider = AIProviderRegistry.getProviderForFeature("chat");

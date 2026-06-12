@@ -1,8 +1,8 @@
 /**
- * AcademicQueryAdapter — 将通用查询转换为学术搜索引擎专属查询。
+ * AcademicQueryAdapter — Converts general queries into academic search engine-specific queries.
  *
- * LLM 主路径：一次 AI 调用为所有引擎生成适配查询。
- * 规则后备：基于 MeSH 映射和关键词提取构造查询，不依赖外部 API。
+ * LLM primary path: one AI call generates adapted queries for all engines.
+ * Rule-based fallback: constructs queries based on MeSH mapping and keyword extraction, no external API dependency.
  */
 
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -20,9 +20,9 @@ export interface AdaptedQueries {
 
 // ==================== MeSH Mapping ====================
 
-/** 高频 MeSH 映射表（key 统一小写），覆盖常见生物医学 / CS 术语 */
+/** High-frequency MeSH mapping table (keys normalized to lowercase), covering common biomedical / CS terms */
 const MESH_MAP: Readonly<Record<string, string[]>> = {
-  // 生物医学
+  // Biomedical
   "rna-seq": ["RNA-Seq", "Transcriptome", "Gene Expression Profiling"],
   "transcriptomics": ["Transcriptome", "Gene Expression Profiling"],
   "crispr": ["CRISPR-Cas Systems", "Gene Editing"],
@@ -72,7 +72,7 @@ const MESH_MAP: Readonly<Record<string, string[]>> = {
   "attention mechanism": ["Attention", "Deep Learning"],
   "knowledge graph": ["Knowledge Bases", "Semantics"],
   "federated learning": ["Machine Learning", "Distributed Computing"],
-  // 通用方法
+  // General methods
   "gene therapy": ["Gene Therapy"],
   "cell therapy": ["Cell Therapy", "Cell- and Tissue-Based Therapy"],
   "gene knockout": ["Gene Knockout Techniques"],
@@ -153,19 +153,19 @@ Pure JSON — one optimized query string per engine:
 
 export class AcademicQueryAdapter {
   /**
-   * 将通用查询转换为各学术搜索引擎专属查询。
-   * 先尝试 LLM 路径，失败回退规则路径。
+   * Convert a general query into academic search engine-specific queries.
+   * Tries LLM path first, falls back to rule-based path on failure.
    */
   async adapt(query: string): Promise<AdaptedQueries> {
-    // LLM 路径
+    // LLM path
     const llmResult = await this.llmAdapt(query);
     if (llmResult) return llmResult;
 
-    // 规则后备
+    // Rule-based fallback
     return this.ruleBasedAdapt(query);
   }
 
-  // ── LLM 路径 ───────────────────────────────────
+  // ── LLM Path ───────────────────────────────────
 
   private async llmAdapt(query: string): Promise<AdaptedQueries | null> {
     const provider = AIProviderRegistry.getProviderForFeature("chat");
@@ -197,9 +197,9 @@ export class AcademicQueryAdapter {
     }
   }
 
-  // ── 规则后备路径 ───────────────────────────────
+  // ── Rule-Based Fallback Path ───────────────────────────────
 
-  /** 从查询中提取英文关键词（含连字符术语如 RNA-seq） */
+  /** Extract English keywords from query (including hyphenated terms like RNA-seq) */
   static extractKeywords(query: string): string[] {
     const words = query.match(/[a-zA-Z][a-zA-Z0-9\-]{2,}/g) || [];
     return words.filter((w) => !STOP_WORDS.has(w.toLowerCase()));
@@ -225,7 +225,7 @@ export class AcademicQueryAdapter {
     };
   }
 
-  /** PubMed: MeSH 映射 + 布尔查询 */
+  /** PubMed: MeSH mapping + boolean query */
   private buildPubMedQuery(keywords: string[], fallback: string): string {
     if (keywords.length === 0) return fallback;
 
@@ -244,7 +244,7 @@ export class AcademicQueryAdapter {
     return terms.length > 0 ? terms.join(" AND ") : fallback;
   }
 
-  /** Europe PMC: 类似 PubMed 的布尔查询 */
+  /** Europe PMC: boolean query similar to PubMed */
   private buildEuropePmcQuery(keywords: string[], fallback: string): string {
     if (keywords.length === 0) return fallback;
 
@@ -263,14 +263,14 @@ export class AcademicQueryAdapter {
     return terms.length > 0 ? terms.join(" AND ") : fallback;
   }
 
-  /** Semantic Scholar / OpenAlex / CrossRef: 关键词空格拼接 */
+  /** Semantic Scholar / OpenAlex / CrossRef: keyword space-joined */
   private buildKeywordQuery(keywords: string[], maxTerms: number, fallback: string): string {
     return keywords.length > 0
       ? keywords.slice(0, maxTerms).join(" ")
       : fallback;
   }
 
-  /** arXiv: 去除停用词后的核心关键词 */
+  /** arXiv: core keywords after removing stop words */
   private buildArxivQuery(keywords: string[], fallback: string): string {
     const core = keywords
       .filter((kw) => !ARXIV_NOISE.has(kw.toLowerCase()))
@@ -278,12 +278,12 @@ export class AcademicQueryAdapter {
     return core.length > 0 ? core.join(" ") : fallback;
   }
 
-  // ── JSON 解析 ─────────────────────────────────
+  // ── JSON Parsing ─────────────────────────────────
 
   private parseJSON(content: string): Record<string, string> | null {
     if (!content) return null;
 
-    // 尝试提取 code block
+    // Try to extract code block
     const codeBlockMatch = content.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
     if (codeBlockMatch) {
       try {
@@ -291,12 +291,12 @@ export class AcademicQueryAdapter {
       } catch { /* fall through */ }
     }
 
-    // 直接解析
+    // Direct parse
     try {
       return JSON.parse(content.trim());
     } catch { /* fall through */ }
 
-    // 提取第一个 JSON 对象
+    // Extract first JSON object
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       try {

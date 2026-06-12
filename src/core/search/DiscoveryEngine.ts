@@ -147,22 +147,22 @@ class DiscoveryEngine {
 
     if (!title && !abstract) return { concepts: [], suggestedQueries: [] };
 
-    const prompt = `你是学术研究分析专家。从以下论文中提取关联概念和潜在搜索方向。
+    const prompt = `You are an academic research analysis expert. Extract related concepts and potential search directions from the following paper.
 
-## 论文信息
-标题: ${title}
-摘要: ${abstract.slice(0, 2000)}
-标签: ${tags || "无"}
+## Paper Information
+Title: ${title}
+Abstract: ${abstract.slice(0, 2000)}
+Tags: ${tags || "None"}
 
-## 任务
-1. 提取 5-8 个核心概念(方法、数据集、框架、理论、技术)
-2. 为每个概念判断类型和相关性
-3. 基于这些概念, 生成 3-5 个可用于发现关联论文的搜索查询
-4. 查询应覆盖: 同方法不同应用、同应用不同方法、扩展/改进方法
-5. 同时生成中英文查询
+## Task
+1. Extract 5-8 core concepts (methods, datasets, frameworks, theories, techniques)
+2. Determine the type and relevance for each concept
+3. Based on these concepts, generate 3-5 search queries that can be used to discover related papers
+4. Queries should cover: same method applied to different domains, same domain with different methods, extended/improved methods
+5. Generate queries in both English and Chinese
 
-## 输出格式 (纯JSON, 无markdown代码块)
-{"concepts":[{"concept":"英文概念名","conceptZh":"中文概念名","type":"method|dataset|framework|domain|technique|theory","relevance":0.9,"context":"该概念在论文中的作用"}],"suggestedQueries":["英文查询","中文查询"]}`;
+## Output Format (pure JSON, no markdown code block)
+{"concepts":[{"concept":"concept name in English","conceptZh":"concept name in Chinese","type":"method|dataset|framework|domain|technique|theory","relevance":0.9,"context":"the role of this concept in the paper"}],"suggestedQueries":["English query","Chinese query"]}`;
 
     try {
       const response = await provider.execute({
@@ -297,39 +297,39 @@ class DiscoveryEngine {
     const blacklist = this.getBlacklist();
     const blacklistedJournals = blacklist.journals.join(", ");
 
-    const prompt = `你是学术文献评估专家。评估以下论文与用户研究方向的关联度。
+    const prompt = `You are an academic literature evaluation expert. Evaluate the relevance of the following papers to the user's research direction.
 
-## 用户研究方向 (从论文《${sourceTitle}》提取)
-核心概念: ${conceptsStr}
+## User's Research Direction (extracted from paper "${sourceTitle}")
+Core concepts: ${conceptsStr}
 
-## 待评估论文
+## Papers to Evaluate
 ${JSON.stringify(paperSummaries)}
 
-## 评估规则
-### 类型基分
-- 原创研究/新方法: 65
-- 技术教程/深度解读: 50
-- 综述/调研: 40
-- 工具/数据集发布: 55
-- 预印本: 60
+## Evaluation Rules
+### Type Base Score
+- Original research / new method: 65
+- Technical tutorial / deep dive: 50
+- Survey / review: 40
+- Tool / dataset release: 55
+- Preprint: 60
 
-### 加分
-+ 直接使用/改进了核心概念中的方法: +15
-+ 解决了相关领域的关键问题: +10
-+ 有实验验证和基准测试: +8
-+ 来自顶刊/顶会: +5
-+ 提供代码/数据: +5
+### Bonuses
++ Directly uses or improves a core concept method: +15
++ Solves a key problem in a related domain: +10
++ Has experimental validation and benchmarks: +8
++ From a top journal/conference: +5
++ Provides code/data: +5
 
-### 扣分
-- 与核心概念无直接关联: -20
-- 仅表面提及相关方法: -10
-- 内容过旧(3年前, 非经典): -5
-${blacklistedJournals ? `- 期刊在黑名单中(${blacklistedJournals}): -30` : ""}
+### Deductions
+- No direct connection to core concepts: -20
+- Only superficially mentions related methods: -10
+- Content too old (3+ years, non-classic): -5
+${blacklistedJournals ? `- Journal in blacklist (${blacklistedJournals}): -30` : ""}
 
-## 输出格式 (纯JSON数组, 无markdown)
-[{"i":0,"s":72,"t":"research","r":"改进了XX方法并应用于YY场景","k":"提出了ZZ算法,在AA数据集上提升了15%"}]
+## Output Format (pure JSON array, no markdown)
+[{"i":0,"s":72,"t":"research","r":"Improved XX method and applied to YY scenario","k":"Proposed ZZ algorithm, improved performance on AA dataset by 15%"}]
 
-只输出s>=40的论文,按s降序排列。i=原始index,s=评分,t=类型,r=推荐理由,k=核心贡献。`;
+Only output papers with s>=40, sorted by s descending. i=original index, s=score, t=type, r=recommendation reason, k=core contribution.`;
 
     try {
       const response = await provider.execute({
@@ -428,18 +428,18 @@ ${blacklistedJournals ? `- 期刊在黑名单中(${blacklistedJournals}): -30` :
       .map(([name, freq]) => `${name}(×${freq})`)
       .join(", ");
 
-    const prompt = `你是科研方向顾问。基于用户的文献库研究方向, 识别知识缺口并推荐新的探索方向。
+    const prompt = `You are a research direction advisor. Based on the user's library research directions, identify knowledge gaps and recommend new exploration directions.
 
-## 用户当前研究方向 (按频率排序)
+## User's Current Research Directions (sorted by frequency)
 ${topConcepts}
 
-## 任务
-1. 识别 3-5 个知识缺口 (有方法缺应用 / 有领域缺方法 / 缺少最新进展)
-2. 为每个缺口生成 2-3 个具体的搜索查询 (中英文)
-3. 评估优先级
+## Task
+1. Identify 3-5 knowledge gaps (method exists but lacks application / domain exists but lacks method / missing latest advances)
+2. Generate 2-3 specific search queries for each gap (in English and Chinese)
+3. Evaluate priority
 
-## 输出格式 (纯JSON数组)
-[{"gapDescription":"用户在XX方法上有多篇论文但尚未探索YY应用","suggestedQueries":["query1","查询2"],"relatedConcepts":["c1","c2"],"priority":"high","reasoning":"XX是核心方向,YY是自然延伸"}]`;
+## Output Format (pure JSON array)
+[{"gapDescription":"User has multiple papers on XX method but hasn't explored YY application","suggestedQueries":["query1","查询2"],"relatedConcepts":["c1","c2"],"priority":"high","reasoning":"XX is a core direction, YY is a natural extension"}]`;
 
     try {
       const response = await provider.execute({
@@ -655,21 +655,21 @@ ${topConcepts}
     await searchLearning.hydrate();
     const effectiveHistory = searchLearning.getEffectiveQueries(5);
     const historySection = effectiveHistory.length > 0
-      ? `\n## 历史高效查询参考（可借鉴但不必须使用）\n${effectiveHistory.map((e) => `- "${e.query}" (avgScore: ${e.avgScore})`).join("\n")}`
+      ? `\n## Historical Effective Queries (for reference, not mandatory)\n${effectiveHistory.map((e) => `- "${e.query}" (avgScore: ${e.avgScore})`).join("\n")}`
       : "";
 
-    const prompt = `你是科学文献搜索专家。将以下研究查询拆分为5-8个专门的子查询,覆盖不同角度。
+    const prompt = `You are a scientific literature search expert. Split the following research query into 5-8 specialized sub-queries covering different angles.
 
-## 原始查询
+## Original Query
 ${query}
 ${historySection}
-## 拆分规则
-- 按子方向拆分: 方法论、工具/数据库、综述/调研、应用场景、最新进展
-- 中英文交叉生成
-- 每个查询必须具体、可执行
-- 不要重复原始查询本身
+## Splitting Rules
+- Split by sub-direction: methodology, tools/databases, surveys/reviews, application scenarios, latest advances
+- Generate queries in both English and Chinese
+- Each query must be specific and executable
+- Do not repeat the original query itself
 
-## 输出格式 (纯JSON, 无markdown)
+## Output Format (pure JSON, no markdown)
 {"expanded_queries":["EN query about method","中文查询关于应用","EN survey query","中文工具查询"],"concepts":["concept1","concept2"]}`;
 
     try {
@@ -762,18 +762,18 @@ ${historySection}
       a: (p.abstract || "").slice(0, 500),
     }));
 
-    const prompt = `你是科技情报分析专家。以下文章包含多个独立子事件/子话题。将每篇拆解为独立子事件。
+    const prompt = `You are a tech intelligence analysis expert. The following articles contain multiple independent sub-events/topics. Decompose each into independent sub-events.
 
-## 待拆解文章
+## Articles to Decompose
 ${JSON.stringify(summaries)}
 
-## 规则
-- 每个子事件必须有: 独立标题、一句话摘要
-- 每个子事件生成2-3个搜索查询(中英交叉),用于追踪相关论文
-- 只拆解确实包含多个独立话题的文章
+## Rules
+- Each sub-event must have: an independent title, a one-sentence summary
+- Generate 2-3 search queries for each sub-event (in both English and Chinese), for tracking related papers
+- Only decompose articles that genuinely contain multiple independent topics
 
-## 输出格式 (纯JSON, 无markdown)
-{"events":[{"title":"子事件标题","queries":["EN search query","中文搜索查询"]}]}`;
+## Output Format (pure JSON, no markdown)
+{"events":[{"title":"Sub-event title","queries":["EN search query","中文搜索查询"]}]}`;
 
     try {
       const response = await provider.execute({
@@ -829,19 +829,19 @@ ${JSON.stringify(summaries)}
       c: p.citationCount || 0,
     }));
 
-    const prompt = `你是技术领域资源搜索专家。从以下高质量搜索结果中发掘新的研究方向和资源。
+    const prompt = `You are a technical domain resource discovery expert. Discover new research directions and resources from the following high-quality search results.
 
-## 高质量搜索结果
+## High-Quality Search Results
 ${JSON.stringify(summaries)}
 
-## 任务
-1. 生成3-5个新的搜索查询(具体的方法名/工具名,非泛泛的查询)
-2. 发现1-3个高质量新域名(文章中引用的来源)
-3. 识别2-3个热门话题趋势
-4. 一句话总结
+## Task
+1. Generate 3-5 new search queries (specific method names/tool names, not generic queries)
+2. Discover 1-3 high-quality new domains (sources cited in the articles)
+3. Identify 2-3 trending topics
+4. One-sentence summary
 
-## 输出格式 (纯JSON, 无markdown)
-{"new_search_queries":["query1","query2"],"new_domains":["domain1.com"],"trending_topics":["topic1"],"summary":"一句话总结"}`;
+## Output Format (pure JSON, no markdown)
+{"new_search_queries":["query1","query2"],"new_domains":["domain1.com"],"trending_topics":["topic1"],"summary":"one-sentence summary"}`;
 
     try {
       const response = await provider.execute({

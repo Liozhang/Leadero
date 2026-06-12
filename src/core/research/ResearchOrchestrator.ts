@@ -1014,7 +1014,7 @@ class ResearchOrchestrator {
     try {
       const libraryCtx = await new LibraryContextBuilder().build(config.question, config.collectionId);
       if (libraryCtx.isValid && (libraryCtx.verifiedKeywords.length > 0 || libraryCtx.coreAuthors.length > 0)) {
-        const libraryParts: string[] = ['\n## 用户文献库线索（仅供参考，不保证正确）'];
+        const libraryParts: string[] = ['\n## User Library Clues (for reference only, not guaranteed to be correct)'];
         if (libraryCtx.verifiedKeywords.length > 0) {
           libraryParts.push(`用户库中相关概念: ${libraryCtx.verifiedKeywords.join(', ')}`);
         }
