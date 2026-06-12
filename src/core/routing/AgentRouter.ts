@@ -532,7 +532,7 @@ class AgentRouter {
           id: "route-command-organization",
           agentId: "organization-master",
           comment: "Organization keywords → Organization Master",
-          match: { command: "organize,cleanup,health,duplicates,tags,去重,标签,分类,体检,整理" },
+          match: { command: "organize,cleanup,health,duplicates,tags" },
         },
         priority: 20,
       },
