@@ -27,7 +27,7 @@ export function isChinaProvider(p: ProviderConfig): boolean { return CHINA_PROVI
 export function isLocalProvider(p: ProviderConfig): boolean { return LOCAL_PROVIDER_IDS.has(p.id); }
 export function isOAuthProvider(p: ProviderConfig): boolean { return OAUTH_PROVIDER_IDS.has(p.id); }
 
-// ---------- Feature Config Modal DOM IDs ----------
+// ---------- Feature Config Inline DOM IDs ----------
 
 export const FEATURE_MENULIST_IDS: Record<FeatureKey, string> = {
   translation: "leadero-feature-select-translation",

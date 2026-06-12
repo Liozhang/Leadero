@@ -313,8 +313,7 @@ pref-model-delete-confirm = Are you sure you want to delete this model?
 pref-model-advanced-section = AI Advanced Settings
 
 pref-feature-section = AI Feature Assignment
-pref-feature-desc = Select a model for each feature
-pref-feature-config-action = Configure
+
 
 # ========== Multi-Provider Feature Assignment ==========
 pref-ai-feature-chat-label = Chat

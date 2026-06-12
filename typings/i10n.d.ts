@@ -996,8 +996,6 @@ export type FluentMessageId =
   | 'pref-feature-badge-embedding'
   | 'pref-feature-badge-translation'
   | 'pref-feature-badge-vision'
-  | 'pref-feature-config-action'
-  | 'pref-feature-desc'
   | 'pref-feature-no-models'
   | 'pref-feature-section'
   | 'pref-feature-select'

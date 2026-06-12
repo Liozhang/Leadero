@@ -149,8 +149,6 @@ pref-file-picker-failed = 打开文件选择器失败
 pref-browser-open-failed = 无法打开浏览器，请访问：{ $url }
 pref-apikey-non-ascii-error = API 密钥包含非 ASCII 字符，会导致 HTTP 错误，请移除。
 
-pref-feature-config-action = 配置
-
 # WebDAV 云备份
 pref-webdav-backup-title = WebDAV 云备份
 pref-webdav-backup-desc = 使用 Zotero 的 WebDAV 存储备份 Leadero 数据。需要先在 Zotero 首选项 → 同步中配置 WebDAV 存储。
@@ -316,7 +314,6 @@ pref-model-delete-confirm = 确定要删除此模型吗？
 pref-model-advanced-section = AI 高级设置
 
 pref-feature-section = AI 功能分配
-pref-feature-desc = 为每个功能选择一个模型
 
 # ========== 多供应商功能分配 ==========
 pref-ai-feature-chat-label = 聊天 (Chat)

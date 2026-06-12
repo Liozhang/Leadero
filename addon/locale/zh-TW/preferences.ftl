@@ -298,8 +298,7 @@ pref-model-delete-confirm = 確定要刪除此模型嗎？
 pref-model-advanced-section = AI 進階設定
 
 pref-feature-section = AI 功能分配
-pref-feature-desc = 為每個功能選擇一個模型
-pref-feature-config-action = 配置
+
 
 # ========== 多供應商功能分配 (新增) ==========
 pref-ai-feature-chat-label = 聊天 (Chat)

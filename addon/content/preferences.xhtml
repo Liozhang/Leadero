@@ -57,10 +57,17 @@
           id="zotero-prefpane-__addonRef__-ai-max-iterations"
           preference="extensions.zotero.leadero.ai.maxIterations" min="1" max="200" step="1" value="100"
           class="pref-number-input" />
+      </html:div>
 
-        <html:label data-l10n-id="pref-feature-section">功能默认模型</html:label>
-        <button class="pref-action-link"
-          id="leadero-feature-config-btn" data-l10n-id="pref-feature-config-action">配置</button>
+      <!-- Feature Default Model (inline collapsible) -->
+      <html:div class="pref-detail-section" data-section="feature-assignment">
+        <label class="pref-section-toggle" data-action="toggle-section">
+          <html:h3 data-l10n-id="pref-feature-section">功能默认模型</html:h3>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </label>
+        <html:div class="pref-section-content form-grid" id="leadero-feature-config-grid">
+          <!-- Dynamically populated by populateFeatureConfigGrid() -->
+        </html:div>
       </html:div>
 
       <!-- Modal overlay for model configuration -->
@@ -203,28 +210,6 @@
         </html:div>
       </html:div>
     </groupbox>
-
-    <!-- Feature Default Model Configuration Modal -->
-    <html:div id="leadero-feature-config-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="leadero-feature-config-title">
-      <html:div class="modal-backdrop" id="leadero-feature-config-backdrop"></html:div>
-      <html:div class="modal-dialog" style="width: 480px;">
-        <html:div class="modal-header">
-          <html:h3 class="modal-title" id="leadero-feature-config-title" data-l10n-id="pref-feature-section">AI 功能分配</html:h3>
-          <button class="modal-close" id="leadero-feature-config-close" aria-label="Close">&#215;</button>
-        </html:div>
-        <html:div class="modal-body">
-          <description class="pref-description" data-l10n-id="pref-feature-desc">为每个功能选择一个模型</description>
-          <html:div class="form-grid" id="leadero-feature-config-grid">
-            <!-- Dynamically populated by populateFeatureConfigModal() -->
-          </html:div>
-        </html:div>
-        <html:div class="modal-footer">
-          <hbox align="center" style="gap: 10px;">
-            <button class="pref-action-link" id="leadero-feature-config-save" data-l10n-id="pref-save">保存</button>
-          </hbox>
-        </html:div>
-      </html:div>
-    </html:div>
 
     <!-- Hidden: legacy elements kept for prefProvider.ts compatibility -->
     <html:div style="display: none;">

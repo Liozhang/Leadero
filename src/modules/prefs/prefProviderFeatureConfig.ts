@@ -1,13 +1,12 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
-import { PRESET_PROVIDERS } from "../../types/provider";
 import { createXUL } from "./prefUtils";
 import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_MENULIST_IDS } from "./prefProviderConstants";
 import type { FeatureKey } from "./prefProviderConstants";
 
-// ==================== Feature Config Modal ====================
+// ==================== Feature Config (Inline Grid) ====================
 
-export function populateFeatureConfigModal(doc: Document) {
+export function populateFeatureConfigGrid(doc: Document) {
   const grid = doc.getElementById("leadero-feature-config-grid");
   if (!grid) return;
 
@@ -53,32 +52,18 @@ export function populateFeatureConfigModal(doc: Document) {
     const currentModelId = ConfigManager.getModelForFeature(feature as any);
     menulist.value = currentModelId || "";
 
+    // Inline save: persist immediately on selection change
+    menulist.addEventListener("command", () => {
+      const selectedModelId = menulist.value || "";
+      ConfigManager.setModelForFeature(feature as any, selectedModelId);
+      // Refresh feature badges in model list
+      const { renderUnifiedModelList } = require("./prefProviderList");
+      renderUnifiedModelList(doc);
+    });
+
     grid.appendChild(label);
     grid.appendChild(menulist as unknown as Node);
   }
-}
-
-export function openFeatureConfigModal(doc: Document) {
-  populateFeatureConfigModal(doc);
-  const modal = doc.getElementById("leadero-feature-config-modal") as HTMLElement | null;
-  if (modal) modal.style.display = "";
-}
-
-export function closeFeatureConfigModal(doc: Document) {
-  const modal = doc.getElementById("leadero-feature-config-modal") as HTMLElement | null;
-  if (modal) modal.style.display = "none";
-}
-
-export function handleFeatureConfigSave(doc: Document, renderList: (doc: Document) => void) {
-  for (const feature of ALL_FEATURES) {
-    const fk = feature as FeatureKey;
-    const menulist = doc.getElementById(FEATURE_MENULIST_IDS[fk]) as any;
-    if (!menulist) continue;
-    const modelId = menulist.value || "";
-    ConfigManager.setModelForFeature(feature as any, modelId);
-  }
-  closeFeatureConfigModal(doc);
-  renderList(doc);
 }
 
 // ==================== Feature Checkboxes ====================

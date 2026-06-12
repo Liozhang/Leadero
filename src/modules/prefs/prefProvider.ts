@@ -4,7 +4,7 @@ import { providerModelState } from "./prefProviderState";
 import { getProviderAuthMode, handleCopilotLogin, handleCopilotLogout, handleCodexLogin, handleCodexLogout, updateAuthSectionVisibility } from "./prefProviderAuth";
 import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
-import { openFeatureConfigModal, closeFeatureConfigModal, handleFeatureConfigSave, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
+import { populateFeatureConfigGrid, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
 import { showModelDetail, handleProviderEditToggle, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels } from "./prefProviderDetail";
 import { handleModelConfirm, handleModelCancel, handleProviderEditSave } from "./prefProviderCrud";
@@ -15,6 +15,7 @@ import { bindProviderFieldSave, bindProviderAdapterSave, bindModelFieldSave } fr
 export function initProviderModelUI(doc: Document) {
   try { renderUnifiedModelList(doc); } catch (e) { logError("renderUnifiedModelList", e); }
   try { populatePresetProviderSelect(doc); } catch (e) { logError("populatePresetProviderSelect", e); }
+  try { populateFeatureConfigGrid(doc); } catch (e) { logError("populateFeatureConfigGrid", e); }
   bindUnifiedEvents(doc);
 }
 
@@ -210,28 +211,4 @@ function bindUnifiedEvents(doc: Document) {
     });
   }
 
-  // Feature config modal
-  doc.getElementById("leadero-feature-config-btn")?.addEventListener("click", () => {
-    openFeatureConfigModal(doc);
-  });
-  doc.getElementById("leadero-feature-config-close")?.addEventListener("click", () => {
-    closeFeatureConfigModal(doc);
-  });
-  doc.getElementById("leadero-feature-config-backdrop")?.addEventListener("click", () => {
-    closeFeatureConfigModal(doc);
-  });
-  doc.getElementById("leadero-feature-config-save")?.addEventListener("click", () => {
-    handleFeatureConfigSave(doc, renderUnifiedModelList);
-  });
-
-  // ESC key to close feature config modal
-  doc.addEventListener("keydown", (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      const modal = doc.getElementById("leadero-feature-config-modal") as HTMLElement | null;
-      if (modal && modal.style.display !== "none") {
-        closeFeatureConfigModal(doc);
-        e.preventDefault();
-      }
-    }
-  });
 }
