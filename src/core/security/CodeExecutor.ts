@@ -452,6 +452,7 @@ Promise.resolve(__result__).then(function(v) {
       try {
         const Cc = (Components.classes as any);
         const Ci = (Components.interfaces as any);
+        const Services = (globalThis as any).Services as any;
 
         const isWindows = (Services.appinfo?.OS?.toUpperCase?.() || (navigator as any)?.platform || "").startsWith("WIN");
 
@@ -615,16 +616,18 @@ Promise.resolve(__result__).then(function(v) {
     isWindows: boolean,
   ): string {
     if (isWindows) {
-      // Use caret-escaped quotes inside an unquoted cmd.exe /c argument.
-      // This avoids the fragile outer-quote-stripping rules of /s /c
-      // which break when paths contain spaces.
+      // cmd.exe /c strips the first and last " from the command string.
+      // Double-wrap the entire command so that after stripping, the inner
+      // quotes around paths (which may contain spaces) remain intact.
+      // Example: ""C:\Program Files\Python\python.exe" "script.py" > "out.txt""
+      //   → after stripping → "C:\Program Files\Python\python.exe" "script.py" > "out.txt"
       const q = (s: string) => `"${s}"`;
       let cmdLine = "";
       if (workingDir) {
         cmdLine += `cd /d ${q(workingDir)} && `;
       }
       cmdLine += `${q(command)} ${args.map(a => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}`;
-      return cmdLine;
+      return `"${cmdLine}"`;
     }
 
     // Unix /bin/sh: single-quote arguments (escape internal single quotes)
