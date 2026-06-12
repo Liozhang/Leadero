@@ -36,20 +36,32 @@ export function ProfileDashboard(): React.ReactElement {
     }).catch(() => setPhase('empty'));
   }, []);
 
+  // Listen for real progress events from bridge
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type === 'leadero-profile-progress' && e.data.phase) {
+        const phaseMap: Record<string, string> = {
+          scanning: 'profile-phase-scanning',
+          analyzing: 'profile-phase-analyzing',
+          generating: 'profile-phase-generating',
+        };
+        const key = phaseMap[e.data.phase];
+        if (key) setPhaseLabel(getString(key));
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, []);
+
   const handleExtract = useCallback(async () => {
     setPhase('extracting');
     setPhaseLabel(getString('profile-phase-scanning'));
 
-    const t1 = setTimeout(() => setPhaseLabel(getString('profile-phase-analyzing')), 2000);
-    const t2 = setTimeout(() => setPhaseLabel(getString('profile-phase-generating')), 5000);
-
     try {
       const result = await usageRequest<UserModelResult>('profile.extract');
-      clearTimeout(t1); clearTimeout(t2);
       if (result && !(result as any).aborted) { setModel(result); setPhase('loaded'); }
       else { setPhase('empty'); }
     } catch (e: any) {
-      clearTimeout(t1); clearTimeout(t2);
       setErrorMsg(e.message || 'Unknown error');
       setPhase('error');
     }
@@ -63,6 +75,7 @@ export function ProfileDashboard(): React.ReactElement {
   const handleClear = useCallback(async () => {
     if (!confirm(getString('profile-clear-confirm'))) return;
     await usageRequest('profile.clear');
+    alert(getString('profile-cleared'));
     setModel(null);
     setPhase('empty');
   }, []);
@@ -231,7 +244,7 @@ function RadarChart({ dimensions }: { dimensions: Record<string, DimensionData> 
   });
 
   return (
-    <svg width="320" height="320" viewBox="0 0 320 320" className="profile-radar-svg">
+    <svg width="100%" viewBox="0 0 340 340" className="profile-radar-svg" style={{ overflow: 'visible', maxWidth: 340 }}>
       {/* Grid layers */}
       {[0.33, 0.66, 1.0].map((level, i) => (
         <polygon key={`g${i}`} points={gridPoints(level)} fill="none" stroke="var(--profile-radar-grid)" />
@@ -248,7 +261,7 @@ function RadarChart({ dimensions }: { dimensions: Record<string, DimensionData> 
       ))}
       {/* Labels */}
       {labels.map((lp, i) => (
-        <text key={`l${i}`} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" fontSize="11" fill="var(--profile-radar-label)">
+        <text key={`l${i}`} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" fontSize="var(--text-2xs)" fill="var(--profile-radar-label)">
           {lp.text}
         </text>
       ))}

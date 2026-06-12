@@ -163,7 +163,7 @@ export const MiningConfigModal: React.FC<Props> = ({
           {cfg.followFrequency === 'manual' && !isMining && (
             <button
               className="leadero-btn-primary leadero-btn"
-              style={{ marginTop: 12, width: '100%' }}
+              style={{ marginTop: 'var(--space-3)', width: '100%' }}
               onClick={() => {
                 discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })
                   .then(() => onConfigChanged())
@@ -175,13 +175,13 @@ export const MiningConfigModal: React.FC<Props> = ({
           )}
 
           {isMining && (
-            <div className="discovery-wizard-config-hint" style={{ marginTop: 12, textAlign: 'center' }}>
+            <div className="discovery-wizard-config-hint" style={{ marginTop: 'var(--space-3)', textAlign: 'center' }}>
               {getString('discovery-mining-wait') || 'Mining in progress...'}
             </div>
           )}
 
           {configError && (
-            <div className="discovery-error-banner" style={{ marginTop: 8 }}>
+            <div className="discovery-error-banner" style={{ marginTop: 'var(--space-2)' }}>
               <span>{configError}</span>
               <button onClick={() => setConfigError(null)} className="discovery-error-banner-close">x</button>
             </div>

@@ -22,6 +22,7 @@ import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-fo
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { getEntityColor, getEntityTypeLabel } from './constants';
+import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
 import type { EntityGraph, EntityType, RelationType } from '../../../types/discovery';
 
 // ── Types ──
@@ -346,7 +347,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
                     x={(s.x + t.x) / 2}
                     y={(s.y + t.y) / 2 - 4}
                     textAnchor="middle"
-                    fontSize={9}
+                    fontSize="var(--text-3xs)"
                     fill="var(--discovery-edge-highlight)"
                     style={{ pointerEvents: 'none' }}
                   >
@@ -387,7 +388,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
                 <text
                   textAnchor="middle"
                   dy={r + 13}
-                  fontSize={10}
+                  fontSize="var(--text-xs)"
                   fontWeight={isHov ? 600 : 400}
                   style={{
                     pointerEvents: 'none',
@@ -407,7 +408,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       {hovNode && (
         <div
           className="discovery-force-tooltip"
-          style={{ left: tooltipPos.x + 14, top: tooltipPos.y - 10 }}
+          style={{ left: tooltipPos.x + TOOLTIP_OFFSET_X, top: tooltipPos.y + TOOLTIP_OFFSET_Y }}
         >
           <div className="discovery-force-tooltip-title">{hovNode.name}</div>
           <div className="discovery-force-tooltip-meta">

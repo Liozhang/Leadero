@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getString } from '../../utils/locale';
 import { ReadingTimeDashboard } from './ReadingTimeDashboard';
 import { ProfileDashboard } from './ProfileDashboard';
+import { HEATMAP_COLORS, SUMMARY_PALETTE, HEATMAP_CELL_PX } from './chartConstants';
 
 type DashboardTab = 'tokens' | 'reading' | 'profile';
 type RangeType = '7d' | '30d' | 'all';
@@ -29,14 +30,6 @@ interface UsageStats {
   byItem: ItemEntry[]; byCollection: CollectionEntry[];
 }
 
-const HEATMAP_COLORS = [
-  { id: 'green', color: '#39d353', labelKey: 'usage-color-green' },
-  { id: 'blue', color: '#2ea8e5', labelKey: 'usage-color-blue' },
-  { id: 'purple', color: '#8b5cf6', labelKey: 'usage-color-purple' },
-  { id: 'orange', color: '#f97316', labelKey: 'usage-color-orange' },
-  { id: 'red', color: '#ef4444', labelKey: 'usage-color-red' },
-];
-
 const DAY_KEYS = ['', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', ''];
 const MONTH_KEYS = ['usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr', 'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug', 'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec'];
 
@@ -46,11 +39,6 @@ const FEATURE_KEYS: Record<string, string> = {
   research: 'usage-feature-research', vision: 'usage-feature-vision',
   translation: 'usage-feature-translation', unknown: 'usage-feature-unknown',
 };
-
-const SUMMARY_PALETTE = [
-  '#2c3e50', '#8e6f3e', '#2e6b5b', '#6b3a5b', '#3a5b6b',
-  '#5b6b3a', '#6b5b3a', '#3a6b5b', '#5b3a6b', '#3a3a6b',
-];
 
 function formatTokens(n: number): string {
   if (!n || !Number.isFinite(n)) return '0';
@@ -196,11 +184,23 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
             <p>{getString('usage-desc')}</p>
           </div>
 
+          <div className="usage-global-range">
+            {(['7d', '30d', 'all'] as RangeType[]).map(r => (
+              <button
+                key={r}
+                className={`leadero-btn ${range === r ? 'active' : ''}`}
+                onClick={() => setRange(r)}
+              >
+                {getString(`usage-${r}`)}
+              </button>
+            ))}
+          </div>
+
           <UsageStatsCards stats={stats} />
 
           <UsageHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
 
-          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} range={range} onRangeChange={setRange} />
+          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} />
         </>
       ) : (
         <div className="leadero-empty">
@@ -297,7 +297,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
   return (
     <div className="usage-heatmap-section">
       <div className="usage-heatmap-header">
-        <span>{getString('usage-title')}</span>
+        <span>{getString('usage-heatmap-title')}</span>
         <div className="usage-color-picker">
           {HEATMAP_COLORS.map(c => (
             <button
@@ -314,7 +314,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
       <div className="usage-heatmap">
         <div className="usage-heatmap-months">
           {monthPositions.map((m, i) => (
-            <span key={i} style={{ position: 'absolute', left: m.col * 15 }}>
+            <span key={i} style={{ position: 'absolute', left: m.col * HEATMAP_CELL_PX }}>
               {m.label}
             </span>
           ))}
@@ -354,10 +354,9 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
 });
 
 /* ── Breakdown ── */
-const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange, itemNames, collectionNames, range, onRangeChange }: {
+const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange, itemNames, collectionNames }: {
   stats: UsageStats; view: BreakdownView; onViewChange: (v: BreakdownView) => void;
   itemNames: Record<number, string>; collectionNames: Record<number, string>;
-  range: RangeType; onRangeChange: (r: RangeType) => void;
 }): React.ReactElement {
   const tabs: { id: BreakdownView; labelKey: string }[] = [
     { id: 'model', labelKey: 'usage-by-model' },
@@ -403,17 +402,6 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
               onClick={() => onViewChange(t.id)}
             >
               {getString(t.labelKey)}
-            </button>
-          ))}
-        </div>
-        <div className="usage-range-bar">
-          {(['7d', '30d', 'all'] as RangeType[]).map(r => (
-            <button
-              key={r}
-              className={`leadero-btn ${range === r ? 'active' : ''}`}
-              onClick={() => onRangeChange(r)}
-            >
-              {getString(`usage-${r}`)}
             </button>
           ))}
         </div>

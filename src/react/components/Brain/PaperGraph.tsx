@@ -10,6 +10,7 @@ import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-fo
 import { yearToColor } from '../../../core/citation/CitationGraphBuilder';
 import type { PaperNode, PaperEdge } from '../../../core/citation/CitationGraphBuilder';
 import { getString } from '../../utils/locale';
+import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -441,7 +442,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
                   strokeOpacity={dim ? 0.3 : 1}
                 />
                 <text textAnchor="middle" dy={r + 12}
-                  fontSize={10}
+                  fontSize="var(--text-xs)"
                   fontWeight={isHov ? 600 : 400}
                   className="brain-force-node-label"
                   style={{ fill: dim ? 'var(--fill-tertiary)' : 'var(--fill-primary)' }}
@@ -458,8 +459,8 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       {hovNode && (
         <div className="brain-force-tooltip"
           style={{
-            left: Math.min(tooltipPos.x + 14, size.w - 270),
-            top: Math.max(tooltipPos.y - 10, 4),
+            left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
+            top: Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
           }}
         >
           <div className="brain-force-tooltip-title">{hovNode.title}</div>

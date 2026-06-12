@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import { HEATMAP_COLORS, HEATMAP_CELL_PX } from './chartConstants';
 
 type ReadingRangeType = '7d' | '30d' | 'all';
 type ReadingBreakdownView = 'item' | 'collection';
@@ -26,14 +27,6 @@ interface ReadingHeatmapDay {
   totalMinutes: number;
   sessions: number;
 }
-
-const HEATMAP_COLORS = [
-  { id: 'green', color: '#39d353', labelKey: 'usage-color-green' },
-  { id: 'blue', color: '#2ea8e5', labelKey: 'usage-color-blue' },
-  { id: 'purple', color: '#8b5cf6', labelKey: 'usage-color-purple' },
-  { id: 'orange', color: '#f97316', labelKey: 'usage-color-orange' },
-  { id: 'red', color: '#ef4444', labelKey: 'usage-color-red' },
-];
 
 const DAY_KEYS = ['', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', ''];
 const MONTH_KEYS = ['usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr', 'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug', 'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec'];
@@ -280,7 +273,7 @@ const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColor
       <div className="usage-heatmap">
         <div className="usage-heatmap-months">
           {monthPositions.map((m, i) => (
-            <span key={i} style={{ position: 'absolute', left: m.col * 15 }}>
+            <span key={i} style={{ position: 'absolute', left: m.col * HEATMAP_CELL_PX }}>
               {m.label}
             </span>
           ))}

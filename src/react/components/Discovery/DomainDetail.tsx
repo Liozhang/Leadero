@@ -325,7 +325,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <div className="discovery-entity-count">
                     {totalEntities} {getString('discovery-entities') || 'entities'}
                   </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-1-5)' }}>
                     <button
                       onClick={() => setMiningConfigOpen(true)}
                       className="leadero-btn"

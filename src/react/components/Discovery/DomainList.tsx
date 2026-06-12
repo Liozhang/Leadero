@@ -93,7 +93,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1, 4px)' }}>
                   <span className="discovery-domain-name">{d.name || '(unnamed)'}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1-5)' }}>
                     <StatusBadge status={d.status} />
                     {onDeleteDomain && (
                       <button

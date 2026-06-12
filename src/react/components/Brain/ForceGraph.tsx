@@ -8,6 +8,7 @@ import {
 } from 'd3-force';
 import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-force';
 import { getString } from '../../utils/locale';
+import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -387,7 +388,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
                 />
                 {/* Label */}
                 <text textAnchor="middle" dy={NODE_R + 14}
-                  fontSize={11}
+                  fontSize="var(--text-2xs)"
                   fontWeight={isHov ? 600 : 400}
                   style={{ pointerEvents: 'none', userSelect: 'none', fill: dim ? 'var(--fill-tertiary)' : 'var(--fill-primary)' }}
                 >
@@ -402,7 +403,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       {/* Tooltip */}
       {hovNode && (
         <div className="brain-force-tooltip"
-          style={{ left: tooltipPos.x + 14, top: tooltipPos.y - 10 }}
+          style={{ left: tooltipPos.x + TOOLTIP_OFFSET_X, top: tooltipPos.y + TOOLTIP_OFFSET_Y }}
         >
           <div className="brain-force-tooltip-title">{hovNode.label}</div>
           <div className="brain-force-tooltip-meta">
