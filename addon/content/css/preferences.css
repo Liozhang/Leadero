@@ -48,6 +48,7 @@ richlistbox {
   border: var(--material-panedivider);
   background: var(--material-background);
   padding: 4px 8px 8px;
+  overflow-x: hidden;
 }
 /* Odd row stripe */
 richlistitem:nth-child(odd) > div {
@@ -60,7 +61,7 @@ richlistitem > div {
   padding: 0 8px;
   height: 28px;
   box-sizing: border-box;
-  border-radius: var(--pref-radius-base);
+  border-radius: 5px;
 }
 richlistitem > div:hover {
   background: var(--material-mix-quinary);
@@ -153,24 +154,24 @@ richlistitem[selected] > div .list-row-delete:active {
 /* Disabled controls — cascading disable for toggle groups */
 checkbox[disabled],
 checkbox[disabled="true"] {
-  opacity: 0.5;
+  opacity: 0.75;
   pointer-events: none;
 }
 menulist[disabled],
 menulist[disabled="true"] {
-  opacity: 0.5;
+  opacity: 0.75;
   pointer-events: none;
 }
 input[disabled],
 textarea[disabled],
 select[disabled] {
-  opacity: 0.5;
+  opacity: 0.75;
   pointer-events: none;
 }
 /* HTML checkbox + label pair: gray out label when input is disabled */
 input[type="checkbox"][disabled] + label,
 input[type="checkbox"][disabled] + [data-l10n-id] {
-  opacity: 0.5;
+  opacity: 0.75;
   pointer-events: none;
 }
 [hidden] {
@@ -206,9 +207,6 @@ input[type="checkbox"][disabled] + [data-l10n-id] {
 }
 
 /* ========== Groupbox & Sections ========== */
-groupbox {
-  margin-bottom: 12px;
-}
 groupbox > label > html|h2 {
   margin-top: 0.5em;
 }
@@ -239,11 +237,18 @@ groupbox + groupbox > label > html|h2 {
   margin-bottom: var(--pref-space-xs);
 }
 
+/* Matching Zotero: constrain reading width */
+description,
+label,
+checkbox {
+  max-width: 630px;
+}
+
 /* ========== Form Grid ========== */
 .form-grid {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--pref-space-min) var(--pref-space-xs);
+  row-gap: var(--pref-space-min);
   align-items: center;
 }
 
@@ -286,7 +291,7 @@ groupbox + groupbox > label > html|h2 {
 /* Disabled state: :has() for Gecko 121+, class fallback for older engines */
 .form-grid > label.pref-checkbox.pref-checkbox-disabled,
 .form-grid > label.pref-checkbox:has(input[type="checkbox"]:disabled) {
-  opacity: 0.5;
+  opacity: 0.75;
   pointer-events: none;
 }
 
@@ -312,6 +317,17 @@ groupbox + groupbox > label > html|h2 {
   padding: 3px 6px;
   min-height: unset;
   height: auto;
+}
+
+/* hbox inside form-grid: fill grid cell, let inner input expand */
+.form-grid > hbox {
+  width: 100%;
+  min-width: 0;
+}
+.form-grid > hbox > html|input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  width: auto;
 }
 
 /* Number inputs: constrain width */
@@ -553,14 +569,15 @@ groupbox + groupbox > label > html|h2 {
   background: none;
   padding: 0;
   margin: 0;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   border-radius: 4px;
   font-size: 18px;
+  line-height: 1;
   color: var(--fill-secondary);
   flex-shrink: 0;
   user-select: none;
