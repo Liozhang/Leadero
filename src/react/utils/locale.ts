@@ -41,8 +41,12 @@ function getFromCache(key: string, args?: Record<string, unknown>): string {
   if (value === undefined) return key;
 
   // Simple interpolation for {var} and Fluent { $var } placeholders
+  // Supports both flat args: { count: 5 } and Zotero-style wrapped: { args: { count: 5 } }
   if (args) {
-    for (const [k, v] of Object.entries(args)) {
+    const flatArgs = (args as any).args && typeof (args as any).args === 'object'
+      ? (args as any).args
+      : args;
+    for (const [k, v] of Object.entries(flatArgs as Record<string, unknown>)) {
       value = value.replace(new RegExp(`\\{\\s*\\$?\\s*${k}\\s*\\}`, 'g'), String(v));
     }
   }
