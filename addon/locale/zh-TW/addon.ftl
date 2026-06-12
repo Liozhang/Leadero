@@ -1578,6 +1578,7 @@ toolbar-agent-default = 預設
 # Profile Memory System
 profile-clear-confirm = 確定清除所有已學習的用戶畫像資料？
 profile-cleared = 用戶畫像已清除
+profile-clear-failed = 清除使用者模型失敗
 profile-comprehension = 理解水平
 profile-emotions = 情緒模式
 profile-empty = 暫無畫像資料。畫像會在對話過程中逐步累積。

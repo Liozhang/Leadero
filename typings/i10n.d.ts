@@ -1318,6 +1318,7 @@ export type FluentMessageId =
   | 'profile-btn-refresh'
   | 'profile-clear-confirm'
   | 'profile-cleared'
+  | 'profile-clear-failed'
   | 'profile-comprehension'
   | 'profile-dim-interaction-style'
   | 'profile-dim-language-style'

@@ -74,10 +74,14 @@ export function ProfileDashboard(): React.ReactElement {
 
   const handleClear = useCallback(async () => {
     if (!confirm(getString('profile-clear-confirm'))) return;
-    await usageRequest('profile.clear');
-    alert(getString('profile-cleared'));
-    setModel(null);
-    setPhase('empty');
+    try {
+      await usageRequest('profile.clear');
+      alert(getString('profile-cleared'));
+      setModel(null);
+      setPhase('empty');
+    } catch (e: any) {
+      alert(getString('profile-clear-failed') + (e.message ? ': ' + e.message : ''));
+    }
   }, []);
 
   const handleRefresh = useCallback(() => handleExtract(), [handleExtract]);
