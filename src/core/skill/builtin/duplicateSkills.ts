@@ -10,8 +10,6 @@
 import DuplicateAdapter from "../../zotero/duplicateAdapter";
 import type { DuplicateSet } from "../../../types/duplicates";
 
-// Context not used in these simple wrappers
-type SkillContext = any;
 type SkillResult = { success: boolean; data?: any; error?: string };
 
 export const duplicateSkills = {
@@ -30,7 +28,7 @@ export const duplicateSkills = {
    */
   async "find-duplicates"(
     args: { libraryID?: number; limit?: number },
-    _context: SkillContext
+    _context: unknown
   ): Promise<SkillResult> {
     const { libraryID = 0, limit = 50 } = args;
 
@@ -98,7 +96,7 @@ export const duplicateSkills = {
       mergeNotes?: boolean;
       mergeTags?: boolean;
     },
-    _context: SkillContext
+    _context: unknown
   ): Promise<SkillResult> {
     const { primaryItemID, secondaryItemID, mergeAttachments, mergeNotes, mergeTags } = args;
 
@@ -157,7 +155,7 @@ export const duplicateSkills = {
    */
   async "duplicates-get-for-item"(
     args: { itemID: number },
-    _context: SkillContext
+    _context: unknown
   ): Promise<SkillResult> {
     const { itemID } = args;
 
