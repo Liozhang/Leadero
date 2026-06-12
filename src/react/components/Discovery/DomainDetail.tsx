@@ -15,6 +15,7 @@ import { discRequest } from '../../utils/discoveryBridge';
 import { EntityCard } from './EntityCard';
 import { EntityDetailView } from './EntityDetailView';
 import { ManualEntityForm } from './ManualEntityForm';
+import { MiningConfigModal } from './MiningConfigModal';
 import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -402,6 +403,9 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
             entityId={selectedEntityId}
             domainId={domainId}
             onBack={() => setSelectedEntityId(null)}
+            domainConfig={domain?.config || '{}'}
+            domainStatus={domain?.status || 'draft'}
+            onConfigChanged={fetchDomain}
           />
         </div>
       )}
