@@ -1,7 +1,7 @@
 ---
 id: research-clarification
-name: 研究方向澄清
-description: 生成领域自适应的澄清问题，帮助用户定义研究方向
+name: Research Direction Clarification
+description: Generate domain-adaptive clarification questions to help users define research direction
 category: research
 ---
 
