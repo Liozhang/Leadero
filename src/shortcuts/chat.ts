@@ -14,19 +14,6 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
     }
   },
 
-  // TODO: not implemented — only shows "coming soon" placeholder
-  commandMode: async (ctx: ShortcutContext) => {
-    const cw = await ctx.chatWindowManager.openChat();
-    if (cw) {
-      await new Promise(r => setTimeout(r, 300));
-      await cw.addSystemMessage(
-        "**Command Mode** — This feature is coming soon.\n\n" +
-        "Command mode will allow you to type direct commands (e.g., `tag:add ML`, `export:bibtex`) " +
-        "without natural language wrapping."
-      );
-    }
-  },
-
   summarize: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
@@ -39,18 +26,6 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
         `**${r.title}** (${r.firstCreator}, ${r.date})\n\n${r.summary}`
       );
     }
-  },
-
-  // TODO: not implemented — only shows placeholder message, never calls executeSkill
-  generateNotes: async (ctx: ShortcutContext) => {
-    const ids = ctx.getSelectedItemIds();
-    if (ids.length === 0) return;
-    const cw = await ctx.chatWindowManager.openChat();
-    if (!cw) return;
-    await new Promise(r => setTimeout(r, 300));
-    await cw.addSystemMessage(
-      `**Generating notes for ${ids.length} item(s)...**\n\nPlease wait while I create reading notes.`
-    );
   },
 
   findBacklinks: async (ctx: ShortcutContext) => {

@@ -21,10 +21,6 @@ export const shortcutHandlers: Record<string, ShortcutHandler> = {
   ...quickActionShortcuts,
   ...exportShortcuts,
   ...chatShortcuts,
-
-  findPdf: async (_ctx: ShortcutContext) => {
-    // TODO: not implemented — registered in ShortcutManager but has no real handler
-  },
 };
 
 const ctx: ShortcutContext = {
