@@ -227,6 +227,7 @@ progress-complete = { $name } complete
 progress-failed-with-name = { $name } failed: { $error }
 progress-duration = { $minutes }m { $seconds }s
 progress-duration-seconds = { $seconds }s
+task-executing = Executing task: { $title }
 
 # Cron Presets
 cron-preset-daily-summary-name = Daily Reading Summary
@@ -900,6 +901,7 @@ undo-action-label = Undo
 undo-success = Undo successful
 undo-failed = Undo failed
 undo-nothing = Nothing to undo
+undo-action-undone = { $description } — Undone
 chat-error-load-image = Failed to load image
 chat-error-file-too-large = File is too large (max { $size })
 chat-error-drop-items = Failed to load Zotero items
@@ -1546,6 +1548,7 @@ toolbar-agents = Agents
 toolbar-agent-auto = Auto
 toolbar-agent-auto-desc = Automatically select agent based on current context
 toolbar-agent-default = Default
+toolbar-skill-disabled = Globally disabled
 
 # Tool Result Displays
 tool-result-no-output = No output

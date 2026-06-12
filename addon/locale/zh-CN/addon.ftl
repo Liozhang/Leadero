@@ -220,6 +220,7 @@ progress-complete = { $name } 完成
 progress-failed-with-name = { $name } 失败: { $error }
 progress-duration = { $minutes }分{ $seconds }秒
 progress-duration-seconds = { $seconds }秒
+task-executing = 正在执行任务: { $title }
 
 # Cron Presets
 cron-preset-daily-summary-name = 每日阅读总结
@@ -887,6 +888,7 @@ undo-action-label = 撤销
 undo-success = 撤销成功
 undo-failed = 撤销失败
 undo-nothing = 没有可撤销的操作
+undo-action-undone = { $description } — 已撤销
 chat-error-load-image = 图片加载失败
 chat-error-file-too-large = 文件过大（上限 { $size }）
 chat-error-drop-items = 加载 Zotero 条目失败
@@ -1511,6 +1513,7 @@ toolbar-agents = 智能体
 toolbar-agent-auto = 自动
 toolbar-agent-auto-desc = 根据当前上下文自动选择智能体
 toolbar-agent-default = 默认
+toolbar-skill-disabled = 全局已禁用
 
 # Tool Result Displays
 tool-result-no-output = 无输出

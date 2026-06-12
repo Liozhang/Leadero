@@ -223,6 +223,7 @@ progress-complete = { $name } 完成
 progress-failed-with-name = { $name } 失敗: { $error }
 progress-duration = { $minutes }分{ $seconds }秒
 progress-duration-seconds = { $seconds }秒
+task-executing = 正在執行任務: { $title }
 
 # Cron Presets
 cron-preset-daily-summary-name = 每日閱讀總結
@@ -868,6 +869,7 @@ undo-action-label = 撤銷
 undo-success = 撤銷成功
 undo-failed = 撤銷失敗
 undo-nothing = 沒有可撤銷的操作
+undo-action-undone = { $description } — 已撤銷
 chat-error-load-image = 圖片載入失敗
 chat-error-file-too-large = 檔案過大（上限 { $size }）
 chat-error-drop-items = 載入 Zotero 項目失敗
