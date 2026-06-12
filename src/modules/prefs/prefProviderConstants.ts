@@ -5,6 +5,15 @@ import type { ProviderConfig } from "../../types/provider";
 export const ALL_FEATURES = ["translation", "chat", "agent", "vision", "embedding"] as const;
 export type FeatureKey = typeof ALL_FEATURES[number];
 
+/** Locale key for each feature's description */
+export const FEATURE_DESC_KEYS: Record<FeatureKey, string> = {
+  translation: "pref-ai-feature-translation-desc",
+  chat: "pref-ai-feature-chat-desc",
+  agent: "pref-ai-feature-agent-desc",
+  vision: "pref-ai-feature-vision-desc",
+  embedding: "pref-ai-feature-embedding-desc",
+};
+
 /** Locale key for each feature's display label */
 export const FEATURE_LABEL_KEYS: Record<FeatureKey, string> = {
   translation: "pref-ai-feature-translation-label",

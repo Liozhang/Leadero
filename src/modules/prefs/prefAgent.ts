@@ -168,6 +168,7 @@ function populateSkillsList(doc: Document, selectedSkills?: string[]) {
   const selected = new Set(selectedSkills || []);
 
   for (const skill of skills) {
+    const enabled = SkillManager.isSkillEnabled(skill.id);
     const row = doc.createElement("div");
     row.style.cssText = "display: flex; align-items: center; gap: 6px; padding: 2px 0;";
 
@@ -180,9 +181,19 @@ function populateSkillsList(doc: Document, selectedSkills?: string[]) {
     const label = doc.createElement("span");
     label.textContent = skill.name || skill.id;
     label.style.cssText = "font-size: 12px;";
+    if (!enabled) {
+      label.style.cssText += " opacity: 0.5; color: gray;";
+      row.style.cssText += " opacity: 0.5;";
+    }
 
     row.appendChild(checkbox);
     row.appendChild(label);
+    if (!enabled) {
+      const tag = doc.createElement("span");
+      tag.textContent = ` (${getString("toolbar-skill-disabled")})`;
+      tag.style.cssText = "font-size: 10px; color: gray; font-style: italic;";
+      row.appendChild(tag);
+    }
     container.appendChild(row);
   }
 }

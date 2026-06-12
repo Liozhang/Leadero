@@ -453,6 +453,25 @@ export function initCollapsiblePanels(doc: Document) {
     }
   } catch { /* ignore */ }
 
+  // Restore section collapsed states (e.g. feature-assignment)
+  try {
+    const collapsedSections = JSON.parse(getPrefDynamic("ui.collapsedSections") as string || "{}");
+    const sectionsNeedingDefault = doc.querySelectorAll("[data-section]");
+    for (const sectionEl of sectionsNeedingDefault) {
+      const sectionName = sectionEl.getAttribute("data-section")!;
+      const collapsed = collapsedSections[sectionName] ?? (sectionName === "feature-assignment");
+      if (collapsed) {
+        const header = sectionEl.querySelector(".pref-section-toggle");
+        const content = sectionEl.querySelector(".pref-section-content");
+        if (header && content) {
+          content.classList.add("collapsed");
+          const chevron = header.querySelector(".pref-section-chevron");
+          if (chevron) chevron.textContent = "\u25B6";
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
   // Unified toggle handler: category, api-group, section
   doc.querySelectorAll("[data-action='toggle-category'], [data-action='toggle-api-group'], [data-action='toggle-section']").forEach((header: Element) => {
     const action = (header as HTMLElement).dataset.action!;
@@ -502,6 +521,16 @@ export function initCollapsiblePanels(doc: Document) {
         if (!content) return;
         const isCollapsed = content.classList.toggle("collapsed");
         if (chevron) chevron.textContent = isCollapsed ? "\u25B6" : "\u25BC";
+        // Persist section collapsed state
+        const sectionEl = header.closest("[data-section]");
+        const sectionName = sectionEl?.getAttribute("data-section");
+        if (sectionName) {
+          try {
+            const prefs = JSON.parse(getPrefDynamic("ui.collapsedSections") as string || "{}");
+            prefs[sectionName] = isCollapsed;
+            setPrefDynamic("ui.collapsedSections", JSON.stringify(prefs));
+          } catch { /* ignore */ }
+        }
       }
     };
 

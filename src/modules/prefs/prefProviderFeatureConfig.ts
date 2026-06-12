@@ -1,31 +1,41 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { createXUL } from "./prefUtils";
-import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_MENULIST_IDS } from "./prefProviderConstants";
+import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS } from "./prefProviderConstants";
 import type { FeatureKey } from "./prefProviderConstants";
 
-// ==================== Feature Config (Inline Grid) ====================
+// ==================== Feature Config (Inline Grid with Descriptions) ====================
 
 export function populateFeatureConfigGrid(doc: Document) {
-  const grid = doc.getElementById("leadero-feature-config-grid");
-  if (!grid) return;
+  const container = doc.getElementById("leadero-feature-config-grid");
+  if (!container) return;
 
   // Clear previous content
-  while (grid.firstChild) grid.removeChild(grid.firstChild);
+  while (container.firstChild) container.removeChild(container.firstChild);
 
   const allProviders = ConfigManager.getAllProviders();
 
+  // Wrap in a feature-list for consistent styling with model detail panel
+  container.classList.remove("form-grid");
+  container.classList.add("feature-list");
+
   for (const feature of ALL_FEATURES) {
     const fk = feature as FeatureKey;
-    const label = doc.createElement("label") as HTMLElement;
+
+    const row = doc.createElementNS("http://www.w3.org/1999/xhtml", "div") as HTMLElement;
+    row.classList.add("feature-row");
+
+    // Feature name label
+    const label = doc.createElementNS("http://www.w3.org/1999/xhtml", "label") as HTMLElement;
+    label.classList.add("feature-name");
     label.setAttribute("data-l10n-id", FEATURE_LABEL_KEYS[fk]);
-    // data-l10n-id handles localization; textContent is fallback
     label.textContent = feature;
 
+    // Menulist for model selection
     const menulist = createXUL(doc, "menulist") as any;
     menulist.id = FEATURE_MENULIST_IDS[fk];
     menulist.setAttribute("native", "true");
-    menulist.setAttribute("style", "width: 220px;");
+    menulist.setAttribute("style", "width: 220px; margin-left: auto;");
 
     const popup = createXUL(doc, "menupopup");
 
@@ -61,8 +71,16 @@ export function populateFeatureConfigGrid(doc: Document) {
       renderUnifiedModelList(doc);
     });
 
-    grid.appendChild(label);
-    grid.appendChild(menulist as unknown as Node);
+    // Feature description
+    const desc = doc.createElementNS("http://www.w3.org/1999/xhtml", "span") as HTMLElement;
+    desc.classList.add("feature-desc");
+    desc.setAttribute("data-l10n-id", FEATURE_DESC_KEYS[fk]);
+    desc.textContent = ""; // data-l10n-id handles localization
+
+    row.appendChild(label);
+    row.appendChild(menulist as unknown as Node);
+    row.appendChild(desc);
+    container.appendChild(row);
   }
 }
 
