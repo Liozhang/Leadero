@@ -84,7 +84,7 @@ var CronDialog = (function () {
     var sel = $("cron-form-soul");
     // First option is default soul
     if (sel.options.length > 0) {
-      sel.options[0].textContent = S.defaultSoul || "默认助手";
+      sel.options[0].textContent = S.defaultSoul;
     }
     for (var i = 0; i < souls.length; i++) {
       var opt = document.createElement("option");
@@ -97,7 +97,7 @@ var CronDialog = (function () {
   // ── Day select (weekly schedule) ──
   function populateDaySelect() {
     var sel = $("cron-day-weekly");
-    var days = S.dayNames || ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    var days = S.dayNames;
     for (var i = 0; i < days.length; i++) {
       var opt = document.createElement("option");
       opt.value = String(i);
@@ -198,17 +198,17 @@ var CronDialog = (function () {
     if (job.state.lastRunAt) {
       var ok = job.state.lastStatus === "ok";
       var lastEl = el("span", "cron-job-status--" + (ok ? "ok" : "error"));
-      lastEl.textContent = (S.lastRunPrefix || "上次: ") + (ok ? "✓" : "✗") + " " + new Date(job.state.lastRunAt).toLocaleString();
+      lastEl.textContent = S.lastRunPrefix + (ok ? "✓" : "✗") + " " + new Date(job.state.lastRunAt).toLocaleString();
       infoRow.appendChild(lastEl);
     }
 
     if (job.state.nextRunAt) {
-      infoRow.appendChild(el("span", "", (S.nextRunPrefix || "下次: ") + new Date(job.state.nextRunAt).toLocaleString()));
+      infoRow.appendChild(el("span", "", S.nextRunPrefix + new Date(job.state.nextRunAt).toLocaleString()));
     }
 
     if (job.state.lastError) {
       var errEl = el("span", "cron-job-status--error");
-      errEl.textContent = (S.errorPrefix || "错误: ") + job.state.lastError;
+      errEl.textContent = S.errorPrefix + job.state.lastError;
       errEl.title = job.state.lastError;
       infoRow.appendChild(errEl);
     }
@@ -226,8 +226,7 @@ var CronDialog = (function () {
 
   function deleteJob(job) {
     if (!api) return;
-    var msg = (S.deleteConfirm || "确定要删除任务「{ $name }」吗？此操作不可撤销。")
-      .replace("{ $name }", job.name);
+    var msg = S.deleteConfirm.replace("{ $name }", job.name);
     if (!window.confirm(msg)) return;
     api.removeJob(job.id).then(function () { refresh(); });
   }
@@ -342,7 +341,7 @@ var CronDialog = (function () {
     clearFeedback();
 
     if (jobId) {
-      title.textContent = S.formTitleEdit || "编辑任务";
+      title.textContent = S.formTitleEdit;
       var job = null;
       for (var i = 0; i < jobs.length; i++) {
         if (jobs[i].id === jobId) { job = jobs[i]; break; }
@@ -354,7 +353,7 @@ var CronDialog = (function () {
         parseScheduleToForm(job.schedule);
       }
     } else {
-      title.textContent = S.formTitleNew || "新建任务";
+      title.textContent = S.formTitleNew;
       $("cron-form-name").value = "";
       $("cron-form-message").value = "";
       $("cron-form-soul").value = "";
@@ -470,7 +469,7 @@ var CronDialog = (function () {
       hideForm();
       await refresh();
     } catch (e) {
-      showFeedback((S.saveFailed || "Save failed") + ": " + (e.message || String(e)), true);
+      showFeedback(S.saveFailed + ": " + (e.message || String(e)), true);
     }
   }
 
@@ -504,11 +503,11 @@ var CronDialog = (function () {
         showFeedback(S.testSuccess, false, true);
         window.alert("✓ " + (result.content || ""));
       } else {
-        showFeedback((S.testFailed || "Test failed") + ": " + (result.error || ""), true);
+        showFeedback(S.testFailed + ": " + (result.error || ""), true);
       }
       setTimeout(clearFeedback, 3000);
     } catch (e) {
-      showFeedback((S.testFailed || "Test failed") + ": " + (e.message || String(e)), true);
+      showFeedback(S.testFailed + ": " + (e.message || String(e)), true);
     } finally {
       testBtn.disabled = false;
     }

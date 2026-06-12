@@ -65,6 +65,9 @@ export async function openCronManagerDialog(): Promise<void> {
     testFailed: getString("cron-feedback-test-failed"),
     deleteConfirm: getString("cron-delete-confirm"),
     defaultSoul: getString("cron-default-soul"),
+    lastRunPrefix: getString("cron-last-run-prefix"),
+    nextRunPrefix: getString("cron-next-run-prefix"),
+    errorPrefix: getString("cron-error-prefix"),
     dayNames: DAY_L10N.map((k) => getString(k as any)),
   };
 
