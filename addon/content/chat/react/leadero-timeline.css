@@ -186,7 +186,7 @@
 }
 
 .leadero-root .leadero-model-response-content {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.6;
   color: var(--fill-primary);
   user-select: text;
@@ -311,7 +311,7 @@
 
 /* UserRequest content — white text on accent background */
 .leadero-root .leadero-user-request-content {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.5;
   user-select: text;
   overflow-wrap: break-word;

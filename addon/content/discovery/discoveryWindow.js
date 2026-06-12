@@ -16,13 +16,17 @@ function injectThemeVars(iframeDoc) {
       '--fill-quarternary', '--fill-quinary', '--fill-senary',
       '--material-sidepane', '--material-mix-quarternary', '--material-mix-quinary',
       '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
-      '--color-accent', '--color-background'
+      '--color-accent', '--color-background', '--zotero-font-size'
     ];
     var lines = [];
     for (var i = 0; i < vars.length; i++) {
       var val = cs.getPropertyValue(vars[i]).trim();
       if (val) lines.push(vars[i] + ': ' + val + ';');
     }
+    var rootFontSize = cs.getPropertyValue('font-size').trim() || '13px';
+    var htmlStyle = iframeDoc.createElement('style');
+    htmlStyle.textContent = 'html { font-size: ' + rootFontSize + '; }';
+    iframeDoc.head.appendChild(htmlStyle);
     if (lines.length === 0) return;
     var style = iframeDoc.createElement('style');
     style.textContent = '.leadero-root { ' + lines.join(' ') + ' }';

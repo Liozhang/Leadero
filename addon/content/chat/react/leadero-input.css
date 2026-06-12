@@ -152,6 +152,11 @@
 }
 .leadero-root .toolbar-option:hover { background-color: var(--fill-senary); }
 .leadero-root .toolbar-option.active { color: var(--accent-blue); font-weight: 600; }
+.leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: 0.6; }
+.leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
+.leadero-root .toolbar-option-disabled-tag {
+  margin-left: var(--space-1); font-size: var(--text-2xs); color: var(--fill-tertiary); font-style: italic;
+}
 .leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-blue); color: var(--accent-blue); }
 .leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .toolbar-divider { height: 1px; background: var(--fill-quinary); margin: var(--space-1) var(--space-2); }

@@ -239,7 +239,7 @@
   min-height: 30px;
   border-radius: var(--radius-md);
   cursor: pointer;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -380,7 +380,7 @@
   border: none;
   cursor: pointer;
   padding: var(--space-0-5) var(--space-1);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-primary);
   line-height: 1;
 }
@@ -430,7 +430,7 @@
 }
 
 .leadero-root .discovery-entity-name {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
   overflow: hidden;
@@ -578,7 +578,7 @@
 }
 
 .leadero-root .discovery-timeline-text {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-primary);
   line-height: 1.4;
 }
@@ -800,7 +800,7 @@
 }
 
 .leadero-root .discovery-wizard-info-title {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--accent-blue);
   margin-bottom: var(--space-1);
@@ -866,7 +866,7 @@
 }
 
 .leadero-root .discovery-wizard-progress-desc {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   max-width: 360px;
 }
@@ -974,7 +974,7 @@
    Section heading — reusable within discovery views
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-section-heading {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
   margin-bottom: var(--space-2);
@@ -1012,14 +1012,14 @@
   text-align: center;
   padding: var(--space-8);
   color: var(--fill-secondary);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .leadero-root .discovery-empty-state {
   text-align: center;
   padding: var(--space-8);
   color: var(--fill-secondary);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .leadero-root .discovery-error-state {
@@ -1029,7 +1029,7 @@
 
 .leadero-root .discovery-error-text {
   color: var(--accent-red);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   margin-bottom: var(--space-2-5);
 }
 
@@ -1145,7 +1145,7 @@
 }
 
 .leadero-root .discovery-wizard-summary-scope {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   line-height: 1.5;
 }
@@ -1211,7 +1211,7 @@
   align-items: center;
   gap: 4px;
   padding: 6px 14px;
-  font-size: var(--text-small);
+  font-size: var(--text-xs);
   border: 1px solid var(--stroke-secondary);
   border-radius: var(--radius-md);
   background: var(--material-sidepane);
@@ -1255,7 +1255,7 @@
   padding: 6px 10px;
   background: var(--material-sidepane);
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .leadero-root .discovery-relation-dir {
@@ -1344,7 +1344,7 @@
 }
 
 .leadero-root .discovery-evidence-title {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--fill-primary);
   overflow: hidden;
@@ -1387,7 +1387,7 @@
 }
 
 .leadero-root .discovery-evidence-excerpt {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   line-height: 1.5;
   cursor: pointer;
@@ -1438,7 +1438,7 @@
 }
 
 .leadero-root .discovery-wizard-config-label {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--fill-secondary);
 }
@@ -1450,7 +1450,7 @@
 }
 
 .leadero-root .discovery-wizard-config-btn {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   padding: 4px 10px;
   border: 1px solid var(--stroke-secondary);
   border-radius: var(--radius-sm);

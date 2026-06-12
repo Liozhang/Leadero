@@ -26,14 +26,14 @@
 }
 
 .leadero-root .usage-content-header h2 {
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: 700;
   margin: 0 0 var(--space-1) 0;
   color: var(--fill-primary);
 }
 
 .leadero-root .usage-content-header p {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   margin: 0;
 }
@@ -68,6 +68,12 @@
 
 /* Reuse leadero-btn system */
 .leadero-root .usage-options-bar .leadero-btn.active {
+  background: var(--accent-blue);
+  color: var(--text-on-accent);
+  border-color: var(--accent-blue);
+}
+
+.leadero-root .usage-range-bar .leadero-btn.active {
   background: var(--accent-blue);
   color: var(--text-on-accent);
   border-color: var(--accent-blue);
@@ -140,6 +146,12 @@
   height: 13px;
   border-radius: 2px;
   background: var(--fill-quinary);
+  position: relative;
+  transition: transform var(--transition-fast);
+}
+.leadero-root .usage-heatmap-cell:hover {
+  transform: scale(1.15);
+  z-index: 1;
 }
 .leadero-root .usage-heatmap-cell[data-level="1"] {
   background: var(--usage-heatmap-color);
@@ -239,13 +251,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+.leadero-root .usage-bar-row:hover {
+  background: var(--accent-blue-bg);
 }
 
 .leadero-root .usage-bar-label-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .leadero-root .usage-bar-name {
@@ -307,35 +325,52 @@
 }
 
 .leadero-root .usage-bar-legend-swatch.input {
-  background: #1a5276;
+  background: var(--usage-segment-input);
 }
 
 .leadero-root .usage-bar-legend-swatch.output {
-  background: #85c1e9;
+  background: var(--usage-segment-output);
 }
 
 .leadero-root .usage-bar-legend-swatch.cache {
-  background: #aab7b8;
+  background: var(--usage-segment-cache);
+}
+
+/* ── Breakdown: Segment colors via data-key ── */
+.leadero-root .usage-bar-segment[data-key="input"] {
+  background: var(--usage-segment-input);
+}
+.leadero-root .usage-bar-segment[data-key="output"] {
+  background: var(--usage-segment-output);
+}
+.leadero-root .usage-bar-segment[data-key="cache"] {
+  background: var(--usage-segment-cache);
 }
 
 /* ── Dashboard Tab Bar ── */
 .leadero-root .usage-dashboard-tabs {
   display: flex;
-  gap: var(--space-2);
-  justify-content: center;
-  margin-bottom: var(--space-4);
+  gap: 0;
+  justify-content: flex-start;
+  border-bottom: 2px solid var(--fill-quinary);
+  margin-bottom: var(--space-6);
 }
 
-/* Tab modifier on leadero-btn */
+/* Tab modifier on leadero-btn — override base border/background for underline style */
 .leadero-root .usage-dashboard-tab {
-  padding: var(--space-1-5) var(--space-5);
-  font-size: var(--text-sm);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  font-size: var(--text-base);
+  border: none;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
 }
 
 .leadero-root .usage-dashboard-tab.active {
-  background: var(--accent-blue);
-  color: var(--text-on-accent);
-  border-color: var(--accent-blue);
+  background: transparent;
+  color: var(--fill-primary);
+  font-weight: 600;
+  border-bottom-color: var(--accent-blue);
 }
 
 /* ── Reading Stats Grid ── */
@@ -355,7 +390,7 @@
 
 .leadero-root .reading-bar-segment-full {
   width: 100%;
-  background: #2e6b5b;
+  background: var(--usage-reading-bar);
 }
 
 .leadero-root .reading-bar-segment:hover {
