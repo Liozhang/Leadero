@@ -53,7 +53,14 @@ function citationScore(citations: number): number {
   return 0;
 }
 
-function journalTierScore(containerTitle: string | undefined, source: string): number {
+function journalTierScore(containerTitle: string | undefined, source: string, jcrQuartileMap?: Map<string, string>): number {
+  if (containerTitle && jcrQuartileMap) {
+    const q = jcrQuartileMap.get(containerTitle.toUpperCase());
+    if (q === "Q1") return 30;
+    if (q === "Q2") return 24;
+    if (q === "Q3") return 18;
+    if (q === "Q4") return 12;
+  }
   const domainLower = (source ?? "").toLowerCase();
   if (domainLower.includes(".edu") || domainLower.includes("ac.")) return 12;
   if (domainLower.includes("doi.org")) return 8;
@@ -95,11 +102,33 @@ function peerReviewScore(publicationType: string | undefined, doi: string | unde
 // ---------------------------------------------------------------------------
 
 /**
+ * Prefetch JCR quartiles for a batch of articles.
+ * Call once before scoring multiple articles, then pass the result to scoreAcademicArticle.
+ */
+export async function prefetchJCRQuartiles(
+  articles: Array<{ containerTitle?: string }>
+): Promise<Map<string, string>> {
+  const names = articles
+    .map(a => a.containerTitle)
+    .filter((n): n is string => !!n);
+
+  if (names.length === 0) return new Map();
+
+  try {
+    const jcrStore = (await import("../../data/JCRStore")).default;
+    return await jcrStore.batchLookupQuartiles(names);
+  } catch {
+    return new Map();
+  }
+}
+
+/**
  * Score an academic article across 4 dimensions.
  *
  * Total: 0-100 (citation 33 + journal 33 + recency 17 + peerReview 17).
+ * @param jcrQuartileMap - Prefetched JCR quartile map (from prefetchJCRQuartiles)
  */
-export function scoreAcademicArticle(meta: AcademicArticleMeta): AcademicScorerResult {
+export function scoreAcademicArticle(meta: AcademicArticleMeta, jcrQuartileMap?: Map<string, string>): AcademicScorerResult {
   const factors: ScoreFactor[] = [];
 
   // 1. Citation Impact (0-30)
@@ -113,13 +142,15 @@ export function scoreAcademicArticle(meta: AcademicArticleMeta): AcademicScorerR
   });
 
   // 2. Journal Tier (0-30)
-  const s2 = journalTierScore(meta.containerTitle, meta.source);
+  const s2 = journalTierScore(meta.containerTitle, meta.source, jcrQuartileMap);
   factors.push({
     name: "Journal Tier",
     score: s2,
     weight: 0.33,
     contribution: s2 * 0.33,
-    note: meta.containerTitle ?? meta.source,
+    note: jcrQuartileMap && meta.containerTitle
+      ? `${meta.containerTitle} (${jcrQuartileMap.get(meta.containerTitle.toUpperCase()) ?? "not found"})`
+      : meta.containerTitle ?? meta.source,
   });
 
   // 3. Recency (0-15)

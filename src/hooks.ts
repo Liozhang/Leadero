@@ -101,7 +101,7 @@ async function onStartup() {
     "AICache", "EmbeddingStore", "NoteTemplate",
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
     "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
-    "PendingRefStore",
+    "PendingRefStore", "JCRSchema", "JCRStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
@@ -110,6 +110,8 @@ async function onStartup() {
   const domainEntityStore = (await import("./core/discovery/DomainEntityStore")).default;
   const readingTimeStore = (await import("./core/reading/ReadingTimeStore")).default;
   const pendingRefStore = (await import("./core/citation/PendingRefStore")).default;
+  const jcrSchema = (await import("./core/data/JCRSchema")).default;
+  const jcrStore = (await import("./core/data/JCRStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -125,6 +127,8 @@ async function onStartup() {
     domainEntityStore.initialize(),
     readingTimeStore.initialize(),
     pendingRefStore.initialize(),
+    jcrSchema.initialize(),
+    jcrStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -133,6 +137,19 @@ async function onStartup() {
       appStateManager.setServiceStatus(svcName, "failed");
     }
   }
+
+  // 1.0.0 Background: import JCR data if missing or outdated (fire-and-forget)
+  (async () => {
+    try {
+      const store = (await import("./core/data/JCRStore")).default;
+      const { JCR_IMPORT_YEAR, JCR_IMPORT_DATA } = await import("./core/data/jcr-data");
+      const latestYear = await store.getLatestYear();
+      if (latestYear !== JCR_IMPORT_YEAR) {
+        const count = await store.importData(JCR_IMPORT_DATA);
+        Zotero.debug(`[Leadero] JCR data imported: ${count} records (year ${JCR_IMPORT_YEAR})`);
+      }
+    } catch (e) { Zotero.debug("[Leadero] JCR data import failed: " + e); }
+  })();
 
   // 1.0.1 Background: detect stale facts (fire-and-forget)
   (async () => {

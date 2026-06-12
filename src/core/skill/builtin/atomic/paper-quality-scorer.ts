@@ -200,20 +200,52 @@ export async function heuristicScorePaper(
     note: meta.s2OpenAccess ? "Open access" : "Paywalled",
   });
 
-  // Factor 6: Journal Impact (OpenAlex journal total citations, log scale)
+  // Factor 6: Journal Impact — priority: JCR IF > OpenAlex journal citations > venue type
   let journalImpactScore: number;
-  if (meta.oaJournalCitations > 0) {
+  let journalImpactNote: string;
+
+  const publicationTitle = item.getField("publicationTitle") || "";
+  const issn = item.getField("ISSN") || "";
+
+  if (publicationTitle || issn) {
+    try {
+      const jcrStore = (await import("../../../data/JCRStore")).default;
+      const jcrRecord = await jcrStore.lookup({
+        issn: issn || undefined,
+        journalName: publicationTitle || undefined,
+      });
+      if (jcrRecord && jcrRecord.jif != null && jcrRecord.jif > 0) {
+        journalImpactScore = Math.min(100, Math.log10(jcrRecord.jif + 1) * 25);
+        journalImpactNote = `JCR IF ${jcrRecord.jif.toFixed(2)} (${jcrRecord.jif_quartile || "no quartile"})`;
+      } else if (meta.oaJournalCitations > 0) {
+        journalImpactScore = Math.min(100, Math.log10(meta.oaJournalCitations + 1) * 12);
+        journalImpactNote = `${meta.oaJournalCitations} journal citations (OpenAlex)`;
+      } else {
+        journalImpactScore = venueScore;
+        journalImpactNote = "Fallback to venue type";
+      }
+    } catch {
+      if (meta.oaJournalCitations > 0) {
+        journalImpactScore = Math.min(100, Math.log10(meta.oaJournalCitations + 1) * 12);
+        journalImpactNote = `${meta.oaJournalCitations} journal citations (OpenAlex)`;
+      } else {
+        journalImpactScore = venueScore;
+        journalImpactNote = "Fallback to venue type";
+      }
+    }
+  } else if (meta.oaJournalCitations > 0) {
     journalImpactScore = Math.min(100, Math.log10(meta.oaJournalCitations + 1) * 12);
+    journalImpactNote = `${meta.oaJournalCitations} journal citations (OpenAlex)`;
   } else {
-    // No OpenAlex data: fall back to venue type score
     journalImpactScore = venueScore;
+    journalImpactNote = "Fallback to venue type";
   }
   factors.push({
     name: "Journal Impact",
     score: journalImpactScore,
     weight: 0.30,
     contribution: journalImpactScore * 0.30,
-    note: meta.oaJournalCitations > 0 ? `${meta.oaJournalCitations} journal citations` : "Fallback to venue type",
+    note: journalImpactNote,
   });
 
   // Calculate weighted overall score
