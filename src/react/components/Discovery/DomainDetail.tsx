@@ -27,33 +27,6 @@ import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/di
 // when the 'leadero-discovery-init' message is received (not __discoveryBridge which is on the XUL parent).
 const bridge = (): PostMessageBridge => (window as any).__bridge;
 
-type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
-type MiningMode = 'quick-scan' | 'deep-mining';
-
-const FREQ_TO_CRON: Record<string, string> = {
-  daily: '0 9 * * *',
-  '7days': '0 9 */7 * *',
-  monthly: '0 9 1 * *',
-  '3months': '0 9 1 1,4,7,10 *',
-};
-
-function parseDomainConfig(configStr: string | null | undefined): {
-  cronEnabled: boolean; cronSchedule: string;
-  miningMode: MiningMode; followFrequency: FollowFrequency;
-} {
-  try {
-    const c = JSON.parse(configStr || '{}');
-    return {
-      cronEnabled: c.cronEnabled ?? false,
-      cronSchedule: c.cronSchedule ?? '',
-      miningMode: c.miningMode ?? 'deep-mining',
-      followFrequency: c.followFrequency ?? 'manual',
-    };
-  } catch {
-    return { cronEnabled: false, cronSchedule: '', miningMode: 'deep-mining', followFrequency: 'manual' };
-  }
-}
-
 interface Props {
   domainId: string;
   onBack: () => void;
@@ -75,8 +48,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
   const [entityError, setEntityError] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
-  const [configSaving, setConfigSaving] = useState(false);
-  const [configError, setConfigError] = useState<string | null>(null);
+  const [miningConfigOpen, setMiningConfigOpen] = useState(false);
   const PAGE_SIZE = 20;
 
   const fetchDomain = useCallback(async () => {
@@ -195,41 +167,6 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       setDomainError(msg);
     }
   }, [domainId, domain?.name, onBack]);
-
-  const handleConfigChange = useCallback(async (field: 'miningMode' | 'followFrequency', value: string) => {
-    if (!domain) return;
-    setConfigSaving(true);
-    setConfigError(null);
-    try {
-      const config = parseDomainConfig(domain.config);
-      const updated = { ...config, [field]: value };
-
-      if (field === 'followFrequency') {
-        if (value === 'manual') {
-          updated.cronEnabled = false;
-          updated.cronSchedule = '';
-          await discRequest('discovery.disableTracking', { domainId });
-        } else {
-          const cronExpr = FREQ_TO_CRON[value];
-          updated.cronEnabled = true;
-          updated.cronSchedule = cronExpr;
-          await discRequest('discovery.enableTracking', { domainId, cronExpr });
-        }
-      }
-
-      await discRequest('discovery.updateDomainConfig', {
-        domainId,
-        config: JSON.stringify(updated),
-      });
-
-      fetchDomain();
-    } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
-      setConfigError(msg);
-    } finally {
-      setConfigSaving(false);
-    }
-  }, [domain, domainId, fetchDomain]);
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 
@@ -370,90 +307,6 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <DomainMap domainId={domainId} />
                 </div>
 
-                {/* Scheduled Mining Config */}
-                {(() => {
-                  const cfg = parseDomainConfig(domain.config);
-                  const isMining = domain.status === 'mining';
-                  return (
-                    <div className="discovery-section-block">
-                      <div className="discovery-section-heading">
-                        {getString('discovery-cron-config-title') || 'Scheduled Mining'}
-                      </div>
-                      <div className="discovery-wizard-config" style={configSaving ? { opacity: 0.6, pointerEvents: 'none' as const } : undefined}>
-                        {/* Mining Mode */}
-                        <div className="discovery-wizard-config-row">
-                          <div className="discovery-wizard-config-label">
-                            {getString('discovery-mining-mode-label') || 'Mining Mode'}
-                          </div>
-                          <div className="discovery-wizard-config-options">
-                            {(['quick-scan', 'deep-mining'] as MiningMode[]).map(mode => (
-                              <button
-                                key={mode}
-                                className={`discovery-wizard-config-btn${cfg.miningMode === mode ? ' active' : ''}`}
-                                onClick={() => handleConfigChange('miningMode', mode)}
-                              >
-                                {getString(mode === 'quick-scan' ? 'discovery-mining-mode-quick' : 'discovery-mining-mode-deep') || mode}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        {cfg.miningMode === 'quick-scan' && (
-                          <div className="discovery-wizard-config-hint">
-                            {getString('discovery-mining-mode-quick-hint')}
-                          </div>
-                        )}
-                        {cfg.miningMode === 'deep-mining' && (
-                          <div className="discovery-wizard-config-hint">
-                            {getString('discovery-mining-mode-deep-hint')}
-                          </div>
-                        )}
-
-                        {/* Follow Frequency */}
-                        <div className="discovery-wizard-config-row">
-                          <div className="discovery-wizard-config-label">
-                            {getString('discovery-follow-frequency-label') || 'Follow-up'}
-                          </div>
-                          <div className="discovery-wizard-config-options">
-                            {(['manual', 'daily', '7days', 'monthly', '3months'] as FollowFrequency[]).map(freq => (
-                              <button
-                                key={freq}
-                                className={`discovery-wizard-config-btn${cfg.followFrequency === freq ? ' active' : ''}`}
-                                onClick={() => handleConfigChange('followFrequency', freq)}
-                              >
-                                {getString(`discovery-follow-${freq}`) || freq}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        {cfg.followFrequency === 'manual' && (
-                          <div className="discovery-wizard-config-hint">
-                            {getString('discovery-follow-manual-hint')}
-                          </div>
-                        )}
-                      </div>
-                      {/* Manual mine button */}
-                      {cfg.followFrequency === 'manual' && !isMining && (
-                        <button
-                          className="leadero-btn-primary leadero-btn"
-                          style={{ marginTop: 8 }}
-                          onClick={() => {
-                            discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })
-                              .catch((e: any) => setConfigError(e?.message || String(e)));
-                          }}
-                        >
-                          {getString('discovery-manual-mine-btn') || 'Mine Now'}
-                        </button>
-                      )}
-                      {configError && (
-                        <div className="discovery-error-banner" style={{ marginTop: 6 }}>
-                          <span>{configError}</span>
-                          <button onClick={() => setConfigError(null)} className="discovery-error-banner-close">x</button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
                 <div className="discovery-section-block">
                   <div className="discovery-section-heading">
                     {getString('discovery-recent-activity') || 'Recent Activity'}
@@ -471,9 +324,18 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <div className="discovery-entity-count">
                     {totalEntities} {getString('discovery-entities') || 'entities'}
                   </div>
-                  <button onClick={() => setShowAddForm(true)} className="leadero-btn">
-                    + {getString('discovery-add-entity') || 'Add'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      onClick={() => setMiningConfigOpen(true)}
+                      className="leadero-btn"
+                      title={getString('discovery-mining-config') || 'Mining Config'}
+                    >
+                      {getString('discovery-mining-config') || 'Mining'}
+                    </button>
+                    <button onClick={() => setShowAddForm(true)} className="leadero-btn">
+                      + {getString('discovery-add-entity') || 'Add'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Entity list */}
