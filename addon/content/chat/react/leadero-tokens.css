@@ -190,4 +190,51 @@
   --usage-segment-output: #85c1e9;
   --usage-segment-cache: #aab7b8;
   --usage-reading-bar: #2e6b5b;
+
+  /* ── Z-index scale ── */
+  --z-base: 1;
+  --z-toolbar: 2;
+  --z-force-toolbar: 3;
+  --z-input: 10;
+  --z-layout: 20;
+  --z-search: 30;
+  --z-search-dropdown: 40;
+  --z-setup: 50;
+  --z-dropdown: 100;
+  --z-overlay: 99; /* backdrop overlay, visually behind dropdown menus */
+  --z-modal: 1000;
+  --z-tooltip: 9999;
+
+  /* ── Button padding combos ── */
+  --padding-btn-compact: var(--space-0-5) var(--space-1-5);
+
+  /* ── Interaction state colors ── */
+  --accent-blue-hover: #2596d4;
+  --accent-blue-active: #1f87c0;
+  --accent-red: #dc2626;
+
+  /* ── Typography: extended ── */
+  --text-3xs: 9px;
+
+  /* ── Icon sizes: extended ── */
+  --icon-2xl: 48px;
+
+  /* ── Container sizes ── */
+  --graph-force-height: 500px;
+  --graph-force-compact-height: 280px;
+  --form-dialog-width: 440px;
+  --bar-height-sm: 6px;
+  --tooltip-max-width: 260px;
+  --tooltip-max-width-lg: 360px;
+  --toast-max-width: 340px;
+  --dropdown-min-width: 200px;
+  --dropdown-max-height: 240px;
+  --heatmap-cell-width: 15px;
+  --cm-domain-col-width: 80px;
+  --cm-level-col-width: 60px;
+  --list-max-height-sm: 200px;
+  --dialog-detail-max-width: 520px;
+  --info-max-width: 350px;
+  --context-menu-min-width: 140px;
+  --toolbar-btn-min-width: 26px;
 }
