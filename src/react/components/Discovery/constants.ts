@@ -119,15 +119,15 @@ const TYPE_COLORS_FALLBACK: Record<string, string> = {
   lab: '#f59e0b',
   institution: '#ef4444',
   company: '#ec4899',
-  conference: '#06b6d4',
-  funding_agency: '#84cc16',
+  conference: '#0d9488',
+  funding_agency: '#ca8a04',
   dataset: '#f97316',
   opensource_project: '#14b8a6',
-  key_paper: '#6366f1',
-  patent: '#a855f7',
+  key_paper: '#818cf8',
+  patent: '#c026d3',
   standard: '#64748b',
-  regulation: '#b91c1c',
-  grant: '#65a30d',
+  regulation: '#a8a29e',
+  grant: '#ea580c',
 };
 
 // Per-session cache: CSS variables don't change at runtime.
