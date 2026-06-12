@@ -308,10 +308,11 @@ itemtree-items-count = { $count ->
 }
 itemtree-more = more
 itemtree-no-related = No related items
+itemtree-jif-label = Impact Factor
+itemtree-quartile-label = Quartile
 tools-open-chat = Open Leadero Chat
 tools-command-mode = Command Mode
 tools-open-prefs = Leadero Preferences
-tools-open-profile = User Model
 reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Cron Messages
@@ -981,7 +982,7 @@ menuitem-check-retraction = Check Retraction
 
 tools-open-brain = Academic Brain
 tools-open-research = Deep Research
-tools-open-usage = Token Usage
+tools-open-usage = Usage Statistics
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = Paper Graph
@@ -1542,7 +1543,7 @@ profile-analyzing = Analyzing conversations...
 profile-extraction-failed = Extraction failed: { $error }
 profile-phase-scanning = Scanning conversation history...
 profile-phase-analyzing = Analyzing conversation content...
-profile-phase-generating = Generating user profile...
+profile-phase-generating = Generating user model...
 profile-dim-research-domain = Research Domain
 profile-dim-reading-style = Reading Style
 profile-dim-interaction-style = Interaction Style
@@ -1958,6 +1959,6 @@ leadero-research-window =
 leadero-discovery-window =
     .title = Leadero Discovery
 leadero-usage-window =
-    .title = Leadero Token Usage
+    .title = Leadero Usage Statistics
 leadero-chat-window =
     .title = Leadero

@@ -5,6 +5,7 @@
  */
 
 import { getString } from "../utils/locale";
+import { getPrefDynamic } from "../utils/prefs";
 import { AIStatus } from "../types/ai";
 
 export type { AIStatus };
@@ -15,6 +16,13 @@ const itemAIData: Map<number, {
   keywords?: string[];
   lastAnalyzed?: number;
 }> = new Map();
+
+/** Set by ItemMetricsTracker to provide synchronous cached reads to dataProvider */
+let _metricsProvider: { get: (id: number) => { jif: number | null; jifQuartile: string | null } | undefined } | null = null;
+
+export function setMetricsCacheProvider(provider: typeof _metricsProvider): void {
+  _metricsProvider = provider;
+}
 
 export function registerItemTreeColumns(): void {
   const ItemTreeManager = (Zotero as any).ItemTreeManager;
@@ -142,6 +150,58 @@ export function registerItemTreeColumns(): void {
         cell.classList.add("leadero-has-related");
       },
     });
+
+    // JCR Impact Factor column — gated by preferences toggle
+    const showMetricsColumns = getPrefDynamic("itemMetrics.showColumns") !== false;
+    if (showMetricsColumns) {
+      ItemTreeManager.registerColumn({
+        dataKey: "leadero-jif",
+        label: getString("itemtree-jif-label"),
+        pluginID: addon.data.config.addonID,
+        enabledTreeIDs: ["main"],
+        flex: 0.5,
+        staticWidth: true,
+        dataProvider: (item: Zotero.Item) => {
+          const metrics = _metricsProvider?.get(item.id);
+          return metrics?.jif != null ? metrics.jif.toFixed(3) : "";
+        },
+        renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
+          const metrics = _metricsProvider?.get(item.id);
+          cell.classList.add("leadero-jif-cell");
+          if (!metrics || metrics.jif == null) {
+            cell.textContent = "";
+            return;
+          }
+          cell.textContent = metrics.jif.toFixed(3);
+          cell.style.textAlign = "right";
+          cell.title = `${getString("itemtree-jif-label")}: ${metrics.jif.toFixed(3)}`;
+        },
+      });
+
+      ItemTreeManager.registerColumn({
+        dataKey: "leadero-jcr-quartile",
+        label: getString("itemtree-quartile-label"),
+        pluginID: addon.data.config.addonID,
+        enabledTreeIDs: ["main"],
+        flex: 0.5,
+        staticWidth: true,
+        dataProvider: (item: Zotero.Item) => {
+          const metrics = _metricsProvider?.get(item.id);
+          return metrics?.jifQuartile ?? "";
+        },
+        renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
+          const metrics = _metricsProvider?.get(item.id);
+          cell.classList.add("leadero-quartile-cell");
+          if (!metrics?.jifQuartile) {
+            cell.textContent = "";
+            return;
+          }
+          cell.textContent = metrics.jifQuartile;
+          cell.dataset.quartile = metrics.jifQuartile;
+          cell.title = `${getString("itemtree-quartile-label")}: ${metrics.jifQuartile}`;
+        },
+      });
+    }
 
   } catch (e) {
     Zotero.debug("[Leadero] Item tree column registration error: " + e);

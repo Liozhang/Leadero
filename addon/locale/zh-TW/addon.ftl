@@ -297,12 +297,13 @@ itemtree-related-items = 相關條目
 itemtree-items-count = 個條目
 itemtree-more = 更多
 itemtree-no-related = 暫無相關條目
+itemtree-jif-label = 影響因子
+itemtree-quartile-label = JCR 分區
 
 # Tools
 tools-open-chat = 打開 Leadero 聊天
 tools-command-mode = 命令模式
 tools-open-prefs = Leadero 偏好設置
-tools-open-profile = 用戶模型
 reader-explain = 解釋選中文本
 reader-translate = 翻譯選中文本
 tools-open-cron-manager = Cron 定時訊息
@@ -948,7 +949,7 @@ menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 檢查撤回
 
 tools-open-brain = 學術腦
-tools-open-usage = Token 用量
+tools-open-usage = 用量統計
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = 引文圖譜
@@ -1500,7 +1501,7 @@ profile-analyzing = 正在分析對話...
 profile-extraction-failed = 提取失敗：{ $error }
 profile-phase-scanning = 掃描對話記錄...
 profile-phase-analyzing = 正在分析對話內容...
-profile-phase-generating = 生成使用者畫像...
+profile-phase-generating = 生成使用者模型...
 profile-dim-research-domain = 研究領域
 profile-dim-reading-style = 閱讀方式
 profile-dim-interaction-style = 互動偏好
@@ -1904,7 +1905,7 @@ discovery-relation-affiliated_with = 隸屬於
 discovery-in-library-short = ✓ 已收藏
 
 # 閱讀時間統計
-usage-tab-tokens = 用量統計
+usage-tab-tokens = Token 用量
 usage-tab-profile = 用戶模型
 usage-tab-reading = 閱讀時間
 

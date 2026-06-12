@@ -294,12 +294,13 @@ itemtree-related-items = 相关条目
 itemtree-items-count = 个条目
 itemtree-more = 更多
 itemtree-no-related = 暂无相关条目
+itemtree-jif-label = 影响因子
+itemtree-quartile-label = JCR 分区
 
 # Tools
 tools-open-chat = 打开 Leadero 聊天
 tools-command-mode = 命令模式
 tools-open-prefs = Leadero 偏好设置
-tools-open-profile = 用户模型
 reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
 tools-open-cron-manager = Cron 定时消息
@@ -968,7 +969,7 @@ menuitem-check-retraction = 检查撤稿
 
 tools-open-brain = 学术脑
 tools-open-research = 深度研究
-tools-open-usage = Token 用量
+tools-open-usage = 用量统计
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = 引文图谱
@@ -1506,7 +1507,7 @@ profile-analyzing = 正在分析对话...
 profile-extraction-failed = 提取失败：{ $error }
 profile-phase-scanning = 扫描对话记录...
 profile-phase-analyzing = 正在分析对话内容...
-profile-phase-generating = 生成用户画像...
+profile-phase-generating = 生成用户模型...
 profile-dim-research-domain = 研究领域
 profile-dim-reading-style = 阅读方式
 profile-dim-interaction-style = 交互偏好
@@ -1904,7 +1905,7 @@ brain-domain-general = 通用
 brain-dash-title = 学术脑
 
 # 阅读时间统计
-usage-tab-tokens = 用量统计
+usage-tab-tokens = Token 用量
 usage-tab-profile = 用户模型
 usage-tab-reading = 阅读时间
 
