@@ -274,21 +274,22 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         const info = await (api as any).context.getInfo(activeSession);
         if (!info) return;
         const pct = info.usagePercent;
-        const bar = pct > 80 ? '\u{1F534}' : pct > 50 ? '\u{1F7E1}' : '\u{1F7E2}';
+        const bar = pct == null ? '⚪' : pct > 80 ? '\u{1F534}' : pct > 50 ? '\u{1F7E1}' : '\u{1F7E2}';
+        const ctxLabel = info.contextWindow != null ? formatNumber(info.contextWindow) : getString('context-unknown');
         const lines = [
           `**${getString('context-report-title')}**`,
           `**${getString('context-model')}**: ${info.model || '?'}`,
-          `**${getString('context-window')}**: ${formatNumber(info.contextWindow)}`,
+          `**${getString('context-window')}**: ${ctxLabel}`,
           ``,
           `**${getString('context-composition')}** (${getString('context-estimated')}):`,
           ...info.sections.map((s: any) =>
             `  - ${s.label}: ~${formatNumber(s.tokens)} tok (${formatNumber(s.chars)} chars)`
           ),
           ``,
-          `${bar} **${getString('context-usage')}**: ${pct}%`,
+          `${bar} **${getString('context-usage')}**: ${pct != null ? `${pct}%` : getString('context-unknown')}`,
           `  - ${getString('context-actual-input')}: ${formatNumber(info.actualInputTokens)}`,
           `  - ${getString('context-actual-output')}: ${formatNumber(info.actualOutputTokens)}`,
-          `  - ${getString('context-remaining')}: ~${formatNumber(info.remaining)}`,
+          `  - ${getString('context-remaining')}: ${info.remaining != null ? `~${formatNumber(info.remaining)}` : getString('context-unknown')}`,
         ];
         handleSystemMessage(lines.join('\n'));
       } catch {

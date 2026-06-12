@@ -207,20 +207,17 @@ export class AcademicQueryAdapter {
 
   private ruleBasedAdapt(query: string): AdaptedQueries {
     const keywords = AcademicQueryAdapter.extractKeywords(query);
-
     const pubmed = this.buildPubMedQuery(keywords, query);
     const europePmc = this.buildEuropePmcQuery(keywords, query);
-    const semanticScholar = this.buildKeywordQuery(keywords, 8, query);
-    const openalex = this.buildKeywordQuery(keywords, 8, query);
-    const crossref = this.buildKeywordQuery(keywords, 8, query);
+    const keywordQuery = keywords.slice(0, 8).join(" ") || query;
     const arxiv = this.buildArxivQuery(keywords, query);
 
     return {
-      openalex,
-      "semantic-scholar": semanticScholar,
+      openalex: keywordQuery,
+      "semantic-scholar": keywordQuery,
       pubmed,
       arxiv,
-      crossref,
+      crossref: keywordQuery,
       "europe-pmc": europePmc,
     };
   }
@@ -261,13 +258,6 @@ export class AcademicQueryAdapter {
     }
 
     return terms.length > 0 ? terms.join(" AND ") : fallback;
-  }
-
-  /** Semantic Scholar / OpenAlex / CrossRef: keyword space-joined */
-  private buildKeywordQuery(keywords: string[], maxTerms: number, fallback: string): string {
-    return keywords.length > 0
-      ? keywords.slice(0, maxTerms).join(" ")
-      : fallback;
   }
 
   /** arXiv: core keywords after removing stop words */

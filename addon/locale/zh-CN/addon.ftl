@@ -120,6 +120,7 @@ context-actual-input = 实际输入 token
 context-actual-output = 实际输出 token
 context-remaining = 剩余
 context-error = 获取上下文信息失败
+context-unknown = 未知
 
 # Chat Window - Toolbar & Status
 chat-mode-chat = 普通对话

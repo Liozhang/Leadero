@@ -118,7 +118,7 @@ class DiscoveryEngine {
 
   private getProvider(): IAIProvider | null {
     if (this.constructorProvider) return this.constructorProvider;
-    return AIProviderRegistry.getProviderForFeature("chat") || null;
+    return AIProviderRegistry.getProviderForFeature("chat");
   }
 
   isAvailable(): boolean {

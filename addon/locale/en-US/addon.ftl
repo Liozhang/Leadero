@@ -127,6 +127,7 @@ context-actual-input = Actual input tokens
 context-actual-output = Actual output tokens
 context-remaining = Remaining
 context-error = Failed to get context info
+context-unknown = Unknown
 
 # Chat Window - Toolbar & Status
 chat-mode-chat = Normal Chat

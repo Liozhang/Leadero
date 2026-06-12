@@ -337,6 +337,7 @@ export type FluentMessageId =
   | 'context-pane-summary-heading'
   | 'context-remaining'
   | 'context-report-title'
+  | 'context-unknown'
   | 'context-usage'
   | 'context-warning-compact'
   | 'context-window'
