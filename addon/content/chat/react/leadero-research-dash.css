@@ -408,7 +408,7 @@
 
 /* ── Notification Banner ── */
 .leadero-root .research-dash-notification {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 100;
+  position: absolute; top: 0; left: 0; right: 0; z-index: var(--z-dropdown);
   padding: var(--space-2) var(--space-3);
   color: var(--text-on-accent);
   font-size: var(--text-base);
@@ -496,6 +496,14 @@
 /* ── Task Status Icon Colors ── */
 .leadero-root .research-dash-status-icon-green { color: var(--accent-green); }
 .leadero-root .research-dash-status-icon-red { color: var(--accent-red); }
+
+/* ── Completed Check in Meta Line ── */
+.leadero-root .research-dash-task-check {
+  color: var(--accent-green);
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+}
 
 /* ── Running Status Layout ── */
 .leadero-root .research-dash-task-status-running-layout {

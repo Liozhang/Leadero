@@ -118,7 +118,7 @@
 }
 
 .leadero-root .leadero-empty-icon {
-  font-size: 48px;
+  font-size: var(--icon-2xl);
   margin-bottom: var(--space-3);
   opacity: 0.4;
 }
@@ -247,7 +247,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-modal);
   animation: leadero-dialog-fade-in 0.12s ease-out;
 }
 

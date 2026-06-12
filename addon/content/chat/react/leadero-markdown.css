@@ -748,7 +748,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-modal);
   cursor: pointer;
 }
 .leadero-root .tool-result-paper-images-fullview img {

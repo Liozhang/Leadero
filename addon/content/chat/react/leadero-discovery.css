@@ -627,7 +627,7 @@
 /* ── Overlay — reuses .leadero-dialog-overlay base (shared.css) ── */
 /* ── Dialog container — extends .leadero-dialog with wider width ── */
 .leadero-root .discovery-form-dialog {
-  width: 440px;
+  width: var(--form-dialog-width);
   max-width: 90vw;
   max-height: 80vh;
   display: flex;
@@ -873,7 +873,7 @@
 .leadero-root .discovery-wizard-progress-desc {
   font-size: var(--text-base);
   color: var(--fill-secondary);
-  max-width: 360px;
+  max-width: var(--tooltip-max-width-lg);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -882,18 +882,18 @@
 .leadero-root .discovery-context-overlay {
   position: fixed;
   inset: 0;
-  z-index: 99;
+  z-index: var(--z-overlay);
 }
 
 .leadero-root .discovery-context-menu {
   position: absolute;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   padding: var(--space-1);
-  min-width: 140px;
+  min-width: var(--context-menu-min-width);
   overflow: hidden;
 }
 
@@ -1057,7 +1057,7 @@
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
-  z-index: 2;
+  z-index: var(--z-toolbar);
   display: flex;
   align-items: center;
   gap: var(--space-0-5);
@@ -1069,7 +1069,7 @@
 }
 
 .leadero-root .discovery-force-btn {
-  min-width: 26px;
+  min-width: var(--toolbar-btn-min-width);
   padding: var(--space-0-5) var(--space-1-5);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -1115,17 +1115,14 @@
 
 .leadero-root .discovery-force-tooltip {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-force-toolbar);
   pointer-events: none;
   padding: var(--space-1-5) var(--space-2-5);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
-  max-width: 260px;
-}
-
-.leadero-root .discovery-force-tooltip-title {
+  max-width: var(--tooltip-max-width);
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);

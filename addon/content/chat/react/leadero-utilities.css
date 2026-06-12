@@ -17,7 +17,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 30;
+  z-index: var(--z-search);
   display: flex;
   flex-direction: column;
   background-color: var(--material-sidepane);
@@ -32,7 +32,7 @@
   top: 100%;
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: var(--z-search-dropdown);
   margin-top: 2px;
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quarternary);
@@ -287,7 +287,7 @@
 .leadero-root .dialog-overlay {
   position: absolute;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -303,7 +303,7 @@
 
 .leadero-root .dialog-content {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   max-width: 420px;
   width: 90%;
   border-radius: var(--radius-lg);
@@ -348,7 +348,7 @@
   border: 1px solid var(--fill-senary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
-  z-index: 100;
+  z-index: var(--z-dropdown);
   animation: leadero-fade-in 0.1s ease-out;
   padding: var(--space-1);
 }
@@ -395,7 +395,7 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  z-index: 100;
+  z-index: var(--z-dropdown);
   padding: var(--space-1);
   animation: leadero-menu-in 0.12s ease-out;
 }
@@ -450,7 +450,7 @@
 .leadero-root .drag-drop-overlay {
   position: absolute;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1017,7 +1017,7 @@
 .leadero-root .item-picker-overlay {
   position: absolute;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1032,7 +1032,7 @@
 }
 .leadero-root .item-picker-panel {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   max-width: 480px;
   width: 90%;
   margin: 60px auto var(--space-8);

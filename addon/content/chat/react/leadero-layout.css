@@ -166,7 +166,7 @@
   border: 1px solid var(--fill-quinary);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  z-index: 20;
+  z-index: var(--z-layout);
   color: var(--fill-secondary);
   transition: background-color var(--transition-normal), box-shadow var(--transition-normal),
               color var(--transition-normal);

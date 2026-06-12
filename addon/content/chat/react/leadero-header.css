@@ -14,13 +14,13 @@
   font-size: var(--text-base);
   background-color: var(--accent-blue);
   color: var(--material-sidepane);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
 }
-.leadero-root .variant-solid:hover { background-color: #2596d4; }
-.leadero-root .variant-solid:active { background-color: #1f87c0; }
+.leadero-root .variant-solid:hover { background-color: var(--accent-blue-hover); }
+.leadero-root .variant-solid:active { background-color: var(--accent-blue-active); }
 .leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: 0.5; filter: none; }
 
 .leadero-root .variant-surface {
@@ -32,7 +32,7 @@
   font-size: var(--text-base);
   background-color: var(--fill-quarternary);
   color: var(--fill-secondary);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -68,7 +68,7 @@
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-secondary);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -86,7 +86,7 @@
   font-size: var(--text-base);
   background-color: var(--fill-senary);
   color: var(--fill-secondary);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -104,7 +104,7 @@
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-secondary);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -123,7 +123,7 @@
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-secondary);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -140,7 +140,7 @@
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-tertiary);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -155,7 +155,7 @@
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast);
   font-size: var(--text-base);
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   gap: var(--space-1-5);
   align-items: center;
@@ -235,7 +235,7 @@
   background-color: transparent;
   color: var(--fill-secondary);
   align-items: center;
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   display: inline-flex;
   justify-content: center;
 }
@@ -266,7 +266,7 @@
 
 .leadero-root .leadero-tooltip {
   position: absolute;
-  z-index: 9999;
+  z-index: var(--z-tooltip);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background-color: var(--material-mix-quarternary);

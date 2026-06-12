@@ -114,7 +114,7 @@
 .leadero-root .brain-nav-extraction-badge {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-size: var(--text-2xs);
   color: var(--accent-blue);
   padding: var(--space-1) var(--space-3);
@@ -237,7 +237,7 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   background: var(--fill-senary);
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
 }
 
@@ -352,7 +352,7 @@
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   max-height: 240px;
   overflow-y: auto;
   background: var(--material-sidepane);
@@ -452,7 +452,7 @@
 .leadero-root .brain-concept-level {
   font-size: var(--text-2xs);
   font-weight: 700;
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
@@ -468,7 +468,7 @@
 .leadero-root .cm-type {
   font-size: var(--text-2xs);
   font-weight: 600;
-  padding: 2px 6px;
+  padding: var(--padding-btn-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
   border-left: 2px solid;
@@ -501,7 +501,7 @@
 .leadero-root .brain-concept-domain {
   font-size: var(--text-xs);
   background: var(--fill-senary);
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--fill-tertiary);
 }
@@ -586,12 +586,12 @@
 .leadero-root .brain-force-container {
   position: relative;
   width: 100%;
-  height: 500px;
+  height: var(--graph-force-height);
 }
 
 /* Compact mode: fill parent pane, no fixed height */
 .leadero-root .brain-force-container.compact {
-  height: 280px;
+  height: var(--graph-force-compact-height);
   min-height: 0;
 }
 
@@ -599,7 +599,7 @@
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
-  z-index: 2;
+  z-index: var(--z-toolbar);
   display: flex;
   align-items: center;
   gap: 2px;
@@ -612,7 +612,7 @@
 
 .leadero-root .brain-force-btn {
   min-width: 28px;
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -654,14 +654,14 @@
 
 .leadero-root .brain-force-tooltip {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-force-toolbar);
   pointer-events: none;
   padding: 6px 10px;
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
-  max-width: 260px;
+  max-width: var(--tooltip-max-width);
 }
 
 .leadero-root .brain-force-tooltip-title {
@@ -782,11 +782,11 @@
 }
 
 .leadero-root .brain-cm-header .cmh-domain {
-  width: 80px;
+  width: var(--cm-domain-col-width);
 }
 
 .leadero-root .brain-cm-header .cmh-level {
-  width: 60px;
+  width: var(--cm-level-col-width);
 }
 
 .leadero-root .brain-cm-list {
@@ -832,12 +832,12 @@
 }
 
 .leadero-root .brain-cm-row .cm-domain {
-  width: 80px;
+  width: var(--cm-domain-col-width);
   flex-shrink: 0;
 }
 
 .leadero-root .brain-cm-row .cm-level {
-  width: 60px;
+  width: var(--cm-level-col-width);
   flex-shrink: 0;
 }
 
@@ -865,7 +865,7 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   overflow: hidden;
-  margin-left: 8px;
+  margin-left: var(--space-2);
 }
 .leadero-root .brain-view-toggle-btn {
   padding: 4px 8px;
@@ -973,7 +973,7 @@
 }
 
 .leadero-root .brain-extraction-collections {
-  max-height: 200px;
+  max-height: var(--list-max-height-sm);
   overflow-y: auto;
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
@@ -1042,7 +1042,7 @@
 }
 
 .leadero-root .brain-extraction-progress-bar {
-  height: 6px;
+  height: var(--bar-height-sm);
   background: var(--fill-quinary);
   border-radius: 999px;
   overflow: hidden;
@@ -1063,7 +1063,7 @@
 
 /* ── Concept Detail Dialog ── */
 .leadero-root .brain-detail-dialog {
-  max-width: 520px;
+  max-width: var(--dialog-detail-max-width);
 }
 
 .leadero-root .brain-relation-list {
@@ -1152,7 +1152,7 @@
   border: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
   font-size: var(--text-base);
-  max-width: 350px;
+  max-width: var(--info-max-width);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1267,7 +1267,7 @@
 /* Time range action button (small font, compact padding) */
 .leadero-root .brain-action-btn {
   font-size: var(--text-2xs);
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2-5);
 }
 
 /* Error banner for digest errors */
@@ -1354,15 +1354,15 @@
 /* ── PaperGraph toolbar helpers ── */
 
 .leadero-root .brain-force-toolbar-wrap {
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .leadero-root .brain-force-year-legend {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 8px;
+  gap: var(--space-0-5);
+  margin-left: var(--space-2);
 }
 
 .leadero-root .brain-force-year-label {
@@ -1372,8 +1372,8 @@
 
 .leadero-root .brain-force-year-bar {
   width: 100px;
-  height: 8px;
-  border-radius: 4px;
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
 }
 
 .leadero-root .brain-force-edge-legend {

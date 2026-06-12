@@ -39,7 +39,7 @@
 .leadero-root .soul-select-arrow { color: var(--fill-tertiary); transition: transform var(--transition-fast); flex-shrink: 0; }
 .leadero-root .soul-select-arrow.open { transform: rotate(180deg); }
 .leadero-root .soul-select-dropdown {
-  position: absolute; left: 12px; right: 12px; top: 100%; z-index: 50;
+  position: absolute; left: 12px; right: 12px; top: 100%; z-index: var(--z-setup);
   background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
   margin-top: 2px;
@@ -217,7 +217,7 @@
 .leadero-root .custom-select .trigger:hover { border-color: var(--fill-quinary); }
 .leadero-root .select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .options {
-  position: absolute; top: 100%; left: 0; right: 0; z-index: 50; margin-top: 2px;
+  position: absolute; top: 100%; left: 0; right: 0; z-index: var(--z-setup); margin-top: 2px;
   background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
 }
