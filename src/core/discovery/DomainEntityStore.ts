@@ -681,6 +681,87 @@ class DomainEntityStore {
       totalRelations: relations?.[0]?.cnt ?? 0,
     };
   }
+
+  // ═══════════════════════════════════════════════════════════════
+  // Cross-System: Unified Item View (Brain + Discovery + Evidence)
+  // ═══════════════════════════════════════════════════════════════
+
+  /**
+   * Get unified view of a Zotero item across systems:
+   *   - Brain concepts linked to this item
+   *   - Discovery entities with related_item_ids containing this item
+   *   - Evidence entries with parent_item_id = this item
+   */
+  async getUnifiedItemView(itemId: number): Promise<{
+    brainConcepts: Array<{ id: number; concept: string; domain: string; confidence: number }>;
+    discoveryEntities: Array<{ id: number; name: string; entityType: string; domainId: string }>;
+    evidenceEntries: Array<{ id: number; entityType: string; evidenceType: string; title: string }>;
+  }> {
+    const result = {
+      brainConcepts: [] as Array<{ id: number; concept: string; domain: string; confidence: number }>,
+      discoveryEntities: [] as Array<{ id: number; name: string; entityType: string; domainId: string }>,
+      evidenceEntries: [] as Array<{ id: number; entityType: string; evidenceType: string; title: string }>,
+    };
+
+    try {
+      // Brain concepts: query knowledge where source_item_ids contains itemId
+      const brainRows = await queryPlain(
+        `SELECT id, concept, domain, confidence FROM leadero_academic_knowledge
+         WHERE source_item_ids IS NOT NULL AND is_hidden = 0`,
+      );
+      for (const r of brainRows) {
+        try {
+          const ids: number[] = JSON.parse(r.source_item_ids || '[]');
+          if (ids.includes(itemId)) {
+            result.brainConcepts.push({
+              id: r.id,
+              concept: r.concept,
+              domain: r.domain || '',
+              confidence: r.confidence,
+            });
+          }
+        } catch { /* skip malformed JSON */ }
+      }
+    } catch { /* Brain is optional */ }
+
+    try {
+      // Discovery entities: where related_item_ids JSON contains itemId
+      const entities = await queryPlain(
+        `SELECT id, entity_type, name, domain_id FROM leadero_domain_entities WHERE is_hidden = 0`,
+      );
+      for (const e of entities) {
+        try {
+          const ids: number[] = JSON.parse(e.related_item_ids || '[]');
+          if (ids.includes(itemId)) {
+            result.discoveryEntities.push({
+              id: e.id,
+              name: e.name,
+              entityType: e.entity_type,
+              domainId: e.domain_id,
+            });
+          }
+        } catch { /* skip */ }
+      }
+    } catch { /* best effort */ }
+
+    try {
+      // Evidence entries
+      const evidence = await queryPlain(
+        `SELECT id, entity_id, evidence_type, title FROM leadero_entity_evidence WHERE parent_item_id = ?`,
+        [itemId],
+      );
+      for (const ev of evidence) {
+        result.evidenceEntries.push({
+          id: ev.id,
+          entityType: `entity:${ev.entity_id}`,
+          evidenceType: ev.evidence_type,
+          title: ev.title,
+        });
+      }
+    } catch { /* best effort */ }
+
+    return result;
+  }
 }
 
 export default new DomainEntityStore();

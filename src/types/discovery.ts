@@ -50,6 +50,8 @@ export interface ResearchDomain {
   status: DomainStatus;
   mining_progress: string; // JSON MiningProgress
   config: string;          // JSON DomainConfig
+  last_mining_run_id?: string;
+  last_mining_at?: number;
   created_at: number;
   updated_at: number;
 }

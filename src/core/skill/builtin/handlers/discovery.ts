@@ -297,6 +297,21 @@ const handlers = {
     }
   },
 
+  // ── Suggest Merges ───────────────────────────────────────────
+
+  async discoverSuggestMerges(args: {
+    domainId: string;
+    minSimilarity?: number;
+  }): Promise<{ success: boolean; candidates?: any[]; error?: string }> {
+    try {
+      const { suggestMerges } = await import("../../../discovery/EntityMerger");
+      const candidates = await suggestMerges(args.domainId, args.minSimilarity || 0.6);
+      return { success: true, candidates };
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
+
   // ── Log Activity ───────────────────────────────────────────
 
   async discoverLogActivity(args: {

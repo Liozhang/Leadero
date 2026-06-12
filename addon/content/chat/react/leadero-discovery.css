@@ -1200,6 +1200,31 @@
   color: var(--fill-secondary);
 }
 
+.leadero-root .discovery-entity-detail-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.leadero-root .discovery-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  font-size: var(--text-small);
+  border: 1px solid var(--stroke-secondary);
+  border-radius: var(--radius-md);
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.leadero-root .discovery-action-btn:hover {
+  background: var(--fill-quinary);
+  border-color: var(--accent-primary);
+}
+
 .leadero-root .discovery-entity-detail-meta {
   display: flex;
   flex-direction: column;

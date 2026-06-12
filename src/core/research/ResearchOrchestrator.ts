@@ -764,6 +764,24 @@ class ResearchOrchestrator {
             }
           }
         }
+
+        // P4.3: Brain learning — import-article succeeded → trigger auto-extraction
+        if (tools.length > 0) {
+          for (const tool of tools) {
+            if (tool.name === 'import-article' && tool.success) {
+              try {
+                const parsed = JSON.parse(tool.result);
+                const itemId = parsed?.itemId || parsed?.item_id;
+                if (itemId) {
+                  // Fire-and-forget, don't block research
+                  import('../brain/BrainTriggers').then(({ default: brainTriggers }) => {
+                    brainTriggers.processItemAuto(itemId).catch(() => {});
+                  }).catch(() => {});
+                }
+              } catch { /* best effort */ }
+            }
+          }
+        }
       },
       context: {
         collectionId: config.collectionId,
@@ -1007,6 +1025,17 @@ class ResearchOrchestrator {
       }
     } catch {
       // Library context failure is non-blocking
+    }
+
+    // P4.2: Inject Brain knowledge context (quality-gated)
+    try {
+      const { default: brainContextBuilder } = await import('../brain/BrainContextBuilder');
+      const brainCtx = await brainContextBuilder.build(config.question);
+      if (brainCtx.valid) {
+        parts.push(`\n${brainCtx.formattedText}`);
+      }
+    } catch {
+      // Brain context failure is non-blocking
     }
 
     parts.push(
@@ -1937,6 +1966,18 @@ class ResearchOrchestrator {
       } catch (e) {
         report?.(`Warning: report note save failed (${e instanceof Error ? e.message : String(e)}), state preserved for recovery`);
       }
+
+      // P4.1: Brain learning after Research completion — extract concepts from imported papers
+      try {
+        const importedItemIds = evidenceStore.getEntries()
+          .filter(e => e.parentItemId && e.parentItemId > 0 && e.type === 'imported')
+          .map(e => e.parentItemId!);
+        if (importedItemIds.length > 0) {
+          const { default: brainTriggers } = await import('../brain/BrainTriggers');
+          // Fire-and-forget — don't block the return
+          Promise.all(importedItemIds.map(id => brainTriggers.processItemAuto(id))).catch(() => {});
+        }
+      } catch { /* Brain learning is best-effort */ }
 
       return { sessionId, report: reportData, critique: null };
     }

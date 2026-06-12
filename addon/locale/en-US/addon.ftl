@@ -1045,6 +1045,7 @@ discovery-confidence = Confidence
 discovery-in-library = In Library
 discovery-source-ai = AI Discovered
 discovery-source-manual = Manual
+discovery-entity-deep-research = Deep Research
 discovery-edit = Edit
 discovery-delete = Delete
 discovery-show-more = Show more

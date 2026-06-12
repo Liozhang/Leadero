@@ -17,6 +17,7 @@ import { getPref } from '../../utils/prefs';
 
 const MIN_CONCEPTS = 10;
 const MAX_CONCEPTS = 30;
+const DECAY_HALF_LIFE_DAYS = 180;
 
 export interface BrainContext {
   valid: boolean;
@@ -66,7 +67,7 @@ export class BrainContextBuilder {
         return INVALID_BRAIN_CONTEXT;
       }
 
-      // Extract concepts from search results
+      // Extract concepts from search results with temporal decay weighting
       const concepts = searchResult.items.map(c => {
         let keywords: string[] = [];
         if (typeof c.keywords === 'string') {
@@ -74,13 +75,24 @@ export class BrainContextBuilder {
         } else if (Array.isArray(c.keywords)) {
           keywords = c.keywords;
         }
+
+        // Compute temporal decay weight (linear: 1.0 → 0.5 over DECAY_HALF_LIFE_DAYS, floor at 0.5)
+        const lastVerified = c.lastVerifiedAt || c.createdAt || 0;
+        const daysSinceVerified = (Date.now() - lastVerified) / (1000 * 60 * 60 * 24);
+        const decay = Math.max(0.5, 1.0 - (0.5 * Math.min(daysSinceVerified / DECAY_HALF_LIFE_DAYS, 1)));
+        const effectiveConfidence = c.confidence * decay;
+
         return {
           name: c.concept,
           domain: c.domain || 'general',
           confidence: c.confidence,
+          effectiveConfidence,
           keywords,
         };
       });
+
+      // Sort by effective confidence (decay-weighted) descending
+      concepts.sort((a, b) => (b.effectiveConfidence || 0) - (a.effectiveConfidence || 0));
 
       // Build formatted text for injection into prompt
       const lines = concepts.map(c =>

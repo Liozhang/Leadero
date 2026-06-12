@@ -1032,6 +1032,7 @@ discovery-confidence = 置信度
 discovery-in-library = 已在文库中
 discovery-source-ai = AI 发现
 discovery-source-manual = 手动添加
+discovery-entity-deep-research = 深度调查
 discovery-edit = 编辑
 discovery-delete = 删除
 discovery-show-more = 展开更多

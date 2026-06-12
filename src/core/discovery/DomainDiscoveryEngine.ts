@@ -18,6 +18,8 @@ import type { ResearchDomain } from '../../types/discovery';
 import domainEntityStore from './DomainEntityStore';
 import domainManager from './DomainManager';
 import { DiscoveryEvidenceArchiver } from './DiscoveryEvidenceArchiver';
+import { buildIncrementalContext, syncToBrain } from './IncrementalAnalyzer';
+import type { IncrementalContext } from './IncrementalAnalyzer';
 
 export type MiningMode = 'quick-scan' | 'deep-mining';
 
@@ -86,6 +88,50 @@ const PHASE_ALLOWED_TOOLS: Record<string, string[]> = {
   ],
 
   synthesis: [
+    'discover-get-domain-state',
+    'discover-search-entities',
+    'discover-log-activity',
+  ],
+
+  // Incremental mining phases
+  'delta-search': [
+    // Discovery tools
+    'discover-search-domain',
+    'discover-extract-entities',
+    'discover-add-entity',
+    'discover-add-evidence',
+    'check-entities-in-library',
+    'discover-get-domain-state',
+    'discover-search-entities',
+    'discover-update-entity',
+    'discover-log-activity',
+    // Search tools
+    'search-web',
+    'search-online-papers',
+    'search-library',
+    'visit-webpage',
+    'deep-search',
+    // Read tools
+    'get-item',
+    'get-item-notes',
+    'get-annotations',
+    'get-pdf-text',
+    'extract-paper-keywords',
+    'extract-paper-references',
+    'parse-pdf-to-markdown',
+    // Import
+    'import-article',
+  ],
+
+  'gap-relations': [
+    'discover-add-relation',
+    'discover-search-entities',
+    'discover-get-domain-state',
+    'discover-update-entity',
+    'discover-log-activity',
+  ],
+
+  'diff-synthesis': [
     'discover-get-domain-state',
     'discover-search-entities',
     'discover-log-activity',
@@ -208,6 +254,93 @@ Use **discover-get-domain-state** to review the full domain state, then:
 
 ### Output
 Provide the final domain overview as your main response. Mention the total entity counts by dimension from the state data.`;
+}
+
+function buildIncrementalSearchPrompt(domain: ResearchDomain, ctx: IncrementalContext): string {
+  const keywords = JSON.parse(domain.seed_keywords || '[]');
+  const { existingEntitySummary, newBrainConcepts } = ctx;
+
+  const gapSection = existingEntitySummary.emptyDimensions.length > 0
+    ? `\n**Empty dimensions** (need entities): ${existingEntitySummary.emptyDimensions.join(', ')}`
+    : '';
+  const sparseSection = existingEntitySummary.sparseDimensions.length > 0
+    ? `\n**Sparse dimensions** (need more entities): ${existingEntitySummary.sparseDimensions.join(', ')}`
+    : '';
+  const brainSection = newBrainConcepts.length > 0
+    ? `\n\n### New Brain Knowledge (since last mining)\nThe following concepts were recently added to the user's Academic Brain:\n${newBrainConcepts.map(c => `- ${c}`).join('\n')}`
+    : '';
+
+  return `## Incremental Mining — Phase 1: Delta Search
+
+**Domain ID**: ${domain.id}
+**Domain**: "${domain.name}"
+**Days since last mining**: ${ctx.daysSinceLastRun}
+
+### Existing State
+Total entities: ${existingEntitySummary.totalEntities}
+${ctx.formattedEntitySummary}
+${gapSection}${sparseSection}
+
+### New Brain Knowledge
+${brainSection || '(no new Brain concepts since last mining)'}
+
+### Your Task
+This is an INCREMENTAL update — the domain already has ${existingEntitySummary.totalEntities} entities. Focus on:
+1. **Filling gaps**: Add entities to empty/sparse dimensions listed above
+2. **Time-based updates**: Search for new papers, researchers, and developments in the last ${ctx.daysSinceLastRun} days
+3. **Verification**: For entities that lack evidence, use **discover-add-evidence** to strengthen their provenance
+
+### Process
+For each dimension that needs attention:
+1. Use **discover-search-domain** with targeted queries including recency hints (e.g., "${keywords[0] || domain.name} 2025 2026 recent")
+2. Check if discovered entities already exist with **discover-search-entities**
+3. Add only NEW entities with **discover-add-entity**
+4. Record evidence with **discover-add-evidence**
+5. Log findings with **discover-log-activity**
+
+Do NOT re-discover entities that already exist. Focus on genuinely new findings.`;
+}
+
+function buildGapRelationsPrompt(domain: ResearchDomain): string {
+  return `## Incremental Mining — Phase 2: Gap-Driven Relations
+
+**Domain ID**: ${domain.id}
+You are updating relations for domain "${domain.name}".
+
+### Your Task
+Use **discover-search-entities** to find recently added entities (those without many relations), then add meaningful relations between them and existing entities using **discover-add-relation**.
+
+### Relation Types
+- **works_at**: researcher → institution/lab/company
+- **publishes_in**: researcher → journal/conference
+- **uses_technology**: researcher/lab → technology
+- **collaborates_with**: researcher ↔ researcher
+- **developed_by**: technology/dataset → researcher/lab/company
+- **funded_by**: researcher/lab → funding_agency
+- **presented_at**: key_paper → conference
+- **affiliated_with**: lab → institution
+- **competes_with**: technology ↔ technology, company ↔ company
+
+Focus on connecting NEW entities to the existing graph. Add 5-15 new relations.`;
+}
+
+function buildDiffSynthesisPrompt(domain: ResearchDomain): string {
+  return `## Incremental Mining — Phase 3: Diff Synthesis
+
+**Domain ID**: ${domain.id}
+You are completing an incremental update for domain "${domain.name}".
+
+### Your Task
+Use **discover-get-domain-state** to review the current state, then write a **DIFF SUMMARY** (not a full overview):
+
+1. **What changed**: List new entities added, new relations formed
+2. **Trend shifts**: Any emerging trends noticed compared to existing entities
+3. **Remaining gaps**: Dimensions still sparse or empty
+4. **Recommendations**: What to focus on in the next incremental run
+
+Use **discover-log-activity** to record the completion with title "Incremental update complete".
+
+Keep the summary concise (2-3 paragraphs). This supplements the existing domain overview, not replaces it.`;
 }
 
 // ── Progress callback type ─────────────────────────────────────────
@@ -407,6 +540,115 @@ For each dimension:
 6. Record important findings with **discover-log-activity**
 
 Target: 5+ well-verified entities per dimension with documented evidence.`;
+  }
+
+  /**
+   * Run incremental discovery — 3-phase lightweight update.
+   * Skips Scoping; injects existing entity state and Brain delta.
+   */
+  async runIncrementalDiscovery(
+    domainId: string,
+    onProgress: DiscoveryProgressCallback,
+    options?: MiningOptions,
+  ): Promise<void> {
+    this.cancelToken = { aborted: false };
+    this.totalEntitiesFound = 0;
+    this.totalQueriesRun = 0;
+    this.seenToolIds = new Set();
+    this.onProgress = onProgress;
+    this.currentDomainId = domainId;
+    this.miningMode = options?.miningMode || 'quick-scan';
+    this.miningRunId = generateMiningRunId();
+    this.recentEntityIds = new Map();
+
+    try {
+      // Clear tool result cache
+      const { default: toolResultCache } = await import('../cache/ToolResultCache');
+      toolResultCache.clear();
+
+      // Transition domain to mining status
+      const domain = await domainManager.startMining(domainId);
+
+      // Build incremental context — what's changed since last mining
+      const incrementalCtx = await buildIncrementalContext(domain);
+
+      // Create evidence archiver (lightweight for incremental)
+      this.archiver = new DiscoveryEvidenceArchiver(domainId, this.miningRunId);
+
+      // Create incremental mining run record
+      await domainEntityStore.createMiningRun({
+        id: this.miningRunId,
+        domainId,
+        runType: 'incremental',
+        mode: this.miningMode,
+      });
+
+      // Create dedicated AgentEngine instance
+      const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
+      this.agent = new AgentEngineClass();
+
+      // ── Phase 1: Delta Search ──
+      if (this.cancelToken.aborted) return;
+      this.reportProgress('delta-search', 0, 0);
+      const deltaPrompt = buildIncrementalSearchPrompt(domain, incrementalCtx);
+      await this.executePhase('delta-search', deltaPrompt);
+      if (this.archiver) await this.archiver.flush();
+
+      const updatedDomain = await domainEntityStore.getDomain(domainId);
+
+      // ── Phase 2: Gap-Driven Relations ──
+      if (this.cancelToken.aborted) return;
+      this.reportProgress('gap-relations', this.totalEntitiesFound, this.totalQueriesRun);
+      await this.executePhase('gap-relations', buildGapRelationsPrompt(updatedDomain!));
+
+      // ── Phase 3: Diff Synthesis ──
+      if (this.cancelToken.aborted) return;
+      this.reportProgress('diff-synthesis', this.totalEntitiesFound, this.totalQueriesRun);
+      await this.executePhase('diff-synthesis', buildDiffSynthesisPrompt(updatedDomain!));
+
+      // Final flush and complete mining run
+      if (this.archiver) {
+        await this.archiver.flush();
+        const evidenceCount = this.archiver.getEvidenceCount();
+        await domainEntityStore.completeMiningRun(this.miningRunId, {
+          entitiesFound: this.totalEntitiesFound,
+          evidenceAdded: evidenceCount,
+        });
+      }
+
+      // Update domain with mining run reference
+      await domainEntityStore.updateDomain(domainId, {
+        last_mining_run_id: this.miningRunId,
+        last_mining_at: Date.now(),
+      } as any);
+
+      // Sync new discoveries to Brain
+      await syncToBrain(domainId, this.totalEntitiesFound);
+
+      await domainEntityStore.updateDomainStatus(domainId, 'active');
+      const entityCounts = await domainEntityStore.getDomainEntityCounts(domainId);
+      onProgress('miningComplete', { domainId, entityCounts });
+
+    } catch (e: any) {
+      try {
+        await domainEntityStore.completeMiningRun(this.miningRunId, { error: e.message || String(e) });
+      } catch { /* best effort */ }
+
+      if (this.cancelToken.aborted) {
+        await domainEntityStore.updateDomainStatus(domainId, 'draft').catch(() => {});
+      } else {
+        await domainEntityStore.updateDomainStatus(domainId, 'draft');
+        onProgress('miningError', { domainId, error: e.message || String(e) });
+      }
+    } finally {
+      if (this.archiver) {
+        try { await this.archiver.flush(); } catch { /* best effort */ }
+        this.archiver.cancel();
+        this.archiver = null;
+      }
+      this.agent = null;
+      this.onProgress = null;
+    }
   }
 
   cancel(): void {

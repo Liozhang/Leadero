@@ -34,6 +34,7 @@ export interface BrainKnowledge {
   metadata: Record<string, any> | null;
   createdAt: number;
   updatedAt: number;
+  lastVerifiedAt?: number;
   isHidden?: boolean;
 }
 

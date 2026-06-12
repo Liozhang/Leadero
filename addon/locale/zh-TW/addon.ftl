@@ -1012,6 +1012,7 @@ discovery-confidence = 置信度
 discovery-in-library = 已在文庫中
 discovery-source-ai = AI 發現
 discovery-source-manual = 手動新增
+discovery-entity-deep-research = 深度調查
 discovery-edit = 編輯
 discovery-delete = 刪除
 discovery-show-more = 展開更多

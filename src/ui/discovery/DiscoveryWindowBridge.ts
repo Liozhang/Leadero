@@ -47,6 +47,8 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-in-library', 'discovery-in-library-short',
   'discovery-show-less', 'discovery-show-more',
   'discovery-source-ai', 'discovery-source-manual',
+  // EntityDetailView actions
+  'discovery-entity-deep-research',
   // ManualEntityForm
   'discovery-add-entity', 'discovery-description-required', 'discovery-edit-entity',
   'discovery-entities-load-error',
@@ -381,6 +383,20 @@ export class DiscoveryWindowBridge {
           if (payload?.uri) {
             Zotero.launchURL(payload.uri);
             result = true;
+          }
+          break;
+        }
+
+        case 'discovery.startDeepResearch': {
+          // P4.4: Launch Deep Research from entity detail view
+          try {
+            const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
+            const orchestrator = researchOrchestrator.getInstance();
+            const question = `Deep investigation: ${payload?.entityName || 'unknown'} (${payload?.entityType || 'entity'})`;
+            await orchestrator.startResearch({ question });
+            result = true;
+          } catch (e: any) {
+            error = e?.message || String(e);
           }
           break;
         }

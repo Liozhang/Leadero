@@ -263,6 +263,39 @@ class AcademicBrainStore {
     }
   }
 
+  /**
+   * Verify (refresh) a concept's last_verified_at timestamp.
+   * Used after Discovery/Research confirms a concept is still relevant.
+   */
+  async verifyConcept(conceptId: number): Promise<void> {
+    try {
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_academic_knowledge SET last_verified_at = ? WHERE id = ?`,
+        [Date.now(), conceptId],
+      );
+    } catch { /* best effort */ }
+  }
+
+  /**
+   * Get concepts whose last_verified_at is older than threshold_days.
+   * Concepts with no last_verified_at are considered stale.
+   */
+  async getStaleConcepts(thresholdDays: number = 180): Promise<BrainKnowledge[]> {
+    try {
+      const threshold = Date.now() - thresholdDays * 24 * 60 * 60 * 1000;
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_academic_knowledge
+         WHERE (last_verified_at IS NULL OR last_verified_at < ?)
+         AND is_hidden = 0
+         ORDER BY updated_at DESC LIMIT 100`,
+        [threshold],
+      );
+      return (rows || []).map((r: any) => this.rowToKnowledge(r));
+    } catch {
+      return [];
+    }
+  }
+
   async deleteKnowledge(ids: number[]): Promise<void> {
     if (ids.length === 0) return;
 
@@ -897,6 +930,7 @@ class AcademicBrainStore {
       metadata: row.metadata ? JSON.parse(row.metadata) : null,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      lastVerifiedAt: row.last_verified_at ?? undefined,
       isHidden: !!row.is_hidden,
     };
   }

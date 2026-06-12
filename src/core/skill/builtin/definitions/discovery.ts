@@ -430,6 +430,32 @@ const definitions: SkillConfig[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },
+  {
+    id: "discover-suggest-merges",
+    name: "Suggest Entity Merges",
+    description:
+      "Scan a domain's entities for potential duplicates using name similarity. Returns a list of merge candidates grouped by entity type. Each candidate shows source entity, target entity, and similarity score. The user must confirm before any merge is executed.",
+    category: "discovery",
+    parameters: [
+      {
+        name: "domainId",
+        type: "string",
+        description: "The domain ID to scan for duplicates",
+        required: true,
+      },
+      {
+        name: "minSimilarity",
+        type: "number",
+        description: "Minimum similarity threshold (0-1, default 0.6)",
+        required: false,
+        default: 0.6,
+      },
+    ],
+    handler: "discoverSuggestMerges",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
 ];
 
 export default definitions;

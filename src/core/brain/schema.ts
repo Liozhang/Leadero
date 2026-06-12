@@ -7,7 +7,7 @@
  * @module core/brain/schema
  */
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 const PREF_KEY = "brain.schemaVersion";
 
 class BrainSchema {
@@ -124,6 +124,15 @@ class BrainSchema {
             );
             await Zotero.DB.queryAsync(
               "CREATE INDEX IF NOT EXISTS idx_brain_knowledge_type ON leadero_academic_knowledge(knowledge_type)"
+            );
+          } catch { /* column may already exist */ }
+        }
+
+        // v4 -> v5: add last_verified_at column for temporal decay
+        if (currentVersion < 5) {
+          try {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_academic_knowledge ADD COLUMN last_verified_at INTEGER"
             );
           } catch { /* column may already exist */ }
         }

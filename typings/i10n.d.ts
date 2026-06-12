@@ -563,6 +563,7 @@ export type FluentMessageId =
   | 'discovery-show-more'
   | 'discovery-source-ai'
   | 'discovery-source-manual'
+  | 'discovery-entity-deep-research'
   | 'discovery-start-mining'
   | 'discovery-status-active'
   | 'discovery-status-archived'

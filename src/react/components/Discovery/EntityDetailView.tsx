@@ -129,6 +129,24 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }
       {/* Description */}
       <div className="discovery-entity-detail-desc">{entity.description}</div>
 
+      {/* Action Bar */}
+      <div className="discovery-entity-detail-actions">
+        <button
+          className="discovery-action-btn deep-research-btn"
+          onClick={async () => {
+            try {
+              await discRequest('discovery.startDeepResearch', {
+                entityName: entity.name,
+                entityType: entity.entity_type,
+                domainId,
+              });
+            } catch { /* best effort */ }
+          }}
+        >
+          {getString('discovery-entity-deep-research') || 'Deep Research'}
+        </button>
+      </div>
+
       {/* Metadata */}
       {metaEntries.length > 0 && (
         <div className="discovery-entity-detail-meta">

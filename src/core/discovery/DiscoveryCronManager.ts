@@ -151,11 +151,11 @@ export class DiscoveryCronManager {
       const domain = await domainEntityStore.getDomain(domainId);
       if (!domain || domain.status === 'mining') continue;
 
-      // Run incremental mining (lightweight — only search phase)
+      // Run incremental mining (3-phase lightweight update)
       try {
         const { DomainDiscoveryEngine } = await import('./DomainDiscoveryEngine');
         const engine = new DomainDiscoveryEngine();
-        await engine.runDiscovery(domainId, () => {
+        await engine.runIncrementalDiscovery(domainId, () => {
           // Mining progress callbacks — no UI to push to in cron context
         });
       } catch { /* engine handles errors */ }
