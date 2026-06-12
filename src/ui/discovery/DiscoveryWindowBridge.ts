@@ -49,6 +49,8 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-source-ai', 'discovery-source-manual',
   // EntityDetailView actions
   'discovery-entity-deep-research',
+  'discovery-entity-deep-research-starting',
+  'discovery-action-failed',
   // ManualEntityForm
   'discovery-add-entity', 'discovery-description-required', 'discovery-edit-entity',
   'discovery-entities-load-error',
@@ -388,16 +390,19 @@ export class DiscoveryWindowBridge {
         }
 
         case 'discovery.startDeepResearch': {
-          // P4.4: Launch Deep Research from entity detail view
-          try {
-            const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
-            const orchestrator = researchOrchestrator.getInstance();
-            const question = `Deep investigation: ${payload?.entityName || 'unknown'} (${payload?.entityType || 'entity'})`;
-            await orchestrator.startResearch({ question });
-            result = true;
-          } catch (e: any) {
-            error = e?.message || String(e);
-          }
+          // P4.4: Launch Deep Research from entity detail view (non-blocking)
+          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
+          const orchestrator = researchOrchestrator.getInstance();
+          const question = `Deep investigation: ${payload?.entityName || 'unknown'} (${payload?.entityType || 'entity'})`;
+          // Fire-and-forget — don't await, research can take 10+ minutes
+          orchestrator.startResearch({ question })
+            .then(() => {
+              this.sendNotifyToIframe('discovery.deepResearchComplete', { domainId: payload?.domainId });
+            })
+            .catch((e: any) => {
+              this.sendNotifyToIframe('discovery.deepResearchError', { error: e.message || String(e), domainId: payload?.domainId });
+            });
+          result = true; // Acknowledge immediately
           break;
         }
 

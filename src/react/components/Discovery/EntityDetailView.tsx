@@ -31,6 +31,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }
   const [evidence, setEvidence] = useState<EntityEvidence[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [researchStatus, setResearchStatus] = useState<'idle' | 'starting' | 'error'>('idle');
 
   const fetchDetail = useCallback(async () => {
     setLoading(true);
@@ -133,18 +134,28 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack }
       <div className="discovery-entity-detail-actions">
         <button
           className="discovery-action-btn deep-research-btn"
+          disabled={researchStatus === 'starting'}
           onClick={async () => {
+            setResearchStatus('starting');
             try {
               await discRequest('discovery.startDeepResearch', {
                 entityName: entity.name,
                 entityType: entity.entity_type,
                 domainId,
               });
-            } catch { /* best effort */ }
+              // Research started successfully — stay in 'starting' state until notification
+            } catch {
+              setResearchStatus('error');
+            }
           }}
         >
-          {getString('discovery-entity-deep-research') || 'Deep Research'}
+          {researchStatus === 'starting'
+            ? (getString('discovery-entity-deep-research-starting') || 'Starting...')
+            : (getString('discovery-entity-deep-research') || 'Deep Research')}
         </button>
+        {researchStatus === 'error' && (
+          <span className="discovery-action-error">{getString('discovery-action-failed') || 'Failed'}</span>
+        )}
       </div>
 
       {/* Metadata */}
