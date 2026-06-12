@@ -70,6 +70,7 @@ export interface DomainEntity {
   mention_count: number;
   related_item_ids: string; // JSON number[]
   is_in_library: number;    // 0 | 1
+  is_hidden: number;         // 0 | 1 (soft-delete for merge)
   source: EntitySource;
   source_urls: string;      // JSON string[]
   source_queries: string;   // JSON string[]
