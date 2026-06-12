@@ -45,8 +45,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
   // Use provided position or fall back to a sensible default
   const menuStyle: React.CSSProperties = position
-    ? { position: 'fixed', top: position.top, left: position.left, zIndex: 'var(--z-modal)' }
-    : { position: 'absolute', right: 0, top: '100%', zIndex: 'var(--z-modal)' };
+    ? { position: 'fixed', top: position.top, left: position.left }
+    : { position: 'absolute', right: 0, top: '100%' };
 
   return (
     <>

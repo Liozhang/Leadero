@@ -1123,6 +1123,9 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   max-width: var(--tooltip-max-width);
+}
+
+.leadero-root .discovery-force-tooltip-title {
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
