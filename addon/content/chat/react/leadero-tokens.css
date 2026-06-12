@@ -94,7 +94,7 @@
   --accent-blue-intense: rgba(46, 168, 229, 0.65);
   --accent-blue-vivid: rgba(46, 168, 229, 0.75);
   --accent-blue-dark: #0d6fa5;
-  --accent-red-bg: rgba(229, 83, 75, 0.10);
+  --accent-red-bg: rgba(220, 38, 38, 0.10);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
   --accent-yellow-text: #92400e;
@@ -191,7 +191,7 @@
   --usage-segment-cache: #aab7b8;
   --usage-reading-bar: #2e6b5b;
 
-  /* ── Z-index scale ── */
+  /* ── Z-index scale (intentional gaps for future layers) ── */
   --z-base: 1;
   --z-toolbar: 2;
   --z-force-toolbar: 3;
@@ -200,10 +200,10 @@
   --z-search: 30;
   --z-search-dropdown: 40;
   --z-setup: 50;
-  --z-dropdown: 100;
-  --z-overlay: 99; /* backdrop overlay, visually behind dropdown menus */
-  --z-modal: 1000;
-  --z-tooltip: 9999;
+  --z-overlay: 99;        /* backdrop, visually behind dropdown */
+  --z-dropdown: 100;      /* menus, popovers */
+  --z-modal: 1000;        /* dialog overlays */
+  --z-tooltip: 9999;      /* always on top */
 
   /* ── Button padding combos ── */
   --padding-btn-compact: var(--space-0-5) var(--space-1-5);

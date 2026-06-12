@@ -8,7 +8,7 @@
  * @module react/components/Discovery/MiningConfigModal
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 
@@ -54,7 +54,8 @@ export const MiningConfigModal: React.FC<Props> = ({
   onClose,
   onConfigChanged,
 }) => {
-  const cfg = parseDomainConfig(domainConfig);
+  const [cfg, setCfg] = useState(() => parseDomainConfig(domainConfig));
+  useEffect(() => { setCfg(parseDomainConfig(domainConfig)); }, [domainConfig]);
   const [configSaving, setConfigSaving] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
   const isMining = domainStatus === 'mining';
@@ -84,6 +85,8 @@ export const MiningConfigModal: React.FC<Props> = ({
         config: JSON.stringify(updated),
       });
 
+      // Optimistic local update — don't wait for parent to re-fetch
+      setCfg({ ...parseDomainConfig(domainConfig), [field]: value });
       onConfigChanged();
     } catch (e: any) {
       const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
