@@ -685,12 +685,12 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         if (!ok || input.value.trim() !== "RESET") break;
 
         // Drop all leadero_* tables (forward-compatible: query sqlite_master)
-        const tables = Zotero.DB.columnQuery(
+        const tables = (await Zotero.DB.columnQueryAsync(
           "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'leadero_%'"
-        ) as string[] | null;
+        )) as string[] | null;
         if (tables) {
           for (const table of tables) {
-            Zotero.DB.query(`DROP TABLE IF EXISTS "${table}"`);
+            await Zotero.DB.queryAsync(`DROP TABLE IF EXISTS "${table}"`);
           }
         }
 

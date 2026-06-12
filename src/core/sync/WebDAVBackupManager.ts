@@ -215,12 +215,12 @@ async function createZip(
 
 // ─── Data Export / Import ────────────────────────────────────────────
 
-function resolveTablesForGroups(
+async function resolveTablesForGroups(
   groups: string[],
-): string[] {
-  const existingTables = (Zotero.DB.columnQuery(
+): Promise<string[]> {
+  const existingTables = ((await Zotero.DB.columnQueryAsync(
     "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'leadero_%'",
-  ) ?? []) as string[];
+  )) ?? []) as string[];
 
   const result: string[] = [];
   for (const group of groups) {
@@ -375,7 +375,7 @@ class WebDAVBackupManager {
 
     const groups = options.groups ?? DEFAULT_GROUPS;
     const cb = options.progressCallback;
-    const tables = resolveTablesForGroups(groups);
+    const tables = await resolveTablesForGroups(groups);
     const hasEmbeddings = groups.includes("embeddings");
 
     cb?.("export", getString("pref-webdav-backup-exporting"));
@@ -431,7 +431,7 @@ class WebDAVBackupManager {
     let embSize = 0;
     let embZipPath: string | null = null;
     if (hasEmbeddings) {
-      const embTables = resolveTablesForGroups(["embeddings"]);
+      const embTables = await resolveTablesForGroups(["embeddings"]);
       if (embTables.length > 0) {
         const embResult = await exportTableData(embTables[0]);
         manifest.tables[embTables[0]] = {
@@ -511,7 +511,7 @@ class WebDAVBackupManager {
     }
 
     const groups = options.groups ?? manifest.groups;
-    const tables = resolveTablesForGroups(groups);
+    const tables = await resolveTablesForGroups(groups);
     const hasEmbeddings = groups.includes("embeddings");
 
     // Close all chat windows before restoring to prevent memory cache conflicts
@@ -592,7 +592,7 @@ class WebDAVBackupManager {
           await importTableData(tableName, tableData.columns, tableData.rows);
 
           // Verify row count
-          const actualCount = (await Zotero.DB.valueQuery(
+          const actualCount = (await Zotero.DB.valueQueryAsync(
             `SELECT COUNT(*) FROM "${tableName}"`,
           )) as number;
           if (actualCount !== tableData.rows.length) {
@@ -666,8 +666,11 @@ class WebDAVBackupManager {
         for (const [table, info] of Object.entries(localData)) {
           const typedInfo = info as { columns: string[]; data: any[][] };
           await Zotero.DB.queryAsync("PRAGMA foreign_keys = OFF");
-          await importTableData(table, typedInfo.columns, typedInfo.data);
-          Zotero.DB.queryAsync("PRAGMA foreign_keys = ON");
+          try {
+            await importTableData(table, typedInfo.columns, typedInfo.data);
+          } finally {
+            await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON");
+          }
         }
         Zotero.debug("[Leadero] Rolled back to local backup");
       } catch (rollbackErr) {
