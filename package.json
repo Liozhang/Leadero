@@ -1,7 +1,7 @@
 {
   "name": "leadero",
   "type": "module",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Leading open academic agent for Zotero",
   "config": {
     "addonName": "Leadero",
@@ -14,9 +14,9 @@
     "type": "git",
     "url": "git+https://github.com/Liozhang/leadero.git"
   },
-  "author": "Leadero Team",
+  "author": "liozh",
   "homepage": "https://github.com/Liozhang/leadero#readme",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "scripts": {
     "dev": "zotero-plugin serve",
     "build:react": "webpack --config webpack.config.js --mode=production",
