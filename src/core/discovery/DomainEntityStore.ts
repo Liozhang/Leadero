@@ -372,32 +372,35 @@ class DomainEntityStore {
     evidence?: string;
   }): Promise<EntityRelation> {
     const now = Date.now();
-    // Validate domain exists before INSERT
-    const domainRows = await queryPlain(
-      `SELECT id FROM leadero_domains WHERE id = ?`,
-      [relation.domainId],
-    );
-    if (domainRows.length === 0) {
-      throw new Error(`Domain '${relation.domainId}' not found`);
-    }
 
-    await Zotero.DB.queryAsync(
-      `INSERT OR IGNORE INTO leadero_entity_relations
-       (source_type, source_name, target_type, target_name, relation_type, strength, evidence, domain_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [relation.sourceType, relation.sourceName, relation.targetType, relation.targetName,
-       relation.relationType, relation.strength ?? 0.5, relation.evidence ?? null,
-       relation.domainId, now],
-    );
+    return await Zotero.DB.executeTransaction(async () => {
+      // Validate domain exists before INSERT
+      const domainRows = await queryPlain(
+        `SELECT id FROM leadero_domains WHERE id = ?`,
+        [relation.domainId],
+      );
+      if (domainRows.length === 0) {
+        throw new Error(`Domain '${relation.domainId}' not found`);
+      }
 
-    const rows = await queryPlain(
-      `SELECT * FROM leadero_entity_relations
-       WHERE source_type = ? AND source_name = ? AND target_type = ? AND target_name = ?
-       AND relation_type = ? AND domain_id = ?`,
-      [relation.sourceType, relation.sourceName, relation.targetType, relation.targetName,
-       relation.relationType, relation.domainId],
-    );
-    return rows[0];
+      await Zotero.DB.queryAsync(
+        `INSERT OR IGNORE INTO leadero_entity_relations
+         (source_type, source_name, target_type, target_name, relation_type, strength, evidence, domain_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [relation.sourceType, relation.sourceName, relation.targetType, relation.targetName,
+         relation.relationType, relation.strength ?? 0.5, relation.evidence ?? null,
+         relation.domainId, now],
+      );
+
+      const rows = await queryPlain(
+        `SELECT * FROM leadero_entity_relations
+         WHERE source_type = ? AND source_name = ? AND target_type = ? AND target_name = ?
+         AND relation_type = ? AND domain_id = ?`,
+        [relation.sourceType, relation.sourceName, relation.targetType, relation.targetName,
+         relation.relationType, relation.domainId],
+      );
+      return rows[0];
+    });
   }
 
   async getEntityGraph(
