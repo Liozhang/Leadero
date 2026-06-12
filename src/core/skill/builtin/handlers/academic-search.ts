@@ -909,7 +909,7 @@ const handlers = {
 
       // SPA detection: if static extraction is insufficient, try JS rendering
       try {
-        const { needsJsRendering, fetchWithBrowser } = await import("../../../search/fetch-with-browser");
+        const { needsJsRendering, fetchWithBrowser } = await import("../../../search/FetchWithBrowser");
         if (needsJsRendering(truncatedHtml, spaCheckData, text)) {
           const jsResult = await fetchWithBrowser(args.url, maxLength);
           // Only accept JS rendering if text volume is >= 1.5x static result

@@ -11,7 +11,7 @@ import { parseSkillMarkdown, parseSkillDoc, skillFromParsed, extractFrontmatter,
 import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
 import { getPref, setPref } from "../../utils/prefs";
-import { getCustomSkillDir } from "./skill-paths";
+import { getCustomSkillDir } from "./SkillPaths";
 import progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";

@@ -375,7 +375,7 @@ export class ChatWindowBridge {
         // context.*
         case 'context.getInfo': {
           const sid = payload?.sessionId || this.sessionId;
-          const { buildContextInfo } = await import('../../core/agent/contextInfo');
+          const { buildContextInfo } = await import('../../core/agent/ContextInfo');
           result = await buildContextInfo(sid, this.soulId);
           break;
         }
@@ -474,7 +474,7 @@ export class ChatWindowBridge {
             'context-warning-compact',
             'context-report-title', 'context-model', 'context-window', 'context-composition',
             'context-estimated', 'context-usage', 'context-actual-input', 'context-actual-output',
-            'context-remaining', 'context-error',
+            'context-remaining', 'context-error', 'context-unknown',
             // === Chat Sidebar ===
             'chat-sidebar-new-session', 'chat-sidebar-search-placeholder',
             'chat-sidebar-group-date', 'chat-sidebar-group-soul', 'chat-sidebar-group-all',

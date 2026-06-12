@@ -12,6 +12,7 @@
  */
 
 import type { AIMessage } from "../../types/ai";
+import type { CompactBoundary } from "../../types/compact";
 
 const TRIGGER_THRESHOLD = 80000; // chars (~27K tokens)
 const KEEP_RECENT = 5;
@@ -180,3 +181,88 @@ class ContextTruncator {
 }
 
 export default new ContextTruncator();
+
+// ── Compact Boundary Markers ──────────────────────────────
+
+/**
+ * Build a compact boundary marker from the messages about to be truncated.
+ * Scans for [[itemId:N]] references so they survive compaction.
+ */
+export function buildCompactBoundary(
+  truncatedMessages: AIMessage[],
+  reason: CompactBoundary["reason"],
+  iteration: number,
+): { boundaryText: string; metadata: CompactBoundary } {
+  const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
+  const keyItems: number[] = [];
+  const itemIdSet = new Set<number>();
+
+  let totalChars = 0;
+  for (const m of truncatedMessages) {
+    totalChars += (m.content || "").length;
+    let match: RegExpExecArray | null;
+    const text = m.content || "";
+    itemIdPattern.lastIndex = 0;
+    while ((match = itemIdPattern.exec(text)) !== null) {
+      const id = parseInt(match[1], 10);
+      if (!isNaN(id) && !itemIdSet.has(id)) {
+        itemIdSet.add(id);
+        keyItems.push(id);
+      }
+    }
+  }
+
+  const estimatedTokensSaved = Math.floor(totalChars / 3.5);
+  const timestamp = Date.now();
+
+  const metadata: CompactBoundary = {
+    type: "compact_boundary",
+    reason,
+    truncatedMessageCount: truncatedMessages.length,
+    estimatedTokensSaved,
+    keyItems,
+    timestamp,
+  };
+
+  const parts: string[] = [
+    "--- COMPACT BOUNDARY ---",
+    `[Context compressed at iteration ${iteration}. ${truncatedMessages.length} messages summarized.]`,
+  ];
+  if (keyItems.length > 0) {
+    parts.push(`Key Items: ${keyItems.map(id => `[[itemId:${id}]]`).join(", ")}`);
+  }
+  parts.push("--- END BOUNDARY ---");
+
+  return { boundaryText: parts.join("\n"), metadata };
+}
+
+// ── Per-Round Tool Result Budget ────────────────────────
+
+/**
+ * Apply a round-level budget across all tool results from one iteration.
+ * Proportionally truncates results that exceed the budget using 70/30 head-tail split.
+ */
+export function applyRoundBudget(
+  toolResults: Array<{ result: string }>,
+  budget: number,
+): void {
+  let totalChars = 0;
+  for (const r of toolResults) {
+    totalChars += r.result.length;
+  }
+  if (totalChars <= budget) return;
+
+  const ratio = budget / totalChars;
+  for (const r of toolResults) {
+    if (r.result.length <= 500) continue;
+
+    const newLen = Math.floor(r.result.length * ratio);
+    const head = Math.floor(newLen * 0.7);
+    const tail = newLen - head;
+    const originalLen = r.result.length;
+    r.result =
+      r.result.slice(0, head) +
+      `\n\n... [round budget: truncated ${originalLen} -> ${newLen} chars] ...\n\n` +
+      r.result.slice(-tail);
+  }
+}

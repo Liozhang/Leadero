@@ -12,7 +12,7 @@
 
 import fileManager from "../../../files/FileManager";
 import SkillManager from "../../SkillManager";
-import { getCustomSkillPath, ensureCustomSkillDir } from "../../skill-paths";
+import { getCustomSkillPath, ensureCustomSkillDir } from "../../SkillPaths";
 
 // ---------------------------------------------------------------------------
 // Skill markdown builders (merged from skill-markdown.ts)

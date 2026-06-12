@@ -982,7 +982,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         // ── replace-skill-content / delete-skill: capture old file content ──
         case "replace-skill-content":
         case "delete-skill": {
-          const { getCustomSkillPath } = await import("../skill-paths");
+          const { getCustomSkillPath } = await import("../SkillPaths");
           const { default: fm } = await import("../../files/FileManager");
           const filePath = getCustomSkillPath(args.skillId);
           try { return await fm.getContentsAsync(filePath); } catch { return null; }
@@ -1685,7 +1685,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Create skill "${skillId}"`,
             revert: async () => {
-              const { getCustomSkillPath } = await import("../skill-paths");
+              const { getCustomSkillPath } = await import("../SkillPaths");
               const { default: fm } = await import("../../files/FileManager");
               try {
                 await fm.delete(getCustomSkillPath(skillId));
@@ -1701,7 +1701,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Update skill "${args.skillId}"`,
             revert: async () => {
-              const { getCustomSkillPath } = await import("../skill-paths");
+              const { getCustomSkillPath } = await import("../SkillPaths");
               const { default: fm } = await import("../../files/FileManager");
               try {
                 await fm.putContentsAsync(getCustomSkillPath(args.skillId), oldContent);
@@ -1717,7 +1717,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           return {
             description: `Delete skill "${args.skillId}"`,
             revert: async () => {
-              const { getCustomSkillPath } = await import("../skill-paths");
+              const { getCustomSkillPath } = await import("../SkillPaths");
               const { default: fm } = await import("../../files/FileManager");
               try {
                 await fm.putContentsAsync(getCustomSkillPath(args.skillId), oldContent);

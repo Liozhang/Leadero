@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { ProgressStep } from '../../atoms/chat';
-import { escapeHtml } from '../../utils/escapeHtml';
+import { escapeHtml } from '../../../utils/escapeHtml';
 import { getString } from '../../utils/locale';
 import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
 import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';

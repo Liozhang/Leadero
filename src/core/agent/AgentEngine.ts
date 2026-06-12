@@ -38,6 +38,8 @@ import { MetadataVerifier } from "../verification/MetadataVerifier";
 
 import { AgentApprovalManager } from "./AgentApprovalManager";
 import { AgentStateMachine } from "./AgentStateMachine";
+import { isRecoverableError, isContextOverflowError, extractErrorMessage, getRetryDelay } from "./agentErrors";
+import { buildCompactBoundary, applyRoundBudget } from "./ContextTruncator";
 
 // ── Tool result truncation ─────────────────────────────
 
@@ -583,7 +585,7 @@ class AgentEngine {
           }),
         );
       } catch (e: any) {
-        if (this.isRecoverableError(e) && !this.cancelToken?.aborted) {
+        if (isRecoverableError(e) && !this.cancelToken?.aborted) {
           // HTTP 500: limit retries to avoid hammering a broken endpoint
           const status500 = (e.statusCode || e.status) === 500;
           if (status500) {
@@ -604,18 +606,18 @@ class AgentEngine {
                 lastError: `${e.message} (retries exhausted)`,
               });
               return {
-                content: `Error: ${this.extractErrorMessage(e)} (retries exhausted)`,
+                content: `Error: ${extractErrorMessage(e)} (retries exhausted)`,
                 actions,
                 thinkingSteps,
                 iterations: currentIteration,
                 soulId,
                 modelId,
-                error: this.extractErrorMessage(e),
+                error: extractErrorMessage(e),
                 usage: totalUsage,
               };
             }
 
-            const waitMs = this.getRetryDelay(e, this.retryCount);
+            const waitMs = getRetryDelay(e, this.retryCount);
             this.updateState({
               status: "error",
               lastError: `[Retry ${this.retryCount}/${AgentEngine.MAX_RETRIES}] ${e.message} (waiting ${Math.round(waitMs / 1000)}s)`,
@@ -631,7 +633,7 @@ class AgentEngine {
         }
 
         // Reactive compact: context overflow → compress and retry instead of failing
-        if (this.isContextOverflowError(e) && !this.cancelToken?.aborted) {
+        if (isContextOverflowError(e) && !this.cancelToken?.aborted) {
           this.emergencyCompactCount++;
           if (this.emergencyCompactCount <= AgentEngine.MAX_EMERGENCY_COMPACTS) {
             this.updateState({
@@ -648,13 +650,13 @@ class AgentEngine {
 
         this.updateState({
           status: "error",
-          lastError: this.extractErrorMessage(e),
+          lastError: extractErrorMessage(e),
         });
 
         agentEvents.emit("agent:error", {
           sessionId: input.context?.sessionId,
-          error: this.extractErrorMessage(e),
-          isContextOverflow: this.isContextOverflowError(e),
+          error: extractErrorMessage(e),
+          isContextOverflow: isContextOverflowError(e),
         });
 
         // Instead of terminating, inject the error into the conversation so the AI
@@ -663,7 +665,7 @@ class AgentEngine {
         this.consecutiveErrorInjections++;
         if (this.consecutiveErrorInjections > AgentEngine.MAX_ERROR_INJECTIONS) {
           return {
-            content: `Error: ${this.extractErrorMessage(e)}`,
+            content: `Error: ${extractErrorMessage(e)}`,
             actions,
             thinkingSteps,
             iterations: currentIteration,
@@ -676,7 +678,7 @@ class AgentEngine {
         // Inject error as a tool-like assistant message so the AI can react
         messages.push({
           role: "assistant",
-          content: `I encountered an error while processing: ${this.extractErrorMessage(e)}. Let me adjust my approach.`,
+          content: `I encountered an error while processing: ${extractErrorMessage(e)}. Let me adjust my approach.`,
         });
         messages.push({
           role: "user",
@@ -792,7 +794,7 @@ class AgentEngine {
         // F3: Apply per-round tool result budget if total exceeds threshold
         const roundChars = toolResults.reduce((s, r) => s + r.result.length, 0);
         if (roundChars > ROUND_TOOL_BUDGET) {
-          this.applyRoundBudget(toolResults, ROUND_TOOL_BUDGET);
+          applyRoundBudget(toolResults, ROUND_TOOL_BUDGET);
         }
 
         for (const r of toolResults) {
@@ -887,7 +889,7 @@ class AgentEngine {
                 this.summarizeFailCount = 0;
 
                 // F2: Build compact boundary before discarding old messages
-                const boundaryMeta = this.buildCompactBoundary(oldMessages, "auto_compress", currentIteration);
+                const boundaryMeta = buildCompactBoundary(oldMessages, "auto_compress", currentIteration);
 
                 messages = [
                   messages[0], // keep system prompt
@@ -1132,51 +1134,6 @@ class AgentEngine {
   }
 
   /**
-   * Extract meaningful error message from SDK errors (APICallError, etc.)
-   * which often have the real info in cause/responseBody instead of message.
-   */
-  private extractErrorMessage(e: any): string {
-    const base = e.message || String(e);
-    // Vercel AI SDK APICallError: responseBody contains the raw server response
-    const responseBody = (e as any).responseBody;
-    if (responseBody && typeof responseBody === "string") {
-      // Truncate large responses to avoid flooding the chat
-      const truncated = responseBody.length > 500 ? responseBody.slice(0, 500) + "..." : responseBody;
-      return `${base}\n${truncated}`;
-    }
-    // Error cause might have additional details
-    const cause = e.cause?.message || e.cause?.toString?.();
-    if (cause && cause !== base) {
-      return `${base}: ${cause}`;
-    }
-    return base;
-  }
-
-  /**
-   * Detect context overflow errors across multiple AI providers.
-   */
-  private isContextOverflowError(e: any): boolean {
-    const msg = (e.message || "").toLowerCase();
-    const responseBody = (e.responseBody || "").toLowerCase();
-    const combined = `${msg} ${responseBody}`;
-
-    // Anthropic
-    if (combined.includes("prompt_too_long")) return true;
-    // OpenAI
-    if (combined.includes("maximum context length") || combined.includes("maximum number of tokens")) return true;
-    // Google/Gemini
-    if (combined.includes("exceeds the maximum number of tokens") || combined.includes("token limit exceeded")) return true;
-    // Common patterns
-    if (combined.includes("context_length_exceeded") || combined.includes("context window")) return true;
-    if (combined.includes("token limit") && !combined.includes("rate")) return true;
-    // HTTP 400 with token hints
-    const statusCode = e.statusCode || e.status;
-    if (statusCode === 400 && (combined.includes("token") || combined.includes("context") || combined.includes("input too large"))) return true;
-
-    return false;
-  }
-
-  /**
    * Emergency compact: aggressively compress history when API reports context overflow.
    * Falls back to hard truncation (keep only recent messages) if AI summarization fails.
    */
@@ -1193,7 +1150,7 @@ class AgentEngine {
     const summary = await this.summarizeConversation(question, oldMessages);
     if (summary) {
       // F2: Build compact boundary for emergency compress
-      const boundaryMeta = this.buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
+      const boundaryMeta = buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
 
       const compacted = [
         systemMsg,
@@ -1215,7 +1172,7 @@ class AgentEngine {
     }
 
     // F2: Build compact boundary for hard truncation fallback
-    const fallbackBoundary = this.buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
+    const fallbackBoundary = buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
 
     // Fallback: hard truncation — keep only recent messages (better than failing)
     const fallback = [
@@ -1329,61 +1286,6 @@ class AgentEngine {
     } catch {
       return content;
     }
-  }
-
-  private isRecoverableError(e: any): boolean {
-    const msg = (e.message || "").toLowerCase();
-    const statusCode = e.statusCode || e.status;
-
-    // Client errors — never retry
-    if ([400, 401, 403, 404, 422].includes(statusCode)) return false;
-
-    // Configuration errors — never retry
-    if (e.code === 'API_KEY_MISSING' || msg.includes("not configured")) return false;
-
-    // Context/token limit exceeded — retrying won't help
-    if (
-      msg.includes("context_length_exceeded") ||
-      msg.includes("context window") ||
-      /max[_ ]?token/.test(msg) ||
-      msg.includes("token limit")
-    ) return false;
-
-    // Rate limit — recoverable
-    if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) return true;
-
-    // Network errors — recoverable
-    if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("fetch failed")) return true;
-
-    // Server errors — 500/502/503 are potentially transient
-    if (statusCode === 500 || statusCode === 502 || statusCode === 503) return true;
-    if (msg.includes("500") || msg.includes("502") || msg.includes("503")) return true;
-
-    return false;
-  }
-
-  /**
-   * Calculate retry delay with exponential backoff and jitter.
-   */
-  private getRetryDelay(e: any, attempt: number): number {
-    // Honor Retry-After header if present (Vercel AI SDK APICallError)
-    const headers = e.responseHeaders as Record<string, string> | undefined;
-    const retryAfter = headers?.["retry-after"];
-    if (retryAfter) {
-      const seconds = parseInt(retryAfter, 10);
-      if (!isNaN(seconds) && seconds > 0 && seconds <= 120) {
-        return seconds * 1000;
-      }
-    }
-
-    const msg = (e.message || "").toLowerCase();
-    const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
-    const baseDelay = isRateLimit ? 5000 : 2000;
-    const maxDelay = 60000;
-    const delay = Math.min(maxDelay, baseDelay * Math.pow(2, attempt - 1));
-
-    // Jitter: ±20% to avoid thundering herd
-    return delay * (0.8 + Math.random() * 0.4);
   }
 
   /**
@@ -1530,7 +1432,7 @@ class AgentEngine {
               id: tc.id,
               name: tc.name,
               arguments: {},
-              result: `[execution_failed] Error: ${this.extractErrorMessage(e)}`,
+              result: `[execution_failed] Error: ${extractErrorMessage(e)}`,
               success: false,
             };
             onToolComplete?.(globalIdx, {
@@ -1548,91 +1450,6 @@ class AgentEngine {
     }
 
     return results;
-  }
-
-  // ── F2: Compact Boundary Markers ──────────────────────
-
-  /**
-   * Build a compact boundary marker from the messages about to be truncated.
-   * Scans for [[itemId:N]] references so they survive compaction.
-   */
-  private buildCompactBoundary(
-    truncatedMessages: AIMessage[],
-    reason: CompactBoundary["reason"],
-    iteration: number,
-  ): { boundaryText: string; metadata: CompactBoundary } {
-    const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
-    const keyItems: number[] = [];
-    const itemIdSet = new Set<number>();
-
-    let totalChars = 0;
-    for (const m of truncatedMessages) {
-      totalChars += (m.content || "").length;
-      let match: RegExpExecArray | null;
-      const text = m.content || "";
-      itemIdPattern.lastIndex = 0;
-      while ((match = itemIdPattern.exec(text)) !== null) {
-        const id = parseInt(match[1], 10);
-        if (!isNaN(id) && !itemIdSet.has(id)) {
-          itemIdSet.add(id);
-          keyItems.push(id);
-        }
-      }
-    }
-
-    const estimatedTokensSaved = Math.floor(totalChars / 3.5);
-    const timestamp = Date.now();
-
-    const metadata: CompactBoundary = {
-      type: "compact_boundary",
-      reason,
-      truncatedMessageCount: truncatedMessages.length,
-      estimatedTokensSaved,
-      keyItems,
-      timestamp,
-    };
-
-    const parts: string[] = [
-      "--- COMPACT BOUNDARY ---",
-      `[Context compressed at iteration ${iteration}. ${truncatedMessages.length} messages summarized.]`,
-    ];
-    if (keyItems.length > 0) {
-      parts.push(`Key Items: ${keyItems.map(id => `[[itemId:${id}]]`).join(", ")}`);
-    }
-    parts.push("--- END BOUNDARY ---");
-
-    return { boundaryText: parts.join("\n"), metadata };
-  }
-
-  // ── F3: Per-Message Tool Result Budget ────────────────
-
-  /**
-   * Apply a round-level budget across all tool results from one iteration.
-   * Proportionally truncates results that exceed the budget using 70/30 head-tail split.
-   */
-  private applyRoundBudget(
-    toolResults: Array<{ result: string }>,
-    budget: number,
-  ): void {
-    let totalChars = 0;
-    for (const r of toolResults) {
-      totalChars += r.result.length;
-    }
-    if (totalChars <= budget) return;
-
-    const ratio = budget / totalChars;
-    for (const r of toolResults) {
-      if (r.result.length <= 500) continue;
-
-      const newLen = Math.floor(r.result.length * ratio);
-      const head = Math.floor(newLen * 0.7);
-      const tail = newLen - head;
-      const originalLen = r.result.length;
-      r.result =
-        r.result.slice(0, head) +
-        `\n\n... [round budget: truncated ${originalLen} -> ${newLen} chars] ...\n\n` +
-        r.result.slice(-tail);
-    }
   }
 
   /**

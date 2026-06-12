@@ -11,7 +11,7 @@
 import fileManager from "../../../files/FileManager";
 import SkillManager from "../../SkillManager";
 import { parseSkillMarkdown, parseSkillDoc } from "../../SkillParser";
-import { getCustomSkillPath } from "../../skill-paths";
+import { getCustomSkillPath } from "../../SkillPaths";
 
 // ── get-skill ────────────────────────────────────────────────────
 

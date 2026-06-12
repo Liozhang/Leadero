@@ -23,13 +23,13 @@ interface ContextSection {
 interface ContextInfo {
   model: string;
   provider: string;
-  contextWindow: number;
+  contextWindow: number | null;
   sections: ContextSection[];
   totalEstimated: number;
   actualInputTokens: number;
   actualOutputTokens: number;
-  remaining: number;
-  usagePercent: number;
+  remaining: number | null;
+  usagePercent: number | null;
 }
 
 /**
@@ -40,7 +40,7 @@ export async function buildContextInfo(
   soulId: string,
 ): Promise<ContextInfo> {
   const active = AIProviderRegistry.getActive();
-  const contextWindow = active?.getContextWindow?.() || 128000;
+  const contextWindow = active?.getContextWindow?.() ?? null;
   const modelId = active ? (active as any).modelId || '' : '';
   const providerId = active ? (active as any).providerId || '' : '';
 
@@ -70,10 +70,13 @@ export async function buildContextInfo(
   const actualInput = usage?.inputTokens || 0;
   const actualOutput = usage?.outputTokens || 0;
 
-  // Remaining: use the larger of estimated or actual input tokens
-  const usedForInput = Math.max(totalEstimated, actualInput);
-  const remaining = Math.max(0, contextWindow - usedForInput - actualOutput);
-  const usagePercent = Math.min(100, Math.round(((usedForInput + actualOutput) / contextWindow) * 100));
+  // Remaining & usagePercent require known contextWindow
+  const remaining = contextWindow != null
+    ? Math.max(0, contextWindow - Math.max(totalEstimated, actualInput) - actualOutput)
+    : null;
+  const usagePercent = contextWindow != null
+    ? Math.min(100, Math.round(((Math.max(totalEstimated, actualInput) + actualOutput) / contextWindow) * 100))
+    : null;
 
   const sections: ContextSection[] = [
     { label: 'System Prompt', chars: systemChars, tokens: systemTokens },

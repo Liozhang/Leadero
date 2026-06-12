@@ -24,3 +24,14 @@ logs
 
 # Build-generated CSS (fonts embedded)
 addon/content/css/katex-bundled.css
+
+# Temp build/check artifacts
+tsc_err*.txt
+tsc_out*.txt
+tsc_check*.txt
+build_out.txt
+test_err.txt
+test_out.json
+/AUDIT_*.md
+*.bak
+tmp/
