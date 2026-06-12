@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { escapeHtml } from '../../../utils/escapeHtml';
+import { escapeHtml } from '../../../../utils/escapeHtml';
 import { getString } from '../../../utils/locale';
 
 interface DiffDisplayProps {

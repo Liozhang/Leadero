@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { getString } from '../../../utils/locale';
+import { getString } from '../../utils/locale';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult } from '../../../types/memory';
 

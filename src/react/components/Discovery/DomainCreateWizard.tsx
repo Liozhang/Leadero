@@ -103,7 +103,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
     } finally {
       setSubmitting(false);
     }
-  }, [name, keywords, scope, onCreate]);
+  }, [name, keywords, scope, miningMode, followFrequency, onCreate]);
 
   // ── Step 1: Basic Info ──
   if (step === 1) {
