@@ -38,6 +38,7 @@ class ItemMetricsTracker {
   private pendingItems = new Set<number>();
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private backfilled = false;
+  private _flushInProgress = false;
 
   // ─── Public: read from memory cache ──────────────────────────
 
@@ -137,6 +138,9 @@ class ItemMetricsTracker {
   // ─── Debounced flush ─────────────────────────────────────────
 
   private scheduleFlush(): void {
+    // If a flush is already in progress, don't schedule a new timer.
+    // The in-progress flush will re-check pendingItems on completion.
+    if (this._flushInProgress) return;
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
     }
@@ -147,13 +151,32 @@ class ItemMetricsTracker {
   }
 
   private async flushPending(): Promise<void> {
+    if (this._flushInProgress) return;
     if (this.pendingItems.size === 0) return;
 
-    const idsToProcess = [...this.pendingItems];
-    this.pendingItems.clear();
+    this._flushInProgress = true;
+    try {
+      // Drain pending items into a local snapshot
+      const idsToProcess = [...this.pendingItems];
+      this.pendingItems.clear();
 
-    await this.lookupAndCacheItems(idsToProcess);
-    this.triggerTreeRefresh();
+      await this.lookupAndCacheItems(idsToProcess);
+      this.triggerTreeRefresh();
+
+      // If new items accumulated during flush, drain them too
+      if (this.pendingItems.size > 0) {
+        const remaining = [...this.pendingItems];
+        this.pendingItems.clear();
+        await this.lookupAndCacheItems(remaining);
+        this.triggerTreeRefresh();
+      }
+    } finally {
+      this._flushInProgress = false;
+      // Re-check: items may have arrived after our last drain but before flag reset
+      if (this.pendingItems.size > 0) {
+        this.scheduleFlush();
+      }
+    }
   }
 
   // ─── Backfill ────────────────────────────────────────────────
@@ -163,28 +186,21 @@ class ItemMetricsTracker {
     this.backfilled = true;
 
     try {
-      // Collect all eligible items across all libraries
-      const eligibleIDs: number[] = [];
+      // Collect item IDs across all libraries using lightweight ID-only query
+      const allIDs: number[] = [];
       const libraries = Zotero.Libraries.getAll();
       for (const lib of libraries) {
         try {
-          const items = await Zotero.Items.getAll(lib.libraryID);
-          for (const item of items) {
-            if (ELIGIBLE_TYPES.has(item.itemType)) {
-              const issn = (item.getField("ISSN") || "") as string;
-              const journalName = (item.getField("publicationTitle") || "") as string;
-              if (issn || journalName) {
-                eligibleIDs.push(item.id);
-              }
-            }
-          }
+          // asIDs=true avoids loading full Zotero.Item objects into memory
+          const ids = await Zotero.Items.getAll(lib.libraryID, false, false, true);
+          allIDs.push(...(ids as number[]));
         } catch { /* skip inaccessible library */ }
       }
 
-      if (eligibleIDs.length === 0) return;
+      if (allIDs.length === 0) return;
 
       // Find uncached items
-      const uncached = await itemMetricsStore.findUncached(eligibleIDs);
+      const uncached = await itemMetricsStore.findUncached(allIDs);
       if (uncached.length === 0) return;
 
       // Limit batch size
