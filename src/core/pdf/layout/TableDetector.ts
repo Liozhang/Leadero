@@ -11,7 +11,7 @@
  *   find column alignment, assemble grid. Used when edge-intersection
  *   finds no tables.
  *
- * No external dependencies — pure coordinate geometry.
+ * No runtime dependencies — pure coordinate geometry.
  */
 
 import type { PdfTextBlock, BBox, PdfTable, PdfTableRow, PdfTableCell } from "../PdfIR";
