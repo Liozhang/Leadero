@@ -137,7 +137,6 @@ async function onLoad() {
   // Localize window title via Fluent
   try {
     if (document.l10n) {
-      document.documentElement.setAttribute('data-l10n-id', 'tools-open-usage');
       document.l10n.translateRoot?.();
     }
   } catch { /* best-effort */ }

@@ -130,6 +130,13 @@ async function onLoad() {
 
   Zotero.UIProperties.registerRoot(document.documentElement);
 
+  // Localize window title via Fluent
+  try {
+    if (document.l10n) {
+      document.l10n.translateRoot?.();
+    }
+  } catch { /* best-effort */ }
+
   window.addEventListener("keydown", function (event) {
     var isMac = Zotero.isMac;
     var isClose = isMac

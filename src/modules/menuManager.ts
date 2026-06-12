@@ -128,7 +128,6 @@ export function registerToolsMenu(win: Window): void {
     { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
     { id: "sep-2", type: "separator" },
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
-    { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
   ];
 
   for (const item of items) {
