@@ -269,7 +269,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 <button
                   onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
                   className="discovery-back-btn"
-                  style={{ padding: '4px 6px', fontSize: 14 }}
+                  style={{ padding: 'var(--space-1) var(--space-1-5)', fontSize: 'var(--text-base)' }}
                 >
                   ⋯
                 </button>

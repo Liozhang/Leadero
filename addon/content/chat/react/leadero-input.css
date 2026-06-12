@@ -20,7 +20,7 @@
 }
 .leadero-root .toast {
   display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3);
-  border-radius: var(--radius-md); font-size: var(--text-sm);
+  border-radius: var(--radius-md); font-size: var(--text-base);
   background-color: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
   box-shadow: var(--shadow-md); opacity: 0; transform: translateY(-8px);
   transition: opacity var(--transition-normal), transform var(--transition-normal);
