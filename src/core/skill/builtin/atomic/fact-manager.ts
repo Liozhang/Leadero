@@ -1,7 +1,7 @@
 /**
  * Fact Manager — remember / get / forget user facts
  *
- * Pure搬迁自 memory-observer.ts，逻辑零修改。
+ * Extracted from memory-observer.ts — logic unchanged.
  */
 import MemoryManager from "../../../memory/MemoryManager";
 import { agentEvents } from "../../../agent/AgentEventBus";

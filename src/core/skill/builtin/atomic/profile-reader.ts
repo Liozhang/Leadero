@@ -1,7 +1,7 @@
 /**
  * Profile Reader — get user profile summary
  *
- * Pure搬迁自 memory-observer.ts，逻辑零修改。
+ * Extracted from memory-observer.ts — logic unchanged.
  */
 import ProfileManager from "../../../memory/ProfileManager";
 import { PROFILE_DIMENSIONS } from "../../../../types/memory";

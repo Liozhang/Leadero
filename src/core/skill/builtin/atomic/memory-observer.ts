@@ -1,7 +1,7 @@
 /**
  * Memory Observer — barrel re-export
  *
- * 各子模块按职责拆分，原文件仅做 re-export 以保持向后兼容。
+ * Sub-modules split by responsibility. This file re-exports for backward compatibility.
  */
 export { rememberFact, getFacts, forgetFact } from "./fact-manager";
 export { getProfileSummary } from "./profile-reader";

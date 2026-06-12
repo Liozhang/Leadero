@@ -19,7 +19,7 @@ import type { ScoreFactor } from "../../skill/builtin/atomic/paper-quality-score
 // ---------------------------------------------------------------------------
 
 const JOURNAL_TIERS: ReadonlyMap<string, number> = new Map([
-  // ── 顶级 (30): Nature / Science / Cell 系列 ──
+  // ── Top tier (30): Nature / Science / Cell series ──
   ["nature", 30],
   ["science", 30],
   ["cell", 30],
@@ -27,7 +27,7 @@ const JOURNAL_TIERS: ReadonlyMap<string, number> = new Map([
   ["nejm", 30],
   ["lancet", 30],
 
-  // ── 高影响子刊 (24-25) ──
+  // ── High-impact sub-journals (24-25) ──
   ["nature biotechnology", 25],
   ["nature methods", 25],
   ["nature genetics", 25],
@@ -49,7 +49,7 @@ const JOURNAL_TIERS: ReadonlyMap<string, number> = new Map([
   ["cell reports", 24],
   ["cell reports medicine", 24],
 
-  // ── AI/CS 顶会 (25) ──
+  // ── AI/CS top conferences (25) ──
   ["neurips", 25],
   ["nips", 25],                     // historical name
   ["icml", 25],
@@ -71,7 +71,7 @@ const JOURNAL_TIERS: ReadonlyMap<string, number> = new Map([
   ["sosp", 25],
   ["chi", 23],
 
-  // ── AI/CS 顶刊 (22-25) ──
+  // ── AI/CS top journals (22-25) ──
   ["journal of machine learning research", 25],
   ["jmlr", 25],
   ["ieee transactions on pattern analysis and machine intelligence", 25],
@@ -80,7 +80,7 @@ const JOURNAL_TIERS: ReadonlyMap<string, number> = new Map([
   ["artificial intelligence", 23],
   ["ieee transactions on neural networks and learning systems", 22],
 
-  // ── 优秀 (18-22) ──
+  // ── Strong (18-22) ──
   ["pnas", 22],
   ["genome biology", 21],
   ["genome research", 21],
@@ -97,13 +97,13 @@ const JOURNAL_TIERS: ReadonlyMap<string, number> = new Map([
   ["gigascience", 18],
   ["database", 17],
 
-  // ── 中文核心 (15-20) ──
+  // ── Chinese core journals (15-20) ──
   ["中国科学", 20],
   ["科学通报", 18],
   ["遗传", 15],
   ["生物化学与生物物理进展", 15],
 
-  // ── 预印本 (6-12) ──
+  // ── Preprints (6-12) ──
   ["biorxiv", 12],
   ["medrxiv", 10],
   ["arxiv preprint", 8],

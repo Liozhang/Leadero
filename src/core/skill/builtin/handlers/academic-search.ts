@@ -849,8 +849,8 @@ const handlers = {
       }
       const pdfLinks = [...pdfUrlSet].slice(0, 10);
 
-      // 在 removeSelectors 清理前提取 SPA 检测所需数据
-      // 不能直接保存 doc 引用（引用别名会被 removeSelectors 修改）
+      // Extract SPA detection data before removeSelectors cleans up the DOM
+      // Don't save doc reference directly (reference alias gets modified by removeSelectors)
       const spaCheckData = {
         scriptCount: doc.querySelectorAll("script").length,
         bodyChildCount: doc.body?.children?.length ?? 0,
@@ -907,12 +907,12 @@ const handlers = {
         text = text.substring(0, maxLength) + "...";
       }
 
-      // SPA 检测：如果静态提取结果不足，尝试 JS 渲染
+      // SPA detection: if static extraction is insufficient, try JS rendering
       try {
         const { needsJsRendering, fetchWithBrowser } = await import("../../../search/fetch-with-browser");
         if (needsJsRendering(truncatedHtml, spaCheckData, text)) {
           const jsResult = await fetchWithBrowser(args.url, maxLength);
-          // JS 渲染结果文本量达到静态结果的 1.5 倍以上才采用
+          // Only accept JS rendering if text volume is >= 1.5x static result
           if (jsResult && jsResult.text.length > text.length * 1.5) {
             return {
               url: args.url,
@@ -925,7 +925,7 @@ const handlers = {
             };
           }
         }
-      } catch { /* JS 渲染失败，回退到静态结果 */ }
+      } catch { /* JS rendering failed, fall back to static result */ }
 
       return {
         url: args.url,

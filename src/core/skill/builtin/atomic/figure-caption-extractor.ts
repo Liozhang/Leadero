@@ -20,7 +20,7 @@ export interface ExtractedCaption {
 
 /**
  * Regex patterns for figure caption detection across different formats.
- * Covers: "Figure 1:", "Fig. 2.", "FIGURE 3 —", "图 1：", "图1."
+ * Covers: "Figure 1:", "Fig. 2.", "FIGURE 3 —", Chinese "图 1：", "图1."
  */
 const FIGURE_PATTERNS = [
   // English: Figure 1, Fig. 2, FIG. 3 — supports multi-line captions

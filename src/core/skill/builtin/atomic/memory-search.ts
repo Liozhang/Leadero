@@ -1,7 +1,7 @@
 /**
  * Memory Search — search user memory by keywords
  *
- * Pure搬迁自 memory-observer.ts，逻辑零修改。
+ * Extracted from memory-observer.ts — logic unchanged.
  */
 import SemanticMemoryRetriever from "../../../memory/SemanticMemoryRetriever";
 import MemoryManager from "../../../memory/MemoryManager";

@@ -340,7 +340,7 @@ function groupItemsIntoLines(items: RawTextItem[], pageNumber: number): RefLine[
 
 /**
  * Merge lines into reference entries using indentation detection.
- * Handles: hanging indent (首行左齐+续行缩进), reverse indent (中文首行缩进+续行顶格),
+ * Handles: hanging indent (flush-left first line + indented continuation), reverse indent (indented first line + flush-left continuation),
  * numbered entries ([1], 1., (1)), and cross-page continuations.
  */
 function mergeLinesByIndentation(lines: RefLine[]): MergedEntry[] {
@@ -523,7 +523,7 @@ function mergeColumn(lines: RefLine[], modeX: number, indentThreshold: number): 
  *  1. Line starts with a reference number pattern ([1], 1., (1), 【1】)
  *  2. Cross-page with x aligned to modeX (flush-left = new entry)
  *  3. Previous line indented + current line flush-left (hanging indent break)
- *  4. Reverse indent: previous line flush-left + current line indented (中文首行缩进)
+ *  4. Reverse indent: previous line flush-left + current line indented (Chinese-style first-line indent)
  */
 function isNewEntry(
   line: RefLine,

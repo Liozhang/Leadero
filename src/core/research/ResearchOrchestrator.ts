@@ -1016,10 +1016,10 @@ class ResearchOrchestrator {
       if (libraryCtx.isValid && (libraryCtx.verifiedKeywords.length > 0 || libraryCtx.coreAuthors.length > 0)) {
         const libraryParts: string[] = ['\n## User Library Clues (for reference only, not guaranteed to be correct)'];
         if (libraryCtx.verifiedKeywords.length > 0) {
-          libraryParts.push(`用户库中相关概念: ${libraryCtx.verifiedKeywords.join(', ')}`);
+          libraryParts.push(`Related concepts in your library: ${libraryCtx.verifiedKeywords.join(', ')}`);
         }
         if (libraryCtx.coreAuthors.length > 0) {
-          libraryParts.push(`相关核心作者: ${libraryCtx.coreAuthors.join(', ')}`);
+          libraryParts.push(`Related core authors: ${libraryCtx.coreAuthors.join(', ')}`);
         }
         parts.push(libraryParts.join('\n'));
       }
