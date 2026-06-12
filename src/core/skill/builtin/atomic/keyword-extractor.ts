@@ -165,28 +165,3 @@ export function extractPaperKeywords(
 
   return extractKeywords(combined, maxKeywords, 0.15);
 }
-
-/**
- * Calculate keyword relevance score between text and keywords.
- *
- * @param text - Text to score
- * @param keywords - Keyword list
- * @returns Relevance score 0-1
- */
-export function scoreKeywordRelevance(
-  text: string,
-  keywords: string[]
-): number {
-  if (!text || keywords.length === 0) return 0;
-
-  const lowerText = text.toLowerCase();
-  let matches = 0;
-
-  for (const kw of keywords) {
-    if (lowerText.includes(kw.toLowerCase())) {
-      matches++;
-    }
-  }
-
-  return matches / keywords.length;
-}
