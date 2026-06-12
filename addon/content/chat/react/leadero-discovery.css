@@ -1034,8 +1034,135 @@
 }
 
 /* ══════════════════════════════════════════════════════════════
-   Domain Graph — SVG relationship visualization
+   Domain Graph — Force-directed graph visualization
    ══════════════════════════════════════════════════════════════ */
+.leadero-root .discovery-force-container {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.leadero-root .discovery-force-toolbar {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.leadero-root .discovery-force-btn {
+  min-width: 26px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.6;
+  text-align: center;
+  transition: background var(--transition-fast);
+}
+
+.leadero-root .discovery-force-btn:hover {
+  background: var(--fill-quinary);
+}
+
+.leadero-root .discovery-force-info {
+  margin-left: var(--space-2);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+}
+
+.leadero-root .discovery-force-svg {
+  display: block;
+  cursor: grab;
+}
+
+.leadero-root .discovery-force-svg:active {
+  cursor: grabbing;
+}
+
+.leadero-root .discovery-force-node {
+  stroke: var(--fill-quinary);
+  stroke-width: 1;
+}
+
+.leadero-root .discovery-force-node.hov {
+  stroke: var(--material-sidepane);
+  stroke-width: 2.5;
+}
+
+.leadero-root .discovery-force-tooltip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  padding: 6px 10px;
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  max-width: 260px;
+}
+
+.leadero-root .discovery-force-tooltip-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--fill-primary);
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .discovery-force-tooltip-meta {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .discovery-force-legend {
+  position: absolute;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--material-sidepane);
+  border-top: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .discovery-force-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .discovery-force-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Legacy — kept for backward compat, can be removed later */
 .leadero-root .discovery-graph-container {
   position: relative;
 }

@@ -114,6 +114,26 @@
   --edge-alternative: #f59e0b;  --edge-prerequisite: #7c3aed;
   --graph-node-default: #94a3b8;
 
+  /* ── Discovery entity type colors ── */
+  --discovery-researcher: #3b82f6;
+  --discovery-journal: #8b5cf6;
+  --discovery-technology: #10b981;
+  --discovery-lab: #f59e0b;
+  --discovery-institution: #ef4444;
+  --discovery-company: #ec4899;
+  --discovery-conference: #06b6d4;
+  --discovery-funding-agency: #84cc16;
+  --discovery-dataset: #f97316;
+  --discovery-opensource-project: #14b8a6;
+  --discovery-key-paper: #6366f1;
+  --discovery-patent: #a855f7;
+  --discovery-standard: #64748b;
+  --discovery-regulation: #b91c1c;
+  --discovery-grant: #65a30d;
+  --discovery-edge-default: #94a3b8;
+  --discovery-edge-highlight: #3b82f6;
+  --discovery-node-default: #94a3b8;
+
   /* ── Focus rings ── */
   --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
   --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);

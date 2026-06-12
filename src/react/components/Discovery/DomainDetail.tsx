@@ -20,7 +20,7 @@ import { ActivityFeed } from './ActivityFeed';
 import { StatusBadge } from '../ui/StatusBadge';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
-import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, TYPE_COLORS } from './constants';
+import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
 import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/discovery';
 
 // This runs inside the iframe. __bridge is set by index.tsx on the iframe window
@@ -304,7 +304,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   role="tab" aria-selected={activeTab === type}
                   onClick={() => { setActiveTab(type); setPage(1); }}
                 >
-                  <span className="discovery-nav-dot" style={{ background: TYPE_COLORS[type] }} />
+                  <span className="discovery-nav-dot" style={{ background: getEntityColor(type) }} />
                   <span>{getEntityTypeLabel(type)}</span>
                   <span className="discovery-nav-count">{entityCounts[type] || 0}</span>
                 </button>
@@ -436,7 +436,10 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                         <button
                           className="leadero-btn-primary leadero-btn"
                           style={{ marginTop: 8 }}
-                          onClick={() => discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })}
+                          onClick={() => {
+                            discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })
+                              .catch((e: any) => setConfigError(e?.message || String(e)));
+                          }}
                         >
                           {getString('discovery-manual-mine-btn') || 'Mine Now'}
                         </button>

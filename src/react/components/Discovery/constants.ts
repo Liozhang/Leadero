@@ -111,7 +111,8 @@ export const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
 
 // ── Node graph colors ─────────────────────────────────────────
 
-export const TYPE_COLORS: Record<string, string> = {
+/** Fallback hex values (used when CSS variables are unavailable). */
+const TYPE_COLORS_FALLBACK: Record<string, string> = {
   researcher: '#3b82f6',
   journal: '#8b5cf6',
   technology: '#10b981',
@@ -128,6 +129,31 @@ export const TYPE_COLORS: Record<string, string> = {
   regulation: '#b91c1c',
   grant: '#65a30d',
 };
+
+// Per-session cache: CSS variables don't change at runtime.
+const _colorCache = new Map<string, string>();
+
+/** Read entity color from CSS variable --discovery-{type}, with fallback.
+ *  Type names use underscores (e.g. key_paper) but CSS variables use hyphens
+ *  (e.g. --discovery-key-paper), so we convert. */
+export function getEntityColor(type: string): string {
+  const cached = _colorCache.get(type);
+  if (cached) return cached;
+  try {
+    const root = document.querySelector('.leadero-root') as HTMLElement | null;
+    const el = root || document.documentElement;
+    // CSS variables use kebab-case: funding_agency → funding-agency
+    const cssName = `--discovery-${type.replace(/_/g, '-')}`;
+    const val = getComputedStyle(el).getPropertyValue(cssName).trim();
+    if (val) {
+      _colorCache.set(type, val);
+      return val;
+    }
+  } catch { /* ignore */ }
+  const fallback = TYPE_COLORS_FALLBACK[type] || '#94a3b8';
+  _colorCache.set(type, fallback);
+  return fallback;
+}
 
 // ── Manual entity form extra fields ───────────────────────────
 

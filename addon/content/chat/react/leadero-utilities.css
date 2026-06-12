@@ -964,6 +964,22 @@
   .leadero-root .brain-force-container {
     background: var(--material-sidepane);
   }
+  /* Discovery force graph — dark mode overrides */
+  .leadero-root .discovery-force-tooltip {
+    background: rgba(30, 30, 30, 0.95);
+  }
+  .leadero-root .discovery-force-toolbar {
+    background: rgba(30, 30, 30, 0.92);
+  }
+  .leadero-root .discovery-force-svg text {
+    fill: var(--fill-primary);
+  }
+  .leadero-root .discovery-force-node {
+    stroke: var(--fill-quinary);
+  }
+  .leadero-root .discovery-force-node.hov {
+    stroke: var(--material-sidepane);
+  }
 }
 
 /* ==================== Panel Slide Animations ==================== */
