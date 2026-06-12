@@ -704,43 +704,38 @@ class DomainEntityStore {
     };
 
     try {
-      // Brain concepts: query knowledge where source_item_ids contains itemId
+      // Brain concepts: use json_each to filter server-side instead of full table scan
       const brainRows = await queryPlain(
-        `SELECT id, concept, domain, confidence FROM leadero_academic_knowledge
-         WHERE source_item_ids IS NOT NULL AND is_hidden = 0`,
+        `SELECT k.id, k.concept, k.domain, k.confidence
+         FROM leadero_academic_knowledge k, json_each(k.source_item_ids) j
+         WHERE k.source_item_ids IS NOT NULL AND k.is_hidden = 0 AND j.value = ?`,
+        [itemId],
       );
       for (const r of brainRows) {
-        try {
-          const ids: number[] = JSON.parse(r.source_item_ids || '[]');
-          if (ids.includes(itemId)) {
-            result.brainConcepts.push({
-              id: r.id,
-              concept: r.concept,
-              domain: r.domain || '',
-              confidence: r.confidence,
-            });
-          }
-        } catch { /* skip malformed JSON */ }
+        result.brainConcepts.push({
+          id: r.id,
+          concept: r.concept,
+          domain: r.domain || '',
+          confidence: r.confidence,
+        });
       }
     } catch { /* Brain is optional */ }
 
     try {
-      // Discovery entities: where related_item_ids JSON contains itemId
+      // Discovery entities: use json_each to filter server-side
       const entities = await queryPlain(
-        `SELECT id, entity_type, name, domain_id FROM leadero_domain_entities WHERE is_hidden = 0`,
+        `SELECT e.id, e.entity_type, e.name, e.domain_id
+         FROM leadero_domain_entities e, json_each(e.related_item_ids) j
+         WHERE e.is_hidden = 0 AND j.value = ?`,
+        [itemId],
       );
       for (const e of entities) {
-        try {
-          const ids: number[] = JSON.parse(e.related_item_ids || '[]');
-          if (ids.includes(itemId)) {
-            result.discoveryEntities.push({
-              id: e.id,
-              name: e.name,
-              entityType: e.entity_type,
-              domainId: e.domain_id,
-            });
-          }
-        } catch { /* skip */ }
+        result.discoveryEntities.push({
+          id: e.id,
+          name: e.name,
+          entityType: e.entity_type,
+          domainId: e.domain_id,
+        });
       }
     } catch { /* best effort */ }
 
