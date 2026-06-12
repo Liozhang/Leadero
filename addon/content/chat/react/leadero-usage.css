@@ -464,8 +464,7 @@
 
 /* SVG Radar */
 .leadero-root .profile-radar-svg {
-  width: 320px;
-  height: 320px;
+  max-width: 340px;
 }
 
 /* Section title */

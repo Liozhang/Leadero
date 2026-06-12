@@ -102,12 +102,6 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         {isPaused && (
           <span className="research-dash-task-status-paused">{getString(statusLabel(status))}</span>
         )}
-        {isCompleted && (
-          <span className="research-dash-task-status-completed">
-            <span className="research-dash-status-icon-green"><CheckIconSvg size={ICON.xs} /></span>
-            <span>{getString(statusLabel(status))}</span>
-          </span>
-        )}
         {isFailed && (
           <span className="research-dash-task-status-failed">
             <span className="research-dash-status-icon-red"><XIconSvg size={ICON.xs} /></span>
@@ -126,6 +120,9 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
           return <span>{getString('research-phase-label', { index: session.currentPhaseIndex, total: PHASE_ORDER.length, name: phaseName })}</span>;
         })()}
         <span>{formatTimeAgo(session.updatedAt || session.createdAt)}</span>
+        {isCompleted && (
+          <span className="research-dash-task-check"><CheckIconSvg size={ICON.xs} /></span>
+        )}
       </div>
     </div>
   );

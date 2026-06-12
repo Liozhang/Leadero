@@ -26,6 +26,8 @@ interface PanelState {
 
 export class SemanticSearchPanel {
   private panel: any = null;
+  /** Cached similarity gradient colors, resolved from Zotero CSS variables. */
+  private similarityColors: string[] = [];
   private state: PanelState = {
     searchQuery: '',
     searchResults: [],
@@ -56,6 +58,7 @@ export class SemanticSearchPanel {
 
   initialize(window: Window): void {
     this.panel = window.document;
+    this.cacheSimilarityColors();
     this.setupUI();
     this.bindEvents();
   }
@@ -254,7 +257,7 @@ export class SemanticSearchPanel {
     emptyItem.setAttribute('disabled', 'true');
     const emptyLabel = this.panel.createElement('label');
     emptyLabel.setAttribute('value', getString('semantic-empty-hint'));
-    emptyLabel.setAttribute('style', 'color: gray; text-align: center;');
+    emptyLabel.setAttribute('style', 'color: var(--fill-secondary); text-align: center;');
     emptyItem.appendChild(emptyLabel);
     list.appendChild(emptyItem);
 
@@ -404,7 +407,7 @@ export class SemanticSearchPanel {
     infoItem.setAttribute('disabled', 'true');
     const infoLabel = this.panel.createElement('label');
     infoLabel.setAttribute('value', getString('semantic-scan-desc'));
-    infoLabel.setAttribute('style', 'color: gray;');
+    infoLabel.setAttribute('style', 'color: var(--fill-secondary);');
     infoItem.appendChild(infoLabel);
     list.appendChild(infoItem);
   }
@@ -447,7 +450,7 @@ export class SemanticSearchPanel {
       emptyItem.setAttribute('disabled', 'true');
       const emptyLabel = this.panel.createElement('label');
       emptyLabel.setAttribute('value', getString('semantic-no-results'));
-      emptyLabel.setAttribute('style', 'color: gray;');
+      emptyLabel.setAttribute('style', 'color: var(--fill-secondary);');
       emptyItem.appendChild(emptyLabel);
       list.appendChild(emptyItem);
       return;
@@ -479,7 +482,7 @@ export class SemanticSearchPanel {
       if (result.type) {
         const typeLabel = this.panel.createElement('label');
         typeLabel.setAttribute('value', result.type);
-        typeLabel.setAttribute('style', 'color: gray; font-size: smaller;');
+        typeLabel.setAttribute('style', 'color: var(--fill-secondary); font-size: smaller;');
         vbox.appendChild(typeLabel);
       }
 
@@ -509,7 +512,7 @@ export class SemanticSearchPanel {
       emptyItem.setAttribute('disabled', 'true');
       const emptyLabel = this.panel.createElement('label');
       emptyLabel.setAttribute('value', getString('semantic-no-duplicates'));
-      emptyLabel.setAttribute('style', 'color: green; font-weight: bold;');
+      emptyLabel.setAttribute('style', 'color: var(--accent-green); font-weight: bold;');
       emptyItem.appendChild(emptyLabel);
       list.appendChild(emptyItem);
       return;
@@ -526,12 +529,12 @@ export class SemanticSearchPanel {
 
       const titleLabel = this.panel.createElement('label');
       titleLabel.setAttribute('value', getString('semantic-duplicate-item', { args: { title: mainTitle, count: group.duplicateIDs.length } }));
-      titleLabel.setAttribute('style', 'font-weight: bold; color: #d32f2f;');
+      titleLabel.setAttribute('style', 'font-weight: bold; color: var(--accent-red);');
       vbox.appendChild(titleLabel);
 
       const idsLabel = this.panel.createElement('label');
       idsLabel.setAttribute('value', `IDs: ${group.itemID}, ${group.duplicateIDs.join(', ')}`);
-      idsLabel.setAttribute('style', 'color: gray; font-size: smaller;');
+      idsLabel.setAttribute('style', 'color: var(--fill-secondary); font-size: smaller;');
       vbox.appendChild(idsLabel);
 
       item.appendChild(vbox);
@@ -550,17 +553,32 @@ export class SemanticSearchPanel {
     const progressItem = this.panel.createElement('richlistitem');
     const progressLabel = this.panel.createElement('label');
     progressLabel.setAttribute('value', getString('semantic-scanning', { args: { current, total, percent: ((current / total) * 100).toFixed(0) } }));
-    progressLabel.setAttribute('style', 'font-weight: bold; color: #1976d2;');
+    progressLabel.setAttribute('style', 'font-weight: bold; color: var(--accent-blue);');
     progressItem.appendChild(progressLabel);
     list.appendChild(progressItem);
   }
 
   private getSimilarityColor(similarity: number): string {
-    if (similarity >= 0.9) return '#4caf50'; // Green
-    if (similarity >= 0.8) return '#8bc34a'; // Light green
-    if (similarity >= 0.7) return '#ffc107'; // Amber
-    if (similarity >= 0.6) return '#ff9800'; // Orange
-    return '#f44336'; // Red
+    if (similarity >= 0.9) return this.similarityColors[0]; // --accent-green
+    if (similarity >= 0.8) return this.similarityColors[1]; // --accent-teal
+    if (similarity >= 0.7) return this.similarityColors[2]; // --accent-yellow
+    if (similarity >= 0.6) return this.similarityColors[3]; // --accent-orange
+    return this.similarityColors[4]; // --accent-red
+  }
+
+  /** Read Zotero accent colors once and cache as fallback for similarity gradient. */
+  private cacheSimilarityColors(): void {
+    const fallbacks = ['#39bf68', '#59adc4', '#faa700', '#ff794c', '#db2c3a'];
+    const vars = ['--accent-green', '--accent-teal', '--accent-yellow', '--accent-orange', '--accent-red'];
+    try {
+      const cs = this.panel.defaultView?.getComputedStyle(this.panel.documentElement);
+      if (cs) {
+        this.similarityColors = vars.map((v, i) => cs.getPropertyValue(v).trim() || fallbacks[i]);
+      }
+    } catch { /* not ready */ }
+    if (this.similarityColors.length === 0) {
+      this.similarityColors = fallbacks;
+    }
   }
 
   private updateSearchButton(isSearching: boolean): void {
@@ -603,7 +621,7 @@ export class SemanticSearchPanel {
     const errorItem = this.panel.createElement('richlistitem');
     const errorLabel = this.panel.createElement('label');
     errorLabel.setAttribute('value', `Error: ${message}`);
-    errorLabel.setAttribute('style', 'color: red;');
+    errorLabel.setAttribute('style', 'color: var(--accent-red);');
     errorItem.appendChild(errorLabel);
     list.appendChild(errorItem);
   }
