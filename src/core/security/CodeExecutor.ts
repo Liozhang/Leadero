@@ -70,17 +70,13 @@ export class CodeExecutor {
       return this.executeJavaScript(options.code, inputArgs, options.timeout);
     }
 
-    const config = LANGUAGE_CONFIG[language];
-    if (!config) {
-      return {
-        success: false,
-        stdout: "",
-        stderr: `Unsupported language: ${language}`,
-        exitCode: -1,
-        timedOut: false,
-        language,
-      };
-    }
+    // Known languages get precise config (fallback commands, pre-args);
+    // unknown languages get a generic config — try the name as a command.
+    const config = LANGUAGE_CONFIG[language] || {
+      commands: [language],
+      args: [],
+      ext: language,
+    };
 
     const timeout = options.timeout ?? (getPref("security.codeExec.timeout") as number) ?? 300000;
     const maxLen = (getPref("security.codeExec.maxOutputLength") as number) || 100000;
@@ -108,9 +104,32 @@ export class CodeExecutor {
         ...(argsPath ? [argsPath] : []),
       ];
 
-      // Resolve executable with fallback support
+      // Resolve executable with fallback support (native → WSL on Windows)
       const resolved = this.resolveExecutableWithFallback(config.commands);
       if (!resolved) {
+        // WSL fallback on Windows for non-Windows-native languages
+        const Svc = (globalThis as any).Services as any;
+        const isWin = (Svc.appinfo?.OS?.toUpperCase?.() || "").startsWith("WIN");
+        if (isWin && language !== "powershell") {
+          const wslExe = this.resolveExecutable("wsl.exe");
+          if (wslExe) {
+            // Convert Windows paths in procArgs to WSL format (/mnt/c/...)
+            // so Linux tools can access temp files written by Zotero.
+            const wslProcArgs = procArgs.map(a => this.windowsToWSLPath(a));
+            const result = await this.runProcess(
+              wslExe, ["-e", config.commands[0], ...wslProcArgs],
+              timeout, options.workingDir, stdoutPath, stderrPath, language,
+            );
+            if (result.stdout.length > maxLen) {
+              result.stdout = result.stdout.substring(0, maxLen) + "\n... [output truncated]";
+            }
+            if (result.stderr.length > maxLen) {
+              result.stderr = result.stderr.substring(0, maxLen) + "\n... [output truncated]";
+            }
+            return result;
+          }
+        }
+
         const names = config.commands.join(" or ");
         return {
           success: false,
@@ -366,6 +385,16 @@ Promise.resolve(__result__).then(function(v) {
   // ── External process via nsIProcess ───────────────────
 
   /**
+   * Convert a Windows path (C:\Users\foo\bar) to WSL format (/mnt/c/Users/foo/bar).
+   * Used when falling back to WSL execution so Linux tools can access temp files.
+   */
+  private windowsToWSLPath(winPath: string): string {
+    const match = winPath.match(/^([A-Za-z]):\\(.+)$/);
+    if (!match) return winPath;
+    return `/mnt/${match[1].toLowerCase()}/${match[2].replace(/\\/g, '/')}`;
+  }
+
+  /**
    * Try resolving each command name in order; return the first that exists.
    */
   private resolveExecutableWithFallback(commands: string[]): any {
@@ -457,45 +486,75 @@ Promise.resolve(__result__).then(function(v) {
         const isWindows = (Services.appinfo?.OS?.toUpperCase?.() || (navigator as any)?.platform || "").startsWith("WIN");
 
         let proc: any;
-        let shellArgs: string[];
+        let launchArgs: string[];
+        let batPath: string | null = null;
 
-        // Resolve the shell for stdout/stderr redirection.
-        // nsIProcess does not expose stdout/stderr capture, so we always
-        // route through a minimal shell wrapper. When workingDir is set,
-        // the wrapper also includes a `cd` before executing the command.
-        const resolvedPath = (resolvedExe as any).path as string;
-        const shellCommand = isWindows ? "cmd.exe" : "/bin/sh";
-        const shellExe = this.resolveExecutable(shellCommand);
-        if (!shellExe) {
-          resolve({
-            success: false,
-            stdout: "",
-            stderr: `Shell not found (${shellCommand}) for output redirection.`,
-            exitCode: -1,
-            timedOut: false,
-            language,
-          });
-          return;
+        if (isWindows) {
+          // Write .bat script to bypass nsIProcess's assembleCmdLine.
+          // assembleCmdLine adds MSVCRT quoting (backslash-escaped quotes)
+          // incompatible with cmd.exe's parser. A .bat file as lpFile avoids this.
+          const resolvedPath = (resolvedExe as any).path as string;
+          const batContent = this.buildBatContent(
+            resolvedPath, args, workingDir, stdoutPath, stderrPath,
+          );
+          batPath = this.writeTempFile(batContent, "bat");
+
+          try {
+            const batFile = Cc["@mozilla.org/file/local;1"]
+              .createInstance(Ci.nsIFile);
+            batFile.initWithPath(batPath);
+            proc = Cc["@mozilla.org/process/util;1"]
+              .createInstance(Ci.nsIProcess);
+            proc.init(batFile);
+            // Suppress console window flash (Gecko 115+)
+            try { proc.startHidden = true; } catch { /* older runtime */ }
+            launchArgs = [];
+          } catch (e) {
+            if (batPath) this.cleanupTempFile(batPath);
+            resolve({
+              success: false, stdout: "",
+              stderr: (e as Error).message || String(e),
+              exitCode: -1, timedOut: false, language,
+            });
+            return;
+          }
+        } else {
+          // Unix/Mac: shell wrapper for stdout/stderr redirection.
+          // nsIProcess passes args via execve — no assembleCmdLine on Unix.
+          const shellExe = this.resolveExecutable("/bin/sh");
+          if (!shellExe) {
+            resolve({
+              success: false, stdout: "",
+              stderr: "Shell not found (/bin/sh) for output redirection.",
+              exitCode: -1, timedOut: false, language,
+            });
+            return;
+          }
+          const resolvedPath = (resolvedExe as any).path as string;
+          const fullCommand = this.buildUnixCommand(
+            resolvedPath, args, workingDir, stdoutPath, stderrPath,
+          );
+          launchArgs = ["-c", fullCommand];
+          proc = Cc["@mozilla.org/process/util;1"]
+            .createInstance(Ci.nsIProcess);
+          proc.init(shellExe);
         }
-
-        const fullCommand = this.buildShellCommand(
-          resolvedPath, args, workingDir, stdoutPath, stderrPath, isWindows,
-        );
-        shellArgs = isWindows
-          ? ["/c", fullCommand]
-          : ["-c", fullCommand];
-
-        proc = Cc["@mozilla.org/process/util;1"]
-          .createInstance(Ci.nsIProcess);
-        proc.init(shellExe);
 
         // ── runwAsync + observer ──────────────────────────
         let settled = false;
         let extraTime = 0;
 
+        const cleanup = () => {
+          if (batPath) {
+            try { this.cleanupTempFile(batPath); } catch {}
+            batPath = null;
+          }
+        };
+
         const finish = (timedOut: boolean) => {
           if (settled) return;
           settled = true;
+          cleanup();
 
           // Cancel timeout guard timer
           guardTimer.cancel();
@@ -525,9 +584,21 @@ Promise.resolve(__result__).then(function(v) {
                 finish(false);
               } else {
                 // "process-failed" — process could not be launched
-                finish(true);
+                cleanup();
+                let stderr = "";
+                try { stderr = this.readOutputFile(stderrPath); } catch {}
+                if (!stderr) stderr = "Process failed to launch.";
+                resolve({
+                  success: false,
+                  stdout: "",
+                  stderr,
+                  exitCode: -1,
+                  timedOut: false,
+                  language,
+                });
               }
             } catch (e) {
+              cleanup();
               resolve({
                 success: false,
                 stdout: "",
@@ -569,6 +640,7 @@ Promise.resolve(__result__).then(function(v) {
                   try { proc.kill(); } catch { /* already exited */ }
                   finish(true);
                 } catch (e) {
+                  cleanup();
                   resolve({
                     success: false,
                     stdout: "",
@@ -588,7 +660,7 @@ Promise.resolve(__result__).then(function(v) {
         startGuardTimer();
 
         // Launch the process asynchronously
-        proc.runwAsync(shellArgs, shellArgs.length, observer);
+        proc.runwAsync(launchArgs, launchArgs.length, observer);
       } catch (e) {
         resolve({
           success: false,
@@ -603,34 +675,38 @@ Promise.resolve(__result__).then(function(v) {
   }
 
   /**
-   * Build a shell command string that optionally cds to workingDir,
-   * then runs the target command with arguments,
-   * and redirects stdout/stderr to the given file paths.
+   * Build a .bat script for Windows execution.
+   * Using a .bat file instead of passing the command as an argument to cmd.exe /c
+   * avoids nsIProcess's assembleCmdLine which adds MSVCRT quoting incompatible
+   * with cmd.exe's syntax.
    */
-  private buildShellCommand(
+  private buildBatContent(
     command: string,
     args: string[],
     workingDir: string | undefined,
     stdoutPath: string,
     stderrPath: string,
-    isWindows: boolean,
   ): string {
-    if (isWindows) {
-      // cmd.exe /c strips the first and last " from the command string.
-      // Double-wrap the entire command so that after stripping, the inner
-      // quotes around paths (which may contain spaces) remain intact.
-      // Example: ""C:\Program Files\Python\python.exe" "script.py" > "out.txt""
-      //   → after stripping → "C:\Program Files\Python\python.exe" "script.py" > "out.txt"
-      const q = (s: string) => `"${s}"`;
-      let cmdLine = "";
-      if (workingDir) {
-        cmdLine += `cd /d ${q(workingDir)} && `;
-      }
-      cmdLine += `${q(command)} ${args.map(a => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}`;
-      return `"${cmdLine}"`;
+    const q = (s: string) => `"${s}"`;
+    let lines = "@echo off\r\n";
+    if (workingDir) {
+      lines += `cd /d ${q(workingDir)}\r\n`;
     }
+    lines += `${q(command)} ${args.map(a => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}\r\n`;
+    return lines;
+  }
 
-    // Unix /bin/sh: single-quote arguments (escape internal single quotes)
+  /**
+   * Build a /bin/sh command string for Unix execution.
+   * On Unix, nsIProcess passes args directly via execve — no assembleCmdLine.
+   */
+  private buildUnixCommand(
+    command: string,
+    args: string[],
+    workingDir: string | undefined,
+    stdoutPath: string,
+    stderrPath: string,
+  ): string {
     const esc = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
     let cmdLine = "";
     if (workingDir) {
