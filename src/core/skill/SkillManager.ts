@@ -10,7 +10,7 @@ import { parseSkillMarkdown, parseSkillDoc, skillFromParsed, extractFrontmatter,
 
 import { executeSkill, SKILL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
-import { getPref, setPref } from "../../utils/prefs";
+import { getPref, setPref, getPrefDynamic } from "../../utils/prefs";
 import { getCustomSkillDir } from "./SkillPaths";
 import progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
@@ -444,13 +444,53 @@ export class SkillManager {
   }
 
   /**
+   * Check whether code execution is globally enabled.
+   * Used to hide code-execution tools from the agent when disabled.
+   */
+  private isCodeExecutionEnabled(): boolean {
+    return !!getPref("security.codeExec.enabled");
+  }
+
+  /**
+   * Whether a skill requires code execution (builtin atomic tool or custom code-based skill).
+   */
+  private isCodeExecutionSkill(skill: SkillConfig): boolean {
+    if (skill.id === "execute-code") return true;
+    // Custom code-based skills: have language+code but no registered handler
+    if (skill.language && skill.code && !skill.handler) return true;
+    return false;
+  }
+
+  /**
+   * Brain tools that consume AI (extraction, network expansion, gap analysis).
+   * Gated by brain.enabled — hidden from agent when the Academic Brain is disabled.
+   * Read-only brain tools (search, explain) are intentionally NOT in this set.
+   */
+  private static readonly BRAIN_GATED_SKILL_IDS = new Set([
+    "brain-extract-concepts",
+    "brain-get-network",
+    "brain-extract-from-conversation",
+    "brain-forget-concept",
+    "brain-find-gaps",
+    "brain-generate-digest",
+  ]);
+
+  private isBrainEnabled(): boolean {
+    return !!getPrefDynamic("brain.enabled");
+  }
+
+  /**
    * Convert enabled skills to AI tool definitions for function calling.
-   * Disabled skills are filtered out.
+   * Disabled skills and code-execution skills (when disabled) are filtered out.
    */
   toAITools(): AITool[] {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    const codeExecEnabled = this.isCodeExecutionEnabled();
+    const brainEnabled = this.isBrainEnabled();
     const tools: AITool[] = Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id))
+      .filter((s) => codeExecEnabled || !this.isCodeExecutionSkill(s))
+      .filter((s) => brainEnabled || !SkillManager.BRAIN_GATED_SKILL_IDS.has(s.id))
       .map((skill) => {
         // Prompt skills: enhance description with whenToUse context
         const desc = skill.format === "prompt" && skill.whenToUse
@@ -494,11 +534,15 @@ export class SkillManager {
    */
   toReadOnlyTools(): AITool[] {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    const codeExecEnabled = this.isCodeExecutionEnabled();
+    const brainEnabled = this.isBrainEnabled();
     const tools: AITool[] = Array.from(this.skills.values())
       .filter((s) =>
         !disabled.includes(s.id)
         && !SkillManager.WRITE_SKILL_IDS.has(s.id)
         && !SkillManager.CHAT_EXCLUDED_CATEGORIES.has(s.category || "")
+        && (codeExecEnabled || !this.isCodeExecutionSkill(s))
+        && (brainEnabled || !SkillManager.BRAIN_GATED_SKILL_IDS.has(s.id))
       )
       .map((skill) => {
         const schema = {
