@@ -6,6 +6,7 @@ import { registerShortcuts } from "./modules/keys";
 import mcpClient from "./core/mcp/MCPClient";
 import { MCPManager } from "./core/mcp/MCPManager";
 import appStateManager from "./core/state/AppStateManager";
+import itemMetricsTracker from "./core/metrics/ItemMetricsTracker";
 import {
   registerStyleSheet,
   unregisterStyleSheet,
@@ -102,6 +103,7 @@ async function onStartup() {
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
     "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
     "PendingRefStore", "JCRSchema", "JCRStore",
+    "ItemMetricsSchema",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
@@ -112,6 +114,7 @@ async function onStartup() {
   const pendingRefStore = (await import("./core/citation/PendingRefStore")).default;
   const jcrSchema = (await import("./core/data/JCRSchema")).default;
   const jcrStore = (await import("./core/data/JCRStore")).default;
+  const itemMetricsSchema = (await import("./core/data/ItemMetricsSchema")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -129,6 +132,7 @@ async function onStartup() {
     pendingRefStore.initialize(),
     jcrSchema.initialize(),
     jcrStore.initialize(),
+    itemMetricsSchema.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -343,6 +347,14 @@ async function onStartup() {
   registerAIInfoRows();
   registerCustomRow();
 
+  // Initialize item metrics tracker (auto-fetch JCR data for new items)
+  // Tracker always runs for background scoring; column visibility is controlled by pref
+  try {
+    await itemMetricsTracker.initialize();
+  } catch (e) {
+    Zotero.debug("[Leadero] ItemMetricsTracker init failed: " + e);
+  }
+
   // Initialize reading time tracker (registers Notifier observer + attaches to existing windows)
   try {
     const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
@@ -510,6 +522,9 @@ async function onShutdown(): Promise<void> {
   progressWindowManager.closeAll();
 
   try { AICache.stopPeriodicSave?.(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
+  // Destroy item metrics tracker
+  try { itemMetricsTracker.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   // Cancel pending auto-analyses
   try { AutoAnalyzer.cancelAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
