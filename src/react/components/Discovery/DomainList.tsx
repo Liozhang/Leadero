@@ -81,7 +81,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             </button>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2, 8px)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2-5)' }}>
             {domains.map((d) => (
               <div
                 key={d.id}

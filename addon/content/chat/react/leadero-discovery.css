@@ -32,6 +32,11 @@
   --discovery-confidence-high: var(--accent-green);
   --discovery-confidence-medium: var(--accent-yellow);
   --discovery-confidence-low: var(--accent-red);
+
+  /* Graph dimensions */
+  --discovery-graph-height: 420px;
+  --discovery-graph-min-height: 340px;
+  --discovery-graph-max-height: 55vh;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -101,7 +106,7 @@
 }
 
 .leadero-root .discovery-domain-scope {
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -199,7 +204,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-2-5);
-  gap: 1px;
+  gap: var(--space-0-5);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -208,9 +213,9 @@
 .leadero-root .discovery-nav-back {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   padding: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
   cursor: pointer;
@@ -278,7 +283,7 @@
   min-height: 28px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
   border: none;
@@ -344,7 +349,7 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--material-sidepane);
-  margin-bottom: var(--space-1-5);
+  margin-bottom: var(--space-2);
   transition: box-shadow var(--transition-fast);
 }
 
@@ -368,7 +373,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
 }
 
 .leadero-root .entity-card-menu-wrap {
@@ -439,7 +444,7 @@
 }
 
 .leadero-root .discovery-entity-desc {
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   color: var(--fill-secondary);
   line-height: 1.4;
   margin-top: var(--space-1);
@@ -454,7 +459,7 @@
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .leadero-root .discovery-entity-confidence.high {
@@ -584,7 +589,7 @@
 }
 
 .leadero-root .discovery-timeline-title {
-  font-size: var(--text-xs);
+  font-size: var(--text-base);
   font-weight: 500;
   color: var(--fill-primary);
   display: flex;
@@ -606,13 +611,13 @@
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   line-height: 1.4;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 .leadero-root .discovery-timeline-time {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -704,7 +709,7 @@
 .leadero-root .discovery-form-extra-field-label {
   display: block;
   font-size: var(--text-2xs);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
   color: var(--fill-tertiary);
 }
 
@@ -1039,7 +1044,9 @@
 .leadero-root .discovery-force-container {
   position: relative;
   width: 100%;
-  height: 420px;
+  height: var(--discovery-graph-height);
+  min-height: var(--discovery-graph-min-height);
+  max-height: var(--discovery-graph-max-height);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
@@ -1053,7 +1060,7 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
@@ -1063,7 +1070,7 @@
 
 .leadero-root .discovery-force-btn {
   min-width: 26px;
-  padding: 2px 6px;
+  padding: var(--space-0-5) var(--space-1-5);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1110,7 +1117,7 @@
   position: absolute;
   z-index: 3;
   pointer-events: none;
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
@@ -1122,7 +1129,7 @@
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1233,8 +1240,8 @@
 
 .leadero-root .discovery-wizard-keyword-input-row {
   display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: var(--space-1-5);
+  margin-bottom: var(--space-2);
 }
 
 .leadero-root .discovery-wizard-keyword-input-row .leadero-form-input {
@@ -1244,7 +1251,7 @@
 .leadero-root .discovery-wizard-keyword-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .leadero-root .discovery-wizard-summary-title {
@@ -1255,7 +1262,7 @@
 }
 
 .leadero-root .discovery-wizard-summary-section {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .leadero-root .discovery-wizard-summary-label {
@@ -1268,7 +1275,7 @@
 .leadero-root .discovery-wizard-summary-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .leadero-root .discovery-wizard-summary-scope {
@@ -1282,10 +1289,10 @@
    ══════════════════════════════════════════════════════════════ */
 
 .leadero-root .discovery-entity-detail-view {
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   overflow-y: auto;
   flex: 1;
 }
@@ -1297,13 +1304,13 @@
 .leadero-root .discovery-entity-detail-header {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .leadero-root .discovery-entity-detail-name-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -1317,7 +1324,7 @@
 .leadero-root .discovery-entity-detail-badges {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   flex-wrap: wrap;
 }
 
@@ -1329,15 +1336,15 @@
 
 .leadero-root .discovery-entity-detail-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .leadero-root .discovery-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 14px;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-3-5);
   font-size: var(--text-xs);
   border: 1px solid var(--stroke-secondary);
   border-radius: var(--radius-md);
@@ -1355,8 +1362,8 @@
 .leadero-root .discovery-entity-detail-meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: var(--space-1);
+  padding: var(--space-2-5) var(--space-3);
   background: var(--material-sidepane);
   border-radius: var(--radius-md);
   border: 1px solid var(--stroke-secondary);
@@ -1365,21 +1372,21 @@
 .leadero-root .discovery-entity-detail-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 /* Relations list in detail view */
 .leadero-root .discovery-entity-relations-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .leadero-root .discovery-entity-relation-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2-5);
   background: var(--material-sidepane);
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
@@ -1419,7 +1426,7 @@
 
 .leadero-root .discovery-entity-type-badge.small {
   font-size: var(--text-xs);
-  padding: 1px 6px;
+  padding: 1px var(--space-1-5);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1429,14 +1436,14 @@
 .leadero-root .discovery-evidence-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .leadero-root .discovery-evidence-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: var(--space-1-5);
+  padding: var(--space-2-5) var(--space-3);
   background: var(--material-sidepane);
   border-radius: var(--radius-md);
   border-left: 3px solid var(--fill-tertiary);
@@ -1457,7 +1464,7 @@
 .leadero-root .discovery-evidence-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .leadero-root .discovery-evidence-icon {
@@ -1482,7 +1489,7 @@
 .leadero-root .discovery-evidence-meta {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
@@ -1493,7 +1500,7 @@
 
 .leadero-root .discovery-evidence-conf {
   font-size: var(--text-xs);
-  padding: 2px 6px;
+  padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
@@ -1534,7 +1541,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
   transition: color var(--transition-fast);
 }
 
@@ -1554,14 +1561,14 @@
 .leadero-root .discovery-wizard-config {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 4px;
+  gap: var(--space-2-5);
+  margin-top: var(--space-1);
 }
 
 .leadero-root .discovery-wizard-config-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .leadero-root .discovery-wizard-config-label {
@@ -1572,16 +1579,16 @@
 
 .leadero-root .discovery-wizard-config-options {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
 .leadero-root .discovery-wizard-config-btn {
   font-size: var(--text-base);
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2-5);
   border: 1px solid var(--stroke-secondary);
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--fill-senary);
   color: var(--fill-secondary);
   cursor: pointer;
   transition: all var(--transition-fast);
