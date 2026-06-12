@@ -292,7 +292,7 @@ This is an INCREMENTAL update — the domain already has ${existingEntitySummary
 
 ### Process
 For each dimension that needs attention:
-1. Use **discover-search-domain** with targeted queries including recency hints (e.g., "${keywords[0] || domain.name} 2025 2026 recent")
+1. Use **discover-search-domain** with targeted queries including recency hints (e.g., "${keywords[0] || domain.name} ${new Date().getFullYear()} recent")
 2. Check if discovered entities already exist with **discover-search-entities**
 3. Add only NEW entities with **discover-add-entity**
 4. Record evidence with **discover-add-evidence**
@@ -466,10 +466,10 @@ export class DomainDiscoveryEngine {
       } catch { /* best effort */ }
 
       if (this.cancelToken.aborted) {
-        // Restore domain status on cancel (C4)
-        await domainEntityStore.updateDomainStatus(domainId, 'draft').catch(() => {});
+        // Restore domain status on cancel — domain was active before mining started (C4)
+        await domainEntityStore.updateDomainStatus(domainId, 'active').catch(() => {});
       } else {
-        await domainEntityStore.updateDomainStatus(domainId, 'draft');
+        await domainEntityStore.updateDomainStatus(domainId, 'active');
         onProgress('miningError', { domainId, error: e.message || String(e) });
       }
     } finally {
@@ -635,9 +635,9 @@ Target: 5+ well-verified entities per dimension with documented evidence.`;
       } catch { /* best effort */ }
 
       if (this.cancelToken.aborted) {
-        await domainEntityStore.updateDomainStatus(domainId, 'draft').catch(() => {});
+        await domainEntityStore.updateDomainStatus(domainId, 'active').catch(() => {});
       } else {
-        await domainEntityStore.updateDomainStatus(domainId, 'draft');
+        await domainEntityStore.updateDomainStatus(domainId, 'active');
         onProgress('miningError', { domainId, error: e.message || String(e) });
       }
     } finally {
