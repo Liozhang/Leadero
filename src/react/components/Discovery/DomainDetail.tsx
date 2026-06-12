@@ -419,6 +419,17 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
           onCancel={() => { setShowAddForm(false); setEditEntity(null); }}
         />
       )}
+
+      {/* Mining Config Modal */}
+      {miningConfigOpen && domain && (
+        <MiningConfigModal
+          domainId={domainId}
+          domainConfig={domain.config}
+          domainStatus={domain.status}
+          onClose={() => setMiningConfigOpen(false)}
+          onConfigChanged={fetchDomain}
+        />
+      )}
     </div>
   );
 };
