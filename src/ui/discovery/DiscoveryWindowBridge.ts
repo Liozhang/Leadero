@@ -120,6 +120,8 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-mining-mode-quick-hint', 'discovery-mining-mode-deep-hint',
   'discovery-follow-frequency-label', 'discovery-follow-manual', 'discovery-follow-daily',
   'discovery-follow-weekly', 'discovery-follow-biweekly', 'discovery-follow-manual-hint',
+  'discovery-follow-7days', 'discovery-follow-monthly', 'discovery-follow-3months',
+  'discovery-cron-config-title', 'discovery-manual-mine-btn',
   // Shared UI components
   'error-boundary-message', 'error-boundary-retry',
   'markdown-loading', 'searchable-select-no-match',
@@ -285,6 +287,12 @@ export class DiscoveryWindowBridge {
         case 'discovery.disableTracking': {
           const { default: DiscoveryCronManager } = await import('../../core/discovery/DiscoveryCronManager');
           await DiscoveryCronManager.disableTracking(payload?.domainId);
+          result = true;
+          break;
+        }
+        case 'discovery.updateDomainConfig': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          await store.updateDomain(payload?.domainId, { config: payload?.config });
           result = true;
           break;
         }

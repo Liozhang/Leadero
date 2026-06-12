@@ -15,7 +15,7 @@ import { StepIndicator } from '../ui/StepIndicator';
 import * as discoveryTypes from '../../../types/discovery';
 
 type MiningMode = 'quick-scan' | 'deep-mining';
-type FollowFrequency = 'manual' | 'daily' | 'weekly' | 'biweekly';
+type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
 
 interface Props {
   onCreate: (payload: {
@@ -286,7 +286,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 {getString('discovery-follow-frequency-label') || 'Follow-up'}
               </div>
               <div className="discovery-wizard-config-options">
-                {(['manual', 'daily', 'weekly', 'biweekly'] as FollowFrequency[]).map(freq => (
+                {(['manual', 'daily', '7days', 'monthly', '3months'] as FollowFrequency[]).map(freq => (
                   <button
                     key={freq}
                     className={`discovery-wizard-config-btn${followFrequency === freq ? ' active' : ''}`}

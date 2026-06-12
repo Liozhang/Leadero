@@ -1066,7 +1066,12 @@ discovery-follow-manual = 手动
 discovery-follow-daily = 每天
 discovery-follow-weekly = 每周
 discovery-follow-biweekly = 每两周
-discovery-follow-manual-hint = 可以在领域详情页手动触发跟进挖掘。
+discovery-follow-manual-hint = 随时在领域详情页手动触发挖掘。
+discovery-follow-7days = 每7天
+discovery-follow-monthly = 每月
+discovery-follow-3months = 每3个月
+discovery-cron-config-title = 定时挖掘
+discovery-manual-mine-btn = 立即挖掘
 discovery-entity-description = 描述
 discovery-entity-desc-placeholder = 简要描述此实体
 discovery-entity-details = 更多详情
@@ -1485,6 +1490,7 @@ semantic-limit-label = 结果数：
 profile-title = 用户模型
 profile-btn-refresh = 刷新
 profile-btn-extracting = 提取中...
+profile-btn-cancel = 取消
 profile-btn-clear = 清除画像
 profile-btn-close = 关闭
 profile-section-summary = 总体概要
@@ -1897,6 +1903,7 @@ brain-dash-title = 学术脑
 
 # 阅读时间统计
 usage-tab-tokens = 用量统计
+usage-tab-profile = 用户模型
 usage-tab-reading = 阅读时间
 
 reading-total-time = 总阅读时间

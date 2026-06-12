@@ -1046,7 +1046,12 @@ discovery-follow-manual = 手動
 discovery-follow-daily = 每天
 discovery-follow-weekly = 每週
 discovery-follow-biweekly = 每兩週
-discovery-follow-manual-hint = 可以在領域詳情頁手動觸發跟進挖掘。
+discovery-follow-manual-hint = 隨時在領域詳情頁手動觸發挖掘。
+discovery-follow-7days = 每7天
+discovery-follow-monthly = 每月
+discovery-follow-3months = 每3個月
+discovery-cron-config-title = 定時挖掘
+discovery-manual-mine-btn = 立即挖掘
 discovery-entity-description = 描述
 discovery-entity-desc-placeholder = 簡要描述此實體
 discovery-entity-details = 更多詳情
@@ -1479,6 +1484,7 @@ semantic-limit-label = 結果數：
 profile-title = 使用者模型
 profile-btn-refresh = 重新整理
 profile-btn-extracting = 提取中...
+profile-btn-cancel = 取消
 profile-btn-clear = 清除畫像
 profile-btn-close = 關閉
 profile-section-summary = 總體摘要
@@ -1897,6 +1903,7 @@ discovery-in-library-short = ✓ 已收藏
 
 # 閱讀時間統計
 usage-tab-tokens = 用量統計
+usage-tab-profile = 用戶模型
 usage-tab-reading = 閱讀時間
 
 reading-total-time = 總閱讀時間

@@ -1079,7 +1079,12 @@ discovery-follow-manual = Manual
 discovery-follow-daily = Daily
 discovery-follow-weekly = Weekly
 discovery-follow-biweekly = Biweekly
-discovery-follow-manual-hint = You can trigger follow-up mining manually from the domain detail page.
+discovery-follow-manual-hint = Trigger mining manually anytime from the domain detail page.
+discovery-follow-7days = 7 Days
+discovery-follow-monthly = Monthly
+discovery-follow-3months = 3 Months
+discovery-cron-config-title = Scheduled Mining
+discovery-manual-mine-btn = Mine Now
 discovery-entity-description = Description
 discovery-entity-desc-placeholder = Brief description of this entity
 discovery-entity-details = Additional Details
@@ -1213,6 +1218,7 @@ usage-empty-tab = No data for this breakdown
 
 # Reading Time Dashboard
 usage-tab-tokens = Token Usage
+usage-tab-profile = User Model
 usage-tab-reading = Reading Time
 
 reading-total-time = Total Reading Time
@@ -1520,6 +1526,7 @@ semantic-limit-label = Results:
 profile-title = User Model
 profile-btn-refresh = Refresh
 profile-btn-extracting = Extracting...
+profile-btn-cancel = Cancel
 profile-btn-clear = Clear Profile
 profile-btn-close = Close
 profile-section-summary = Overall Summary
