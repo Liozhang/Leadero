@@ -402,3 +402,201 @@
   min-height: 80px;
   padding: var(--space-3) var(--space-4);
 }
+
+/* ════════════════════════════════════════════
+   Profile Tab — Radar Chart + User Model
+   ════════════════════════════════════════════ */
+
+/* Radar SVG local variables — 3 vars only, rest uses global tokens */
+.leadero-root .profile-loaded {
+  --profile-radar-grid: var(--fill-quinary);
+  --profile-radar-data-fill: var(--accent-blue-ring);
+  --profile-radar-data-stroke: var(--accent-blue);
+  --profile-radar-label: var(--fill-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.leadero-root .profile-loaded-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .profile-loaded-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.leadero-root .profile-loaded-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Content: radar + details side by side */
+.leadero-root .profile-loaded-content {
+  display: flex;
+  gap: var(--space-6);
+}
+.leadero-root .profile-radar-column {
+  flex: 0 0 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.leadero-root .profile-details-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* SVG Radar */
+.leadero-root .profile-radar-svg {
+  width: 320px;
+  height: 320px;
+}
+
+/* Section title */
+.leadero-root .profile-section-title {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--fill-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--space-2-5);
+}
+
+/* Summary card — fill-senary paper feel */
+.leadero-root .profile-overall-text {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--fill-primary);
+  padding: var(--space-3);
+  background: var(--fill-senary);
+  border-radius: var(--radius-lg);
+}
+
+/* Dimension items */
+.leadero-root .profile-dimension {
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-senary);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-1-5);
+}
+.leadero-root .profile-dim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-0-5);
+}
+.leadero-root .profile-dim-name {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+.leadero-root .profile-dim-score-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.leadero-root .profile-dim-score {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--accent-blue);
+}
+.leadero-root .profile-score-bar {
+  width: 80px;
+  height: 6px;
+  background: var(--fill-quinary);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  display: inline-block;
+}
+.leadero-root .profile-score-fill {
+  height: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--accent-blue);
+  transition: width var(--transition-normal);
+}
+.leadero-root .profile-dim-summary {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: 1.5;
+}
+
+/* Facts — same container style as summary */
+.leadero-root .profile-facts-list {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--fill-primary);
+  padding: var(--space-3);
+  background: var(--fill-senary);
+  border-radius: var(--radius-lg);
+}
+.leadero-root .profile-fact-item {
+  margin-bottom: var(--space-1);
+}
+.leadero-root .profile-fact-key {
+  font-weight: 500;
+}
+
+/* Status bar */
+.leadero-root .profile-status-bar {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--fill-quinary);
+}
+
+/* Empty state centering */
+.leadero-root .profile-empty-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: var(--space-2);
+}
+.leadero-root .profile-empty-icon {
+  font-size: 40px;
+  margin-bottom: var(--space-2);
+}
+
+/* Extracting progress centering */
+.leadero-root .profile-progress-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: var(--space-4);
+}
+.leadero-root .profile-phase-label {
+  font-size: var(--text-lg);
+  color: var(--fill-secondary);
+  animation: profile-pulse 1.5s ease-in-out infinite;
+}
+@keyframes profile-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Error card */
+.leadero-root .profile-error-card {
+  padding: var(--space-5);
+  background: var(--accent-red-bg);
+  border: 1px solid rgba(229, 83, 75, 0.2);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.leadero-root .profile-error-text {
+  color: var(--accent-red);
+  font-size: var(--text-base);
+}

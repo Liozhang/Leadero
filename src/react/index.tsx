@@ -214,13 +214,13 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         Promise.race([initLocaleCache(), localeTimeout]).then(() => {
           root.render(
             <Provider store={store}>
-              <UsageDashboard />
+              <UsageDashboard initialTab={e.data.initialTab} />
             </Provider>
           );
         }).catch(() => {
           root.render(
             <Provider store={store}>
-              <UsageDashboard />
+              <UsageDashboard initialTab={e.data.initialTab} />
             </Provider>
           );
         });

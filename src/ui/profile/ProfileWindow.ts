@@ -1,4 +1,9 @@
 /**
+ * @deprecated Use ProfileDashboard via UsageWindowBridge instead.
+ * Profile UI has been migrated to src/react/components/Usage/ProfileDashboard.tsx
+ * as the 'profile' tab in the unified Usage Dashboard.
+ */
+/**
  * ProfileWindow — User model card UI with SVG radar chart.
  *
  * Instantiated from hooks.ts after window.open(), receives the native window

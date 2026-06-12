@@ -61,6 +61,7 @@ function createUsageIframe() {
       }
       _iframe.contentWindow.postMessage({
         type: "leadero-usage-init",
+        initialTab: window.__initialTab || null,
       }, "*");
     } catch(ex) {
       initialized = false;

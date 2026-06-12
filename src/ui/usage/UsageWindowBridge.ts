@@ -61,6 +61,16 @@ const USAGE_LOCALE_KEYS: string[] = [
   'reading-empty-tab', 'reading-legend-less', 'reading-legend-more',
   // Tooltip labels
   'usage-tokens-label', 'usage-calls-label', 'reading-sessions',
+  // Profile tab
+  'usage-tab-profile', 'profile-title', 'profile-btn-refresh', 'profile-btn-extracting',
+  'profile-btn-clear', 'profile-btn-extract', 'profile-btn-cancel',
+  'profile-section-summary', 'profile-section-dimensions', 'profile-section-facts',
+  'profile-status-bar', 'profile-empty-desc', 'profile-empty-hint',
+  'profile-extraction-failed', 'profile-clear-confirm',
+  'profile-phase-scanning', 'profile-phase-analyzing', 'profile-phase-generating',
+  'profile-dim-research-domain', 'profile-dim-reading-style',
+  'profile-dim-interaction-style', 'profile-dim-output-preference',
+  'profile-dim-tool-preference', 'profile-dim-language-style',
 ];
 
 /** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */
@@ -90,6 +100,7 @@ export class UsageWindowBridge {
   private iframeWindow: Window | null = null;
   private store: any = null;
   private destroyed = false;
+  private _profileAbortController: AbortController | null = null;
 
   initialize(win: Window): void {
     this.win = win;
@@ -189,6 +200,42 @@ export class UsageWindowBridge {
           result = resolveLocaleKeys(USAGE_LOCALE_KEYS);
           break;
         }
+        case 'profile.getModel': {
+          const { default: ProfileManager } = await import('../../core/memory/ProfileManager');
+          result = await ProfileManager.getModel();
+          break;
+        }
+        case 'profile.extract': {
+          const { default: ProfileManager } = await import('../../core/memory/ProfileManager');
+          this._profileAbortController = new AbortController();
+          const signal = this._profileAbortController.signal;
+          try {
+            result = await ProfileManager.buildFromAllSessions(signal);
+          } catch (e: any) {
+            this._profileAbortController = null;
+            if (e.name === 'AbortError') {
+              result = { aborted: true };
+            } else {
+              throw e;
+            }
+          }
+          this._profileAbortController = null;
+          break;
+        }
+        case 'profile.abort': {
+          if (this._profileAbortController) {
+            this._profileAbortController.abort();
+            this._profileAbortController = null;
+          }
+          result = { aborted: true };
+          break;
+        }
+        case 'profile.clear': {
+          const { default: ProfileManager } = await import('../../core/memory/ProfileManager');
+          await ProfileManager.clearProfile();
+          result = { cleared: true };
+          break;
+        }
         default:
           error = `Unknown usage method: ${method}`;
       }
@@ -225,6 +272,10 @@ export class UsageWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
+    if (this._profileAbortController) {
+      this._profileAbortController.abort();
+      this._profileAbortController = null;
+    }
     this.win = null;
     this.iframeWindow = null;
   }

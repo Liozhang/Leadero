@@ -12,7 +12,7 @@ class UsageWindowManager {
   private usageWin: Window | null = null;
   private bridge: UsageWindowBridge | null = null;
 
-  async openUsage(): Promise<void> {
+  async openUsage(options?: { tab?: string }): Promise<void> {
     // If window exists, focus it
     if (this.usageWin && !(this.usageWin as any).closed) {
       try {
@@ -44,6 +44,9 @@ class UsageWindowManager {
       this.usageWin = usageWin;
       this.bridge.initialize(usageWin);
       (usageWin as any).__usageBridge = this.bridge;
+      if (options?.tab) {
+        (usageWin as any).__initialTab = options.tab;
+      }
 
       // Cleanup reference on window close; XUL onUnload handles bridge.destroy()
       usageWin.addEventListener('unload', () => {

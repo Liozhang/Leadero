@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { ReadingTimeDashboard } from './ReadingTimeDashboard';
+import { ProfileDashboard } from './ProfileDashboard';
 
-type DashboardTab = 'tokens' | 'reading';
+type DashboardTab = 'tokens' | 'reading' | 'profile';
 type RangeType = '7d' | '30d' | 'all';
 type BreakdownView = 'model' | 'feature' | 'soul' | 'item' | 'collection';
 
@@ -85,8 +86,12 @@ function getSegments(row: any, isCostView: boolean): BarSegment[] {
   return segs.filter(s => s.value > 0);
 }
 
-export function UsageDashboard(): React.ReactElement {
-  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('tokens');
+export function UsageDashboard({ initialTab }: { initialTab?: string }): React.ReactElement {
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>(() => {
+    if (initialTab === 'profile') return 'profile';
+    if (initialTab === 'reading') return 'reading';
+    return 'tokens';
+  });
   const dayLabels = useMemo(() => DAY_KEYS.map(k => k ? getString(k) : ''), []);
   const monthLabels = useMemo(() => MONTH_KEYS.map(k => getString(k)), []);
   const [stats, setStats] = useState<UsageStats | null>(null);
@@ -164,9 +169,17 @@ export function UsageDashboard(): React.ReactElement {
         >
           {getString('usage-tab-reading')}
         </button>
+        <button
+          className={`leadero-btn usage-dashboard-tab ${dashboardTab === 'profile' ? 'active' : ''}`}
+          onClick={() => setDashboardTab('profile')}
+        >
+          {getString('usage-tab-profile')}
+        </button>
       </div>
 
-      {dashboardTab === 'reading' ? (
+      {dashboardTab === 'profile' ? (
+        <ProfileDashboard />
+      ) : dashboardTab === 'reading' ? (
         <ReadingTimeDashboard />
       ) : loading ? (
         <div className="leadero-empty"><div className="leadero-spinner" /></div>
