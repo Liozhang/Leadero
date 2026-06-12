@@ -59,6 +59,8 @@ const USAGE_LOCALE_KEYS: string[] = [
   'reading-load-error', 'reading-retry',
   'reading-time-hours', 'reading-time-minutes-only',
   'reading-empty-tab', 'reading-legend-less', 'reading-legend-more',
+  // Tooltip labels
+  'usage-tokens-label', 'usage-calls-label', 'reading-sessions',
 ];
 
 /** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */

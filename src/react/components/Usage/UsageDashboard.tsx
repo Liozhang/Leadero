@@ -46,12 +46,6 @@ const FEATURE_KEYS: Record<string, string> = {
   translation: 'usage-feature-translation', unknown: 'usage-feature-unknown',
 };
 
-const SEGMENT_COLORS = {
-  input: '#1a5276',
-  output: '#85c1e9',
-  cache: '#aab7b8',
-} as const;
-
 const SUMMARY_PALETTE = [
   '#2c3e50', '#8e6f3e', '#2e6b5b', '#6b3a5b', '#3a5b6b',
   '#5b6b3a', '#6b5b3a', '#3a6b5b', '#5b3a6b', '#3a3a6b',
@@ -71,7 +65,7 @@ function resolveRowLabel(row: any, view: BreakdownView, itemNames: Record<number
   return row.modelId || row.soulId || '\u2014';
 }
 
-interface BarSegment { key: string; value: number; pct: number; color: string; }
+interface BarSegment { key: string; value: number; pct: number; }
 
 function getSegments(row: any, isCostView: boolean): BarSegment[] {
   const input = row.inputTokens ?? 0;
@@ -80,12 +74,12 @@ function getSegments(row: any, isCostView: boolean): BarSegment[] {
   const total = input + output + cache;
   if (total === 0) return [];
   const segs: BarSegment[] = [
-    { key: 'input', value: input, pct: (input / total) * 100, color: SEGMENT_COLORS.input },
-    { key: 'output', value: output, pct: (output / total) * 100, color: SEGMENT_COLORS.output },
+    { key: 'input', value: input, pct: (input / total) * 100 },
+    { key: 'output', value: output, pct: (output / total) * 100 },
   ];
   if (isCostView) {
     segs.push(
-      { key: 'cache', value: cache, pct: (cache / total) * 100, color: SEGMENT_COLORS.cache },
+      { key: 'cache', value: cache, pct: (cache / total) * 100 },
     );
   }
   return segs.filter(s => s.value > 0);
@@ -450,7 +444,8 @@ const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewC
                       <div
                         key={si}
                         className="usage-bar-segment"
-                        style={{ width: `${seg.pct}%`, background: seg.color }}
+                        data-key={seg.key}
+                        style={{ width: `${seg.pct}%` }}
                         title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
                       />
                     ))}

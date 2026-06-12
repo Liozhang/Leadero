@@ -129,7 +129,6 @@ export function registerToolsMenu(win: Window): void {
     { id: "sep-2", type: "separator" },
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
     { id: "user-profile", l10n: "tools-open-profile", action: "openProfile" },
-    { id: "library-health-check", l10n: "tools-library-health-check", action: "libraryHealthCheck" },
   ];
 
   for (const item of items) {

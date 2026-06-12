@@ -49,23 +49,41 @@ interface Transform {
 
 // ── Visual Config ──────────────────────────────────────────────────
 
-const LEVEL_COLORS: Record<string, string> = {
-  L1: '#dc2626',
-  L2: '#f59e0b',
-  L3: '#2ea8e5',
-  L4: '#7c3aed',
-};
+/** Lazy CSS variable resolver — reads from .leadero-root where design tokens are defined. */
+function cssVar(varName: string): string {
+  try {
+    const root = document.querySelector('.leadero-root') as HTMLElement | null;
+    const el = root || document.documentElement;
+    return getComputedStyle(el).getPropertyValue(varName).trim() || '';
+  } catch { return ''; }
+}
 
-const TYPE_COLORS: Record<string, string> = {
-  method: '#3b82f6',
-  theory: '#8b5cf6',
-  fact: '#22c55e',
-  metric: '#f97316',
-  problem: '#ef4444',
-  tool: '#06b6d4',
-};
+function getLevelColor(level: string): string {
+  return cssVar('--level-' + level);
+}
 
-// Lazy resolver for level labels (avoids top-level getString call)
+function getTypeColor(type: string): string {
+  return cssVar('--type-' + type);
+}
+
+function getNodeDefaultColor(): string {
+  return cssVar('--graph-node-default');
+}
+
+function getEdgeConfig(type: string): { color: string; dash: string; directed: boolean } {
+  const safeName = type.replace(/_/g, '');
+  const color = cssVar('--edge-' + safeName);
+  switch (type) {
+    case 'contradicts':
+    case 'alternative_to':
+      return { color, dash: '6,3', directed: type === 'contradicts' };
+    case 'related_to':
+      return { color, dash: '', directed: false };
+    default:
+      return { color, dash: '', directed: true };
+  }
+}
+
 function getLevelLabels(): Record<string, string> {
   return {
     L1: getString('brain-level-L1' as any),
@@ -85,16 +103,6 @@ function getTypeLabels(): Record<string, string> {
     tool: getString('brain-knowledge-type-tool' as any),
   };
 }
-const DEFAULT_NODE_COLOR = '#94a3b8';
-
-const EDGE_CFG: Record<string, { color: string; dash: string; directed: boolean }> = {
-  related_to:    { color: '#94a3b8', dash: '',        directed: false },
-  extends:       { color: '#2ea8e5', dash: '',        directed: true  },
-  contradicts:   { color: '#dc2626', dash: '6,3',    directed: true  },
-  uses:          { color: '#16a34a', dash: '',        directed: true  },
-  alternative_to:{ color: '#f59e0b', dash: '6,3',    directed: false },
-  prerequisite:  { color: '#7c3aed', dash: '',        directed: true  },
-};
 
 const NODE_R = 20;
 const LINK_DIST = 130;
@@ -316,7 +324,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       >
         {/* Arrow markers */}
         <defs>
-          {Object.entries(EDGE_CFG).filter(([, v]) => v.directed).map(([type, cfg]) => (
+          {Object.entries({ extends: getEdgeConfig('extends'), contradicts: getEdgeConfig('contradicts'), uses: getEdgeConfig('uses'), alternative_to: getEdgeConfig('alternative_to'), prerequisite: getEdgeConfig('prerequisite') }).filter(([, v]) => v.directed).map(([type, cfg]) => (
             <marker
               key={type}
               id={`arrow-${type}`}
@@ -336,7 +344,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
             const s = link.source as SimNode;
             const t = link.target as SimNode;
             if (s.x == null || t.x == null) return null;
-            const cfg = EDGE_CFG[link.type] || EDGE_CFG.related_to;
+            const cfg = getEdgeConfig(link.type) || getEdgeConfig('related_to');
             const lit = hovered !== null && (s.id === hovered || t.id === hovered);
             const dim = hovered !== null && !lit;
             const ep = lineEndpoints(s, t, NODE_R, cfg.directed);
@@ -356,8 +364,8 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
           {sn.map(node => {
             if (node.x == null) return null;
             const color = node.knowledgeType
-              ? (TYPE_COLORS[node.knowledgeType] || DEFAULT_NODE_COLOR)
-              : (LEVEL_COLORS[node.level] || DEFAULT_NODE_COLOR);
+              ? (getTypeColor(node.knowledgeType) || getNodeDefaultColor())
+              : (getLevelColor(node.level) || getNodeDefaultColor());
             const isHov = hovered === node.id;
             const isNb = neighborIds.has(node.id);
             const dim = hovered !== null && !isHov && !isNb;
@@ -381,7 +389,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
                 <text textAnchor="middle" dy={NODE_R + 14}
                   fontSize={11}
                   fontWeight={isHov ? 600 : 400}
-                  style={{ pointerEvents: 'none', userSelect: 'none', fill: dim ? 'var(--fill-tertiary, #999)' : 'var(--fill-primary, #333)' }}
+                  style={{ pointerEvents: 'none', userSelect: 'none', fill: dim ? 'var(--fill-tertiary)' : 'var(--fill-primary)' }}
                 >
                   {trunc(node.label, 18)}
                 </text>

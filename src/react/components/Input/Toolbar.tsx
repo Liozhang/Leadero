@@ -129,6 +129,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   }
 
   function handleSkillSelect(skill: SkillInfo) {
+    if (skill.enabled === false) return;
     closeAndRefocus();
     getStore().set(inputTextAtom, `/skill ${skill.id} `);
   }
@@ -228,11 +229,18 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                           {catSkills.map((skill) => (
                             <div
                               key={skill.id}
-                              className="toolbar-option"
+                              className={`toolbar-option${skill.enabled === false ? ' disabled' : ''}`}
                               onClick={() => handleSkillSelect(skill)}
-                              title={skill.description}
+                              title={skill.enabled === false
+                                ? `${skill.description} (${getString('toolbar-skill-disabled')})`
+                                : skill.description}
                             >
                               {skill.name}
+                              {skill.enabled === false && (
+                                <span className="toolbar-option-disabled-tag">
+                                  {getString('toolbar-skill-disabled')}
+                                </span>
+                              )}
                             </div>
                           ))}
                         </React.Fragment>

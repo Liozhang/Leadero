@@ -38,8 +38,6 @@ const HEATMAP_COLORS = [
 const DAY_KEYS = ['', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', ''];
 const MONTH_KEYS = ['usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr', 'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug', 'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec'];
 
-const READING_BAR_COLOR = '#2e6b5b';
-
 function formatReadingTime(minutes: number): string {
   if (!minutes || !Number.isFinite(minutes)) return '0m';
   if (minutes >= 60) {

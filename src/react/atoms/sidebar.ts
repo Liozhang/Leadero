@@ -49,6 +49,7 @@ export interface SkillInfo {
   name: string;
   description: string;
   category: string;
+  enabled?: boolean;
 }
 export const skillsAtom = atom<SkillInfo[]>([]);
 

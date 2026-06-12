@@ -6,6 +6,7 @@
 
 import undoStore from '../../core/agent/UndoStore';
 import noteVersionStore from '../../core/notes/NoteVersionStore';
+import { getString } from '../../utils/locale';
 import type { BridgeContext } from './BridgeContext';
 
 /** Handle switchSoul action */
@@ -190,7 +191,7 @@ export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promi
   try {
     await entry.undoAction();
     undoStore.pop(sessionId); // Remove only on success
-    await ctx.addSystemMessage(`${entry.description} — 已撤销`);
+    await ctx.addSystemMessage(getString('undo-action-undone', { args: { description: entry.description } }));
     ctx.notify('progress', {
       type: 'undo_success',
       sessionId,

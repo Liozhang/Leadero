@@ -48,7 +48,7 @@ export class MCPPanel extends BasePanel {
     // Server status (placeholder)
     const statusSpan = doc.getElementById(MCPSERVER_STATUS_ID) as HTMLElement | null;
     if (statusSpan) {
-      statusSpan.textContent = "状态：功能开发中";
+      statusSpan.textContent = "Status: Under development";
       statusSpan.style.color = "#888";
     }
 
@@ -107,7 +107,7 @@ export class MCPPanel extends BasePanel {
     // Placeholder - MCP server not yet implemented
     const statusSpan = doc.getElementById(MCPSERVER_STATUS_ID) as HTMLElement | null;
     if (statusSpan) {
-      statusSpan.textContent = "状态：暂未实现";
+      statusSpan.textContent = "Status: Not yet implemented";
       statusSpan.style.color = "orange";
     }
   }

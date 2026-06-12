@@ -49,6 +49,9 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-open-collection', 'research-delete-session',
   // Shared time keys (used in TaskCard)
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+  // Shared UI components
+  'error-boundary-message', 'error-boundary-retry',
+  'markdown-loading', 'searchable-select-no-match',
 ];
 
 /** Lazy-loaded ResearchOrchestrator singleton */

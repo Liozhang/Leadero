@@ -17,6 +17,7 @@ import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBrid
 /** All locale keys used by Brain Dashboard React UI */
 const BRAIN_LOCALE_KEYS: string[] = [
   // Navigation
+  'brain-dash-title',
   'brain-nav-overview', 'brain-nav-concepts', 'brain-nav-insights',
   // Stats footer
   'brain-stats-concepts', 'brain-stats-relations', 'brain-stats-domains',

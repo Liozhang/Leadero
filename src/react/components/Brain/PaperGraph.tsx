@@ -44,24 +44,27 @@ const COMPACT_MIN_NODE_R = 6;
 const COMPACT_MAX_NODE_R = 22;
 const COMPACT_LINK_DIST = 80;
 
-/** Read a CSS custom-property value from the root element; falls back to the provided literal. */
-function readCSSVar(varName: string, fallback: string): string {
+/** Lazy CSS variable resolver — reads from .leadero-root where design tokens are defined. */
+function cssVar(varName: string): string {
   try {
-    const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-    return val || fallback;
-  } catch { return fallback; }
+    const root = document.querySelector('.leadero-root') as HTMLElement | null;
+    const el = root || document.documentElement;
+    return getComputedStyle(el).getPropertyValue(varName).trim() || '';
+  } catch { return ''; }
 }
 
-/** Accent colours resolved once at module load for SVG usage (attributes don't support var()). */
-const ACCENT_BLUE = readCSSVar('--accent-blue', '#2ea8e5');
-const ACCENT_RED  = readCSSVar('--accent-red', '#dc2626');
-const EDGE_GRAY   = readCSSVar('--fill-quaternary', '#94a3b8');
+const accentBlue = () => cssVar('--accent-blue');
+const accentRed  = () => cssVar('--accent-red');
+const edgeGray   = () => cssVar('--fill-quaternary');
 
-const EDGE_STYLE: Record<string, { color: string; dash: string; directed: boolean }> = {
-  cites:      { color: ACCENT_BLUE, dash: '',    directed: true },
-  'cited-by': { color: ACCENT_RED,  dash: '',    directed: true },
-  similar:    { color: EDGE_GRAY,   dash: '4,4', directed: false },
-};
+function getEdgeStyle(type: string): { color: string; dash: string; directed: boolean } {
+  switch (type) {
+    case 'cites':      return { color: accentBlue(), dash: '',    directed: true };
+    case 'cited-by':   return { color: accentRed(),  dash: '',    directed: true };
+    case 'similar':     return { color: edgeGray(),   dash: '4,4', directed: false };
+    default:            return { color: edgeGray(),   dash: '',    directed: false };
+  }
+}
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -362,9 +365,9 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
         </div>
         {/* Edge legend */}
         <div className="brain-force-edge-legend">
-          <span style={{ color: ACCENT_BLUE }}>&#8212; cites ({citesEdges})</span>
-          <span style={{ color: ACCENT_RED }}>&#8212; cited-by ({citedByEdges})</span>
-          <span style={{ color: EDGE_GRAY }}>- - similar ({similarEdges})</span>
+          <span style={{ color: accentBlue() }}>&#8212; cites ({citesEdges})</span>
+          <span style={{ color: accentRed() }}>&#8212; cited-by ({citedByEdges})</span>
+          <span style={{ color: edgeGray() }}>- - similar ({similarEdges})</span>
         </div>
       </div>
       )}
@@ -378,10 +381,10 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       >
         <defs>
           <marker id="arrow-cites" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill={ACCENT_BLUE} />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill={accentBlue()} />
           </marker>
           <marker id="arrow-cited-by" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill={ACCENT_RED} />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill={accentRed()} />
           </marker>
         </defs>
 
@@ -391,7 +394,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
             const s = link.source as SimPaperNode;
             const t = link.target as SimPaperNode;
             if (s.x == null || t.x == null) return null;
-            const cfg = EDGE_STYLE[link.type] || EDGE_STYLE.similar;
+            const cfg = getEdgeStyle(link.type);
             const lit = hovered !== null && (s.id === hovered || t.id === hovered);
             const dim = hovered !== null && !lit;
             const r1 = nodeRadius(s.citationCount, maxCitations, nodeR, nodeRMax);
@@ -441,7 +444,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
                   fontSize={10}
                   fontWeight={isHov ? 600 : 400}
                   className="brain-force-node-label"
-                  style={{ fill: dim ? 'var(--fill-tertiary, #999)' : 'var(--fill-primary, #333)' }}
+                  style={{ fill: dim ? 'var(--fill-tertiary)' : 'var(--fill-primary)' }}
                 >
                   {trunc(node.title, labelTruncLen)}
                 </text>

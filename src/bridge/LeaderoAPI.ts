@@ -235,6 +235,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
           name: s.name,
           description: s.description,
           category: s.category || 'custom',
+          enabled: skillManager.isSkillEnabled(s.id),
         }));
       },
     },

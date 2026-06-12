@@ -120,6 +120,9 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-mining-mode-quick-hint', 'discovery-mining-mode-deep-hint',
   'discovery-follow-frequency-label', 'discovery-follow-manual', 'discovery-follow-daily',
   'discovery-follow-weekly', 'discovery-follow-biweekly', 'discovery-follow-manual-hint',
+  // Shared UI components
+  'error-boundary-message', 'error-boundary-retry',
+  'markdown-loading', 'searchable-select-no-match',
 ];
 
 export class DiscoveryWindowBridge {
