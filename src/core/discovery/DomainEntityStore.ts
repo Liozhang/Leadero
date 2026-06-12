@@ -372,6 +372,15 @@ class DomainEntityStore {
     evidence?: string;
   }): Promise<EntityRelation> {
     const now = Date.now();
+    // Validate domain exists before INSERT
+    const domainRows = await queryPlain(
+      `SELECT id FROM leadero_domains WHERE id = ?`,
+      [relation.domainId],
+    );
+    if (domainRows.length === 0) {
+      throw new Error(`Domain '${relation.domainId}' not found`);
+    }
+
     await Zotero.DB.queryAsync(
       `INSERT OR IGNORE INTO leadero_entity_relations
        (source_type, source_name, target_type, target_name, relation_type, strength, evidence, domain_id, created_at)
@@ -480,6 +489,15 @@ class DomainEntityStore {
     const relatedIds = JSON.stringify(activity.relatedEntityIds || []);
 
     return await Zotero.DB.executeTransaction(async () => {
+      // Validate domain exists before INSERT to avoid cryptic FOREIGN KEY errors
+      const domainRows = await queryPlain(
+        `SELECT id FROM leadero_domains WHERE id = ?`,
+        [activity.domainId],
+      );
+      if (domainRows.length === 0) {
+        throw new Error(`Domain '${activity.domainId}' not found`);
+      }
+
       await Zotero.DB.queryAsync(
         `INSERT INTO leadero_domain_activities
          (domain_id, activity_type, title, description, importance, related_entity_ids, timestamp)
@@ -521,6 +539,15 @@ class DomainEntityStore {
     const now = Date.now();
 
     return await Zotero.DB.executeTransaction(async () => {
+      // Validate entity and domain exist before INSERT
+      const entityRows = await queryPlain(
+        `SELECT id FROM leadero_domain_entities WHERE id = ?`,
+        [evidence.entityId],
+      );
+      if (entityRows.length === 0) {
+        throw new Error(`Entity ${evidence.entityId} not found`);
+      }
+
       await Zotero.DB.queryAsync(
         `INSERT INTO leadero_entity_evidence
          (entity_id, domain_id, evidence_type, source, title, excerpt, confidence, parent_item_id, mining_run_id, created_at)
@@ -567,6 +594,15 @@ class DomainEntityStore {
     const now = Date.now();
 
     return await Zotero.DB.executeTransaction(async () => {
+      // Validate domain exists before INSERT
+      const domainRows = await queryPlain(
+        `SELECT id FROM leadero_domains WHERE id = ?`,
+        [run.domainId],
+      );
+      if (domainRows.length === 0) {
+        throw new Error(`Domain '${run.domainId}' not found`);
+      }
+
       await Zotero.DB.queryAsync(
         `INSERT INTO leadero_mining_runs
          (id, domain_id, run_type, mode, status, started_at)
