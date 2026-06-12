@@ -1366,7 +1366,7 @@
 }
 
 .leadero-root .brain-force-year-label {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
@@ -1378,9 +1378,9 @@
 
 .leadero-root .brain-force-edge-legend {
   display: flex;
-  gap: 8px;
-  margin-left: 8px;
-  font-size: 10px;
+  gap: var(--space-2);
+  margin-left: var(--space-2);
+  font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
