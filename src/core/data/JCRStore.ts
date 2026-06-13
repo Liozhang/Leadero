@@ -53,6 +53,7 @@ const IMPORT_COLUMNS = [
 
 class JCRStore {
   private initialized = false;
+  private _latestYear: number | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -63,16 +64,24 @@ class JCRStore {
 
   /**
    * Get the latest JCR year available in the database.
+   * Result is cached per-instance; invalidate via resetLatestYear().
    */
   async getLatestYear(): Promise<number | null> {
+    if (this._latestYear !== null) return this._latestYear;
     try {
       const rows = await queryPlain(
         `SELECT MAX(jcr_year) AS max_year FROM leadero_impact_factors`
       );
-      return rows?.[0]?.max_year ?? null;
+      this._latestYear = rows?.[0]?.max_year ?? null;
+      return this._latestYear;
     } catch {
       return null;
     }
+  }
+
+  /** Invalidate cached year (e.g. after data reimport). */
+  resetLatestYear(): void {
+    this._latestYear = null;
   }
 
   /**
@@ -238,6 +247,9 @@ class JCRStore {
         }
       }
     });
+
+    // Invalidate cached year so subsequent lookups see the newly imported data
+    this.resetLatestYear();
 
     return imported;
   }
