@@ -464,7 +464,7 @@ const handlers = {
 
     const properties: any = {};
     if (args.locator) {
-      properties.label = "page";
+      properties.label = (args as any).locatorLabel || "page";
       properties.locator = args.locator;
     }
 
