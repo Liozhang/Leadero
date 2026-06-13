@@ -685,6 +685,7 @@ export class ChatWindowBridge {
             'recommend-item-in-library', 'recommend-item-doi',
             'recommend-category-citations', 'recommend-category-cited-by',
             'recommend-category-similar', 'recommend-category-in-library',
+            'chat-load-more',
           ];
           const pluralKeys = new Set([
             'time-minutes-ago', 'time-hours-ago', 'time-days-ago',

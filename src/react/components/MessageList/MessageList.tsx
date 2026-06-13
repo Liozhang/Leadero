@@ -5,16 +5,17 @@
  * Uses useAutoScroll hook for intelligent auto-scroll behavior.
  */
 
-import React, { useMemo, useCallback, useRef } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { messagesAtom, isExecutingAtom, progressStepsAtom, addToastAtom } from '../../atoms/chat';
+import React, { useMemo, useCallback, useRef, useEffect } from 'react';
+import { useAtomValue, useSetAtom, useAtom } from 'jotai';
+import { messagesAtom, isExecutingAtom, addToastAtom, streamingContentAtom, visibleMessageCountAtom } from '../../atoms/chat';
+import { executionStateAtom } from '../../atoms/agent';
 import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { inChatSearchQueryAtom, inChatSearchCountAtom } from '../../atoms/search';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
-import { LiveProgress } from '../Agent/LiveProgress';
 import { ResearchProgressView } from '../Agent/ResearchProgressView';
+import { PendingAssistantView } from '../AgentRun/PendingAssistantView';
 import { ApprovalCard } from '../Cards/ApprovalCard';
 import { ContinuationCard } from '../Cards/ContinuationCard';
 import { ReviewCard } from '../Cards/ReviewCard';
@@ -23,6 +24,8 @@ import { ScrollToBottomButton } from './ScrollToBottomButton';
 import { MessageSearch } from './MessageSearch';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
 import { groupMessagesIntoRuns } from '../../utils/messageGrouping';
+import { ArrowDownIcon } from '../../utils/icons';
+import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { countMatches } from '../../utils/highlight';
 import type { ApprovalDecision } from '../../atoms/agent';
@@ -126,11 +129,18 @@ export function MessageList({
 }: MessageListProps) {
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
-  const progressSteps = useAtomValue(progressStepsAtom);
+  const executionState = useAtomValue(executionStateAtom);
+  const streamingContent = useAtomValue(streamingContentAtom);
   const researchState = useAtomValue(researchStateAtom);
   const researchProgress = useAtomValue(researchProgressAtom);
   const searchQuery = useAtomValue(inChatSearchQueryAtom);
   const setMatchCount = useSetAtom(inChatSearchCountAtom);
+  const [visibleCount, setVisibleCount] = useAtom(visibleMessageCountAtom);
+
+  // Reset pagination when switching sessions
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [sessionId, setVisibleCount]);
 
   // Stabilize onMessageAction via ref so AgentRunView's React.memo stays valid.
   // Parent re-renders create new function refs; we capture the latest in a ref
@@ -166,11 +176,35 @@ export function MessageList({
     setMatchCount(total);
   }, [messages, searchQuery, setMatchCount]);
 
+  const visibleRuns = runs.length > visibleCount ? runs.slice(-visibleCount) : runs;
+
   return (
     <div className="leadero-thread-container">
       <MessageSearch />
       <div ref={containerRef} className="leadero-thread-view">
-          {runs.map((run, index) => {
+          {runs.length > visibleCount && (
+            <div
+              className="leadero-load-more"
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                const container = containerRef.current;
+                const topRun = container?.querySelector('[data-run-id]');
+                const topRunId = topRun?.getAttribute('data-run-id');
+                setVisibleCount(c => c + 50);
+                requestAnimationFrame(() => {
+                  if (topRunId) {
+                    const el = container?.querySelector(`[data-run-id="${topRunId}"]`);
+                    el?.scrollIntoView({ block: 'start' });
+                  }
+                });
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }}
+            >
+              {getString('chat-load-more', { count: runs.length - visibleCount })}
+            </div>
+          )}
+          {visibleRuns.map((run, index) => {
             // Standalone system/error message
             if (!run.userMessage && run.assistantMessages.length === 0) return null;
             // Orphaned assistant message
@@ -193,7 +227,7 @@ export function MessageList({
             if (!run.userMessage) return null;
 
             return (
-              <React.Fragment key={run.id}>
+              <div key={run.id} data-run-id={run.id}>
                 {run.showTimestamp && (
                   <TimestampGap timestamp={run.userMessage.timestamp || 0} />
                 )}
@@ -201,12 +235,12 @@ export function MessageList({
                   userMessage={run.userMessage}
                   assistantMessages={run.assistantMessages}
                   sessionId={sessionId}
-                  isRunning={index === runs.length - 1 && isExecuting}
+                  isRunning={index === visibleRuns.length - 1 && isExecuting}
                   compact={run.compact}
                   onAction={stableOnAction}
                   searchQuery={searchQuery}
                 />
-              </React.Fragment>
+              </div>
             );
           })}
 
@@ -215,13 +249,34 @@ export function MessageList({
             <ResearchProgressView />
           )}
 
-          {/* Live progress at the bottom of the thread */}
-          {isExecuting && progressSteps.length > 0 && (
-            <LiveProgress steps={progressSteps} />
-          )}
+          {/* Pending assistant placeholder — bridges execution_end → reloadMessages gap */}
+          {!isExecuting && <PendingAssistantView />}
         </div>
 
-      <OverlayCards onSendMessage={onSendMessage} />
+      <div className="leadero-overlay-zone">
+        <OverlayCards onSendMessage={onSendMessage} />
+      </div>
+
+      {/* New content indicator — shown when user scrolled up during execution */}
+      {isExecuting && userScrolledUp && (
+        <div
+          className="leadero-new-content-bar"
+          role="button"
+          tabIndex={0}
+          onClick={scrollToBottom}
+          onKeyDown={(e) => { if (e.key === 'Enter') scrollToBottom(); }}
+        >
+          <span className="leadero-new-content-bar-spinner" />
+          <span className="leadero-new-content-bar-text">
+            {streamingContent.length > 0
+              ? streamingContent.slice(-60) + (streamingContent.length > 60 ? '...' : '')
+              : executionState === 'approving'
+                ? getString('chat-status-approving')
+                : getString('chat-status-generating')}
+          </span>
+          <ArrowDownIcon size={ICON.xs} />
+        </div>
+      )}
 
       <ScrollToBottomButton
         visible={userScrolledUp && messages.length > 0}

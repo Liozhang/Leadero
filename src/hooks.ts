@@ -543,6 +543,11 @@ async function onShutdown(): Promise<void> {
     Zotero.debug("[Leadero] Shutdown cleanup error: " + e);
   }
 
+  try {
+    const { default: DiscoveryCronManager } = await import("./core/discovery/DiscoveryCronManager");
+    DiscoveryCronManager.destroy();
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
   try { cronScheduler.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { hookManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }

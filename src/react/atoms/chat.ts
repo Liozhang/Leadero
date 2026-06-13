@@ -83,11 +83,22 @@ export interface ZoteroCollectionContext {
 }
 export const zoteroCollectionAtom = atom<ZoteroCollectionContext | null>(null);
 
+/** Pending assistant message — bridges the gap between execution_end clearing UI state
+ *  and reloadMessages fetching the final message. Prevents content flash. */
+export const pendingAssistantAtom = atom<{
+  content: string;
+  timeline: ProgressStep[];
+  sessionId: string;
+} | null>(null);
+
 /** Streaming content (growing text, cleared when execution ends) */
 export const streamingContentAtom = atom<string>('');
 
 /** Whether streaming output is active */
 export const isStreamingAtom = atom<boolean>(false);
+
+/** Number of visible message runs in the chat thread (pagination) */
+export const visibleMessageCountAtom = atom(50);
 
 /** Whether the first-use slash command hint has been shown (persisted in localStorage) */
 function safeReadLS(key: string): string | null {

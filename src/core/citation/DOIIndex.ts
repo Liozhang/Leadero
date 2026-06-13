@@ -60,29 +60,51 @@ class DOIIndex {
   }
 
   /**
+   * CJK-aware tokenization for title matching.
+   * Extracts Latin words + CJK char bigrams + unigrams for short text.
+   */
+  private titleTokens(title: string): Set<string> {
+    const tokens = new Set<string>();
+
+    // Latin words
+    const latin = title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2);
+    for (const w of latin) tokens.add(w);
+
+    // CJK char bigrams
+    const cjk = title.replace(/[^\u4e00-\u9fff\u3400-\u4dbf\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/g, "");
+    for (let i = 0; i < cjk.length - 1; i++) {
+      tokens.add(cjk.slice(i, i + 2));
+    }
+    // Single trailing CJK char
+    if (cjk.length === 1) tokens.add(cjk);
+    // CJK unigrams for short titles
+    if (cjk.length <= 3) {
+      for (const ch of cjk) tokens.add(ch);
+    }
+
+    return tokens;
+  }
+
+  /**
    * Fuzzy match by title — returns best match with Jaccard similarity
    * on word overlap. Returns null if no match exceeds threshold.
    */
   findFuzzyByTitle(title: string, threshold = 0.5): { itemId: number; score: number } | null {
-    const queryWords = new Set(
-      title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2)
-    );
-    if (queryWords.size === 0) return null;
+    const queryTokens = this.titleTokens(title);
+    if (queryTokens.size === 0) return null;
 
     let bestId: number | null = null;
     let bestScore = 0;
 
     for (const [candidateTitle, itemId] of this.titleToId) {
-      const candidateWords = new Set(
-        candidateTitle.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 2)
-      );
-      if (candidateWords.size === 0) continue;
+      const candidateTokens = this.titleTokens(candidateTitle);
+      if (candidateTokens.size === 0) continue;
 
       let overlap = 0;
-      for (const w of queryWords) {
-        if (candidateWords.has(w)) overlap++;
+      for (const w of queryTokens) {
+        if (candidateTokens.has(w)) overlap++;
       }
-      const score = overlap / Math.max(queryWords.size, candidateWords.size);
+      const score = overlap / Math.max(queryTokens.size, candidateTokens.size);
       if (score > bestScore) {
         bestScore = score;
         bestId = itemId;

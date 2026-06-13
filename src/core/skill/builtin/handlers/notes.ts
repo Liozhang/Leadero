@@ -10,6 +10,7 @@ import {
 } from "./noteHtmlUtils";
 import noteVersionStore from "../../../notes/NoteVersionStore";
 import { noteMarkdownToHtml } from "../../../../utils/markdown";
+import { MathRenderer } from "../../../utils/MathRenderer";
 
 const handlers = {
 
@@ -591,8 +592,15 @@ function stripHtml(html: string): string {
  * If no citation markers are present, return the content as-is.
  */
 function resolveCitationContent(content: string): string {
+  let result: string;
   if (!/\[\[itemId:\d+\]\]/.test(content)) {
-    return sanitizeNoteHtml(content);
+    result = sanitizeNoteHtml(content);
+  } else {
+    result = noteMarkdownToHtml(content);
   }
-  return noteMarkdownToHtml(content);
+  // Render any remaining LaTeX that marked-katex missed
+  try {
+    result = MathRenderer.getInstance().renderText(result);
+  } catch { /* MathRenderer may not be initialized in all contexts */ }
+  return result;
 }

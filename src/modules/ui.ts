@@ -35,6 +35,14 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   doc.documentElement?.appendChild(itemTreeStyles);
   sheets.push(itemTreeStyles);
 
+  // KaTeX CSS for LaTeX formula rendering in Zotero notes
+  const katexStyles = doc.createElement("link");
+  katexStyles.type = "text/css";
+  katexStyles.rel = "stylesheet";
+  katexStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/katex-bundled.css`;
+  doc.documentElement?.appendChild(katexStyles);
+  sheets.push(katexStyles);
+
   windowStyleSheets.set(win, sheets);
 }
 

@@ -337,7 +337,7 @@ export class SemanticSearch {
       // Pre-load all batches once to avoid redundant DB reads.
       // Each batch's embedding array is ~300KB (200 * 1536 * 4 bytes),
       // so total memory is bounded by totalCount.
-      const allBatches: Array<Array<{ itemId: number; embedding: number[]; searchText?: string }>> = [];
+      const allBatches: Array<Array<{ itemId: number; embedding: Float32Array; searchText?: string }>> = [];
       for (let offset = 0; offset < totalCount; offset += batchSize) {
         const batch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
           limit: batchSize,

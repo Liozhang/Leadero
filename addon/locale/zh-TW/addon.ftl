@@ -48,6 +48,7 @@ error-boundary-retry = 重試
 error-boundary-message = 發生錯誤
 
 # Chat init timeout
+chat-load-more = 載入更早的訊息（{ $count } 條）
 chat-init-timeout = 聊天未能在 30 秒內完成初始化。
 
 # Relative time

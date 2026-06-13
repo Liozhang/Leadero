@@ -10,7 +10,7 @@
 export interface EmbeddingEntry {
   itemId: number;
   itemType: string;
-  embedding: number[];
+  embedding: Float32Array;
   model: string;
   dimension: number;
   searchText?: string;
@@ -68,10 +68,9 @@ class EmbeddingStore {
     return new Uint8Array(float32.buffer);
   }
 
-  private blobToFloat32(blob: any): number[] {
+  private blobToFloat32(blob: any): Float32Array {
     const uint8 = blob instanceof Uint8Array ? blob : new Uint8Array(blob);
-    const float32 = new Float32Array(uint8.buffer);
-    return Array.from(float32);
+    return new Float32Array(uint8.buffer);
   }
 
   async storeEmbedding(
@@ -101,7 +100,7 @@ class EmbeddingStore {
     }
   }
 
-  async getEmbedding(itemId: number, model: string): Promise<number[] | null> {
+  async getEmbedding(itemId: number, model: string): Promise<Float32Array | null> {
     try {
       const rows = await Zotero.DB.queryAsync(
         `SELECT embedding FROM leadero_embeddings WHERE item_id = ? AND model = ?`,
@@ -121,7 +120,7 @@ class EmbeddingStore {
   async getEmbeddingsForItems(
     itemIds: number[],
     model: string,
-  ): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> {
+  ): Promise<Array<{ itemId: number; embedding: Float32Array; searchText?: string }>> {
     if (itemIds.length === 0) return [];
 
     try {
@@ -153,7 +152,7 @@ class EmbeddingStore {
   async getAllEmbeddings(
     model: string,
     options?: { limit?: number; offset?: number },
-  ): Promise<Array<{ itemId: number; embedding: number[]; searchText?: string }>> {
+  ): Promise<Array<{ itemId: number; embedding: Float32Array; searchText?: string }>> {
     try {
       const limit = options?.limit;
       const offset = options?.offset ?? 0;

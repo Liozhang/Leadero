@@ -314,6 +314,19 @@ class FulltextSearch {
   }
 
   private extractKeyTerms(text: string): string[] {
+    const hasCJK = /[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/.test(text);
+
+    if (hasCJK) {
+      // For CJK text, use fixed-length substrings instead of word frequency
+      const cjk = text.replace(/[^\u4e00-\u9fff\u3400-\u4dbf\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/g, "");
+      const terms = new Set<string>();
+      const windowSize = 4;
+      for (let i = 0; i <= cjk.length - windowSize; i++) {
+        terms.add(cjk.slice(i, i + windowSize));
+      }
+      return Array.from(terms).slice(0, 20);
+    }
+
     // Simple extraction: get words that appear frequently and are longer
     const words = text
       .toLowerCase()

@@ -1616,6 +1616,7 @@ chat-error-network = Network error. Please check your internet connection.
 chat-error-cancelled = Request was cancelled.
 chat-execution-cancelled = Execution cancelled. Any generated content has not been saved.
 chat-error-with-detail = Error: { $error }
+chat-load-more = Load earlier messages ({ $count })
 chat-init-timeout = Chat failed to initialize within 30 seconds.
 
 # Markdown Renderer

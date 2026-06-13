@@ -4,7 +4,7 @@
 
 const EPSILON = 1e-8;
 
-export function cosineSimilarity(a: number[], b: number[]): number {
+export function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (a.length !== b.length || a.length === 0) return 0;
   let dotProduct = 0, normA = 0, normB = 0;
   for (let i = 0; i < a.length; i++) {

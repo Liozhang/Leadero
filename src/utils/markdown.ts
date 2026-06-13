@@ -6,6 +6,7 @@
  */
 
 import { marked, Marked } from "marked";
+import markedKatex from "marked-katex-extension";
 import { escapeHtml } from "./escapeHtml";
 
 // Custom renderer: replace tags stripped by XUL sanitizer + escape raw HTML
@@ -199,6 +200,7 @@ const noteRenderer = {
 };
 
 noteMarked.use({ renderer: noteRenderer });
+noteMarked.use(markedKatex({ nonStandard: true }));
 
 /**
  * Escape a string for safe embedding in an HTML attribute value.

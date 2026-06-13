@@ -170,7 +170,7 @@ class CollectionIndexer {
 
     const allEmbeddings: Array<{
       itemId: number;
-      embedding: number[];
+      embedding: Float32Array;
       searchText: string;
       itemType: string;
     }> = [];
@@ -186,7 +186,7 @@ class CollectionIndexer {
         if (abstractEmb) {
           allEmbeddings.push({
             itemId: item.id,
-            embedding: abstractEmb,
+            embedding: abstractEmb as Float32Array,
             searchText: item.getField("abstractNote") || "",
             itemType: "abstract",
           });
@@ -212,7 +212,7 @@ class CollectionIndexer {
                 "";
               allEmbeddings.push({
                 itemId: item.id,
-                embedding,
+                embedding: embedding as Float32Array,
                 searchText: text,
                 itemType: "annotation",
               });

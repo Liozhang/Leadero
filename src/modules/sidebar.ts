@@ -26,9 +26,23 @@ const registeredElements = new Map<Window, Array<HTMLElement | { remove: () => v
 const sidebarState = new Map<Window, {
   library: { isVisible: boolean; savedCollapsed: boolean | null };
   reader: { isVisible: boolean; savedCollapsed: boolean | null; savedWidth: number | null };
+  readerObserver?: MutationObserver;
 }>();
 
 type SidebarLocation = 'library' | 'reader';
+
+/** Try to mount reader sidebar into #zotero-context-pane. Returns true on success. */
+function mountReaderSidebar(win: Window): boolean {
+  const doc = win.document;
+  const contextPane = doc.getElementById('zotero-context-pane');
+  if (!contextPane || doc.getElementById(READER_PANE_ID)) return false;
+
+  const readerPane = createMountPane(doc, READER_PANE_ID, READER_ROOT_ID);
+  contextPane.appendChild(readerPane);
+  registeredElements.get(win)?.push(readerPane);
+  mountReact(win, doc.getElementById(READER_ROOT_ID) as HTMLElement, 'reader');
+  return true;
+}
 
 /**
  * Register sidebar panes in a Zotero main window.
@@ -53,19 +67,32 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
   }
 
   // --- Reader sidebar in #zotero-context-pane ---
-  const contextPane = doc.getElementById('zotero-context-pane');
-  if (contextPane && !doc.getElementById(READER_PANE_ID)) {
-    const readerPane = createMountPane(doc, READER_PANE_ID, READER_ROOT_ID);
-    contextPane.appendChild(readerPane);
-    elements.push(readerPane);
-    mountReact(win, doc.getElementById(READER_ROOT_ID) as HTMLElement, 'reader');
-  }
+  const readerMounted = mountReaderSidebar(win);
 
   // Initialize state
   sidebarState.set(win, {
     library: { isVisible: false, savedCollapsed: null },
     reader: { isVisible: false, savedCollapsed: null, savedWidth: null },
   });
+
+  // If reader context-pane was not yet available, watch for it via MutationObserver
+  if (!readerMounted) {
+    const observer = new MutationObserver(() => {
+      if (mountReaderSidebar(win)) {
+        observer.disconnect();
+        const st = sidebarState.get(win);
+        if (st) delete st.readerObserver;
+      }
+    });
+    observer.observe(doc, { childList: true, subtree: true });
+    // Auto-disconnect after 30s to avoid permanent listening
+    setTimeout(() => {
+      observer.disconnect();
+      const st = sidebarState.get(win);
+      if (st) delete st.readerObserver;
+    }, 30_000);
+    sidebarState.set(win, { ...sidebarState.get(win)!, readerObserver: observer });
+  }
 
   // Listen for openChat events from React sidebar
   const openChatHandler = (e: Event) => {
@@ -126,6 +153,8 @@ export function unregisterSidebar(win: Window): void {
   if (state?.reader.isVisible) {
     restoreNativeChildren(win, 'zotero-context-pane', READER_PANE_ID);
   }
+  // Disconnect reader observer if still listening
+  state?.readerObserver?.disconnect();
 
   for (const el of elements) {
     el.remove();

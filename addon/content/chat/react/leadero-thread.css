@@ -3,6 +3,25 @@
  * Thread view container and scrollbar styling.
  */
 
+/* ==================== Overlay Zone (Approval/Continuation/Review cards) ==================== */
+
+.leadero-root .leadero-overlay-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-toolbar, 2);
+  pointer-events: none;
+}
+.leadero-root .leadero-overlay-zone .approval-card,
+.leadero-root .leadero-overlay-zone .continuation-card,
+.leadero-root .leadero-overlay-zone .review-card {
+  pointer-events: auto;
+  margin: var(--space-2) var(--space-3);
+  box-shadow: var(--shadow-lg);
+  background-color: var(--material-sidepane);
+}
+
 /* ==================== Thread View (Native Scroll) ==================== */
 
 .leadero-root .leadero-thread-container {
@@ -158,5 +177,66 @@
   padding: var(--space-px) 0;
   border-radius: 2px;
   box-shadow: 0 0 0 1px var(--accent-yellow);
+}
+
+/* ==================== New Content Bar ==================== */
+
+.leadero-root .leadero-new-content-bar {
+  position: absolute;
+  bottom: calc(var(--space-3) + 2.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-layout);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full, 999px);
+  background-color: var(--material-sidepane);
+  border: 1px solid var(--fill-quarternary);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  white-space: nowrap;
+  max-width: 80%;
+  overflow: hidden;
+}
+.leadero-root .leadero-new-content-bar:hover {
+  background-color: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .leadero-new-content-bar-spinner {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--fill-quinary);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: leadero-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+.leadero-root .leadero-new-content-bar-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==================== Load More (Pagination) ==================== */
+
+.leadero-root .leadero-load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) 0;
+  margin: var(--space-1) 0;
+  border-top: 1px solid var(--fill-quarternary);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  user-select: none;
+}
+.leadero-root .leadero-load-more:hover {
+  color: var(--accent-blue);
+  background-color: var(--fill-quinary);
+  border-radius: var(--radius-md);
 }
 

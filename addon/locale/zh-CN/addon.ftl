@@ -1580,6 +1580,7 @@ chat-error-network = 网络错误，请检查网络连接。
 chat-error-cancelled = 请求已取消。
 chat-execution-cancelled = 执行已取消，生成的内容未保存。
 chat-error-with-detail = 错误：{ $error }
+chat-load-more = 加载更早的消息（{ $count } 条）
 chat-init-timeout = 聊天未能在 30 秒内完成初始化。
 
 # Markdown Renderer

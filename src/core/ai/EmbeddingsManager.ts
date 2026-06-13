@@ -281,7 +281,7 @@ export class EmbeddingsManager {
    * @param itemID - Zotero item ID
    * @returns Embedding vector or null if not cached
    */
-  async getItemEmbedding(itemID: number): Promise<number[] | null> {
+  async getItemEmbedding(itemID: number): Promise<Float32Array | null> {
     return EmbeddingStore.getEmbedding(itemID, this.modelName);
   }
 

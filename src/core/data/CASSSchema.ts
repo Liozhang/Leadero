@@ -7,7 +7,7 @@
  * @module core/data/CASSSchema
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const PREF_KEY = "cass.schemaVersion";
 
 class CASSSchema {
@@ -44,7 +44,6 @@ class CASSSchema {
               major_total       INTEGER,
               is_top            INTEGER DEFAULT 0,
               minor_categories  TEXT,
-              UNIQUE(cass_year, COALESCE(issn, journal_name)),
               UNIQUE(cass_year, journal_name)
             )
           `);
@@ -67,6 +66,15 @@ class CASSSchema {
           await Zotero.DB.queryAsync(`
             CREATE INDEX IF NOT EXISTS idx_cass_quartiles_year
             ON leadero_cass_quartiles(cass_year)
+          `);
+        }
+
+        if (currentVersion < 2) {
+          // Partial unique index for ISSN-based dedup (v2)
+          await Zotero.DB.queryAsync(`
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_cass_quartiles_year_issn
+            ON leadero_cass_quartiles(cass_year, issn)
+            WHERE issn IS NOT NULL
           `);
         }
       });
