@@ -18,7 +18,9 @@ const itemAIData: Map<number, {
 }> = new Map();
 
 /** Set by ItemMetricsTracker to provide synchronous cached reads to dataProvider */
-let _metricsProvider: { get: (id: number) => { jif: number | null; jifQuartile: string | null } | undefined } | null = null;
+import type { ItemMetrics } from "../core/data/ItemMetricsStore";
+
+let _metricsProvider: { get: (id: number) => ItemMetrics | undefined } | null = null;
 
 export function setMetricsCacheProvider(provider: typeof _metricsProvider): void {
   _metricsProvider = provider;
@@ -198,9 +200,77 @@ export function registerItemTreeColumns(): void {
           }
           cell.textContent = metrics.jifQuartile;
           cell.dataset.quartile = metrics.jifQuartile;
+          if (metrics.isWarning) cell.dataset.warning = "true";
           cell.title = `${getString("itemtree-quartile-label")}: ${metrics.jifQuartile}`;
         },
       });
+
+      // CASS Quartile column — gated by preferences toggle
+      const showCASColumns = getPrefDynamic("itemMetrics.showCASColumns") !== false;
+      if (showCASColumns) {
+        ItemTreeManager.registerColumn({
+          dataKey: "leadero-cass-quartile",
+          label: getString("itemtree-cass-quartile-label"),
+          pluginID: addon.data.config.addonID,
+          enabledTreeIDs: ["main"],
+          flex: 0.5,
+          staticWidth: true,
+          dataProvider: (item: Zotero.Item) => {
+            const metrics = _metricsProvider?.get(item.id);
+            if (!metrics?.cassQuartile) return "";
+            let text = String(metrics.cassQuartile);
+            if (metrics.cassIsTop) text += "T";
+            return text;
+          },
+          renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
+            const metrics = _metricsProvider?.get(item.id);
+            cell.classList.add("leadero-cass-cell");
+            if (!metrics?.cassQuartile) {
+              cell.textContent = "";
+              return;
+            }
+            let text = String(metrics.cassQuartile);
+            if (metrics.cassIsTop) {
+              cell.classList.add("leadero-cass-top");
+              text += "T";
+            }
+            cell.textContent = text;
+            cell.dataset.cassQuartile = String(metrics.cassQuartile);
+            // Tooltip: show category name (switch locale between CN/EN)
+            const category = Zotero.locale?.startsWith("zh") ? metrics.cassCategory : metrics.cassCategoryEn;
+            cell.title = `${metrics.cassQuartile} — ${category || ""}`;
+          },
+        });
+      }
+
+      // Warning column — gated by preferences toggle
+      const showWarningColumn = getPrefDynamic("itemMetrics.showWarningColumn") !== false;
+      if (showWarningColumn) {
+        ItemTreeManager.registerColumn({
+          dataKey: "leadero-warning",
+          label: getString("itemtree-warning-label"),
+          pluginID: addon.data.config.addonID,
+          enabledTreeIDs: ["main"],
+          flex: 0.5,
+          staticWidth: true,
+          dataProvider: (item: Zotero.Item) => {
+            const metrics = _metricsProvider?.get(item.id);
+            return metrics?.isWarning ? "!" : "";
+          },
+          renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
+            const metrics = _metricsProvider?.get(item.id);
+            cell.classList.add("leadero-warning-cell");
+            if (!metrics?.isWarning) {
+              cell.textContent = "";
+              return;
+            }
+            cell.textContent = "!";
+            cell.classList.add("leadero-has-warning");
+            const reason = metrics.warningLevel || "";
+            cell.title = `${getString("itemtree-warning-label")} (${metrics.warningYear})${reason ? ": " + reason : ""}`;
+          },
+        });
+      }
     }
 
   } catch (e) {

@@ -26,6 +26,15 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   doc.documentElement?.appendChild(markdownStyles);
   sheets.push(markdownStyles);
 
+  // Item tree columns render in the XUL main window (not iframe),
+  // so they need a separate CSS file without .leadero-root prefix.
+  const itemTreeStyles = doc.createElement("link");
+  itemTreeStyles.type = "text/css";
+  itemTreeStyles.rel = "stylesheet";
+  itemTreeStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-itemtree.css`;
+  doc.documentElement?.appendChild(itemTreeStyles);
+  sheets.push(itemTreeStyles);
+
   windowStyleSheets.set(win, sheets);
 }
 

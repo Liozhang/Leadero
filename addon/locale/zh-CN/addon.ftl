@@ -296,6 +296,8 @@ itemtree-more = 更多
 itemtree-no-related = 暂无相关条目
 itemtree-jif-label = 影响因子
 itemtree-quartile-label = JCR 分区
+itemtree-cass-quartile-label = 中科院分区
+itemtree-warning-label = 预警
 
 # Tools
 tools-open-chat = 打开 Leadero 聊天

@@ -1,0 +1,55 @@
+/**
+ * Leadero Item Tree Column Styles
+ *
+ * These styles apply to cells in the Zotero main window item tree (XUL document),
+ * NOT inside the React iframe. Do NOT use .leadero-root prefix.
+ */
+
+/* ── JCR Quartile Colors ── */
+.leadero-quartile-cell[data-quartile="Q1"] {
+  color: #2e7d32;
+  font-weight: 600;
+}
+.leadero-quartile-cell[data-quartile="Q2"] {
+  color: #1565c0;
+}
+.leadero-quartile-cell[data-quartile="Q3"] {
+  color: #e65100;
+}
+.leadero-quartile-cell[data-quartile="Q4"] {
+  color: #c62828;
+}
+
+/* ── CASS Quartile Colors ── */
+.leadero-cass-cell[data-cass-quartile="1"] {
+  color: #c0392b;
+  font-weight: 600;
+}
+.leadero-cass-cell[data-cass-quartile="2"] {
+  color: #e67e22;
+}
+.leadero-cass-cell[data-cass-quartile="3"] {
+  color: #27ae60;
+}
+.leadero-cass-cell[data-cass-quartile="4"] {
+  color: #7f8c8d;
+}
+.leadero-cass-top::after {
+  content: "T";
+  font-size: 9px;
+  color: #f39c12;
+  margin-left: 2px;
+  vertical-align: super;
+}
+
+/* ── Warning Marker ── */
+.leadero-has-warning {
+  color: #e74c3c;
+  font-weight: 700;
+}
+
+/* ── JIF Cell ── */
+.leadero-jif-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

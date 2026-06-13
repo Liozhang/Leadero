@@ -103,7 +103,8 @@ async function onStartup() {
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
     "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
     "PendingRefStore", "JCRSchema", "JCRStore",
-    "ItemMetricsSchema",
+    "ItemMetricsSchema", "CASSSchema", "CASSStore",
+    "WarningListSchema", "WarningListStore",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
@@ -115,6 +116,10 @@ async function onStartup() {
   const jcrSchema = (await import("./core/data/JCRSchema")).default;
   const jcrStore = (await import("./core/data/JCRStore")).default;
   const itemMetricsSchema = (await import("./core/data/ItemMetricsSchema")).default;
+  const cassSchema = (await import("./core/data/CASSSchema")).default;
+  const cassStore = (await import("./core/data/CASSStore")).default;
+  const warningListSchema = (await import("./core/data/WarningListSchema")).default;
+  const warningListStore = (await import("./core/data/WarningListStore")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -133,6 +138,10 @@ async function onStartup() {
     jcrSchema.initialize(),
     jcrStore.initialize(),
     itemMetricsSchema.initialize(),
+    cassSchema.initialize(),
+    cassStore.initialize(),
+    warningListSchema.initialize(),
+    warningListStore.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -142,17 +151,41 @@ async function onStartup() {
     }
   }
 
-  // 1.0.0 Background: import JCR data if missing or outdated (fire-and-forget)
+  // 1.0.0 Background: import journal quality data sequentially (fire-and-forget)
+  // Serialized to avoid SQLite write lock contention between three large imports.
   (async () => {
+    // 1. JCR data
     try {
-      const store = (await import("./core/data/JCRStore")).default;
+      const jcrStore = (await import("./core/data/JCRStore")).default;
       const { JCR_IMPORT_YEAR, JCR_IMPORT_DATA } = await import("./core/data/jcr-data");
-      const latestYear = await store.getLatestYear();
+      const latestYear = await jcrStore.getLatestYear();
       if (latestYear !== JCR_IMPORT_YEAR) {
-        const count = await store.importData(JCR_IMPORT_DATA);
+        const count = await jcrStore.importData(JCR_IMPORT_DATA);
         Zotero.debug(`[Leadero] JCR data imported: ${count} records (year ${JCR_IMPORT_YEAR})`);
       }
     } catch (e) { Zotero.debug("[Leadero] JCR data import failed: " + e); }
+
+    // 2. CASS quartile data
+    try {
+      const cassStore = (await import("./core/data/CASSStore")).default;
+      const { CASS_IMPORT_YEAR, CASS_IMPORT_DATA } = await import("./core/data/cass-data");
+      const latestYear = await cassStore.getLatestYear();
+      if (latestYear !== CASS_IMPORT_YEAR) {
+        const count = await cassStore.importData(CASS_IMPORT_DATA);
+        Zotero.debug(`[Leadero] CASS data imported: ${count} records (year ${CASS_IMPORT_YEAR})`);
+      }
+    } catch (e) { Zotero.debug("[Leadero] CASS data import failed: " + e); }
+
+    // 3. Warning list data
+    try {
+      const warningStore = (await import("./core/data/WarningListStore")).default;
+      const { WARNING_IMPORT_DATA } = await import("./core/data/warning-data");
+      const count = await warningStore.getCount();
+      if (count === 0) {
+        const imported = await warningStore.importData(WARNING_IMPORT_DATA);
+        Zotero.debug(`[Leadero] Warning data imported: ${imported} records`);
+      }
+    } catch (e) { Zotero.debug("[Leadero] Warning data import failed: " + e); }
   })();
 
   // 1.0.1 Background: detect stale facts (fire-and-forget)
