@@ -8,6 +8,7 @@ import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import PermissionManager from '../../core/security/PermissionManager';
 import agentRouter from '../../core/routing/AgentRouter';
 import agentEngine from '../../core/agent/AgentEngine';
+import { getString } from '../../utils/locale';
 import type { ChatMessage } from '../../types/chat';
 import type { BridgeContext } from './BridgeContext';
 
@@ -384,17 +385,23 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     );
 
     // Save assistant message
-    if (result?.content) {
-      const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
-      await api.chat.addMessage(activeSid, ctx.getState().soulId, 'assistant', result.content, {
-        model: result.modelId || undefined,
-        tokens: result.usage ? {
-          prompt: result.usage.promptTokens,
-          completion: result.usage.completionTokens,
-          total: result.usage.totalTokens,
-          cacheRead: (result.usage as any).cacheReadTokens,
-          cacheWrite: (result.usage as any).cacheWriteTokens,
-          reasoning: (result.usage as any).reasoningTokens,
+    const isCancelled = (result as any)?.cancelled === true;
+    const hasToolActions = (result?.actions?.length ?? 0) > 0;
+    let saveContent = result?.content || '';
+    if (!saveContent && hasToolActions && !isCancelled) {
+      saveContent = getString('agent-tool-only-response');
+    }
+    if (saveContent) {
+      const timeline = buildTimeline(result!.actions ?? [], result!.thinkingSteps ?? []);
+      await api.chat.addMessage(activeSid, ctx.getState().soulId, 'assistant', saveContent, {
+        model: result!.modelId || undefined,
+        tokens: result!.usage ? {
+          prompt: result!.usage.promptTokens,
+          completion: result!.usage.completionTokens,
+          total: result!.usage.totalTokens,
+          cacheRead: (result!.usage as any).cacheReadTokens,
+          cacheWrite: (result!.usage as any).cacheWriteTokens,
+          reasoning: (result!.usage as any).reasoningTokens,
         } : undefined,
         timeline,
       });
@@ -415,6 +422,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
   } catch (err: any) {
     if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
       ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
+      ctx.notify('progress', { type: 'execution_cancelled', sessionId: activeSid });
       return;
     }
     // Error event MUST fire regardless of whether addMessage succeeds,

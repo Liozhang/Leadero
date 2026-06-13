@@ -219,6 +219,7 @@ export-close-confirm = 導出正在進行中，確定要關閉嗎？
 agent-executing = 正在執行 { $name }...
 agent-complete = 完成
 agent-max-iterations-reached = 已達到最大迭代次數，任務可能尚未完成。如需繼續，請發送指令。
+agent-tool-only-response = 已執行工具操作，但模型未提供文字總結。你可以追問細節或繼續對話。
 progress-executing = 正在執行 { $name }...
 progress-complete = { $name } 完成
 progress-failed-with-name = { $name } 失敗: { $error }
@@ -1559,6 +1560,7 @@ chat-error-unavailable = AI 服務暫時無法使用，請稍後重試。
 chat-error-token-limit = 請求過長，請嘗試縮短訊息或開始新對話。
 chat-error-network = 網路錯誤，請檢查網路連線。
 chat-error-cancelled = 請求已取消。
+chat-execution-cancelled = 執行已取消，生成的內容未保存。
 chat-error-with-detail = 錯誤：{ $error }
 
 # Markdown Renderer

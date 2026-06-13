@@ -223,6 +223,7 @@ export-close-confirm = Export is in progress. Close anyway?
 agent-executing = Executing { $name }...
 agent-complete = Done
 agent-max-iterations-reached = Maximum iterations reached. The task may not be complete. Send a command to continue.
+agent-tool-only-response = Tools executed successfully, but the model did not provide a text summary. You can ask for details or continue the conversation.
 progress-executing = Executing { $name }...
 progress-complete = { $name } complete
 progress-failed-with-name = { $name } failed: { $error }
@@ -1613,6 +1614,7 @@ chat-error-unavailable = AI service is temporarily unavailable. Please try again
 chat-error-token-limit = Request too long. Try shortening your message or starting a new conversation.
 chat-error-network = Network error. Please check your internet connection.
 chat-error-cancelled = Request was cancelled.
+chat-execution-cancelled = Execution cancelled. Any generated content has not been saved.
 chat-error-with-detail = Error: { $error }
 chat-init-timeout = Chat failed to initialize within 30 seconds.
 

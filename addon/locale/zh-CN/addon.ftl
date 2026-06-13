@@ -216,6 +216,7 @@ export-close-confirm = 导出正在进行中，确定要关闭吗？
 agent-executing = 正在执行 { $name }...
 agent-complete = 完成
 agent-max-iterations-reached = 已达到最大迭代次数，任务可能尚未完成。如需继续，请发送指令。
+agent-tool-only-response = 已执行工具操作，但模型未提供文字总结。你可以追问细节或继续对话。
 progress-executing = 正在执行 { $name }...
 progress-complete = { $name } 完成
 progress-failed-with-name = { $name } 失败: { $error }
@@ -1577,6 +1578,7 @@ chat-error-unavailable = AI 服务暂时不可用，请稍后重试。
 chat-error-token-limit = 请求过长，请尝试缩短消息或开始新对话。
 chat-error-network = 网络错误，请检查网络连接。
 chat-error-cancelled = 请求已取消。
+chat-execution-cancelled = 执行已取消，生成的内容未保存。
 chat-error-with-detail = 错误：{ $error }
 chat-init-timeout = 聊天未能在 30 秒内完成初始化。
 

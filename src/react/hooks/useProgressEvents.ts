@@ -18,6 +18,7 @@ import {
   activeSessionIdAtom,
   streamingContentAtom,
   isStreamingAtom,
+  pendingAssistantAtom,
 } from '../atoms/chat';
 import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom, undoStateAtom } from '../atoms/agent';
 import type { ToolBadge, StatusBarInfo } from '../atoms/agent';
@@ -59,6 +60,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(progressStepsAtom, []);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);
+        store.set(pendingAssistantAtom, null);
         // Transition from paused to executing for research
         const currentResearch = store.get(researchStateAtom);
         if (currentResearch?.phase === 'paused') {
@@ -177,6 +179,14 @@ export function useProgressEvents(sessionId: string) {
       }
 
       case 'execution_end': {
+        // Snapshot current streaming/progress before clearing so the UI can
+        // continue displaying content until reloadMessages delivers the real message.
+        const snapStreaming = store.get(streamingContentAtom);
+        const snapSteps = store.get(progressStepsAtom);
+        // Use event's session to avoid cross-session contamination when
+        // execution_end bypasses the session filter (isCritical).
+        const snapSession = eventSessionId || sessionIdRef.current;
+
         // Reset UI state IMMEDIATELY so the user never sees a stuck spinner,
         // even if reloadMessages fails (e.g. bridge destroyed mid-request).
         store.set(isExecutingAtom, false);
@@ -189,6 +199,14 @@ export function useProgressEvents(sessionId: string) {
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);
+        // Set pending placeholder if we have content to bridge the gap
+        if (snapStreaming || snapSteps.length > 0) {
+          store.set(pendingAssistantAtom, {
+            content: snapStreaming,
+            timeline: snapSteps,
+            sessionId: snapSession,
+          });
+        }
         // execution_end fires after every agent step, so only clear when
         // research was actually in 'executing' phase (not during mid-step ends).
         const endResearch = store.get(researchStateAtom);
@@ -205,7 +223,12 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
 
-      case 'error':
+      case 'error': {
+        // Snapshot for pending placeholder (same as execution_end)
+        const errStreaming = store.get(streamingContentAtom);
+        const errSteps = store.get(progressStepsAtom);
+        const errSession = eventSessionId || sessionIdRef.current;
+
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'error');
         store.set(progressStepsAtom, []);
@@ -215,6 +238,13 @@ export function useProgressEvents(sessionId: string) {
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);
+        if (errStreaming || errSteps.length > 0) {
+          store.set(pendingAssistantAtom, {
+            content: errStreaming,
+            timeline: errSteps,
+            sessionId: errSession,
+          });
+        }
         // For research mode: preserve progress, transition to paused for resume
         const errorResearch = store.get(researchStateAtom);
         if (errorResearch?.phase === 'executing') {
@@ -224,6 +254,7 @@ export function useProgressEvents(sessionId: string) {
         }
         reloadMessages(store, sessionIdRef.current);
         break;
+      }
 
       case 'user_message_added':
         reloadMessages(store, sessionIdRef.current);
@@ -336,6 +367,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'idle');
         store.set(progressStepsAtom, []);
+        store.set(pendingAssistantAtom, null);
         store.set(researchStateAtom, (prev: any) => ({
           phase: 'paused' as const,
           question: prev?.question || '',
@@ -391,6 +423,15 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
 
+      case 'execution_cancelled': {
+        // User cancelled during streaming — notify that partial content is not saved
+        store.set(addToastAtom, {
+          message: getString('chat-execution-cancelled'),
+          severity: 'info',
+        });
+        break;
+      }
+
       case 'session_changed': {
         // Defensive cleanup: clear all execution/card states when backend switches sessions.
         // Primary session switching is handled by activeSessionIdAtom in React.
@@ -400,6 +441,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        store.set(pendingAssistantAtom, null);
         // Reset undo state — will be re-synced by ChatInput useEffect
         store.set(undoStateAtom, { depth: 0, description: null });
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
@@ -516,6 +558,8 @@ async function reloadMessages(
     }
     if (store.get(activeSessionIdAtom) !== sessionId) return;
     store.set(messagesAtom, msgs);
+    // Clear pending placeholder — the real message is now in messagesAtom
+    store.set(pendingAssistantAtom, null);
   } catch (err: any) {
     // Surface reload errors via toast so they're visible
     try {
@@ -530,5 +574,7 @@ async function reloadMessages(
         duration: 5000,
       }]);
     } catch {}
+    // Clear pending placeholder on failure to avoid stale display
+    store.set(pendingAssistantAtom, null);
   }
 }

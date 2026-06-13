@@ -454,7 +454,7 @@ export class ChatWindowBridge {
             'chat-error-rename-session', 'chat-error-toggle-pin',
             'chat-error-generic', 'chat-error-auth', 'chat-error-forbidden',
             'chat-error-rate-limit', 'chat-error-server', 'chat-error-unavailable',
-            'chat-error-token-limit', 'chat-error-network', 'chat-error-cancelled',
+            'chat-error-token-limit', 'chat-error-network', 'chat-error-cancelled', 'chat-execution-cancelled',
             'chat-error-with-detail',
             // === Chat Actions ===
             'chat-action-copy-markdown', 'chat-action-view-source',
@@ -469,7 +469,7 @@ export class ChatWindowBridge {
             'chat-msg-action-edit', 'chat-msg-action-regenerate', 'chat-msg-action-delete',
             'chat-msg-role-user', 'chat-msg-role-assistant', 'chat-msg-role-system',
             // === Chat System Messages ===
-            'chat-agent-max-iterations',
+            'chat-agent-max-iterations', 'agent-tool-only-response',
             'chat-compact-starting', 'chat-compact-done', 'chat-compact-failed', 'chat-compact-auto', 'chat-compact-too-short', 'chat-init-timeout',
             'context-warning-compact',
             'context-report-title', 'context-model', 'context-window', 'context-composition',
