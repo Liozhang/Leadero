@@ -349,7 +349,7 @@
           <label><html:h3 data-l10n-id="pref-agent-section-skills"></html:h3></label>
           <html:div style="margin-top: 4px;">
             <label style="font-weight: bold;" data-l10n-id="pref-agent-skills-label"></label>
-            <html:div id="leadero-agent-skills-list" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--fill-secondary); border-radius: 4px; padding: 4px;">
+            <html:div id="leadero-agent-skills-list" class="skill-list-container">
               <!-- Dynamically populated: checkboxes for each registered skill -->
             </html:div>
           </html:div>
@@ -988,7 +988,7 @@
           id="zotero-prefpane-__addonRef__-mcp-client-servers"
           preference="extensions.zotero.leadero.mcp.client.servers"
           rows="3"
-          style="font-family: monospace;"
+          class="font-mono"
           placeholder='[{"name":"filesystem","transport":"stdio","command":"npx","args":["-y","@anthropic/mcp-server-filesystem","/path"]}]' />
 
         <html:label data-l10n-id="pref-mcp-relay-url"></html:label>

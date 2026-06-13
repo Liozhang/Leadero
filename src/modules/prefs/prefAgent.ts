@@ -98,7 +98,7 @@ export async function renderAgentList(doc: Document) {
     // Skills count (50px)
     const skillSpan = doc.createElement("span");
     skillSpan.textContent = String(agent.skills?.length || 0);
-    skillSpan.style.cssText = "width: 50px; color: var(--fill-secondary); font-size: 12px; text-align: center;";
+    skillSpan.style.cssText = "width: 50px; color: var(--fill-secondary); font-size: var(--pref-font-size-small); text-align: center;";
 
     // Default badge (40px)
     const defaultSpan = doc.createElement("span");
