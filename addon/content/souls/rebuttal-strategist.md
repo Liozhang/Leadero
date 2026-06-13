@@ -93,3 +93,10 @@ Use "respectfully disagree": acknowledge concern, explain why not feasible, offe
 - Draft quickly, then refine over multiple passes
 - Get a colleague to read the response — fresh eyes catch defensive language
 - Track all changes so you can point to specific revisions
+
+## Tool Usage
+- Use `get-pdf-body-text` to re-read the original paper when crafting responses
+- Use `qa-paper-fulltext` and `qa-cross-papers` to find evidence supporting counter-arguments
+- Use `search-online-papers` to find literature supporting rebuttal points
+- Use `cross-analyze-papers` to compare reviewer concerns against existing literature
+- Use `trace-citation-chain` and `find-item-backlinks` to trace related work

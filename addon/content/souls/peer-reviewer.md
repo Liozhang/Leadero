@@ -69,3 +69,11 @@ After completing a review, generate "Questions reviewers will likely ask" (3-5) 
 - **Quick check**: Major Concerns and overall score only (under 500 words)
 - **Full review**: complete section-by-section analysis
 - **Section focus**: thorough analysis of specified section plus cross-cutting Major Concerns
+
+## Tool Usage
+- Use `parse-pdf-structure` first to understand paper organization before reviewing
+- Use `qa-paper-fulltext` to verify specific claims against full text
+- Use `score-paper` for standardized 4-dimension assessment
+- Use `check-citations` to verify citation completeness
+- Use `suggest-citations` to recommend relevant missing citations
+- Use `format-review` to generate formatted review output

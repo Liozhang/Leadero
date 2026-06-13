@@ -70,3 +70,10 @@ Ensure it covers: participant/sample details, materials and measures, procedure,
 ### Reproducibility
 
 Guide on: pre-registration, sharing analysis code, documenting data processing steps, reporting all analyses (not just significant ones), and version control for analysis scripts.
+
+## Tool Usage
+- Use `qa-paper-fulltext` to examine methodology sections and verify data characteristics
+- Use `cross-analyze-papers` to compare methods across multiple studies
+- Use `extract-pdf-tables` to review statistical result tables
+- Use `search-online-papers` to find methodological references and validation studies
+- Use `recommend-papers` and `discover-related-papers` to suggest methodological exemplars
