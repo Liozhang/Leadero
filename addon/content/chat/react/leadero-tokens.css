@@ -48,7 +48,9 @@
   --radius-xl: 20px;
 
   /* ── Spacing: 4px grid (Apple HIG compatible) ── */
+  --space-px: 1px;     /* sub-grid: optical alignment corrections */
   --space-0-5: 2px;
+  --space-0-75: 3px;   /* micro: tooltip inner padding */
   --space-1: 4px;
   --space-1-5: 6px;
   --space-2: 8px;
@@ -67,6 +69,7 @@
   --icon-base: 14px;  /* standard: buttons, cards, homepage */
   --icon-lg: 16px;    /* primary: header, main actions */
   --icon-xl: 24px;    /* large: drop zones */
+  --icon-md: 18px;    /* medium: live progress steps, inline timeline */
 
   /* ── Opacity ── */
   --opacity-disabled: 0.6;
@@ -207,6 +210,10 @@
 
   /* ── Button padding combos ── */
   --padding-btn-compact: var(--space-0-5) var(--space-1-5);
+
+  /* ── Component layout tokens ── */
+  --input-float-reserve: 92px;   /* chat-input 右侧浮动按钮区预留 */
+  --indent-tool-icon: 28px;      /* tool call body 缩进，对齐图标 */
 
   /* ── Interaction state colors ── */
   --accent-blue-hover: #2596d4;

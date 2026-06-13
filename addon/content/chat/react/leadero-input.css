@@ -10,8 +10,8 @@
 /* ==================== Toast ==================== */
 .leadero-root .toast-container {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--space-3);
+  right: var(--space-3);
   z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
@@ -277,7 +277,7 @@
   border-radius: var(--radius-lg);
   outline: none;
   resize: none;
-  padding: var(--space-3) 92px var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--input-float-reserve) var(--space-3) var(--space-3);
   line-height: 1.5;
   min-height: 66px;
   max-height: 200px;
@@ -294,8 +294,8 @@
 /* Floating buttons inside input — anchored to bottom-right */
 .leadero-root .chat-input-float {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  right: var(--space-1-5);
+  bottom: var(--space-1-5);
   display: flex;
   align-items: center;
   gap: var(--space-1);

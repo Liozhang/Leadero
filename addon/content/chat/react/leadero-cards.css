@@ -12,7 +12,7 @@
   font-size: var(--text-base); outline: none; box-sizing: border-box;
 }
 .leadero-root .search-bar-input:focus { border-color: var(--accent-blue); box-shadow: var(--focus-ring-subtle); }
-.leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + 8px); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
+.leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
 .leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary); }
 .leadero-root .search-results { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
 .leadero-root .search-results-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); font-size: var(--text-xs); font-weight: 600; color: var(--fill-secondary); border-bottom: 1px solid var(--fill-quarternary); flex-shrink: 0; }
@@ -190,7 +190,7 @@
 .leadero-root .research-resume-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 
 /* ==================== ResearchProgressView ==================== */
-.leadero-root .research-progress { margin: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg); background-color: var(--material-sidepane); box-shadow: var(--shadow-sm); }
+.leadero-root .research-progress { margin: var(--space-2) 0; padding: var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg); background-color: var(--material-sidepane); box-shadow: var(--shadow-sm); }
 .leadero-root .research-progress-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .leadero-root .research-progress-icon { font-size: var(--text-lg); }
 .leadero-root .research-progress-title { font-size: var(--text-base); font-weight: 600; color: var(--fill-primary); }

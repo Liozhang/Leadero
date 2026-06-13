@@ -66,14 +66,14 @@
 
 /* ==================== SessionSearch ==================== */
 .leadero-root .sidebar-search { position: relative; padding: 0 var(--space-3) var(--space-2); flex-shrink: 0; }
-.leadero-root .sidebar-search-icon { position: absolute; left: calc(var(--space-3) + 8px); top: calc(50% - 4px); color: var(--fill-tertiary); display: flex; pointer-events: none; }
+.leadero-root .sidebar-search-icon { position: absolute; left: calc(var(--space-3) + var(--space-2)); top: calc(50% - var(--space-0-5)); color: var(--fill-tertiary); display: flex; pointer-events: none; }
 .leadero-root .sidebar-search-input {
-  width: 100%; padding: 6px calc(var(--space-3) + 14px) 6px calc(var(--space-3) + 16px); border: 1px solid var(--fill-quarternary);
+  width: 100%; padding: var(--space-1-5) calc(var(--space-3) + var(--space-3-5)) var(--space-1-5) calc(var(--space-3) + var(--space-4)); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); background: var(--material-sidepane); color: var(--fill-primary);
   font-size: var(--text-base); outline: none; box-sizing: border-box;
 }
 .leadero-root .sidebar-search-input:focus { border-color: var(--accent-blue); }
-.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + 8px); top: calc(50% - 4px); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
+.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: calc(50% - var(--space-0-5)); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
 .leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary); }
 
 /* ==================== SessionItem ==================== */
@@ -83,7 +83,7 @@
 }
 .leadero-root .session-item {
   display: flex; align-items: center; padding: var(--space-2) var(--space-3); cursor: pointer;
-  border-radius: var(--radius-md); margin: 1px var(--space-1); transition: background-color var(--transition-fast);
+  border-radius: var(--radius-md); margin: var(--space-px) var(--space-1); transition: background-color var(--transition-fast);
   animation: leadero-session-slide-in 0.2s ease;
 }
 .leadero-root .session-item:hover { background-color: var(--fill-quinary); }
@@ -92,7 +92,7 @@
 .leadero-root .session-item.pinned { background-color: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--accent-yellow); }
 .leadero-root .session-item:focus { outline: none; background-color: rgba(46, 168, 229, 0.1); box-shadow: inset 3px 0 0 var(--accent-blue); }
 .leadero-root .session-item:focus .session-actions { display: flex; }
-.leadero-root .session-pin-icon { color: var(--accent-yellow); font-size: var(--text-2xs); flex-shrink: 0; margin-right: 4px; }
+.leadero-root .session-pin-icon { color: var(--accent-yellow); font-size: var(--text-2xs); flex-shrink: 0; margin-right: var(--space-1); }
 .leadero-root .session-title { font-size: var(--text-base); color: var(--fill-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .session-title-input {
   flex: 1; padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--accent-blue); border-radius: var(--radius-sm);
@@ -145,7 +145,7 @@
 .leadero-root .batch-checkbox {
   display: flex; align-items: center; justify-content: center;
   width: 16px; height: 16px; border: 2px solid var(--fill-quarternary);
-  border-radius: 3px; flex-shrink: 0; margin-right: 6px; cursor: pointer;
+  border-radius: 3px; flex-shrink: 0; margin-right: var(--space-1-5); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 .leadero-root .batch-checkbox:hover { border-color: var(--accent-blue); }
@@ -183,7 +183,7 @@
 .leadero-root .session-operation-hint {
   font-size: var(--text-xs);
   color: var(--fill-tertiary, #999);
-  padding: 0 8px 2px;
+  padding: 0 var(--space-2) var(--space-0-5);
   margin-top: -2px;
 }
 
