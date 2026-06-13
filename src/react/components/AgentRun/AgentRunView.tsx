@@ -387,7 +387,7 @@ function ThinkingPartView({ messageId, thinkingSteps }: ThinkingPartViewProps) {
 
 /* ==================== TimelineView (Phase 4 — inline tool calls) ==================== */
 
-type TimelineEntry =
+export type TimelineEntry =
   | { type: 'thinking'; content: string }
   | { type: 'tool'; id?: string; name?: string; arguments?: any; result?: any; success?: boolean; _preState?: any };
 
@@ -396,7 +396,7 @@ interface TimelineViewProps {
   messageId: string;
 }
 
-function TimelineView({ timeline, messageId }: TimelineViewProps) {
+export function TimelineView({ timeline, messageId }: TimelineViewProps) {
   return (
     <div className="leadero-timeline">
       {timeline.map((entry, i) => {

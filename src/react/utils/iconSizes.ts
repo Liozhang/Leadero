@@ -10,6 +10,7 @@ export const ICON = {
   xs: 10,    // --icon-xs: status indicators, inline close
   sm: 12,    // --icon-sm: toolbar, tool calls, search
   base: 14,  // --icon-base: buttons, cards, homepage
+  md: 18,    // --icon-md: live progress steps, inline timeline
   lg: 16,    // --icon-lg: header, main actions
   xl: 24,    // --icon-xl: drop zones
 } as const;
