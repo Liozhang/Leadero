@@ -16,7 +16,7 @@ const definitions: SkillConfig[] = [
               type: "object",
               properties: {
                 itemId: { type: "number" },
-                field: { type: "string", description: "Field name (title, abstractNote, DOI, url, date, etc.)" },
+                field: { type: "string", description: "Field name", enum: ["title", "abstractNote", "DOI", "url", "accessDate", "date", "publicationTitle", "journalAbbreviation", "volume", "issue", "pages", "series", "seriesTitle", "place", "publisher"] },
                 value: { type: "string" },
               },
               required: ["itemId", "field", "value"],
@@ -36,7 +36,7 @@ const definitions: SkillConfig[] = [
         category: "batch",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs to process", items: { type: "number" }, required: true },
-          { name: "field", type: "string", description: "Field name (title, abstractNote, DOI, url, date, etc.)", required: true },
+          { name: "field", type: "string", description: "Field name", enum: ["title", "abstractNote", "DOI", "url", "accessDate", "date", "publicationTitle", "journalAbbreviation", "volume", "issue", "pages", "series", "seriesTitle", "place", "publisher"], required: true },
           { name: "search", type: "string", description: "Text to search for", required: true },
           { name: "replace", type: "string", description: "Replacement text", required: true },
           { name: "caseSensitive", type: "boolean", description: "Case sensitive search (default: false)", required: false, default: false },

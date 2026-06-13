@@ -5,7 +5,7 @@ const definitions: SkillConfig[] = [
     id: "brain-extract-concepts",
     name: "Extract Concepts",
     description:
-      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Incremental — already-indexed items are skipped unless forceReindex is set. For manually recording a single concept discussed in conversation, use record-knowledge instead.",
+      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Incremental — already-indexed items are skipped unless forceReindex is set. For manually recording a single concept discussed in conversation, use record-knowledge instead. At least one of itemIds or collectionId must be provided.",
     category: "brain",
     parameters: [
       {

@@ -62,7 +62,7 @@ const definitions: SkillConfig[] = [
         id: "get-pdf-text",
         name: "Get PDF Text",
         description:
-          "Extract raw text from a paper's PDF attachment. Use ONLY when read-section is NOT available or when the user explicitly asks to read the full paper content (not a specific section). When a section index is available in context, prefer read-section to access specific sections instantly. For structured extraction preserving tables and figures, use parse-pdf-to-markdown. For metadata only (title, authors, abstract), use get-item. Do NOT use this as a fallback when other specialized tools (extract-paper-images, extract-paper-references, etc.) return empty or fail. Respects maxPages to control token usage.",
+          "Extract raw text from a paper's PDF attachment. Use ONLY when read-section is NOT available or when the user explicitly asks to read the full paper content (not a specific section). When a section index is available in context, prefer read-section to access specific sections instantly. For structured extraction preserving tables and figures, use parse-pdf-to-markdown. For metadata only (title, authors, abstract), use get-item. Respects maxPages to control token usage.",
         category: "read",
         parameters: [
           {
@@ -96,7 +96,7 @@ const definitions: SkillConfig[] = [
         id: "read-section",
         name: "Read Paper Section",
         description:
-          "Read the full text of a specific section from the current paper's parsed structure. The section index (with available heading names) is provided in the system context. Returns complete section text without truncation. This is an instant memory lookup — no PDF extraction needed.",
+          "Read the full text of a specific section from the current paper's parsed structure. The section index (with available heading names) is provided in the system context. Returns complete section text without truncation. Instant lookup from cached paper structure — no PDF extraction needed. Returns error if paper has not been parsed yet (use parse-paper-structure first).",
         category: "read",
         parameters: [
           {

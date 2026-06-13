@@ -417,8 +417,16 @@ const definitions: SkillConfig[] = [
           {
             name: "locator",
             type: "string",
-            description: 'Page number or locator value (e.g., "42", "123-125"). Label is always "page".',
+            description: 'Page number, chapter, figure, or other locator value (e.g., "42", "123-125", "Fig. 3")',
             required: false,
+          },
+          {
+            name: "locatorLabel",
+            type: "string",
+            description: "Locator label type",
+            required: false,
+            enum: ["page", "chapter", "section", "paragraph", "verse", "figure", "table", "line", "note", "appendix", "folio"],
+            default: "page",
           },
         ],
         handler: "addCitationToNote",
@@ -474,7 +482,7 @@ const definitions: SkillConfig[] = [
         id: "link-citations",
         name: "Link Citations",
         description:
-          "Extract references from a paper's PDF and automatically link them to matching items in the Zotero library as Related items. Uses DOI exact matching first, then title exact match + year for references without DOI. No AI involved.",
+          "Extract references from a paper's PDF and automatically link them to matching items in the Zotero library as Related items. Uses DOI exact matching first, then title exact match + year for references without DOI. No AI involved. At least one of itemId or collectionId must be provided.",
         category: "write",
         parameters: [
           {

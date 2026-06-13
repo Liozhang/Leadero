@@ -250,7 +250,7 @@ const definitions: SkillConfig[] = [
         id: "rank-items-by-relevance",
         name: "Sort Items by Relevance",
         description:
-          "Sort LOCAL library items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores. Requires embeddings to be indexed (runs automatically). Use when you need to rank papers by relevance to a specific question.",
+          "Sort LOCAL library items in a collection (or given list) by relevance to a research question using embedding similarity. Returns ranked list with relevance scores. Requires embeddings to be indexed (runs automatically). Use when you need to rank papers by relevance to a specific question. At least one of collectionId or itemIds must be provided.",
         category: "search",
         parameters: [
           {
@@ -380,7 +380,7 @@ const definitions: SkillConfig[] = [
         id: "deep-search",
         name: "Deep Search Pipeline",
         description:
-          "Multi-round iterative deep search combining AI evaluation with heuristic scoring. Expands queries into sub-queries, fetches full text when available for 5-dimension scoring, discovers new queries from high-quality results, and decomposes roundup articles into trackable sub-events. Returns papers with fused scores (AI 70% + heuristic 30%). Best for thorough literature discovery on a research topic.",
+          "Multi-round iterative deep search combining AI evaluation with heuristic scoring. Expands queries into sub-queries, fetches full text when available for 5-dimension scoring, discovers new queries from high-quality results, and decomposes roundup articles into trackable sub-events. Returns papers with fused scores (AI 70% + heuristic 30%). Best for thorough literature discovery on a research topic. ⚠ High-cost operation: each round involves multi-source API calls and AI evaluation. Can take several minutes. Use search-online-papers for simple queries.",
         category: "search",
         parameters: [
           {

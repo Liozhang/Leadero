@@ -51,7 +51,16 @@ const definitions: SkillConfig[] = [
         type: "array",
         description: "Array of search result objects with { title, abstract, url, snippet } fields",
         required: true,
-        items: { type: "object" },
+        items: {
+          type: "object",
+          properties: {
+            title: { type: "string" },
+            abstract: { type: "string" },
+            url: { type: "string" },
+            snippet: { type: "string" },
+          },
+          required: ["title"],
+        },
       },
     ],
     handler: "discoverExtractEntities",

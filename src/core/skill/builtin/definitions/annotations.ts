@@ -4,7 +4,7 @@ const definitions: SkillConfig[] = [
       {
         id: "sync-annotation-tags",
         name: "Sync Annotation Tags to Parent",
-        description: "Sync annotation tags to their parent item. Add mode: add new tags from annotations without removing existing ones. Sync mode: add new tags and remove orphaned tags that no longer exist on any annotation. Remove mode: strip all annotation-originated tags from the parent. Use this to keep parent item tags in sync with your PDF highlights and comments. No AI required — operates on tag data only. The sync mode is the most thorough but will remove tags you manually added to the parent if they are not present on any annotation.",
+        description: "Sync annotation tags to their parent item. Add mode: add new tags from annotations without removing existing ones. Sync mode: add new tags and remove orphaned tags that no longer exist on any annotation. Remove mode: strip all annotation-originated tags from the parent. Use this to keep parent item tags in sync with your PDF highlights and comments. No AI required — operates on tag data only. ⚠ Sync mode removes ALL parent tags not present on any annotation, including manually-added ones. Use 'add' mode for non-destructive updates.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },

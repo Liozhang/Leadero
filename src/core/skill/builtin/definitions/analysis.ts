@@ -94,7 +94,7 @@ const definitions: SkillConfig[] = [
       {
         id: "qa-paper-fulltext",
         name: "Full-text Q&A",
-        description: "Search within PDF full-text to find passages relevant to a question, then use AI to generate an answer. Retrieval is local (no AI), answer generation uses AI. Use qa-paper-fulltext for targeted questions about paper content; use summarize-paper for a general overview. Requires indexed PDFs — items without full-text index will return no results.",
+        description: "Search within PDF full-text to find passages relevant to a question, then use AI to generate an answer. Retrieval is local (no AI), answer generation uses AI. Use qa-paper-fulltext for targeted questions about paper content; use summarize-paper for a general overview. Requires indexed PDFs — items without full-text index will return no results. If neither itemId nor collectionId is provided, searches all PDF attachments in the library.",
         category: "analysis",
         parameters: [
           { name: "question", type: "string", description: "Question to answer", required: true },

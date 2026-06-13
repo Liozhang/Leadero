@@ -113,7 +113,7 @@ const definitions: SkillConfig[] = [
         id: "cross-analyze-papers",
         name: "Cross-Analyze Papers",
         description:
-          "Analyze multiple papers (3-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; for focused two-paper comparison, call get-item on both papers and compare manually. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers).",
+          "Analyze multiple papers (3-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; for focused two-paper comparison, call get-item on both papers and compare manually. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers). At least one of itemIds or collectionId must be provided.",
         category: "synthesis",
         parameters: [
           {
