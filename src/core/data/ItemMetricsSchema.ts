@@ -7,6 +7,8 @@
  * @module core/data/ItemMetricsSchema
  */
 
+import { invalidateColumnCache } from "./queryPlain";
+
 const SCHEMA_VERSION = 2;
 const PREF_KEY = "itemMetrics.schemaVersion";
 
@@ -70,6 +72,9 @@ class ItemMetricsSchema {
           );
         }
       });
+
+      // Invalidate column cache so SELECT * sees newly added columns immediately
+      invalidateColumnCache("leadero_item_metrics");
 
       Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);
       this.initialized = true;
