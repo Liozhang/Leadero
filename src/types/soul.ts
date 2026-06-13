@@ -5,7 +5,7 @@ export interface SoulConfig {
   personality: string;
   values?: string;
   constraints?: string;
-  examples?: string;
+  guidelines?: string;
   systemPrompt?: string;
   isPreset: boolean;
   createdAt: number;

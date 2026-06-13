@@ -95,7 +95,7 @@ class ContextBuilder {
     let prompt = `You are ${agent.name}. ${s.personality}.`;
     if (s.values) prompt += `\n\nValues: ${s.values}`;
     if (s.constraints) prompt += `\n\nConstraints: ${s.constraints}`;
-    if (s.examples) prompt += `\n\nExamples and guidelines:\n${s.examples}`;
+    if (s.guidelines) prompt += `\n\nBehavioral guidelines:\n${s.guidelines}`;
     return prompt + SoulManager.getInjectionDefense();
   }
 

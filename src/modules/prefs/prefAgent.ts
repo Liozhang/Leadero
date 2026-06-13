@@ -170,20 +170,20 @@ function populateSkillsList(doc: Document, selectedSkills?: string[]) {
   for (const skill of skills) {
     const enabled = SkillManager.isSkillEnabled(skill.id);
     const row = doc.createElement("div");
-    row.style.cssText = "display: flex; align-items: center; gap: 6px; padding: 2px 0;";
+    row.className = "skill-checkbox-row";
+    if (!enabled) row.classList.add("disabled");
 
     const checkbox = doc.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = selected.has(skill.id);
     checkbox.setAttribute("data-skill-id", skill.id);
-    checkbox.style.cssText = "margin: 0;";
+    checkbox.style.margin = "0";
 
     const label = doc.createElement("span");
     label.textContent = skill.name || skill.id;
-    label.style.cssText = "font-size: 12px;";
     if (!enabled) {
-      label.style.cssText += " opacity: 0.5; color: gray;";
-      row.style.cssText += " opacity: 0.5;";
+      label.style.opacity = "0.5";
+      label.style.color = "gray";
     }
 
     row.appendChild(checkbox);
@@ -219,30 +219,30 @@ function fillSoulEditor(doc: Document, soul?: EmbeddedSoul) {
   const personality = doc.getElementById("leadero-agent-personality") as HTMLTextAreaElement;
   const values = doc.getElementById("leadero-agent-values") as HTMLTextAreaElement;
   const constraints = doc.getElementById("leadero-agent-constraints") as HTMLTextAreaElement;
-  const examples = doc.getElementById("leadero-agent-examples") as HTMLTextAreaElement;
+  const guidelines = doc.getElementById("leadero-agent-guidelines") as HTMLTextAreaElement;
 
   if (personality) personality.value = soul?.personality || "";
   if (values) values.value = soul?.values || "";
   if (constraints) constraints.value = soul?.constraints || "";
-  if (examples) examples.value = soul?.examples || "";
+  if (guidelines) guidelines.value = soul?.guidelines || "";
 }
 
 function readSoulEditor(doc: Document): EmbeddedSoul {
   const personality = doc.getElementById("leadero-agent-personality") as HTMLTextAreaElement;
   const values = doc.getElementById("leadero-agent-values") as HTMLTextAreaElement;
   const constraints = doc.getElementById("leadero-agent-constraints") as HTMLTextAreaElement;
-  const examples = doc.getElementById("leadero-agent-examples") as HTMLTextAreaElement;
+  const guidelines = doc.getElementById("leadero-agent-guidelines") as HTMLTextAreaElement;
 
   return {
     personality: personality?.value || "",
     values: values?.value || undefined,
     constraints: constraints?.value || undefined,
-    examples: examples?.value || undefined,
+    guidelines: guidelines?.value || undefined,
   };
 }
 
 function setSoulEditorReadonly(doc: Document, readonly: boolean) {
-  const ids = ["leadero-agent-personality", "leadero-agent-values", "leadero-agent-constraints", "leadero-agent-examples"];
+  const ids = ["leadero-agent-personality", "leadero-agent-values", "leadero-agent-constraints", "leadero-agent-guidelines"];
   for (const id of ids) {
     const el = doc.getElementById(id) as HTMLElement;
     if (el) setFieldState(el, readonly);

@@ -64,7 +64,7 @@ export function soulFromParsed(
     personality: sanitizeSoulField(parsed.frontmatter.personality),
     values: parsed.frontmatter.values ? sanitizeSoulField(parsed.frontmatter.values) : undefined,
     constraints: parsed.frontmatter.constraints ? sanitizeSoulField(parsed.frontmatter.constraints) : undefined,
-    examples: parsed.body ? sanitizeSoulField(parsed.body) : undefined,
+    guidelines: parsed.body ? sanitizeSoulField(parsed.body) : undefined,
     isPreset,
     createdAt: Date.now(),
     updatedAt: Date.now(),

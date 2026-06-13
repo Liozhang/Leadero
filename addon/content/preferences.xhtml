@@ -21,7 +21,7 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section"></html:h2></label>
 
       <!-- Toolbar: add + preset provider quick-add -->
-      <hbox align="center" style="justify-content: flex-end; gap: 8px;">
+      <hbox align="center" class="hbox-end" style="gap: var(--pref-space-xs);">
         <button class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add"></button>
         <menulist id="leadero-preset-provider-select" native="true">
           <menupopup>
@@ -114,7 +114,7 @@
 
             <!-- Auth section for OAuth providers (Copilot, Codex) -->
             <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
-              <html:div style="display: flex; align-items: flex-start; gap: 12px;">
+              <html:div class="auth-section-header">
                 <html:label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: 2px;"></html:label>
                 <html:div class="auth-section" style="flex: 1;">
                   <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
@@ -200,7 +200,7 @@
             <button class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;"></button>
             <button class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection"></button>
           </hbox>
-          <html:div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+          <html:div class="modal-status-bar">
             <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
             <html:span id="leadero-provider-test-message" class="connection-message"></html:span>
             <html:span id="leadero-model-test-status" class="connection-status"></html:span>
@@ -305,7 +305,7 @@
         <html:div class="modal-backdrop" id="leadero-agent-backdrop"></html:div>
         <html:div class="modal-dialog">
           <html:div class="modal-header">
-            <html:div style="display: flex; align-items: center; gap: 8px;">
+            <html:div class="modal-header-layout">
               <html:h3 class="modal-title" id="leadero-agent-modal-title" data-l10n-id="pref-agent-section"></html:h3>
               <html:span class="agent-level-badge" id="leadero-agent-level-badge"></html:span>
             </html:div>
@@ -338,8 +338,8 @@
               <html:textarea id="leadero-agent-values" rows="2" />
               <html:label data-l10n-id="pref-soul-boundary-label"></html:label>
               <html:textarea id="leadero-agent-constraints" rows="2" />
-              <html:label data-l10n-id="pref-agent-examples-label"></html:label>
-              <html:textarea id="leadero-agent-examples" rows="3" />
+              <html:label data-l10n-id="pref-agent-guidelines-label"></html:label>
+              <html:textarea id="leadero-agent-guidelines" rows="3" />
             </html:div>
           </html:div>
         </html:div>
@@ -357,7 +357,7 @@
             <html:label data-l10n-id="pref-model-temperature-label"></html:label>
             <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" />
             <html:label data-l10n-id="pref-agent-default-label"></html:label>
-            <html:label style="display: flex; align-items: center; gap: 4px;">
+            <html:label class="pref-checkbox">
               <html:input type="checkbox" id="leadero-agent-default" />
               <html:span data-l10n-id="pref-agent-default-checkbox"></html:span>
             </html:label>
@@ -456,7 +456,7 @@
       <html:div class="modal-dialog">
         <html:div class="modal-header">
           <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-prompts-modal-title" data-l10n-id="pref-prompts-modal-title"></html:h3>
-          <button class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" aria-label="Close">&#215;</button>
+          <html:button class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" aria-label="Close">&#215;</html:button>
         </html:div>
         <html:div class="modal-body">
           <!-- View mode -->
@@ -922,10 +922,10 @@
           </menupopup>
         </menulist>
 
-        <label class="pref-checkbox">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-extractL1" preference="extensions.zotero.leadero.brain.extractL1" />
           <html:span data-l10n-id="pref-brain-extractL1"></html:span>
-        </label>
+        </html:label>
         <html:div class="pref-indent-desc" data-l10n-id="pref-brain-extractL1-desc"></html:div>
 
         <html:label data-l10n-id="pref-brain-excluded-label"></html:label>

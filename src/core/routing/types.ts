@@ -8,7 +8,7 @@ export interface EmbeddedSoul {
   personality: string;
   values?: string;
   constraints?: string;
-  examples?: string;
+  guidelines?: string;
   systemPrompt?: string;
 }
 
