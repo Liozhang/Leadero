@@ -84,10 +84,8 @@ function journalTierScore(containerTitle: string | undefined, source: string, jc
   if (jcrScore > 0) return jcrScore;
   if (cassScore > 0) return cassScore;
 
-  const domainLower = (source ?? "").toLowerCase();
-  if (domainLower.includes(".edu") || domainLower.includes("ac.")) return 12;
-  if (domainLower.includes("doi.org")) return 8;
-  return 5;
+  // No journal data available — return 0 rather than giving unearned points
+  return 0;
 }
 
 function recencyScore(year: number | string): number {
