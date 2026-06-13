@@ -293,9 +293,9 @@ export class ProfileWindow {
       try { return !this.win.closed; } catch { return false; }
     };
 
-    // AbortController to cancel ongoing LLM extraction on window close
-    const abortController = new AbortController();
-    const onWindowClose = () => { abortController.abort(); };
+    // Simple abort signal (AbortController may not exist in XUL context)
+    const abortSignal = { aborted: false };
+    const onWindowClose = () => { abortSignal.aborted = true; };
     this.win.addEventListener("beforeunload", onWindowClose);
     this.win.addEventListener("unload", onWindowClose);
 
@@ -310,7 +310,7 @@ export class ProfileWindow {
     const cleanup = () => {
       if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = null; }
       clearTimeout(phaseTimer2);
-      abortController.abort();
+      abortSignal.aborted = true;
       try {
         this.win.removeEventListener("beforeunload", onWindowClose);
         this.win.removeEventListener("unload", onWindowClose);
@@ -319,7 +319,7 @@ export class ProfileWindow {
 
     try {
       const ProfileManager = (await import("../../core/memory/ProfileManager")).default;
-      const result = await ProfileManager.buildFromAllSessions(abortController.signal);
+      const result = await ProfileManager.buildFromAllSessions(abortSignal as AbortSignal);
 
       cleanup();
       if (!checkAlive()) return;
