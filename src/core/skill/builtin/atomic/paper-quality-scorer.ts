@@ -240,6 +240,19 @@ export async function heuristicScorePaper(
     journalImpactScore = venueScore;
     journalImpactNote = "Fallback to venue type";
   }
+
+  // Warning list veto: journals on the warning list get journal impact = 0
+  if (publicationTitle) {
+    try {
+      const warningStore = (await import("../../../data/WarningListStore")).default;
+      const isWarned = await warningStore.isWarning(publicationTitle);
+      if (isWarned) {
+        journalImpactScore = 0;
+        journalImpactNote += " [WARNING: journal on warning list]";
+      }
+    } catch { /* Warning store may not be available */ }
+  }
+
   factors.push({
     name: "Journal Impact",
     score: journalImpactScore,

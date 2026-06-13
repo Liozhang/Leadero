@@ -18,7 +18,7 @@ import { fuseScores } from "./scoring/score-fusion";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
 import webSearchProvider from "./WebSearchProvider"; import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapter";
-import { scoreAcademicArticle, prefetchJCRQuartiles } from "./scoring/academic-scorer";
+import { scoreAcademicArticle, prefetchMetrics } from "./scoring/academic-scorer";
 import { SearchLearning } from "./SearchLearning";
 
 // ==================== Types ====================
@@ -221,8 +221,8 @@ class SearchPipeline {
 
       // --- Heuristic scoring (use AI-generated concepts as dynamic keywords) ---
       const pipelineKeywords = concepts.length > 0 ? concepts : undefined;
-      // Prefetch JCR quartiles in one DB query (avoids per-paper async lookup)
-      const jcrQuartileMap = await prefetchJCRQuartiles(fetchResults.map(r => r.article));
+      // Prefetch JCR+CASS+Warning metrics in one DB query (avoids per-paper async lookup)
+      const { jcrQuartileMap, cassQuartileMap, warningSet } = await prefetchMetrics(fetchResults.map(r => r.article));
       const scored = fetchResults.map((r) => {
         const { score: heuristic } = heuristicScoreSearchResult(r.article, r.fullText ?? undefined, pipelineKeywords);
         const { score: academic } = scoreAcademicArticle({
@@ -234,7 +234,7 @@ class SearchPipeline {
           containerTitle: r.article.containerTitle,
           publicationType: r.article.publicationType,
           doi: r.article.doi,
-        }, jcrQuartileMap);
+        }, jcrQuartileMap, cassQuartileMap, warningSet);
         // Academic scorer complements heuristic: take the higher of the two
         return { ...r, heuristicScore: Math.max(heuristic, academic) };
       });

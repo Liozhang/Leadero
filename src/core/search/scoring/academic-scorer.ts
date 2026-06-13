@@ -53,14 +53,37 @@ function citationScore(citations: number): number {
   return 0;
 }
 
-function journalTierScore(containerTitle: string | undefined, source: string, jcrQuartileMap?: Map<string, string>): number {
+function journalTierScore(containerTitle: string | undefined, source: string, jcrQuartileMap?: Map<string, string>, cassQuartileMap?: Map<string, { quartile: number; isTop: boolean }>, warningSet?: Set<string>): number {
+  // Warning veto: if journal is on the warning list, score 0
+  if (containerTitle && warningSet?.has(containerTitle.toUpperCase())) return 0;
+
+  // JCR quartile scoring
+  let jcrScore = 0;
   if (containerTitle && jcrQuartileMap) {
     const q = jcrQuartileMap.get(containerTitle.toUpperCase());
-    if (q === "Q1") return 30;
-    if (q === "Q2") return 24;
-    if (q === "Q3") return 18;
-    if (q === "Q4") return 12;
+    if (q === "Q1") jcrScore = 30;
+    else if (q === "Q2") jcrScore = 24;
+    else if (q === "Q3") jcrScore = 18;
+    else if (q === "Q4") jcrScore = 12;
   }
+
+  // CASS quartile: use to adjust score (take lower of JCR/CASS for cautious estimate)
+  let cassScore = 0;
+  if (containerTitle && cassQuartileMap) {
+    const cass = cassQuartileMap.get(containerTitle.toUpperCase());
+    if (cass) {
+      if (cass.quartile === 1) cassScore = cass.isTop ? 30 : 27;
+      else if (cass.quartile === 2) cassScore = 22;
+      else if (cass.quartile === 3) cassScore = 16;
+      else if (cass.quartile === 4) cassScore = 10;
+    }
+  }
+
+  // If both JCR and CASS available, take the lower score (more conservative)
+  if (jcrScore > 0 && cassScore > 0) return Math.min(jcrScore, cassScore);
+  if (jcrScore > 0) return jcrScore;
+  if (cassScore > 0) return cassScore;
+
   const domainLower = (source ?? "").toLowerCase();
   if (domainLower.includes(".edu") || domainLower.includes("ac.")) return 12;
   if (domainLower.includes("doi.org")) return 8;
@@ -123,12 +146,57 @@ export async function prefetchJCRQuartiles(
 }
 
 /**
+ * Prefetch all journal quality metrics (JCR, CASS, Warning) for a batch of articles.
+ * Returns a tuple of [jcrQuartileMap, cassQuartileMap, warningSet].
+ */
+export async function prefetchMetrics(
+  articles: Array<{ containerTitle?: string }>
+): Promise<{
+  jcrQuartileMap: Map<string, string>;
+  cassQuartileMap: Map<string, { quartile: number; isTop: boolean }>;
+  warningSet: Set<string>;
+}> {
+  const names = articles
+    .map(a => a.containerTitle)
+    .filter((n): n is string => !!n);
+
+  const emptyResult = { jcrQuartileMap: new Map<string, string>(), cassQuartileMap: new Map<string, { quartile: number; isTop: boolean }>(), warningSet: new Set<string>() };
+  if (names.length === 0) return emptyResult;
+
+  const [jcrQuartileMap, cassQuartileMap, warningMap] = await Promise.all([
+    prefetchJCRQuartiles(articles),
+    (async () => {
+      try {
+        const cassStore = (await import("../../data/CASSStore")).default;
+        return await cassStore.batchLookupQuartiles(names);
+      } catch { return new Map<string, { quartile: number; isTop: boolean }>(); }
+    })(),
+    (async () => {
+      try {
+        const warningStore = (await import("../../data/WarningListStore")).default;
+        return await warningStore.batchLookupWarnings(names);
+      } catch { return new Map<string, any>(); }
+    })(),
+  ]);
+
+  const warningSet = new Set(warningMap.keys());
+  return { jcrQuartileMap, cassQuartileMap, warningSet };
+}
+
+/**
  * Score an academic article across 4 dimensions.
  *
  * Total: 0-100 (citation 33 + journal 33 + recency 17 + peerReview 17).
  * @param jcrQuartileMap - Prefetched JCR quartile map (from prefetchJCRQuartiles)
+ * @param cassQuartileMap - Prefetched CASS quartile map (from prefetchMetrics)
+ * @param warningSet - Set of warning journal names (from prefetchMetrics)
  */
-export function scoreAcademicArticle(meta: AcademicArticleMeta, jcrQuartileMap?: Map<string, string>): AcademicScorerResult {
+export function scoreAcademicArticle(
+  meta: AcademicArticleMeta,
+  jcrQuartileMap?: Map<string, string>,
+  cassQuartileMap?: Map<string, { quartile: number; isTop: boolean }>,
+  warningSet?: Set<string>,
+): AcademicScorerResult {
   const factors: ScoreFactor[] = [];
 
   // 1. Citation Impact (0-30)
@@ -142,7 +210,7 @@ export function scoreAcademicArticle(meta: AcademicArticleMeta, jcrQuartileMap?:
   });
 
   // 2. Journal Tier (0-30)
-  const s2 = journalTierScore(meta.containerTitle, meta.source, jcrQuartileMap);
+  const s2 = journalTierScore(meta.containerTitle, meta.source, jcrQuartileMap, cassQuartileMap, warningSet);
   factors.push({
     name: "Journal Tier",
     score: s2,

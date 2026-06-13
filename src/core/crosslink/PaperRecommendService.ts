@@ -29,6 +29,8 @@ export interface RecommendedPaper {
   confidence?: number;
   /** Whether this paper exists in the user's Zotero library */
   inLibrary?: boolean;
+  /** Whether the paper's journal is on the warning list */
+  isWarning?: boolean;
 }
 
 export interface RecommendCategory {
@@ -265,7 +267,61 @@ export const PaperRecommendService = {
 
   /** Update cache with current category state after a fetcher completes */
   refreshCache(itemId: number, categories: RecommendCategory[]): void {
-    setCached(itemId, { itemId, doi: getCached(itemId)?.doi, categories });
+    // Batch-check warning status for unmarked papers, then cache
+    this.markWarnings(categories).then(() => {
+      setCached(itemId, { itemId, doi: getCached(itemId)?.doi, categories });
+    });
+  },
+
+  /**
+   * Batch-check warning list for all papers whose isWarning is not yet set.
+   * Collects publicationTitle from in-library items, then marks results.
+   */
+  async markWarnings(categories: RecommendCategory[]): Promise<void> {
+    try {
+      const { default: warningStore } = await import('../data/WarningListStore');
+      const needsCheck: RecommendedPaper[] = [];
+      for (const cat of categories) {
+        for (const paper of cat.papers) {
+          if (paper.isWarning === undefined && paper.inLibrary && paper.itemId) {
+            needsCheck.push(paper);
+          }
+        }
+      }
+      if (needsCheck.length === 0) return;
+
+      // Fetch publicationTitle for each item
+      const nameMap = new Map<number, string>();
+      for (const paper of needsCheck) {
+        try {
+          const item = Zotero.Items.get(paper.itemId!);
+          if (item) {
+            const pub = item.getField('publicationTitle');
+            if (pub) nameMap.set(paper.itemId!, pub);
+          }
+        } catch { /* skip */ }
+      }
+
+      if (nameMap.size === 0) {
+        // No publication titles available — mark all as not warning
+        for (const paper of needsCheck) paper.isWarning = false;
+        return;
+      }
+
+      const names = [...nameMap.values()];
+      const warningMap = await warningStore.batchLookupWarnings(names);
+
+      for (const paper of needsCheck) {
+        const pub = nameMap.get(paper.itemId!);
+        if (pub) {
+          paper.isWarning = warningMap.has(pub.toUpperCase());
+        } else {
+          paper.isWarning = false;
+        }
+      }
+    } catch {
+      // Warning store not available — skip marking
+    }
   },
 
   /**
