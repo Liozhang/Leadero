@@ -122,7 +122,7 @@ export function friendlyErrorMessage(rawError: string): string {
     return getString('chat-error-server');
   if (code === 502 || code === 503 || msg.includes('service unavailable') || msg.includes('bad gateway'))
     return getString('chat-error-unavailable');
-  if (msg.includes('context_length_exceeded') || msg.includes('max.*token') || msg.includes('token limit') || msg.includes('too many tokens'))
+  if (msg.includes('context_length_exceeded') || /max[_ ]?token/.test(msg) || msg.includes('token limit') || msg.includes('too many tokens'))
     return getString('chat-error-token-limit');
   if (msg.includes('network') || msg.includes('fetch') || msg.includes('econnrefused') || msg.includes('timeout'))
     return getString('chat-error-network');

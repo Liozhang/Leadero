@@ -7,7 +7,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { errorExpandedAtom } from '../../atoms/messageUIState';
 import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
 
 interface RunErrorDisplayProps {
   messageId: string;
@@ -48,7 +48,7 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
 
       {isExpanded && (
         <div className="run-error-content">
-          <p className="run-error-message">{message}</p>
+          <p className="run-error-message">{friendlyErrorMessage(message)}</p>
           {isLastRun && onRetry && (
             <div className="run-error-actions">
               <button

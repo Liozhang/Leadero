@@ -1,4 +1,5 @@
 declare const Zotero: any;
+import { buildHttpError } from "../agent/agentErrors";
 
 export type StreamCallback = (token: string) => void;
 
@@ -325,7 +326,7 @@ export async function streamChatCompletion(params: {
 									errorMsg += ": " + errText.slice(0, 200);
 								}
 							}
-							reject(new Error(errorMsg));
+							reject(buildHttpError(status, errorMsg, errText));
 						}
 					}
 				}

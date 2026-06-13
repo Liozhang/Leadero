@@ -5,6 +5,28 @@
  */
 
 /**
+ * Build a structured HTTP error with status code and optional response metadata.
+ * Used by StreamingFetch and ZoteroFetch to propagate HTTP context to the
+ * retry layer (isRecoverableError / getRetryDelay).
+ */
+export function buildHttpError(
+  status: number,
+  message: string,
+  responseBody?: string,
+  responseHeaders?: Record<string, string>,
+): Error {
+  const err = new Error(message) as Error & {
+    statusCode: number; status: number;
+    responseBody?: string; responseHeaders?: Record<string, string>;
+  };
+  err.statusCode = status;
+  err.status = status;
+  if (responseBody) err.responseBody = responseBody;
+  if (responseHeaders) err.responseHeaders = responseHeaders;
+  return err;
+}
+
+/**
  * Classify whether an error is recoverable (worth retrying).
  * Client/configuration/context errors are never retried.
  */

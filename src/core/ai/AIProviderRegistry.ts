@@ -136,7 +136,13 @@ class ZoteroFetch {
         },
       } as Response;
     } catch (error: any) {
-      throw new Error(`Zotero HTTP request failed: ${error.message}`);
+      const httpErr = new Error(`Zotero HTTP request failed: ${error.message}`) as Error & {
+        statusCode?: number; responseBody?: string;
+      };
+      if (error.status != null) httpErr.statusCode = error.status;
+      if (error.responseText) httpErr.responseBody = error.responseText;
+      else if (error.xmlhttp?.responseText) httpErr.responseBody = error.xmlhttp.responseText;
+      throw httpErr;
     }
   }
 }
@@ -154,8 +160,9 @@ export class UnifiedAIProvider implements IAIProvider {
   private languageModel: LanguageModelV1 | null = null;
   private languageModelOverrides = new Map<string, LanguageModelV1>();
   private zoteroFetch = new ZoteroFetch();
-  /** Signal object passed to streamChatCompletion so abort() can cancel the XHR. */
-  private currentAbortSignal: { aborted: boolean } | null = null;
+  /** Active abort signals from concurrent executeStreaming calls. Using a Set prevents
+   *  race conditions when chat + research share the same cached provider instance. */
+  private activeAbortSignals = new Set<{ aborted: boolean }>();
   /** Authentication mode: "api_key", "copilot_auth", or "codex_auth" */
   private currentAuthMode: string = "api_key";
 
@@ -179,11 +186,14 @@ export class UnifiedAIProvider implements IAIProvider {
     return (getPref("ai.model.maxContext") as number) ?? 128000;
   }
 
-  /** Abort the in-flight streaming XHR. Called by AgentEngine.cancelExecution(). */
+  /** Abort all in-flight streaming XHRs. Called by AgentEngine.cancelExecution(). */
   abort(): void {
-    if (this.currentAbortSignal) {
-      this.currentAbortSignal.aborted = true;
-    }
+    for (const sig of this.activeAbortSignals) sig.aborted = true;
+    this.activeAbortSignals = new Set();
+  }
+
+  destroy(): void {
+    this.activeAbortSignals = new Set();
   }
 
   constructor(config: {
@@ -534,6 +544,7 @@ export class UnifiedAIProvider implements IAIProvider {
     // Build headers
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      ...LEADERO_HTTP_HEADERS,
     };
     if (this.providerType === 'anthropic') {
       headers['x-api-key'] = this.apiKey;
@@ -601,7 +612,7 @@ export class UnifiedAIProvider implements IAIProvider {
 
     // Execute streaming request
     const signal: { aborted: boolean } = { aborted: false };
-    this.currentAbortSignal = signal;
+    this.activeAbortSignals.add(signal);
     let streamResult: StreamingFetchResult;
     try {
     streamResult = await streamChatCompletion({
@@ -618,7 +629,7 @@ export class UnifiedAIProvider implements IAIProvider {
       signal,
     });
     } finally {
-      this.currentAbortSignal = null;
+      this.activeAbortSignals.delete(signal);
     }
 
     // Signal stream end

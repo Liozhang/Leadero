@@ -70,7 +70,7 @@ class RequestQueue {
 
         // Context/token limit exceeded — retrying won't help
         const msg = (error.message || "").toLowerCase();
-        if (msg.includes("context_length_exceeded") || msg.includes("max.*token") || msg.includes("token limit")) throw error;
+        if (msg.includes("context_length_exceeded") || /max[_ ]?token/.test(msg) || msg.includes("token limit")) throw error;
 
         // Only retry 429 rate-limit errors with backoff
         const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");

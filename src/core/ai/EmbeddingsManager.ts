@@ -13,6 +13,7 @@ import AICache from '../cache/AICache';
 import EmbeddingStore from '../search/EmbeddingStore';
 
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
+import { isRecoverableError, getRetryDelay } from '../agent/agentErrors';
 import { LEADERO_HTTP_HEADERS } from '../../utils/httpHeaders';
 import AIProviderRegistry from './AIProviderRegistry';
 import ConfigManager from '../../utils/config/ConfigManager';
@@ -148,37 +149,46 @@ export class EmbeddingsManager {
       return cached.data.embedding;
     }
 
-    try {
-      const { embedding } = await embed({
-        model: this.embeddingModel,
-        value: text,
-      });
-
-      // Record estimated token usage (embed API does not return usage)
+    const MAX_EMBED_RETRIES = 2;
+    for (let attempt = 0; attempt <= MAX_EMBED_RETRIES; attempt++) {
       try {
-        const TokenUsageStore = require('./TokenUsageStore').default;
-        const estimatedTokens = Math.ceil(text.length / 4);
-        TokenUsageStore.record({
-          feature: 'embedding',
-          modelId: this.modelName,
-          promptTokens: estimatedTokens,
-          completionTokens: 0,
-          totalTokens: estimatedTokens,
-          isEstimated: true,
+        const { embedding } = await embed({
+          model: this.embeddingModel,
+          value: text,
         });
-      } catch { /* non-critical */ }
 
-      await this.cache.set(cacheKey, {
-        embedding,
-        model: this.modelName,
-        dimension: embedding.length,
-        timestamp: Date.now(),
-      });
+        // Record estimated token usage (embed API does not return usage)
+        try {
+          const TokenUsageStore = require('./TokenUsageStore').default;
+          const estimatedTokens = Math.ceil(text.length / 4);
+          TokenUsageStore.record({
+            feature: 'embedding',
+            modelId: this.modelName,
+            promptTokens: estimatedTokens,
+            completionTokens: 0,
+            totalTokens: estimatedTokens,
+            isEstimated: true,
+          });
+        } catch { /* non-critical */ }
 
-      return embedding;
-    } catch (error: any) {
-      throw error instanceof Error ? error : new Error(String(error ?? 'Unknown error'));
+        await this.cache.set(cacheKey, {
+          embedding,
+          model: this.modelName,
+          dimension: embedding.length,
+          timestamp: Date.now(),
+        });
+
+        return embedding;
+      } catch (error: any) {
+        if (attempt < MAX_EMBED_RETRIES && isRecoverableError(error)) {
+          const delay = getRetryDelay(error, attempt + 1);
+          await Zotero.Promise.delay(delay);
+          continue;
+        }
+        throw error instanceof Error ? error : new Error(String(error ?? 'Unknown error'));
+      }
     }
+    throw new Error('Unreachable');
   }
 
   /**
