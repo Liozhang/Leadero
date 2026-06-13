@@ -221,7 +221,7 @@ const definitions: SkillConfig[] = [
         id: "get-library-stats",
         name: "Get Library Statistics",
         description:
-          "Return comprehensive library statistics: total items, items by type, year distribution (last 10 years), metadata coverage (DOI, abstract, PDF counts), collection coverage, tag and collection counts, top 10 authors, and top 10 journals. Use this to understand the composition and health of a library before proposing organizational changes. Read-only — safe to run at any time.",
+          "Return comprehensive library statistics: total items, items by type, year distribution (last 10 years), metadata coverage (DOI, abstract, PDF counts), collection coverage, tag and collection counts, top 10 authors, and top 10 journals. Intended for library organization workflows, health assessments, and when the user asks about their library composition.",
         category: "maintenance",
         parameters: [
           {

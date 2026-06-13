@@ -88,7 +88,7 @@ const definitions: SkillConfig[] = [
       {
         id: "list-collections",
         name: "Get Collections",
-        description: "List all collections with optional item counts. Use to discover available collections before operations like add-to-collection or delete-collection. Enable includeItemCount when you need to assess collection size before destructive actions.",
+        description: "List all collections with optional item counts. Used to look up collection IDs before performing collection operations (add-to-collection, delete-collection, move-items-to-collection) or when the user asks about their collection structure. Enable includeItemCount when you need to assess collection size before destructive actions.",
         category: "collections",
         parameters: [
           {
