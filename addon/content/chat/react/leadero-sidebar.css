@@ -39,10 +39,10 @@
 .leadero-root .soul-select-arrow { color: var(--fill-tertiary); transition: transform var(--transition-fast); flex-shrink: 0; }
 .leadero-root .soul-select-arrow.open { transform: rotate(180deg); }
 .leadero-root .soul-select-dropdown {
-  position: absolute; left: 12px; right: 12px; top: 100%; z-index: var(--z-setup);
+  position: absolute; left: var(--space-3); right: var(--space-3); top: 100%; z-index: var(--z-setup);
   background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 .leadero-root .soul-select-option {
   display: flex; flex-direction: column; gap: var(--space-0-5); padding: var(--space-1-5) var(--space-3); cursor: pointer;
@@ -73,7 +73,7 @@
   font-size: var(--text-base); outline: none; box-sizing: border-box;
 }
 .leadero-root .sidebar-search-input:focus { border-color: var(--accent-blue); }
-.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: calc(50% - var(--space-0-5)); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: 2px; border-radius: 50%; }
+.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: calc(50% - var(--space-0-5)); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: 50%; }
 .leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary); }
 
 /* ==================== SessionItem ==================== */
@@ -167,7 +167,7 @@
   border-radius: 3px;
   color: transparent;
   display: inline-block;
-  height: 14px;
+  height: var(--icon-base);
 }
 
 .leadero-root .skeleton-meta {
@@ -217,11 +217,11 @@
 .leadero-root .custom-select .trigger:hover { border-color: var(--fill-quinary); }
 .leadero-root .select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .options {
-  position: absolute; top: 100%; left: 0; right: 0; z-index: var(--z-setup); margin-top: 2px;
+  position: absolute; top: 100%; left: 0; right: 0; z-index: var(--z-setup); margin-top: var(--space-0-5);
   background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
 }
-.leadero-root .options-up { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 2px; }
+.leadero-root .options-up { top: auto; bottom: 100%; margin-top: 0; margin-bottom: var(--space-0-5); }
 .leadero-root .option { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); color: var(--fill-primary); cursor: pointer; }
 .leadero-root .option:hover { background-color: var(--fill-quinary); }
 .leadero-root .option:active { background-color: var(--fill-senary); }
@@ -360,7 +360,7 @@
 }
 .leadero-root .pg-section-loading {
   display: flex; flex-direction: column; align-items: center;
-  justify-content: center; min-height: 200px; gap: 8px;
+  justify-content: center; min-height: 200px; gap: var(--space-2);
   color: var(--fill-secondary);
 }
 .leadero-root .pg-section-loading .pg-section-spinner {

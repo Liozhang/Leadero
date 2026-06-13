@@ -425,7 +425,7 @@
 
 .leadero-root .discovery-entity-type-badge {
   font-size: var(--text-2xs);
-  padding: 1px var(--space-1-5);
+  padding: var(--space-px) var(--space-1-5);
   border-radius: var(--radius-sm);
   background: var(--fill-senary);
   color: var(--fill-secondary);
@@ -502,7 +502,7 @@
 
 .leadero-root .discovery-entity-lib-badge {
   font-size: var(--text-2xs);
-  padding: 1px var(--space-1);
+  padding: var(--space-px) var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--accent-green-bg);
   color: var(--accent-green);
@@ -510,7 +510,7 @@
 
 .leadero-root .discovery-entity-source-badge {
   font-size: var(--text-2xs);
-  padding: 1px var(--space-1);
+  padding: var(--space-px) var(--space-1);
   border-radius: var(--radius-sm);
 }
 
@@ -599,7 +599,7 @@
 
 .leadero-root .discovery-timeline-type-badge {
   font-size: var(--text-2xs);
-  padding: 1px var(--space-1);
+  padding: var(--space-px) var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--fill-senary);
   color: var(--fill-secondary);
@@ -1157,7 +1157,7 @@
 .leadero-root .discovery-force-legend-item {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0-75);
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
@@ -1219,7 +1219,7 @@
 .leadero-root .discovery-graph-legend-item {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0-75);
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
@@ -1426,7 +1426,7 @@
 
 .leadero-root .discovery-entity-type-badge.small {
   font-size: var(--text-xs);
-  padding: 1px var(--space-1-5);
+  padding: var(--space-px) var(--space-1-5);
 }
 
 /* ══════════════════════════════════════════════════════════════

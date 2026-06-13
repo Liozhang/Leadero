@@ -28,7 +28,7 @@
 .leadero-root .toast-visible { opacity: 1; transform: translateY(0); }
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary); }
 .leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: 500; white-space: nowrap; }
-.leadero-root .toast-close { padding: 2px; cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
+.leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
 .leadero-root .toast-close:hover { background-color: var(--fill-quinary); }
 .leadero-root .toast-info { border-left: 3px solid var(--accent-blue); }
 .leadero-root .toast-success { border-left: 3px solid var(--accent-green); }
@@ -52,7 +52,7 @@
 .leadero-root .status-dot.error { background-color: var(--accent-red); }
 .leadero-root .status-dot.idle { background-color: var(--fill-quarternary); }
 .leadero-root .tool-badge {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-lg);
+  display: inline-flex; align-items: center; padding: var(--space-px) var(--space-1-5); border-radius: var(--radius-lg);
   font-size: var(--text-2xs); font-family: var(--font-mono); background-color: var(--fill-quinary);
   color: var(--fill-secondary); max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -361,7 +361,7 @@
   font-size: var(--text-xs); color: var(--fill-secondary); max-width: min(200px, 100%);
   animation: leadero-attachment-in 0.2s ease-out;
 }
-.leadero-root .attachment-chip.image-chip { padding: 2px; background: none; border: 1px solid var(--fill-quinary); }
+.leadero-root .attachment-chip.image-chip { padding: var(--space-0-5); background: none; border: 1px solid var(--fill-quinary); }
 .leadero-root .attachment-thumb {
   width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm);
   transition: transform var(--transition-fast);

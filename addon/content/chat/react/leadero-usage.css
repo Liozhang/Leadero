@@ -118,7 +118,7 @@
   position: relative;
   height: 16px;
   min-width: calc(53 * var(--heatmap-cell-width) - 2px);
-  margin-left: 32px;
+  margin-left: var(--space-8);
   margin-bottom: var(--space-1);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);

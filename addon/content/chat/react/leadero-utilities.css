@@ -33,7 +33,7 @@
   left: 0;
   right: 0;
   z-index: var(--z-search-dropdown);
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
@@ -72,7 +72,7 @@
   color: var(--fill-tertiary);
   cursor: pointer;
   display: flex;
-  padding: 2px;
+  padding: var(--space-0-5);
   border-radius: 50%;
 }
 
@@ -95,7 +95,7 @@
   min-width: 0;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
 }
 
 .leadero-root .run-status-indicator button {
@@ -130,7 +130,7 @@
   width: 2px;
   height: 1em;
   background: var(--fill-secondary);
-  margin-left: 2px;
+  margin-left: var(--space-0-5);
   vertical-align: text-bottom;
   animation: leadero-cursor-blink 0.8s ease-in-out infinite;
 }
@@ -253,7 +253,7 @@
   flex: 1;
 }
 .leadero-root .review-meta {
-  font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: 2px;
+  font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--space-0-5);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .leadero-root .review-card-actions {
@@ -318,7 +318,7 @@
 }
 
 .leadero-root .model-selection.compact {
-  margin: 0 -4px;
+  margin: 0 calc(-1 * var(--space-1));
 }
 
 .leadero-root .model-selection-btn {
@@ -339,7 +339,7 @@
 
 .leadero-root .model-selection-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--space-1));
   right: 0;
   min-width: 180px;
   max-height: 240px;
@@ -432,7 +432,7 @@
 }
 
 .leadero-root .slash-menu-item-icon {
-  width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+  width: var(--icon-lg); height: var(--icon-lg); display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; font-size: var(--text-base);
 }
 .leadero-root .slash-menu-item-label {
@@ -555,7 +555,7 @@
 /* ── Headings (GitHub proportions) ── */
 .leadero-root .leadero-markdown h1,
 .leadero-root .leadero-markdown h2 {
-  margin-top: 24px;
+  margin-top: var(--space-6);
   margin-bottom: var(--space-4);
   font-weight: 700;
   line-height: 1.25;
@@ -564,7 +564,7 @@
 .leadero-root .leadero-markdown h4,
 .leadero-root .leadero-markdown h5,
 .leadero-root .leadero-markdown h6 {
-  margin-top: 24px;
+  margin-top: var(--space-6);
   margin-bottom: var(--space-4);
   font-weight: 600;
   line-height: 1.25;
@@ -692,11 +692,11 @@
 }
 .leadero-root .leadero-markdown table th {
   font-weight: 600;
-  padding: 6px 13px;
+  padding: var(--space-1-5) 13px;
   border: 1px solid var(--fill-quinary) !important;
 }
 .leadero-root .leadero-markdown table td {
-  padding: 6px 13px;
+  padding: var(--space-1-5) 13px;
   border: 1px solid var(--fill-quinary) !important;
 }
 .leadero-root .leadero-markdown table tr { border-top: 1px solid var(--fill-quinary) !important; }
@@ -761,7 +761,7 @@
 .leadero-root .md-code-block-btn {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0-75);
   padding: var(--space-0-5) var(--space-1-5);
   border: none;
   border-radius: var(--radius-sm);
@@ -1115,8 +1115,8 @@
   background: var(--fill-senary);
 }
 .leadero-root .item-picker-checkbox {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-md);
+  height: var(--icon-md);
   border: 2px solid var(--fill-quarternary);
   border-radius: var(--radius-xs);
   display: flex;

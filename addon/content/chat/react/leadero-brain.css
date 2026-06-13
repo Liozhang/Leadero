@@ -329,8 +329,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-md);
+  height: var(--icon-md);
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -602,7 +602,7 @@
   z-index: var(--z-toolbar);
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
@@ -656,7 +656,7 @@
   position: absolute;
   z-index: var(--z-force-toolbar);
   pointer-events: none;
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
@@ -668,7 +668,7 @@
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
 }
 
 .leadero-root .brain-force-tooltip-meta {
@@ -868,7 +868,7 @@
   margin-left: var(--space-2);
 }
 .leadero-root .brain-view-toggle-btn {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border: none;
   background: transparent;
   color: var(--fill-secondary);
@@ -963,7 +963,7 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   background: var(--fill-quinary);
-  padding: 1px 6px;
+  padding: var(--space-px) var(--space-1-5);
   border-radius: 999px;
 }
 
@@ -1090,7 +1090,7 @@
 
 .leadero-root .brain-relation-type {
   font-size: var(--text-2xs);
-  padding: 1px 6px;
+  padding: var(--space-px) var(--space-1-5);
   border-radius: var(--radius-xs);
   background: var(--accent-blue-bg);
   color: var(--accent-blue);
@@ -1216,7 +1216,7 @@
 /* Small tab-like button (min-width: auto, compact padding, small font) */
 .leadero-root .brain-insights-tab {
   min-width: auto;
-  padding: 2px var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
   font-size: var(--text-xs);
 }
 
@@ -1238,8 +1238,8 @@
 /* Domain/tag chip (small font, compact padding, inline margin) */
 .leadero-root .brain-domain-tag {
   font-size: var(--text-2xs);
-  padding: 2px var(--space-2);
-  margin: 0 3px 3px 0;
+  padding: var(--space-0-5) var(--space-2);
+  margin: 0 var(--space-0-75) var(--space-0-75) 0;
 }
 
 /* Centered content block (vertical padding, centered text) */

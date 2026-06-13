@@ -31,7 +31,7 @@
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   line-height: 1.5;
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -113,7 +113,7 @@
   color: var(--fill-secondary);
 }
 .leadero-root .tool-call-display-content {
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
 }
 
 /* ToolCallItem */
@@ -178,7 +178,7 @@
 .leadero-root .tool-call-arg-row {
   display: flex;
   gap: var(--space-2);
-  padding: 1px 0;
+  padding: var(--space-px) 0;
   align-items: baseline;
 }
 .leadero-root .tool-call-arg-key {
@@ -210,7 +210,7 @@
 .leadero-root .tool-call-arg-toggle {
   background: none;
   border: none;
-  padding: 1px;
+  padding: var(--space-px);
   cursor: pointer;
   color: var(--fill-tertiary);
   display: inline-flex;
@@ -225,7 +225,7 @@
   border-left: 1px solid var(--fill-quinary);
 }
 .leadero-root .tool-call-arg-list-item {
-  padding: 1px 0;
+  padding: var(--space-px) 0;
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   word-break: break-word;
@@ -233,7 +233,7 @@
 .leadero-root .tool-call-arg-list-more {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  padding: 1px 0;
+  padding: var(--space-px) 0;
 }
 
 /* Tool result container */
@@ -362,7 +362,7 @@
 .leadero-root .diff-deleted {
   background: var(--accent-red-bg);
   color: var(--accent-red);
-  padding: 1px 3px;
+  padding: var(--space-px) var(--space-0-75);
   border-radius: 2px;
   text-decoration: line-through;
 }
@@ -371,7 +371,7 @@
 .leadero-root .diff-added {
   background: var(--accent-green-bg);
   color: var(--accent-green);
-  padding: 1px 3px;
+  padding: var(--space-px) var(--space-0-75);
   border-radius: 2px;
 }
 
@@ -440,7 +440,7 @@
 .leadero-root .diff-replace-row {
   display: flex;
   align-items: baseline;
-  gap: 2px;
+  gap: var(--space-0-5);
   flex-wrap: wrap;
 }
 
@@ -521,7 +521,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
   flex-wrap: wrap;
 }
 .leadero-root .diff-field-name {
@@ -533,8 +533,8 @@
 /* Color swatch */
 .leadero-root .diff-color-swatch {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  width: var(--icon-base);
+  height: var(--icon-base);
   border-radius: var(--radius-sm);
   border: 1px solid var(--fill-quaternary);
   vertical-align: middle;
@@ -599,7 +599,7 @@
   font-size: var(--text-2xs);
   cursor: pointer;
   border-radius: var(--radius-sm);
-  padding: 1px 4px;
+  padding: var(--space-px) var(--space-1);
 }
 .leadero-root .tool-result-image-btn:hover {
   background: var(--fill-quinary);
@@ -672,7 +672,7 @@
   font-weight: 600;
   color: var(--fill-secondary);
   background: var(--fill-quinary);
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
 }
 .leadero-root .tool-result-paper-images-grid {
@@ -709,10 +709,10 @@
   object-fit: contain;
 }
 .leadero-root .tool-result-paper-images-meta {
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
 }
@@ -733,9 +733,9 @@
   white-space: nowrap;
 }
 .leadero-root .tool-result-paper-images-actions {
-  padding: 4px 8px 8px;
+  padding: var(--space-1) var(--space-2) var(--space-2);
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .leadero-root .tool-result-paper-images-fullview {
   position: fixed;
@@ -786,6 +786,6 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   text-align: center;
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
 }
 
