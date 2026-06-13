@@ -39,49 +39,52 @@ export function registerItemTreeColumns(): void {
       label: getString("itemtree-status-label"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
-      dataProvider: (item: Zotero.Item, data: Record<string, any>) => {
+      // Pack status + summary into JSON for renderCell. Empty string keeps
+      // sort/filter behavior clean for items without AI data.
+      dataProvider: (item: Zotero.Item, _dataKey: string) => {
         const aiData = itemAIData.get(item.id);
         if (!aiData) return "";
-
-        switch (aiData.status) {
-          case "analyzing":
-            return "🔄";
-          case "analyzed":
-            return "✓";
-          case "error":
-            return "⚠";
-          default:
-            return "";
-        }
+        return JSON.stringify({
+          s: aiData.status,
+          m: (aiData.summary || "").substring(0, 50),
+        });
       },
-      renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-        const aiData = itemAIData.get(item.id);
-        if (!aiData) {
-          cell.textContent = "";
-          cell.classList.add("leadero-cell-empty");
-          return;
+      // Zotero signature: (index, data, column, isFirstColumn) => HTMLElement.
+      // Item is no longer passed; we re-resolve via dataProvider's value.
+      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+        const span = document.createElement("span");
+        span.className = `cell ${column.className || ""} leadero-ai-cell`;
+
+        if (!data) {
+          span.classList.add("leadero-cell-empty");
+          return span;
         }
 
-        cell.classList.add("leadero-ai-cell");
-        cell.dataset.status = aiData.status;
-
-        switch (aiData.status) {
-          case "analyzing":
-            cell.textContent = "🔄";
-            cell.title = getString("itemtree-analyzing");
-            cell.classList.add("leadero-analyzing");
-            break;
-          case "analyzed":
-            cell.textContent = "✓";
-            cell.title = `${getString("itemtree-status-analyzed")}: ${(aiData.summary || "").substring(0, 50) || getString("context-pane-no-summary")}`;
-            cell.classList.add("leadero-analyzed");
-            break;
-          case "error":
-            cell.textContent = "⚠";
-            cell.title = getString("itemtree-analysis-failed");
-            cell.classList.add("leadero-error");
-            break;
+        try {
+          const parsed = JSON.parse(data) as { s: string; m?: string };
+          span.dataset.status = parsed.s;
+          switch (parsed.s) {
+            case "analyzing":
+              span.textContent = "🔄";
+              span.title = getString("itemtree-analyzing");
+              span.classList.add("leadero-analyzing");
+              break;
+            case "analyzed":
+              span.textContent = "✓";
+              span.title = `${getString("itemtree-status-analyzed")}: ${parsed.m || getString("context-pane-no-summary")}`;
+              span.classList.add("leadero-analyzed");
+              break;
+            case "error":
+              span.textContent = "⚠";
+              span.title = getString("itemtree-analysis-failed");
+              span.classList.add("leadero-error");
+              break;
+          }
+        } catch {
+          // Non-JSON data (legacy/external); fall back to plain text.
+          span.textContent = data;
         }
+        return span;
       },
       sortBy: "data",
       filterable: true,
@@ -92,40 +95,59 @@ export function registerItemTreeColumns(): void {
       label: getString("itemtree-keywords-label"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
-      dataProvider: (item: Zotero.Item) => {
+      // Pack keyword list (top 3) + total count into JSON for renderCell.
+      dataProvider: (item: Zotero.Item, _dataKey: string) => {
         const aiData = itemAIData.get(item.id);
         if (!aiData || !aiData.keywords || aiData.keywords.length === 0) {
           return "";
         }
-        return aiData.keywords.slice(0, 3).join(", ");
+        return JSON.stringify({
+          k: aiData.keywords.slice(0, 3),
+          n: aiData.keywords.length,
+        });
       },
-      renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-        const aiData = itemAIData.get(item.id);
-        cell.classList.add("leadero-keywords-cell");
+      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+        const span = document.createElement("span");
+        span.className = `cell ${column.className || ""} leadero-keywords-cell`;
 
-        if (!aiData || !aiData.keywords || aiData.keywords.length === 0) {
-          cell.textContent = "";
-          return;
+        if (!data) {
+          return span;
         }
 
-        while (cell.firstChild) cell.removeChild(cell.firstChild);
-        const fragment = doc.createDocumentFragment();
+        let keywords: string[] = [];
+        let total = 0;
+        try {
+          const parsed = JSON.parse(data) as { k: string[]; n: number };
+          keywords = parsed.k || [];
+          total = parsed.n || 0;
+        } catch {
+          // Legacy plain-text fallback: split by ", ".
+          keywords = data.split(", ");
+          total = keywords.length;
+        }
 
-        aiData.keywords.slice(0, 3).forEach((keyword) => {
-          const tag = doc.createElement("span");
+        if (keywords.length === 0) {
+          return span;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        keywords.forEach((keyword) => {
+          const tag = document.createElement("span");
           tag.className = "leadero-keyword-tag";
           tag.textContent = keyword;
           fragment.appendChild(tag);
         });
 
-        if (aiData.keywords.length > 3) {
-          const more = doc.createElement("span");
+        if (total > keywords.length) {
+          const more = document.createElement("span");
           more.className = "leadero-keyword-more";
-          more.textContent = `+${aiData.keywords.length - 3}`;
+          more.textContent = `+${total - keywords.length}`;
           fragment.appendChild(more);
         }
 
-        cell.appendChild(fragment);
+        span.appendChild(fragment);
+        return span;
       },
     });
 
@@ -134,22 +156,23 @@ export function registerItemTreeColumns(): void {
       label: getString("itemtree-related-items"),
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
-      dataProvider: (item: Zotero.Item) => {
+      dataProvider: (item: Zotero.Item, _dataKey: string) => {
         const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
         return relatedCount > 0 ? String(relatedCount) : "";
       },
-      renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-        const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
-        cell.classList.add("leadero-related-cell");
+      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+        const span = document.createElement("span");
+        span.className = `cell ${column.className || ""} leadero-related-cell`;
 
-        if (relatedCount === 0) {
-          cell.textContent = "";
-          return;
+        if (data) {
+          span.textContent = data;
+          span.classList.add("leadero-has-related");
+          const count = Number(data);
+          if (!Number.isNaN(count)) {
+            span.title = `${count} ${getString("itemtree-items-count", { args: { count } })}`;
+          }
         }
-
-        cell.textContent = String(relatedCount);
-        cell.title = `${relatedCount} ${getString("itemtree-items-count", { args: { count: relatedCount } })}`;
-        cell.classList.add("leadero-has-related");
+        return span;
       },
     });
 
@@ -163,20 +186,20 @@ export function registerItemTreeColumns(): void {
         enabledTreeIDs: ["main"],
         flex: 0.5,
         staticWidth: true,
-        dataProvider: (item: Zotero.Item) => {
+        dataProvider: (item: Zotero.Item, _dataKey: string) => {
           const metrics = _metricsProvider?.get(item.id);
           return metrics?.jif != null ? metrics.jif.toFixed(3) : "";
         },
-        renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-          const metrics = _metricsProvider?.get(item.id);
-          cell.classList.add("leadero-jif-cell");
-          if (!metrics || metrics.jif == null) {
-            cell.textContent = "";
-            return;
+        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+          const span = document.createElement("span");
+          span.className = `cell ${column.className || ""} leadero-jif-cell`;
+          span.style.textAlign = "right";
+
+          if (data) {
+            span.textContent = data;
+            span.title = `${getString("itemtree-jif-label")}: ${data}`;
           }
-          cell.textContent = metrics.jif.toFixed(3);
-          cell.style.textAlign = "right";
-          cell.title = `${getString("itemtree-jif-label")}: ${metrics.jif.toFixed(3)}`;
+          return span;
         },
       });
 
@@ -187,21 +210,29 @@ export function registerItemTreeColumns(): void {
         enabledTreeIDs: ["main"],
         flex: 0.5,
         staticWidth: true,
-        dataProvider: (item: Zotero.Item) => {
+        dataProvider: (item: Zotero.Item, _dataKey: string) => {
           const metrics = _metricsProvider?.get(item.id);
-          return metrics?.jifQuartile ?? "";
+          if (!metrics?.jifQuartile) return "";
+          // Pack quartile + isWarning flag into JSON for renderCell.
+          return JSON.stringify({ q: metrics.jifQuartile, w: !!metrics.isWarning });
         },
-        renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-          const metrics = _metricsProvider?.get(item.id);
-          cell.classList.add("leadero-quartile-cell");
-          if (!metrics?.jifQuartile) {
-            cell.textContent = "";
-            return;
+        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+          const span = document.createElement("span");
+          span.className = `cell ${column.className || ""} leadero-quartile-cell`;
+
+          if (data) {
+            try {
+              const parsed = JSON.parse(data) as { q: string; w?: boolean };
+              span.textContent = parsed.q;
+              span.dataset.quartile = parsed.q;
+              if (parsed.w) span.dataset.warning = "true";
+              span.title = `${getString("itemtree-quartile-label")}: ${parsed.q}`;
+            } catch {
+              // Fall back to raw text if not JSON (legacy/edited data).
+              span.textContent = data;
+            }
           }
-          cell.textContent = metrics.jifQuartile;
-          cell.dataset.quartile = metrics.jifQuartile;
-          if (metrics.isWarning) cell.dataset.warning = "true";
-          cell.title = `${getString("itemtree-quartile-label")}: ${metrics.jifQuartile}`;
+          return span;
         },
       });
 
@@ -215,30 +246,39 @@ export function registerItemTreeColumns(): void {
           enabledTreeIDs: ["main"],
           flex: 0.5,
           staticWidth: true,
-          dataProvider: (item: Zotero.Item) => {
+          dataProvider: (item: Zotero.Item, _dataKey: string) => {
             const metrics = _metricsProvider?.get(item.id);
             if (!metrics?.cassQuartile) return "";
-            let text = String(metrics.cassQuartile);
-            if (metrics.cassIsTop) text += "T";
-            return text;
+            // Pack CASS info into JSON: quartile, isTop, category (locale-aware).
+            const category = Zotero.locale?.startsWith("zh")
+              ? metrics.cassCategory
+              : metrics.cassCategoryEn;
+            return JSON.stringify({
+              q: String(metrics.cassQuartile),
+              t: !!metrics.cassIsTop,
+              c: category || "",
+            });
           },
-          renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-            const metrics = _metricsProvider?.get(item.id);
-            cell.classList.add("leadero-cass-cell");
-            if (!metrics?.cassQuartile) {
-              cell.textContent = "";
-              return;
+          renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+            const span = document.createElement("span");
+            span.className = `cell ${column.className || ""} leadero-cass-cell`;
+
+            if (data) {
+              try {
+                const parsed = JSON.parse(data) as { q: string; t?: boolean; c?: string };
+                let text = parsed.q;
+                if (parsed.t) {
+                  span.classList.add("leadero-cass-top");
+                  text += "T";
+                }
+                span.textContent = text;
+                span.dataset.cassQuartile = parsed.q;
+                span.title = `${parsed.q} — ${parsed.c || ""}`;
+              } catch {
+                span.textContent = data;
+              }
             }
-            let text = String(metrics.cassQuartile);
-            if (metrics.cassIsTop) {
-              cell.classList.add("leadero-cass-top");
-              text += "T";
-            }
-            cell.textContent = text;
-            cell.dataset.cassQuartile = String(metrics.cassQuartile);
-            // Tooltip: show category name (switch locale between CN/EN)
-            const category = Zotero.locale?.startsWith("zh") ? metrics.cassCategory : metrics.cassCategoryEn;
-            cell.title = `${metrics.cassQuartile} — ${category || ""}`;
+            return span;
           },
         });
       }
@@ -253,21 +293,32 @@ export function registerItemTreeColumns(): void {
           enabledTreeIDs: ["main"],
           flex: 0.5,
           staticWidth: true,
-          dataProvider: (item: Zotero.Item) => {
+          dataProvider: (item: Zotero.Item, _dataKey: string) => {
             const metrics = _metricsProvider?.get(item.id);
-            return metrics?.isWarning ? "!" : "";
+            if (!metrics?.isWarning) return "";
+            // Pack warning year + reason into JSON for tooltip.
+            return JSON.stringify({
+              y: metrics.warningYear,
+              r: metrics.warningLevel || "",
+            });
           },
-          renderCell: (doc: Document, cell: HTMLElement, item: Zotero.Item) => {
-            const metrics = _metricsProvider?.get(item.id);
-            cell.classList.add("leadero-warning-cell");
-            if (!metrics?.isWarning) {
-              cell.textContent = "";
-              return;
+          renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
+            const span = document.createElement("span");
+            span.className = `cell ${column.className || ""} leadero-warning-cell`;
+
+            if (data) {
+              span.textContent = "!";
+              span.classList.add("leadero-has-warning");
+              try {
+                const parsed = JSON.parse(data) as { y?: number; r?: string };
+                const reason = parsed.r || "";
+                const year = parsed.y ?? "";
+                span.title = `${getString("itemtree-warning-label")} (${year})${reason ? ": " + reason : ""}`;
+              } catch {
+                span.title = getString("itemtree-warning-label");
+              }
             }
-            cell.textContent = "!";
-            cell.classList.add("leadero-has-warning");
-            const reason = metrics.warningLevel || "";
-            cell.title = `${getString("itemtree-warning-label")} (${metrics.warningYear})${reason ? ": " + reason : ""}`;
+            return span;
           },
         });
       }
