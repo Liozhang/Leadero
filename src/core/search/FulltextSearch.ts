@@ -321,8 +321,13 @@ class FulltextSearch {
       const cjk = text.replace(/[^\u4e00-\u9fff\u3400-\u4dbf\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/g, "");
       const terms = new Set<string>();
       const windowSize = 4;
-      for (let i = 0; i <= cjk.length - windowSize; i++) {
-        terms.add(cjk.slice(i, i + windowSize));
+      if (cjk.length < windowSize) {
+        // Short CJK text: use char unigrams as fallback
+        for (const ch of cjk) terms.add(ch);
+      } else {
+        for (let i = 0; i <= cjk.length - windowSize; i++) {
+          terms.add(cjk.slice(i, i + windowSize));
+        }
       }
       return Array.from(terms).slice(0, 20);
     }
