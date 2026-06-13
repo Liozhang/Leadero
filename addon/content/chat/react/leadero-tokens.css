@@ -30,14 +30,15 @@
 
 /* Leadero-specific design tokens (not provided by Zotero) */
 .leadero-root {
-  /* ── Typography: 5-level type scale (13px base, matches Zotero native) ── */
+  /* ── Typography: 7-level type scale (13px base, matches Zotero native) ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
   --text-base: 13px;  /* body text, UI labels */
-  --text-lg:  16px;   /* subheadings */
-  --text-xl:  19px;   /* headings */
+  --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
+  --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
+  --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
 
   /* ── Radius: unified scale ── */
   --radius-xs: 3px;

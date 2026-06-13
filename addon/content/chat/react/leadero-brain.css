@@ -715,7 +715,7 @@
 }
 
 .leadero-root .brain-digest-content h2 {
-  font-size: var(--text-xl);
+  font-size: var(--text-md);
   font-weight: 600;
   margin: var(--space-4) 0 var(--space-2) 0;
   color: var(--fill-primary);
@@ -1134,7 +1134,7 @@
 
 .leadero-root .brain-graph-title-row h2 {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--fill-primary);
 }
@@ -1250,7 +1250,7 @@
 
 /* Section title inside dialogs */
 .leadero-root .brain-section-title {
-  font-size: var(--text-base);
+  font-size: var(--text-xs);
   font-weight: 600;
   margin-bottom: var(--space-2);
 }

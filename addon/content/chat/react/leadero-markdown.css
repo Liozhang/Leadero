@@ -167,7 +167,7 @@
   color: var(--accent-red);
 }
 .leadero-root .tool-call-item-body {
-  padding: var(--space-0-5) var(--space-3) var(--space-1-5) 28px;
+  padding: var(--space-0-5) var(--space-3) var(--space-1-5) var(--indent-tool-icon);
 }
 
 /* ArgumentDisplay */

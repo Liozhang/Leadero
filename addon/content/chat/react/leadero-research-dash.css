@@ -337,7 +337,7 @@
 }
 
 .leadero-root .research-dash-report-content h2 {
-  font-size: var(--text-xl);
+  font-size: var(--text-md);
   font-weight: 600;
   margin: var(--space-4) 0 var(--space-2) 0;
   padding-bottom: var(--space-1);
