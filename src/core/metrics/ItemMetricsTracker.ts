@@ -183,6 +183,8 @@ class ItemMetricsTracker {
 
   /**
    * Find items that have JCR data but are missing CASS/warning fields (v2 migration).
+   * cass_quartile = 0 is used as a sentinel for "queried, not found in CASS",
+   * so we only return items where cass_quartile IS NULL (never queried).
    */
   private async findStale(): Promise<number[]> {
     try {
@@ -371,6 +373,24 @@ class ItemMetricsTracker {
             isWarning: metrics.isWarning,
             warningLevel: metrics.warningLevel,
             warningYear: metrics.warningYear,
+          });
+        }
+
+        // If we have JCR data but no CASS result, persist cass_quartile = 0
+        // as a sentinel to distinguish "queried, not found" from "never queried".
+        // This prevents findStale from re-processing on every startup.
+        if (jcrJif != null && cass === undefined && entries.every(e => e.itemID !== id)) {
+          entries.push({
+            itemID: id,
+            jif: jcrJif,
+            jifQuartile: jcrQ,
+            cassQuartile: 0,
+            cassCategory: null,
+            cassCategoryEn: null,
+            cassIsTop: false,
+            isWarning: !!warning,
+            warningLevel: warning?.warning_level ?? null,
+            warningYear: warning?.warning_year ?? null,
           });
         }
       } catch { /* skip individual failures */ }
