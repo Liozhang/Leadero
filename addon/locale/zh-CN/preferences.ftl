@@ -113,6 +113,13 @@ pref-auto-delay = 分析延迟 (ms)
 pref-auto-scan-enabled-label = 自动扫描条目元数据
 pref-auto-scan-create-note-label = 自动创建扫描笔记
 
+# 条目列表列
+prefs-item-columns-title = 条目列表列
+prefs-item-columns-desc = 在 Zotero 条目列表中显示或隐藏期刊质量指标列。
+prefs-item-columns-jcr = JCR 影响因子与分区
+prefs-item-columns-cass = 中科院分区
+prefs-item-columns-warning = 期刊预警名单
+
 # 自动操作（无 AI）
 pref-auto-actions-title = 自动操作（无 AI）
 pref-auto-actions-desc = 不消耗 AI Token 的自动化操作：撤稿检查、标签同步和重复检测。

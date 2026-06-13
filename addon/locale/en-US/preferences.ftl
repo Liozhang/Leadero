@@ -113,6 +113,13 @@ pref-auto-delay = Analysis delay (ms)
 pref-auto-scan-enabled-label = Auto-scan item metadata
 pref-auto-scan-create-note-label = Auto-create scan notes
 
+# Item List Columns
+prefs-item-columns-title = Item List Columns
+prefs-item-columns-desc = Show or hide journal quality columns in the Zotero item tree.
+prefs-item-columns-jcr = JCR Impact Factor & Quartile
+prefs-item-columns-cass = CAS Quartile (Chinese Academy of Sciences)
+prefs-item-columns-warning = Journal Warning List
+
 # Auto Actions (no LLM)
 pref-auto-actions-title = Auto Actions (no AI)
 pref-auto-actions-desc = Automated actions that don't consume AI tokens: retraction check, tag sync, and duplicate detection.

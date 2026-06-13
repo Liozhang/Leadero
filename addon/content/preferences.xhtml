@@ -1035,6 +1035,27 @@
       </html:div>
     </groupbox>
 
+    <!-- ==================== Item List Columns ==================== -->
+    <groupbox aria-label="Item List Columns">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-item-columns-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-item-columns-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showColumns" preference="extensions.zotero.leadero.itemMetrics.showColumns" />
+          <html:span data-l10n-id="prefs-item-columns-jcr"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showCASColumns" preference="extensions.zotero.leadero.itemMetrics.showCASColumns" />
+          <html:span data-l10n-id="prefs-item-columns-cass"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showWarningColumn" preference="extensions.zotero.leadero.itemMetrics.showWarningColumn" />
+          <html:span data-l10n-id="prefs-item-columns-warning"></html:span>
+        </html:label>
+      </html:div>
+    </groupbox>
+
     <!-- ==================== Auto Actions (no LLM) ==================== -->
     <groupbox aria-label="Auto Actions">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-auto-actions-title"></html:h2></label>
