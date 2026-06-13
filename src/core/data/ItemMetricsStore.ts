@@ -13,6 +13,13 @@ export interface ItemMetrics {
   itemId: number;
   jif: number | null;
   jifQuartile: string | null;
+  cassQuartile: number | null;
+  cassCategory: string | null;
+  cassCategoryEn: string | null;
+  cassIsTop: boolean;
+  isWarning: boolean;
+  warningLevel: string | null;
+  warningYear: number | null;
   citationCount: number | null;
   citationSource: string | null;
   lastUpdated: number;
@@ -73,6 +80,13 @@ class ItemMetricsStore {
     data: {
       jif?: number | null;
       jifQuartile?: string | null;
+      cassQuartile?: number | null;
+      cassCategory?: string | null;
+      cassCategoryEn?: string | null;
+      cassIsTop?: boolean;
+      isWarning?: boolean;
+      warningLevel?: string | null;
+      warningYear?: number | null;
       citationCount?: number | null;
       citationSource?: string | null;
     }
@@ -81,12 +95,19 @@ class ItemMetricsStore {
       await Zotero.DB.executeTransaction(async () => {
         await Zotero.DB.queryAsync(
           `INSERT OR REPLACE INTO leadero_item_metrics
-           (item_id, jif, jif_quartile, citation_count, citation_source, last_updated)
-           VALUES (?, ?, ?, ?, ?, ?)`,
+           (item_id, jif, jif_quartile, cass_quartile, cass_category, cass_category_en, cass_is_top, is_warning, warning_level, warning_year, citation_count, citation_source, last_updated)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             itemID,
             data.jif ?? null,
             data.jifQuartile ?? null,
+            data.cassQuartile ?? null,
+            data.cassCategory ?? null,
+            data.cassCategoryEn ?? null,
+            data.cassIsTop ? 1 : 0,
+            data.isWarning ? 1 : 0,
+            data.warningLevel ?? null,
+            data.warningYear ?? null,
             data.citationCount ?? null,
             data.citationSource ?? null,
             Date.now(),
@@ -139,6 +160,13 @@ export function rowToMetrics(row: any): ItemMetrics {
     itemId: row.item_id,
     jif: row.jif,
     jifQuartile: row.jif_quartile,
+    cassQuartile: row.cass_quartile ?? null,
+    cassCategory: row.cass_category ?? null,
+    cassCategoryEn: row.cass_category_en ?? null,
+    cassIsTop: row.cass_is_top === 1,
+    isWarning: row.is_warning === 1,
+    warningLevel: row.warning_level ?? null,
+    warningYear: row.warning_year ?? null,
     citationCount: row.citation_count,
     citationSource: row.citation_source,
     lastUpdated: row.last_updated,

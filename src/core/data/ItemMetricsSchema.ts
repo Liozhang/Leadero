@@ -7,7 +7,7 @@
  * @module core/data/ItemMetricsSchema
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const PREF_KEY = "itemMetrics.schemaVersion";
 
 class ItemMetricsSchema {
@@ -43,6 +43,31 @@ class ItemMetricsSchema {
             CREATE INDEX IF NOT EXISTS idx_item_metrics_updated
             ON leadero_item_metrics(last_updated)
           `);
+        }
+
+        // v2: CASS quartile + warning status
+        if (currentVersion < 2) {
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_quartile INTEGER`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_category TEXT`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_category_en TEXT`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_is_top INTEGER DEFAULT 0`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN is_warning INTEGER DEFAULT 0`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN warning_level TEXT`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN warning_year INTEGER`
+          );
         }
       });
 
