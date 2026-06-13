@@ -156,11 +156,6 @@ declare namespace _ZoteroTypes {
       "autoActions.duplicateCheck": boolean;
       "autoActions.delay": number;
       "autoActions.retractionTagName": string;
-      "cass.schemaVersion": number;
-      "warningList.schemaVersion": number;
-      "itemMetrics.showColumns": boolean;
-      "itemMetrics.showCASColumns": boolean;
-      "itemMetrics.showWarningColumn": boolean;
     };
   }
 }
