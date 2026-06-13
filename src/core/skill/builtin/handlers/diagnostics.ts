@@ -70,6 +70,8 @@ const SKIP_TOOLS = new Set([
   "recommend-journals", "analyze-journal-fit",
   "suggest-citations", "check-citations",
   "cluster-annotations",
+  // Journal metrics — needs real journal name for meaningful result
+  "get-journal-metrics",
   // Chat history needing sessionId
   "chat-get-session", "chat-get-messages",
 

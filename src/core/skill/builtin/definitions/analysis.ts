@@ -419,6 +419,22 @@ const definitions: SkillConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "get-journal-metrics",
+        name: "Get Journal Metrics",
+        description:
+          "Query comprehensive journal quality metrics from local databases. Returns JCR Impact Factor and quartile, CAS (Chinese Academy of Sciences) quartile and category, and any journal warning records. No network needed — all data is local. " +
+          "Use this to evaluate a journal's academic standing before submission or when assessing paper quality.",
+        category: "analysis",
+        parameters: [
+          { name: "journalName", type: "string", description: "Journal name to query (case-insensitive)", required: true },
+          { name: "issn", type: "string", description: "ISSN for precise lookup (optional, overrides name lookup if provided)", required: false },
+        ],
+        handler: "getJournalMetrics",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

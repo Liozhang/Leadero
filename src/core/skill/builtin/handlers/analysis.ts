@@ -1053,6 +1053,86 @@ const handlers = {
     const { listTemplates } = await import("../atomic/format-spec-loader");
     return { templates: listTemplates() };
   },
+
+  // ── Journal Metrics (JCR + CASS + Warning) ──────────────────────
+
+  async getJournalMetrics(args: {
+    journalName: string;
+    issn?: string;
+  }): Promise<any> {
+    const { journalName, issn } = args;
+    if (!journalName && !issn) {
+      return { error: "journalName or issn is required" };
+    }
+
+    const result: {
+      journalName: string;
+      jcr?: Record<string, any>;
+      cass?: Record<string, any>;
+      warnings?: Array<Record<string, any>>;
+    } = { journalName: journalName || "" };
+
+    // JCR lookup
+    try {
+      const jcrStore = (await import("../../../data/JCRStore")).default;
+      const jcrRecord = await jcrStore.lookup(
+        issn ? { issn } : { journalName },
+      );
+      if (jcrRecord) {
+        result.jcr = {
+          year: jcrRecord.jcr_year,
+          jif: jcrRecord.jif,
+          fiveYearJif: jcrRecord.five_year_jif,
+          jifQuartile: jcrRecord.jif_quartile,
+          jifRank: jcrRecord.jif_rank,
+          jci: jcrRecord.jci,
+          totalCites: jcrRecord.total_cites,
+          totalArticles: jcrRecord.total_articles,
+        };
+        if (!result.journalName) result.journalName = jcrRecord.journal_name;
+      }
+    } catch { /* JCR store may not be available */ }
+
+    // CASS lookup
+    try {
+      const cassStore = (await import("../../../data/CASSStore")).default;
+      const cassRecord = await cassStore.lookup(
+        issn ? { issn } : { journalName },
+      );
+      if (cassRecord) {
+        result.cass = {
+          year: cassRecord.cass_year,
+          majorCategory: cassRecord.major_category,
+          majorCategoryEn: cassRecord.major_category_en,
+          majorQuartile: cassRecord.major_quartile,
+          majorRank: cassRecord.major_rank,
+          majorTotal: cassRecord.major_total,
+          isTop: cassRecord.is_top,
+          isReview: cassRecord.is_review,
+          isOA: cassRecord.is_oa,
+          minorCategories: cassRecord.minor_categories,
+        };
+        if (!result.journalName) result.journalName = cassRecord.journal_name;
+      }
+    } catch { /* CASS store may not be available */ }
+
+    // Warning lookup
+    try {
+      const warningStore = (await import("../../../data/WarningListStore")).default;
+      const warnings = await warningStore.lookup(result.journalName);
+      if (warnings.length > 0) {
+        result.warnings = warnings.map((w: { warning_year: number; warning_level: string | null; warning_level_en: string | null; warning_reason: string | null; warning_reason_en: string | null }) => ({
+          year: w.warning_year,
+          level: w.warning_level,
+          levelEn: w.warning_level_en,
+          reason: w.warning_reason,
+          reasonEn: w.warning_reason_en,
+        }));
+      }
+    } catch { /* Warning store may not be available */ }
+
+    return result;
+  },
 };
 
 export default handlers;
