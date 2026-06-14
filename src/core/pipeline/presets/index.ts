@@ -1,0 +1,45 @@
+/**
+ * Pipeline Preset Registry
+ *
+ * Central registry for all pipeline presets. Each preset defines:
+ * - PipelineDefinition (phases, tool restrictions)
+ * - PhaseHooks (buildMessage, parseOutput, onToolResult per phase)
+ * - Lifecycle hooks (beforePipeline, onResume, buildResult)
+ */
+
+import type { PipelinePreset } from '../types';
+
+const presets = new Map<string, PipelinePreset>();
+
+export function registerPreset(p: PipelinePreset): void {
+  presets.set(p.definition.type, p);
+}
+
+export function getPreset(type: string): PipelinePreset | undefined {
+  return presets.get(type);
+}
+
+export function listPresets(): Array<{
+  type: string;
+  label: string;
+  description: string;
+  phaseCount: number;
+}> {
+  return [...presets.values()].map(p => ({
+    type: p.definition.type,
+    label: p.definition.label,
+    description: p.definition.description,
+    phaseCount: p.definition.phases.length,
+  }));
+}
+
+// Register presets on import
+import { researchPreset } from './research';
+import { literatureScanPreset } from './literature-scan';
+import { citationTracePreset } from './citation-trace';
+import { gapAnalysisPreset } from './gap-analysis';
+
+registerPreset(researchPreset);
+registerPreset(literatureScanPreset);
+registerPreset(citationTracePreset);
+registerPreset(gapAnalysisPreset);

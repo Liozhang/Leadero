@@ -1,0 +1,271 @@
+/**
+ * Pipeline Engine — Type Definitions
+ *
+ * Generic pipeline orchestration for multi-phase autonomous tasks.
+ * Extracted from ResearchOrchestrator patterns.
+ */
+
+import type { AgentAction } from '../../types/agent';
+
+// ── Status ──
+
+export type PipelineStatus = 'planning' | 'executing' | 'paused' | 'completed' | 'failed' | 'cancelled';
+
+// ── Phase Definition (declarative) ──
+
+export interface PhaseDefinition {
+  /** Unique phase ID within pipeline (e.g. "exploration", "extract", "trace") */
+  id: string;
+  /** Display label for UI */
+  label: string;
+  /** kebab-case tool IDs whitelisted for this phase (must match AgentEngine filter) */
+  allowedTools: string[];
+  /** PromptTemplateManager key for system prompt */
+  systemPromptKey?: string;
+  /** Fallback system prompt when template is not found */
+  fallbackPrompt: string;
+  /** Disable force synthesis at 95% context limit (research phases want this) */
+  disableForceSynthesis?: boolean;
+  /** Disable AgentEngine's built-in citation verification (research preset needs its own) */
+  disableVerification?: boolean;
+  /** Idle timeout override in ms (default: 600000 = 10min for pipeline phases) */
+  idleTimeoutMs?: number;
+  /** Whether this phase has sequential sub-tasks (dimensions, sections, papers) */
+  hasSubTasks?: boolean;
+  /** Max sub-tasks to prevent unbounded loops */
+  maxSubTasks?: number;
+  /** Pause for user confirmation before starting this phase */
+  pauseBefore?: boolean;
+  /** Pause for user confirmation after completing this phase */
+  pauseAfter?: boolean;
+  /** Token budget for this phase (optional, inherited from pipeline if unset) */
+  tokenBudget?: number;
+}
+
+// ── Pipeline Definition (declarative) ──
+
+export interface PipelineDefinition {
+  /** Pipeline type identifier (e.g. "research", "literature-scan", "citation-trace") */
+  type: string;
+  /** Display name */
+  label: string;
+  /** Description for UI */
+  description: string;
+  /** Ordered phase definitions */
+  phases: PhaseDefinition[];
+  /** Token budget for the entire pipeline */
+  tokenBudget?: number;
+}
+
+// ── Sub-task ──
+
+export interface SubTaskDef {
+  id: string;
+  label: string;
+  payload: Record<string, any>;
+}
+
+// ── Pipeline Config (runtime input) ──
+
+export interface PipelineConfig {
+  question: string;
+  scope?: string;
+  constraints?: string;
+  collectionId?: number;
+  selectedItems?: number[];
+  maxItems?: number;
+  timeoutMinutes?: number;
+  /** Pipeline-specific parameters */
+  params?: Record<string, any>;
+}
+
+// ── RunState (in-memory during execution) ──
+
+export interface RunState {
+  sessionId: string;
+  definition: PipelineDefinition;
+  config: PipelineConfig;
+  /** EvidenceStore instance — presets can call archiveIfNeeded / serialize directly */
+  evidenceStore: any; // EvidenceStore — typed as any to avoid circular import
+  /** Structured output from each completed phase */
+  phaseOutputs: Record<string, any>;
+  /** phaseId → subIndex → output content (index assignment, not push, for resume safety) */
+  subTaskOutputs: Record<string, Record<number, string>>;
+  /** Action log (truncated to 200 entries on checkpoint save) */
+  actionLog: AgentAction[];
+  /** Progress report function (updates Zotero status bar + frontend) */
+  report: (detail: string, iteration?: number, extra?: Record<string, any>) => void;
+  /** Progress event callback for frontend UI */
+  onProgress?: (event: PipelineProgressEvent) => void;
+  /** Zotero progress queue ID */
+  queueId: string;
+  /** Output collection ID (set by preset.beforePipeline) */
+  outputCollectionId?: number;
+  /** Sub-collection ID (preset-managed) */
+  subCollectionId?: number;
+  /** Mutable sub-index tracker (shared between engine and preset) */
+  subIndexTracker: { value: number };
+  /**
+   * Pipeline-specific mutable state — presets read/write freely, engine only
+   * serializes/deserializes via JSON for checkpoint persistence.
+   *
+   * Convention: only store JSON-compatible values.
+   * Use Array instead of Set (convert in hooks as needed).
+   * Module singletons (e.g. graphTracker) live in preset closures, not here.
+   */
+  mutable: Record<string, any>;
+}
+
+// ── Phase Context (passed to hooks) ──
+
+export interface PhaseContext {
+  config: PipelineConfig;
+  phase: PhaseDefinition;
+  phaseOutputs: Readonly<Record<string, any>>;
+  subTaskOutputs: Readonly<Record<string, Record<number, string>>>;
+  evidenceManifest: string;
+  /** Read-only view of pipeline-specific mutable state */
+  mutable: Readonly<Record<string, any>>;
+}
+
+// ── Phase Hooks (preset-provided per phase) ──
+
+export interface PhaseHooks {
+  /** Build the user message for this phase / sub-task execution */
+  buildMessage: (ctx: PhaseContext, subTask?: SubTaskDef) => string | Promise<string>;
+  /** Parse AgentEngine output into structured data and optional sub-tasks */
+  parseOutput: (content: string, ctx: PhaseContext) => {
+    output: any;
+    subTasks?: SubTaskDef[];
+  };
+  /** Called after a phase completes, before checkpoint save */
+  onPhaseComplete?: (output: any, state: RunState) => Promise<void>;
+  /**
+   * Called after each tool execution within a phase.
+   * Presets encapsulate: graphTracker updates, evidence archiving, learnings
+   * extraction, brain triggers, readNoteIds tracking, etc.
+   */
+  onToolResult?: (
+    toolName: string,
+    args: any,
+    result: string,
+    success: boolean,
+    state: RunState,
+  ) => void;
+}
+
+// ── Pipeline Preset ──
+
+export interface PipelinePreset {
+  definition: PipelineDefinition;
+  /** phaseId → hooks mapping */
+  hooks: Record<string, PhaseHooks>;
+  /**
+   * Pre-pipeline hook (corresponds to ResearchOrchestrator.startResearch setup).
+   * Runs before AgentEngine creation. Can create Zotero collections, run pre-search, etc.
+   */
+  beforePipeline?: (config: PipelineConfig, sessionId: string) => Promise<{
+    /** Pre-processing message prefix (prepended to Phase 1's buildMessage result) */
+    preMessage?: string;
+    /** Initial state for RunState.mutable */
+    initialState?: Record<string, any>;
+    /** Zotero collection ID for pipeline outputs */
+    outputCollectionId?: number;
+    /** Sub-collection ID for evidence notes */
+    subCollectionId?: number;
+  }>;
+  /**
+   * Resume-only hook (called after state restoration, before phase loop restart).
+   * Used for pipeline-specific state rebuild (e.g. graphTracker from actionLog).
+   * NOT called on first start — only on resumePipeline().
+   */
+  onResume?: (state: RunState) => void | Promise<void>;
+  /**
+   * Runtime truncation callback (AgentEngine hit iteration limit / context overflow).
+   * Called before checkpoint save and pause.
+   */
+  onTruncated?: (state: RunState, phaseIndex: number, subIndex: number) => void;
+  /** Build the final pipeline result from accumulated state */
+  buildResult: (state: RunState) => Promise<PipelineResult>;
+}
+
+// ── Pipeline Session (persisted to MemoryStore) ──
+
+export interface PipelineSession {
+  sessionId: string;
+  pipelineType: string;
+  question: string;
+  status: PipelineStatus;
+  createdAt: number;
+  updatedAt: number;
+  completedAt?: number;
+  config?: PipelineConfig;
+  error?: string;
+  currentPhaseIndex?: number;
+  currentSubIndex?: number;
+  /** Zotero collection ID for this pipeline's outputs */
+  outputCollectionId?: number;
+  /** Sub-collection ID for evidence notes */
+  subCollectionId?: number;
+  result?: PipelineResult;
+}
+
+// ── Pipeline Phase State (checkpoint) ──
+
+export interface PipelinePhaseState {
+  sessionId: string;
+  pipelineType: string;
+  /** Structured output from each completed phase */
+  phaseOutputs: Record<string, any>;
+  /** phaseId → subIndex → output content */
+  subTaskOutputs: Record<string, Record<number, string>>;
+  /** Current phase index (0-based) for resume */
+  currentPhaseIndex: number;
+  /** Current sub-task index within the active phase */
+  currentSubIndex: number;
+  /** Serialized EvidenceStore state */
+  evidenceSerialized?: string;
+  /** Truncated action log for graph rebuild on resume */
+  actionLog: AgentAction[];
+  /** Pipeline-specific mutable state snapshot (JSON-serialized) */
+  metadata: Record<string, any>;
+}
+
+// ── Progress Event ──
+
+export interface PipelineProgressEvent {
+  sessionId?: string;
+  pipelineType: string;
+  stage: 'executing' | 'done' | 'error' | 'waiting_user';
+  type: 'detail' | 'phase' | 'subtask' | 'iteration';
+  detail: string;
+  /** i18n status code for UI layer */
+  statusCode?: string;
+  phase?: {
+    id: string;
+    label: string;
+    index: number;
+    total: number;
+    subIndex?: number;
+    subTotal?: number;
+  };
+  subTasks?: string[];
+  iteration?: number;
+  toolCallCount?: number;
+}
+
+// ── Pipeline Result ──
+
+export interface PipelineResult {
+  sessionId: string;
+  pipelineType: string;
+  /** Structured output data from all phases */
+  data: Record<string, any>;
+  /** Human-readable report content (markdown) */
+  reportContent?: string;
+  /** Generated Zotero note IDs */
+  noteIds?: number[];
+  /** Confidence score (0-1) */
+  confidence?: number;
+  completedAt: number;
+}
