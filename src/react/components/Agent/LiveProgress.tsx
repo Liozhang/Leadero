@@ -53,7 +53,16 @@ const LiveToolCard = React.memo(function LiveToolCard({
     <div className={`inline-tool-call${failed ? ' failed' : ''}`}>
       <div
         className="inline-tool-call-header"
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setExpanded((prev) => !prev);
+          }
+        }}
       >
         <ToolIcon size={ICON.sm} />
         <span className="inline-tool-call-name">{label}</span>
