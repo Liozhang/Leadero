@@ -100,7 +100,7 @@ export class UsageWindowBridge {
   private iframeWindow: Window | null = null;
   private store: any = null;
   private destroyed = false;
-  private _profileAbortController: AbortController | null = null;
+  private _profileAbortController: { aborted: boolean } | null = null;
 
   initialize(win: Window): void {
     this.win = win;
@@ -207,8 +207,9 @@ export class UsageWindowBridge {
         }
         case 'profile.extract': {
           const { default: ProfileManager } = await import('../../core/memory/ProfileManager');
-          this._profileAbortController = new AbortController();
-          const signal = this._profileAbortController.signal;
+          // Simple abort signal (AbortController may not exist in XUL context)
+          this._profileAbortController = { aborted: false };
+          const signal = this._profileAbortController;
           const onProgress = (phase: string) => {
             if (this.destroyed || !this.iframeWindow) return;
             try {
@@ -216,7 +217,7 @@ export class UsageWindowBridge {
             } catch { /* window closed */ }
           };
           try {
-            result = await ProfileManager.buildFromAllSessions(signal, onProgress);
+            result = await ProfileManager.buildFromAllSessions(signal as any, onProgress);
           } catch (e: any) {
             this._profileAbortController = null;
             if (e.name === 'AbortError') {
@@ -230,7 +231,7 @@ export class UsageWindowBridge {
         }
         case 'profile.abort': {
           if (this._profileAbortController) {
-            this._profileAbortController.abort();
+            this._profileAbortController.aborted = true;
             this._profileAbortController = null;
           }
           result = { aborted: true };
@@ -279,7 +280,7 @@ export class UsageWindowBridge {
   destroy(): void {
     this.destroyed = true;
     if (this._profileAbortController) {
-      this._profileAbortController.abort();
+      this._profileAbortController.aborted = true;
       this._profileAbortController = null;
     }
     this.win = null;
