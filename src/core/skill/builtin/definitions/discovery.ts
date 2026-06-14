@@ -465,6 +465,53 @@ const definitions: SkillConfig[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },
+  {
+    id: "discover-propose-dimension",
+    name: "Propose New Dimension",
+    description:
+      "Propose a new research dimension for the current domain. Use when you discover an important aspect during exploration that doesn't fit any of the existing 7 base dimensions (People, Organizations, Venues, Works, Methods, Funding, Policy). The proposal will be persisted and investigated in Phase 2. Prefer this over using a generic 'custom' type.",
+    category: "discovery",
+    parameters: [
+      {
+        name: "label",
+        type: "string",
+        description: "Display name for the new dimension (e.g., 'Clinical Trials', 'Biomarkers')",
+        required: true,
+      },
+      {
+        name: "suggestedEntityType",
+        type: "string",
+        description: "Closest base entity type or 'custom' if truly novel",
+        required: true,
+        enum: [
+          "person", "organization", "venue", "work", "method", "funding", "policy", "custom",
+        ],
+      },
+      {
+        name: "sampleQuery",
+        type: "string",
+        description: "Search query template for this dimension (use {domain} as placeholder)",
+        required: true,
+      },
+      {
+        name: "subTypes",
+        type: "array",
+        description: "Suggested sub-types within this dimension (optional)",
+        required: false,
+        items: { type: "string" },
+      },
+      {
+        name: "rationale",
+        type: "string",
+        description: "Why this dimension is important for the research domain",
+        required: false,
+      },
+    ],
+    handler: "discoverProposeDimension",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
 ];
 
 export default definitions;

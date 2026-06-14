@@ -3,6 +3,10 @@
 import type { EntityType } from "../../../../types/discovery";
 import type { EntityEvidence } from "../../../../types/discovery";
 
+function slugify(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+}
+
 const handlers = {
 
   // ── Search Domain ───────────────────────────────────────────
@@ -333,6 +337,38 @@ const handlers = {
         relatedEntityIds: args.relatedEntityIds || [],
       });
       return { success: true, activity };
+    } catch (e: any) {
+      return { success: false, error: e.message || String(e) };
+    }
+  },
+
+  // ── Propose Dimension ─────────────────────────────────────────
+
+  async discoverProposeDimension(args: {
+    label: string;
+    suggestedEntityType: string;
+    sampleQuery: string;
+    subTypes?: string[];
+    rationale?: string;
+    _domainId?: string;
+  }): Promise<{ success: boolean; dimension?: any; error?: string }> {
+    try {
+      const { default: registry } = await import("../../../pipeline/DimensionRegistry");
+      const proposal = {
+        id: slugify(args.label),
+        label: args.label,
+        suggestedEntityType: args.suggestedEntityType,
+        sampleQuery: args.sampleQuery,
+        priority: 2 as const,
+        subTypes: args.subTypes,
+        origin: 'ai-discovered' as const,
+      };
+      // domainId comes from pipeline context via _domainId convention
+      const domainId = args._domainId || '';
+      if (domainId) {
+        await registry.mergeAndSave(domainId, [proposal]);
+      }
+      return { success: true, dimension: proposal };
     } catch (e: any) {
       return { success: false, error: e.message || String(e) };
     }

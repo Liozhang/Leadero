@@ -11,6 +11,31 @@ import type { AgentAction } from '../../types/agent';
 
 export type PipelineStatus = 'planning' | 'executing' | 'paused' | 'completed' | 'failed' | 'cancelled';
 
+// ── Hub: Temporal Mode ──
+
+/** Task = one-shot research report; Project = persistent entity graph */
+export type TemporalMode = 'task' | 'project';
+
+// ── Hub: Dimension Proposal ──
+
+/** A dimension discovered by AI or defined by user for a research domain */
+export interface DimensionProposal {
+  /** Stable slug (e.g., "leading-researchers", "clinical-trials") */
+  id: string;
+  /** Display name */
+  label: string;
+  /** Maps to one of 7 base types or 'custom' */
+  suggestedEntityType: string;
+  /** Search query template (use {domain} as placeholder) */
+  sampleQuery: string;
+  /** Priority: 1 (must investigate) | 2 (recommended) | 3 (optional) */
+  priority: 1 | 2 | 3;
+  /** Optional sub-types hint (tells AI what entity types to look for within this dimension) */
+  subTypes?: string[];
+  /** Where this dimension came from */
+  origin: 'hardcoded' | 'ai-discovered' | 'user-custom';
+}
+
 // ── Phase Definition (declarative) ──
 
 export interface PhaseDefinition {

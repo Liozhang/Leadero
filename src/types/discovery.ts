@@ -1,22 +1,56 @@
 // ── Domain Discovery Type Definitions ──
 
-/** 15 entity types across research dimensions */
-export type EntityType =
-  | 'researcher'
-  | 'journal'
-  | 'technology'
-  | 'lab'
-  | 'institution'
-  | 'company'
-  | 'conference'
-  | 'funding_agency'
-  | 'dataset'
-  | 'opensource_project'
-  | 'key_paper'
-  | 'patent'
-  | 'standard'
-  | 'regulation'
-  | 'grant';
+// ── Entity Type System ──
+
+/** 7 universal base dimensions */
+export type BuiltinEntityType =
+  // New 7 base dimensions
+  | 'person' | 'organization' | 'venue' | 'work' | 'method' | 'funding' | 'policy'
+  // Legacy 15 types (backward compatible, mapped to new system)
+  | 'researcher' | 'journal' | 'conference' | 'technology' | 'dataset'
+  | 'lab' | 'institution' | 'company' | 'funding_agency' | 'key_paper'
+  | 'patent' | 'standard' | 'regulation' | 'grant' | 'opensource_project';
+
+/** Open union — AI-discovered custom types are also valid */
+export type EntityType = BuiltinEntityType | (string & {});
+
+/** Legacy type → new base dimension (data migration) */
+export const OLD_TO_NEW_DIMENSION: Record<string, string> = {
+  researcher: 'person',
+  journal: 'venue',
+  conference: 'venue',
+  technology: 'method',
+  dataset: 'work',
+  lab: 'organization',
+  institution: 'organization',
+  company: 'organization',
+  funding_agency: 'funding',
+  key_paper: 'work',
+  patent: 'work',
+  standard: 'policy',
+  regulation: 'policy',
+  grant: 'funding',
+  opensource_project: 'work',
+};
+
+/** Legacy type → sub-type (migration preserves granularity) */
+export const OLD_TO_SUBTYPE: Record<string, string> = {
+  researcher: 'researcher',
+  journal: 'journal',
+  conference: 'conference',
+  technology: 'algorithm',
+  dataset: 'dataset',
+  lab: 'lab',
+  institution: 'university',
+  company: 'company',
+  funding_agency: 'agency',
+  key_paper: 'paper',
+  patent: 'patent',
+  standard: 'standard',
+  regulation: 'regulation',
+  grant: 'grant',
+  opensource_project: 'software',
+};
 
 /** 9 relation types */
 export type RelationType =

@@ -18,8 +18,22 @@ import type { ResearchDomain, EntityType } from '../../types/discovery';
 import domainEntityStore from './DomainEntityStore';
 import { getPref } from '../../utils/prefs';
 
-/** All 15 entity dimensions */
-const ALL_DIMENSIONS: EntityType[] = [
+/**
+ * Dimension types for gap analysis.
+ * Tries DimensionRegistry for per-domain config; falls back to 7 base types.
+ */
+async function getDimensionTypes(domainId: string): Promise<string[]> {
+  try {
+    const { default: registry } = await import('../pipeline/DimensionRegistry');
+    return await registry.getDimensionTypes(domainId);
+  } catch {
+    // DimensionRegistry or DB not ready — use base types as fallback
+    return ['person', 'organization', 'venue', 'work', 'method', 'funding', 'policy'];
+  }
+}
+
+/** Legacy fallback dimension list (for backward compat with existing data) */
+const LEGACY_DIMENSIONS: EntityType[] = [
   'researcher', 'journal', 'technology', 'lab', 'institution',
   'company', 'conference', 'funding_agency', 'dataset',
   'opensource_project', 'key_paper', 'patent', 'standard',
@@ -59,10 +73,14 @@ export async function buildIncrementalContext(domain: ResearchDomain): Promise<I
   const countsByType = await domainEntityStore.getDomainEntityCounts(domain.id);
   const totalEntities = Object.values(countsByType).reduce((sum, n) => sum + n, 0);
 
+  // Load dimension types from registry (dynamic per-domain) + legacy fallback
+  const dimTypes = await getDimensionTypes(domain.id);
+  const allDimsToCheck = [...new Set([...dimTypes, ...LEGACY_DIMENSIONS])] as EntityType[];
+
   // Identify empty and sparse dimensions
   const emptyDimensions: EntityType[] = [];
   const sparseDimensions: EntityType[] = [];
-  for (const dim of ALL_DIMENSIONS) {
+  for (const dim of allDimsToCheck) {
     const count = countsByType[dim] || 0;
     if (count === 0) {
       emptyDimensions.push(dim);
@@ -103,7 +121,7 @@ export async function buildIncrementalContext(domain: ResearchDomain): Promise<I
   }
 
   // Build formatted entity summary (compact: type + name only)
-  const formattedEntitySummary = await buildEntitySummary(domain.id, countsByType, totalEntities);
+  const formattedEntitySummary = await buildEntitySummary(domain.id, countsByType, totalEntities, allDimsToCheck);
 
   return {
     lastMiningAt,
@@ -128,6 +146,7 @@ async function buildEntitySummary(
   domainId: string,
   countsByType: Record<string, number>,
   totalEntities: number,
+  dimTypes: EntityType[],
 ): Promise<string> {
   if (totalEntities === 0) return '(no existing entities)';
 
@@ -135,7 +154,7 @@ async function buildEntitySummary(
   const lines: string[] = [];
   const maxPerType = totalEntities > 200 ? 5 : 20;
 
-  for (const dim of ALL_DIMENSIONS) {
+  for (const dim of dimTypes) {
     const count = countsByType[dim] || 0;
     if (count === 0) continue;
 

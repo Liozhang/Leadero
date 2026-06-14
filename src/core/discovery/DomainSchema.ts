@@ -10,7 +10,7 @@
  * @module core/discovery/DomainSchema
  */
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const PREF_KEY = "discovery.schemaVersion";
 
 class DomainSchema {
@@ -179,6 +179,17 @@ class DomainSchema {
           // Invalidate column cache so queryPlain() picks up new columns
           const { invalidateTableColumnsCache } = await import('../discovery/DomainEntityStore');
           invalidateTableColumnsCache('leadero_domains');
+        }
+
+        // ── v3: leadero_domain_dimensions (per-domain dimension config) ──
+        if (currentVersion < 3) {
+          await Zotero.DB.queryAsync(`
+            CREATE TABLE IF NOT EXISTS leadero_domain_dimensions (
+              domain_id   TEXT PRIMARY KEY REFERENCES leadero_domains(id) ON DELETE CASCADE,
+              dimensions  TEXT NOT NULL,
+              updated_at  INTEGER NOT NULL
+            )
+          `);
         }
       });
 
