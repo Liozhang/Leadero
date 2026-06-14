@@ -16,16 +16,22 @@ class BrainWindowManager {
    * Open the Brain Dashboard window (or focus if already open)
    */
   async openBrain(): Promise<void> {
-    // If window already exists, focus it
+    // If window exists, focus it — unless previous init failed
     if (this.brainWin && !this.brainWin.closed) {
-      try {
-        this.brainWin.focus();
-        return;
-      } catch (_e) {
-        // focus failed — close stale window before reopening
-        try { this.brainWin.close(); } catch (_ignored) { /* ignore */ }
+      if ((this.brainWin as any)._initFailed) {
+        try { this.brainWin.close(); } catch (_e) { /* ignore */ }
         this.brainWin = null;
         this.bridge = null;
+      } else {
+        try {
+          this.brainWin.focus();
+          return;
+        } catch (_e) {
+          // focus failed — close stale window before reopening
+          try { this.brainWin.close(); } catch (_ignored) { /* ignore */ }
+          this.brainWin = null;
+          this.bridge = null;
+        }
       }
     }
 

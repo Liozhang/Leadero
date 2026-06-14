@@ -16,16 +16,22 @@ class ResearchWindowManager {
    * Open the Deep Research window (or focus if already open)
    */
   async openResearch(): Promise<void> {
-    // If window already exists, focus it
+    // If window already exists, focus it — unless previous init failed
     if (this.researchWin && !this.researchWin.closed) {
-      try {
-        this.researchWin.focus();
-        return;
-      } catch (_e) {
-        // focus failed — close stale window before reopening
-        try { this.researchWin.close(); } catch (_ignored) { /* ignore */ }
+      if ((this.researchWin as any)._initFailed) {
+        try { this.researchWin.close(); } catch (_e) { /* ignore */ }
         this.researchWin = null;
         this.bridge = null;
+      } else {
+        try {
+          this.researchWin.focus();
+          return;
+        } catch (_e) {
+          // focus failed — close stale window before reopening
+          try { this.researchWin.close(); } catch (_ignored) { /* ignore */ }
+          this.researchWin = null;
+          this.bridge = null;
+        }
       }
     }
 

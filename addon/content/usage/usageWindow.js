@@ -6,6 +6,7 @@ var _XHTML = "http://www.w3.org/1999/xhtml";
 var _bridge = null;
 var _iframe = null;
 var _initError = null;
+var _initFailed = false;
 
 /** Inject Zotero theme CSS variables from the XUL parent into the iframe */
 function injectThemeVars(iframeDoc) {
@@ -44,6 +45,7 @@ function createUsageIframe() {
   var initialized = false;
   var initRetries = 0;
   var MAX_INIT_RETRIES = 100;
+  _initFailed = false; // Reset on each iframe creation (handles window reuse)
 
   function initialize() {
     if (initialized) return;
@@ -93,18 +95,15 @@ function createUsageIframe() {
 
   setTimeout(function() {
     if (initialized) return;
+    _initFailed = true;
     window.removeEventListener("message", readyHandler);
     try {
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
         var detail = _initError ? '<br><br>Error: ' + _initError : '';
-        var bridgeInfo = 'window.__usageBridge=' + (window.__usageBridge ? 'set' : 'null') +
-          ', initRetries=' + initRetries + ', iframeLoaded=' + !!(_iframe && _iframe.contentDocument);
-        var noBridge = !_bridge && !window.__usageBridge ? '<br><br>Bridge was never set on the window.' : '';
         root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
           '<b>Token Usage Dashboard failed to initialize</b>' +
-          detail + noBridge +
-          '<br><br>Debug: ' + bridgeInfo +
+          detail +
           '<br><br>Please try closing and reopening the window.</div>';
       }
     } catch { /* cross-origin or destroyed */ }
@@ -137,6 +136,7 @@ async function onLoad() {
   // Localize window title via Fluent
   try {
     if (document.l10n) {
+      await document.l10n.ready;
       document.l10n.translateRoot?.();
     }
   } catch { /* best-effort */ }

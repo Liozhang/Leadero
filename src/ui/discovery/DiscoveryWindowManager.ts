@@ -13,16 +13,22 @@ class DiscoveryWindowManager {
   private bridge: DiscoveryWindowBridge | null = null;
 
   async openDiscovery(): Promise<void> {
-    // If window exists, focus it
+    // If window exists, focus it — unless previous init failed
     if (this.discoveryWin && !(this.discoveryWin as any).closed) {
-      try {
-        this.discoveryWin.focus();
-        return;
-      } catch {
-        // focus failed — close stale window before reopening
+      if ((this.discoveryWin as any)._initFailed) {
         try { this.discoveryWin.close(); } catch { /* ignore */ }
         this.discoveryWin = null;
         this.bridge = null;
+      } else {
+        try {
+          this.discoveryWin.focus();
+          return;
+        } catch {
+          // focus failed — close stale window before reopening
+          try { this.discoveryWin.close(); } catch { /* ignore */ }
+          this.discoveryWin = null;
+          this.bridge = null;
+        }
       }
     }
 

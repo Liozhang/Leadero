@@ -13,16 +13,22 @@ class UsageWindowManager {
   private bridge: UsageWindowBridge | null = null;
 
   async openUsage(options?: { tab?: string }): Promise<void> {
-    // If window exists, focus it
+    // If window exists, focus it — unless previous init failed
     if (this.usageWin && !(this.usageWin as any).closed) {
-      try {
-        this.usageWin.focus();
-        return;
-      } catch {
-        // focus failed — close stale window before reopening
+      if ((this.usageWin as any)._initFailed) {
         try { this.usageWin.close(); } catch { /* ignore */ }
         this.usageWin = null;
         this.bridge = null;
+      } else {
+        try {
+          this.usageWin.focus();
+          return;
+        } catch {
+          // focus failed — close stale window before reopening
+          try { this.usageWin.close(); } catch { /* ignore */ }
+          this.usageWin = null;
+          this.bridge = null;
+        }
       }
     }
 
