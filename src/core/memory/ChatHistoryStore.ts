@@ -12,6 +12,7 @@ import type {
   SessionSearchResult,
 } from "../../types/chat";
 import undoStore from "../agent/UndoStore";
+import { escapeHtml } from "../../utils/escapeHtml";
 
 interface ChatSessionRow {
   id: string;
@@ -1060,17 +1061,8 @@ class ChatHistoryStore {
     return text;
   }
 
-  private escapeHtml(str: string): string {
-    return str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
-
   private exportToHtml(session: ChatSession, messages: ChatMessage[]): string {
-    const esc = (s: string) => this.escapeHtml(s);
+    const esc = escapeHtml;
     let html = `<!DOCTYPE html>
 <html>
 <head>

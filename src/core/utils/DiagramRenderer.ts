@@ -21,6 +21,8 @@
  * @since 2026-04-07
  */
 
+import { escapeHtml } from "../../utils/escapeHtml";
+
 export class DiagramRenderer {
   private static instance: DiagramRenderer | null = null;
   private isInitialized = false;
@@ -205,14 +207,6 @@ export class DiagramRenderer {
     }
   }
 
-  private escapeHtml(text: string): string {
-    return text
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
 
   /**
    * Async render all Mermaid blocks in text.
@@ -242,7 +236,7 @@ export class DiagramRenderer {
           const errMsg = svg?.replace("__MERMAID_ERROR__:", "") || "unknown error";
           result = result.replace(
             fullBlock,
-            `<pre class="mermaid-error"><code>${this.escapeHtml(code)}</code></pre><div class="mermaid-error" style="font-size:11px;color:#e55;padding:4px 8px;">Mermaid error: ${this.escapeHtml(errMsg)}</div>`
+            `<pre class="mermaid-error"><code>${escapeHtml(code)}</code></pre><div class="mermaid-error" style="font-size:11px;color:#e55;padding:4px 8px;">Mermaid error: ${escapeHtml(errMsg)}</div>`
           );
         }
       }
