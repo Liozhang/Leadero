@@ -113,18 +113,6 @@ declare namespace _ZoteroTypes {
       "pdfAnalysis.citationDetection": boolean;
       "search.queryRewrite": boolean;
       "search.web.defaultProvider": string;
-      // ── Patent search APIs ──
-      "patent.enabled": boolean;
-      "apis.uspto.apiKey": string;
-      "apis.epo.consumerKey": string;
-      "apis.epo.consumerSecret": string;
-      "apis.lens.token": string;
-      "apis.pqai.token": string;
-      "apis.jpo.apiKey": string;
-      "apis.kipris.apiKey": string;
-      "patent.defaultSources": string;
-      "patent.dedupStrategy": string;
-      "patent.maxResults": number;
       "context.budget.maxItems": number;
       "context.budget.abstractTokens": number;
       "discovery.autoExtract": boolean;
