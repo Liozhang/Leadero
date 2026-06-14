@@ -1709,6 +1709,23 @@ research-delete-success = Research deleted
 research-open-collection = Open Collection
 research-delete-session = Delete Research
 
+# ── Research Dashboard Tooltips ──
+research-dash-notification-close = Close notification
+
+# ── Brain Dashboard Tooltips ──
+brain-detail-close = Close
+
+# ── Discovery Dashboard Tooltips ──
+discovery-domain-menu = Domain actions
+discovery-error-close = Dismiss
+discovery-entity-menu = Entity actions
+discovery-mining-config-close = Close
+discovery-form-close = Close
+discovery-entity-card-menu = Entity actions
+
+# ── Toolbar Tooltips ──
+toolbar-agent-trigger-desc = AI agent selector — { $name }
+
 # ── Brain Dashboard UI ──
 brain-nav-overview = Overview
 brain-nav-concepts = Concepts

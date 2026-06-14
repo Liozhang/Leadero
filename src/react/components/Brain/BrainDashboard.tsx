@@ -557,7 +557,7 @@ function BrainConceptsTab(): React.ReactElement {
           <div className="leadero-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
             <div className="brain-row-between">
               <h3 className="brain-flex-1">{detailTarget.concept}</h3>
-              <button className="leadero-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }}><XIconSvg size={ICON.sm} /></button>
+              <button className="leadero-btn brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('brain-detail-close')}><XIconSvg size={ICON.sm} /></button>
             </div>
             <div className="brain-concept-stats">
               <span className={`brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>

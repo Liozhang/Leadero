@@ -1673,6 +1673,23 @@ research-delete-success = 研究已删除
 research-open-collection = 打开文献集
 research-delete-session = 删除研究
 
+# ── Research Dashboard Tooltips ──
+research-dash-notification-close = 关闭通知
+
+# ── Brain Dashboard Tooltips ──
+brain-detail-close = 关闭
+
+# ── Discovery Dashboard Tooltips ──
+discovery-domain-menu = 领域操作
+discovery-error-close = 关闭
+discovery-entity-menu = 实体操作
+discovery-mining-config-close = 关闭
+discovery-form-close = 关闭
+discovery-entity-card-menu = 实体操作
+
+# ── Toolbar Tooltips ──
+toolbar-agent-trigger-desc = AI Agent 选择器 — { $name }
+
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概览
 brain-nav-concepts = 概念浏览

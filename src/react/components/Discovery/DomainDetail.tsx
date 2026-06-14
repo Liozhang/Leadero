@@ -270,6 +270,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
                   className="discovery-back-btn"
                   style={{ padding: 'var(--space-1) var(--space-1-5)', fontSize: 'var(--text-base)' }}
+                  title={getString('discovery-domain-menu')}
                 >
                   ⋯
                 </button>
@@ -292,7 +293,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
           {domainError && (
             <div className="discovery-error-banner">
               <span>{domainError}</span>
-              <button onClick={() => setDomainError(null)} className="discovery-error-banner-close">x</button>
+              <button onClick={() => setDomainError(null)} className="discovery-error-banner-close" title={getString('discovery-error-close')}>x</button>
             </div>
           )}
 
@@ -329,7 +330,6 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                     <button
                       onClick={() => setMiningConfigOpen(true)}
                       className="leadero-btn"
-                      title={getString('discovery-mining-config') || 'Mining Config'}
                     >
                       {getString('discovery-mining-config') || 'Mining'}
                     </button>

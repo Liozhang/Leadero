@@ -60,7 +60,7 @@ const BRAIN_LOCALE_KEYS: string[] = [
   // Insights — Browser Group By
   'brain-group-by-level', 'brain-group-by-domain',
   // Concept Detail
-  'brain-detail-keywords', 'brain-detail-created',
+  'brain-detail-close', 'brain-detail-keywords', 'brain-detail-created',
   'brain-detail-relations', 'brain-detail-no-relations',
   // Extraction Panel
   'brain-extraction-title', 'brain-extraction-start', 'brain-extraction-stop',

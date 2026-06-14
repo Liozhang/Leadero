@@ -166,6 +166,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
           <div
             className={`toolbar-select-trigger${selectedAgentId ? ' agent-selected' : ''}`}
             onClick={(e) => { e.stopPropagation(); setDropdownOpen(!dropdownOpen); }}
+            title={getString('toolbar-agent-trigger-desc', { name: triggerLabel })}
           >
             <SettingsIcon size={ICON.sm} />
             <span className="toolbar-agent-name">{triggerLabel}</span>

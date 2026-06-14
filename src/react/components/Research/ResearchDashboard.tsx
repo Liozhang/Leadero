@@ -292,6 +292,7 @@ export function ResearchDashboard(): React.ReactElement {
           <button
             className="research-dash-notification-close"
             onClick={dismissNotification}
+            title={getString('research-dash-notification-close')}
           >
             {'\u2715'}
           </button>
@@ -302,7 +303,7 @@ export function ResearchDashboard(): React.ReactElement {
       <nav className="research-dash-nav">
         <div className="research-dash-nav-header">
           <span>{getString('research-dash-title')}</span>
-          <button className="leadero-btn leadero-btn-primary" onClick={handleNewResearch}>
+          <button className="leadero-btn leadero-btn-primary" onClick={handleNewResearch} title={getString('research-start-new')}>
             +
           </button>
         </div>

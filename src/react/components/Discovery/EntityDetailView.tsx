@@ -122,6 +122,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
             onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
             className="discovery-back-btn"
             style={{ padding: 'var(--space-1) var(--space-1-5)', fontSize: 'var(--text-base)' }}
+            title={getString('discovery-entity-menu')}
           >
             ⋯
           </button>

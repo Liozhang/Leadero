@@ -47,6 +47,7 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   // Delete & actions
   'research-delete-confirm', 'research-delete-cancel', 'research-delete-success',
   'research-open-collection', 'research-delete-session',
+  'research-dash-notification-close',
   // Shared time keys (used in TaskCard)
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
   // Shared UI components

@@ -47,6 +47,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-in-library', 'discovery-in-library-short',
   'discovery-show-less', 'discovery-show-more',
   'discovery-source-ai', 'discovery-source-manual',
+  'discovery-entity-card-menu',
   // EntityDetailView actions
   'discovery-entity-deep-research',
   'discovery-entity-deep-research-starting',
@@ -121,6 +122,9 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-follow-frequency-label', 'discovery-follow-manual', 'discovery-follow-daily',
   'discovery-follow-weekly', 'discovery-follow-biweekly', 'discovery-follow-manual-hint',
   'discovery-follow-7days', 'discovery-follow-monthly', 'discovery-follow-3months',
+  // Tooltip keys
+  'discovery-domain-menu', 'discovery-error-close', 'discovery-entity-menu',
+  'discovery-mining-config-close', 'discovery-form-close',
   'discovery-cron-config-title', 'discovery-manual-mine-btn',
   'discovery-mining-config', 'discovery-mining-config-title',
   // Shared UI components
