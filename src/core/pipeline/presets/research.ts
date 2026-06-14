@@ -95,8 +95,11 @@ const explorationHooks: PhaseHooks = {
     if (config.scope) parts.push(`Scope: ${config.scope}`);
     if (config.constraints) parts.push(`Constraints: ${config.constraints}`);
 
-    // Note: preSearchSummary and libraryContext are injected via preMessage
-    // by the engine (beforePipeline → mutable.preMessage), not duplicated here.
+    // preSearchSummary is injected via preMessage by the engine (beforePipeline).
+    // libraryContext lives only in mutable — inject it directly here.
+    if (mutable.libraryContext) {
+      parts.push(`\n## Library Context\n${mutable.libraryContext}`);
+    }
 
     parts.push(
       '\nConduct a broad survey to identify the key dimensions of this research topic.',
@@ -251,17 +254,11 @@ const writingHooks: PhaseHooks = {
     return parts.join('\n\n');
   },
 
-  parseOutput: (content: string, _ctx: PhaseContext) => {
+  parseOutput: (content: string, ctx: PhaseContext) => {
+    // Track previous draft ending for section-to-section continuity.
+    // TS readonly is a type-level soft constraint; mutable is designed for preset read/write.
+    (ctx.mutable as any).prevDraftEnding = content.slice(-1500);
     return { output: content };
-  },
-
-  onPhaseComplete: async (_output: any, state: RunState) => {
-    // Track previous draft ending for continuity (runs on full phase, not per sub-task)
-    const writingOutputs = state.subTaskOutputs['writing'] || {};
-    const lastKey = Object.keys(writingOutputs).pop();
-    if (lastKey != null && writingOutputs[Number(lastKey)]) {
-      state.mutable.prevDraftEnding = writingOutputs[Number(lastKey)].slice(-1500);
-    }
   },
 };
 

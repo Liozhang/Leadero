@@ -532,12 +532,13 @@ class PipelineEngine {
 
     const userMessage = await hooks.buildMessage(ctx);
 
-    // Pre-message (from beforePipeline) is injected only once in Phase 1,
-    // then cleared to avoid double-injection in subsequent phases.
+    // Pre-message (from beforePipeline) is injected only in the first phase,
+    // then marked as consumed to avoid double-injection in subsequent phases.
+    // We don't delete it to keep it in checkpoint for resume safety.
     let fullMessage = userMessage;
-    if (state.mutable.preMessage) {
+    if (state.mutable.preMessage && !state.mutable._preMessageConsumed) {
       fullMessage = `${state.mutable.preMessage}\n\n${userMessage}`;
-      delete state.mutable.preMessage;
+      state.mutable._preMessageConsumed = true;
     }
 
     const template = phase.systemPromptKey
