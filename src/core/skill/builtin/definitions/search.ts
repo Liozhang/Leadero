@@ -2,10 +2,36 @@ import type { SkillConfig } from "../../../../types/skill";
 
 const definitions: SkillConfig[] = [
       {
+        id: "list-library-items",
+        name: "List All Library Items",
+        description:
+          "List ALL item IDs in the Zotero library. Returns item IDs in batches for large libraries. Use this to enumerate items before bulk operations like deleteItem. Excludes notes and attachments by default. Optionally filter by itemType (e.g. 'journalArticle', 'book'). This is a read-only operation.",
+        category: "search",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID (0 = personal library, default: 0)",
+            required: false,
+            default: 0,
+          },
+          {
+            name: "itemType",
+            type: "string",
+            description: "Optional Zotero item type to filter (e.g. journalArticle, book, bookChapter). Omit for all types.",
+            required: false,
+          },
+        ],
+        handler: "listAllItems",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "search-library",
         name: "Search Library",
         description:
-          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use for finding items already in your Zotero library. Do NOT use for discovering new papers online — use search-online-papers for that. For web search, use search-web instead.",
+          "Search the LOCAL Zotero library for items matching a query. Returns item titles, authors, and IDs. Use for finding items already in your Zotero library. Do NOT use for discovering new papers online — use search-online-papers for that. For web search, use search-web instead. IMPORTANT: This tool requires a query string and cannot enumerate all items. To get a complete list of item IDs (e.g. for bulk deletion), use list-library-items instead.",
         category: "search",
         parameters: [
           {

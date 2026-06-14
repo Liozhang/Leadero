@@ -144,6 +144,47 @@ const handlers = {
     };
   },
 
+  /**
+   * List all non-deleted item IDs in the library (excluding notes and attachments).
+   * Returns IDs in batches of 500 for large libraries.
+   * Use this when you need to enumerate items before a bulk operation like deleteItem.
+   */
+  async listAllItems(args: { libraryID?: number; itemType?: string }): Promise<any> {
+    const libraryID = args.libraryID ?? 0;
+    const itemTypeFilter = args.itemType;
+    const BATCH = 500;
+    let offset = 0;
+    const allIds: number[] = [];
+
+    while (true) {
+      let sql = `
+        SELECT i.itemID FROM items i
+        WHERE i.libraryID = ?
+          AND i.deleted = 0
+          AND i.itemTypeID NOT IN (1, 14)
+      `;
+      const params: any[] = [libraryID];
+      if (itemTypeFilter) {
+        sql += ` AND i.itemTypeID = (SELECT it.itemTypeID FROM itemTypes it WHERE it.typeName = ?)`;
+        params.push(itemTypeFilter);
+      }
+      sql += ` ORDER BY i.dateAdded DESC LIMIT ? OFFSET ?`;
+      params.push(BATCH, offset);
+
+      const rows = await Zotero.DB.queryAsync(sql, params) as Array<{ itemID: number }>;
+      if (rows.length === 0) break;
+      allIds.push(...rows.map((r) => r.itemID));
+      if (rows.length < BATCH) break;
+      offset += BATCH;
+    }
+
+    return {
+      total: allIds.length,
+      itemIds: allIds,
+      libraryID,
+    };
+  },
+
   async deleteItem(args: { itemIds: number[] }): Promise<any> {
     const results: any[] = [];
     for (const itemId of args.itemIds) {

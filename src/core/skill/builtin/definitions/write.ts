@@ -71,7 +71,7 @@ const definitions: SkillConfig[] = [
       {
         id: "delete-item",
         name: "Delete Item",
-        description: "Move one or more items to the Zotero trash. Items can be recovered from the trash before emptying. Supports batch operation. IMPORTANT: You MUST confirm with the user before deleting.",
+        description: "Move one or more items to the Zotero trash. Items can be recovered from the trash before emptying. Supports batch operation. IMPORTANT: You MUST confirm with the user before deleting. To delete all items in the library, first use list-library-items to get all item IDs, then pass the full list to this tool. Do NOT attempt to delete items without knowing their IDs.",
         category: "write",
         parameters: [
           {
