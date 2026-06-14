@@ -36,6 +36,7 @@ import maintenanceHandlers from "./handlers/maintenance";
 import brainHandlers from "./handlers/brain";
 import htmlStorageHandlers from "./handlers/html-storage";
 import discoveryHandlers from "./handlers/discovery";
+import semanticHandlers from "./handlers/semantic";
 
 // External skill modules (already split before this refactoring)
 import feedSkills from "./feedSkills";
@@ -94,6 +95,8 @@ export const SKILL_FEATURE_MAP: Record<string, AIFeature> = {
   "rank-items-by-relevance": "embedding",
   "search-annotations": "embedding",
   "rss-score-relevance": "embedding",
+  "find-inline-citations": "embedding",
+  "semantic-search-library": "embedding",
 
   // Brain: academic knowledge extraction (use strongest model)
   "brain-extract-concepts": "agent",
@@ -137,6 +140,7 @@ export const executeSkill = {
   ...brainHandlers,
   ...htmlStorageHandlers,
   ...discoveryHandlers,
+  ...semanticHandlers,
 
   // ── Feed / Duplicate / Retraction forwarding ────────────────────
 
@@ -285,6 +289,22 @@ export const executeSkill = {
   }): Promise<any> {
     const citationAdvisor = (await import("../../writing/CitationAdvisor")).default;
     return citationAdvisor.checkCitations(args.text, args.existingCitationIds);
+  },
+
+  async findInlineCitations(args: {
+    text: string;
+    threshold?: number;
+    maxPerParagraph?: number;
+    collectionId?: number;
+    style?: string;
+  }): Promise<any> {
+    const citationAdvisor = (await import("../../writing/CitationAdvisor")).default;
+    return citationAdvisor.findInlineCitations(args.text, {
+      threshold: args.threshold,
+      maxPerParagraph: args.maxPerParagraph,
+      collectionId: args.collectionId,
+      style: args.style,
+    });
   },
 
   // ── Reading Scheduler ──────────────────────────────────────────
