@@ -148,6 +148,45 @@ export function registerNotifier() {
         }
       }
 
+      // PDF chunk index maintenance (fire-and-forget, never blocks notifier)
+      if (type === 'item') {
+        if (event === 'add') {
+          for (const id of ids) {
+            const numId = Number(id);
+            if (!numId) continue;
+            const item = Zotero.Items.get(numId);
+            // Trigger indexing when a PDF attachment lands; delay so the
+            // file has time to settle before text extraction
+            if (item && item.isPDFAttachment() && item.parentID) {
+              const parentId = item.parentID;
+              setTimeout(() => {
+                (async () => {
+                  try {
+                    const { default: PdfChunkIndexer } = await import('../core/search/PdfChunkIndexer');
+                    await PdfChunkIndexer.buildIndexForItem(parentId);
+                  } catch (e) {
+                    Zotero.debug(`[Leadero] incremental chunk index failed: ${e}`);
+                  }
+                })();
+              }, 5000);
+            }
+          }
+        } else if (event === 'delete') {
+          for (const id of ids) {
+            const numId = Number(id);
+            if (!numId) continue;
+            (async () => {
+              try {
+                const { default: PdfChunkStore } = await import('../core/search/PdfChunkStore');
+                await PdfChunkStore.deleteChunks(numId);
+              } catch (e) {
+                Zotero.debug(`[Leadero] chunk cleanup failed: ${e}`);
+              }
+            })();
+          }
+        }
+      }
+
       addon.hooks.onNotify(event, type, ids, extraData);
       } catch (e) {
         Zotero.debug(`[Leadero] Notifier callback error: ${e}`);
