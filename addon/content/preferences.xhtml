@@ -842,6 +842,58 @@
           </html:div>
         </html:div>
       </html:div>
+
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="patent" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-patent"></html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="patent"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="patent">
+          <label class="section-label" data-l10n-id="pref-api-keys-patent"></label>
+          <html:label class="pref-checkbox" style="margin-bottom: 8px;">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-patent-enabled" />
+            <html:span data-l10n-id="pref-patent-enabled"></html:span>
+          <html:span class="feature-desc" data-l10n-id="pref-patent-enabled-desc" style="margin-left: 24px; display: block;"></html:span>
+          </html:label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-api-key-uspto"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-uspto-apiKey"
+              data-l10n-id="pref-api-key-uspto-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-epo-consumer"></html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-apis-epo-consumerKey"
+              data-l10n-id="pref-api-key-epo-consumer-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-epo-secret"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-epo-consumerSecret"
+              data-l10n-id="pref-api-key-epo-secret-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-lens"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-lens-token"
+              data-l10n-id="pref-api-key-lens-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-pqai"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-pqai-token"
+              data-l10n-id="pref-api-key-pqai-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-jpo"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-jpo-apiKey"
+              data-l10n-id="pref-api-key-jpo-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-kipris"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-kipris-apiKey"
+              data-l10n-id="pref-api-key-kipris-placeholder" />
+          </html:div>
+        </html:div>
+      </html:div>
     </groupbox>
 
     </html:div>

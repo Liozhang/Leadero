@@ -394,16 +394,19 @@ function updateApiGroupCounts(doc: Document) {
     "web-search": { total: 10, configured: 0 },
     "academic": { total: 6, configured: 0 },
     "tdm": { total: 2, configured: 0 },
+    "patent": { total: 7, configured: 0 },
   };
 
   const webSearchFields = ["search-web-serpapi", "search-web-serper", "search-web-brave", "search-web-tavily", "search-web-google", "search-web-google-cx", "search-web-perplexity", "search-web-exa", "search-web-bing", "search-web-searxng"];
   const academicFields = ["apis-core-apiKey", "apis-semanticscholar-apiKey", "apis-openalex-apiKey", "apis-dimensions-apiKey", "apis-pubmed-apiKey", "apis-github-token"];
   const tdmFields = ["apis-elsevier-apiKey", "apis-wiley-tdmToken"];
+  const patentFields = ["apis-uspto-apiKey", "apis-epo-consumerKey", "apis-epo-consumerSecret", "apis-lens-token", "apis-pqai-token", "apis-jpo-apiKey", "apis-kipris-apiKey"];
 
   const fieldMap: Record<string, string[]> = {
     "web-search": webSearchFields,
     "academic": academicFields,
     "tdm": tdmFields,
+    "patent": patentFields,
   };
 
   for (const [groupId, fields] of Object.entries(fieldMap)) {
@@ -539,6 +542,16 @@ export function initCollapsiblePanels(doc: Document) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
     });
   });
+
+  // Patent enabled toggle
+  const patentToggle = doc.getElementById(`${PREFIX}-patent-enabled`) as HTMLInputElement | null;
+  if (patentToggle) {
+    patentToggle.checked = (getPref("patent.enabled") as boolean) ?? false;
+    patentToggle.addEventListener("change", () => {
+      setPref("patent.enabled", patentToggle.checked);
+      updateApiGroupCounts(doc);
+    });
+  }
 
   // Update API key group counts
   updateApiGroupCounts(doc);

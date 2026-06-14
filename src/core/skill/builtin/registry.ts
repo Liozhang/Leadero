@@ -17,6 +17,7 @@ import notesHandlers from "./handlers/notes";
 import tagsHandlers from "./handlers/tags";
 import collectionsHandlers from "./handlers/collections";
 import academicSearchHandlers from "./handlers/academic-search";
+import patentSearchHandlers from "./handlers/patent-search";
 import researchHandlers from "./handlers/research";
 import exportHandlers from "./handlers/export";
 import readerHandlers from "./handlers/reader";
@@ -117,6 +118,7 @@ export const executeSkill = {
   ...tagsHandlers,
   ...collectionsHandlers,
   ...academicSearchHandlers,
+  ...patentSearchHandlers,
   ...researchHandlers,
   ...exportHandlers,
   ...readerHandlers,

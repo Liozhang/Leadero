@@ -11,7 +11,27 @@
 import type { AgentConfig, RouteBinding, RouteInput, ResolvedRoute } from "./types";
 import * as AgentStore from "./AgentStore";
 import SoulManager from "../soul/SoulManager";
-import { getPref } from "../../utils/prefs";
+import { getPref, getPrefDynamic } from "../../utils/prefs";
+
+/**
+ * Patent skills are injected only when:
+ *  1. patent.enabled === true (user explicitly toggled on), AND
+ *  2. At least one patent API key is configured.
+ *
+ * Returns the skill ids to spread into agent skill arrays. Empty when disabled
+ * (so agent definitions stay clean and users don't see phantom tools).
+ */
+function patentSkills(): string[] {
+  if (!getPref("patent.enabled")) return [];
+  const hasKey =
+    !!getPrefDynamic("apis.uspto.apiKey") ||
+    !!getPrefDynamic("apis.epo.consumerKey") ||
+    !!getPrefDynamic("apis.lens.token") ||
+    !!getPrefDynamic("apis.pqai.token") ||
+    !!getPrefDynamic("apis.jpo.apiKey") ||
+    !!getPrefDynamic("apis.kipris.apiKey");
+  return hasKey ? ["search-patents", "get-patent-details"] : [];
+}
 
 class AgentRouter {
   private agents: Map<string, AgentConfig> = new Map();
@@ -207,6 +227,10 @@ class AgentRouter {
     }
 
     // === Preset agents with team config (level: "preset") ===
+
+    // Patent skills injected conditionally (see patentSkills() at top of file).
+    const patentSkillIds = patentSkills();
+
     const teamAgentDefs: Array<{
       id: string; name: string; description: string;
       skills: string[]; permissions: AgentConfig["permissions"];
@@ -246,6 +270,7 @@ class AgentRouter {
           "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
           "extract-paper-keywords", "extract-paper-references",
           "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
+          ...patentSkillIds,
         ],
         permissions: {
           autoApprove: ["search-library", "get-item", "get-annotations", "get-item-notes", "get-pdf-text"],
@@ -329,7 +354,11 @@ class AgentRouter {
       "create-note", "append-to-note", "replace-note-content",
       "get-user-memory", "search-user-memory", "remember-fact",
       "record-profile-dimension",
-    ] as const;
+    ];
+
+    // Inject patent skills at the end of PRESET_BASE so all preset agents inherit them
+    // when patent is enabled + configured.
+    if (patentSkillIds.length) PRESET_BASE.push(...patentSkillIds);
 
     const presetAgentDefs: Array<{
       id: string; name: string; description: string;

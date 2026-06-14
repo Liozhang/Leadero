@@ -6,6 +6,7 @@
 
 import type { SkillConfig } from "../../../types/skill";
 import searchDefs from "./definitions/search";
+import patentDefs from "./definitions/patent";
 import readDefs from "./definitions/read";
 import writeDefs from "./definitions/write";
 import collectionsDefs from "./definitions/collections";
@@ -27,6 +28,7 @@ import discoveryDefs from "./definitions/discovery";
 
 export const builtinToolDefinitions: SkillConfig[] = [
   ...searchDefs,
+  ...patentDefs,
   ...readDefs,
   ...writeDefs,
   ...collectionsDefs,
