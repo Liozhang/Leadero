@@ -1,0 +1,272 @@
+/**
+ * ModelDownloadManager - download local embedding models with multi-mirror fallback.
+ *
+ * Downloads all files required by transformers.js (config.json, tokenizer.json,
+ * onnx/model_*.onnx) from HuggingFace with automatic fallback to mirrors
+ * (hf-mirror.com for users in regions where HF is slow/blocked).
+ *
+ * Storage: {Zotero.DataDirectory.dir}/leadero/models/{modelName}/
+ *
+ * Resumability: skipped files are detected and skipped on retry (no Range header
+ * yet - large model files are downloaded whole; if interrupted mid-file, the
+ * partial .onnx is discarded by Zotero.HTTP.request's binary mode and re-fetched).
+ *
+ * @module core/embedding/ModelDownloadManager
+ */
+
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+
+export interface ModelFile {
+  /** Relative path within model directory (e.g., "onnx/model_quantized.onnx") */
+  path: string;
+  /** SHA256 hex string; absent = skip verification (deferred to a later commit) */
+  sha256?: string;
+  /** Optional expected size hint for progress display */
+  expectedSize?: number;
+}
+
+export interface ModelSource {
+  /** Mirror display name (e.g., "HuggingFace", "HF-Mirror") */
+  name: string;
+  /** URL prefix without trailing slash (e.g., "https://huggingface.co") */
+  prefix: string;
+}
+
+export interface ModelManifest {
+  /** HuggingFace-style model id (e.g., "Xenova/all-MiniLM-L6-v2") */
+  name: string;
+  /** User-facing display name */
+  displayName: string;
+  /** Output embedding dimension */
+  dimension: number;
+  /** Whether this model is CPU-friendly (under ~100MB) */
+  cpuFriendly: boolean;
+  /** Files required to load the model locally */
+  files: ModelFile[];
+}
+
+export interface DownloadProgress {
+  /** File path being downloaded */
+  file: string;
+  /** Mirror currently being tried */
+  mirror?: string;
+  /** Bytes downloaded (whole-file since we don't stream yet) */
+  downloadedBytes: number;
+  /** Total bytes (0 if unknown) */
+  totalBytes: number;
+  /** Percent 0-100 */
+  percent: number;
+  /** True when this file is complete */
+  completed: boolean;
+}
+
+export type ProgressCallback = (progress: DownloadProgress) => void;
+
+const EMBEDDING_MODELS_SUBDIR = "leadero/models";
+
+/**
+ * Available local embedding models.
+ *
+ * MiniLM-L6-v2 quantized: 384-dim, ~22MB on disk, English-optimized, good balance.
+ */
+export const AVAILABLE_MODELS: ModelManifest[] = [
+  {
+    name: "Xenova/all-MiniLM-L6-v2",
+    displayName: "MiniLM L6 v2 (384-dim, ~22MB quantized, English)",
+    dimension: 384,
+    cpuFriendly: true,
+    files: [
+      { path: "config.json" },
+      { path: "tokenizer.json" },
+      { path: "tokenizer_config.json" },
+      { path: "special_tokens_map.json" },
+      { path: "onnx/model_quantized.onnx", expectedSize: 22_500_000 },
+    ],
+  },
+];
+
+/**
+ * Default mirror order. Auto mode tries HF first, then mirrors.
+ */
+export const DEFAULT_MIRRORS: ModelSource[] = [
+  { name: "HuggingFace", prefix: "https://huggingface.co" },
+  { name: "HF-Mirror", prefix: "https://hf-mirror.com" },
+];
+
+class ModelDownloadManager {
+  /**
+   * Local directory path for a model.
+   * Format: {DataDirectory}/leadero/models/{modelName}
+   */
+  getModelDir(modelName: string): string {
+    return PathUtils.join(
+      Zotero.DataDirectory.dir,
+      EMBEDDING_MODELS_SUBDIR,
+      modelName,
+    );
+  }
+
+  /**
+   * Get the manifest for a model, or null if unknown.
+   */
+  getManifest(modelName: string): ModelManifest | null {
+    return AVAILABLE_MODELS.find((m) => m.name === modelName) ?? null;
+  }
+
+  /**
+   * Check if a model is fully downloaded (all files exist on disk).
+   */
+  async isModelDownloaded(modelName: string): Promise<boolean> {
+    const manifest = this.getManifest(modelName);
+    if (!manifest) return false;
+
+    const modelDir = this.getModelDir(modelName);
+    for (const file of manifest.files) {
+      const filePath = PathUtils.join(modelDir, file.path);
+      try {
+        const exists = await IOUtils.exists(filePath);
+        if (!exists) return false;
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Download a model from multiple mirrors with fallback.
+   *
+   * Already-downloaded files are skipped silently. If any file fails on all
+   * mirrors, the operation aborts and returns success=false.
+   */
+  async downloadModel(
+    modelName: string,
+    onProgress?: ProgressCallback,
+  ): Promise<{ success: boolean; error?: string }> {
+    const manifest = this.getManifest(modelName);
+    if (!manifest) {
+      return { success: false, error: `Unknown model: ${modelName}` };
+    }
+
+    const modelDir = this.getModelDir(modelName);
+    await IOUtils.makeDirectory(modelDir);
+
+    for (const file of manifest.files) {
+      const filePath = PathUtils.join(modelDir, file.path);
+
+      // Ensure parent subdir exists (e.g., onnx/)
+      const parentDir = PathUtils.parent(filePath);
+      if (parentDir) {
+        try {
+          if (!(await IOUtils.exists(parentDir))) {
+            await IOUtils.makeDirectory(parentDir);
+          }
+        } catch {
+          // may already exist, ignore
+        }
+      }
+
+      // Skip if already downloaded
+      if (await IOUtils.exists(filePath)) {
+        if (onProgress) {
+          onProgress({
+            file: file.path,
+            downloadedBytes: 0,
+            totalBytes: 0,
+            percent: 100,
+            completed: true,
+          });
+        }
+        continue;
+      }
+
+      let lastError = "";
+      let downloaded = false;
+
+      for (const mirror of DEFAULT_MIRRORS) {
+        const url = `${mirror.prefix}/${manifest.name}/resolve/main/${file.path}`;
+        try {
+          if (onProgress) {
+            onProgress({
+              file: file.path,
+              mirror: mirror.name,
+              downloadedBytes: 0,
+              totalBytes: file.expectedSize ?? 0,
+              percent: 0,
+              completed: false,
+            });
+          }
+
+          await this.downloadFile(url, filePath, file, mirror.name, onProgress);
+          downloaded = true;
+          break;
+        } catch (e: any) {
+          lastError = `${mirror.name}: ${e.message || String(e)}`;
+        }
+      }
+
+      if (!downloaded) {
+        return {
+          success: false,
+          error: `Failed to download ${file.path} from all mirrors. Last error: ${lastError}`,
+        };
+      }
+    }
+
+    return { success: true };
+  }
+
+  private async downloadFile(
+    url: string,
+    destPath: string,
+    file: ModelFile,
+    mirrorName: string,
+    onProgress?: ProgressCallback,
+  ): Promise<void> {
+    const response = await Zotero.HTTP.request("GET", url, {
+      headers: { ...LEADERO_HTTP_HEADERS },
+      responseType: "binary",
+      timeout: 600000, // 10 min cap for ~22MB quantized onnx
+      errorDelayMax: 0,
+    } as any);
+
+    if (response.status >= 400) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = (response as any).response;
+    if (!data) {
+      throw new Error("Empty response body");
+    }
+
+    await IOUtils.write(destPath, data);
+
+    if (onProgress) {
+      const total =
+        data.byteLength ?? data.size ?? file.expectedSize ?? 0;
+      onProgress({
+        file: file.path,
+        mirror: mirrorName,
+        downloadedBytes: total,
+        totalBytes: total,
+        percent: 100,
+        completed: true,
+      });
+    }
+  }
+
+  /**
+   * Remove a downloaded model from disk.
+   * Best-effort: ignores errors if files are locked or missing.
+   */
+  async deleteModel(modelName: string): Promise<void> {
+    const modelDir = this.getModelDir(modelName);
+    try {
+      await IOUtils.remove(modelDir, { recursive: true });
+    } catch {
+      // give up silently; user can delete manually
+    }
+  }
+}
+
+export default new ModelDownloadManager();
