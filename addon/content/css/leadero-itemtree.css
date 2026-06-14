@@ -53,3 +53,9 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Citations Cell ── */
+.leadero-citations-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

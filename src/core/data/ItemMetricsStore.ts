@@ -22,6 +22,9 @@ export interface ItemMetrics {
   warningYear: number | null;
   citationCount: number | null;
   citationSource: string | null;
+  citationPrevCount: number | null;
+  citationStagnantSince: number | null;
+  citationTrackingStopped: boolean;
   lastUpdated: number;
 }
 
@@ -169,6 +172,9 @@ export function rowToMetrics(row: any): ItemMetrics {
     warningYear: row.warning_year ?? null,
     citationCount: row.citation_count,
     citationSource: row.citation_source,
+    citationPrevCount: row.citation_prev_count ?? null,
+    citationStagnantSince: row.citation_stagnant_since ?? null,
+    citationTrackingStopped: row.citation_tracking_stopped === 1,
     lastUpdated: row.last_updated,
   };
 }

@@ -9,7 +9,7 @@
 
 import { invalidateColumnCache } from "./queryPlain";
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const PREF_KEY = "itemMetrics.schemaVersion";
 
 class ItemMetricsSchema {
@@ -69,6 +69,21 @@ class ItemMetricsSchema {
           );
           await Zotero.DB.queryAsync(
             `ALTER TABLE leadero_item_metrics ADD COLUMN warning_year INTEGER`
+          );
+        }
+
+        // v3: Citation tracking fields (prev count for growth comparison,
+        // stagnant timestamp, and stop flag to avoid wasting API quota
+        // on papers that no longer accrue citations).
+        if (currentVersion < 3) {
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN citation_prev_count INTEGER`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN citation_stagnant_since INTEGER`
+          );
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_item_metrics ADD COLUMN citation_tracking_stopped INTEGER DEFAULT 0`
           );
         }
       });

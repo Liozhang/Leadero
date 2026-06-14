@@ -30,6 +30,16 @@ const ELIGIBLE_TYPES = new Set([
   "bookSection",
 ]);
 
+/** Citation refresh interval by JCR quartile (ms). Higher quartiles refresh more often. */
+const REFRESH_INTERVALS: Record<string, number> = {
+  Q1: 30 * 86400000,
+  Q2: 60 * 86400000,
+  Q3: 90 * 86400000,
+  Q4: 180 * 86400000,
+};
+/** Default refresh interval for items without JCR quartile */
+const DEFAULT_REFRESH = 90 * 86400000;
+
 /** In-memory cache for synchronous column dataProvider reads */
 const memoryCache = new Map<number, ItemMetrics>();
 
@@ -199,6 +209,44 @@ class ItemMetricsTracker {
     }
   }
 
+  /**
+   * Find items whose citation count needs refresh based on quartile-based TTL.
+   * Skips items that are citation_tracking_stopped or have no DOI.
+   *
+   * Note: Zotero `items` table has no DOI column (DOI lives in
+   * itemData/itemDataValues/fields three-table JOIN). We fetch item_id only
+   * and resolve DOI via Zotero.Items.get(id).getField("DOI") for consistency
+   * with Phase 4.
+   */
+  private async findStaleCitations(): Promise<Array<{ itemId: number; doi: string }>> {
+    try {
+      const { queryPlain } = await import("../data/queryPlain");
+      const rows = await queryPlain(
+        `SELECT item_id FROM leadero_item_metrics
+         WHERE citation_tracking_stopped = 0`
+      );
+      const now = Date.now();
+      const result: Array<{ itemId: number; doi: string }> = [];
+      for (const row of rows ?? []) {
+        const m = memoryCache.get(row.item_id);
+        if (!m) continue;
+        const ttl = m.jifQuartile
+          ? (REFRESH_INTERVALS[m.jifQuartile] ?? DEFAULT_REFRESH)
+          : DEFAULT_REFRESH;
+        if (now - m.lastUpdated > ttl) {
+          const item = Zotero.Items.get(row.item_id);
+          if (!item) continue;
+          const doi = (item.getField("DOI") || "").trim();
+          if (!doi) continue;
+          result.push({ itemId: row.item_id, doi });
+        }
+      }
+      return result;
+    } catch {
+      return [];
+    }
+  }
+
   private async runBackfill(): Promise<void> {
     if (this.backfilled) return;
     this.backfilled = true;
@@ -235,6 +283,13 @@ class ItemMetricsTracker {
         batchSet.add(id);
       }
 
+      // Also find items whose citation count needs refresh (quartile-based TTL)
+      const staleCitations = await this.findStaleCitations();
+      for (const { itemId } of staleCitations) {
+        if (batchSet.size >= BACKFILL_BATCH_SIZE) break;
+        batchSet.add(itemId);
+      }
+
       if (batchSet.size === 0) return;
 
       const batch = [...batchSet];
@@ -267,22 +322,117 @@ class ItemMetricsTracker {
     try {
       await Zotero.DB.executeTransaction(async () => {
         for (const entry of entries) {
+          // Preserve citation fields from memoryCache (set by Phase 4 or preloadCache).
+          // Without this, INSERT OR REPLACE would reset them to NULL on every JCR refresh.
+          const cached = memoryCache.get(entry.itemID);
           await Zotero.DB.queryAsync(
             `INSERT OR REPLACE INTO leadero_item_metrics
-             (item_id, jif, jif_quartile, cass_quartile, cass_category, cass_category_en, cass_is_top, is_warning, warning_level, warning_year, citation_count, citation_source, last_updated)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (item_id, jif, jif_quartile, cass_quartile, cass_category, cass_category_en, cass_is_top, is_warning, warning_level, warning_year,
+              citation_count, citation_source, citation_prev_count, citation_stagnant_since, citation_tracking_stopped, last_updated)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               entry.itemID, entry.jif, entry.jifQuartile,
               entry.cassQuartile, entry.cassCategory, entry.cassCategoryEn,
               entry.cassIsTop ? 1 : 0, entry.isWarning ? 1 : 0,
               entry.warningLevel, entry.warningYear,
-              null, null, Date.now(),
+              cached?.citationCount ?? null,
+              cached?.citationSource ?? null,
+              cached?.citationPrevCount ?? null,
+              cached?.citationStagnantSince ?? null,
+              cached?.citationTrackingStopped ? 1 : 0,
+              Date.now(),
             ],
           );
         }
       });
     } catch (e) {
       Zotero.debug("[Leadero] ItemMetricsTracker batchWrite error: " + e);
+    }
+  }
+
+  /**
+   * Decide new citation tracking state based on whether count grew.
+   * - First query (prev==null): record only, no stop decision.
+   * - Grew: reset stagnant state.
+   * - Didn't grow: mark stagnant; stop if already stagnant (2 consecutive) or >180 days.
+   */
+  private applyCitationUpdate(itemId: number, newCount: number, source: string): {
+    count: number; source: string;
+    prevCount: number | null;
+    stagnantSince: number | null;
+    stopped: boolean;
+  } {
+    const cached = memoryCache.get(itemId);
+    const prev = cached?.citationPrevCount ?? null;
+    const stagnantSince = cached?.citationStagnantSince ?? null;
+    const now = Date.now();
+
+    if (prev == null) {
+      // First query: record only, no judgment
+      return { count: newCount, source, prevCount: newCount, stagnantSince: null, stopped: false };
+    }
+
+    if (newCount > prev) {
+      // Grew: reset stagnant state
+      return { count: newCount, source, prevCount: newCount, stagnantSince: null, stopped: false };
+    }
+
+    // Didn't grow (includes newCount < prev — data source correction/retraction)
+    if (stagnantSince == null) {
+      // First time stagnant
+      return { count: newCount, source, prevCount: newCount, stagnantSince: now, stopped: false };
+    }
+
+    // Already stagnant before + still stagnant → stop tracking
+    // (satisfies "2 consecutive refresh cycles with no growth")
+    return {
+      count: newCount, source, prevCount: newCount,
+      stagnantSince, stopped: true,
+    };
+  }
+
+  /**
+   * Update citation-related fields via UPDATE (not INSERT OR REPLACE).
+   * Called after Phase 4 network queries. Syncs memoryCache.
+   */
+  private async updateCitationFields(entries: Array<{
+    itemId: number;
+    count: number;
+    source: string;
+    prevCount: number | null;
+    stagnantSince: number | null;
+    stopped: boolean;
+  }>): Promise<void> {
+    if (entries.length === 0) return;
+    try {
+      await Zotero.DB.executeTransaction(async () => {
+        for (const e of entries) {
+          await Zotero.DB.queryAsync(
+            `UPDATE leadero_item_metrics
+             SET citation_count = ?, citation_source = ?,
+                 citation_prev_count = ?, citation_stagnant_since = ?,
+                 citation_tracking_stopped = ?, last_updated = ?
+             WHERE item_id = ?`,
+            [
+              e.count, e.source, e.prevCount, e.stagnantSince,
+              e.stopped ? 1 : 0, Date.now(), e.itemId,
+            ],
+          );
+          // Sync memoryCache
+          const m = memoryCache.get(e.itemId);
+          if (m) {
+            m.citationCount = e.count;
+            m.citationSource = e.source;
+            m.citationPrevCount = e.prevCount;
+            m.citationStagnantSince = e.stagnantSince;
+            m.citationTrackingStopped = e.stopped;
+            m.lastUpdated = Date.now();
+          }
+        }
+      });
+      this.triggerTreeRefresh();
+    } catch (e) {
+      Zotero.debug("[Leadero] ItemMetricsTracker updateCitationFields error: " + e);
     }
   }
 
@@ -346,6 +496,8 @@ class ItemMetricsTracker {
 
         // Only cache if we found at least one data source
         if (jcrJif != null || cass || warning) {
+          // Preserve existing citation fields from memoryCache (preloadCache or prior Phase 4)
+          const existing = memoryCache.get(id);
           const metrics: ItemMetrics = {
             itemId: id,
             jif: jcrJif,
@@ -357,8 +509,11 @@ class ItemMetricsTracker {
             isWarning: !!warning,
             warningLevel: warning?.warning_level ?? null,
             warningYear: warning?.warning_year ?? null,
-            citationCount: null,
-            citationSource: null,
+            citationCount: existing?.citationCount ?? null,
+            citationSource: existing?.citationSource ?? null,
+            citationPrevCount: existing?.citationPrevCount ?? null,
+            citationStagnantSince: existing?.citationStagnantSince ?? null,
+            citationTrackingStopped: existing?.citationTrackingStopped ?? false,
             lastUpdated: Date.now(),
           };
           memoryCache.set(id, metrics);
@@ -397,6 +552,51 @@ class ItemMetricsTracker {
     }
 
     await this.batchWrite(entries);
+
+    // ─── Phase 4: Citation count refresh (network IO, throttled) ───────
+    // Must run AFTER batchWrite so UPDATE finds the row.
+    // batchWrite creates the row via INSERT OR REPLACE; Phase 4 then UPDATEs citation fields.
+    try {
+      const { fetchCitationCount } = await import("../citation/CitationCountFetcher");
+      const citationEntries: Array<{
+        itemId: number; count: number; source: string;
+        prevCount: number | null; stagnantSince: number | null; stopped: boolean;
+      }> = [];
+
+      for (const id of ids) {
+        const cached = memoryCache.get(id);
+        if (cached?.citationTrackingStopped) continue; // Already stopped
+
+        const item = Zotero.Items.get(id);
+        if (!item) continue;
+        const itemDoi = (item.getField("DOI") || "").trim();
+        if (!itemDoi) continue;
+
+        // TTL check (use == null to allow legitimate count=0)
+        const ttl = cached?.jifQuartile
+          ? (REFRESH_INTERVALS[cached.jifQuartile] ?? DEFAULT_REFRESH)
+          : DEFAULT_REFRESH;
+        const isStale = cached?.citationCount == null ||
+          (Date.now() - (cached.lastUpdated ?? 0) > ttl);
+        if (!isStale) continue;
+
+        try {
+          const result = await fetchCitationCount(itemDoi);
+          if (!result) continue; // API failed, skip (will retry next startup)
+
+          const update = this.applyCitationUpdate(id, result.count, result.source);
+          citationEntries.push({ itemId: id, ...update });
+        } catch { /* skip individual failures */ }
+      }
+
+      if (citationEntries.length > 0) {
+        await this.updateCitationFields(citationEntries);
+        Zotero.debug(`[Leadero] ItemMetricsTracker: refreshed ${citationEntries.length} citation counts`);
+      }
+    } catch (e) {
+      Zotero.debug("[Leadero] ItemMetricsTracker Phase 4 error: " + e);
+    }
+
     return { filled: entries.length };
   }
 

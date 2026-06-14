@@ -236,6 +236,36 @@ export function registerItemTreeColumns(): void {
         },
       });
 
+      // Citations count column
+      ItemTreeManager.registerColumn({
+        dataKey: "leadero-citations",
+        label: getString("itemtree-citations-label"),
+        pluginID: addon.data.config.addonID,
+        enabledTreeIDs: ["main"],
+        flex: 0.5,
+        staticWidth: true,
+        // Return plain numeric string for correct Zotero numeric sort
+        // (JSON would break sort order; reference: JIF column returns toFixed string)
+        dataProvider: (item: Zotero.Item, _dataKey: string) => {
+          const metrics = _metricsProvider?.get(item.id);
+          return metrics?.citationCount != null ? String(metrics.citationCount) : "";
+        },
+        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+          const span = doc.createElement("span");
+          span.className = `cell ${column.className || ""} leadero-citations-cell`;
+          span.style.textAlign = "right";
+
+          if (data) {
+            const n = Number(data);
+            if (!Number.isNaN(n)) {
+              span.textContent = n.toLocaleString();
+              span.title = `${getString("itemtree-citations-label")}: ${n.toLocaleString()}`;
+            }
+          }
+          return span;
+        },
+      });
+
       // CASS Quartile column — gated by preferences toggle
       const showCASColumns = getPrefDynamic("itemMetrics.showCASColumns") !== false;
       if (showCASColumns) {

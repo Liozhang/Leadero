@@ -298,6 +298,7 @@ itemtree-no-related = 暂无相关条目
 itemtree-jif-label = 影响因子
 itemtree-quartile-label = JCR 分区
 itemtree-cass-quartile-label = 中科院分区
+itemtree-citations-label = 被引数
 itemtree-warning-label = 预警
 
 # Tools

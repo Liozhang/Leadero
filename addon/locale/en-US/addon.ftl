@@ -312,6 +312,7 @@ itemtree-no-related = No related items
 itemtree-jif-label = Impact Factor
 itemtree-quartile-label = Quartile
 itemtree-cass-quartile-label = CAS Quartile
+itemtree-citations-label = Citations
 itemtree-warning-label = Warning
 tools-open-chat = Open Leadero Chat
 tools-command-mode = Command Mode
