@@ -192,20 +192,37 @@ export class EmbeddingsManager {
   }
 
   /**
-   * Generate embeddings for multiple texts in batch
+   * Generate embeddings for multiple texts concurrently.
+   *
+   * Uses a worker pool so cached/quick texts release their slot fast and
+   * API-bound texts share concurrency. Each worker reuses embedText's
+   * AICache lookup + retry logic — no behavior change per-text, only the
+   * scheduling is parallel.
    *
    * @param texts - Array of texts to embed
-   * @returns Array of embedding vectors
+   * @param concurrency - Max parallel embedText calls (default 5, safe for
+   *                      OpenAI embedding RPM limits)
+   * @returns Array of embedding vectors, same order as input
    */
-  async embedBatch(texts: string[]): Promise<number[][]> {
-    const embeddings: number[][] = [];
+  async embedBatch(texts: string[], concurrency = 5): Promise<number[][]> {
+    if (texts.length === 0) return [];
 
-    for (const text of texts) {
-      const embedding = await this.embedText(text);
-      embeddings.push(embedding);
-    }
+    const results: number[][] = new Array(texts.length);
+    let cursor = 0;
 
-    return embeddings;
+    const worker = async () => {
+      while (cursor < texts.length) {
+        const i = cursor++;
+        results[i] = await this.embedText(texts[i]);
+      }
+    };
+
+    const workerCount = Math.min(concurrency, texts.length);
+    await Promise.all(
+      Array.from({ length: workerCount }, () => worker()),
+    );
+
+    return results;
   }
 
   /**

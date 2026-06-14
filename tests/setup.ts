@@ -7,6 +7,10 @@
 // so it must be set before any imports occur.
 (globalThis as any)._globalThis = globalThis;
 
+// __buildVersion__ is injected at build time by zotero-plugin-scaffold.
+// Mock it for tests so utils/httpHeaders.ts (and its importers) can load.
+(globalThis as any).__buildVersion__ = "0.0.0-test";
+
 // Mock store for preferences
 const prefStore: Record<string, any> = {
   "extensions.zotero.leadero.ai.provider": "openai",
