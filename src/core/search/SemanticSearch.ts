@@ -9,6 +9,8 @@
 
 import EmbeddingsManager, { type SimilarItem } from '../ai/EmbeddingsManager';
 import EmbeddingStore from './EmbeddingStore';
+import PdfChunkStore from './PdfChunkStore';
+import type { IndexEntry } from './VectorIndex';
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
 
 const EMBEDDING_MODEL = "text-embedding-3-small";
@@ -21,6 +23,18 @@ export interface SemanticSearchResult {
   similarity: number;
   title?: string;
   type?: string;
+}
+
+export interface FullTextSearchResult {
+  itemID: number;
+  similarity: number;
+  title?: string;
+  type?: string;
+  sectionCategory?: string;
+  sectionName?: string;
+  /** First ~200 chars of the highest-scoring chunk for quick preview */
+  snippet?: string;
+  parseMethod?: string;
 }
 
 export interface SimilarNoteResult {
@@ -97,6 +111,104 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
+      return [];
+    }
+  }
+
+  /**
+   * Search PDF full-text chunks across the library by semantic similarity.
+   *
+   * Unlike searchByQuery (which matches title+abstract only), this walks
+   * the in-memory VectorIndex over leadero_pdf_chunks and aggregates hits
+   * per item (max-score chunk wins), so a paper is returned once even if
+   * many of its chunks match.
+   *
+   * @param query - Natural-language query, e.g. "uses contrastive loss"
+   * @param options.threshold - Minimum cosine similarity (default 0.7)
+   * @param options.limit - Max items to return (default 10)
+   * @param options.sectionCategory - Optional filter: only search chunks
+   *        tagged with this category ('method'/'intro'/'results'/...).
+   *        Omit or 'any' for no filter.
+   */
+  async searchFullText(
+    query: string,
+    options: {
+      threshold?: number;
+      limit?: number;
+      sectionCategory?: string;
+    } = {},
+  ): Promise<FullTextSearchResult[]> {
+    const { threshold = 0.7, limit = 10, sectionCategory } = options;
+
+    try {
+      const model = this.embeddings.getModelInfo().name;
+
+      const queryEmbedding = await this.embeddings.embedText(query);
+      const queryVec = new Float32Array(queryEmbedding);
+
+      const index = PdfChunkStore.getIndex();
+
+      const filter =
+        sectionCategory && sectionCategory !== 'any'
+          ? (entry: IndexEntry) => entry.sectionCategory === sectionCategory
+          : undefined;
+
+      // Over-fetch because per-item aggregation collapses multiple chunk
+      // hits — a survey paper with many matching chunks would otherwise
+      // crowd out other items. limit*5 gives headroom for that case.
+      const raw = index.search(queryVec, Math.max(limit * 5, 50), filter);
+
+      // Aggregate by itemId, keep the highest-scoring chunk per item
+      const byItem = new Map<
+        number,
+        { score: number; chunkId: number; sectionCategory?: string }
+      >();
+      for (const r of raw) {
+        const cur = byItem.get(r.meta.itemId);
+        if (!cur || r.score > cur.score) {
+          byItem.set(r.meta.itemId, {
+            score: r.score,
+            chunkId: r.id,
+            sectionCategory: r.meta.sectionCategory,
+          });
+        }
+      }
+
+      const ranked = Array.from(byItem.entries())
+        .filter(([, v]) => v.score >= threshold)
+        .sort((a, b) => b[1].score - a[1].score)
+        .slice(0, limit);
+
+      if (ranked.length === 0) return [];
+
+      // Fetch chunk snippets in one batch
+      const chunkIds = ranked.map(([, v]) => v.chunkId);
+      const chunks = await PdfChunkStore.getChunksByIds(chunkIds);
+      const chunkMap = new Map(chunks.map((c) => [c.id, c]));
+
+      const results: FullTextSearchResult[] = [];
+      for (const [itemId, v] of ranked) {
+        const zoteroItem = await Zotero.Items.getAsync(itemId);
+        const chunk = chunkMap.get(v.chunkId);
+        results.push({
+          itemID: itemId,
+          similarity: v.score,
+          title: zoteroItem?.getDisplayName(),
+          type: zoteroItem
+            ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
+            : undefined,
+          sectionCategory: v.sectionCategory,
+          sectionName: chunk?.sectionName,
+          snippet: chunk?.chunkText.slice(0, 200),
+          parseMethod: chunk?.parseMethod,
+        });
+      }
+
+      return results;
+    } catch (error: any) {
+      Zotero.debug(
+        `[Leadero] SemanticSearch.searchFullText failed: ${error}`,
+      );
       return [];
     }
   }

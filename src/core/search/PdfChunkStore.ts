@@ -44,9 +44,8 @@ class PdfChunkStoreClass {
   private dimension = 1536;
   private index: InMemoryMatrixIndex | null = null;
 
-  async initialize(dimension: number): Promise<void> {
+  async initialize(): Promise<void> {
     if (this.initialized) return;
-    this.dimension = dimension;
 
     try {
       await Zotero.DB.executeTransaction(async () => {
@@ -79,7 +78,11 @@ class PdfChunkStoreClass {
         );
       });
 
-      this.index = new InMemoryMatrixIndex(dimension);
+      // NOTE: the in-memory index is NOT created here. Its dimension is
+      // inferred from the first real embedding (storeChunks) or from the
+      // DB rows (loadIndexFromDB). This avoids depending on
+      // EmbeddingsManager.getModelInfo().dimension, which is currently
+      // hard-coded to 1536 and would break for users on other models.
       this.initialized = true;
     } catch (e) {
       Zotero.debug(`[Leadero] PdfChunkStore initialize error: ${e}`);
@@ -87,9 +90,32 @@ class PdfChunkStoreClass {
     }
   }
 
-  getIndex(): InMemoryMatrixIndex {
+  /**
+   * Lazily create or rebuild the in-memory index to match the given
+   * dimension. Called from storeChunks (first embedding seen) and
+   * loadIndexFromDB (dimension read from DB rows).
+   */
+  private ensureIndex(dimension: number): void {
     if (!this.index) {
+      this.dimension = dimension;
+      this.index = new InMemoryMatrixIndex(dimension);
+    } else if (this.dimension !== dimension) {
+      Zotero.debug(
+        `[Leadero] PdfChunkStore: dimension changed ${this.dimension} → ${dimension}, rebuilding index`,
+      );
+      this.dimension = dimension;
+      this.index = new InMemoryMatrixIndex(dimension);
+    }
+  }
+
+  getIndex(): InMemoryMatrixIndex {
+    if (!this.initialized) {
       throw new Error('PdfChunkStore not initialized — call initialize() first');
+    }
+    if (!this.index) {
+      // No data has been stored/loaded yet — return an empty index with
+      // default dimension so search returns [] instead of throwing.
+      this.index = new InMemoryMatrixIndex(this.dimension);
     }
     return this.index;
   }
@@ -99,19 +125,24 @@ class PdfChunkStoreClass {
    * startup and after model-change rebuilds.
    */
   async loadIndexFromDB(model: string): Promise<void> {
-    if (!this.index) return;
-    this.index.clear();
     const rows = await Zotero.DB.queryAsync(
-      `SELECT id, item_id, section_category, embedding FROM leadero_pdf_chunks WHERE model = ? AND dimension = ?`,
-      [model, this.dimension],
+      `SELECT id, item_id, section_category, embedding, dimension FROM leadero_pdf_chunks WHERE model = ?`,
+      [model],
     );
-    if (!rows) return;
+    if (!rows || rows.length === 0) return;
+
+    // Dimension is inferred from DB rows (authoritative source), NOT from
+    // EmbeddingsManager.getModelInfo() which is hard-coded to 1536.
+    const dim: number = rows[0].dimension;
+    this.ensureIndex(dim);
+    this.index!.clear();
+
     for (const r of rows) {
       const meta: IndexEntry = {
         itemId: r.item_id,
         sectionCategory: r.section_category ?? undefined,
       };
-      this.index.add(r.id, this.blobToFloat32(r.embedding), meta);
+      this.index!.add(r.id, this.blobToFloat32(r.embedding), meta);
     }
   }
 
@@ -135,8 +166,17 @@ class PdfChunkStoreClass {
    * 2. Re-read fresh rows from DB and add to index
    */
   async storeChunks(itemId: number, model: string, chunks: ChunkInput[]): Promise<void> {
-    if (!this.initialized || !this.index) {
+    if (!this.initialized) {
       throw new Error('PdfChunkStore not initialized');
+    }
+
+    // Confirm/establish dimension from the first real embedding so the
+    // index matches whatever model the user actually configured.
+    if (chunks.length > 0) {
+      this.ensureIndex(chunks[0].embedding.length);
+    }
+    if (!this.index) {
+      throw new Error('PdfChunkStore index unavailable after ensureIndex');
     }
 
     const existingIds = await this.getChunkIdsForItem(itemId, model);

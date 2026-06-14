@@ -126,6 +126,16 @@ async function onStartup() {
     TaskManager.init(),
     AICache.initialize(),
     EmbeddingStore.initialize(),
+    (async () => {
+      const [{ default: PdfChunkStore }, { default: EmbeddingsManager }] = await Promise.all([
+        import('./core/search/PdfChunkStore'),
+        import('./core/ai/EmbeddingsManager'),
+      ]);
+      // initialize() no longer takes a dimension — it's inferred from the
+      // first embedding (storeChunks) or DB rows (loadIndexFromDB).
+      await PdfChunkStore.initialize();
+      await PdfChunkStore.loadIndexFromDB(EmbeddingsManager.getModelInfo().name);
+    })(),
     noteTemplate.initialize(),
     brainSchema.initialize(),
     academicBrainStore.initialize(),
