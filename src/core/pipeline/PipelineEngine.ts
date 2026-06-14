@@ -418,7 +418,7 @@ class PipelineEngine {
             phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
             sessionId: state.sessionId,
           });
-          failQueue(state.queueId, 'Paused — awaiting confirmation');
+          completeQueue(state.queueId, 'Paused — awaiting confirmation');
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
@@ -471,7 +471,7 @@ class PipelineEngine {
             phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
             sessionId: state.sessionId,
           });
-          failQueue(state.queueId, 'Paused — awaiting confirmation');
+          completeQueue(state.queueId, 'Paused — awaiting confirmation');
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
@@ -531,9 +531,14 @@ class PipelineEngine {
     };
 
     const userMessage = await hooks.buildMessage(ctx);
-    const fullMessage = state.mutable.preMessage
-      ? `${state.mutable.preMessage}\n\n${userMessage}`
-      : userMessage;
+
+    // Pre-message (from beforePipeline) is injected only once in Phase 1,
+    // then cleared to avoid double-injection in subsequent phases.
+    let fullMessage = userMessage;
+    if (state.mutable.preMessage) {
+      fullMessage = `${state.mutable.preMessage}\n\n${userMessage}`;
+      delete state.mutable.preMessage;
+    }
 
     const template = phase.systemPromptKey
       ? promptTemplateManager.getTemplate(phase.systemPromptKey)
@@ -786,18 +791,16 @@ class PipelineEngine {
 
   private async saveSession(sessionId: string, updates: Partial<PipelineSession>): Promise<void> {
     const session = await this.getSession(sessionId);
+    // Merge: base defaults → existing session → explicit updates (updates wins)
     const merged: PipelineSession = {
       sessionId,
-      pipelineType: updates.pipelineType ?? session?.pipelineType ?? '',
-      question: updates.question ?? session?.question ?? '',
-      status: updates.status ?? session?.status ?? 'executing',
-      createdAt: updates.createdAt ?? session?.createdAt ?? Date.now(),
-      updatedAt: updates.updatedAt ?? Date.now(),
-      ...updates,
+      pipelineType: session?.pipelineType ?? '',
+      question: session?.question ?? '',
+      status: session?.status ?? 'executing',
+      createdAt: session?.createdAt ?? Date.now(),
+      updatedAt: Date.now(),
       ...(session || {}),
-      // Ensure updates take final precedence for explicitly set fields
-      sessionId,
-      updatedAt: updates.updatedAt ?? Date.now(),
+      ...updates,
     } as PipelineSession;
     await MemoryStore.create({
       id: `pipeline-${sessionId}`,
