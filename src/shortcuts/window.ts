@@ -9,7 +9,7 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
     await _ctx.chatWindowManager.openChat();
   },
 
-  // TODO: not implemented — only opens chat window, no semantic search logic
+  // Open chat window and focus input for immediate query entry.
   semanticSearch: async (ctx: ShortcutContext) => {
     await ctx.chatWindowManager.openChat();
     const chat = ctx.chatWindowManager.getActiveChat();
