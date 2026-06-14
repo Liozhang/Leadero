@@ -8,6 +8,9 @@
  */
 
 import SemanticSearch from '../../core/search/SemanticSearch';
+import PdfChunkIndexer from '../../core/search/PdfChunkIndexer';
+import PdfChunkStore from '../../core/search/PdfChunkStore';
+import EmbeddingsManager from '../../core/ai/EmbeddingsManager';
 
 import { getPref } from '../../utils/prefs';
 import { getString } from '../../utils/locale';
@@ -45,6 +48,7 @@ export class SemanticSearchPanel {
     inputKeypress: ((e: KeyboardEvent) => void) | null;
     resultsDblclick: (() => void) | null;
     scanBtnClick: (() => void) | null;
+    buildCancelClick: (() => void) | null;
   } = {
     tabClicks: [],
     searchInput: null,
@@ -54,7 +58,11 @@ export class SemanticSearchPanel {
     inputKeypress: null,
     resultsDblclick: null,
     scanBtnClick: null,
+    buildCancelClick: null,
   };
+
+  /** Flag flipped by the Cancel button to stop an in-progress index build. */
+  private buildCancelled = false;
 
   initialize(window: Window): void {
     this.panel = window.document;
@@ -114,6 +122,7 @@ export class SemanticSearchPanel {
       inputKeypress: null,
       resultsDblclick: null,
       scanBtnClick: null,
+      buildCancelClick: null,
     };
     this.panel = null;
 
@@ -235,6 +244,64 @@ export class SemanticSearchPanel {
     optionsBox.appendChild(limitInput);
     vbox.appendChild(optionsBox);
 
+    // Scope toggle: fulltext checkbox (unchecked = metadata-only search)
+    const scopeBox = this.panel.createElement('hbox');
+    scopeBox.setAttribute('align', 'center');
+    scopeBox.setAttribute('style', 'margin-top: 5px;');
+    const scopeCheck = this.panel.createElement('checkbox');
+    scopeCheck.id = 'leadero-scope-fulltext';
+    scopeCheck.setAttribute('label', getString('semantic-scope-fulltext'));
+    scopeBox.appendChild(scopeCheck);
+    vbox.appendChild(scopeBox);
+
+    // Build full-text index row: button + progress label + cancel
+    const buildBox = this.panel.createElement('hbox');
+    buildBox.setAttribute('align', 'center');
+    buildBox.setAttribute('style', 'margin-top: 5px;');
+    const buildBtn = this.panel.createElement('button');
+    buildBtn.id = 'leadero-build-index-btn';
+    buildBtn.setAttribute('label', getString('semantic-build-index'));
+    buildBtn.addEventListener('command', () => {
+      this.buildFullTextIndex();
+    });
+    const progressLabel = this.panel.createElement('label');
+    progressLabel.id = 'leadero-build-progress';
+    progressLabel.setAttribute('hidden', 'true');
+    const cancelBtn = this.panel.createElement('button');
+    cancelBtn.id = 'leadero-build-cancel-btn';
+    cancelBtn.setAttribute('label', getString('semantic-build-cancel'));
+    cancelBtn.setAttribute('hidden', 'true');
+    this.boundHandlers.buildCancelClick = () => {
+      this.buildCancelled = true;
+    };
+    cancelBtn.addEventListener('command', this.boundHandlers.buildCancelClick);
+    buildBox.appendChild(buildBtn);
+    buildBox.appendChild(progressLabel);
+    buildBox.appendChild(cancelBtn);
+    vbox.appendChild(buildBox);
+
+    // Model-changed warning (shown only when stale chunks detected)
+    const warnBox = this.panel.createElement('hbox');
+    warnBox.setAttribute('align', 'center');
+    warnBox.setAttribute('style', 'margin-top: 5px;');
+    const warnLabel = this.panel.createElement('label');
+    warnLabel.id = 'leadero-model-warning';
+    warnLabel.setAttribute('hidden', 'true');
+    warnLabel.setAttribute(
+      'style',
+      'color: var(--fill-warning); flex: 1;',
+    );
+    const rebuildBtn = this.panel.createElement('button');
+    rebuildBtn.id = 'leadero-rebuild-btn';
+    rebuildBtn.setAttribute('label', getString('semantic-rebuild'));
+    rebuildBtn.setAttribute('hidden', 'true');
+    rebuildBtn.addEventListener('command', () => {
+      this.rebuildForModelChange();
+    });
+    warnBox.appendChild(warnLabel);
+    warnBox.appendChild(rebuildBtn);
+    vbox.appendChild(warnBox);
+
     return vbox;
   }
 
@@ -345,10 +412,14 @@ export class SemanticSearchPanel {
     this.updateSearchButton(true);
 
     try {
-      const results = await SemanticSearch.searchByQuery(query, {
-        threshold,
-        limit,
-      });
+      // Scope: fulltext checkbox selects between metadata (title+abstract)
+      // and full PDF-body chunk search.
+      const scopeEl = this.panel.getElementById('leadero-scope-fulltext');
+      const useFullText = scopeEl?.getAttribute('checked') === 'true';
+
+      const results = useFullText
+        ? await SemanticSearch.searchFullText(query, { threshold, limit })
+        : await SemanticSearch.searchByQuery(query, { threshold, limit });
 
       this.state.searchResults = results;
       this.displayResults(results);
@@ -643,6 +714,119 @@ export class SemanticSearchPanel {
     if (!panel) return;
     const isHidden = panel.getAttribute('hidden') === 'true';
     panel.setAttribute('hidden', String(!isHidden));
+    // When opening, refresh the model-changed warning (PdfChunkStore is
+    // guaranteed initialized by now since startup already ran).
+    if (!isHidden) {
+      this.checkModelWarning().catch(() => {});
+    }
+  }
+
+  /**
+   * Build the full-text index over every PDF in the library. Confirms
+   * first, shows progress, supports cancel, alerts the final tally.
+   */
+  private async buildFullTextIndex(): Promise<void> {
+    const buildBtn = this.panel.getElementById('leadero-build-index-btn');
+    const progressLabel = this.panel.getElementById('leadero-build-progress');
+    const cancelBtn = this.panel.getElementById('leadero-build-cancel-btn');
+    if (!buildBtn || !progressLabel || !cancelBtn) return;
+
+    const confirmed = Services.prompt.confirm(
+      null as any,
+      getString('semantic-build-index'),
+      getString('semantic-build-confirm'),
+    );
+    if (!confirmed) return;
+
+    this.buildCancelled = false;
+    buildBtn.setAttribute('disabled', 'true');
+    progressLabel.setAttribute('hidden', 'false');
+    cancelBtn.setAttribute('hidden', 'false');
+    progressLabel.setAttribute('value', getString('semantic-building', { args: { current: 0, total: 0 } }));
+
+    try {
+      const result = await PdfChunkIndexer.buildFullLibraryIndex(
+        (p) => {
+          progressLabel.setAttribute(
+            'value',
+            getString('semantic-building', { args: { current: p.current, total: p.total } }),
+          );
+        },
+        () => this.buildCancelled,
+      );
+      Services.prompt.alert(
+        null as any,
+        getString('semantic-build-index'),
+        getString('semantic-build-done', {
+          args: {
+            processed: result.processed,
+            skipped: result.skipped,
+            errors: result.errors,
+          },
+        }),
+      );
+    } catch (e: any) {
+      Zotero.debug(`[Leadero] SemanticSearchPanel build failed: ${e}`);
+      Services.prompt.alert(
+        null as any,
+        getString('semantic-build-index'),
+        getString('semantic-build-failed', {
+          args: { error: String(e?.message || e).slice(0, 200) },
+        }),
+      );
+    } finally {
+      buildBtn.setAttribute('disabled', 'false');
+      progressLabel.setAttribute('hidden', 'true');
+      cancelBtn.setAttribute('hidden', 'true');
+    }
+  }
+
+  /**
+   * Delete chunks belonging to any non-current model, then run a full
+   * rebuild. Triggered by the "Rebuild" button next to the model-changed
+   * warning.
+   */
+  private async rebuildForModelChange(): Promise<void> {
+    const model = EmbeddingsManager.getModelInfo().name;
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT DISTINCT model FROM leadero_pdf_chunks WHERE model != ?`,
+        [model],
+      );
+      for (const r of rows || []) {
+        await PdfChunkStore.deleteChunksByModel(r.model);
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] rebuildForModelChange cleanup failed: ${e}`);
+    }
+    const warn = this.panel?.getElementById('leadero-model-warning');
+    const rebuildBtn = this.panel?.getElementById('leadero-rebuild-btn');
+    if (warn) warn.setAttribute('hidden', 'true');
+    if (rebuildBtn) rebuildBtn.setAttribute('hidden', 'true');
+    await this.buildFullTextIndex();
+  }
+
+  /**
+   * Show the model-changed warning if any chunks exist for a model other
+   * than the currently-configured embedding model.
+   */
+  private async checkModelWarning(): Promise<void> {
+    try {
+      const model = EmbeddingsManager.getModelInfo().name;
+      const stale = await PdfChunkStore.hasStaleChunks(model);
+      const warn = this.panel?.getElementById('leadero-model-warning');
+      const rebuildBtn = this.panel?.getElementById('leadero-rebuild-btn');
+      if (stale && warn && rebuildBtn) {
+        warn.setAttribute('value', getString('semantic-model-changed-warning'));
+        warn.setAttribute('hidden', 'false');
+        rebuildBtn.setAttribute('hidden', 'false');
+      } else {
+        if (warn) warn.setAttribute('hidden', 'true');
+        if (rebuildBtn) rebuildBtn.setAttribute('hidden', 'true');
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] checkModelWarning failed: ${e}`);
+    }
   }
 }
 
