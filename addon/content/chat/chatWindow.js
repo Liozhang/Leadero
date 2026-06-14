@@ -167,6 +167,7 @@ async function onLoad() {
   // Localize window title via Fluent
   try {
     if (document.l10n) {
+      await document.l10n.ready;
       document.l10n.translateRoot?.();
     }
   } catch { /* best-effort */ }
