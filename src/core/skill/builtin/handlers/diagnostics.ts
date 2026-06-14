@@ -68,7 +68,7 @@ const SKIP_TOOLS = new Set([
   // Analysis needing paper context
   "build-relationship-graph", "qa-paper-fulltext",
   "recommend-journals", "analyze-journal-fit",
-  "suggest-citations", "check-citations",
+  "suggest-citations", "check-citations", "find-inline-citations",
   "cluster-annotations",
   // Journal metrics — needs real journal name for meaningful result
   "get-journal-metrics",

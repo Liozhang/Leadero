@@ -4,6 +4,21 @@
  * Analyzes text content and suggests relevant citations from the Zotero library.
  */
 
+import type {
+  ParagraphCitation,
+  ParagraphCitationEntry,
+} from "../citation/InlineCitationFormatter";
+import {
+  assignCitationNumbers,
+  aggregateBibliography,
+} from "../citation/InlineCitationFormatter";
+
+export interface InlineCitationsResult {
+  results: ParagraphCitation[];
+  citedItemIds: number[];
+  bibliography: string;
+}
+
 export interface CitationSuggestion {
   itemId: number;
   title: string;
@@ -161,6 +176,189 @@ class CitationAdvisor {
       .map(([itemId, count]) => ({ itemId, similarity: count / maxCount }))
       .sort((a, b) => b.similarity - a.similarity)
       .slice(0, 20);
+  }
+
+  /**
+   * Find inline citations for a multi-paragraph document.
+   *
+   * Splits the text into paragraphs, runs semantic search for each,
+   * assigns stable numeric citation numbers (by first appearance order),
+   * and generates a CSL-formatted bibliography.
+   *
+   * Paragraphs with no candidates get empty citations (留空不标).
+   */
+  async findInlineCitations(
+    text: string,
+    options: {
+      threshold?: number;
+      maxPerParagraph?: number;
+      collectionId?: number;
+      style?: string;
+    } = {},
+  ): Promise<InlineCitationsResult> {
+    const maxPerParagraph = Math.max(1, options.maxPerParagraph ?? 3);
+    const {
+      threshold = 0.65,
+      collectionId,
+      style = "apa",
+    } = options;
+
+    if (!text || text.trim().length < 20) {
+      return { results: [], citedItemIds: [], bibliography: "" };
+    }
+
+    const paragraphs = this.splitParagraphs(text);
+    const results: ParagraphCitation[] = [];
+
+    for (let i = 0; i < paragraphs.length; i++) {
+      const para = paragraphs[i];
+      const candidates = await this.searchCandidatesForParagraph(
+        para,
+        threshold,
+        collectionId,
+      );
+
+      const citations: ParagraphCitationEntry[] = candidates
+        .slice(0, maxPerParagraph)
+        .map((c) => {
+          const item = Zotero.Items.get(c.itemId);
+          return {
+            itemId: c.itemId,
+            title: item?.getField("title") || "",
+            similarity: c.similarity,
+            matchedField: c.matchedField,
+          };
+        });
+
+      results.push({
+        paragraphIndex: i,
+        paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
+        citations,
+      });
+    }
+
+    const { citedItemIds } = assignCitationNumbers(results);
+    const bibliography = await aggregateBibliography(citedItemIds, style);
+
+    return { results, citedItemIds, bibliography };
+  }
+
+  /**
+   * Split text into paragraphs for citation search.
+   *
+   * Strategy:
+   * - Primary: split on 2+ newlines
+   * - Secondary: long single-line paragraphs (>200 chars) split on sentence boundaries
+   *   (CJK 。．！？ and English .!?), with short sentences merged to fill ~200 char chunks
+   * - Merge: short fragments (<30 chars) attached to previous paragraph
+   *   (avoids treating headings as standalone paragraphs)
+   */
+  private splitParagraphs(text: string): string[] {
+    const initial = text
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    const refined: string[] = [];
+    for (const para of initial) {
+      // Long single-line paragraph: split on sentence boundaries
+      // Note: CJK text typically has no whitespace after sentence-ending punctuation,
+      // so we split on the punctuation itself (zero-width lookbehind).
+      if (para.length > 200 && !/\n/.test(para)) {
+        const sentences = para
+          .split(/(?<=[。．!?\.])/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        let buffer = "";
+        for (const sentence of sentences) {
+          if (buffer.length + sentence.length < 200) {
+            buffer += (buffer ? " " : "") + sentence;
+          } else {
+            if (buffer) refined.push(buffer);
+            buffer = sentence;
+          }
+        }
+        if (buffer) refined.push(buffer);
+      } else {
+        refined.push(para);
+      }
+    }
+
+    // Merge short fragments into previous paragraph
+    const merged: string[] = [];
+    for (const para of refined) {
+      if (para.length < 30 && merged.length > 0) {
+        merged[merged.length - 1] += " " + para;
+      } else {
+        merged.push(para);
+      }
+    }
+
+    return merged;
+  }
+
+  /**
+   * Search candidates for a single paragraph.
+   *
+   * Strategy (reused from suggestCitations):
+   * 1. Semantic search via SemanticSearch.searchByQuery
+   * 2. Fallback to keyword search if semantic returns nothing
+   *
+   * Note: skips the AI ranking step (too expensive per-paragraph).
+   * AI review happens once at tool-output consumption time.
+   */
+  private async searchCandidatesForParagraph(
+    paragraph: string,
+    threshold: number,
+    collectionId?: number,
+  ): Promise<
+    Array<{ itemId: number; similarity: number; matchedField: "semantic" | "keyword" }>
+  > {
+    const queryText = paragraph.slice(0, 500);
+    const candidates: Array<{
+      itemId: number;
+      similarity: number;
+      matchedField: "semantic" | "keyword";
+    }> = [];
+
+    try {
+      const SemanticSearch = (await import("../search/SemanticSearch")).default;
+      const searchOptions: {
+        threshold: number;
+        limit: number;
+        collectionID?: number;
+      } = { threshold, limit: 5 };
+      if (collectionId != null) searchOptions.collectionID = collectionId;
+
+      const results = await SemanticSearch.searchByQuery(queryText, searchOptions);
+      for (const r of results) {
+        candidates.push({
+          itemId: r.itemID,
+          similarity: r.similarity,
+          matchedField: "semantic",
+        });
+      }
+    } catch {
+      // semantic search failed, fall through to keyword
+    }
+
+    if (candidates.length === 0) {
+      try {
+        const kwResults = await this.keywordSearch(queryText);
+        for (const r of kwResults) {
+          candidates.push({
+            itemId: r.itemId,
+            similarity: r.similarity,
+            matchedField: "keyword",
+          });
+        }
+      } catch {
+        // give up silently
+      }
+    }
+
+    return candidates;
   }
 }
 

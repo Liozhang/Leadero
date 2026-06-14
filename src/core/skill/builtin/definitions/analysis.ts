@@ -266,6 +266,23 @@ const definitions: SkillConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "find-inline-citations",
+        name: "Find Inline Citations",
+        description: "Find inline numeric citations for a draft document from the user's Zotero library. Splits text into paragraphs, runs semantic search per paragraph, and returns candidate items with stable numeric numbering ([1], [2], ...) plus a CSL-formatted bibliography. Use this when the user pastes a draft and wants citations added. IMPORTANT: Review each candidate and REMOVE those that don't actually support the claim - do not blindly accept all. Append [n] at the END of the corresponding paragraph (not mid-sentence). Output the original text with [n] inline citations, then append a '## References' section. The bibliography field is pre-formatted CSL text - paste it verbatim under '## References', do NOT reformat. Use numbering as-is from citedItemIds; do NOT renumber. Paragraphs with empty citations must remain unchanged. Falls back to keyword search when semantic search is unavailable.",
+        category: "analysis",
+        parameters: [
+          { name: "text", type: "string", description: "Draft document text to add citations to (min 20 chars). Will be split into paragraphs automatically.", required: true, minimum: 20 },
+          { name: "threshold", type: "number", description: "Semantic similarity threshold (default 0.65). Lower = more candidates, higher = stricter.", required: false, minimum: 0.3, maximum: 0.95 },
+          { name: "maxPerParagraph", type: "number", description: "Max candidates per paragraph (default 3).", required: false, minimum: 1, maximum: 10 },
+          { name: "collectionId", type: "number", description: "Optional Zotero collection ID to restrict search scope.", required: false },
+          { name: "style", type: "string", description: "CSL citation style for bibliography (default 'apa'). Examples: apa, mla, ieee, gb7714-2015, chicago, vancouver.", required: false },
+        ],
+        handler: "findInlineCitations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "recommend-reading-list",
         name: "Suggest Reading Order",
         description: "AI-powered reading recommendations based on research topics, current reading progress, and relevance analysis. Ranks unread and in-progress papers by priority. Can generate a weekly reading plan. Requires AI for optimal ranking; falls back to recency-based ordering.",
