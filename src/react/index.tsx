@@ -26,13 +26,15 @@ import leaderoHomepageCss from '../../addon/content/chat/react/leadero-homepage.
 import leaderoThreadCss from '../../addon/content/chat/react/leadero-thread.css';
 import leaderoAgentCss from '../../addon/content/chat/react/leadero-agent.css';
 import leaderoTimelineCss from '../../addon/content/chat/react/leadero-timeline.css';
-import leaderoMarkdownCss from '../../addon/content/chat/react/leadero-markdown.css';
+import leaderoToolDisplayCss from '../../addon/content/chat/react/leadero-tool-display.css';
 import leaderoInputCss from '../../addon/content/chat/react/leadero-input.css';
 import leaderoSidebarCss from '../../addon/content/chat/react/leadero-sidebar.css';
 import leaderoCardsCss from '../../addon/content/chat/react/leadero-cards.css';
 import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilities.css';
 import leaderoSharedCss from '../../addon/content/chat/react/leadero-shared.css';
 import leaderoBrainCss from '../../addon/content/chat/react/leadero-brain.css';
+import leaderoBrainConceptCss from '../../addon/content/chat/react/leadero-brain-concept.css';
+import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-graph.css';
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
 import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
@@ -53,9 +55,10 @@ try {
   injectStyles(
     leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
-    leaderoMarkdownCss, leaderoInputCss, leaderoSidebarCss,
+    leaderoToolDisplayCss, leaderoInputCss, leaderoSidebarCss,
     leaderoSharedCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoBrainCss, leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
+    leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }

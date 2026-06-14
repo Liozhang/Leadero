@@ -57,9 +57,9 @@
   --space-2: 8px;
   --space-2-5: 10px;
   --space-3: 12px;
-  --space-3-5: 14px;
+  --space-3-5: 14px;   /* between snug(12) and comfortable(16) */
   --space-4: 16px;
-  --space-4-5: 18px;
+  --space-4-5: 18px;   /* between comfortable(16) and relaxed(20) */
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
@@ -85,18 +85,22 @@
   /* ── Accent colors ── */
   --accent-yellow: #f59e0b;
 
-  /* ── Accent alpha variants ── */
-  --accent-blue-bg: rgba(46, 168, 229, 0.08);
-  --accent-blue-ring: rgba(46, 168, 229, 0.15);
-  --accent-blue-faint: rgba(46, 168, 229, 0.03);
-  --accent-blue-subtle: rgba(46, 168, 229, 0.06);
-  --accent-blue-light: rgba(46, 168, 229, 0.12);
-  --accent-blue-soft: rgba(46, 168, 229, 0.18);
-  --accent-blue-medium: rgba(46, 168, 229, 0.25);
-  --accent-blue-mid: rgba(46, 168, 229, 0.3);
-  --accent-blue-strong: rgba(46, 168, 229, 0.5);
-  --accent-blue-intense: rgba(46, 168, 229, 0.65);
-  --accent-blue-vivid: rgba(46, 168, 229, 0.75);
+  /* ── Accent alpha variants (ordered by opacity) ── */
+  /* Ultra-light: backgrounds for large areas */
+  --accent-blue-faint:    rgba(46, 168, 229, 0.03);  /* 3% — subtlest tint */
+  --accent-blue-bg:       rgba(46, 168, 229, 0.08);  /* 8% — standard bg tint */
+  --accent-blue-subtle:  rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
+  /* Light: borders, subtle highlights */
+  --accent-blue-ring:     rgba(46, 168, 229, 0.15);  /* 15% — focus ring */
+  --accent-blue-light:    rgba(46, 168, 229, 0.12);  /* 12% — light accent */
+  /* Medium: chip backgrounds, hover fills */
+  --accent-blue-soft:     rgba(46, 168, 229, 0.18);  /* 18% */
+  --accent-blue-medium:   rgba(46, 168, 229, 0.25);  /* 25% — medium emphasis */
+  --accent-blue-mid:      rgba(46, 168, 229, 0.30);  /* 30% — between medium and strong */
+  /* Strong: active states, prominent fills */
+  --accent-blue-strong:   rgba(46, 168, 229, 0.50);  /* 50% — strong accent */
+  --accent-blue-intense:  rgba(46, 168, 229, 0.65);  /* 65% — near-solid text */
+  --accent-blue-vivid:    rgba(46, 168, 229, 0.75);  /* 75% — high-contrast text */
   --accent-blue-dark: #0d6fa5;
   --accent-red-bg: rgba(220, 38, 38, 0.10);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
@@ -182,7 +186,7 @@
   /* Document feel */
   --doc-citation-border: var(--accent-blue);
   --doc-citation-bg: rgba(46, 168, 229, 0.04);
-  --doc-table-header-bg: transparent;
+  --doc-table-header-bg: var(--fill-senary);
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
 
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
@@ -220,6 +224,10 @@
   --accent-blue-hover: #2596d4;
   --accent-blue-active: #1f87c0;
   --accent-red: #dc2626;
+  --accent-orange: #d29922;
+  --accent-orange-bg: rgba(210, 153, 34, 0.10);
+  --accent-purple: #8b5cf6;
+  --accent-purple-bg: rgba(139, 92, 246, 0.06);
 
   /* ── Typography: extended ── */
   --text-3xs: 9px;

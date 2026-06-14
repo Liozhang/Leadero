@@ -1,9 +1,8 @@
 /*
- * leadero-markdown.css
+ * leadero-tool-display.css
  * Tool call display (rich), diff display, search/key-value/note/image/code/PDF result displays.
  */
 
-.leadero-root .leadero-thinking-part-header:hover,
 .leadero-root .leadero-tool-call-part-header:hover {
   background-color: var(--fill-quinary);
 }

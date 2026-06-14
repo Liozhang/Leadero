@@ -518,9 +518,16 @@
   scroll-behavior: smooth;
 }
 
+/* Touch devices: always show action buttons (hover unavailable) */
+@media (hover: none) and (pointer: coarse) {
+  .leadero-root .leadero-model-response-actions,
+  .leadero-root .leadero-user-request-actions {
+    opacity: 0.6;
+  }
+}
+
 /* Thinking/tool header collapse transition */
-.leadero-root .leadero-thinking-part-header,
-.leadero-root .leadero-tool-call-part-header {
+.leadero-root .leadero-thinking-part-header {
   cursor: pointer;
   user-select: none;
   display: flex;
