@@ -53,25 +53,35 @@
 .leadero-root .approval-card-actions {
   display: flex; gap: var(--space-2); justify-content: flex-end;
 }
-/* Modifier on leadero-btn */
+/* Modifier on leadero-btn — text-base needs roomier padding */
 .leadero-root .approval-btn {
   border: none;
   font-size: var(--text-base);
+  padding: var(--space-2) var(--space-4);
+  transition: background-color var(--transition-fast), filter var(--transition-fast);
+}
+.leadero-root .approval-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+  filter: none;
+}
+.leadero-root .approval-btn:disabled:hover {
+  filter: none;
 }
 .leadero-root .approval-btn-block {
   background-color: var(--tag-red-primary); color: var(--text-on-accent);
 }
-.leadero-root .approval-btn-block:hover { filter: brightness(1.15); }
+.leadero-root .approval-btn-block:hover { background-color: #ff8080e5; }
 .leadero-root .approval-btn-block:active { filter: brightness(0.9); }
 .leadero-root .approval-btn-once {
   background-color: var(--accent-blue); color: var(--text-on-accent);
 }
-.leadero-root .approval-btn-once:hover { filter: brightness(1.15); }
-.leadero-root .approval-btn-once:active { filter: brightness(0.9); }
+.leadero-root .approval-btn-once:hover { background-color: var(--accent-blue-hover); }
+.leadero-root .approval-btn-once:active { background-color: var(--accent-blue-active); }
 .leadero-root .approval-btn-session {
   background-color: var(--tag-green-primary); color: var(--text-on-accent);
 }
-.leadero-root .approval-btn-session:hover { filter: brightness(1.15); }
+.leadero-root .approval-btn-session:hover { background-color: #3ddb84e5; }
 .leadero-root .approval-btn-session:active { filter: brightness(0.9); }
 
 /* ==================== SetupWizard ==================== */
