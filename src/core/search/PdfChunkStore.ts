@@ -1,0 +1,313 @@
+/**
+ * PdfChunkStore — persistence + in-memory index for PDF full-text chunks.
+ *
+ * Each chunk is a slice of a paper's extracted text (one per section, or
+ * fixed-size blocks when section parsing falls back). Embeddings are stored
+ * both in SQLite (leadero_pdf_chunks, the source of truth) and mirrored into
+ * a VectorIndex for fast cosine search.
+ *
+ * DB writes and index updates are kept in sync: storeChunks removes the
+ * item's old chunk ids from the index, then re-loads fresh rows from DB so
+ * the index can never hold stale ids.
+ *
+ * @module core/search/PdfChunkStore
+ */
+
+import { InMemoryMatrixIndex, IndexEntry } from './VectorIndex';
+import type { SectionCategory, ParseMethod } from './sectionParser';
+
+export interface ChunkInput {
+  chunkIndex: number;
+  sectionCategory: SectionCategory;
+  sectionName: string;
+  parseMethod: ParseMethod;
+  chunkText: string;
+  charCount: number;
+  embedding: number[];
+}
+
+export interface StoredChunk {
+  id: number;
+  itemId: number;
+  chunkIndex: number;
+  sectionCategory: SectionCategory;
+  sectionName: string;
+  parseMethod: ParseMethod;
+  chunkText: string;
+  charCount: number;
+}
+
+const IN_CLAUSE_LIMIT = 900;
+
+class PdfChunkStoreClass {
+  private initialized = false;
+  private dimension = 1536;
+  private index: InMemoryMatrixIndex | null = null;
+
+  async initialize(dimension: number): Promise<void> {
+    if (this.initialized) return;
+    this.dimension = dimension;
+
+    try {
+      await Zotero.DB.executeTransaction(async () => {
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_pdf_chunks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL,
+            chunk_index INTEGER NOT NULL,
+            section_category TEXT,
+            section_name TEXT,
+            parse_method TEXT NOT NULL DEFAULT 'section',
+            chunk_text TEXT NOT NULL,
+            char_count INTEGER NOT NULL,
+            embedding BLOB NOT NULL,
+            model TEXT NOT NULL,
+            dimension INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            UNIQUE(item_id, chunk_index, model)
+          )
+        `);
+        await Zotero.DB.queryAsync(
+          `CREATE INDEX IF NOT EXISTS idx_pdf_chunks_item ON leadero_pdf_chunks(item_id)`,
+        );
+        await Zotero.DB.queryAsync(
+          `CREATE INDEX IF NOT EXISTS idx_pdf_chunks_category ON leadero_pdf_chunks(section_category)`,
+        );
+        await Zotero.DB.queryAsync(
+          `CREATE INDEX IF NOT EXISTS idx_pdf_chunks_model ON leadero_pdf_chunks(model)`,
+        );
+      });
+
+      this.index = new InMemoryMatrixIndex(dimension);
+      this.initialized = true;
+    } catch (e) {
+      Zotero.debug(`[Leadero] PdfChunkStore initialize error: ${e}`);
+      throw e;
+    }
+  }
+
+  getIndex(): InMemoryMatrixIndex {
+    if (!this.index) {
+      throw new Error('PdfChunkStore not initialized — call initialize() first');
+    }
+    return this.index;
+  }
+
+  /**
+   * Rebuild the in-memory index from DB for the given model. Called on
+   * startup and after model-change rebuilds.
+   */
+  async loadIndexFromDB(model: string): Promise<void> {
+    if (!this.index) return;
+    this.index.clear();
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT id, item_id, section_category, embedding FROM leadero_pdf_chunks WHERE model = ? AND dimension = ?`,
+      [model, this.dimension],
+    );
+    if (!rows) return;
+    for (const r of rows) {
+      const meta: IndexEntry = {
+        itemId: r.item_id,
+        sectionCategory: r.section_category ?? undefined,
+      };
+      this.index.add(r.id, this.blobToFloat32(r.embedding), meta);
+    }
+  }
+
+  private float32ToBlob(vector: number[] | Float32Array): Uint8Array {
+    const arr = vector instanceof Float32Array ? vector : new Float32Array(vector);
+    return new Uint8Array(arr.buffer.slice(0));
+  }
+
+  private blobToFloat32(blob: any): Float32Array {
+    const uint8 = blob instanceof Uint8Array ? blob : new Uint8Array(blob);
+    return new Float32Array(uint8.buffer.slice(0));
+  }
+
+  /**
+   * Replace all chunks for an item. Existing rows are deleted in a single
+   * transaction with the new inserts so partial failures cannot leave a
+   * mixed old/new state.
+   *
+   * The in-memory index is updated AFTER the transaction commits:
+   * 1. Remove old chunk ids for this item
+   * 2. Re-read fresh rows from DB and add to index
+   */
+  async storeChunks(itemId: number, model: string, chunks: ChunkInput[]): Promise<void> {
+    if (!this.initialized || !this.index) {
+      throw new Error('PdfChunkStore not initialized');
+    }
+
+    const existingIds = await this.getChunkIdsForItem(itemId, model);
+
+    const now = Date.now();
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_pdf_chunks WHERE item_id = ? AND model = ?`,
+        [itemId, model],
+      );
+      for (const c of chunks) {
+        const blob = this.float32ToBlob(c.embedding);
+        await Zotero.DB.queryAsync(
+          `INSERT INTO leadero_pdf_chunks
+             (item_id, chunk_index, section_category, section_name, parse_method,
+              chunk_text, char_count, embedding, model, dimension, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [
+            itemId,
+            c.chunkIndex,
+            c.sectionCategory,
+            c.sectionName,
+            c.parseMethod,
+            c.chunkText,
+            c.charCount,
+            blob,
+            model,
+            c.embedding.length,
+            now,
+            now,
+          ],
+        );
+      }
+    });
+
+    // Sync index: remove old, add new (post-commit so we read consistent rows)
+    for (const id of existingIds) {
+      this.index.remove(id);
+    }
+    const freshRows = await Zotero.DB.queryAsync(
+      `SELECT id, section_category, embedding FROM leadero_pdf_chunks WHERE item_id = ? AND model = ?`,
+      [itemId, model],
+    );
+    if (freshRows) {
+      for (const r of freshRows) {
+        const meta: IndexEntry = {
+          itemId,
+          sectionCategory: r.section_category ?? undefined,
+        };
+        this.index.add(r.id, this.blobToFloat32(r.embedding), meta);
+      }
+    }
+  }
+
+  async getChunkIdsForItem(itemId: number, model: string): Promise<number[]> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT id FROM leadero_pdf_chunks WHERE item_id = ? AND model = ?`,
+      [itemId, model],
+    );
+    return (rows || []).map((r: any) => r.id);
+  }
+
+  async hasChunks(itemId: number, model: string): Promise<boolean> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT 1 FROM leadero_pdf_chunks WHERE item_id = ? AND model = ? LIMIT 1`,
+      [itemId, model],
+    );
+    return !!(rows && rows.length > 0);
+  }
+
+  /**
+   * Fetch full chunk rows by DB id. Used after search to retrieve the
+   * matched chunk_text for result snippets.
+   */
+  async getChunksByIds(ids: number[]): Promise<StoredChunk[]> {
+    if (ids.length === 0) return [];
+    const out: StoredChunk[] = [];
+    for (let i = 0; i < ids.length; i += IN_CLAUSE_LIMIT) {
+      const batch = ids.slice(i, i + IN_CLAUSE_LIMIT);
+      const placeholders = batch.map(() => '?').join(',');
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT id, item_id, chunk_index, section_category, section_name,
+                parse_method, chunk_text, char_count
+         FROM leadero_pdf_chunks WHERE id IN (${placeholders})`,
+        batch,
+      );
+      if (rows) {
+        for (const r of rows) {
+          out.push({
+            id: r.id,
+            itemId: r.item_id,
+            chunkIndex: r.chunk_index,
+            sectionCategory: r.section_category ?? 'other',
+            sectionName: r.section_name ?? '',
+            parseMethod: (r.parse_method as ParseMethod) ?? 'section',
+            chunkText: r.chunk_text,
+            charCount: r.char_count,
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Count chunks for a model — used by the UI to estimate rebuild scope.
+   */
+  async countChunks(model: string): Promise<number> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) as cnt FROM leadero_pdf_chunks WHERE model = ?`,
+      [model],
+    );
+    return rows?.[0]?.cnt || 0;
+  }
+
+  /**
+   * Detect whether any chunks exist for a model other than the current one.
+   * Triggers the "model changed" warning in the UI.
+   */
+  async hasStaleChunks(currentModel: string): Promise<boolean> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT 1 FROM leadero_pdf_chunks WHERE model != ? LIMIT 1`,
+      [currentModel],
+    );
+    return !!(rows && rows.length > 0);
+  }
+
+  async deleteChunks(itemId: number): Promise<void> {
+    if (this.index) {
+      const ids = await this.getChunkIdsForItemAllModels(itemId);
+      for (const id of ids) this.index.remove(id);
+    }
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_pdf_chunks WHERE item_id = ?`,
+      [itemId],
+    );
+  }
+
+  private async getChunkIdsForItemAllModels(itemId: number): Promise<number[]> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT id FROM leadero_pdf_chunks WHERE item_id = ?`,
+      [itemId],
+    );
+    return (rows || []).map((r: any) => r.id);
+  }
+
+  async deleteChunksByModel(model: string): Promise<void> {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_pdf_chunks WHERE model = ?`,
+      [model],
+    );
+    // The index cannot cheaply filter by model (its meta has no model field),
+    // so clear + repopulate from surviving rows in one step. Caller does not
+    // need to reload.
+    if (!this.index) return;
+    this.index.clear();
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT id, item_id, section_category, embedding
+       FROM leadero_pdf_chunks WHERE model != ? AND dimension = ?`,
+      [model, this.dimension],
+    );
+    if (rows) {
+      for (const r of rows) {
+        this.index.add(r.id, this.blobToFloat32(r.embedding), {
+          itemId: r.item_id,
+          sectionCategory: r.section_category ?? undefined,
+        });
+      }
+    }
+  }
+}
+
+export default new PdfChunkStoreClass();
+export { PdfChunkStoreClass };
