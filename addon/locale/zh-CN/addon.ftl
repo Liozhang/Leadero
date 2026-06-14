@@ -22,6 +22,7 @@ menuitem-research-trends = 研究趋势
 menuitem-smart-recommend = 智能推荐
 menuitem-build-graph = 构建知识图谱
 menuitem-extract-references = 提取引用
+menuitem-reset-citation-tracking = 重置被引跟踪
 menuitem-fulltext-qa = 全文问答
 menuitem-ask-paper = 询问论文
 menuitem-score-paper = 论文评分

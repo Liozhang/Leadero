@@ -39,6 +39,9 @@ const REFRESH_INTERVALS: Record<string, number> = {
 };
 /** Default refresh interval for items without JCR quartile */
 const DEFAULT_REFRESH = 90 * 86400000;
+/** Shortest refresh interval (Q1=30d), used as SQL pre-filter to reduce
+ * rows returned before TS-layer TTL check. */
+const MIN_REFRESH_INTERVAL = 30 * 86400000;
 
 /** In-memory cache for synchronous column dataProvider reads */
 const memoryCache = new Map<number, ItemMetrics>();
@@ -221,9 +224,14 @@ class ItemMetricsTracker {
   private async findStaleCitations(): Promise<Array<{ itemId: number; doi: string }>> {
     try {
       const { queryPlain } = await import("../data/queryPlain");
+      // Pre-filter by shortest TTL (Q1=30d) to reduce rows; TS layer then
+      // applies precise per-quartile TTL. Items updated within 30d are
+      // guaranteed not stale regardless of quartile.
       const rows = await queryPlain(
         `SELECT item_id FROM leadero_item_metrics
-         WHERE citation_tracking_stopped = 0`
+         WHERE citation_tracking_stopped = 0
+           AND last_updated < ?`,
+        [Date.now() - MIN_REFRESH_INTERVAL]
       );
       const now = Date.now();
       const result: Array<{ itemId: number; doi: string }> = [];
@@ -598,6 +606,41 @@ class ItemMetricsTracker {
     }
 
     return { filled: entries.length };
+  }
+
+  /**
+   * Reset citation tracking state for specified items.
+   * Allows re-tracking after auto-stop (false positive or manual retry).
+   * Clears citation_tracking_stopped, citation_stagnant_since, citation_prev_count.
+   */
+  async resetCitationTracking(itemIds: number[]): Promise<number> {
+    if (itemIds.length === 0) return 0;
+    let reset = 0;
+    try {
+      await Zotero.DB.executeTransaction(async () => {
+        for (const id of itemIds) {
+          await Zotero.DB.queryAsync(
+            `UPDATE leadero_item_metrics
+             SET citation_tracking_stopped = 0,
+                 citation_stagnant_since = NULL,
+                 citation_prev_count = NULL
+             WHERE item_id = ?`,
+            [id]
+          );
+          const m = memoryCache.get(id);
+          if (m) {
+            m.citationTrackingStopped = false;
+            m.citationStagnantSince = null;
+            m.citationPrevCount = null;
+          }
+          reset++;
+        }
+      });
+      this.triggerTreeRefresh();
+    } catch (e) {
+      Zotero.debug("[Leadero] resetCitationTracking error: " + e);
+    }
+    return reset;
   }
 
   private triggerTreeRefresh(): void {

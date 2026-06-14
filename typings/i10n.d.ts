@@ -760,6 +760,7 @@ export type FluentMessageId =
   | 'menuitem-merge-duplicates'
   | 'menuitem-quick-actions'
   | 'menuitem-research-trends'
+  | 'menuitem-reset-citation-tracking'
   | 'menuitem-score-paper'
   | 'menuitem-smart-recommend'
   | 'menuitem-suggest-tags'

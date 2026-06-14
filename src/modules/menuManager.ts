@@ -28,6 +28,7 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "sep-batch", type: "separator" },
   // ── Analysis & Actions ──
   { id: "extract-references", l10n: "menuitem-extract-references", action: "extractReferences", group: "analysis" },
+  { id: "reset-citation-tracking", l10n: "menuitem-reset-citation-tracking", action: "resetCitationTracking", group: "analysis" },
   { id: "sep-analysis", type: "separator" },
   // ── Annotations ──
   { id: "sync-annotation-tags", l10n: "menuitem-sync-annotation-tags", action: "syncAnnotationTags", group: "annotations" },

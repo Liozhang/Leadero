@@ -17,6 +17,7 @@ menuitem-research-trends = Research Trends
 menuitem-smart-recommend = Smart Recommend
 menuitem-build-graph = Build Graph
 menuitem-extract-references = Extract References
+menuitem-reset-citation-tracking = Reset Citation Tracking
 menuitem-fulltext-qa = Full-text Q&A
 menuitem-ask-paper = Ask About Paper
 menuitem-score-paper = Score Paper

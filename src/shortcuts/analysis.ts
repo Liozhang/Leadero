@@ -223,4 +223,18 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
       setTimeout(() => pwm.close(pwId), 3000);
     }
   },
+
+  resetCitationTracking: async (_ctx: ShortcutContext) => {
+    const ids = (Zotero.getActiveZoteroPane()?.getSelectedItems() || []).map((i: any) => i.id);
+    if (ids.length === 0) return;
+
+    const { default: itemMetricsTracker } = await import("../core/metrics/ItemMetricsTracker");
+    const count = await itemMetricsTracker.resetCitationTracking(ids);
+
+    const pw = new (Zotero as any).ProgressWindow();
+    pw.changeHeadline("Leadero");
+    pw.addDescription(`Reset citation tracking: ${count} item(s)`);
+    pw.show();
+    pw.startCloseTimer(3000);
+  },
 };
