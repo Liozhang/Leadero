@@ -962,6 +962,7 @@ graph-section-header = 引文圖譜
 graph-section-tooltip = 選中文獻的引文圖譜
 
 tools-open-discovery = 領域發現
+tools-open-semantic-search = 語義搜尋
 
 discovery-title = 領域發現
 discovery-empty-title = 還沒有研究領域

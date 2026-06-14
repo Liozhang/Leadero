@@ -982,6 +982,7 @@ graph-section-header = 引文图谱
 graph-section-tooltip = 选中文献的引文图谱
 
 tools-open-discovery = 领域发现
+tools-open-semantic-search = 语义搜索
 
 discovery-title = 领域发现
 discovery-empty-title = 还没有研究领域

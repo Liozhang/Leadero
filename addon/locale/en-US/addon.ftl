@@ -995,6 +995,7 @@ graph-section-header = Paper Graph
 graph-section-tooltip = Citation graph for selected item
 
 tools-open-discovery = Domain Discovery
+tools-open-semantic-search = Semantic Search
 
 discovery-title = Domain Discovery
 discovery-empty-title = No research domains yet

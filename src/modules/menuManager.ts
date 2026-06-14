@@ -127,6 +127,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
     { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
     { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
+    { id: "open-semantic-search", l10n: "tools-open-semantic-search", action: "semanticSearch" },
     { id: "sep-2", type: "separator" },
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
   ];

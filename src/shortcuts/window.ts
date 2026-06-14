@@ -10,13 +10,9 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
   },
 
   // Open chat window and focus input for immediate query entry.
-  semanticSearch: async (ctx: ShortcutContext) => {
-    await ctx.chatWindowManager.openChat();
-    const chat = ctx.chatWindowManager.getActiveChat();
-    if (chat) {
-      const input = (chat as any).inputElement as HTMLTextAreaElement | null;
-      if (input) input.focus();
-    }
+  semanticSearch: async (_ctx: ShortcutContext) => {
+    const { default: SemanticSearchPanel } = await import('../ui/semantic/SemanticSearchPanel');
+    SemanticSearchPanel.toggle();
   },
 
   openProfile: async (_ctx: ShortcutContext) => {

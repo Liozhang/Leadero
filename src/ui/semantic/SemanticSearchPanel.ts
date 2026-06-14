@@ -127,6 +127,7 @@ export class SemanticSearchPanel {
     const panel = this.panel.createElement('vbox');
     panel.id = 'leadero-semantic-search-panel';
     panel.setAttribute('style', 'padding: 10px;');
+    panel.setAttribute('hidden', 'true');
 
     const tabbox = this.panel.createElement('hbox');
     tabbox.setAttribute('style', 'margin-bottom: 10px;');
@@ -637,11 +638,11 @@ export class SemanticSearchPanel {
   }
 
   toggle(): void {
+    if (!this.panel) return;
     const panel = this.panel.getElementById('leadero-semantic-search-panel');
-    if (panel) {
-      const isHidden = panel.getAttribute('hidden') === 'true';
-      panel.setAttribute('hidden', String(!isHidden));
-    }
+    if (!panel) return;
+    const isHidden = panel.getAttribute('hidden') === 'true';
+    panel.setAttribute('hidden', String(!isHidden));
   }
 }
 
