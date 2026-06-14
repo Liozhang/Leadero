@@ -95,5 +95,3 @@ export function getCslStyleId(source: string): string {
   return template?.cslStyleId ?? "";
 }
 
-// Re-export for backward compatibility
-export { loadAttachmentSpec } from "./attachment-text-extractor";

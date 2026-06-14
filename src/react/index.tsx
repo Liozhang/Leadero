@@ -109,21 +109,6 @@ function mountElement(container: HTMLElement, element: React.ReactNode, label: s
 }
 
 /**
- * Mount React chat window (legacy — XUL window mode).
- * createRoot on html:div in XUL window.
- */
-export function renderChatWindow(
-  container: HTMLElement,
-  props: { sessionId: string; soulId: string },
-): void {
-  mountElement(
-    container,
-    <ChatPane sessionId={props.sessionId} soulId={props.soulId} isWindow />,
-    'createRoot',
-  );
-}
-
-/**
  * Mount React sidebar in the Zotero main window (still uses XUL direct mount).
  */
 export function renderChatSidebar(

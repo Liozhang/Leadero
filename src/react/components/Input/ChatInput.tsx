@@ -509,21 +509,6 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
     return () => window.removeEventListener('leadero:quoteSelected', handleQuoteSelected);
   }, []);
 
-  // Listen for Zotero item drag events from the outer window (backward compat)
-  useEffect(() => {
-    function handleItemDrop(e: Event) {
-      const itemIds: number[] = (e as CustomEvent).detail;
-      if (itemIds?.length > 0) {
-        handleDropZoteroItems(itemIds);
-      }
-    }
-
-    window.addEventListener('leadero:itemDrop' as any, handleItemDrop as EventListener);
-    return () => {
-      window.removeEventListener('leadero:itemDrop' as any, handleItemDrop as EventListener);
-    };
-  }, [handleDropZoteroItems]);
-
   const totalAttachments = quotes.length + images.length + zoteroItems.length + files.length + (activeCollection ? 1 : 0);
   const hasAttachments = totalAttachments > 0;
   const canSend = (text.trim() || quotes.length > 0) && !imagesLoading && !itemsLoading;

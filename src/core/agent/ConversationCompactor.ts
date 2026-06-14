@@ -54,7 +54,7 @@ export async function compactSession(sessionId: string): Promise<CompactResult> 
   }
 
   const toSummarize = dialog.slice(0, -KEEP_RECENT);
-  const summary = await generateSummary(toSummarize);
+  const summary = await generateResearchSummary(toSummarize);
 
   if (!summary) {
     return { compacted: 0, summary: "" };
@@ -105,7 +105,3 @@ export async function generateResearchSummary(
   }
 }
 
-/** Legacy generateSummary for ConversationCompactor internal use (kept for API compat) */
-async function generateSummary(messages: Array<{ role: string; content: string }>): Promise<string> {
-  return generateResearchSummary(messages);
-}

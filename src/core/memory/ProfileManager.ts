@@ -269,11 +269,6 @@ class ProfileManager {
     }
   }
 
-  /** Backward-compatible alias */
-  async getProfile(): Promise<UserModelResult | null> {
-    return this.getModel();
-  }
-
   /**
    * Add a single observation to a dimension (incremental update).
    * Does not change the score — only appends to observations array.

@@ -258,7 +258,6 @@ class ResearchOrchestrator {
       this.running = true;
 
       researchGraphTracker.reset();
-      await researchGraphTracker.setSeedTerms(config.question);
 
       await this.saveSession(sessionId, {
         sessionId,
@@ -1651,7 +1650,6 @@ class ResearchOrchestrator {
 
     this.cancelTokens.set(sessionId, { aborted: false });
     researchGraphTracker.reset();
-    await researchGraphTracker.setSeedTerms(config.question);
 
     const evidenceStore = new EvidenceStore(sessionId, collectionId, subCollectionId);
     // Restore full state: deserialize first (entries + archived keys), then hydrate as fallback

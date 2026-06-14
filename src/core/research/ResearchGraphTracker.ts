@@ -72,14 +72,6 @@ export class ResearchGraphTracker {
   }
 
   /**
-   * No-op stub kept for backward compatibility with callers.
-   * Seed terms are no longer used; AI handles keyword extraction.
-   */
-  async setSeedTerms(_question: string): Promise<void> {
-    // No-op: segmentation removed, keyword extraction delegated to AI
-  }
-
-  /**
    * Feed deep-search pipeline data before Phase 1 runs.
    * Records queries as exploration search nodes.
    */

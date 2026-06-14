@@ -2,7 +2,6 @@ import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerNotifier, registerPrefs, unregisterNotifierObserver } from "./modules/basic";
-import { registerShortcuts } from "./modules/keys";
 import mcpClient from "./core/mcp/MCPClient";
 import { MCPManager } from "./core/mcp/MCPManager";
 import appStateManager from "./core/state/AppStateManager";
@@ -375,7 +374,6 @@ async function onStartup() {
   registerPrefs();
   registerNotifier();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
-  registerShortcuts();
   registerItemTreeColumns();
   registerAIInfoRows();
   registerCustomRow();

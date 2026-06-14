@@ -36,37 +36,12 @@ export function getEntityTypeLabel(type: string): string {
   return entry ? getString(entry.labelKey) : type;
 }
 
-/** @deprecated Use getEntityTypeLabel() instead */
-export const ENTITY_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  ENTITY_TYPES.map(t => [t.value, t.labelKey]),
-);
-
 // ── Sidebar navigation groups ──────────────────────────────────
 
 export const NAV_GROUPS: { id: string; labelKey: string; types: EntityType[] }[] = [
   { id: 'academic', labelKey: 'discovery-group-academic', types: ['researcher', 'journal', 'technology', 'lab', 'institution'] },
   { id: 'industry', labelKey: 'discovery-group-industry', types: ['company', 'conference', 'funding_agency', 'grant', 'regulation'] },
   { id: 'resources', labelKey: 'discovery-group-resources', types: ['dataset', 'opensource_project', 'key_paper', 'patent', 'standard'] },
-];
-
-/** @deprecated Use NAV_GROUPS + ENTITY_TYPES instead. Sidebar nav replaces horizontal tabs. */
-export const ENTITY_TABS: { type: EntityType | 'overview'; labelKey: string }[] = [
-  { type: 'overview', labelKey: 'discovery-tab-overview' },
-  { type: 'researcher', labelKey: 'discovery-tab-researcher' },
-  { type: 'journal', labelKey: 'discovery-tab-journal' },
-  { type: 'technology', labelKey: 'discovery-tab-technology' },
-  { type: 'lab', labelKey: 'discovery-tab-lab' },
-  { type: 'institution', labelKey: 'discovery-tab-institution' },
-  { type: 'company', labelKey: 'discovery-tab-company' },
-  { type: 'conference', labelKey: 'discovery-tab-conference' },
-  { type: 'funding_agency', labelKey: 'discovery-tab-funding_agency' },
-  { type: 'dataset', labelKey: 'discovery-tab-dataset' },
-  { type: 'opensource_project', labelKey: 'discovery-tab-opensource_project' },
-  { type: 'key_paper', labelKey: 'discovery-tab-key_paper' },
-  { type: 'patent', labelKey: 'discovery-tab-patent' },
-  { type: 'standard', labelKey: 'discovery-tab-standard' },
-  { type: 'regulation', labelKey: 'discovery-tab-regulation' },
-  { type: 'grant', labelKey: 'discovery-tab-grant' },
 ];
 
 // ── Domain status ────────────────────────────────────────────
@@ -86,27 +61,12 @@ export function getStatusLabel(status: string): string {
   return key ? getString(key) : status;
 }
 
-/** @deprecated Use getStatusLabel() instead */
-export const STATUS_LABELS: Record<string, string> = STATUS_KEYS;
-
 export const STATUS_CLASSES: Record<string, string> = {
   draft: 'leadero-discovery-status-draft',
   mining: 'leadero-discovery-status-mining',
   active: 'leadero-discovery-status-active',
   paused: 'leadero-discovery-status-paused',
   archived: 'leadero-discovery-status-archived',
-};
-
-/**
- * @deprecated Use CSS class `.discovery-status-badge.{status}` instead.
- * Kept only for backward compatibility with DomainList and DomainDetail inline styles.
- */
-export const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  active: { bg: 'rgba(34,197,94,0.10)', text: '#16a34a' },
-  mining: { bg: 'rgba(245,158,11,0.10)', text: '#f59e0b' },
-  draft: { bg: '#f3f4f6', text: '#6b7280' },
-  paused: { bg: 'rgba(245,158,11,0.10)', text: '#f59e0b' },
-  archived: { bg: '#f3f4f6', text: '#9ca3af' },
 };
 
 // ── Node graph colors ─────────────────────────────────────────
