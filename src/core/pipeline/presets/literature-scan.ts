@@ -241,7 +241,7 @@ export const literatureScanPreset: PipelinePreset = {
     if (!config.collectionId && config.question) {
       try {
         const collection = new Zotero.Collection();
-        collection.name = `Scan: ${config.question.slice(0, 60)}`;
+        collection.name = `Scan: ${(config.question || '').slice(0, 60)}`;
         await collection.saveTx();
         outputCollectionId = collection.id;
 

@@ -95,12 +95,8 @@ const explorationHooks: PhaseHooks = {
     if (config.scope) parts.push(`Scope: ${config.scope}`);
     if (config.constraints) parts.push(`Constraints: ${config.constraints}`);
 
-    if (mutable.preSearchSummary) {
-      parts.push(`\n## Pre-search Results\n${mutable.preSearchSummary}`);
-    }
-    if (mutable.libraryContext) {
-      parts.push(`\n## Library Context\n${mutable.libraryContext}`);
-    }
+    // Note: preSearchSummary and libraryContext are injected via preMessage
+    // by the engine (beforePipeline → mutable.preMessage), not duplicated here.
 
     parts.push(
       '\nConduct a broad survey to identify the key dimensions of this research topic.',
@@ -123,10 +119,16 @@ const explorationHooks: PhaseHooks = {
     };
   },
 
-  onToolResult: (_toolName, _args, _result, _success, state) => {
-    // Graph tracker, evidence archiving, learnings extraction
-    // will be wired when migrating from ResearchOrchestrator
-    if (state.mutable.learnings && state.mutable.learnings.length > 100) {
+  onToolResult: (toolName, _args, result, success, state) => {
+    if (!success) return;
+    // Extract brief learnings from search/discovery tools
+    if (!state.mutable.learnings) state.mutable.learnings = [];
+    const text = typeof result === 'string' ? result : JSON.stringify(result);
+    if (text.length > 50) {
+      state.mutable.learnings.push({ content: text.slice(0, 300), source: toolName });
+    }
+    // Cap learnings to prevent unbounded growth
+    if (state.mutable.learnings.length > 100) {
       state.mutable.learnings.splice(0, 20);
     }
   },
@@ -160,8 +162,14 @@ const deepDiveHooks: PhaseHooks = {
 
   parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
 
-  onToolResult: (_toolName, _args, _result, _success, state) => {
-    if (state.mutable.learnings && state.mutable.learnings.length > 100) {
+  onToolResult: (toolName, _args, result, success, state) => {
+    if (!success) return;
+    if (!state.mutable.learnings) state.mutable.learnings = [];
+    const text = typeof result === 'string' ? result : JSON.stringify(result);
+    if (text.length > 50) {
+      state.mutable.learnings.push({ content: text.slice(0, 300), source: toolName });
+    }
+    if (state.mutable.learnings.length > 100) {
       state.mutable.learnings.splice(0, 20);
     }
   },
@@ -243,10 +251,17 @@ const writingHooks: PhaseHooks = {
     return parts.join('\n\n');
   },
 
-  parseOutput: (content: string, ctx: PhaseContext) => {
-    // Track previous draft ending for continuity
-    (ctx.mutable as any).prevDraftEnding = content.slice(-1500);
+  parseOutput: (content: string, _ctx: PhaseContext) => {
     return { output: content };
+  },
+
+  onPhaseComplete: async (_output: any, state: RunState) => {
+    // Track previous draft ending for continuity (runs on full phase, not per sub-task)
+    const writingOutputs = state.subTaskOutputs['writing'] || {};
+    const lastKey = Object.keys(writingOutputs).pop();
+    if (lastKey != null && writingOutputs[Number(lastKey)]) {
+      state.mutable.prevDraftEnding = writingOutputs[Number(lastKey)].slice(-1500);
+    }
   },
 };
 
@@ -408,7 +423,7 @@ export const researchPreset: PipelinePreset = {
 
     try {
       // Create output collection
-      const collectionName = `Research: ${config.question.slice(0, 60)}`;
+      const collectionName = `Research: ${(config.question || '').slice(0, 60)}`;
       const collection = new Zotero.Collection();
       collection.name = collectionName;
       await collection.saveTx();

@@ -258,7 +258,7 @@ export const gapAnalysisPreset: PipelinePreset = {
 
     try {
       const collection = new Zotero.Collection();
-      collection.name = `Gap Analysis: ${config.question.slice(0, 60)}`;
+      collection.name = `Gap Analysis: ${(config.question || '').slice(0, 60)}`;
       await collection.saveTx();
       outputCollectionId = collection.id;
 

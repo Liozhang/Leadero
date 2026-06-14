@@ -238,7 +238,7 @@ export const citationTracePreset: PipelinePreset = {
 
     try {
       const collection = new Zotero.Collection();
-      collection.name = `Citation Trace: ${config.question.slice(0, 60)}`;
+      collection.name = `Citation Trace: ${(config.question || '').slice(0, 60)}`;
       await collection.saveTx();
       outputCollectionId = collection.id;
 
