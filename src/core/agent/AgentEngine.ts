@@ -87,7 +87,7 @@ class AgentEngine {
   private static readonly MAX_500_RETRIES = 1;
   private claimVerifier: ClaimSourceVerifier | null = null;
 
-  // ── Public API delegates (kept for backward compatibility) ───────
+  // ── Public API delegates ───────
 
   /** Store a pending approval resolver. Delegates to AgentApprovalManager. */
   requestApproval(id: string, resolve: (decision: string) => void): void {

@@ -19,7 +19,8 @@ import type {
   PdfTextBlock,
   RawTextItem,
 } from "./PdfIR";
-import { loadDocument, getPage, getPageCount, getFirstPdfAttachmentId } from "./PdfJsEngine";
+import { loadDocument, getPage, getPageCount } from "./PdfJsEngine";
+import { getFirstPdfAttachment } from "./PdfTextProvider";
 import { analyzePage } from "./PdfPageAnalyzer";
 import { detectColumns } from "./layout/ColumnDetector";
 import { detectHeadersAndFooters } from "./layout/HeaderFooterDetector";
@@ -231,7 +232,7 @@ export async function analyzePdf(
   }
 
   // Resolve attachment
-  const attachmentId = getFirstPdfAttachmentId(itemId);
+  const attachmentId = getFirstPdfAttachment(itemId);
   if (!attachmentId) {
     return {
       source: "tier1-pdfjs",

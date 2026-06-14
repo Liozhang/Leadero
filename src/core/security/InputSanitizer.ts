@@ -67,7 +67,7 @@ export function sanitizeExternalContent(text: string): string {
 }
 
 /**
- * Sanitize a single text field (legacy wrapper for soul content).
+ * Sanitize a single text field for soul content.
  * Delegates to sanitizeExternalContent.
  */
 export function sanitizeSoulField(text: string): string {

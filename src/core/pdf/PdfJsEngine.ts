@@ -160,9 +160,3 @@ export async function clearCache(): Promise<void> {
   }
   docCache.clear();
 }
-
-/**
- * Get the first PDF attachment ID for a parent item.
- * Re-exported from PdfTextProvider for backward compatibility.
- */
-export { getFirstPdfAttachment as getFirstPdfAttachmentId } from "./PdfTextProvider";

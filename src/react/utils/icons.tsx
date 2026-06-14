@@ -183,7 +183,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   stopCircle: StopCircleIconSvg,
 };
 
-// --- Public API (backward-compatible with existing consumers) ---
+// --- Public API ---
 
 export interface IconProps {
   name: string;
