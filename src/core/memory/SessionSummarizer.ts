@@ -81,6 +81,16 @@ export async function summarize(transcript: string): Promise<SessionSummary> {
   return heuristicSummarize(transcript);
 }
 
+/** Extract the first top-level JSON object from text by brace matching. */
+function extractJsonFromText(text: string): string {
+  let depth = 0, start = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') { if (depth === 0) start = i; depth++; }
+    else if (text[i] === '}') { depth--; if (depth === 0 && start >= 0) return text.slice(start, i + 1); }
+  }
+  return text;
+}
+
 async function extractStructured(transcript: string): Promise<StructuredSessionSummary | null> {
   const provider = AIProviderRegistry.getProviderForFeature("chat");
   if (!provider) return null;
@@ -113,7 +123,7 @@ async function extractStructured(transcript: string): Promise<StructuredSessionS
         feature: "summary",
       });
       const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
-      const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+      const cleaned = extractJsonFromText(text).trim();
       obj = JSON.parse(cleaned);
     }
 

@@ -36,17 +36,17 @@ const DimensionResult = z.object({
 const ChunkResultSchema = z.object({
   dimensions: z.object(Object.fromEntries(
     PROFILE_DIMENSIONS.map(d => [d, DimensionResult]),
-  )),
-  facts: z.array(z.object({ key: z.string(), value: z.string() })).max(10),
-});
+  )).partial(),
+  facts: z.array(z.object({ key: z.string(), value: z.string() })).max(10).optional(),
+}).partial();
 
 const FinalResultSchema = z.object({
   dimensions: z.object(Object.fromEntries(
     PROFILE_DIMENSIONS.map(d => [d, DimensionResult]),
-  )),
-  facts: z.array(z.object({ key: z.string(), value: z.string() })),
-  overall_summary: z.string(),
-});
+  )).partial(),
+  facts: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
+  overall_summary: z.string().optional(),
+}).partial();
 
 // ── LLM prompts ───────────────────────────────────────────────
 
@@ -164,6 +164,7 @@ class ProfileManager {
 
     // 4. Per-chunk extraction
     const chunkResults: string[] = [];
+    const chunkErrors: string[] = [];
     let previousSummary = "";
 
     onProgress?.('analyzing');
@@ -184,19 +185,22 @@ class ProfileManager {
         );
 
         const dimSummaries = PROFILE_DIMENSIONS.map(d => {
-          const dim = result.dimensions[d];
+          const dim = result.dimensions[d] ?? { score: 3, summary: '', observations: [] };
           return `${d}: ${dim.summary} (${dim.score}/5)`;
         }).join("; ");
 
-        previousSummary = dimSummaries + "\nFacts: " + result.facts.map((f: { key: string; value: string }) => `${f.key}=${f.value}`).join(", ");
+        previousSummary = dimSummaries + "\nFacts: " + (result.facts || []).map((f: { key: string; value: string }) => `${f.key}=${f.value}`).join(", ");
         chunkResults.push(JSON.stringify(result));
-      } catch {
-        // Skip failed chunks
+      } catch (e: any) {
+        chunkErrors.push(`chunk ${i}: ${e.message || String(e)}`);
       }
     }
 
     if (chunkResults.length === 0) {
-      throw new Error("All extraction attempts failed. Check your AI provider configuration.");
+      const detail = chunkErrors.length > 0
+        ? ` Failures: ${chunkErrors.slice(0, 3).join('; ')}`
+        : '';
+      throw new Error(`All extraction attempts failed.${detail}`);
     }
 
     // 5. Final aggregation
@@ -212,9 +216,9 @@ class ProfileManager {
       const parsed = JSON.parse(chunkResults[0]);
       finalResult = {
         dimensions: Object.fromEntries(
-          PROFILE_DIMENSIONS.map(d => [d, parsed.dimensions[d]]),
+          PROFILE_DIMENSIONS.map(d => [d, parsed.dimensions?.[d] ?? { score: 3, summary: '', observations: [] }]),
         ),
-        facts: parsed.facts,
+        facts: Array.isArray(parsed.facts) ? parsed.facts : [],
         overall_summary: "",
         extractedAt: Date.now(),
         sessionCount: qualifyingSessions.length,
@@ -232,10 +236,10 @@ class ProfileManager {
 
       finalResult = {
         dimensions: Object.fromEntries(
-          PROFILE_DIMENSIONS.map(d => [d, aggregated.dimensions[d]]),
+          PROFILE_DIMENSIONS.map(d => [d, aggregated.dimensions?.[d] ?? { score: 3, summary: '', observations: [] }]),
         ),
-        facts: aggregated.facts,
-        overall_summary: aggregated.overall_summary,
+        facts: Array.isArray(aggregated.facts) ? aggregated.facts : [],
+        overall_summary: aggregated.overall_summary || '',
         extractedAt: Date.now(),
         sessionCount: qualifyingSessions.length,
         chunkCount: chunkResults.length,

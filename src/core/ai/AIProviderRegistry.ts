@@ -764,6 +764,26 @@ export class UnifiedAIProvider implements IAIProvider {
   }
 
   /**
+   * Extract the first top-level JSON object from text by brace matching.
+   * Handles LLM outputs where JSON is wrapped in markdown fences or surrounded by explanatory text.
+   * Falls back to returning the original text if no balanced JSON object is found.
+   */
+  private extractJsonFromText(text: string): string {
+    let depth = 0;
+    let start = -1;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '{') {
+        if (depth === 0) start = i;
+        depth++;
+      } else if (text[i] === '}') {
+        depth--;
+        if (depth === 0 && start >= 0) return text.slice(start, i + 1);
+      }
+    }
+    return text;
+  }
+
+  /**
    * Generate structured object via prompt-based approach (no response_format).
    * Used for providers that don't support response_format/json_schema/json_object.
    */
@@ -795,7 +815,7 @@ export class UnifiedAIProvider implements IAIProvider {
       ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
     });
     const text = typeof response.content === "string" ? response.content : JSON.stringify(response.content);
-    const cleaned = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+    const cleaned = this.extractJsonFromText(text).trim();
     const parsed = JSON.parse(cleaned);
     // Validate against Zod schema — strip unknown keys and apply defaults
     const validated = schema.safeParse(parsed);
