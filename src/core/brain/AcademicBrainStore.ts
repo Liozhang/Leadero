@@ -762,9 +762,7 @@ class AcademicBrainStore {
           ),
           Zotero.DB.queryAsync(
             `SELECT COUNT(*) as count FROM items WHERE libraryID = ?
-             AND itemTypeID NOT IN (
-               SELECT itemTypeID FROM itemTypes WHERE typeName IN ('attachment', 'annotation', 'note')
-             )`,
+             AND itemTypeID NOT IN (14, 1, 42)`,
             [Zotero.Libraries.userLibraryID],
           ),
           Zotero.DB.queryAsync(
