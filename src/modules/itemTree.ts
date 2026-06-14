@@ -49,10 +49,10 @@ export function registerItemTreeColumns(): void {
           m: (aiData.summary || "").substring(0, 50),
         });
       },
-      // Zotero signature: (index, data, column, isFirstColumn) => HTMLElement.
+      // Zotero signature: (index, data, column, isFirstColumn, doc) => HTMLElement.
       // Item is no longer passed; we re-resolve via dataProvider's value.
-      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-        const span = document.createElement("span");
+      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+        const span = doc.createElement("span");
         span.className = `cell ${column.className || ""} leadero-ai-cell`;
 
         if (!data) {
@@ -106,8 +106,8 @@ export function registerItemTreeColumns(): void {
           n: aiData.keywords.length,
         });
       },
-      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-        const span = document.createElement("span");
+      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+        const span = doc.createElement("span");
         span.className = `cell ${column.className || ""} leadero-keywords-cell`;
 
         if (!data) {
@@ -130,17 +130,17 @@ export function registerItemTreeColumns(): void {
           return span;
         }
 
-        const fragment = document.createDocumentFragment();
+        const fragment = doc.createDocumentFragment();
 
         keywords.forEach((keyword) => {
-          const tag = document.createElement("span");
+          const tag = doc.createElement("span");
           tag.className = "leadero-keyword-tag";
           tag.textContent = keyword;
           fragment.appendChild(tag);
         });
 
         if (total > keywords.length) {
-          const more = document.createElement("span");
+          const more = doc.createElement("span");
           more.className = "leadero-keyword-more";
           more.textContent = `+${total - keywords.length}`;
           fragment.appendChild(more);
@@ -160,8 +160,8 @@ export function registerItemTreeColumns(): void {
         const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
         return relatedCount > 0 ? String(relatedCount) : "";
       },
-      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-        const span = document.createElement("span");
+      renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+        const span = doc.createElement("span");
         span.className = `cell ${column.className || ""} leadero-related-cell`;
 
         if (data) {
@@ -190,8 +190,8 @@ export function registerItemTreeColumns(): void {
           const metrics = _metricsProvider?.get(item.id);
           return metrics?.jif != null ? metrics.jif.toFixed(3) : "";
         },
-        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-          const span = document.createElement("span");
+        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+          const span = doc.createElement("span");
           span.className = `cell ${column.className || ""} leadero-jif-cell`;
           span.style.textAlign = "right";
 
@@ -216,8 +216,8 @@ export function registerItemTreeColumns(): void {
           // Pack quartile + isWarning flag into JSON for renderCell.
           return JSON.stringify({ q: metrics.jifQuartile, w: !!metrics.isWarning });
         },
-        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-          const span = document.createElement("span");
+        renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+          const span = doc.createElement("span");
           span.className = `cell ${column.className || ""} leadero-quartile-cell`;
 
           if (data) {
@@ -259,8 +259,8 @@ export function registerItemTreeColumns(): void {
               c: category || "",
             });
           },
-          renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-            const span = document.createElement("span");
+          renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+            const span = doc.createElement("span");
             span.className = `cell ${column.className || ""} leadero-cass-cell`;
 
             if (data) {
@@ -302,8 +302,8 @@ export function registerItemTreeColumns(): void {
               r: metrics.warningLevel || "",
             });
           },
-          renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null): HTMLElement => {
-            const span = document.createElement("span");
+          renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
+            const span = doc.createElement("span");
             span.className = `cell ${column.className || ""} leadero-warning-cell`;
 
             if (data) {
