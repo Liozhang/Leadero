@@ -18,6 +18,8 @@
  * @since 2026-04-07
  */
 
+import { escapeHtml } from "../../utils/escapeHtml";
+
 export class MathRenderer {
   private static instance: MathRenderer | null = null;
   private katex: any = null;
@@ -93,7 +95,7 @@ export class MathRenderer {
     }
 
     if (!this.katex) {
-      return `<code class="latex-raw">${this.escapeHtml(latex)}</code>`;
+      return `<code class="latex-raw">${escapeHtml(latex)}</code>`;
     }
 
     try {
@@ -116,7 +118,7 @@ export class MathRenderer {
       return finalHtml;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      return `<code class="latex-error" title="${this.escapeHtml(message)}">${this.escapeHtml(latex)}</code>`;
+      return `<code class="latex-error" title="${escapeHtml(message)}">${escapeHtml(latex)}</code>`;
     }
   }
 
@@ -156,15 +158,6 @@ export class MathRenderer {
     });
 
     return result;
-  }
-
-  /**
-   * HTML escape (security protection)
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   /**
