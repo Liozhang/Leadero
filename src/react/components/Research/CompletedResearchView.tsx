@@ -1,17 +1,17 @@
 /**
  * CompletedResearchView — Shows a completed research report.
- * Tab bar: Report | Bibliography | Evidence.
+ * Tab bar: Report | References.
  * Actions: Copy, Export Markdown, Open Collection, Delete.
  *
- * Bibliography entries with itemId/noteId are rendered as clickable links
- * that open Zotero items via bridge.
+ * Bibliography entries with itemId are rendered as clickable links
+ * that open Zotero items via bridge. All evidence types are included.
  */
 
 import React, { useState } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
-import type { ResearchReport, BibliographyEntry, EvidenceEntry } from '../../../core/research/types';
+import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
 
 function statusLabel(status: string): string {
@@ -23,7 +23,7 @@ function statusLabel(status: string): string {
   }
 }
 
-type ReportTab = 'report' | 'bibliography' | 'evidence';
+type ReportTab = 'report' | 'bibliography';
 
 interface CompletedResearchViewProps {
   session: ResearchSessionSummary;
@@ -62,7 +62,6 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
   const TABS: { id: ReportTab; labelKey: string }[] = [
     { id: 'report', labelKey: 'research-report-tab-report' },
     { id: 'bibliography', labelKey: 'research-report-tab-bibliography' },
-    { id: 'evidence', labelKey: 'research-report-tab-evidence' },
   ];
 
   return (
@@ -113,7 +112,6 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
       <div className="research-dash-report-content">
         {activeTab === 'report' && renderReportTab(report)}
         {activeTab === 'bibliography' && renderBibliographyTab(report, handleOpenItem)}
-        {activeTab === 'evidence' && renderEvidenceTab(report, handleOpenItem)}
       </div>
 
       {/* Actions */}
@@ -196,58 +194,14 @@ function renderBibliographyTab(report: ResearchReport | null | undefined, onOpen
       {report.bibliography.map((entry, i) => (
         <li key={i} className="research-dash-bibliography-item">
           <BibliographyLink entry={entry} onOpenItem={onOpenItem} />
+          {entry.type && entry.type !== 'pdf-text' && (
+            <span className="research-dash-evidence-type-badge">{entry.type}</span>
+          )}
+          {entry.excerpt && (
+            <div className="research-dash-bib-excerpt">{entry.excerpt}</div>
+          )}
         </li>
       ))}
     </ol>
-  );
-}
-
-function renderEvidenceTab(report: ResearchReport | null | undefined, onOpenItem: (itemId: number) => void): React.ReactNode {
-  if (!report) {
-    return <div className="research-dash-report-empty">{getString('research-report-empty')}</div>;
-  }
-
-  const entries = report.evidenceEntries ?? [];
-  if (entries.length === 0) {
-    return <div className="research-dash-report-empty">{getString('research-evidence-empty')}</div>;
-  }
-
-  // Deduplicate by parentItemId or noteId
-  const seen = new Set<number>();
-  const unique: EvidenceEntry[] = [];
-  for (const e of entries) {
-    const key = e.parentItemId ?? e.noteId;
-    if (key != null && !seen.has(key)) {
-      seen.add(key);
-      unique.push(e);
-    }
-  }
-
-  return (
-    <div className="research-dash-evidence-list">
-      {unique.map((entry, i) => (
-        <div
-          key={i}
-          className="research-dash-evidence-item"
-        >
-          <span className="research-dash-evidence-text" title={entry.title}>
-            {entry.title}
-          </span>
-          {entry.parentItemId && (
-            <button
-              className="leadero-btn research-dash-evidence-btn"
-              onClick={() => onOpenItem(entry.parentItemId!)}
-            >
-              #{entry.parentItemId}
-            </button>
-          )}
-          {entry.noteId && !entry.parentItemId && (
-            <span className="research-dash-evidence-type-badge">
-              {entry.type}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
   );
 }

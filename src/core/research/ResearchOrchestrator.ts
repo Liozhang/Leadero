@@ -814,17 +814,9 @@ class ResearchOrchestrator {
     report?: (detail: string) => void,
     allActions?: AgentAction[],
   ): Promise<{ summary: string; paperCount: number; domainCount: number } | null> {
-    let pollInterval: ReturnType<typeof setInterval> | undefined;
     try {
-      // Build AbortController to forward cancellation to pipeline
-      const controller = new AbortController();
+      // Pass cancelToken directly as abort signal (AbortController not available in XUL)
       const cancelToken = sessionId ? this.cancelTokens.get(sessionId) : undefined;
-      // Poll cancelToken.aborted and forward to AbortController
-      if (cancelToken) {
-        pollInterval = setInterval(() => {
-          if (cancelToken.aborted) controller.abort();
-        }, 500);
-      }
 
       report?.('Pre-search: expanding queries...');
 
@@ -835,7 +827,7 @@ class ResearchOrchestrator {
         maxTotalResults: 30,
         scoreThreshold: 40, // Intentionally lower than default 50 — pre-search favors breadth over precision
         aiWeight: 0.7,
-        abortSignal: controller.signal,
+        abortSignal: cancelToken as AbortSignal | undefined,
       });
 
       const { papers, metadata } = result;
@@ -898,8 +890,6 @@ class ResearchOrchestrator {
       };
     } catch {
       return null;
-    } finally {
-      if (pollInterval) clearInterval(pollInterval);
     }
   }
 
@@ -1438,31 +1428,33 @@ class ResearchOrchestrator {
         bibliography.push({
           itemId: e.parentItemId,
           citation: `[${e.title}](zotero://select?itemId=${e.parentItemId})`,
+          type: e.type,
+          excerpt: e.excerpt,
         });
       } else if (e.type === "webpage") {
         bibliography.push({
           noteId: e.noteId,
           citation: `[${e.title}](${e.source})`,
+          type: e.type,
+          excerpt: e.excerpt,
         });
       } else if (e.type === "academic-search") {
         bibliography.push({
           noteId: e.noteId,
           citation: getString('research-academic-search', { args: { source: e.source } }),
+          type: e.type,
+          excerpt: e.excerpt,
+        });
+      } else {
+        // All other types (pdf-text, section-draft, deep-search, imported, evidence-index)
+        bibliography.push({
+          noteId: e.noteId,
+          citation: e.title,
+          type: e.type,
+          excerpt: e.excerpt,
         });
       }
     }
-
-    // Evidence entries for Evidence tab (all types)
-    const evidenceEntries: EvidenceEntry[] = entries.map(e => ({
-      noteId: e.noteId,
-      type: e.type,
-      source: e.source,
-      parentItemId: e.parentItemId,
-      title: e.title,
-      index: e.index,
-      excerpt: e.excerpt,
-      confidence: e.confidence,
-    }));
 
     const effectiveContent = content && content.trim()
       ? content
@@ -1558,7 +1550,6 @@ class ResearchOrchestrator {
       title: getString('research-report-title', { args: { question: question.slice(0, 50) } }),
       sections: [],
       bibliography,
-      evidenceEntries,
       summary: checkedContent.slice(0, 500),
       fullContent: checkedContent,
       confidence: totalCitations > 0 ? validCitations / totalCitations : 0,

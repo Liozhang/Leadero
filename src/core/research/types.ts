@@ -21,6 +21,10 @@ export interface BibliographyEntry {
   itemId?: number;
   noteId?: number;
   citation: string;
+  /** Evidence type for non-citation entries (pdf-text, deep-search, etc.) */
+  type?: string;
+  /** Brief excerpt for context */
+  excerpt?: string;
 }
 
 /** Final research report */
@@ -29,8 +33,6 @@ export interface ResearchReport {
   title: string;
   sections: ReportSection[];
   bibliography: BibliographyEntry[];
-  /** Evidence entries (all types, for Evidence tab display) */
-  evidenceEntries?: EvidenceEntry[];
   summary: string;
   fullContent: string;
   confidence: number;
