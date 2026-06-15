@@ -709,7 +709,7 @@ class PipelineEngine {
         mode: 'agent',
         soulId: state.sessionId,
         customInstructions: systemPrompt,
-        disableForceSynthesis: phase.disableForceSynthesis ?? true,
+        disableForceSynthesis: phase.disableForceSynthesis ?? false,
         disableVerification: phase.disableVerification ?? true,
         idleTimeoutMs: phase.idleTimeoutMs || 600000,
         preserveCancel: true,
