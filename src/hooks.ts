@@ -84,7 +84,7 @@ async function onStartup() {
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
     "SkillManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
-    "ProviderHealthChecker", "MCPClient", "ResearchOrchestrator",
+    "ProviderHealthChecker", "MCPClient", "PipelineEngine",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
     "AgentRouter", "CronScheduler",
   ];
@@ -285,13 +285,13 @@ async function onStartup() {
     }
   }
 
-  // 4.2 Research system (AutoDeepResearch)
+  // 4.2 Research system (PipelineEngine)
   try {
-    const ResearchOrchestratorModule = await import("./core/research/ResearchOrchestrator");
-    await ResearchOrchestratorModule.default.getInstance().initialize();
+    const PipelineEngineModule = await import("./core/pipeline/PipelineEngine");
+    await PipelineEngineModule.default.getInstance().initialize();
   } catch (e) {
     Zotero.debug("[Leadero] Research system init failed: " + e);
-    appStateManager.setServiceStatus("ResearchOrchestrator", "failed");
+    appStateManager.setServiceStatus("PipelineEngine", "failed");
   }
 
   // 6.5 Initialize AI enhancements
@@ -763,12 +763,16 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         if (!ok || input.value.trim() !== "RESET") break;
 
         // Drop all leadero_* tables (forward-compatible: query sqlite_master)
+        // LIKE pattern must use bindings (Zotero DB layer requirement)
         const tables = (await Zotero.DB.columnQueryAsync(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'leadero_%'"
+          "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ?",
+          ["leadero_%"],
         )) as string[] | null;
         if (tables) {
           for (const table of tables) {
-            await Zotero.DB.queryAsync(`DROP TABLE IF EXISTS "${table}"`);
+            const trimmed = String(table).trim();
+            if (!trimmed) continue;
+            await Zotero.DB.queryAsync(`DROP TABLE IF EXISTS "${trimmed}"`);
           }
         }
 

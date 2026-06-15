@@ -6,6 +6,7 @@ import AutoActions from "../core/AutoActions";
 
 export function registerPrefs() {
   Zotero.PreferencePanes.register({
+    id: 'leadero-prefs',
     pluginID: addon.data.config.addonID,
     src: rootURI + "content/preferences.xhtml",
     label: getString("prefs-title"),
@@ -172,34 +173,36 @@ export function registerNotifier() {
             }
           }
         } else if (event === 'delete') {
-          // Per-id cleanup: chunks.item_id stores the PARENT itemID, so
-          // deleteChunks(numId) only matches when Zotero passes the parent
-          // (e.g. parent item deletion). Attachment-only deletes are a no-op
-          // here and rely on the orphan sweep below.
-          for (const id of ids) {
-            const numId = Number(id);
-            if (!numId) continue;
-            (async () => {
-              try {
-                const { default: PdfChunkStore } = await import('../core/search/PdfChunkStore');
-                await PdfChunkStore.deleteChunks(numId);
-              } catch (e) {
-                Zotero.debug(`[Leadero] chunk cleanup failed: ${e}`);
-              }
-            })();
-          }
-          // Orphan sweep: covers attachment-only delete notifications (where
-          // parentID is still alive but the PDF was replaced/removed) and any
-          // out-of-band item removals. One sweep per delete batch is cheap.
-          (async () => {
+          // Process deletions sequentially in one async chain — avoids
+          // concurrent index mutations and SQLite write-lock contention.
+          // The previous fire-and-forget IIFE-per-id pattern spawned N
+          // concurrent DELETEs + an orphan sweep, all racing on
+          // PdfChunkStore.index and the single SQLite writer.
+          void (async () => {
             try {
               const { default: PdfChunkStore } = await import('../core/search/PdfChunkStore');
+              for (const id of ids) {
+                const numId = Number(id);
+                if (!numId) continue;
+                // chunks.item_id stores PARENT itemID — deleteChunks(numId)
+                // is a no-op for attachment-only delete notifications
+                // (covered by the orphan sweep below).
+                try {
+                  await PdfChunkStore.deleteChunks(numId);
+                } catch (e) {
+                  Zotero.debug(`[Leadero] chunk cleanup failed for ${numId}: ${e}`);
+                }
+              }
+              // Orphan sweep: covers attachment-only delete notifications
+              // (parentID still alive, PDF replaced) and out-of-band item
+              // removals. Runs after the per-id loop so the in-memory index
+              // is consistent before sweeping.
               const removed = await PdfChunkStore.deleteOrphans();
               if (removed > 0) {
                 Zotero.debug(`[Leadero] chunk orphan sweep removed ${removed} rows`);
               }
             } catch (e) {
-              Zotero.debug(`[Leadero] chunk orphan sweep failed: ${e}`);
+              Zotero.debug(`[Leadero] chunk delete handler error: ${e}`);
             }
           })();
         }
