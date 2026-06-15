@@ -18,9 +18,15 @@ const RADAR_CX = 150;
 const RADAR_CY = 150;
 const RADAR_MAX_R = 110;
 
+/* ── Default empty dimensions for radar grid skeleton ── */
+
+const EMPTY_DIMS: Record<string, DimensionData> = Object.fromEntries(
+  Object.keys(DIMENSION_LABELS).map(k => [k, { score: 0, summary: '', observations: [] }]),
+);
+
 /* ── Main Component ── */
 
-type ProfilePhase = 'loading' | 'empty' | 'extracting' | 'loaded' | 'error';
+type ProfilePhase = 'loading' | 'idle' | 'extracting' | 'error';
 
 export function ProfileDashboard(): React.ReactElement {
   const [phase, setPhase] = useState<ProfilePhase>('loading');
@@ -28,15 +34,13 @@ export function ProfileDashboard(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState('');
   const [phaseLabel, setPhaseLabel] = useState('');
 
-  // Load cached model on mount
   useEffect(() => {
     usageRequest<UserModelResult>('profile.getModel').then(m => {
-      if (m) { setModel(m); setPhase('loaded'); }
-      else { setPhase('empty'); }
-    }).catch(() => setPhase('empty'));
+      if (m) { setModel(m); setPhase('idle'); }
+      else { setPhase('idle'); }
+    }).catch(() => setPhase('idle'));
   }, []);
 
-  // Listen for real progress events from bridge
   useEffect(() => {
     const handler = (e: MessageEvent) => {
       if (e.data?.type === 'leadero-profile-progress' && e.data.phase) {
@@ -55,12 +59,12 @@ export function ProfileDashboard(): React.ReactElement {
 
   const handleExtract = useCallback(async () => {
     setPhase('extracting');
+    setErrorMsg('');
     setPhaseLabel(getString('profile-phase-scanning'));
-
     try {
       const result = await usageRequest<UserModelResult>('profile.extract');
-      if (result && !(result as any).aborted) { setModel(result); setPhase('loaded'); }
-      else { setPhase('empty'); }
+      if (result && !(result as any).aborted) { setModel(result); setPhase('idle'); }
+      else { setPhase('idle'); }
     } catch (e: any) {
       setErrorMsg(e.message || 'Unknown error');
       setPhase('error');
@@ -69,7 +73,7 @@ export function ProfileDashboard(): React.ReactElement {
 
   const handleCancel = useCallback(async () => {
     await usageRequest('profile.abort').catch(() => {});
-    setPhase('empty');
+    setPhase('idle');
   }, []);
 
   const handleClear = useCallback(async () => {
@@ -78,79 +82,18 @@ export function ProfileDashboard(): React.ReactElement {
       await usageRequest('profile.clear');
       alert(getString('profile-cleared'));
       setModel(null);
-      setPhase('empty');
     } catch (e: any) {
       alert(getString('profile-clear-failed') + (e.message ? ': ' + e.message : ''));
     }
   }, []);
 
-  const handleRefresh = useCallback(() => handleExtract(), [handleExtract]);
-
-  switch (phase) {
-    case 'loading':
-      return <div className="leadero-empty"><div className="leadero-spinner" /></div>;
-    case 'empty':
-      return <ProfileEmptyState onExtract={handleExtract} />;
-    case 'extracting':
-      return <ProfileExtracting phaseLabel={phaseLabel} onCancel={handleCancel} />;
-    case 'error':
-      return <ProfileError message={errorMsg} onRetry={handleExtract} />;
-    case 'loaded':
-      return model
-        ? <ProfileLoaded model={model} onRefresh={handleRefresh} onClear={handleClear} />
-        : <ProfileEmptyState onExtract={handleExtract} />;
+  if (phase === 'loading') {
+    return <div className="leadero-empty"><div className="leadero-spinner" /></div>;
   }
-}
 
-/* ── Empty State ── */
-
-function ProfileEmptyState({ onExtract }: { onExtract: () => void }) {
-  return (
-    <div className="leadero-empty profile-empty-center">
-      <div className="profile-empty-icon">{'\u{1F3AF}'}</div>
-      <div className="leadero-empty-title">{getString('profile-empty-desc')}</div>
-      <div className="leadero-empty-desc">{getString('profile-empty-hint')}</div>
-      <button className="leadero-btn leadero-btn-primary" onClick={onExtract}>
-        {getString('profile-btn-extract')}
-      </button>
-    </div>
-  );
-}
-
-/* ── Extracting Progress ── */
-
-function ProfileExtracting({ phaseLabel, onCancel }: { phaseLabel: string; onCancel: () => void }) {
-  return (
-    <div className="profile-progress-center">
-      <p className="profile-phase-label">{phaseLabel}</p>
-      <button className="leadero-btn" onClick={onCancel}>
-        {getString('profile-btn-cancel')}
-      </button>
-    </div>
-  );
-}
-
-/* ── Error ── */
-
-function ProfileError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className="profile-error-card">
-      <div className="profile-error-text">
-        {getString('profile-extraction-failed', { args: { error: message } })}
-      </div>
-      <button className="leadero-btn" onClick={onRetry}>{getString('usage-retry')}</button>
-    </div>
-  );
-}
-
-/* ── Loaded (main view) ── */
-
-function ProfileLoaded({ model, onRefresh, onClear }: {
-  model: UserModelResult;
-  onRefresh: () => void;
-  onClear: () => void;
-}) {
-  const date = model.extractedAt ? new Date(model.extractedAt).toLocaleString() : 'Unknown';
+  const dimensions = model?.dimensions || EMPTY_DIMS;
+  const hasData = model != null;
+  const isExtracting = phase === 'extracting';
 
   return (
     <div className="profile-loaded">
@@ -158,32 +101,58 @@ function ProfileLoaded({ model, onRefresh, onClear }: {
       <div className="profile-loaded-header">
         <h2 className="profile-loaded-title">{getString('profile-title')}</h2>
         <div className="profile-loaded-actions">
-          <button className="leadero-btn leadero-btn-primary" onClick={onRefresh}>
-            {getString('profile-btn-refresh')}
-          </button>
-          <button className="leadero-btn leadero-btn-danger" onClick={onClear}>
-            {getString('profile-btn-clear')}
-          </button>
+          {isExtracting ? (
+            <>
+              <span className="profile-phase-label-inline">{phaseLabel}</span>
+              <button className="leadero-btn" onClick={handleCancel}>
+                {getString('profile-btn-cancel')}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="leadero-btn leadero-btn-primary" onClick={handleExtract}>
+                {getString(hasData ? 'profile-btn-refresh' : 'profile-btn-extract')}
+              </button>
+              {hasData && (
+                <button className="leadero-btn leadero-btn-danger" onClick={handleClear}>
+                  {getString('profile-btn-clear')}
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
+
+      {/* Error banner */}
+      {phase === 'error' && errorMsg && (
+        <div className="profile-error-card">
+          <div className="profile-error-text">
+            {getString('profile-extraction-failed', { args: { error: errorMsg } })}
+          </div>
+          <button className="leadero-btn" onClick={handleExtract}>{getString('usage-retry')}</button>
+        </div>
+      )}
 
       {/* Row 1: summary | radar | facts */}
       <div className="profile-loaded-content">
         <div className="profile-side-left">
-          {model.overall_summary && (
+          {hasData && model.overall_summary && (
             <ProfileSection title={getString('profile-section-summary')}>
               <div className="profile-overall-text">{model.overall_summary}</div>
             </ProfileSection>
           )}
           <div className="profile-status-block">
-            {getString('profile-status-bar', { args: { sessions: String(model.sessionCount), chunks: String(model.chunkCount), date } })}
+            {hasData
+              ? getString('profile-status-bar', { args: { sessions: String(model.sessionCount), chunks: String(model.chunkCount), date: model.extractedAt ? new Date(model.extractedAt).toLocaleString() : '' } })
+              : getString('profile-empty')
+            }
           </div>
         </div>
         <div className="profile-radar-column">
-          <RadarChart dimensions={model.dimensions} />
+          <RadarChart dimensions={dimensions} hasData={hasData} />
         </div>
         <div className="profile-side-right">
-          {model.facts.length > 0 && (
+          {hasData && model.facts.length > 0 && (
             <ProfileSection title={getString('profile-section-facts')}>
               <div className="profile-facts-list">
                 {model.facts.map((fact, i) => (
@@ -201,11 +170,17 @@ function ProfileLoaded({ model, onRefresh, onClear }: {
       {/* Row 2: dimensions detail (full width, 2-col grid) */}
       <div className="profile-details-fullwidth">
         <ProfileSection title={getString('profile-section-dimensions')}>
-          <div className="profile-dimensions-grid">
-            {Object.entries(model.dimensions).map(([dimId, dimData]) => (
-              <DimensionItem key={dimId} dimId={dimId} data={dimData} />
-            ))}
-          </div>
+          {hasData ? (
+            <div className="profile-dimensions-grid">
+              {Object.entries(dimensions).map(([dimId, dimData]) => (
+                <DimensionItem key={dimId} dimId={dimId} data={dimData} />
+              ))}
+            </div>
+          ) : (
+            <div className="leadero-empty usage-empty-compact">
+              <div className="leadero-empty-desc">{getString('profile-empty-hint')}</div>
+            </div>
+          )}
         </ProfileSection>
       </div>
     </div>
@@ -214,7 +189,7 @@ function ProfileLoaded({ model, onRefresh, onClear }: {
 
 /* ── Radar Chart (React SVG) ── */
 
-function RadarChart({ dimensions }: { dimensions: Record<string, DimensionData> }) {
+function RadarChart({ dimensions, hasData }: { dimensions: Record<string, DimensionData>; hasData: boolean }) {
   const dims = Object.keys(dimensions);
   const n = dims.length;
   const step = (2 * Math.PI) / n;
@@ -262,9 +237,11 @@ function RadarChart({ dimensions }: { dimensions: Record<string, DimensionData> 
         <line key={`a${i}`} x1={RADAR_CX} y1={RADAR_CY} x2={ax.x2} y2={ax.y2} stroke="var(--profile-radar-grid)" />
       ))}
       {/* Data polygon */}
-      <polygon points={dataPointsStr} fill="var(--profile-radar-data-fill)" stroke="var(--profile-radar-data-stroke)" strokeWidth="2" />
+      {hasData && (
+        <polygon points={dataPointsStr} fill="var(--profile-radar-data-fill)" stroke="var(--profile-radar-data-stroke)" strokeWidth="2" />
+      )}
       {/* Data dots */}
-      {dataPoints.map((d, i) => (
+      {hasData && dataPoints.map((d, i) => (
         <circle key={`d${i}`} cx={d.cx} cy={d.cy} r="3" fill="var(--profile-radar-data-stroke)" />
       ))}
       {/* Labels */}
