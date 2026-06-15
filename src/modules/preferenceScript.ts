@@ -14,6 +14,9 @@ import { getString } from "../utils/locale";
 const P = `zotero-prefpane-${config.addonRef}`;
 
 export async function registerPrefsScripts(_window: Window) {
+  // Register preferences FTL so data-l10n-id works in the prefs pane
+  _window.MozXULElement.insertFTLIfNeeded(`${config.addonRef}-preferences.ftl`);
+
   if (!addon.data.prefs) {
     addon.data.prefs = {
       window: _window,
