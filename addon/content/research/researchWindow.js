@@ -137,6 +137,8 @@ async function onLoad() {
     if (document.l10n) {
       await document.l10n.ready;
       document.l10n.translateRoot?.();
+      var researchTitle = document.l10n.formatValueSync("leadero-research-window.title");
+      if (researchTitle) document.title = researchTitle;
     }
   } catch { /* best-effort */ }
 
