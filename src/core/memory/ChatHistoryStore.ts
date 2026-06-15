@@ -355,6 +355,8 @@ class ChatHistoryStore {
     // Clear undo stack for this session to prevent memory leak
     undoStore.clear(id);
 
+    await this.ensureRelatedTables();
+
     await Zotero.DB.executeTransaction(async () => {
       // Delete from related tables that reference this session
       await Zotero.DB.queryAsync(
@@ -944,6 +946,8 @@ class ChatHistoryStore {
   }
 
   async clearSoulHistory(soulId: string): Promise<void> {
+    await this.ensureRelatedTables();
+
     await Zotero.DB.executeTransaction(async () => {
       // Collect session IDs before deleting sessions (needed for related tables)
       const sessionRows = (await Zotero.DB.queryAsync(
@@ -994,6 +998,8 @@ class ChatHistoryStore {
   }
 
   async clearAllHistory(): Promise<void> {
+    await this.ensureRelatedTables();
+
     await Zotero.DB.executeTransaction(async () => {
       // Clear related tables that reference chat sessions
       await Zotero.DB.queryAsync("DELETE FROM leadero_agent_permissions");
@@ -1012,6 +1018,26 @@ class ChatHistoryStore {
   }
 
   // ==================== Private Helpers ====================
+
+  private async ensureRelatedTables(): Promise<void> {
+    const [
+      { default: experienceStore },
+      { default: agentSessionStore },
+      { default: memoryStore },
+      { default: tokenUsageStore },
+    ] = await Promise.all([
+      import("../experience/ExperienceStore"),
+      import("../agent/AgentSessionStore"),
+      import("./MemoryStore"),
+      import("../ai/TokenUsageStore"),
+    ]);
+    await Promise.all([
+      experienceStore.initialize(),
+      agentSessionStore.initialize(),
+      memoryStore.initialize(),
+      tokenUsageStore.initialize(),
+    ]);
+  }
 
   private generateDefaultTitle(): string {
     const now = new Date();
