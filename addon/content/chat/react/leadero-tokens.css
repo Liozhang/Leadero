@@ -103,6 +103,8 @@
   --accent-blue-vivid:    rgba(46, 168, 229, 0.75);  /* 75% — high-contrast text */
   --accent-blue-dark: #0d6fa5;
   --accent-red-bg: rgba(220, 38, 38, 0.10);
+  --accent-red-ring: rgba(229, 83, 75, 0.2);
+  --accent-red-subtle: rgba(229, 83, 75, 0.08);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
   --accent-yellow-text: #92400e;
@@ -162,6 +164,9 @@
 
   /* ── Text on accent/solid backgrounds ── */
   --text-on-accent: #ffffff;
+  --text-on-accent-faint: rgba(255, 255, 255, 0.15);
+  --text-on-accent-medium: rgba(255, 255, 255, 0.7);
+  --text-on-accent-high: rgba(255, 255, 255, 0.9);
 
   /* ── Transitions ── */
   --transition-instant: 0.05s ease;
@@ -171,6 +176,9 @@
   /* ── Scrollbar ── */
   --color-scrollbar: rgba(0,0,0,0.2);
   --color-scrollbar-background: transparent;
+
+  /* ── Tooltip ── */
+  --tooltip-bg: rgba(0, 0, 0, 0.75);
 
   /* ==================== Chat UI Redesign Tokens ==================== */
 

@@ -37,28 +37,11 @@
   align-self: center;
 }
 
-.leadero-root .leadero-header-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+.leadero-root .header-btn {
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  user-select: none;
-  transition: background-color var(--transition-normal), color var(--transition-normal);
 }
-.leadero-root .leadero-header-btn-label {
+.leadero-root .header-btn-label {
   white-space: nowrap;
-}
-
-.leadero-root .leadero-header-btn:hover {
-  background-color: var(--fill-quinary);
-  color: var(--fill-primary);
-}
-.leadero-root .leadero-header-btn:active {
-  background-color: var(--fill-senary);
 }
 
 /* ==================== HomePage (vertically centered with spacers) ==================== */
@@ -126,7 +109,7 @@
 .leadero-root .leadero-no-model-banner-btn:hover {
   background-color: var(--accent-blue);
   border-color: var(--accent-blue);
-  color: #ffffff;
+  color: var(--text-on-accent);
 }
 
 .leadero-root .leadero-no-model-banner-btn:active {

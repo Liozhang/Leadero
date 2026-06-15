@@ -126,12 +126,12 @@
 
 .leadero-root .research-dash-task:hover {
   background: var(--accent-blue-bg);
-  border-color: rgba(46, 168, 229, 0.15);
+  border-color: var(--accent-blue-ring);
 }
 
 .leadero-root .research-dash-task.selected {
   background: var(--accent-blue-bg);
-  border-color: rgba(46, 168, 229, 0.25);
+  border-color: var(--accent-blue-medium);
 }
 
 .leadero-root .research-dash-task-status {

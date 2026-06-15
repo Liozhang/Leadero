@@ -106,35 +106,35 @@
 
 /* User bubble context: invert attachment chips for accent background */
 .leadero-root .leadero-user-request .msg-att-chip {
-  background-color: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.9);
+  background-color: var(--text-on-accent-faint);
+  border: 1px solid var(--text-on-accent-faint);
+  color: var(--text-on-accent-high);
 }
 .leadero-root .leadero-user-request .msg-att-chip-icon {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--text-on-accent-medium);
 }
 .leadero-root .leadero-user-request .msg-att-chip-text {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--text-on-accent-high);
 }
 .leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
-  background-color: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-left: 2px solid rgba(255, 255, 255, 0.6);
+  background-color: var(--text-on-accent-faint);
+  border: 1px solid var(--text-on-accent-faint);
+  border-left: 2px solid var(--text-on-accent-medium);
 }
 .leadero-root .leadero-user-request-attachments .quote-chip-icon {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--text-on-accent-medium);
 }
 .leadero-root .leadero-user-request-attachments .quote-chip-text {
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--text-on-accent-high);
 }
 .leadero-root .leadero-user-request-attachments .quote-chip-meta {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-on-accent-medium);
 }
 .leadero-root .leadero-user-request .msg-att-chip.image-att-chip,
 .leadero-root .leadero-user-request .msg-att-chip.file-att-chip,
 .leadero-root .leadero-user-request .msg-att-chip.item-att-chip {
-  background-color: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: var(--text-on-accent-faint);
+  border: 1px solid var(--text-on-accent-faint);
 }
 
 /* Assistant message — left-aligned with card */
@@ -231,7 +231,7 @@
   color: var(--accent-green);
 }
 .leadero-root .inline-tool-call.failed {
-  border-color: rgba(229, 83, 75, 0.12);
+  border-color: var(--accent-red-ring);
 }
 .leadero-root .inline-tool-call.failed .inline-tool-call-status {
   color: var(--accent-red);
@@ -342,7 +342,7 @@
 
 /* LiveProgress v2 — tool step failed */
 .leadero-root .live-progress-v2-step.tool.failed .lpv2-icon {
-  background-color: rgba(229, 83, 75, 0.15);
+  background-color: var(--accent-red-ring);
   color: var(--accent-red);
 }
 .leadero-root .live-progress-v2-step.tool.failed .lpv2-tool-name {

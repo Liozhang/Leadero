@@ -12,7 +12,7 @@
   color: var(--accent-blue);
 }
 .leadero-root .leadero-markdown .citation-author-year:hover {
-  background-color: rgba(46, 168, 229, 0.08);
+  background-color: var(--accent-blue-bg);
 }
 
 /* Enhanced tables */
@@ -218,28 +218,18 @@
   opacity: 1;
 }
 
-.leadero-root .leadero-action-btn {
+.leadero-root .action-btn {
   padding: var(--space-1-5) var(--space-2);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--fill-tertiary);
-  display: flex;
-  align-items: center;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
   position: relative;
 }
 
-.leadero-root .leadero-action-btn:hover {
-  background-color: var(--fill-quinary);
-  color: var(--fill-secondary);
-}
-
-.leadero-root .leadero-action-btn.active {
+.leadero-root .action-btn.active {
   color: var(--accent-blue);
 }
 
 /* Tooltip */
-.leadero-root .leadero-action-btn::after {
+.leadero-root .action-btn::after,
+.leadero-root [data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
   bottom: calc(100% + var(--space-1-5));
@@ -257,7 +247,8 @@
   transition: opacity var(--transition-fast);
 }
 
-.leadero-root .leadero-action-btn:hover::after {
+.leadero-root .action-btn:hover::after,
+.leadero-root [data-tooltip]:hover::after {
   opacity: 1;
 }
 

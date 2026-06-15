@@ -221,7 +221,7 @@
   cursor: pointer; transition: background-color var(--transition-fast), border-color var(--transition-fast);
   max-width: 100%; animation: leadero-chip-in 0.15s ease-out;
 }
-.leadero-root .custom-instructions-chip:hover { background-color: rgba(46, 168, 229, 0.12); border-color: rgba(46, 168, 229, 0.3); }
+.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-blue-light); border-color: var(--accent-blue-mid); }
 .leadero-root .custom-instructions-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .custom-instructions-chip-remove {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -305,11 +305,11 @@
   flex-shrink: 0; width: 1.75rem; height: 1.75rem; display: flex; align-items: center;
   justify-content: center; border-radius: var(--radius-sm); color: var(--fill-tertiary);
   cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast);
-  position: relative;
+  position: relative; font: inherit; line-height: 1; color: inherit;
 }
 .leadero-root .attachment-btn:hover { background-color: var(--fill-quinary); color: var(--fill-secondary); }
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary); }
-.leadero-root .attachment-btn.disabled { opacity: 0.35; pointer-events: none; }
+.leadero-root .attachment-btn.disabled { opacity: var(--opacity-disabled); pointer-events: none; }
 .leadero-root .undo-badge {
   position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
   padding: 0 3px; border-radius: 7px; background: var(--accent-blue);
@@ -324,11 +324,12 @@
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
               opacity var(--transition-normal); border: none;
+  font: inherit; line-height: 1; color: inherit;
 }
 .leadero-root .send-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
 .leadero-root .send-btn:active { filter: brightness(0.9); transform: scale(0.95); }
 .leadero-root .send-btn.disabled {
-  opacity: 0.3; pointer-events: none; filter: none; transform: none;
+  opacity: var(--opacity-disabled); pointer-events: none; filter: none; transform: none;
 }
 .leadero-root .send-btn.stop { background-color: var(--accent-red); }
 .leadero-root .send-btn.stop:hover { filter: brightness(1.1); }
@@ -345,7 +346,7 @@
 
 /* Send button ready glow pulse */
 @keyframes leadero-send-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 168, 229, 0.3); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-mid); }
   50% { box-shadow: 0 0 0 4px rgba(46, 168, 229, 0); }
 }
 .leadero-root .send-btn.ready {
@@ -377,7 +378,7 @@
 
 /* ==================== CollectionChip ==================== */
 .leadero-root .attachment-chip.collection-chip {
-  background-color: rgba(59, 130, 246, 0.06);
+  background-color: var(--type-method-bg);
   border: 1px solid rgba(59, 130, 246, 0.15);
   border-left: 2px solid var(--accent-blue);
   max-width: min(280px, 100%);
@@ -403,7 +404,7 @@
 /* Pulse glow when a quote auto-arrives from PDF selection */
 @keyframes leadero-quote-pulse {
   0% { box-shadow: 0 0 0 0 rgba(46, 168, 229, 0.4); }
-  50% { box-shadow: 0 0 0 4px rgba(46, 168, 229, 0.15); }
+  50% { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
   100% { box-shadow: 0 0 0 0 rgba(46, 168, 229, 0); }
 }
 .leadero-root .attachment-chip.quote-chip.quote-arrived {
@@ -412,8 +413,8 @@
 
 /* ==================== QuoteChip (compact, unified attachment row) ==================== */
 .leadero-root .attachment-chip.quote-chip {
-  background-color: rgba(46, 168, 229, 0.06);
-  border: 1px solid rgba(46, 168, 229, 0.15);
+  background-color: var(--accent-blue-bg);
+  border: 1px solid var(--accent-blue-ring);
   border-left: 2px solid var(--accent-blue);
   padding: var(--space-0-5) var(--space-2);
   gap: var(--space-1);
@@ -443,8 +444,8 @@
   transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .leadero-root .attachment-chip.quote-chip.clickable:hover {
-  background-color: rgba(46, 168, 229, 0.12);
-  box-shadow: 0 0 0 1px rgba(46, 168, 229, 0.25);
+  background-color: var(--accent-blue-light);
+  box-shadow: 0 0 0 1px var(--accent-blue-medium);
 }
 /* Overflow counter when >5 attachments */
 .leadero-root .overflow-chip {
