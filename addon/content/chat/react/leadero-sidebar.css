@@ -84,7 +84,7 @@
 .leadero-root .session-item {
   display: flex; align-items: center; padding: var(--space-2) var(--space-3); cursor: pointer;
   border-radius: var(--radius-md); margin: var(--space-px) var(--space-1); transition: background-color var(--transition-fast);
-  animation: leadero-session-slide-in 0.2s ease;
+  animation: leadero-session-slide-in 0.2s var(--ease-decelerate);
 }
 .leadero-root .session-item:hover { background-color: var(--fill-quinary); }
 .leadero-root .session-item:active { background-color: var(--fill-senary); }

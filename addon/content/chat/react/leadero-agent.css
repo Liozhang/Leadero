@@ -17,7 +17,7 @@
 /* AgentRun card */
 .leadero-root .leadero-agent-run {
   padding: var(--space-3) 0;
-  animation: leadero-fade-in 0.2s ease-out;
+  animation: leadero-fade-in 0.2s var(--ease-decelerate);
   min-width: 0;
 }
 .leadero-root .leadero-agent-run.compact {
@@ -252,7 +252,7 @@
 .leadero-root .live-progress-v2 {
   padding: var(--space-2) 0;
   margin: var(--space-1) 0;
-  animation: leadero-fade-in 0.2s ease-out;
+  animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
 /* LiveProgress v2 — header row */

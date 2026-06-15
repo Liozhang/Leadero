@@ -369,7 +369,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   padding: var(--space-1);
-  animation: leadero-fade-in 0.12s ease-out;
+  animation: leadero-fade-in 0.12s var(--ease-decelerate);
 }
 
 .leadero-root .searchable-select-option {

@@ -133,7 +133,7 @@
 
 /* Content transition between HomePage and Chat view */
 .leadero-root .leadero-content-transition {
-  animation: leadero-fade-in 0.15s ease;
+  animation: leadero-fade-in 0.15s var(--ease-decelerate);
 }
 
 /* Shimmer text */

@@ -182,7 +182,7 @@
 .leadero-root .run-error-content {
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--fill-senary);
-  animation: leadero-fade-in 0.15s ease-out;
+  animation: leadero-fade-in 0.15s var(--ease-decelerate);
 }
 
 .leadero-root .run-error-message {
@@ -214,7 +214,7 @@
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
   background-color: var(--material-sidepane); box-shadow: var(--shadow-sm);
-  animation: leadero-fade-in 0.2s ease-out;
+  animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 .leadero-root .review-card-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -309,7 +309,7 @@
   border-radius: var(--radius-lg);
   background-color: var(--material-sidepane);
   box-shadow: var(--shadow-lg);
-  animation: leadero-fade-in 0.15s ease-out;
+  animation: leadero-fade-in 0.15s var(--ease-decelerate);
 }
 
 /* ==================== ModelSelectionButton ==================== */
@@ -349,7 +349,7 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   z-index: var(--z-dropdown);
-  animation: leadero-fade-in 0.1s ease-out;
+  animation: leadero-fade-in 0.1s var(--ease-decelerate);
   padding: var(--space-1);
 }
 
@@ -397,7 +397,7 @@
   box-shadow: var(--shadow-lg);
   z-index: var(--z-dropdown);
   padding: var(--space-1);
-  animation: leadero-menu-in 0.12s ease-out;
+  animation: leadero-menu-in 0.12s var(--ease-decelerate);
 }
 @keyframes leadero-menu-in {
   from { opacity: 0; transform: translateY(4px) scale(0.97); }
@@ -982,13 +982,13 @@
 
 /* ==================== Panel Slide Animations ==================== */
 .leadero-root .settings-overlay-panel {
-  animation: leadero-slide-in-right 0.2s ease-out;
+  animation: leadero-slide-in-right 0.2s var(--ease-decelerate);
 }
 .leadero-root .thread-overlay-panel {
-  animation: leadero-slide-in-right 0.2s ease-out;
+  animation: leadero-slide-in-right 0.2s var(--ease-decelerate);
 }
 .leadero-root .leadero-search-overlay {
-  animation: leadero-fade-in 0.15s ease-out;
+  animation: leadero-fade-in 0.15s var(--ease-decelerate);
 }
 @keyframes leadero-slide-in-right {
   from { transform: translateX(100%); opacity: 0; }

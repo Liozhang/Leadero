@@ -74,7 +74,7 @@
 .leadero-root .leadero-user-request,
 .leadero-root .leadero-model-response,
 .leadero-root .leadero-system-message {
-  animation: leadero-message-fade-in 0.2s ease;
+  animation: leadero-message-fade-in 0.2s var(--ease-decelerate);
 }
 
 /* System message (standalone, no user prefix) */
@@ -476,7 +476,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   font-size: var(--text-xs);
-  animation: leadero-fade-in 0.2s ease-out;
+  animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
 .leadero-root .leadero-pending-actions-label {

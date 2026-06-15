@@ -193,7 +193,7 @@
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal);
-  animation: leadero-dialog-fade-in 0.12s ease-out;
+  animation: leadero-dialog-fade-in 0.12s var(--ease-decelerate);
 }
 
 .leadero-root .leadero-dialog {
