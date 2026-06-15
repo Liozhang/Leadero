@@ -6,7 +6,7 @@ import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
 import { populateFeatureConfigGrid, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
-import { showModelDetail, showModelDetailForTab, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave, bindModalTabs } from "./prefProviderOperations";
+import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave, bindModalTabs } from "./prefProviderOperations";
 import { bindProviderFieldSave, bindProviderAdapterSave, bindModelFieldSave } from "./prefProviderFieldSave";
 
 // ==================== Init ====================
@@ -40,16 +40,10 @@ function bindUnifiedEvents(doc: Document) {
     });
   }
 
-  // Model add buttons (3 tabs)
-  doc.getElementById("leadero-model-add-text-btn")?.addEventListener("click", () => {
+  // Model add button (opens modal with tabs — default text generation)
+  doc.getElementById("leadero-model-add-btn")?.addEventListener("click", () => {
     if (modelList) modelList.clearSelection();
-    showModelDetailForTab(doc, "text");
-  });
-  doc.getElementById("leadero-model-add-embedding-btn")?.addEventListener("click", () => {
-    showModelDetailForTab(doc, "embedding");
-  });
-  doc.getElementById("leadero-model-add-mineru-btn")?.addEventListener("click", () => {
-    showModelDetailForTab(doc, "mineru");
+    showModelDetail(doc);
   });
 
   // Model confirm button

@@ -42,7 +42,7 @@ export function isOAuthProvider(p: ProviderConfig): boolean { return OAUTH_PROVI
 
 export const EMBEDDING_LOCAL_PREFIX = "local:";
 export const EMBEDDING_SERVER_PREFIX = "server:";
-export const EMBEDDING_SERVER_MODES = ["ollama", "vllm", "llamacpp"] as const;
+export const EMBEDDING_SERVER_MODES = ["api", "ollama", "vllm", "llamacpp"] as const;
 
 // ---------- Feature Config Inline DOM IDs ----------
 

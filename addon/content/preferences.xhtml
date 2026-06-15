@@ -19,11 +19,9 @@
     <groupbox aria-label="AI Model Configuration">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section"></html:h2></label>
 
-      <!-- Toolbar: add model buttons + preset provider quick-add -->
+      <!-- Toolbar: add + preset provider quick-add -->
       <hbox align="center" class="hbox-end" style="gap: var(--pref-space-xs);">
-        <button class="pref-action-link" id="leadero-model-add-text-btn" data-l10n-id="pref-model-add-text"></button>
-        <button class="pref-action-link" id="leadero-model-add-embedding-btn" data-l10n-id="pref-model-add-embedding"></button>
-        <button class="pref-action-link" id="leadero-model-add-mineru-btn" data-l10n-id="pref-model-add-mineru"></button>
+        <button class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add"></button>
         <menulist id="leadero-preset-provider-select" native="true">
           <menupopup>
             <menuitem value="" data-l10n-id="pref-preset-provider-placeholder" />
@@ -225,7 +223,35 @@
                 <menuitem value="local" label="Local" data-l10n-id="pref-embedding-mode-local" />
               </menupopup>
             </menulist>
+          </html:div>
 
+          <!-- API Provider & Server config (shown for api/ollama/vllm/llamacpp modes) -->
+          <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
+            <!-- Provider preset (API mode only) -->
+            <html:label id="leadero-embedding-provider-label" data-l10n-id="pref-embedding-provider-label"></html:label>
+            <menulist id="leadero-embedding-provider-select" native="true">
+              <menupopup>
+                <menuitem value="" data-l10n-id="pref-embedding-provider-custom" />
+                <!-- Dynamically populated with embedding provider presets -->
+              </menupopup>
+            </menulist>
+
+            <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
+              placeholder="https://api.openai.com/v1" />
+
+            <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
+            <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
+              data-l10n-id="pref-embedding-server-apikey-placeholder" />
+
+            <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
+              list="leadero-embedding-recommended-list" placeholder="text-embedding-3-small" />
+          </html:div>
+          <html:datalist id="leadero-embedding-recommended-list" />
+
+          <!-- Local model config (shown for local mode only) -->
+          <html:div id="zotero-prefpane-__addonRef__-embedding-local-config" class="form-grid" style="display: none; margin-top: 8px;">
             <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
             <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
               <menupopup>
@@ -234,24 +260,10 @@
             </menulist>
           </html:div>
 
-          <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
+          <description class="pref-description" id="leadero-embedding-desc" data-l10n-id="pref-embedding-local-desc"></description>
 
-          <!-- Server config (Ollama/vLLM/llama.cpp) - shown only when a server mode is selected -->
-          <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
-            <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
-            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
-              placeholder="http://localhost:11434/v1" />
-
-            <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
-            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
-              placeholder="nomic-embed-text" />
-
-            <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
-            <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
-              data-l10n-id="pref-embedding-server-apikey-placeholder" />
-          </html:div>
-
-          <html:div class="full-width" style="margin-top: 8px;">
+          <!-- Local download buttons (local mode only) -->
+          <html:div id="zotero-prefpane-__addonRef__-embedding-download-section" class="full-width" style="margin-top: 8px; display: none;">
             <hbox align="center" style="gap: 10px;">
               <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
               <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
