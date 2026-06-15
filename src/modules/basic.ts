@@ -9,6 +9,7 @@ export function registerPrefs() {
     id: 'leadero-prefs',
     pluginID: addon.data.config.addonID,
     src: rootURI + "content/preferences.xhtml",
+    scripts: [rootURI + "content/prefs-l10n.js"],
     label: getString("prefs-title"),
     image: `chrome://${addon.data.config.addonRef}/content/icons/icon.svg`,
   });
