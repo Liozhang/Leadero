@@ -360,6 +360,30 @@ export class UnifiedAIProvider implements IAIProvider {
   }
 
   async execute(request: AIRequest): Promise<AIResponse> {
+    // ── Test mock interception ──
+    const __mock = (globalThis as any).__LEADERO_MOCK_AI__ as any;
+    if (__mock) {
+      if (__mock.error) {
+        const e = new Error(__mock.error.message);
+        (e as any).code = __mock.error.code;
+        if (__mock.delay) await new Promise(r => setTimeout(r, __mock.delay));
+        throw e;
+      }
+      if (__mock.delay) await new Promise(r => setTimeout(r, __mock.delay));
+      const resp: AIResponse = {
+        content: __mock.content || "",
+        toolCalls: __mock.toolCalls || [],
+        usage: __mock.usage,
+        finishReason: __mock.finishReason || "stop",
+      };
+      // 模拟流式回调
+      if (request.onStream && resp.content) {
+        request.onStream({ type: "content_delta", token: resp.content });
+      }
+      return resp;
+    }
+    // ── End test mock interception ──
+
     if (!this.languageModel) {
       throw new Error(`${this.name} provider not configured. Call configure() first.`);
     }
