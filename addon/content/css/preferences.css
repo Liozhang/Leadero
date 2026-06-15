@@ -68,6 +68,25 @@
   }
 }
 
+/* Dark mode — adapter label colors need lightening for dark backgrounds */
+@media (prefers-color-scheme: dark) {
+  .adapter-openai {
+    background-color: rgba(76, 175, 80, 0.15);
+    color: #4caf50;
+    border-color: rgba(76, 175, 80, 0.3);
+  }
+  .adapter-anthropic {
+    background-color: rgba(255, 152, 0, 0.15);
+    color: #ff9800;
+    border-color: rgba(255, 152, 0, 0.3);
+  }
+  .adapter-google {
+    background-color: rgba(66, 165, 245, 0.15);
+    color: #42a5f5;
+    border-color: rgba(66, 165, 245, 0.3);
+  }
+}
+
 /* ========== Utility Classes ========== */
 .font-mono { font-family: monospace; }
 
@@ -412,10 +431,8 @@ checkbox {
   align-items: center;
   gap: var(--pref-space-min) var(--pref-space-xs);
   padding: 7px 0;
-  border-bottom: 1px solid var(--fill-quinary);
 }
 .feature-row:last-child {
-  border-bottom: none;
   padding-bottom: 0;
 }
 .feature-name {

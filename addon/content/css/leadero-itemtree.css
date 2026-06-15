@@ -3,6 +3,10 @@
  *
  * These styles apply to cells in the Zotero main window item tree (XUL document),
  * NOT inside the React iframe. Do NOT use .leadero-root prefix.
+ *
+ * Quartile/warning colors are Leadero-specific semantic colors with no Zotero
+ * token equivalent. Dark mode values are direct overrides following the same
+ * pattern as preferences.css --pref-danger-color.
  */
 
 /* ── JCR Quartile Colors ── */
@@ -44,7 +48,7 @@
 
 /* ── Warning Marker ── */
 .leadero-has-warning {
-  color: #e74c3c;
+  color: var(--accent-red);
   font-weight: 700;
 }
 
@@ -58,4 +62,38 @@
 .leadero-citations-cell {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Dark Mode ── */
+@media (prefers-color-scheme: dark) {
+  .leadero-quartile-cell[data-quartile="Q1"] {
+    color: #66bb6a;
+  }
+  .leadero-quartile-cell[data-quartile="Q2"] {
+    color: #42a5f5;
+  }
+  .leadero-quartile-cell[data-quartile="Q3"] {
+    color: #ffa726;
+  }
+  .leadero-quartile-cell[data-quartile="Q4"] {
+    color: #ef5350;
+  }
+  .leadero-cass-cell[data-cass-quartile="1"] {
+    color: #ef5350;
+  }
+  .leadero-cass-cell[data-cass-quartile="2"] {
+    color: #ffa726;
+  }
+  .leadero-cass-cell[data-cass-quartile="3"] {
+    color: #66bb6a;
+  }
+  .leadero-cass-cell[data-cass-quartile="4"] {
+    color: #b0bec5;
+  }
+  .leadero-cass-top::after {
+    color: #ffb74d;
+  }
+  .leadero-has-warning {
+    color: var(--accent-red);
+  }
 }

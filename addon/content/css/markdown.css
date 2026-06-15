@@ -4,6 +4,9 @@
  * is defined in leadero.css under .leadero-markdown scope.
  * This file only contains elements NOT covered by the main CSS:
  *   - Mermaid diagram styles
+ *
+ * All colors use project design tokens (--fill-*, --leadero-*, --accent-*)
+ * which auto-adapt to light/dark via leadero-utilities.css fallbacks.
  */
 
 /* Mermaid diagram styles */
@@ -40,7 +43,7 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   margin: 12px 0;
-  background: #fff;
+  background: var(--material-sidepane);
 }
 
 /* Toolbar */
@@ -50,7 +53,7 @@
   gap: 2px;
   padding: 5px 8px;
   border-bottom: 1px solid var(--leadero-border);
-  background: #f6f8fa;
+  background: var(--fill-quinary);
 }
 
 .leadero-markdown .mermaid-toolbar button {
@@ -58,7 +61,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: #57606a;
+  color: var(--fill-secondary);
   font-size: 12px;
   cursor: pointer;
   line-height: 1.6;
@@ -67,12 +70,12 @@
 }
 
 .leadero-markdown .mermaid-toolbar button:hover {
-  background: #eaeef2;
-  color: #1f2328;
+  background: var(--fill-quaternary);
+  color: var(--fill-primary);
 }
 
 .leadero-markdown .mermaid-toolbar button:active {
-  background: #d0d7de;
+  background: var(--fill-tertiary);
 }
 
 /* Zoom group */
@@ -86,7 +89,7 @@
 /* Action buttons */
 .leadero-markdown .mermaid-action-btn {
   font-size: 11px;
-  color: #57606a;
+  color: var(--fill-secondary);
 }
 
 /* Viewport (scrollable area for diagram) */
@@ -110,7 +113,7 @@
   word-break: break-all;
   font-size: 12px;
   line-height: 1.5;
-  background: #f6f8fa;
+  background: var(--fill-quinary);
   max-height: 400px;
   overflow: auto;
   border-top: 1px solid var(--leadero-border);
@@ -130,7 +133,7 @@
 
 .leadero-markdown .mermaid-error-msg {
   font-size: var(--text-2xs);
-  color: var(--accent-red, #e5534b);
+  color: var(--accent-red);
 }
 
 /* ── Mermaid toolbar spacer (flex: 1) ── */
