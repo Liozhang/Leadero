@@ -217,8 +217,24 @@ export function bindButtonEvents() {
     const modeEl = doc.getElementById(`${PREFIX}-embedding-mode`) as any;
     if (modeEl) {
       modeEl.value = (getPrefDynamic("embedding.mode") as string) || "api";
+      let prevMode = modeEl.value;
       modeEl.addEventListener("command", () => {
-        setPrefDynamic("embedding.mode", modeEl.value);
+        const newMode = modeEl.value;
+        if (newMode === prevMode) return;
+
+        setPrefDynamic("embedding.mode", newMode);
+        prevMode = newMode;
+
+        // Inform user about re-index requirement. Non-destructive: old index
+        // remains but queries will return inaccurate results until re-indexed
+        // (vectors from different embedding models are not cross-compatible).
+        // Phase B-4 will auto-trigger re-index via CollectionIndexer when
+        // transformers.js is wired up.
+        Services.prompt.alert(
+          NULL_WIN,
+          getString("pref-embedding-local-reindex-title"),
+          getString("pref-embedding-local-reindex-msg"),
+        );
       });
     }
 

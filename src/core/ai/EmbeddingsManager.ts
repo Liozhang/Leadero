@@ -17,6 +17,7 @@ import { isRecoverableError, getRetryDelay } from '../agent/agentErrors';
 import { LEADERO_HTTP_HEADERS } from '../../utils/httpHeaders';
 import AIProviderRegistry from './AIProviderRegistry';
 import ConfigManager from '../../utils/config/ConfigManager';
+import { getPrefDynamic } from '../../utils/prefs';
 
 export interface EmbeddingResult {
   embedding: number[];
@@ -137,6 +138,15 @@ export class EmbeddingsManager {
    * @returns The embedding vector
    */
   async embedText(text: string): Promise<number[]> {
+    // Phase B: route to local provider when embedding.mode === 'local'.
+    // Per CLAUDE.md (no provider ref caching in singletons), this is read
+    // fresh on every call - the user can flip the mode mid-session.
+    const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
+    if (mode === 'local') {
+      const localProvider = (await import('../embedding/LocalEmbeddingProvider')).default;
+      return localProvider.embed(text);
+    }
+
     if (!this.embeddingModel) {
       throw new Error('Embedding model not initialized. Check OpenAI API key.');
     }
@@ -318,6 +328,16 @@ export class EmbeddingsManager {
   }
 
   getModelInfo(): { name: string; dimension: number } {
+    const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
+    if (mode === 'local') {
+      // Sync lookup; LOCAL_MODEL_DIMENSIONS table avoids loading the model.
+      const localName = (getPrefDynamic('embedding.local.model') as string)
+        || 'Xenova/all-MiniLM-L6-v2';
+      const dimensions: Record<string, number> = {
+        'Xenova/all-MiniLM-L6-v2': 384,
+      };
+      return { name: localName, dimension: dimensions[localName] ?? 384 };
+    }
     return {
       name: this.modelName,
       dimension: 1536, // text-embedding-3-small dimension
