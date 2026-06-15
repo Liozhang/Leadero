@@ -170,7 +170,7 @@
 .leadero-root .leadero-pagination button.active {
   background: var(--accent-blue-bg);
   color: var(--accent-blue);
-  border-color: var(--accent-blue-mid);
+  border-color: var(--accent-blue-medium);
   font-weight: 500;
 }
 

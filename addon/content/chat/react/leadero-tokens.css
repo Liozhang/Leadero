@@ -17,24 +17,23 @@
 }
 
 /* ==================== Token Layer ==================== */
-/* Tag colors — only used variants (theme-independent) */
 /* Scoped to .leadero-root to prevent leaking CSS vars to Zotero UI and other plugins */
 .leadero-root {
+  /* ── Tag colors (theme-independent) ── */
   --tag-blue-primary: #2ea8e5;
   --tag-blue-secondary: #2ea8e58c;
   --tag-red-primary: #ff6666e5;
   --tag-red-quarternary: #ff66661f;
   --tag-red-quinary: #ff66660f;
   --tag-green-primary: #22c55ee5;
-}
 
-/* Leadero-specific design tokens (not provided by Zotero) */
-.leadero-root {
-  /* ── Typography: 7-level type scale (13px base, matches Zotero native) ── */
+  /* ── Typography: type scale (13px base, matches Zotero native) ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+  --text-3xs: 9px;    /* micro badges */
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
+  --text-sm:  14px;   /* compact UI, secondary text */
   --text-base: 13px;  /* body text, UI labels */
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
@@ -64,13 +63,14 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* ── Icon sizes: 5-level scale ── */
+  /* ── Icon sizes ── */
   --icon-xs: 10px;    /* micro: status indicators, inline close */
   --icon-sm: 12px;    /* compact: toolbar, tool calls, search */
   --icon-base: 14px;  /* standard: buttons, cards, homepage */
+  --icon-md: 18px;    /* medium: live progress steps, inline timeline */
   --icon-lg: 16px;    /* primary: header, main actions */
   --icon-xl: 24px;    /* large: drop zones */
-  --icon-md: 18px;    /* medium: live progress steps, inline timeline */
+  --icon-2xl: 48px;   /* hero: empty states */
 
   /* ── Opacity ── */
   --opacity-disabled: 0.6;
@@ -88,23 +88,25 @@
   /* ── Accent alpha variants (ordered by opacity) ── */
   /* Ultra-light: backgrounds for large areas */
   --accent-blue-faint:    rgba(46, 168, 229, 0.03);  /* 3% — subtlest tint */
+  --accent-blue-subtle:   rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
   --accent-blue-bg:       rgba(46, 168, 229, 0.08);  /* 8% — standard bg tint */
-  --accent-blue-subtle:  rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
   /* Light: borders, subtle highlights */
   --accent-blue-ring:     rgba(46, 168, 229, 0.15);  /* 15% — focus ring */
   --accent-blue-light:    rgba(46, 168, 229, 0.12);  /* 12% — light accent */
   /* Medium: chip backgrounds, hover fills */
   --accent-blue-soft:     rgba(46, 168, 229, 0.18);  /* 18% */
   --accent-blue-medium:   rgba(46, 168, 229, 0.25);  /* 25% — medium emphasis */
-  --accent-blue-mid:      rgba(46, 168, 229, 0.30);  /* 30% — between medium and strong */
   /* Strong: active states, prominent fills */
   --accent-blue-strong:   rgba(46, 168, 229, 0.50);  /* 50% — strong accent */
   --accent-blue-intense:  rgba(46, 168, 229, 0.65);  /* 65% — near-solid text */
   --accent-blue-vivid:    rgba(46, 168, 229, 0.75);  /* 75% — high-contrast text */
   --accent-blue-dark: #0d6fa5;
-  --accent-red-bg: rgba(220, 38, 38, 0.10);
-  --accent-red-ring: rgba(229, 83, 75, 0.2);
-  --accent-red-subtle: rgba(229, 83, 75, 0.08);
+
+  /* ── Accent red (base: #dc2626) ── */
+  --accent-red-bg:     rgba(220, 38, 38, 0.10);
+  --accent-red-ring:   rgba(220, 38, 38, 0.20);
+  --accent-red-subtle: rgba(220, 38, 38, 0.08);
+  --accent-red: #dc2626;
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
   --accent-yellow-text: #92400e;
@@ -180,18 +182,16 @@
   /* ── Tooltip ── */
   --tooltip-bg: rgba(0, 0, 0, 0.75);
 
-  /* ==================== Chat UI Redesign Tokens ==================== */
-
-  /* Bubble / conversational layout */
+  /* ── Bubble / conversational layout ── */
   --bubble-max-width: 85%;
   --timestamp-color: var(--fill-tertiary);
   --timestamp-font-size: var(--text-2xs);
 
-  /* Inline timeline / tool calls */
+  /* ── Inline timeline / tool calls ── */
   --timeline-tool-bg: var(--fill-senary);
   --timeline-tool-border: var(--fill-quinary);
 
-  /* Document feel */
+  /* ── Document feel ── */
   --doc-citation-border: var(--accent-blue);
   --doc-citation-bg: rgba(46, 168, 229, 0.04);
   --doc-table-header-bg: var(--fill-senary);
@@ -231,17 +231,10 @@
   /* ── Interaction state colors ── */
   --accent-blue-hover: #2596d4;
   --accent-blue-active: #1f87c0;
-  --accent-red: #dc2626;
   --accent-orange: #d29922;
   --accent-orange-bg: rgba(210, 153, 34, 0.10);
   --accent-purple: #8b5cf6;
   --accent-purple-bg: rgba(139, 92, 246, 0.06);
-
-  /* ── Typography: extended ── */
-  --text-3xs: 9px;
-
-  /* ── Icon sizes: extended ── */
-  --icon-2xl: 48px;
 
   /* ── Container sizes ── */
   --graph-force-height: 500px;

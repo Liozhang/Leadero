@@ -221,7 +221,7 @@
   cursor: pointer; transition: background-color var(--transition-fast), border-color var(--transition-fast);
   max-width: 100%; animation: leadero-chip-in 0.15s ease-out;
 }
-.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-blue-light); border-color: var(--accent-blue-mid); }
+.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-blue-light); border-color: var(--accent-blue-medium); }
 .leadero-root .custom-instructions-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .custom-instructions-chip-remove {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -346,7 +346,7 @@
 
 /* Send button ready glow pulse */
 @keyframes leadero-send-glow {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-mid); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
   50% { box-shadow: 0 0 0 4px rgba(46, 168, 229, 0); }
 }
 .leadero-root .send-btn.ready {

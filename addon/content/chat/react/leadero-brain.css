@@ -27,7 +27,7 @@
   --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
 
   /* Interaction states */
-  --brain-hover-border: var(--accent-blue-mid);
+  --brain-hover-border: var(--accent-blue-medium);
   --brain-select-border: var(--accent-blue-ring);
   --brain-extract-border: var(--accent-blue-medium);
   --brain-extract-count-bg: var(--accent-blue-light);
