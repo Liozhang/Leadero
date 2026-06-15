@@ -7,7 +7,9 @@ import React from 'react';
 import { Spinner } from './Spinner';
 import { ICON } from '../../utils/iconSizes';
 
-export type ButtonVariant = 'solid' | 'surface' | 'outline' | 'subtle' | 'ghost' | 'surface-light' | 'ghost-secondary' | 'ghost-tertiary' | 'error';
+export type ButtonVariant = 'solid' | 'solid-red' | 'solid-green' | 'surface' | 'outline' | 'subtle' | 'ghost' | 'surface-light' | 'ghost-secondary' | 'ghost-tertiary' | 'error';
+
+export type ButtonSize = 'compact' | 'md' | 'base';
 
 interface ButtonProps {
   variant: ButtonVariant;
@@ -24,6 +26,8 @@ interface ButtonProps {
   loadingText?: string;
   title?: string;
   type?: 'button' | 'submit' | 'reset';
+  size?: ButtonSize;
+  tooltip?: string;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -41,12 +45,15 @@ const Button: React.FC<ButtonProps> = ({
   loadingText,
   title,
   type = 'button',
+  size = 'compact',
+  tooltip,
 }) => {
   const hasText = !!children;
   const isIconOnly = !!icon && !children;
 
   const classes = [
     `variant-${variant}`,
+    size !== 'compact' ? `btn-size-${size}` : '',
     isIconOnly ? 'icon-only' : '',
     hasText ? 'has-text' : '',
     loading ? 'loading' : '',
@@ -68,6 +75,7 @@ const Button: React.FC<ButtonProps> = ({
       title={title}
       type={type}
       style={style}
+      {...(tooltip ? { 'data-tooltip': tooltip } : {})}
     >
       {icon && renderIcon(icon)}
       {children}

@@ -53,37 +53,6 @@
 .leadero-root .approval-card-actions {
   display: flex; gap: var(--space-2); justify-content: flex-end;
 }
-/* Modifier on leadero-btn — text-base needs roomier padding */
-.leadero-root .approval-btn {
-  border: none;
-  font-size: var(--text-base);
-  padding: var(--space-2) var(--space-4);
-  transition: background-color var(--transition-fast), filter var(--transition-fast);
-}
-.leadero-root .approval-btn:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-  filter: none;
-}
-.leadero-root .approval-btn:disabled:hover {
-  filter: none;
-}
-.leadero-root .approval-btn-block {
-  background-color: var(--tag-red-primary); color: var(--text-on-accent);
-}
-.leadero-root .approval-btn-block:hover { background-color: #ff8080e5; }
-.leadero-root .approval-btn-block:active { filter: brightness(0.9); }
-.leadero-root .approval-btn-once {
-  background-color: var(--accent-blue); color: var(--text-on-accent);
-}
-.leadero-root .approval-btn-once:hover { background-color: var(--accent-blue-hover); }
-.leadero-root .approval-btn-once:active { background-color: var(--accent-blue-active); }
-.leadero-root .approval-btn-session {
-  background-color: var(--tag-green-primary); color: var(--text-on-accent);
-}
-.leadero-root .approval-btn-session:hover { background-color: #3ddb84e5; }
-.leadero-root .approval-btn-session:active { filter: brightness(0.9); }
-
 /* ==================== Chevron Toggle ==================== */
 .leadero-root .chevron-toggle {
   transition: transform var(--transition-normal);
@@ -95,12 +64,6 @@
 /* ==================== Research Cards ==================== */
 .leadero-root .research-card { margin: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg); background-color: var(--material-sidepane); box-shadow: var(--shadow-sm); }
 .leadero-root .research-card-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--text-base); font-weight: 700; color: var(--fill-primary); }
-/* Modifier on leadero-btn */
-.leadero-root .research-btn { border: none; font-size: var(--text-base); }
-.leadero-root .research-btn-start { background-color: var(--accent-blue); color: var(--text-on-accent); }
-.leadero-root .research-btn-start:hover { filter: brightness(1.15); }
-.leadero-root .research-btn-cancel { background: transparent; border: 1px solid var(--fill-quarternary); color: var(--fill-secondary); }
-.leadero-root .research-btn-cancel:hover { background-color: var(--fill-quinary); }
 .leadero-root .research-card-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 .leadero-root .research-confirm-question { font-size: var(--text-base); color: var(--fill-primary); line-height: 1.5; margin-bottom: var(--space-2); }
 .leadero-root .research-confirm-scope, .leadero-root .research-confirm-constraints { font-size: var(--text-base); color: var(--fill-secondary); padding: var(--space-1-5) 0; border-top: 1px solid var(--fill-senary); }

@@ -167,9 +167,52 @@
 /* Error variant button hover */
 .leadero-root .variant-error:hover { background-color: var(--tag-red-quarternary); }
 
+/* ==================== Color variants ==================== */
+.leadero-root .variant-solid-red {
+  cursor: pointer;
+  border: 1px solid var(--tag-red-primary);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+  font-size: var(--text-base);
+  background-color: var(--tag-red-primary);
+  color: var(--text-on-accent);
+  padding: var(--padding-btn-compact);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.leadero-root .variant-solid-red:hover { filter: brightness(1.1); }
+.leadero-root .variant-solid-red:active { filter: brightness(0.9); }
+.leadero-root .variant-solid-red:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+
+.leadero-root .variant-solid-green {
+  cursor: pointer;
+  border: 1px solid var(--tag-green-primary);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+  font-size: var(--text-base);
+  background-color: var(--tag-green-primary);
+  color: var(--text-on-accent);
+  padding: var(--padding-btn-compact);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.leadero-root .variant-solid-green:hover { filter: brightness(1.1); }
+.leadero-root .variant-solid-green:active { filter: brightness(0.9); }
+.leadero-root .variant-solid-green:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+
+/* ==================== Size variants ==================== */
+.leadero-root .btn-size-md { padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); }
+.leadero-root .btn-size-base { padding: var(--space-2) var(--space-4); font-size: var(--text-base); }
+
 /* ==================== Button Sub-rules ==================== */
 /* Loading state */
 .leadero-root .variant-solid.loading,
+.leadero-root .variant-solid-red.loading,
+.leadero-root .variant-solid-green.loading,
 .leadero-root .variant-surface.loading,
 .leadero-root .variant-outline.loading,
 .leadero-root .variant-ghost.loading,
@@ -180,6 +223,8 @@
 
 /* Spinner inside buttons */
 .leadero-root .variant-solid .spinner,
+.leadero-root .variant-solid-red .spinner,
+.leadero-root .variant-solid-green .spinner,
 .leadero-root .variant-surface .spinner,
 .leadero-root .variant-outline .spinner,
 .leadero-root .variant-ghost .spinner,
@@ -190,6 +235,8 @@
 
 /* Loading text with spinner */
 .leadero-root .variant-solid.has-loading-text .spinner,
+.leadero-root .variant-solid-red.has-loading-text .spinner,
+.leadero-root .variant-solid-green.has-loading-text .spinner,
 .leadero-root .variant-surface.has-loading-text .spinner,
 .leadero-root .variant-outline.has-loading-text .spinner,
 .leadero-root .variant-ghost.has-loading-text .spinner,
@@ -200,6 +247,8 @@
 
 /* SVG inside buttons */
 .leadero-root .variant-solid svg,
+.leadero-root .variant-solid-red svg,
+.leadero-root .variant-solid-green svg,
 .leadero-root .variant-surface svg,
 .leadero-root .variant-outline svg,
 .leadero-root .variant-ghost svg,
