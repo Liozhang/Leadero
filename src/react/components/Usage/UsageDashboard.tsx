@@ -200,7 +200,120 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
 
           <UsageStatsCards stats={stats} />
 
-          <UsageBreakdown stats={stats} view={breakdownView} onViewChange={setBreakdownView} itemNames={itemNames} collectionNames={collectionNames} />
+          {/* Breakdown toolbar */}
+          <div className="usage-breakdown-toolbar">
+            <div className="usage-options-bar">
+              {[
+                { id: 'model' as BreakdownView, labelKey: 'usage-by-model' },
+                { id: 'feature' as BreakdownView, labelKey: 'usage-by-feature' },
+                { id: 'soul' as BreakdownView, labelKey: 'usage-by-soul' },
+                { id: 'item' as BreakdownView, labelKey: 'usage-by-item' },
+                { id: 'collection' as BreakdownView, labelKey: 'usage-by-collection' },
+              ].map(t => (
+                <button
+                  key={t.id}
+                  className={`leadero-btn ${breakdownView === t.id ? 'active' : ''}`}
+                  onClick={() => setBreakdownView(t.id)}
+                >
+                  {getString(t.labelKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(() => {
+            const rows = breakdownView === 'model' ? stats.byModel
+              : breakdownView === 'feature' ? stats.byFeature
+              : breakdownView === 'soul' ? stats.bySoul
+              : breakdownView === 'item' ? stats.byItem
+              : stats.byCollection;
+            const hasRows = rows && rows.length > 0;
+            const isCostView = breakdownView === 'model' || breakdownView === 'feature' || breakdownView === 'soul';
+
+            if (!hasRows) {
+              return <div className="leadero-empty usage-empty-compact"><div className="leadero-empty-desc">{getString('usage-empty-tab')}</div></div>;
+            }
+
+            const summaryData = useMemo(() => {
+              const totalTokens = rows.reduce((sum: number, r: any) => sum + (r.tokens || 0), 0);
+              if (totalTokens === 0) return [];
+              return rows.map((row: any) => ({
+                label: resolveRowLabel(row, breakdownView, itemNames, collectionNames),
+                tokens: row.tokens || 0,
+                pct: ((row.tokens || 0) / totalTokens) * 100,
+              })).filter((d: any) => d.tokens > 0);
+            }, [rows, breakdownView, itemNames, collectionNames]);
+
+            const maxRowTokens = useMemo(() => Math.max(...rows.map((r: any) => r.tokens || 0)), [rows]);
+
+            return (
+              <>
+                {/* Summary proportion bar */}
+                <div className="usage-summary-bar">
+                  {summaryData.map((d: any, i: number) => (
+                    <div
+                      key={i}
+                      className="usage-summary-segment"
+                      style={{
+                        width: `${Math.max(d.pct, 0.5)}%`,
+                        background: SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
+                      }}
+                      title={`${d.label}: ${d.pct.toFixed(1)}% (${formatTokens(d.tokens)} ${getString('usage-tokens-label')})`}
+                    />
+                  ))}
+                </div>
+
+                {/* Individual bar rows */}
+                <div className="usage-bar-rows">
+                  {rows.map((row: any, i: number) => {
+                    const label = resolveRowLabel(row, breakdownView, itemNames, collectionNames);
+                    const segments = getSegments(row, isCostView);
+                    const barWidthPct = maxRowTokens > 0 ? ((row.tokens || 0) / maxRowTokens) * 100 : 0;
+                    return (
+                      <div key={i} className="usage-bar-row">
+                        <div className="usage-bar-label-row">
+                          <span className="usage-bar-name">{label}</span>
+                          <span className="usage-bar-meta">
+                            {row.calls.toLocaleString()}
+                            {' · '}{formatTokens(row.tokens)}
+                          </span>
+                        </div>
+                        <div className="usage-bar-track" style={{ width: `${barWidthPct}%` }}>
+                          {segments.map((seg: any, si: number) => (
+                            <div
+                              key={si}
+                              className="usage-bar-segment"
+                              data-key={seg.key}
+                              style={{ width: `${seg.pct}%` }}
+                              title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Legend */}
+                <div className="usage-bar-legend">
+                  <span className="usage-bar-legend-item">
+                    <span className="usage-bar-legend-swatch input" />
+                    {getString('usage-col-input')}
+                  </span>
+                  <span className="usage-bar-legend-item">
+                    <span className="usage-bar-legend-swatch output" />
+                    {getString('usage-col-output')}
+                  </span>
+                  {isCostView && <>
+                    <span className="usage-bar-legend-item">
+                      <span className="usage-bar-legend-swatch cache" />
+                      {getString('usage-col-cache')}
+                    </span>
+                  </>}
+                </div>
+              </>
+            );
+          })()}
         </>
       ) : (
         <div className="leadero-empty">
@@ -353,132 +466,4 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
   );
 });
 
-/* ── Breakdown ── */
-const UsageBreakdown = React.memo(function UsageBreakdown({ stats, view, onViewChange, itemNames, collectionNames }: {
-  stats: UsageStats; view: BreakdownView; onViewChange: (v: BreakdownView) => void;
-  itemNames: Record<number, string>; collectionNames: Record<number, string>;
-}): React.ReactElement {
-  const tabs: { id: BreakdownView; labelKey: string }[] = [
-    { id: 'model', labelKey: 'usage-by-model' },
-    { id: 'feature', labelKey: 'usage-by-feature' },
-    { id: 'soul', labelKey: 'usage-by-soul' },
-    { id: 'item', labelKey: 'usage-by-item' },
-    { id: 'collection', labelKey: 'usage-by-collection' },
-  ];
-
-  const rows = view === 'model' ? stats.byModel
-    : view === 'feature' ? stats.byFeature
-    : view === 'soul' ? stats.bySoul
-    : view === 'item' ? stats.byItem
-    : stats.byCollection;
-
-  const hasRows = rows && rows.length > 0;
-  const isCostView = view === 'model' || view === 'feature' || view === 'soul';
-
-  const summaryData = useMemo(() => {
-    if (!hasRows) return [];
-    const totalTokens = rows.reduce((sum: number, r: any) => sum + (r.tokens || 0), 0);
-    if (totalTokens === 0) return [];
-    return rows.map((row: any) => ({
-      label: resolveRowLabel(row, view, itemNames, collectionNames),
-      tokens: row.tokens || 0,
-      pct: ((row.tokens || 0) / totalTokens) * 100,
-    })).filter(d => d.tokens > 0);
-  }, [rows, view, itemNames, collectionNames, hasRows]);
-
-  const maxRowTokens = useMemo(() => {
-    if (!hasRows) return 0;
-    return Math.max(...rows.map((r: any) => r.tokens || 0));
-  }, [rows, hasRows]);
-
-  return (
-    <div className="usage-breakdown">
-      <div className="usage-breakdown-toolbar">
-        <div className="usage-options-bar">
-          {tabs.map(t => (
-            <button
-              key={t.id}
-              className={`leadero-btn ${view === t.id ? 'active' : ''}`}
-              onClick={() => onViewChange(t.id)}
-            >
-              {getString(t.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {hasRows ? (
-        <>
-          {/* Summary proportion bar */}
-          <div className="usage-summary-bar">
-            {summaryData.map((d, i) => (
-              <div
-                key={i}
-                className="usage-summary-segment"
-                style={{
-                  width: `${Math.max(d.pct, 0.5)}%`,
-                  background: SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
-                }}
-                title={`${d.label}: ${d.pct.toFixed(1)}% (${formatTokens(d.tokens)} ${getString('usage-tokens-label')})`}
-              />
-            ))}
-          </div>
-
-          {/* Individual bar rows */}
-          <div className="usage-bar-rows">
-            {rows.map((row: any, i: number) => {
-              const label = resolveRowLabel(row, view, itemNames, collectionNames);
-              const segments = getSegments(row, isCostView);
-              const barWidthPct = maxRowTokens > 0 ? ((row.tokens || 0) / maxRowTokens) * 100 : 0;
-
-              return (
-                <div key={i} className="usage-bar-row">
-                  <div className="usage-bar-label-row">
-                    <span className="usage-bar-name">{label}</span>
-                    <span className="usage-bar-meta">
-                      {row.calls.toLocaleString()}
-                      {' · '}{formatTokens(row.tokens)}
-                    </span>
-                  </div>
-                  <div className="usage-bar-track" style={{ width: `${barWidthPct}%` }}>
-                    {segments.map((seg, si) => (
-                      <div
-                        key={si}
-                        className="usage-bar-segment"
-                        data-key={seg.key}
-                        style={{ width: `${seg.pct}%` }}
-                        title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Legend */}
-          <div className="usage-bar-legend">
-            <span className="usage-bar-legend-item">
-              <span className="usage-bar-legend-swatch input" />
-              {getString('usage-col-input')}
-            </span>
-            <span className="usage-bar-legend-item">
-              <span className="usage-bar-legend-swatch output" />
-              {getString('usage-col-output')}
-            </span>
-            {isCostView && <>
-              <span className="usage-bar-legend-item">
-                <span className="usage-bar-legend-swatch cache" />
-                {getString('usage-col-cache')}
-              </span>
-            </>}
-          </div>
-        </>
-      ) : (
-        <div className="leadero-empty usage-empty-compact">
-          <div className="leadero-empty-desc">{getString('usage-empty-tab')}</div>
-        </div>
-      )}
-    </div>
-  );
-});
+/* ── Heatmap ── */

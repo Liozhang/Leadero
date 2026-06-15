@@ -167,24 +167,22 @@ function ProfileLoaded({ model, onRefresh, onClear }: {
         </div>
       </div>
 
-      {/* Content: Radar + Details */}
+      {/* Row 1: summary | radar | facts */}
       <div className="profile-loaded-content">
-        <div className="profile-radar-column">
-          <RadarChart dimensions={model.dimensions} />
-        </div>
-        <div className="profile-details-column">
+        <div className="profile-side-left">
           {model.overall_summary && (
             <ProfileSection title={getString('profile-section-summary')}>
               <div className="profile-overall-text">{model.overall_summary}</div>
             </ProfileSection>
           )}
-
-          <ProfileSection title={getString('profile-section-dimensions')}>
-            {Object.entries(model.dimensions).map(([dimId, dimData]) => (
-              <DimensionItem key={dimId} dimId={dimId} data={dimData} />
-            ))}
-          </ProfileSection>
-
+          <div className="profile-status-block">
+            {getString('profile-status-bar', { args: { sessions: String(model.sessionCount), chunks: String(model.chunkCount), date } })}
+          </div>
+        </div>
+        <div className="profile-radar-column">
+          <RadarChart dimensions={model.dimensions} />
+        </div>
+        <div className="profile-side-right">
           {model.facts.length > 0 && (
             <ProfileSection title={getString('profile-section-facts')}>
               <div className="profile-facts-list">
@@ -200,9 +198,15 @@ function ProfileLoaded({ model, onRefresh, onClear }: {
         </div>
       </div>
 
-      {/* Status bar */}
-      <div className="profile-status-bar">
-        {getString('profile-status-bar', { args: { sessions: String(model.sessionCount), chunks: String(model.chunkCount), date } })}
+      {/* Row 2: dimensions detail (full width, 2-col grid) */}
+      <div className="profile-details-fullwidth">
+        <ProfileSection title={getString('profile-section-dimensions')}>
+          <div className="profile-dimensions-grid">
+            {Object.entries(model.dimensions).map(([dimId, dimData]) => (
+              <DimensionItem key={dimId} dimId={dimId} data={dimData} />
+            ))}
+          </div>
+        </ProfileSection>
       </div>
     </div>
   );

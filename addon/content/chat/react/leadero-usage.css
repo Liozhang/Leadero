@@ -50,7 +50,6 @@
 .leadero-root .usage-global-range {
   display: flex;
   gap: var(--space-2);
-  align-self: flex-end;
   margin-bottom: var(--space-4);
 }
 
@@ -217,15 +216,6 @@
 
 /* ── Scroll Area (removed: sections now flat) ── */
 /* Replaced by gap on .usage-dashboard */
-
-/* ── Breakdown ── */
-.leadero-root .usage-breakdown {
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-5);
-}
 
 /* ── Breakdown: Summary Bar ── */
 .leadero-root .usage-summary-bar {
@@ -443,23 +433,89 @@
   gap: var(--space-2);
 }
 
-/* Content: radar + details side by side */
+/* ── Grid: row1 = side-left | radar | side-right, row2 = full-width details ── */
 .leadero-root .profile-loaded-content {
-  display: flex;
-  gap: var(--space-6);
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 360px) 1fr;
+  grid-template-rows: auto auto;
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
 }
 .leadero-root .profile-radar-column {
-  flex: 0 0 320px;
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.leadero-root .profile-details-column {
-  flex: 1;
-  min-width: 0;
+.leadero-root .profile-side-left {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
+}
+.leadero-root .profile-side-right {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.leadero-root .profile-details-fullwidth {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5) var(--space-6);
+}
+
+/* Side column shared */
+.leadero-root .profile-side-left .profile-section,
+.leadero-root .profile-side-right .profile-section {
+  background: var(--fill-senary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+}
+
+/* Facts list in side-right */
+.leadero-root .profile-facts-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .profile-fact-item {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--fill-primary);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--fill-quaternary);
+  border-radius: var(--radius-sm);
+  word-break: break-word;
+}
+.leadero-root .profile-fact-key {
+  font-weight: 600;
+  color: var(--accent-blue);
+}
+
+/* Status bar in side-left */
+.leadero-root .profile-status-block {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: 1.5;
+  padding: var(--space-2);
+  background: var(--fill-quaternary);
+  border-radius: var(--radius-sm);
+}
+
+/* Full-width dimensions grid */
+.leadero-root .profile-details-fullwidth .profile-dimensions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) var(--space-4);
+}
+.leadero-root .profile-details-fullwidth .profile-dimension {
+  margin-bottom: 0;
 }
 
 /* SVG Radar */
