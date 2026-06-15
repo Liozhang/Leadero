@@ -77,7 +77,7 @@ pref("autoAnalyze.delay", 2000);
 
 // Auto-scan settings
 pref("autoScan.enabled", false);
-pref("autoScan.createNote", true);
+pref("autoScan.createNote", false);
 
 // Advanced settings
 pref("advanced.debugLog", false);
@@ -145,8 +145,8 @@ pref("pdfParser.mineru.apiKey", "");
 pref("pdfParser.mineru.backend", "hybrid-auto-engine");
 pref("pdfParser.mineru.parseMethod", "auto");
 
-pref("pdfParser.mineru.formulaEnable", true);
-pref("pdfParser.mineru.tableEnable", true);
+pref("pdfParser.mineru.formulaEnable", false);
+pref("pdfParser.mineru.tableEnable", false);
 pref("pdfParser.mineru.returnImages", false);
 pref("pdfParser.mineru.timeout", 300);
 pref("pdfParser.mineru.autoWatch", false);

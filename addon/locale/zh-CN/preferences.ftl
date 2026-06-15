@@ -168,7 +168,7 @@ pref-embedding-server-model-label = 模型名
 pref-embedding-server-apikey-label = API Key（可选）
 pref-embedding-server-apikey-placeholder = 服务器无鉴权时留空
 pref-embedding-local-model-label = 本地模型
-pref-embedding-local-desc = 在本机运行 MiniLM，约 22MB 下载，多镜像容错（HuggingFace + hf-mirror）。切换来源需要重建文库索引（向量不兼容）。
+pref-embedding-local-desc = 在本机运行 MiniLM，约 22MB 下载，多镜像容错（HuggingFace + hf-mirror + ModelScope）。使用 Ollama / vLLM / llama.cpp 服务器时，请在下方选择对应模式，无需下载。切换嵌入来源需要重建文库索引（向量不兼容）。
 pref-embedding-local-download = 下载模型
 pref-embedding-local-delete = 删除
 pref-embedding-local-delete-confirm = 删除已下载的模型？可随时重新下载。
@@ -366,9 +366,13 @@ pref-model-fields-required = 供应商和模型 ID 为必填项
 pref-model-added-success = 模型添加成功
 pref-model-saved = 设置已保存
 pref-model-delete-confirm = 确定要删除此模型吗？
+pref-model-deleted-success = 模型已成功删除
+pref-model-save-failed = 保存模型设置失败：
 pref-model-advanced-section = AI 高级设置
 
 pref-feature-section = AI 功能分配
+pref-feature-switched-success = 功能模型已切换
+pref-feature-cleared = 功能模型已清除
 
 # ========== 多供应商功能分配 ==========
 pref-ai-feature-chat-label = 聊天 (Chat)

@@ -87,6 +87,57 @@
   min-height: 0;
 }
 
+/* No-model banner — lightweight inline notice shown when no chat model is configured */
+.leadero-root .leadero-no-model-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--fill-quinary);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+}
+
+.leadero-root .leadero-no-model-banner-text {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: 1.4;
+}
+
+.leadero-root .leadero-no-model-banner-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--fill-primary);
+  background-color: var(--fill-senary);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+              color var(--transition-fast);
+}
+
+.leadero-root .leadero-no-model-banner-btn:hover {
+  background-color: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.leadero-root .leadero-no-model-banner-btn:active {
+  background-color: var(--fill-quaternary);
+}
+
+.leadero-root .leadero-no-model-banner-btn:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 1px;
+}
+
 /* Fixed footer */
 .leadero-root .leadero-homepage-footer {
   flex-shrink: 0;

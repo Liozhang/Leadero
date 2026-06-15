@@ -56,6 +56,18 @@
   --pref-indent: 2em;
 }
 
+/* Dark mode token overrides — color-mix percentages need to scale with background luminance.
+   On dark backgrounds, 8% → near-invisible; 30% is the minimum for readability. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pref-danger-color: #f87171;
+    --pref-danger-bg: color-mix(in srgb, #f87171 28%, transparent);
+    --pref-danger-border: color-mix(in srgb, #f87171 50%, transparent);
+    --pref-danger-bg-hover: color-mix(in srgb, #f87171 38%, transparent);
+    --pref-danger-border-hover: color-mix(in srgb, #f87171 70%, transparent);
+  }
+}
+
 /* ========== Utility Classes ========== */
 .font-mono { font-family: monospace; }
 
@@ -433,8 +445,17 @@ checkbox {
   border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 .pref-action-link.pref-danger-link {
-  border-color: color-mix(in srgb, var(--pref-danger-color) 40%, transparent);
+  border-color: var(--pref-danger-border);
   color: var(--pref-danger-color);
+  background: var(--pref-danger-bg);
+}
+.pref-action-link.pref-danger-link:hover {
+  border-color: var(--pref-danger-border-hover);
+  color: var(--pref-danger-color);
+  background: var(--pref-danger-bg-hover);
+}
+.pref-action-link.pref-danger-link:focus-visible {
+  outline: var(--default-focusring-width) dotted var(--pref-danger-color);
 }
 
 /* ========== Connection Status ========== */

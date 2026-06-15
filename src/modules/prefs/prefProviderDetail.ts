@@ -1,12 +1,12 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { PRESET_PROVIDERS } from "../../types/provider";
-import { clearTestStatus } from "./prefUtils";
+import { clearTestStatus, showConnectionResultGeneric } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { updateAuthSectionVisibility } from "./prefProviderAuth";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
-import { updateFeatureCheckboxes } from "./prefProviderFeatureConfig";
+import { updateFeatureCheckboxes, populateFeatureConfigGrid } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
 
 // ==================== Provider Info (Read-only in Detail) ====================
@@ -112,6 +112,11 @@ export function handlePresetProviderQuickAdd(doc: Document) {
   if (!existing) {
     // Add the preset provider
     ConfigManager.addProvider({ ...preset });
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
+      getString("pref-preset-provider-added", { args: { name: preset.name || preset.id } }));
+  } else {
+    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
+      getString("pref-provider-added-success"));
   }
 
   // Reset select
@@ -259,6 +264,9 @@ export function showModelDetail(doc: Document, modelId?: string) {
 
   // Update capability checkboxes
   updateFeatureCheckboxes(doc, model.id);
+
+  // Refresh feature config grid to reflect this model's capabilities
+  populateFeatureConfigGrid(doc);
 
   clearTestStatus(doc, "leadero-model-test-status", "leadero-model-test-message");
   clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");

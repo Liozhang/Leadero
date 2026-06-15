@@ -168,7 +168,7 @@ pref-embedding-server-model-label = Model name
 pref-embedding-server-apikey-label = API key (optional)
 pref-embedding-server-apikey-placeholder = Leave blank if server has no auth
 pref-embedding-local-model-label = Local model
-pref-embedding-local-desc = Runs MiniLM on your machine. ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror). Switching source requires re-indexing the library (vectors are not cross-compatible).
+pref-embedding-local-desc = Runs MiniLM on your machine. ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). For Ollama / vLLM / llama.cpp servers, choose the corresponding mode below instead of downloading. Switching embedding source requires re-indexing the library (vectors are not cross-compatible).
 pref-embedding-local-download = Download model
 pref-embedding-local-delete = Delete
 pref-embedding-local-delete-confirm = Delete the downloaded model? You can re-download anytime.
@@ -365,9 +365,13 @@ pref-model-fields-required = Provider and model ID are required
 pref-model-added-success = Model added successfully
 pref-model-saved = Settings saved
 pref-model-delete-confirm = Are you sure you want to delete this model?
+pref-model-deleted-success = Model deleted successfully
+pref-model-save-failed = Failed to save model settings:
 pref-model-advanced-section = AI Advanced Settings
 
 pref-feature-section = AI Feature Assignment
+pref-feature-switched-success = Feature model switched successfully
+pref-feature-cleared = Feature model cleared
 
 
 # ========== Multi-Provider Feature Assignment ==========

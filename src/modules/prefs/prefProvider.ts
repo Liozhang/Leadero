@@ -153,6 +153,8 @@ function bindUnifiedEvents(doc: Document) {
     if (checkbox) {
       checkbox.addEventListener("change", () => {
         handleFeatureCheckboxChange(doc, feature, checkbox.checked, providerModelState.currentSelectedModelId, renderUnifiedModelList);
+        // Also refresh feature config grid since capabilities changed
+        try { populateFeatureConfigGrid(doc); } catch { /* best-effort */ }
       });
     }
   }

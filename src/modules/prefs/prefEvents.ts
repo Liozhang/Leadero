@@ -241,27 +241,47 @@ export function bindButtonEvents() {
           const newMode = modeEl.value;
           if (newMode === prevMode) return;
 
-          // Snapshot the OLD model name BEFORE any pref change — chunk
-          // cleanup below needs the previous model, not the new one.
-          let oldModel = "";
+          // Snapshot the OLD model name BEFORE any pref change. If this
+          // fails we CANNOT proceed — switching without knowing the old
+          // model would orphan stale chunks (the very bug P0-3 fixes).
+          let oldModel: string;
           try {
             const { default: EmbeddingsManager } = await import("../../core/ai/EmbeddingsManager");
             oldModel = EmbeddingsManager.getModelInfo().name;
-          } catch { /* best-effort */ }
-
-          // Clean up PDF chunks for the OLD model BEFORE flipping the pref.
-          // Different models produce different-dimension vectors — leaving
-          // stale chunks causes searchFullText to throw on dimension mismatch
-          // (the old "inaccurate results" comment undersold the failure mode).
-          if (oldModel) {
-            try {
-              const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
-              await PdfChunkStore.deleteChunksByModel(oldModel);
-            } catch (e) {
-              Zotero.debug(`[Leadero] mode-switch chunk cleanup failed: ${e}`);
-            }
+          } catch (e) {
+            // Revert UI to match the (unchanged) pref and tell the user.
+            modeEl.value = prevMode;
+            Zotero.debug(`[Leadero] mode-switch: getModelInfo failed: ${e}`);
+            Services.prompt.alert(
+              NULL_WIN,
+              getString("pref-embedding-local-reindex-title"),
+              `Failed to read current embedding model. Mode not changed. (${e})`,
+            );
+            return;
           }
 
+          // Clean up PDF chunks for the OLD model BEFORE flipping the pref.
+          // Failure here MUST block the switch — otherwise dimension-mismatched
+          // chunks silently break searchFullText on the next query.
+          try {
+            const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
+            // Defensive: initialize() is idempotent. hooks.ts should have
+            // run it at startup, but if that failed we must not operate on
+            // a possibly-missing schema.
+            await PdfChunkStore.initialize();
+            await PdfChunkStore.deleteChunksByModel(oldModel);
+          } catch (e) {
+            modeEl.value = prevMode; // revert UI
+            Zotero.debug(`[Leadero] mode-switch chunk cleanup failed: ${e}`);
+            Services.prompt.alert(
+              NULL_WIN,
+              getString("pref-embedding-local-reindex-title"),
+              `Failed to clean up chunks for the previous model. Mode not changed — restart Zotero and try again. (${e})`,
+            );
+            return;
+          }
+
+          // Cleanup succeeded — now safe to commit the pref change.
           setPrefDynamic("embedding.mode", newMode);
 
           // Release the local ONNX pipeline when switching AWAY from local
@@ -271,7 +291,7 @@ export function bindButtonEvents() {
             try {
               const m = await import("../../core/embedding/LocalEmbeddingProvider");
               m.default.dispose?.();
-            } catch { /* best-effort; mode was already flipped */ }
+            } catch { /* best-effort; mode was already committed */ }
           }
 
           updateEmbeddingServerConfigVisibility(doc, newMode);
@@ -336,11 +356,28 @@ export function bindButtonEvents() {
 
     if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-downloading");
 
+    // Zotero.HTTP.request does not expose streaming progress, so the
+    // onProgress callback only fires at start (0%) and end (100%). For a
+    // ~22MB model on slow connections that means 30s+ of a static "0%"
+    // label which looks like a hang. Tick a wall-clock elapsed counter
+    // every second so the user sees the download is alive.
+    const startTime = Date.now();
+    let lastFile = "";
+    let lastMirror = "";
+    const elapsedTimer = setInterval(() => {
+      if (!statusEl) return;
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const filePart = lastFile ? ` ${lastFile}` : "";
+      const mirrorPart = lastMirror ? `${lastMirror}` : "";
+      statusEl.textContent = `${mirrorPart}${filePart} — ${elapsed}s`.trim();
+    }, 1000);
+
     try {
       const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
       const result = await downloadMgr.downloadModel(model, (progress) => {
-        if (statusEl && !progress.completed) {
-          statusEl.textContent = `${progress.mirror ?? ""} ${progress.file} (${progress.percent}%)`;
+        if (!progress.completed) {
+          lastFile = progress.file;
+          lastMirror = progress.mirror ?? "";
         }
       });
 
@@ -352,6 +389,8 @@ export function bindButtonEvents() {
       }
     } catch (e: any) {
       showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, false, (e as Error).message || getString("pref-embedding-local-failed"));
+    } finally {
+      clearInterval(elapsedTimer);
     }
   });
 
@@ -366,6 +405,14 @@ export function bindButtonEvents() {
       const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
       await downloadMgr.deleteModel(model);
       await refreshEmbeddingStatus();
+      // Visible success feedback — refreshEmbeddingStatus silently updates
+      // the status label, but a confirmation alert tells the user the
+      // operation finished (matches the download button's behaviour).
+      Services.prompt.alert(
+        NULL_WIN,
+        "Leadero",
+        getString("pref-embedding-local-status-missing"),
+      );
     } catch (e: any) {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "delete failed");
     }
@@ -675,6 +722,14 @@ export function initCollapsiblePanels(doc: Document) {
         if (!content) return;
         const collapsed = content.classList.toggle("collapsed");
         header.classList.toggle("open");
+        // Re-sync menulist labels when expanding (value setter can't update label while display:none)
+        if (!collapsed) {
+          content.querySelectorAll("menulist").forEach((ml: Element) => {
+            const el = ml as any;
+            const v = el.value;
+            if (v !== undefined) { el.value = ""; el.value = v; }
+          });
+        }
         try {
           const prefs = JSON.parse(getPrefDynamic("ui.collapsedApiGroups") as string || "{}");
           prefs[groupId!] = collapsed;
@@ -686,6 +741,14 @@ export function initCollapsiblePanels(doc: Document) {
         if (!content) return;
         const isCollapsed = content.classList.toggle("collapsed");
         if (chevron) chevron.textContent = isCollapsed ? "\u25B6" : "\u25BC";
+        // Re-sync menulist labels when expanding (value setter can't update label while display:none)
+        if (!isCollapsed) {
+          content.querySelectorAll("menulist").forEach((ml: Element) => {
+            const el = ml as any;
+            const v = el.value;
+            if (v !== undefined) { el.value = ""; el.value = v; }
+          });
+        }
         // Persist section collapsed state
         const sectionEl = header.closest("[data-section]");
         const sectionName = sectionEl?.getAttribute("data-section");

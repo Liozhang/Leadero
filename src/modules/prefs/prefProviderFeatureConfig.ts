@@ -1,6 +1,6 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
-import { createXUL } from "./prefUtils";
+import { createXUL, showConnectionResultGeneric } from "./prefUtils";
 import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS } from "./prefProviderConstants";
 import type { FeatureKey } from "./prefProviderConstants";
 
@@ -69,6 +69,9 @@ export function populateFeatureConfigGrid(doc: Document) {
       // Refresh feature badges in model list
       const { renderUnifiedModelList } = require("./prefProviderList");
       renderUnifiedModelList(doc);
+      // Show feedback
+      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
+        getString(selectedModelId ? "pref-feature-switched-success" : "pref-feature-cleared"));
     });
 
     // Feature description
@@ -117,6 +120,12 @@ export function handleFeatureCheckboxChange(
     model.supportsVision = checked;
   }
   ConfigManager.updateModel(model);
+
+  // Sync the model-form vision checkbox to match capability state
+  if (feature === "vision") {
+    const visionCb = doc.getElementById("leadero-model-vision") as any;
+    if (visionCb) visionCb.checked = checked;
+  }
 
   // Refresh feature badges in list
   renderList(doc);

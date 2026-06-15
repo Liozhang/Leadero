@@ -168,7 +168,7 @@ pref-embedding-server-model-label = 模型名
 pref-embedding-server-apikey-label = API Key（可選）
 pref-embedding-server-apikey-placeholder = 伺服器無鑑權時留空
 pref-embedding-local-model-label = 本地模型
-pref-embedding-local-desc = 在本機執行 MiniLM，約 22MB 下載，多鏡像容錯（HuggingFace + hf-mirror）。切換來源需要重建文庫索引（向量不相容）。
+pref-embedding-local-desc = 在本機執行 MiniLM，約 22MB 下載，多鏡像容錯（HuggingFace + hf-mirror + ModelScope）。使用 Ollama / vLLM / llama.cpp 伺服器時，請在下方選擇對應模式，無需下載。切換嵌入來源需要重建文庫索引（向量不相容）。
 pref-embedding-local-download = 下載模型
 pref-embedding-local-delete = 刪除
 pref-embedding-local-delete-confirm = 刪除已下載的模型？可隨時重新下載。
@@ -350,9 +350,13 @@ pref-model-fields-required = 供應商和模型 ID 為必填項
 pref-model-added-success = 模型新增成功
 pref-model-saved = 設定已儲存
 pref-model-delete-confirm = 確定要刪除此模型嗎？
+pref-model-deleted-success = 模型已成功刪除
+pref-model-save-failed = 儲存模型設定失敗：
 pref-model-advanced-section = AI 進階設定
 
 pref-feature-section = AI 功能分配
+pref-feature-switched-success = 功能模型已切換
+pref-feature-cleared = 功能模型已清除
 
 
 # ========== 多供應商功能分配 (新增) ==========

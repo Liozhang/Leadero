@@ -1,6 +1,6 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
-import { createXUL, NULL_WIN } from "./prefUtils";
+import { createXUL, NULL_WIN, showConnectionResultGeneric } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 
@@ -149,6 +149,12 @@ function handleDeleteModel(doc: Document, modelId: string) {
   }
 
   renderUnifiedModelList(doc);
+
+  showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
+    getString("pref-model-deleted-success"));
+
+  // Refresh feature config grid (removeModel may have cleared assignments)
+  try { const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig"); populateFeatureConfigGrid(doc); } catch { /* best-effort */ }
 
   // Hide detail panel
   const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;

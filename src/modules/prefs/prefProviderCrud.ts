@@ -9,6 +9,7 @@ import { testProviderConnectivity, testModelConnection } from "./prefProviderCon
 import { showModelDetail, loadProviderFields } from "./prefProviderDetail";
 import { renderUnifiedModelList } from "./prefProviderList";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
+import { populateFeatureConfigGrid } from "./prefProviderFeatureConfig";
 
 // ==================== Provider Edit Save ====================
 
@@ -38,6 +39,9 @@ export async function handleProviderEditSave(doc: Document) {
   // Update testedAt on success
   provider.testedAt = Date.now();
   ConfigManager.updateProvider(provider);
+
+  showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
+    getString("pref-provider-saved"));
 }
 
 async function handleAddProviderPersist(doc: Document) {
@@ -109,10 +113,16 @@ export function handleModelCancel(doc: Document) {
 }
 
 export async function handleModelConfirm(doc: Document) {
-  if (providerModelState.modelFormIsNew) {
-    await handleAddModel(doc);
-  } else {
-    await handleEditModelSave(doc);
+  const confirmBtn = doc.getElementById("leadero-model-confirm-btn") as HTMLElement | null;
+  if (confirmBtn) { confirmBtn.setAttribute("disabled", "true"); }
+  try {
+    if (providerModelState.modelFormIsNew) {
+      await handleAddModel(doc);
+    } else {
+      await handleEditModelSave(doc);
+    }
+  } finally {
+    if (confirmBtn) { confirmBtn.removeAttribute("disabled"); }
   }
 }
 
@@ -163,6 +173,8 @@ async function handleEditModelSave(doc: Document) {
   model.thinkingEnabled = !!thinkingCb?.checked;
   model.supportsVision = !!visionCb?.checked;
     ConfigManager.updateModel(model);
+    showConnectionResultGeneric(doc, "leadero-model-test-status", "leadero-model-test-message", true,
+      getString("pref-model-saved"));
     // Clear vision feature assignment if this model no longer supports it
     if (!visionCb?.checked) {
       const assigned = ConfigManager.getModelForFeature("vision" as any);
@@ -170,11 +182,12 @@ async function handleEditModelSave(doc: Document) {
         ConfigManager.setModelForFeature("vision" as any, "");
       }
     }
-  } catch {
-    // If explicit save fails, real-time save may have already persisted most fields
+  } catch (saveErr: any) {
+    Services.prompt.alert(null, "Leadero", `${getString("pref-model-save-failed")} ${saveErr?.message || String(saveErr)}`);
   }
 
   // Close detail panel after successful test and save
+  populateFeatureConfigGrid(doc);
   handleModelCancel(doc);
 }
 
@@ -279,7 +292,9 @@ async function handleAddModel(doc: Document) {
   providerModelState.modelFormIsNew = false;
   providerModelState.currentSelectedModelId = newModel.id;
 
-  // Re-render list and select the new model
+  // Re-render list and select the new model.
+  // Note: populateFeatureConfigGrid is intentionally omitted here —
+  // showModelDetail() below unconditionally calls it, avoiding a duplicate refresh.
   renderUnifiedModelList(doc);
 
   // Switch to edit mode for the new model
