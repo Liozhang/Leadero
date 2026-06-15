@@ -120,11 +120,22 @@ class ModelDownloadManager {
    * Format: {DataDirectory}/leadero/models/{modelName}
    */
   getModelDir(modelName: string): string {
-    return PathUtils.join(
-      Zotero.DataDirectory.dir,
-      EMBEDDING_MODELS_SUBDIR,
-      modelName,
-    );
+    const dataDir = Zotero.DataDirectory.dir;
+    if (!dataDir) {
+      throw new Error("Data directory not initialized — cannot resolve model storage path");
+    }
+    try {
+      return PathUtils.join(dataDir, EMBEDDING_MODELS_SUBDIR, modelName);
+    } catch (e: any) {
+      // PathUtils.join can throw NS_ERROR_FILE_UNRECOGNIZED_PATH on Windows
+      // when the base path contains mixed/invalid separators.
+      // Fallback: manual concatenation with platform separator, then normalize.
+      const joined = [dataDir, EMBEDDING_MODELS_SUBDIR, modelName].join("/");
+      if (typeof OS !== "undefined" && OS.Path.normalize) {
+        return OS.Path.normalize(joined);
+      }
+      return joined;
+    }
   }
 
   /**

@@ -4,13 +4,29 @@
  * Creates one table: leadero_item_metrics.
  * Caches JCR lookups per Zotero item to avoid repeated DB queries during column rendering.
  *
+ * Uses PRAGMA table_info to detect missing columns instead of a version pref,
+ * so schema state is always consistent with the actual database.
+ *
  * @module core/data/ItemMetricsSchema
  */
 
 import { invalidateColumnCache } from "./queryPlain";
 
-const SCHEMA_VERSION = 3;
-const PREF_KEY = "itemMetrics.schemaVersion";
+/** Columns added after the initial v1 schema, used for incremental migration. */
+const MIGRATION_COLUMNS: Record<string, string> = {
+  // v2: CASS quartile + warning status
+  cass_quartile: "INTEGER",
+  cass_category: "TEXT",
+  cass_category_en: "TEXT",
+  cass_is_top: "INTEGER DEFAULT 0",
+  is_warning: "INTEGER DEFAULT 0",
+  warning_level: "TEXT",
+  warning_year: "INTEGER",
+  // v3: Citation tracking fields
+  citation_prev_count: "INTEGER",
+  citation_stagnant_since: "INTEGER",
+  citation_tracking_stopped: "INTEGER DEFAULT 0",
+};
 
 class ItemMetricsSchema {
   private initialized = false;
@@ -18,80 +34,50 @@ class ItemMetricsSchema {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion =
-      (Zotero.Prefs.get(PREF_KEY, true) as number) || 0;
-
-    if (currentVersion >= SCHEMA_VERSION) {
-      this.initialized = true;
-      return;
-    }
-
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // v1: initial schema
-        if (currentVersion < 1) {
-          await Zotero.DB.queryAsync(`
-            CREATE TABLE IF NOT EXISTS leadero_item_metrics (
-              item_id          INTEGER PRIMARY KEY,
-              jif              REAL,
-              jif_quartile     TEXT,
-              citation_count   INTEGER,
-              citation_source  TEXT,
-              last_updated     INTEGER NOT NULL
-            )
-          `);
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_item_metrics (
+            item_id                    INTEGER PRIMARY KEY,
+            jif                        REAL,
+            jif_quartile               TEXT,
+            cass_quartile              INTEGER,
+            cass_category              TEXT,
+            cass_category_en           TEXT,
+            cass_is_top                INTEGER DEFAULT 0,
+            is_warning                 INTEGER DEFAULT 0,
+            warning_level              TEXT,
+            warning_year               INTEGER,
+            citation_count             INTEGER,
+            citation_source            TEXT,
+            citation_prev_count        INTEGER,
+            citation_stagnant_since    INTEGER,
+            citation_tracking_stopped  INTEGER DEFAULT 0,
+            last_updated               INTEGER NOT NULL
+          )
+        `);
 
-          await Zotero.DB.queryAsync(`
-            CREATE INDEX IF NOT EXISTS idx_item_metrics_updated
-            ON leadero_item_metrics(last_updated)
-          `);
-        }
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_item_metrics_updated
+          ON leadero_item_metrics(last_updated)
+        `);
 
-        // v2: CASS quartile + warning status
-        if (currentVersion < 2) {
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_quartile INTEGER`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_category TEXT`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_category_en TEXT`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN cass_is_top INTEGER DEFAULT 0`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN is_warning INTEGER DEFAULT 0`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN warning_level TEXT`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN warning_year INTEGER`
-          );
-        }
+        // Add any columns missing from tables created by older schema versions
+        const rows = await Zotero.DB.queryAsync(
+          `PRAGMA table_info(leadero_item_metrics)`
+        );
+        const existingCols = new Set((rows as any[]).map((r: any) => r.name));
 
-        // v3: Citation tracking fields (prev count for growth comparison,
-        // stagnant timestamp, and stop flag to avoid wasting API quota
-        // on papers that no longer accrue citations).
-        if (currentVersion < 3) {
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN citation_prev_count INTEGER`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN citation_stagnant_since INTEGER`
-          );
-          await Zotero.DB.queryAsync(
-            `ALTER TABLE leadero_item_metrics ADD COLUMN citation_tracking_stopped INTEGER DEFAULT 0`
-          );
+        for (const [colName, colType] of Object.entries(MIGRATION_COLUMNS)) {
+          if (!existingCols.has(colName)) {
+            await Zotero.DB.queryAsync(
+              `ALTER TABLE leadero_item_metrics ADD COLUMN ${colName} ${colType}`
+            );
+          }
         }
       });
 
-      // Invalidate column cache so SELECT * sees newly added columns immediately
       invalidateColumnCache("leadero_item_metrics");
-
-      Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);
       this.initialized = true;
     } catch (e) {
       Zotero.debug("[Leadero] ItemMetricsSchema initialize error: " + e);

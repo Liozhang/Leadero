@@ -21,7 +21,7 @@
 }
 .leadero-root .variant-solid:hover { background-color: var(--accent-blue-hover); }
 .leadero-root .variant-solid:active { background-color: var(--accent-blue-active); }
-.leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: 0.5; filter: none; }
+.leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-surface {
   cursor: pointer;
@@ -39,7 +39,7 @@
 }
 .leadero-root .variant-surface:hover { color: var(--fill-primary); background-color: var(--fill-tertiary); }
 .leadero-root .variant-surface:active { background-color: var(--fill-quinary); }
-.leadero-root .variant-surface:disabled { cursor: not-allowed; background-color: var(--fill-quinary); color: var(--fill-tertiary); border-color: var(--fill-quinary); }
+.leadero-root .variant-surface:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-surface-light {
   cursor: pointer;
@@ -57,7 +57,7 @@
 }
 .leadero-root .variant-surface-light:hover { background-color: var(--fill-quarternary); }
 .leadero-root .variant-surface-light:active { background-color: var(--fill-quinary); }
-.leadero-root .variant-surface-light:disabled { cursor: not-allowed; background-color: var(--fill-senary); color: var(--fill-tertiary); border-color: var(--fill-senary); }
+.leadero-root .variant-surface-light:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-outline {
   cursor: pointer;
@@ -75,7 +75,7 @@
 }
 .leadero-root .variant-outline:hover { background-color: var(--fill-quinary); }
 .leadero-root .variant-outline:active { background-color: var(--fill-senary); }
-.leadero-root .variant-outline:disabled { cursor: not-allowed; color: var(--fill-tertiary); border-color: var(--fill-quarternary); }
+.leadero-root .variant-outline:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-subtle {
   cursor: pointer;
@@ -93,7 +93,7 @@
 }
 .leadero-root .variant-subtle:hover { color: var(--fill-primary); background-color: var(--fill-quinary); }
 .leadero-root .variant-subtle:active { background-color: var(--fill-senary); }
-.leadero-root .variant-subtle:disabled { cursor: not-allowed; color: var(--fill-tertiary); }
+.leadero-root .variant-subtle:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-ghost {
   cursor: pointer;
@@ -111,7 +111,7 @@
 }
 .leadero-root .variant-ghost:hover { color: var(--fill-primary); background-color: var(--fill-senary); }
 .leadero-root .variant-ghost:active { background-color: var(--fill-quinary); }
-.leadero-root .variant-ghost:disabled { cursor: not-allowed; color: var(--fill-tertiary); }
+.leadero-root .variant-ghost:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 .leadero-root .variant-ghost:disabled:hover { background-color: transparent; }
 
 .leadero-root .variant-ghost-secondary {
@@ -129,7 +129,7 @@
   gap: var(--space-1-5);
 }
 .leadero-root .variant-ghost-secondary:hover { color: var(--fill-primary); }
-.leadero-root .variant-ghost-secondary:disabled { cursor: not-allowed; color: var(--fill-tertiary); }
+.leadero-root .variant-ghost-secondary:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-ghost-tertiary {
   cursor: pointer;
@@ -146,6 +146,7 @@
   gap: var(--space-1-5);
 }
 .leadero-root .variant-ghost-tertiary:hover { color: var(--fill-secondary); }
+.leadero-root .variant-ghost-tertiary:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 /* Button: Thread menu */
 .leadero-root .variant-thread-menu {
@@ -163,9 +164,11 @@
 }
 
 .leadero-root .variant-thread-menu:hover { color: var(--fill-primary); }
+.leadero-root .variant-thread-menu:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
 
 /* Error variant button hover */
 .leadero-root .variant-error:hover { background-color: var(--tag-red-quarternary); }
+.leadero-root .variant-error:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
 
 /* ==================== Color variants ==================== */
 .leadero-root .variant-solid-red {
@@ -290,8 +293,8 @@
 }
 .leadero-root .icon-button:hover { color: var(--fill-primary); background-color: var(--fill-quinary); }
 .leadero-root .icon-button:active { background-color: var(--fill-senary); }
-.leadero-root .icon-button:disabled { color: var(--fill-tertiary); cursor: not-allowed; }
-.leadero-root .icon-button:disabled:hover { color: var(--fill-tertiary); background-color: transparent; }
+.leadero-root .icon-button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.leadero-root .icon-button:disabled:hover { background-color: transparent; }
 
 .leadero-root .has-text {
   display: inline-flex;
