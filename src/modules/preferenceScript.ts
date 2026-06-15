@@ -93,6 +93,9 @@ async function updatePrefsUI() {
   safeInit("toggle-autoScan", () => initToggleGating(doc, `${P}-auto-scan-enabled`, [
     `${P}-auto-scan-create-note`,
   ]));
+  safeInit("toggle-translate", () => initToggleGating(doc, `${P}-translate-enabled`, [
+    `${P}-translate-auto`,
+  ]));
 }
 
 function initBrainUI(doc: Document): void {
