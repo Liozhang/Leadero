@@ -32,6 +32,97 @@ export interface SimilarItem {
 }
 
 /**
+ * Build a fetch-compatible function that routes through Zotero.HTTP.request.
+ *
+ * The OpenAI SDK expects a Node/browser-style fetch; Zotero's Gecko environment
+ * may not have a global fetch that behaves correctly (headers parsing, binary
+ * bodies, etc). This adapter wraps Zotero.HTTP.request into a Response object.
+ *
+ * Shared between the cloud-API path (initializeModel) and the local-server
+ * path (embedViaLocalServer) so both produce identical request semantics.
+ */
+function createZoteroFetch(): (url: string, options?: RequestInit) => Promise<Response> {
+  return async (url: string, options: RequestInit = {}): Promise<Response> => {
+    const method = options.method || 'GET';
+    const headers = (options.headers as Record<string, string>) || {};
+    const body = options.body as string | undefined;
+
+    const enhancedHeaders = {
+      ...headers,
+      ...LEADERO_HTTP_HEADERS,
+    };
+
+    const response = await Zotero.HTTP.request(
+      method as any,
+      url,
+      {
+        headers: enhancedHeaders,
+        body,
+        responseType: 'text',
+        timeout: 60000,
+      }
+    );
+
+    const responseHeaders: Record<string, string> = {};
+    if ((response as any).responseHeaders) {
+      const headerStr = (response as any).responseHeaders as string;
+      for (const line of headerStr.split('\n')) {
+        const idx = line.indexOf(':');
+        if (idx > 0) {
+          responseHeaders[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
+        }
+      }
+    }
+
+    return {
+      ok: response.status >= 200 && response.status < 300,
+      status: response.status || 200,
+      statusText: response.statusText || 'OK',
+      headers: {
+        get: (name: string) => responseHeaders[name.toLowerCase()],
+        has: (name: string) => name.toLowerCase() in responseHeaders,
+        forEach: (callback: (value: string, name: string) => void) => {
+          for (const [key, value] of Object.entries(responseHeaders)) {
+            callback(value, key);
+          }
+        },
+      } as Headers,
+      async text() {
+        return response.response as string || '';
+      },
+      async json() {
+        return JSON.parse(response.response as string || '{}');
+      },
+    } as Response;
+  };
+}
+
+/**
+ * Default configurations for OpenAI-compatible local embedding servers.
+ *
+ * All three expose /v1/embeddings and accept the standard OpenAI request
+ * shape, so the only differences are baseURL and the model id they expose.
+ * Users can override baseUrl/model via embedding.server.* prefs.
+ */
+const LOCAL_SERVER_DEFAULTS: Record<string, { baseUrl: string; model: string; label: string }> = {
+  ollama: {
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'nomic-embed-text',
+    label: 'Ollama',
+  },
+  vllm: {
+    baseUrl: 'http://localhost:8000/v1',
+    model: 'BAAI/bge-large-en-v1.5',
+    label: 'vLLM',
+  },
+  llamacpp: {
+    baseUrl: 'http://localhost:8080/v1',
+    model: 'default',
+    label: 'llama.cpp',
+  },
+};
+
+/**
  * Embeddings Manager
  * Handles text vectorization and similarity-based search
  */
@@ -65,62 +156,8 @@ export class EmbeddingsManager {
       return;
     }
 
-    // Create fetch-compatible implementation
-    const fetchFn = async (url: string, options: RequestInit = {}): Promise<Response> => {
-      const method = options.method || 'GET';
-      const headers = (options.headers as Record<string, string>) || {};
-      const body = options.body as string | undefined;
-
-      // Inject Leadero plugin identity headers for tracking
-      const enhancedHeaders = {
-        ...headers,
-        ...LEADERO_HTTP_HEADERS,
-      };
-
-      const response = await Zotero.HTTP.request(
-        method as any,
-        url,
-        {
-          headers: enhancedHeaders,
-          body,
-          responseType: 'text',
-          timeout: 60000,
-        }
-      );
-
-      // Parse response headers (not request headers) from Zotero.HTTP.request
-      const responseHeaders: Record<string, string> = {};
-      if ((response as any).responseHeaders) {
-        const headerStr = (response as any).responseHeaders as string;
-        for (const line of headerStr.split('\n')) {
-          const idx = line.indexOf(':');
-          if (idx > 0) {
-            responseHeaders[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
-          }
-        }
-      }
-
-      return {
-        ok: response.status >= 200 && response.status < 300,
-        status: response.status || 200,
-        statusText: response.statusText || 'OK',
-        headers: {
-          get: (name: string) => responseHeaders[name.toLowerCase()],
-          has: (name: string) => name.toLowerCase() in responseHeaders,
-          forEach: (callback: (value: string, name: string) => void) => {
-            for (const [key, value] of Object.entries(responseHeaders)) {
-              callback(value, key);
-            }
-          },
-        } as Headers,
-        async text() {
-          return response.response as string || '';
-        },
-        async json() {
-          return JSON.parse(response.response as string || '{}');
-        },
-      } as Response;
-    };
+    // Create fetch-compatible implementation (shared module-level helper)
+    const fetchFn = createZoteroFetch();
 
     const provider = createOpenAI({
       apiKey,
@@ -139,7 +176,7 @@ export class EmbeddingsManager {
    * @returns The embedding vector
    */
   async embedText(text: string): Promise<number[]> {
-    // Phase B: route to local provider when embedding.mode === 'local'.
+    // Phase B/C: route based on embedding.mode.
     // Per CLAUDE.md (no provider ref caching in singletons), this is read
     // fresh on every call - the user can flip the mode mid-session.
     const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
@@ -161,6 +198,11 @@ export class EmbeddingsManager {
         timestamp: Date.now(),
       });
       return embedding;
+    }
+
+    // Phase C: OpenAI-compatible local servers (Ollama, vLLM, llama.cpp)
+    if (LOCAL_SERVER_DEFAULTS[mode]) {
+      return this.embedViaLocalServer(text, mode);
     }
 
     if (!this.embeddingModel) {
@@ -350,6 +392,72 @@ export class EmbeddingsManager {
     await EmbeddingStore.clearAll(this.modelName);
   }
 
+  /**
+   * Resolve config for an OpenAI-compatible local embedding server.
+   *
+   * Reads embedding.server.baseUrl / .model prefs (user overrides) with
+   * sensible per-backend defaults (Ollama 11434, vLLM 8000, llama.cpp 8080).
+   * API key is "not-required" by default — most local servers don't check,
+   * but the field exists in case someone runs vLLM behind an auth proxy.
+   */
+  private getLocalServerConfig(mode: string): { baseUrl: string; model: string; apiKey: string } {
+    const def = LOCAL_SERVER_DEFAULTS[mode] || LOCAL_SERVER_DEFAULTS.ollama;
+    return {
+      baseUrl: (getPrefDynamic('embedding.server.baseUrl') as string) || def.baseUrl,
+      model: (getPrefDynamic('embedding.server.model') as string) || def.model,
+      apiKey: (getPrefDynamic('embedding.server.apiKey') as string) || 'not-required',
+    };
+  }
+
+  /**
+   * Embed text via an OpenAI-compatible local server (Ollama/vLLM/llama.cpp).
+   *
+   * All three expose POST /v1/embeddings with the standard OpenAI request
+   * shape, so we reuse the Vercel AI SDK's embed() + createOpenAI() — just
+   * with a different baseURL and a placeholder API key.
+   *
+   * Cache key is scoped by mode + baseUrl + model to prevent collisions
+   * across server types or model swaps.
+   */
+  private async embedViaLocalServer(text: string, mode: string): Promise<number[]> {
+    const { baseUrl, model, apiKey } = this.getLocalServerConfig(mode);
+
+    // Cache check first (local inference still costs ~50ms network RTT)
+    const cacheKey = this.getCacheKey(text, `server:${mode}:${baseUrl}:${model}`);
+    const cached = await this.cache.get(cacheKey) as { data?: { embedding?: number[] } } | null;
+    if (cached?.data?.embedding) {
+      return cached.data.embedding;
+    }
+
+    try {
+      const provider = createOpenAI({
+        apiKey,
+        baseURL: baseUrl,
+        fetch: createZoteroFetch() as any,
+      });
+      const embeddingModel = provider.embedding(model);
+      const { embedding } = await embed({
+        model: embeddingModel,
+        value: text,
+      });
+
+      await this.cache.set(cacheKey, {
+        embedding,
+        model: `${mode}:${model}`,
+        dimension: embedding.length,
+        timestamp: Date.now(),
+      });
+      return embedding;
+    } catch (e: any) {
+      const label = LOCAL_SERVER_DEFAULTS[mode]?.label ?? mode;
+      throw new Error(
+        `${label} embedding failed at ${baseUrl}. ` +
+          `Ensure the server is running and exposes model "${model}" on /v1/embeddings. ` +
+          `Original error: ${e?.message || String(e)}`,
+      );
+    }
+  }
+
   getModelInfo(): { name: string; dimension: number } {
     const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
     if (mode === 'local') {
@@ -358,6 +466,12 @@ export class EmbeddingsManager {
       const localName = (getPrefDynamic('embedding.local.model') as string)
         || DEFAULT_LOCAL_MODEL;
       return { name: localName, dimension: LOCAL_MODEL_DIMENSIONS[localName] ?? 384 };
+    }
+    if (LOCAL_SERVER_DEFAULTS[mode]) {
+      // Local server: dimension unknown until first embed() call returns.
+      // Report model name for diagnostics; dimension 0 signals "unknown".
+      const cfg = this.getLocalServerConfig(mode);
+      return { name: `${mode}:${cfg.model}`, dimension: 0 };
     }
     return {
       name: this.modelName,

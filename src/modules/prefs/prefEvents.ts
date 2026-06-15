@@ -213,10 +213,28 @@ export function bindButtonEvents() {
   }
 
   // ── Embedding: mode + local model dropdowns ──
+  const isServerMode = (mode: string) =>
+    mode === "ollama" || mode === "vllm" || mode === "llamacpp";
+
+  const updateEmbeddingServerConfigVisibility = (doc: Document, mode: string) => {
+    const configDiv = doc.getElementById(`${PREFIX}-embedding-server-config`);
+    if (configDiv) {
+      (configDiv as any).style.display = isServerMode(mode) ? "" : "none";
+    }
+    // Server modes don't need the download/delete buttons (no model files)
+    if (isServerMode(mode)) {
+      const dlBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
+      const delBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
+      if (dlBtn) (dlBtn as any).hidden = true;
+      if (delBtn) (delBtn as any).hidden = true;
+    }
+  };
+
   {
     const modeEl = doc.getElementById(`${PREFIX}-embedding-mode`) as any;
     if (modeEl) {
       modeEl.value = (getPrefDynamic("embedding.mode") as string) || "api";
+      updateEmbeddingServerConfigVisibility(doc, modeEl.value);
       let prevMode = modeEl.value;
       modeEl.addEventListener("command", () => {
         const newMode = modeEl.value;
@@ -232,13 +250,12 @@ export function bindButtonEvents() {
             .catch(() => { /* best-effort; mode was already flipped */ });
         }
 
+        updateEmbeddingServerConfigVisibility(doc, newMode);
         prevMode = newMode;
 
         // Inform user about re-index requirement. Non-destructive: old index
         // remains but queries will return inaccurate results until re-indexed
         // (vectors from different embedding models are not cross-compatible).
-        // Phase B-4 will auto-trigger re-index via CollectionIndexer when
-        // transformers.js is wired up.
         Services.prompt.alert(
           NULL_WIN,
           getString("pref-embedding-local-reindex-title"),
@@ -254,6 +271,11 @@ export function bindButtonEvents() {
         setPrefDynamic("embedding.local.model", modelEl.value);
       });
     }
+
+    // Server config inputs (URL / model / apiKey) - reused bindApiKeyField helper
+    bindApiKeyField(doc, "embedding-server-url", "embedding.server.baseUrl");
+    bindApiKeyField(doc, "embedding-server-model", "embedding.server.model");
+    bindApiKeyField(doc, "embedding-server-apikey", "embedding.server.apiKey");
   }
 
   // ── Embedding: download status refresh helper ──

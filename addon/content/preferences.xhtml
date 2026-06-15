@@ -1153,6 +1153,9 @@
         <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
           <menupopup>
             <menuitem value="api" data-l10n-id="pref-embedding-mode-api" />
+            <menuitem value="ollama" data-l10n-id="pref-embedding-mode-ollama" />
+            <menuitem value="vllm" data-l10n-id="pref-embedding-mode-vllm" />
+            <menuitem value="llamacpp" data-l10n-id="pref-embedding-mode-llamacpp" />
             <menuitem value="local" data-l10n-id="pref-embedding-mode-local" />
           </menupopup>
         </menulist>
@@ -1166,6 +1169,21 @@
       </html:div>
 
       <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
+
+      <!-- Server config (Ollama/vLLM/llama.cpp) - shown only when a server mode is selected -->
+      <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
+        <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
+        <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
+          placeholder="http://localhost:11434/v1" />
+
+        <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
+        <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
+          placeholder="nomic-embed-text" />
+
+        <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
+        <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
+          data-l10n-id="pref-embedding-server-apikey-placeholder" />
+      </html:div>
 
       <html:div class="full-width" style="margin-top: 8px;">
         <hbox align="center" style="gap: 10px;">

@@ -159,7 +159,14 @@ pref-vision-enabled-label = Enable vision analysis (image input)
 # Local Embedding Model
 pref-embedding-mode-label = Embedding source
 pref-embedding-mode-api = Cloud API (default, near-zero cost)
-pref-embedding-mode-local = Local model (offline, no API key)
+pref-embedding-mode-ollama = Ollama (local server)
+pref-embedding-mode-vllm = vLLM (local server)
+pref-embedding-mode-llamacpp = llama.cpp (local server)
+pref-embedding-mode-local = On-device MiniLM (transformers.js)
+pref-embedding-server-url-label = Server URL
+pref-embedding-server-model-label = Model name
+pref-embedding-server-apikey-label = API key (optional)
+pref-embedding-server-apikey-placeholder = Leave blank if server has no auth
 pref-embedding-local-model-label = Local model
 pref-embedding-local-desc = Runs MiniLM on your machine. ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror). Switching source requires re-indexing the library (vectors are not cross-compatible).
 pref-embedding-local-download = Download model

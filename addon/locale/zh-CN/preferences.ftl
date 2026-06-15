@@ -159,7 +159,14 @@ pref-vision-enabled-label = 启用视觉分析（图像输入）
 # 本地 Embedding 模型
 pref-embedding-mode-label = Embedding 来源
 pref-embedding-mode-api = 云端 API（默认，几乎零成本）
-pref-embedding-mode-local = 本地模型（离线，无需 API Key）
+pref-embedding-mode-ollama = Ollama（本地服务器）
+pref-embedding-mode-vllm = vLLM（本地服务器）
+pref-embedding-mode-llamacpp = llama.cpp（本地服务器）
+pref-embedding-mode-local = 设备端 MiniLM（transformers.js）
+pref-embedding-server-url-label = 服务器地址
+pref-embedding-server-model-label = 模型名
+pref-embedding-server-apikey-label = API Key（可选）
+pref-embedding-server-apikey-placeholder = 服务器无鉴权时留空
 pref-embedding-local-model-label = 本地模型
 pref-embedding-local-desc = 在本机运行 MiniLM，约 22MB 下载，多镜像容错（HuggingFace + hf-mirror）。切换来源需要重建文库索引（向量不兼容）。
 pref-embedding-local-download = 下载模型
