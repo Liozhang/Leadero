@@ -26,10 +26,16 @@ export interface ModelFile {
 }
 
 export interface ModelSource {
-  /** Mirror display name (e.g., "HuggingFace", "HF-Mirror") */
+  /** Mirror display name (e.g., "HuggingFace", "HF-Mirror", "ModelScope") */
   name: string;
-  /** URL prefix without trailing slash (e.g., "https://huggingface.co") */
-  prefix: string;
+  /**
+   * Build full download URL from model id and file path.
+   *
+   * Different mirrors use different URL conventions:
+   * - HuggingFace / hf-mirror: /resolve/main/
+   * - ModelScope: /resolve/master/
+   */
+  buildUrl: (modelName: string, filePath: string) => string;
 }
 
 export interface ModelManifest {
@@ -86,11 +92,26 @@ export const AVAILABLE_MODELS: ModelManifest[] = [
 ];
 
 /**
- * Default mirror order. Auto mode tries HF first, then mirrors.
+ * Default mirror order. Tried sequentially per file until one succeeds.
+ *
+ * - HuggingFace: canonical source, fastest globally but slow/blocked in CN
+ * - HF-Mirror: community CN mirror of HuggingFace, same URL shape
+ * - ModelScope: Alibaba-hosted CN registry, different URL convention;
+ *   may not mirror every Xenova model — 404s fall through to next mirror
  */
 export const DEFAULT_MIRRORS: ModelSource[] = [
-  { name: "HuggingFace", prefix: "https://huggingface.co" },
-  { name: "HF-Mirror", prefix: "https://hf-mirror.com" },
+  {
+    name: "HuggingFace",
+    buildUrl: (m, f) => `https://huggingface.co/${m}/resolve/main/${f}`,
+  },
+  {
+    name: "HF-Mirror",
+    buildUrl: (m, f) => `https://hf-mirror.com/${m}/resolve/main/${f}`,
+  },
+  {
+    name: "ModelScope",
+    buildUrl: (m, f) => `https://modelscope.cn/models/${m}/resolve/master/${f}`,
+  },
 ];
 
 class ModelDownloadManager {
@@ -184,7 +205,7 @@ class ModelDownloadManager {
       let downloaded = false;
 
       for (const mirror of DEFAULT_MIRRORS) {
-        const url = `${mirror.prefix}/${manifest.name}/resolve/main/${file.path}`;
+        const url = mirror.buildUrl(manifest.name, file.path);
         try {
           if (onProgress) {
             onProgress({
