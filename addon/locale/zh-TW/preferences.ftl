@@ -152,8 +152,8 @@ pref-auto-actions-annotation-tag-sync-label = 標注標籤同步到父條目
 pref-auto-actions-duplicate-check-label = 新增條目時檢查重複
 pref-auto-actions-delay = 操作延遲 (ms)
 
-# 語義搜索 & 視覺
-pref-tab-semantic = 語義搜索 & 視覺
+# 語義搜索
+pref-tab-semantic = 語義搜索
 pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
 # 本地 Embedding 模型
@@ -341,7 +341,6 @@ pref-tool-concurrency-label = 工具並發數
 pref-max-iterations-label = 最大迭代次數
 pref-model-thinking-enabled = 啟用深度思考
 pref-model-thinking-model-label = 思考模型
-pref-model-vision = 視覺支援
 pref-model-add-confirm = 確認新增
 pref-model-cancel = 取消
 pref-model-save = 儲存

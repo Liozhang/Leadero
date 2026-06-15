@@ -295,6 +295,11 @@ export function bindButtonEvents() {
           }
 
           updateEmbeddingServerConfigVisibility(doc, newMode);
+          // Refresh Feature Assignment embedding row state (disable when not api)
+          try {
+            const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
+            populateFeatureConfigGrid(doc);
+          } catch { /* non-critical */ }
           prevMode = newMode;
 
           // Inform user about re-index requirement. Old chunks for the
@@ -671,7 +676,7 @@ export function initCollapsiblePanels(doc: Document) {
     const sectionsNeedingDefault = doc.querySelectorAll("[data-section]");
     for (const sectionEl of sectionsNeedingDefault) {
       const sectionName = sectionEl.getAttribute("data-section")!;
-      const collapsed = collapsedSections[sectionName] ?? (sectionName === "feature-assignment");
+      const collapsed = collapsedSections[sectionName] ?? false;
       if (collapsed) {
         const header = sectionEl.querySelector(".pref-section-toggle");
         const content = sectionEl.querySelector(".pref-section-content");

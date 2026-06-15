@@ -177,14 +177,12 @@ export function showModelDetail(doc: Document, modelId?: string) {
     const contextWindowInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
     const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
     const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
-    const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
 
     if (modelIdInput) modelIdInput.value = "";
     if (tempInput) tempInput.value = "0.7";
     if (contextWindowInput) contextWindowInput.value = "128000";
     if (maxOutputInput) maxOutputInput.value = "";
     if (thinkingCheckbox) thinkingCheckbox.checked = false;
-    if (visionCheckbox) visionCheckbox.checked = false;
 
     // Clear capability checkboxes
     for (const feature of ALL_FEATURES) {
@@ -239,14 +237,12 @@ export function showModelDetail(doc: Document, modelId?: string) {
   const contextWindowInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
   const maxOutputInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
-  const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
 
   if (modelIdInput) modelIdInput.value = model.modelId;
   if (tempInput) tempInput.value = String(model.temperature);
   if (contextWindowInput) contextWindowInput.value = String(model.contextWindow);
   if (maxOutputInput) maxOutputInput.value = model.maxOutputTokens ? String(model.maxOutputTokens) : "";
   if (thinkingCheckbox) thinkingCheckbox.checked = model.thinkingEnabled;
-  if (visionCheckbox) visionCheckbox.checked = model.supportsVision || false;
 
   // Populate provider dropdown and select current
   // Set adapter first so dropdown filters correctly

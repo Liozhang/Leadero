@@ -1,4 +1,5 @@
 import { getString } from "../../utils/locale";
+import { getPrefDynamic } from "../../utils/prefs";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { createXUL, showConnectionResultGeneric } from "./prefUtils";
 import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS } from "./prefProviderConstants";
@@ -84,6 +85,16 @@ export function populateFeatureConfigGrid(doc: Document) {
     row.appendChild(menulist as unknown as Node);
     row.appendChild(desc);
     container.appendChild(row);
+
+    // Embedding row: disable & hint when mode is not "api"
+    if (feature === "embedding") {
+      const embedMode = (getPrefDynamic("embedding.mode") as string) || "api";
+      if (embedMode !== "api") {
+        row.classList.add("feature-row-disabled");
+        menulist.setAttribute("disabled", "true");
+        desc.textContent = getString("pref-ai-feature-embedding-non-api-hint") || "Only used in Cloud API mode. Configure in Semantic settings.";
+      }
+    }
   }
 }
 
@@ -120,12 +131,6 @@ export function handleFeatureCheckboxChange(
     model.supportsVision = checked;
   }
   ConfigManager.updateModel(model);
-
-  // Sync the model-form vision checkbox to match capability state
-  if (feature === "vision") {
-    const visionCb = doc.getElementById("leadero-model-vision") as any;
-    if (visionCb) visionCb.checked = checked;
-  }
 
   // Refresh feature badges in list
   renderList(doc);

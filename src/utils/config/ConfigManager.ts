@@ -291,10 +291,11 @@ class ConfigManagerClass {
     this.invalidateRegistryCache();
   }
 
-  /** Get models that declare a specific capability. Falls back to all models if none match. */
+  /** Get models that declare a specific capability. Falls back to all models if none match (except embedding, which has its own source config). */
   getModelsByCapability(feature: AIFeature): ModelConfig[] {
     this.ensurePrefsLoaded();
     const capable = this.models.filter(m => m.capabilities?.includes(feature));
+    if (feature === 'embedding') return capable;
     return capable.length > 0 ? capable : this.models;
   }
 

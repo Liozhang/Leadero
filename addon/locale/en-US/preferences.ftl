@@ -152,8 +152,8 @@ pref-auto-actions-annotation-tag-sync-label = Sync annotation tags to parent ite
 pref-auto-actions-duplicate-check-label = Check for duplicates on new items
 pref-auto-actions-delay = Action delay (ms)
 
-# Semantic & Vision
-pref-tab-semantic = Semantic & Vision
+# Semantic
+pref-tab-semantic = Semantic
 pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model
@@ -356,7 +356,6 @@ pref-tool-concurrency-label = Tool Concurrency
 pref-max-iterations-label = Max Iterations
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
-pref-model-vision = Vision Support
 pref-model-add-confirm = Confirm Add
 pref-model-cancel = Cancel
 pref-model-save = Save
@@ -386,7 +385,8 @@ pref-ai-feature-vision-desc = Image analysis & OCR
 pref-ai-feature-metadata-label = Metadata
 pref-ai-feature-metadata-desc = Paper metadata extraction & structured analysis
 pref-ai-feature-embedding-label = Embedding
-pref-ai-feature-embedding-desc = Semantic search (reserved for future)
+pref-ai-feature-embedding-desc = Cloud API model for vectorization. Embedding source is configured in Semantic settings.
+pref-ai-feature-embedding-non-api-hint = Only used in Cloud API mode. Configure embedding source in Semantic settings.
 
 
 # ========== Discovery & Recommendations ==========

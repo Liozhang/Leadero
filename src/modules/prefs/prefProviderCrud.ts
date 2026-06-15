@@ -149,7 +149,6 @@ async function handleEditModelSave(doc: Document) {
     const ctxInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
     const maxOutInput = doc.getElementById("leadero-model-maxoutput") as HTMLInputElement;
     const thinkingCb = doc.getElementById("leadero-model-thinking") as any;
-    const visionCb = doc.getElementById("leadero-model-vision") as any;
 
   if (modelIdInput?.value?.trim()) {
     const newModelId = modelIdInput.value.trim();
@@ -171,12 +170,12 @@ async function handleEditModelSave(doc: Document) {
   const maxOut = parseInt(maxOutInput?.value || "");
   model.maxOutputTokens = isNaN(maxOut) ? undefined : maxOut;
   model.thinkingEnabled = !!thinkingCb?.checked;
-  model.supportsVision = !!visionCb?.checked;
+  model.supportsVision = (doc.getElementById("leadero-feature-vision") as any)?.checked || false;
     ConfigManager.updateModel(model);
     showConnectionResultGeneric(doc, "leadero-model-test-status", "leadero-model-test-message", true,
       getString("pref-model-saved"));
     // Clear vision feature assignment if this model no longer supports it
-    if (!visionCb?.checked) {
+    if (!model.supportsVision) {
       const assigned = ConfigManager.getModelForFeature("vision" as any);
       if (assigned === model.modelId) {
         ConfigManager.setModelForFeature("vision" as any, "");
@@ -284,8 +283,8 @@ async function handleAddModel(doc: Document) {
     maxOutputTokens: parseInt((doc.getElementById("leadero-model-maxoutput") as HTMLInputElement)?.value || "") || undefined,
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
-    supportsVision: (doc.getElementById("leadero-model-vision") as any)?.checked || false,
     capabilities: ALL_FEATURES.filter(f => (doc.getElementById(`leadero-feature-${f}`) as any)?.checked),
+    supportsVision: (doc.getElementById("leadero-feature-vision") as any)?.checked || false,
   };
 
   ConfigManager.addModel(newModel);

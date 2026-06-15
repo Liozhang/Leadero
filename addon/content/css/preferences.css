@@ -437,6 +437,14 @@ checkbox {
   white-space: normal;
   line-height: 1.4;
 }
+.feature-row-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.feature-row-disabled menulist {
+  pointer-events: auto;
+  opacity: 1;
+}
 
 /* ========== Action Links ========== */
 /* XUL <button> auto-inherits Zotero global button styles (28px height, gradient border, hover/active/focus ring).

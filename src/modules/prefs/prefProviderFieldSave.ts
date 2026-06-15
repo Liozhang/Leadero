@@ -139,24 +139,4 @@ export function bindModelFieldSave(doc: Document) {
       ConfigManager.updateModel(model);
     });
   }
-
-  // Vision checkbox — sync with capabilities
-  const visionCheckbox = doc.getElementById("leadero-model-vision") as any;
-  if (visionCheckbox) {
-    visionCheckbox.addEventListener("change", () => {
-      if (!providerModelState.modelFormIsNew && providerModelState.currentSelectedModelId) {
-        const model = ConfigManager.getModel(providerModelState.currentSelectedModelId);
-        if (model) {
-          model.supportsVision = visionCheckbox.checked;
-          // Sync capabilities array
-          if (!model.capabilities) model.capabilities = [];
-          const idx = model.capabilities.indexOf("vision");
-          if (visionCheckbox.checked && idx < 0) model.capabilities.push("vision");
-          else if (!visionCheckbox.checked && idx >= 0) model.capabilities.splice(idx, 1);
-          ConfigManager.updateModel(model);
-          renderUnifiedModelList(doc);
-        }
-      }
-    });
-  }
 }

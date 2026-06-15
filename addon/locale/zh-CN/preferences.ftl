@@ -152,8 +152,8 @@ pref-auto-actions-annotation-tag-sync-label = 标注标签同步到父条目
 pref-auto-actions-duplicate-check-label = 新建条目时检查重复
 pref-auto-actions-delay = 操作延迟 (ms)
 
-# 语义搜索 & 视觉
-pref-tab-semantic = 语义搜索 & 视觉
+# 语义搜索
+pref-tab-semantic = 语义搜索
 pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 本地 Embedding 模型
@@ -357,7 +357,6 @@ pref-tool-concurrency-label = 工具并发数
 pref-max-iterations-label = 最大迭代次数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
-pref-model-vision = 视觉支持
 pref-model-add-confirm = 确认添加
 pref-model-cancel = 取消
 pref-model-save = 保存
@@ -386,7 +385,8 @@ pref-ai-feature-vision-desc = 图像分析与 OCR
 pref-ai-feature-metadata-label = 论文分析 (Metadata)
 pref-ai-feature-metadata-desc = 论文元数据提取与结构化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
-pref-ai-feature-embedding-desc = 语义搜索（保留，未来可用）
+pref-ai-feature-embedding-desc = 云端 API 向量化模型。Embedding 来源在 Semantic 设置中配置。
+pref-ai-feature-embedding-non-api-hint = 仅在 Cloud API 模式下生效。Embedding 来源请在 Semantic 设置中配置。
 
 
 # ========== 发现与推荐 ==========
