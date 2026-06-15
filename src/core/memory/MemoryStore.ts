@@ -1,21 +1,24 @@
 import type { MemoryEntry, MemoryQuery, MemoryStats } from "../../types/memory";
+import VersionedStore from "../utils/VersionedStore";
 
 /**
  * Persistent memory storage using Zotero.DB.
  * Two tables: leadero_memory (main) and leadero_souls (for custom souls).
  */
-class MemoryStore {
-  private initialized = false;
+class MemoryStore extends VersionedStore {
   private static readonly SCHEMA_VERSION = 3;
   private static readonly PREF_KEY = "extensions.zotero.leadero.memorySchemaVersion";
 
+  protected SCHEMA_VERSION = MemoryStore.SCHEMA_VERSION;
+  protected SCHEMA_PREF_KEY = MemoryStore.PREF_KEY;
+
   async initialize(): Promise<void> {
-    if (this.initialized) return;
+    await this.ensureSchema();
+  }
 
-    const currentVersion = Zotero.Prefs.get(MemoryStore.PREF_KEY, true) as number || 0;
-
-    await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync(`
+  protected createSchema(): Promise<void> {
+    const tasks: Promise<any>[] = [
+      Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_memory (
           id TEXT PRIMARY KEY,
           soul_id TEXT NOT NULL,
@@ -25,54 +28,51 @@ class MemoryStore {
           timestamp INTEGER NOT NULL,
           updated_at INTEGER NOT NULL
         )
-      `);
-
+      `),
       // Index for fast soul+tier queries
-      await Zotero.DB.queryAsync(`
+      Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_leadero_memory_soul_tier
         ON leadero_memory (soul_id, tier)
-      `);
-
+      `),
       // Index for key-based lookups (getByKey, addSummary dedup)
-      await Zotero.DB.queryAsync(`
+      Zotero.DB.queryAsync(`
         CREATE INDEX IF NOT EXISTS idx_leadero_memory_key
         ON leadero_memory (key)
-      `);
-
-      await Zotero.DB.queryAsync(`
+      `),
+      Zotero.DB.queryAsync(`
         CREATE TABLE IF NOT EXISTS leadero_souls (
           soul_id TEXT PRIMARY KEY,
           data TEXT NOT NULL,
           updated_at INTEGER NOT NULL,
           deleted INTEGER NOT NULL DEFAULT 0
         )
-      `);
+      `),
+    ];
+    return Promise.all(tasks).then((): void => undefined);
+  }
 
-      // Schema v2: add expires_at column
-      if (currentVersion < 2) {
-        const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
-        const hasExpiresAt = cols.some((c: any) => c.name === "expires_at");
-        if (!hasExpiresAt) {
-          await Zotero.DB.queryAsync(
-            "ALTER TABLE leadero_memory ADD COLUMN expires_at INTEGER",
-          );
-        }
+  protected async migrate(fromVersion: number): Promise<void> {
+    // Schema v2: add expires_at column
+    if (fromVersion < 2) {
+      const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
+      const hasExpiresAt = cols.some((c: any) => c.name === "expires_at");
+      if (!hasExpiresAt) {
+        await Zotero.DB.queryAsync(
+          "ALTER TABLE leadero_memory ADD COLUMN expires_at INTEGER",
+        );
       }
+    }
 
-      // Schema v3: add category column
-      if (currentVersion < 3) {
-        const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
-        const hasCategory = cols.some((c: any) => c.name === "category");
-        if (!hasCategory) {
-          await Zotero.DB.queryAsync(
-            "ALTER TABLE leadero_memory ADD COLUMN category TEXT",
-          );
-        }
+    // Schema v3: add category column
+    if (fromVersion < 3) {
+      const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
+      const hasCategory = cols.some((c: any) => c.name === "category");
+      if (!hasCategory) {
+        await Zotero.DB.queryAsync(
+          "ALTER TABLE leadero_memory ADD COLUMN category TEXT",
+        );
       }
-    });
-
-    Zotero.Prefs.set(MemoryStore.PREF_KEY, MemoryStore.SCHEMA_VERSION, true);
-    this.initialized = true;
+    }
   }
 
   // --- CRUD Operations ---
