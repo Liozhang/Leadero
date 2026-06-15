@@ -29,8 +29,7 @@ export function populateFeatureConfigGrid(doc: Document) {
     // Feature name label
     const label = doc.createElementNS("http://www.w3.org/1999/xhtml", "label") as HTMLElement;
     label.classList.add("feature-name");
-    label.setAttribute("data-l10n-id", FEATURE_LABEL_KEYS[fk]);
-    label.textContent = feature;
+    label.textContent = getString(FEATURE_LABEL_KEYS[fk] as any) || feature;
 
     // Menulist for model selection
     const menulist = createXUL(doc, "menulist") as any;
@@ -84,8 +83,7 @@ export function populateFeatureConfigGrid(doc: Document) {
     // Feature description
     const desc = doc.createElementNS("http://www.w3.org/1999/xhtml", "span") as HTMLElement;
     desc.classList.add("feature-desc");
-    desc.setAttribute("data-l10n-id", FEATURE_DESC_KEYS[fk]);
-    desc.textContent = ""; // data-l10n-id handles localization
+    desc.textContent = getString(FEATURE_DESC_KEYS[fk] as any) || "";
 
     row.appendChild(label);
     row.appendChild(menulist as unknown as Node);
@@ -125,12 +123,9 @@ export function populateFeatureConfigGrid(doc: Document) {
 
           const allLocalModels = ["Xenova/all-MiniLM-L6-v2"]; // sync with ModelDownloadManager.AVAILABLE_MODELS
           for (const modelName of allLocalModels) {
-            const isDownloaded = downloadedModels.includes(modelName);
+            if (!downloadedModels.includes(modelName)) continue;
             const item = createXUL(doc, "menuitem");
-            const statusLabel = isDownloaded
-              ? getString("pref-embedding-option-local-downloaded", { args: { name: modelName } })
-              : getString("pref-embedding-option-local-not-downloaded", { args: { name: modelName } });
-            item.setAttribute("label", statusLabel);
+            item.setAttribute("label", getString("pref-embedding-option-local-downloaded", { args: { name: modelName } }));
             item.setAttribute("value", `${EMBEDDING_LOCAL_PREFIX}${modelName}`);
             popup.appendChild(item);
           }
