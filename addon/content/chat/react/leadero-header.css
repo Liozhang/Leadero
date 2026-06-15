@@ -331,7 +331,7 @@
   border: 1px solid var(--fill-quarternary);
   box-shadow: var(--shadow-md);
   white-space: normal;
-  animation: leadero-tooltip-in 0.2s ease-in-out forwards;
+  animation: leadero-tooltip-in 0.2s var(--ease-spring) forwards;
 }
 
 .leadero-root .leadero-tooltip.leadero-tooltip-single-line {
