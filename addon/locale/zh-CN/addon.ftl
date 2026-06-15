@@ -867,27 +867,6 @@ continuation-card-desc = 已执行 { $iterations } 轮，是否继续？
 continuation-card-continue = 继续执行
 continuation-card-stop = 停止并总结
 
-# Setup Wizard
-setup-wizard-header = 欢迎使用 Leadero
-setup-wizard-desc = 开始使用前，请配置 AI 提供商和 API 密钥。
-setup-wizard-enter-key = 输入 { $provider } API 密钥...
-setup-wizard-model = 模型：
-setup-wizard-test = 测试连接
-setup-wizard-save = 保存并开始
-setup-wizard-skip = 跳过
-setup-wizard-no-key = 请输入 API 密钥。
-setup-wizard-provider-not-found = 未找到提供商。
-setup-wizard-testing = 正在测试连接...
-setup-wizard-test-success = 连接成功！
-setup-wizard-no-model = 未分配模型。请先选择模型并保存。
-setup-wizard-test-failed = 连接失败：{ $error }
-setup-wizard-configured = AI 提供商配置成功！
-setup-wizard-progress = 第 { $current } 步，共 { $total } 步
-setup-wizard-step-provider = 1. 选择提供商
-setup-wizard-step-apikey = 2. API 密钥
-setup-wizard-step-model = 3. 模型与测试
-setup-wizard-save-failed = 保存失败，请重试。
-setup-wizard-test-unavailable = 无法通过桥接进行测试
 
 # Font Scale
 chat-font-decrease = 减小字体
@@ -981,10 +960,10 @@ tools-open-usage = 用量统计
 graph-section-header = 引文图谱
 graph-section-tooltip = 选中文献的引文图谱
 
-tools-open-discovery = 领域发现
+tools-open-discovery = 领域跟踪
 tools-open-semantic-search = 语义搜索
 
-discovery-title = 领域发现
+discovery-title = 领域跟踪
 discovery-empty-title = 还没有研究领域
 discovery-empty-desc = 创建你的第一个研究领域，开始追踪研究实体和趋势
 
@@ -1470,6 +1449,10 @@ slash-explain-pdf-desc = 解释这篇 PDF 的关键概念
 slash-key-arguments-desc = 提取并分析这篇 PDF 的核心论点
 homepage-tagline-reader = 与这篇 PDF 对话
 
+# No-model banner (shown on HomePage when no chat model is configured)
+no-model-banner-desc = 尚未配置聊天模型，请先在设置中配置。
+no-model-banner-open-settings = 打开设置
+
 # Semantic Search Panel
 semantic-tab-search = 语义搜索
 semantic-tab-similar = 查找相似
@@ -1675,6 +1658,12 @@ research-form-scope-placeholder = 指定时间范围、方法论、特定领域�
 research-form-collection = 文献集（可选）
 research-form-collection-all = 全部文献库
 research-form-cancel = 取消
+research-form-topic-name = 主题名称
+research-form-topic-name-placeholder = 例如：RNA m6A 甲基化在癌症中的作用
+research-form-keywords = 关键词
+research-form-keywords-placeholder = 输入关键词后按回车
+research-form-field = 学科 / 领域
+research-form-field-placeholder = 例如：分子生物学、自然语言处理、材料科学
 research-form-start = 开始研究
 research-form-starting = 正在启动...
 research-form-hint = Ctrl+Enter 快速提交
@@ -1691,6 +1680,15 @@ research-delete-cancel = 取消
 research-delete-success = 研究已删除
 research-open-collection = 打开文献集
 research-delete-session = 删除研究
+
+research-add-to-following = 添加到跟踪
+research-add-to-following-pending = 添加中...
+research-add-to-following-success = 已添加
+research-following-open-hint = 在领域跟踪中查看
+research-merge-into-domain = 合并到 { $name }
+research-merge-into-domain-pending = 合并中...
+research-merge-into-domain-success = 已合并
+discovery-start-research = 启动深度研究
 
 # ── Research Dashboard Tooltips ──
 research-dash-notification-close = 关闭通知
@@ -1972,7 +1970,7 @@ leadero-brain-window =
 leadero-research-window =
     .title = Leadero 深度研究
 leadero-discovery-window =
-    .title = Leadero 领域发现
+    .title = Leadero 领域跟踪
 leadero-usage-window =
     .title = Leadero 用量统计
 leadero-chat-window =

@@ -880,27 +880,6 @@ continuation-card-desc = { $iterations } iterations completed. Continue?
 continuation-card-continue = Continue
 continuation-card-stop = Stop & Summarize
 
-# Setup Wizard
-setup-wizard-header = Welcome to Leadero
-setup-wizard-desc = To get started, configure an AI provider and API key.
-setup-wizard-enter-key = Enter { $provider } API key...
-setup-wizard-model = Model:
-setup-wizard-test = Test Connection
-setup-wizard-save = Save & Start
-setup-wizard-skip = Skip
-setup-wizard-no-key = Please enter an API key.
-setup-wizard-provider-not-found = Provider not found.
-setup-wizard-testing = Testing connection...
-setup-wizard-test-success = Connection successful!
-setup-wizard-no-model = No model assigned. Please select a model and save first.
-setup-wizard-test-failed = Connection failed: { $error }
-setup-wizard-configured = AI provider configured successfully!
-setup-wizard-progress = Step { $current } of { $total }
-setup-wizard-step-provider = 1. Choose Provider
-setup-wizard-step-apikey = 2. API Key
-setup-wizard-step-model = 3. Model & Test
-setup-wizard-save-failed = Save failed. Please try again.
-setup-wizard-test-unavailable = Test not available via bridge
 
 # Font Scale
 chat-font-decrease = Decrease font size
@@ -994,10 +973,10 @@ tools-open-usage = Usage Statistics
 graph-section-header = Paper Graph
 graph-section-tooltip = Citation graph for selected item
 
-tools-open-discovery = Domain Discovery
+tools-open-discovery = Domain Following
 tools-open-semantic-search = Semantic Search
 
-discovery-title = Domain Discovery
+discovery-title = Domain Following
 discovery-empty-title = No research domains yet
 discovery-empty-desc = Create your first research domain to start tracking entities and trends
 
@@ -1506,6 +1485,10 @@ slash-explain-pdf-desc = Explain the key concepts in this PDF
 slash-key-arguments-desc = Extract and analyze the key arguments of this PDF
 homepage-tagline-reader = Chat with this PDF
 
+# No-model banner (shown on HomePage when no chat model is configured)
+no-model-banner-desc = No chat model configured. Please set one up in Settings.
+no-model-banner-open-settings = Open Settings
+
 # Semantic Search Panel
 semantic-tab-search = Semantic Search
 semantic-tab-similar = Find Similar
@@ -1711,6 +1694,12 @@ research-form-scope-placeholder = Specify time range, methodology, specific doma
 research-form-collection = Collection (optional)
 research-form-collection-all = Entire Library
 research-form-cancel = Cancel
+research-form-topic-name = Topic Name
+research-form-topic-name-placeholder = e.g., RNA m6A Methylation in Cancer
+research-form-keywords = Keywords
+research-form-keywords-placeholder = Type a keyword and press Enter
+research-form-field = Field / Domain
+research-form-field-placeholder = e.g., Molecular Biology, NLP, Materials Science
 research-form-start = Start Research
 research-form-starting = Starting...
 research-form-hint = Ctrl+Enter to submit
@@ -1727,6 +1716,15 @@ research-delete-cancel = Cancel
 research-delete-success = Research deleted
 research-open-collection = Open Collection
 research-delete-session = Delete Research
+
+research-add-to-following = Add to Following
+research-add-to-following-pending = Adding...
+research-add-to-following-success = Added
+research-following-open-hint = Open in Domain Following
+research-merge-into-domain = Merge into { $name }
+research-merge-into-domain-pending = Merging...
+research-merge-into-domain-success = Merged
+discovery-start-research = Start Deep Research
 
 # ── Research Dashboard Tooltips ──
 research-dash-notification-close = Close notification
@@ -1997,7 +1995,7 @@ leadero-brain-window =
 leadero-research-window =
     .title = Leadero Deep Research
 leadero-discovery-window =
-    .title = Leadero Discovery
+    .title = Leadero Domain Following
 leadero-usage-window =
     .title = Leadero Usage Statistics
 leadero-chat-window =

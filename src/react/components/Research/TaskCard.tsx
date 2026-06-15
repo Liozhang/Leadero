@@ -112,7 +112,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
           <span>{getString(statusLabel(status))}</span>
         )}
       </div>
-      <div className="research-dash-task-question">{session.question}</div>
+      <div className="research-dash-task-question">{session.topicName || session.question}</div>
       <div className="research-dash-task-meta">
         {isRunning && session.currentPhaseIndex != null && (() => {
           const phaseIdx = Math.max(0, Math.min(session.currentPhaseIndex! - 1, PHASE_ORDER.length - 1));

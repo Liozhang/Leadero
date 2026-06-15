@@ -292,6 +292,20 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
               <div className="discovery-domain-name">{domain.name}</div>
             </div>
             <StatusBadge status={domain.status} label={getStatusLabel(domain.status)} />
+            <button
+              className="leadero-btn leadero-btn-primary"
+              style={{ marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)', padding: 'var(--space-1) var(--space-2)' }}
+              onClick={() => {
+                discRequest('discovery.startDeepResearch', {
+                  domainId,
+                  domainName: domain.name,
+                  topicName: domain.name,
+                  question: `Comprehensive research on: ${domain.name}`,
+                });
+              }}
+            >
+              {getString('discovery-start-research') || 'Start Deep Research'}
+            </button>
             {onDeleteDomain && (
               <div className="discovery-header-actions">
                 <button

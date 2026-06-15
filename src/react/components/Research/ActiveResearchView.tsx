@@ -61,7 +61,10 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
 
   return (
     <div className="research-dash-active">
-      <div className="research-dash-active-question">{session.question}</div>
+      <div className="research-dash-active-question">{session.topicName || session.question}</div>
+      {session.topicName && session.question !== session.topicName && (
+        <div className="research-dash-active-subtitle">{session.question}</div>
+      )}
 
       {/* 5-phase progress bar */}
       <div className="research-phase-bar">

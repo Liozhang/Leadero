@@ -25,4 +25,16 @@ export interface ResearchSessionSummary {
   researchCollectionId?: number;
   report?: ResearchReport | null;
   error?: string;
+  /** Human-readable topic name (optional) */
+  topicName?: string;
+  /** Keywords snapshot from config */
+  keywords?: string[];
+  /** Field/domain label */
+  field?: string;
+  /** Parent domain ID when launched from Domain Following */
+  parentDomainId?: string;
+  /** Parent domain name for UI display */
+  parentDomainName?: string;
+  /** Domain Following ID this research was added to */
+  addedToDomainId?: string;
 }

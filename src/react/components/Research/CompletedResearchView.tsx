@@ -35,6 +35,7 @@ interface CompletedResearchViewProps {
 export function CompletedResearchView({ session, onCopy, onExport, onDelete }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>('report');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [addToFollowingState, setAddToFollowingState] = useState<'idle' | 'pending' | 'success'>('idle');
   const report = session.report;
 
   const handleOpenCollection = async () => {
@@ -59,6 +60,25 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
     setConfirmingDelete(false);
   };
 
+  const handleAddToFollowing = async () => {
+    setAddToFollowingState('pending');
+    try {
+      await researchRequest('research.addToFollowing', {
+        sessionId: session.sessionId,
+        topicName: session.topicName,
+        keywords: session.keywords,
+        field: session.field,
+      });
+      setAddToFollowingState('success');
+    } catch (e: any) {
+      setAddToFollowingState('idle');
+      // Dispatch error toast for user feedback
+      window.dispatchEvent(new CustomEvent('leadero:toast', {
+        detail: { message: e?.message || String(e), severity: 'error', duration: 4000 },
+      }));
+    }
+  };
+
   const TABS: { id: ReportTab; labelKey: string }[] = [
     { id: 'report', labelKey: 'research-report-tab-report' },
     { id: 'bibliography', labelKey: 'research-report-tab-bibliography' },
@@ -67,7 +87,10 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
   return (
     <div className="research-dash-report">
       <div className="research-dash-report-header">
-        <div className="research-dash-report-question">{session.question}</div>
+        <div className="research-dash-report-question">{session.topicName || session.question}</div>
+        {session.topicName && session.question !== session.topicName && (
+          <div className="research-dash-report-subtitle">{session.question}</div>
+        )}
         {session.error && session.status !== 'completed' && (
           <div className="research-dash-report-error">
             {session.error}
@@ -134,6 +157,29 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
             <button className="leadero-btn" onClick={onExport}>
               {getString('research-report-export')}
             </button>
+            {addToFollowingState === 'idle' && !session.addedToDomainId && (
+              <button className="leadero-btn" onClick={handleAddToFollowing}>
+                {getString('research-add-to-following')}
+              </button>
+            )}
+            {addToFollowingState === 'pending' && (
+              <button className="leadero-btn" disabled>
+                {getString('research-add-to-following-pending')}
+              </button>
+            )}
+            {addToFollowingState === 'success' && (
+              <span
+                className="research-dash-following-success"
+                title={getString('research-following-open-hint')}
+              >
+                {getString('research-add-to-following-success')}
+              </span>
+            )}
+            {session.addedToDomainId && addToFollowingState === 'idle' && (
+              <span className="research-dash-following-success" title={getString('research-following-open-hint')}>
+                {getString('research-add-to-following-success')}
+              </span>
+            )}
             <button className="leadero-btn leadero-btn-danger research-dash-delete-auto" onClick={handleDeleteClick}>
               {getString('research-delete-session')}
             </button>

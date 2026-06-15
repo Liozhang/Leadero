@@ -246,6 +246,13 @@
   font-size: var(--text-xl);
   font-weight: 700;
   color: var(--fill-primary);
+  margin-bottom: var(--space-1);
+  line-height: 1.4;
+}
+
+.leadero-root .research-dash-active-subtitle {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
   margin-bottom: var(--space-4);
   line-height: 1.4;
 }
@@ -278,6 +285,13 @@
   font-size: var(--text-xl);
   font-weight: 700;
   color: var(--fill-primary);
+  line-height: 1.4;
+}
+
+.leadero-root .research-dash-report-subtitle {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  margin-top: var(--space-1);
   line-height: 1.4;
 }
 
@@ -525,3 +539,73 @@
 
 /* ── Delete Button Auto Margin ── */
 .leadero-root .research-dash-delete-auto { margin-left: auto; }
+
+/* ── Following Success State ── */
+.leadero-root .research-dash-following-success {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-green);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+/* ── Form: Tag Input ── */
+.leadero-root .research-dash-form-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1-5);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  background: var(--material-sidepane);
+  min-height: 36px;
+  align-items: center;
+  transition: border-color var(--transition-fast);
+}
+
+.leadero-root .research-dash-form-tags:focus-within {
+  border-color: var(--accent-blue);
+}
+
+.leadero-root .research-dash-form-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-px) var(--space-1-5);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.leadero-root .research-dash-form-tag-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--accent-blue);
+  opacity: 0.6;
+  padding: 0;
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+
+.leadero-root .research-dash-form-tag-remove:hover {
+  opacity: 1;
+}
+
+.leadero-root .research-dash-form-tag-input {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-width: 100px;
+  flex: 1;
+  font-size: var(--text-base);
+}
+
+/* ── Form Actions Layout ── */
+.leadero-root .research-dash-form-actions-buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

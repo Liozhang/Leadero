@@ -5,6 +5,10 @@
  * Does NOT depend on chat sessions — research runs independently.
  * Protocol: request/response + notify (same as BrainWindowBridge).
  *
+ * Now delegates to PipelineEngine (research-task preset) instead of
+ * ResearchOrchestrator (which is kept for backward compat but no longer
+ * called from this bridge).
+ *
  * @module ui/research/ResearchWindowBridge
  */
 
@@ -24,6 +28,9 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-no-sessions',
   // New form
   'research-form-question', 'research-form-question-placeholder',
+  'research-form-topic-name', 'research-form-topic-name-placeholder',
+  'research-form-keywords', 'research-form-keywords-placeholder',
+  'research-form-field', 'research-form-field-placeholder',
   'research-form-scope', 'research-form-scope-placeholder',
   'research-form-collection', 'research-form-collection-all',
   'research-form-start', 'research-form-starting', 'research-form-cancel',
@@ -48,6 +55,11 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-delete-confirm', 'research-delete-cancel', 'research-delete-success',
   'research-open-collection', 'research-delete-session',
   'research-dash-notification-close',
+  // Add to Following
+  'research-add-to-following', 'research-add-to-following-pending',
+  'research-add-to-following-success', 'research-following-open-hint',
+  'research-merge-into-domain', 'research-merge-into-domain-pending',
+  'research-merge-into-domain-success',
   // Shared time keys (used in TaskCard)
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
   // Shared UI components
@@ -55,9 +67,30 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'markdown-loading', 'searchable-select-no-match',
 ];
 
-/** Lazy-loaded ResearchOrchestrator singleton */
-function getOrchestrator(): Promise<any> {
-  return import('../../core/research/ResearchOrchestrator').then(m => m.default.getInstance());
+/** Lazy-loaded PipelineEngine singleton */
+function getEngine(): Promise<any> {
+  return import('../../core/pipeline/PipelineEngine').then(m => m.default.getInstance());
+}
+
+/**
+ * Adapt PipelineEngine progress events to the format expected by the Research Dashboard UI.
+ * PipelineEngine emits: { stage, type, detail, pipelineType, sessionId, phase?, ...extra }
+ * Research Dashboard expects: { stage: 'researching'|'done'|'error', type, detail, sessionId, ... }
+ */
+function adaptProgressEvent(event: any): any {
+  // Map 'executing' → 'researching' (Dashboard only understands 'researching')
+  if (event.stage === 'executing') {
+    return { ...event, stage: 'researching' };
+  }
+  return event;
+}
+
+/**
+ * Extract the ResearchReport from a PipelineResult.
+ * PipelineResult.data.report contains the structured report (matching ResearchReport type).
+ */
+function extractReport(result: any): any {
+  return result?.data?.report || null;
 }
 
 export class ResearchWindowBridge {
@@ -104,54 +137,66 @@ export class ResearchWindowBridge {
     try {
       switch (method) {
         case 'research.listSessions': {
-          result = await getOrchestrator().then(o => o.listSessions());
+          const engine = await getEngine();
+          const sessions = await engine.listSessions('research-task');
+          // Lift config-level fields (topicName, keywords, field, parentDomainId, etc.)
+          // to top-level so React components can access them directly.
+          result = (sessions as any[]).map((s: any) => ({
+            ...s,
+            topicName: s.config?.topicName,
+            keywords: s.config?.keywords,
+            field: s.config?.field,
+            parentDomainId: s.config?.parentDomainId,
+            parentDomainName: s.config?.parentDomainName,
+            addedToDomainId: s.config?.addedToDomainId,
+          }));
           break;
         }
         case 'research.getSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          result = await getOrchestrator().then(o => o.getSession(sid));
+          const engine = await getEngine();
+          result = await engine.getSession(sid);
           break;
         }
         case 'research.start': {
-          const orchestrator = await getOrchestrator();
+          const engine = await getEngine();
           const config = payload || {};
 
-          // Early reject if already running (synchronous check, no timeout risk)
-          if (orchestrator.isRunning()) {
+          // Early reject if already running
+          if (engine.isRunning()) {
             this.sendNotifyToIframe('research.error', { error: 'already_running' });
             result = { rejected: true };
             break;
           }
 
-          // Generate sessionId upfront so we can respond immediately
-          const sessionId = orchestrator.generateSessionId();
+          // Load preset lazily
+          const { researchTaskPreset } = await import('../../core/pipeline/presets/research-task');
+
+          // Generate sessionId upfront
+          const sessionId = engine.generateSessionId('research-task');
           this.activeResearchSessionId = sessionId;
 
-          // Respond immediately — don't block on the long-running research.
-          // Progress and completion are pushed via notify events.
+          // Respond immediately — progress and completion pushed via notify
           this.sendResponse(id, { started: true, sessionId }, null, source);
 
-          // Fire-and-forget: run research in background, handle result via notify
-          orchestrator.startResearch(config, (event: any) => {
+          // Fire-and-forget: run pipeline in background
+          engine.startPipeline(researchTaskPreset, config, (event: any) => {
             if (event?.sessionId && !this.activeResearchSessionId) {
               this.activeResearchSessionId = event.sessionId;
             }
-            this.sendNotifyToIframe('research.progress', event);
-          }, sessionId).then((startResult: any) => {
-            if (startResult?.paused || startResult?.cancelled) {
-              this.activeResearchSessionId = null;
-              this.sendNotifyToIframe('research.paused', { sessionId: startResult.sessionId });
-            } else if (startResult?.report?.fullContent) {
-              this.activeResearchSessionId = null;
+            this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
+          }, sessionId).then((pipelineResult: any) => {
+            this.activeResearchSessionId = null;
+            const report = extractReport(pipelineResult);
+            if (report?.fullContent) {
               this.sendNotifyToIframe('research.completed', {
-                sessionId: startResult.sessionId,
-                report: startResult.report,
+                sessionId: pipelineResult.sessionId,
+                report,
               });
             } else {
-              this.activeResearchSessionId = null;
               this.sendNotifyToIframe('research.completed', {
-                sessionId: startResult?.sessionId || sessionId,
+                sessionId: pipelineResult?.sessionId || sessionId,
               });
             }
           }).catch((e: any) => {
@@ -159,15 +204,14 @@ export class ResearchWindowBridge {
             this.sendNotifyToIframe('research.error', { error: e.message || String(e) });
           });
 
-          // Skip the unified sendResponse at the end of handleRequest
-          return;
+          return; // Skip unified sendResponse
         }
         case 'research.cancel': {
           const sid = payload?.sessionId ?? this.activeResearchSessionId;
           if (!sid) { error = 'No active research session'; break; }
           this.activeResearchSessionId = null;
-          await getOrchestrator().then(o => o.cancel(sid));
-          // Notify UI to refresh session list (works for both active and ghost sessions)
+          const engine = await getEngine();
+          await engine.cancel(sid);
           this.sendNotifyToIframe('research.paused', { sessionId: sid });
           result = { success: true };
           break;
@@ -176,10 +220,9 @@ export class ResearchWindowBridge {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
 
-          const orchestrator = await getOrchestrator();
+          const engine = await getEngine();
 
-          // Early reject if already running
-          if (orchestrator.isRunning()) {
+          if (engine.isRunning()) {
             this.sendNotifyToIframe('research.error', { error: 'already_running' });
             result = { rejected: true };
             break;
@@ -187,27 +230,21 @@ export class ResearchWindowBridge {
 
           this.activeResearchSessionId = sid;
 
-          // Respond immediately — progress and completion pushed via notify
+          // Respond immediately
           this.sendResponse(id, { started: true, sessionId: sid }, null, source);
 
           // Fire-and-forget
-          orchestrator.resumeResearch(sid, (event: any) => {
-            this.sendNotifyToIframe('research.progress', event);
-          }).then((resumeResult: any) => {
-            if (resumeResult?.phaseStateLost) {
-              this.activeResearchSessionId = null;
-              this.sendNotifyToIframe('research.error', { error: 'phase_state_lost' });
-            } else if (resumeResult?.cancelled || resumeResult?.paused) {
-              this.activeResearchSessionId = null;
-              this.sendNotifyToIframe('research.paused', { sessionId: sid });
-            } else if (resumeResult?.report?.fullContent) {
-              this.activeResearchSessionId = null;
+          engine.resumePipeline(sid, (event: any) => {
+            this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
+          }).then((pipelineResult: any) => {
+            this.activeResearchSessionId = null;
+            const report = extractReport(pipelineResult);
+            if (report?.fullContent) {
               this.sendNotifyToIframe('research.completed', {
                 sessionId: sid,
-                report: resumeResult.report,
+                report,
               });
             } else {
-              this.activeResearchSessionId = null;
               this.sendNotifyToIframe('research.completed', { sessionId: sid });
             }
           }).catch((e: any) => {
@@ -220,17 +257,15 @@ export class ResearchWindowBridge {
         case 'research.deleteSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          await getOrchestrator().then(o => o.deleteSession(sid));
+          const engine = await getEngine();
+          await engine.deleteSession(sid);
           result = { success: true };
           break;
         }
         case 'research.reconnect': {
-          const orchestrator = await getOrchestrator();
-          // Only report reconnected if truly running in memory (not a ghost session).
-          // After initialize(), ghost sessions are marked 'paused', so this find()
-          // should only match sessions that are actively running in this Zotero instance.
-          if (orchestrator.isRunning()) {
-            const sessions = await orchestrator.listSessions();
+          const engine = await getEngine();
+          if (engine.isRunning()) {
+            const sessions = await engine.listSessions('research-task');
             const active = sessions.find((s: any) => s.status === 'executing');
             if (active) {
               this.activeResearchSessionId = active.sessionId;
@@ -244,7 +279,9 @@ export class ResearchWindowBridge {
         case 'research.getReport': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const session = await getOrchestrator().then(o => o.getSession(sid));
+          const engine = await getEngine();
+          const session = await engine.getSession(sid);
+          // PipelineSession stores report as a top-level field (set by buildResult)
           if (session?.report) {
             result = session.report;
           } else {
@@ -296,6 +333,53 @@ export class ResearchWindowBridge {
             zoteroPane.selectItems([itemId]);
           }
           result = { success: true };
+          break;
+        }
+        case 'research.addToFollowing': {
+          const sessionId = payload?.sessionId;
+          if (!sessionId) { error = 'sessionId is required'; break; }
+          try {
+            const { default: store } = await import('../../core/discovery/DomainEntityStore');
+            const topicName = payload?.topicName || `Research ${sessionId.slice(0, 8)}`;
+            const keywords = payload?.keywords || [];
+            const field = payload?.field || '';
+            const scope = field ? field : '';
+            const domain = await store.createDomain({
+              name: topicName,
+              seedKeywords: keywords,
+              scope,
+            });
+            // Persist domainId back to session config so it survives refresh
+            const engine = await getEngine();
+            const session = await engine.getSession(sessionId);
+            if (session?.config) {
+              const { default: MemoryStore } = await import('../../core/memory/MemoryStore');
+              const updatedConfig = { ...session.config, addedToDomainId: domain.id };
+              await MemoryStore.create({
+                id: `pipeline-${sessionId}`,
+                soulId: 'pipeline-sessions',
+                tier: 'facts',
+                key: 'session',
+                content: JSON.stringify({ ...session, config: updatedConfig }),
+                timestamp: Date.now(),
+              });
+            }
+            // Show Zotero progressWindow notification
+            const api = buildLeaderoAPI();
+            const headline = topicName;
+            const body = api.locale.getString('research-add-to-following-success') || 'Added to Domain Following';
+            const pw = (Zotero as any).getMainWindow?.()?.document?.defaultView;
+            if (pw) {
+              (pw as any).Zotero?.progressWindow?.({
+                closeOnClick: true,
+                headline,
+                body,
+              });
+            }
+            result = { success: true, domainId: domain.id };
+          } catch (err: any) {
+            error = err?.message || String(err);
+          }
           break;
         }
         case 'locale.getString': {

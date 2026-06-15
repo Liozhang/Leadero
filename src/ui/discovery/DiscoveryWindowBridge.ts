@@ -96,7 +96,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-mining-info-title', 'discovery-mining-phase-relations',
   'discovery-mining-phase-scoping', 'discovery-mining-phase-search',
   'discovery-mining-phase-synthesis', 'discovery-mining-start-failed',
-  'discovery-mining-title', 'discovery-mining-wait', 'discovery-start-mining',
+  'discovery-mining-title', 'discovery-mining-wait', 'discovery-start-mining', 'discovery-start-research',
   // Actions
   'discovery-delete-confirm', 'discovery-delete-domain', 'discovery-delete-domain-confirm',
   'discovery-delete-domain-error', 'discovery-pause', 'discovery-resume',
@@ -418,49 +418,58 @@ export class DiscoveryWindowBridge {
         case 'discovery.startDeepResearch': {
           // Launch Deep Research (task mode) from Discovery context.
           // Non-blocking: progress forwarded as discovery.taskProgress events.
-          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
-          const orchestrator = researchOrchestrator.getInstance();
+          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const pipelineEngine = engine.getInstance();
 
-          if (orchestrator.isRunning()) {
+          if (pipelineEngine.isRunning()) {
             this.sendNotifyToIframe('discovery.taskProgress', { error: 'already_running' });
             result = { rejected: true };
             break;
           }
 
-          const sessionId = orchestrator.generateSessionId();
+          const sessionId = pipelineEngine.generateSessionId('research-task');
           const question = payload?.question
             || `Deep investigation: ${payload?.entityName || 'unknown'} (${payload?.entityType || 'entity'})`;
           const domainId = payload?.domainId;
+          const domainName = payload?.domainName || '';
+
+          // Build config with parent domain context
+          const config: Record<string, any> = { question };
+          if (domainId) config.parentDomainId = domainId;
+          if (domainName) config.parentDomainName = domainName;
+          if (payload?.topicName) config.topicName = payload?.topicName;
+          if (payload?.keywords) config.keywords = payload?.keywords;
+          if (payload?.field) config.field = payload?.field;
 
           // Respond immediately with sessionId
           this.sendResponse(id, { started: true, sessionId, domainId }, null, source);
 
-          // Fire-and-forget — progress and completion pushed via notify
-          orchestrator.startResearch({ question }, (event: any) => {
-            // Forward research.progress → discovery.taskProgress for TaskOverviewView
-            this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
-          }, sessionId).then((startResult: any) => {
-            if (startResult?.paused || startResult?.cancelled) {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'paused', sessionId, domainId });
-            } else if (startResult?.report) {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId, report: startResult.report });
-            } else {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId });
-            }
-          }).catch((e: any) => {
-            this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId, domainId, error: e.message || String(e) });
-          });
+          // Load preset and fire-and-forget
+          (async () => {
+            const { researchTaskPreset } = await import('../../core/pipeline/presets/research-task');
+            pipelineEngine.startPipeline(researchTaskPreset, config, (event: any) => {
+              this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
+            }, sessionId).then((pipelineResult: any) => {
+              const report = pipelineResult?.data?.report;
+              if (report?.fullContent) {
+                this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId, report });
+              } else {
+                this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId });
+              }
+            }).catch((e: any) => {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId, domainId, error: e.message || String(e) });
+            });
+          })();
 
           return; // Skip unified sendResponse
         }
 
-        // === Task Session (Research Orchestrator delegation) ===
+        // === Task Session (PipelineEngine delegation) ===
         case 'discovery.getTaskSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
-          const orchestrator = researchOrchestrator.getInstance();
-          const session = await orchestrator.getSession(sid);
+          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const session = await engine.getInstance().getSession(sid);
           if (!session) { error = `Session ${sid} not found`; break; }
           result = {
             sessionId: session.sessionId,
@@ -468,28 +477,29 @@ export class DiscoveryWindowBridge {
             status: session.status,
             createdAt: session.createdAt,
             updatedAt: session.updatedAt,
-            report: session.report,
+            report: null, // Report stored in PipelineResult, not on session
             error: session.error,
-            researchCollectionId: session.researchCollectionId,
+            researchCollectionId: session.outputCollectionId,
           };
           break;
         }
         case 'discovery.resumeTask': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
-          const orchestrator = researchOrchestrator.getInstance();
-          if (orchestrator.isRunning()) {
+          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const pipelineEngine = engine.getInstance();
+          if (pipelineEngine.isRunning()) {
             this.sendNotifyToIframe('discovery.taskProgress', { error: 'already_running' });
             result = { rejected: true };
             break;
           }
           const domainId = payload?.domainId;
-          orchestrator.resumeResearch(sid, (event: any) => {
+          pipelineEngine.resumePipeline(sid, (event: any) => {
             this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
-          }).then((resumeResult: any) => {
-            if (resumeResult?.cancelled || resumeResult?.paused) {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'paused', sessionId: sid, domainId });
+          }).then((pipelineResult: any) => {
+            const report = pipelineResult?.data?.report;
+            if (report?.fullContent) {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId: sid, domainId, report });
             } else {
               this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId: sid, domainId });
             }
@@ -502,9 +512,8 @@ export class DiscoveryWindowBridge {
         case 'discovery.cancelTask': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
-          const orchestrator = researchOrchestrator.getInstance();
-          await orchestrator.cancel(sid);
+          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          await engine.getInstance().cancel(sid);
           result = { success: true };
           break;
         }

@@ -764,27 +764,6 @@ continuation-card-desc = 已執行 { $iterations } 輪，是否繼續？
 continuation-card-continue = 繼續執行
 continuation-card-stop = 停止並總結
 
-# Setup Wizard
-setup-wizard-header = 歡迎使用 Leadero
-setup-wizard-desc = 開始使用前，請設定 AI 提供商和 API 金鑰。
-setup-wizard-enter-key = 輸入 { $provider } API 金鑰...
-setup-wizard-model = 模型：
-setup-wizard-test = 測試連線
-setup-wizard-save = 儲存並開始
-setup-wizard-skip = 跳過
-setup-wizard-no-key = 請輸入 API 金鑰。
-setup-wizard-provider-not-found = 找不到提供商。
-setup-wizard-testing = 正在測試連線...
-setup-wizard-test-success = 連線成功！
-setup-wizard-no-model = 尚未分配模型。請先選擇模型並儲存。
-setup-wizard-test-failed = 連線失敗：{ $error }
-setup-wizard-configured = AI 提供商設定成功！
-setup-wizard-progress = 第 { $current } 步，共 { $total } 步
-setup-wizard-step-provider = 1. 選擇提供商
-setup-wizard-step-apikey = 2. API 金鑰
-setup-wizard-step-model = 3. 模型與測試
-setup-wizard-save-failed = 儲存失敗，請重試。
-setup-wizard-test-unavailable = 無法透過橋接進行測試
 
 prompt-rss-review-name = RSS 訂閱回顧
 prompt-rss-review-desc = 快速瀏覽所有 RSS/Atom 訂閱的最新內容，生成結構化摘要。
@@ -961,10 +940,10 @@ tools-open-usage = 用量統計
 graph-section-header = 引文圖譜
 graph-section-tooltip = 選中文獻的引文圖譜
 
-tools-open-discovery = 領域發現
+tools-open-discovery = 領域追蹤
 tools-open-semantic-search = 語義搜尋
 
-discovery-title = 領域發現
+discovery-title = 領域追蹤
 discovery-empty-title = 還沒有研究領域
 discovery-empty-desc = 建立你的第一個研究領域，開始追蹤研究實體和趨勢
 
@@ -1464,6 +1443,10 @@ slash-explain-pdf-desc = 解釋這篇 PDF 的關鍵概念
 slash-key-arguments-desc = 提取並分析這篇 PDF 的核心論點
 homepage-tagline-reader = 與這篇 PDF 對話
 
+# No-model banner (shown on HomePage when no chat model is configured)
+no-model-banner-desc = 尚未設定聊天模型，請先在設定中設定。
+no-model-banner-open-settings = 開啟設定
+
 # Semantic Search Panel
 semantic-tab-search = 語義搜尋
 semantic-tab-similar = 尋找相似
@@ -1689,6 +1672,12 @@ research-form-scope-placeholder = 指定時間範圍、方法論、特定領域�
 research-form-collection = 文獻集（選填）
 research-form-collection-all = 全部文獻庫
 research-form-cancel = 取消
+research-form-topic-name = 主題名稱
+research-form-topic-name-placeholder = 例如：RNA m6A 甲基化在癌症中的作用
+research-form-keywords = 關鍵詞
+research-form-keywords-placeholder = 輸入關鍵詞後按回車
+research-form-field = 學科 / 領域
+research-form-field-placeholder = 例如：分子生物學、自然語言處理、材料科學
 research-form-start = 開始研究
 research-form-starting = 正在啟動...
 research-form-hint = Ctrl+Enter 快速提交
@@ -1705,6 +1694,15 @@ research-delete-cancel = 取消
 research-delete-success = 研究已刪除
 research-open-collection = 開啟文獻集
 research-delete-session = 刪除研究
+
+research-add-to-following = 添加到追蹤
+research-add-to-following-pending = 添加中...
+research-add-to-following-success = 已添加
+research-following-open-hint = 在領域追蹤中查看
+research-merge-into-domain = 合併到 { $name }
+research-merge-into-domain-pending = 合併中...
+research-merge-into-domain-success = 已合併
+discovery-start-research = 啟動深度研究
 
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概覽
@@ -1955,7 +1953,7 @@ leadero-brain-window =
 leadero-research-window =
     .title = Leadero 深度研究
 leadero-discovery-window =
-    .title = Leadero 領域發現
+    .title = Leadero 領域追蹤
 leadero-usage-window =
     .title = Leadero 用量統計
 leadero-chat-window =

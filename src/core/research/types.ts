@@ -70,6 +70,16 @@ export interface ResearchConfig {
   selectedItems?: number[];
   maxPapers?: number;
   timeoutMinutes?: number;
+  /** Human-readable topic name (optional, shown in UI) */
+  topicName?: string;
+  /** User-provided keywords for the research topic */
+  keywords?: string[];
+  /** Academic field / domain label */
+  field?: string;
+  /** Parent domain ID when launched from Domain Following */
+  parentDomainId?: string;
+  /** Parent domain name for UI display */
+  parentDomainName?: string;
 }
 
 /** Result returned by ResearchOrchestrator */
