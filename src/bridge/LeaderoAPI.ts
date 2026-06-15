@@ -98,16 +98,23 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     research: {
       start: async (config: any, onProgress?: any) => {
-        const { researchTaskPreset } = await import('../core/pipeline/presets/research-task');
-        const result = await PipelineEngine.getInstance().startPipeline(researchTaskPreset, config, onProgress);
-        // Adapt PipelineResult → ResearchResult shape (UI reads .report, .sessionId)
-        return {
-          sessionId: result.sessionId,
-          report: result.data?.report || null,
-          critique: null,
-          paused: false,
-          cancelled: false,
-        };
+        const engine = PipelineEngine.getInstance();
+        if (engine.isRunning()) {
+          return { sessionId: '', report: null, critique: null, paused: false, cancelled: false };
+        }
+        try {
+          const { researchTaskPreset } = await import('../core/pipeline/presets/research-task');
+          const result = await engine.startPipeline(researchTaskPreset, config, onProgress);
+          return {
+            sessionId: result.sessionId,
+            report: result.data?.report || null,
+            critique: null,
+            paused: false,
+            cancelled: false,
+          };
+        } catch (e) {
+          return { sessionId: '', report: null, critique: null, paused: false, cancelled: false };
+        }
       },
       cancel: (sessionId?: string) => {
         PipelineEngine.getInstance().cancel(sessionId);

@@ -460,7 +460,7 @@ export const researchTaskPreset: PipelinePreset = {
       subCollection.parentID = outputCollectionId;
       await subCollection.saveTx();
       subCollectionId = subCollection.id;
-    } catch { /* non-blocking */ }
+    } catch (e) { initialState._collectionError = String(e); }
 
     // Reset singletons for this session
     researchGraphTracker.reset();
@@ -493,9 +493,18 @@ export const researchTaskPreset: PipelinePreset = {
         const adapter = new TaskEvidenceAdapter(cfg.sessionId, cfg.outputCollectionId, cfg.subCollectionId);
         await adapter.init();
         state.mutable._evidence = adapter;
+        // Sync engine's evidenceStore with adapter's internal store so
+        // checkpoint serialization captures the correct evidence data.
+        const store = adapter.getStore();
+        if (store) (state as any).evidenceStore = store;
       } catch (e) {
         Zotero.debug(`[Leadero] afterInit: adapter creation failed: ${e}`);
       }
+    }
+
+    // Report collection creation failure if any (non-blocking degradation)
+    if (state.mutable._collectionError) {
+      state.report('Warning: collection creation failed — evidence will still be archived to notes');
     }
 
     // ── Pre-search (non-blocking, best-effort) ──
@@ -585,9 +594,13 @@ export const researchTaskPreset: PipelinePreset = {
     if (cfg) {
       try {
         const adapter = new TaskEvidenceAdapter(cfg.sessionId, cfg.outputCollectionId, cfg.subCollectionId);
+        await adapter.init();
         const serialized = state.mutable._evidenceSerialized;
         if (serialized) adapter.deserialize(serialized);
         state.mutable._evidence = adapter;
+        // Sync engine's evidenceStore with adapter's internal store
+        const store = adapter.getStore();
+        if (store) (state as any).evidenceStore = store;
       } catch { /* non-blocking */ }
     }
 

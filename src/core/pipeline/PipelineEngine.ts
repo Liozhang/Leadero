@@ -98,7 +98,7 @@ class PipelineEngine {
       return {
         sessionId: '',
         pipelineType: preset.definition.type,
-        data: {},
+        data: { error: 'already_running' },
         completedAt: Date.now(),
       };
     }
@@ -817,7 +817,7 @@ class PipelineEngine {
       outputCollectionId: session.outputCollectionId,
       subCollectionId: session.subCollectionId,
       subIndexTracker: { value: phaseState.currentSubIndex },
-      mutable: { ...(phaseState.metadata || {}) },
+      mutable: { ...(phaseState.metadata || {}), _evidenceSerialized: phaseState.evidenceSerialized },
     };
   }
 
