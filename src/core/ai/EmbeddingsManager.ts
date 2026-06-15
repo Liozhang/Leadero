@@ -186,9 +186,11 @@ export class EmbeddingsManager {
       // caches don't collide, and identical texts aren't re-inferred (ONNX
       // inference is ~50-200ms/call - skipping cached hits matters at scale).
       const localKey = this.getCacheKey(text, 'local:' + localProvider.name);
-      const localCached = await this.cache.get(localKey) as { data?: { embedding?: number[] } } | null;
-      if (localCached?.data?.embedding) {
-        return localCached.data.embedding;
+      // AICache.get<T>() returns entry.value as T directly (no .data wrapper);
+      // cache.set stores the object as-is, so read .embedding off the result.
+      const localCached = await this.cache.get<{ embedding?: number[] }>(localKey);
+      if (localCached?.embedding) {
+        return localCached.embedding;
       }
       const embedding = await localProvider.embed(text);
       await this.cache.set(localKey, {
@@ -212,9 +214,9 @@ export class EmbeddingsManager {
     // Generate cache key from text hash
     const cacheKey = this.getCacheKey(text);
 
-    const cached = await this.cache.get(cacheKey) as { data?: { embedding?: number[] } } | null;
-    if (cached && cached.data?.embedding) {
-      return cached.data.embedding;
+    const cached = await this.cache.get<{ embedding?: number[] }>(cacheKey);
+    if (cached?.embedding) {
+      return cached.embedding;
     }
 
     const MAX_EMBED_RETRIES = 2;
@@ -424,9 +426,9 @@ export class EmbeddingsManager {
 
     // Cache check first (local inference still costs ~50ms network RTT)
     const cacheKey = this.getCacheKey(text, `server:${mode}:${baseUrl}:${model}`);
-    const cached = await this.cache.get(cacheKey) as { data?: { embedding?: number[] } } | null;
-    if (cached?.data?.embedding) {
-      return cached.data.embedding;
+    const cached = await this.cache.get<{ embedding?: number[] }>(cacheKey);
+    if (cached?.embedding) {
+      return cached.embedding;
     }
 
     try {

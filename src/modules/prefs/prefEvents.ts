@@ -237,30 +237,56 @@ export function bindButtonEvents() {
       updateEmbeddingServerConfigVisibility(doc, modeEl.value);
       let prevMode = modeEl.value;
       modeEl.addEventListener("command", () => {
-        const newMode = modeEl.value;
-        if (newMode === prevMode) return;
+        void (async () => {
+          const newMode = modeEl.value;
+          if (newMode === prevMode) return;
 
-        setPrefDynamic("embedding.mode", newMode);
+          // Snapshot the OLD model name BEFORE any pref change — chunk
+          // cleanup below needs the previous model, not the new one.
+          let oldModel = "";
+          try {
+            const { default: EmbeddingsManager } = await import("../../core/ai/EmbeddingsManager");
+            oldModel = EmbeddingsManager.getModelInfo().name;
+          } catch { /* best-effort */ }
 
-        // Release the local ONNX pipeline when switching away from local mode
-        // (frees hundreds of MB of model + ONNX runtime memory).
-        if (prevMode === "local" && newMode === "api") {
-          import("../../core/embedding/LocalEmbeddingProvider")
-            .then((m) => m.default.dispose?.())
-            .catch(() => { /* best-effort; mode was already flipped */ });
-        }
+          // Clean up PDF chunks for the OLD model BEFORE flipping the pref.
+          // Different models produce different-dimension vectors — leaving
+          // stale chunks causes searchFullText to throw on dimension mismatch
+          // (the old "inaccurate results" comment undersold the failure mode).
+          if (oldModel) {
+            try {
+              const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
+              await PdfChunkStore.deleteChunksByModel(oldModel);
+            } catch (e) {
+              Zotero.debug(`[Leadero] mode-switch chunk cleanup failed: ${e}`);
+            }
+          }
 
-        updateEmbeddingServerConfigVisibility(doc, newMode);
-        prevMode = newMode;
+          setPrefDynamic("embedding.mode", newMode);
 
-        // Inform user about re-index requirement. Non-destructive: old index
-        // remains but queries will return inaccurate results until re-indexed
-        // (vectors from different embedding models are not cross-compatible).
-        Services.prompt.alert(
-          NULL_WIN,
-          getString("pref-embedding-local-reindex-title"),
-          getString("pref-embedding-local-reindex-msg"),
-        );
+          // Release the local ONNX pipeline when switching AWAY from local
+          // mode (frees hundreds of MB of model + ONNX runtime memory).
+          // Covers local → api and local → any server mode (ollama/vllm/llamacpp).
+          if (prevMode === "local" && newMode !== "local") {
+            try {
+              const m = await import("../../core/embedding/LocalEmbeddingProvider");
+              m.default.dispose?.();
+            } catch { /* best-effort; mode was already flipped */ }
+          }
+
+          updateEmbeddingServerConfigVisibility(doc, newMode);
+          prevMode = newMode;
+
+          // Inform user about re-index requirement. Old chunks for the
+          // previous model have been removed; user must rebuild for the new model.
+          Services.prompt.alert(
+            NULL_WIN,
+            getString("pref-embedding-local-reindex-title"),
+            getString("pref-embedding-local-reindex-msg"),
+          );
+        })().catch((e) => {
+          Zotero.debug(`[Leadero] embedding mode switch error: ${e}`);
+        });
       });
     }
 
