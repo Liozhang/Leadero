@@ -172,6 +172,10 @@ export function registerNotifier() {
             }
           }
         } else if (event === 'delete') {
+          // Per-id cleanup: chunks.item_id stores the PARENT itemID, so
+          // deleteChunks(numId) only matches when Zotero passes the parent
+          // (e.g. parent item deletion). Attachment-only deletes are a no-op
+          // here and rely on the orphan sweep below.
           for (const id of ids) {
             const numId = Number(id);
             if (!numId) continue;
@@ -184,6 +188,20 @@ export function registerNotifier() {
               }
             })();
           }
+          // Orphan sweep: covers attachment-only delete notifications (where
+          // parentID is still alive but the PDF was replaced/removed) and any
+          // out-of-band item removals. One sweep per delete batch is cheap.
+          (async () => {
+            try {
+              const { default: PdfChunkStore } = await import('../core/search/PdfChunkStore');
+              const removed = await PdfChunkStore.deleteOrphans();
+              if (removed > 0) {
+                Zotero.debug(`[Leadero] chunk orphan sweep removed ${removed} rows`);
+              }
+            } catch (e) {
+              Zotero.debug(`[Leadero] chunk orphan sweep failed: ${e}`);
+            }
+          })();
         }
       }
 
