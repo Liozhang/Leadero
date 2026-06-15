@@ -124,18 +124,15 @@ class ModelDownloadManager {
     if (!dataDir) {
       throw new Error("Data directory not initialized — cannot resolve model storage path");
     }
-    try {
-      return PathUtils.join(dataDir, EMBEDDING_MODELS_SUBDIR, modelName);
-    } catch (e: any) {
-      // PathUtils.join can throw NS_ERROR_FILE_UNRECOGNIZED_PATH on Windows
-      // when the base path contains mixed/invalid separators.
-      // Fallback: manual concatenation with platform separator, then normalize.
-      const joined = [dataDir, EMBEDDING_MODELS_SUBDIR, modelName].join("/");
-      if (typeof OS !== "undefined" && OS.Path.normalize) {
-        return OS.Path.normalize(joined);
-      }
-      return joined;
-    }
+    // Split path segments by "/" so PathUtils.join receives clean components.
+    // nsIFile.initWithPath on Windows rejects "/" in path components
+    // (NS_ERROR_FILE_UNRECOGNIZED_PATH).
+    const parts = [
+      dataDir,
+      ...EMBEDDING_MODELS_SUBDIR.split("/"),
+      ...modelName.split("/"),
+    ];
+    return PathUtils.join(...parts);
   }
 
   /**
@@ -154,7 +151,7 @@ class ModelDownloadManager {
 
     const modelDir = this.getModelDir(modelName);
     for (const file of manifest.files) {
-      const filePath = PathUtils.join(modelDir, file.path);
+      const filePath = PathUtils.join(modelDir, ...file.path.split("/"));
       try {
         const exists = await IOUtils.exists(filePath);
         if (!exists) return false;
@@ -184,7 +181,7 @@ class ModelDownloadManager {
     await IOUtils.makeDirectory(modelDir);
 
     for (const file of manifest.files) {
-      const filePath = PathUtils.join(modelDir, file.path);
+      const filePath = PathUtils.join(modelDir, ...file.path.split("/"));
 
       // Ensure parent subdir exists (e.g., onnx/)
       const parentDir = PathUtils.parent(filePath);
