@@ -17,6 +17,11 @@ export interface InlineCitationsResult {
   results: ParagraphCitation[];
   citedItemIds: number[];
   bibliography: string;
+  /** True if the input had more paragraphs than MAX_PARAGRAPHS — only the
+   *  first MAX_PARAGRAPHS were processed. Agent should warn the user. */
+  truncated?: boolean;
+  /** Total paragraphs in the input (before truncation). */
+  totalParagraphs?: number;
 }
 
 export interface CitationSuggestion {
@@ -30,6 +35,22 @@ export interface CitationSuggestion {
 }
 
 class CitationAdvisor {
+  /**
+   * Hard cap on the number of paragraphs processed in a single
+   * findInlineCitations call. Each paragraph triggers a full-library semantic
+   * search (2-5s each) — without this cap, a 100-paragraph draft would
+   * freeze the agent for 5-8 minutes and flood its context with candidates.
+   */
+  private static readonly MAX_PARAGRAPHS = 50;
+
+  /**
+   * Max concurrent paragraph searches. OpenAI embedding API tolerates 5+,
+   * but findInlineCitations also hits Zotero.Search for fallback and shares
+   * the EmbeddingsManager worker pool with other features — 3 is a safe
+   * middle ground. Local ONNX mode ignores this (embedBatch forces serial).
+   */
+  private static readonly SEARCH_CONCURRENCY = 3;
+
   async suggestCitations(
     text: string,
     maxSuggestions: number = 5,
@@ -207,40 +228,65 @@ class CitationAdvisor {
       return { results: [], citedItemIds: [], bibliography: "" };
     }
 
-    const paragraphs = this.splitParagraphs(text);
-    const results: ParagraphCitation[] = [];
+    const allParagraphs = this.splitParagraphs(text);
+    const truncated = allParagraphs.length > CitationAdvisor.MAX_PARAGRAPHS;
+    const paragraphs = truncated
+      ? allParagraphs.slice(0, CitationAdvisor.MAX_PARAGRAPHS)
+      : allParagraphs;
+    const results: ParagraphCitation[] = new Array(paragraphs.length);
 
-    for (let i = 0; i < paragraphs.length; i++) {
-      const para = paragraphs[i];
-      const candidates = await this.searchCandidatesForParagraph(
-        para,
-        threshold,
-        collectionId,
-      );
+    // Concurrent worker pool: each worker grabs the next paragraph index and
+    // runs its semantic+keyword search. Bounded concurrency avoids swamping
+    // the embedding API while still parallelising I/O-bound searches.
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < paragraphs.length) {
+        const i = cursor++;
+        const para = paragraphs[i];
+        const candidates = await this.searchCandidatesForParagraph(
+          para,
+          threshold,
+          collectionId,
+        );
 
-      const citations: ParagraphCitationEntry[] = candidates
-        .slice(0, maxPerParagraph)
-        .map((c) => {
-          const item = Zotero.Items.get(c.itemId);
-          return {
-            itemId: c.itemId,
-            title: item?.getField("title") || "",
-            similarity: c.similarity,
-            matchedField: c.matchedField,
-          };
-        });
+        const citations: ParagraphCitationEntry[] = candidates
+          .slice(0, maxPerParagraph)
+          .map((c) => {
+            const item = Zotero.Items.get(c.itemId);
+            return {
+              itemId: c.itemId,
+              title: item?.getField("title") || "",
+              similarity: c.similarity,
+              matchedField: c.matchedField,
+            };
+          });
 
-      results.push({
-        paragraphIndex: i,
-        paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
-        citations,
-      });
-    }
+        results[i] = {
+          paragraphIndex: i,
+          paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
+          citations,
+        };
+      }
+    };
+
+    const workerCount = Math.min(
+      CitationAdvisor.SEARCH_CONCURRENCY,
+      paragraphs.length,
+    );
+    await Promise.all(
+      Array.from({ length: workerCount }, () => worker()),
+    );
 
     const { citedItemIds } = assignCitationNumbers(results);
     const bibliography = await aggregateBibliography(citedItemIds, style);
 
-    return { results, citedItemIds, bibliography };
+    return {
+      results,
+      citedItemIds,
+      bibliography,
+      truncated,
+      totalParagraphs: allParagraphs.length,
+    };
   }
 
   /**
