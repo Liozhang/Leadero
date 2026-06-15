@@ -10,6 +10,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
+import Button from '../ui/Button';
 import type { DomainActivity } from '../../../types/discovery';
 
 function getActivityTypeLabels(): Record<string, string> {
@@ -102,8 +103,9 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
       </div>
 
       {hasMore && (
-        <button
-          className="leadero-btn"
+        <Button
+          size="md"
+          variant="outline"
           onClick={() => setPage(p => p + 1)}
           disabled={loading}
           style={{ display: 'block', width: '100%', marginTop: 'var(--space-2, 8px)' }}
@@ -111,7 +113,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
           {loading
             ? (getString('discovery-loading') || 'Loading...')
             : (getString('discovery-load-more') || 'Load more')}
-        </button>
+        </Button>
       )}
     </div>
   );

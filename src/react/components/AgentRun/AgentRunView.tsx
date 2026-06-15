@@ -40,6 +40,7 @@ import { ResultDisplay } from './ToolCallDisplay/ResultDisplay';
 import { QuoteChip } from '../Input/QuoteBadges';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
 import { sendToBackend } from '../../utils/bridge';
+import Button from '../ui/Button';
 
 export interface AgentRunViewProps {
   userMessage: ChatMessage;
@@ -202,9 +203,14 @@ interface UserRequestViewProps {
 function UserRequestActions({ message, onAction }: UserRequestViewProps) {
   return (
     <div className="leadero-user-request-actions" role="toolbar" aria-label="Message actions">
-      <div className="leadero-action-btn" role="button" tabIndex={0} data-tooltip={getString('chat-action-copy-markdown')} aria-label={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAction(message.id, 'copy'); } }}>
-        <CopyIcon size={ICON.sm} />
-      </div>
+      <Button
+        variant="ghost-tertiary"
+        className="action-btn"
+        tooltip={getString('chat-action-copy-markdown')}
+        ariaLabel={getString('chat-action-copy-markdown')}
+        icon={<CopyIcon size={ICON.sm} />}
+        onClick={() => onAction(message.id, 'copy')}
+      />
     </div>
   );
 }
@@ -317,27 +323,38 @@ function ModelResponseActions({ message, onAction }: ModelResponseActionsProps) 
 
   return (
     <div className="leadero-model-response-actions" role="toolbar" aria-label="Response actions">
-      <div className="leadero-action-btn" role="button" tabIndex={0} data-tooltip={getString('chat-action-copy-markdown')} aria-label={getString('chat-action-copy-markdown')} onClick={() => onAction(message.id, 'copy')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAction(message.id, 'copy'); } }}>
-        <CopyIcon size={ICON.sm} />
-      </div>
-      <div
-        className={`leadero-action-btn${isSourceMode ? ' active' : ''}`}
-        role="button"
-        tabIndex={0}
-        data-tooltip={getString('chat-action-view-source')}
-        aria-label={getString('chat-action-view-source')}
-        aria-pressed={isSourceMode}
+      <Button
+        variant="ghost-tertiary"
+        className="action-btn"
+        tooltip={getString('chat-action-copy-markdown')}
+        ariaLabel={getString('chat-action-copy-markdown')}
+        icon={<CopyIcon size={ICON.sm} />}
+        onClick={() => onAction(message.id, 'copy')}
+      />
+      <Button
+        variant="ghost-tertiary"
+        className={`action-btn${isSourceMode ? ' active' : ''}`}
+        tooltip={getString('chat-action-view-source')}
+        ariaLabel={getString('chat-action-view-source')}
+        icon={<CodeIcon size={ICON.sm} />}
         onClick={() => setShowSourceId(isSourceMode ? null : message.id)}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowSourceId(isSourceMode ? null : message.id); } }}
-      >
-        <CodeIcon size={ICON.sm} />
-      </div>
-      <div className="leadero-action-btn" role="button" tabIndex={0} data-tooltip={getString('chat-action-regenerate')} aria-label={getString('chat-action-regenerate')} onClick={() => onAction(message.id, 'regenerate')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAction(message.id, 'regenerate'); } }}>
-        <RefreshIcon size={ICON.sm} />
-      </div>
-      <div className="leadero-action-btn" role="button" tabIndex={0} data-tooltip={getString('chat-action-save-as-note')} aria-label={getString('chat-action-save-as-note')} onClick={() => onAction(message.id, 'saveAsNote')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAction(message.id, 'saveAsNote'); } }}>
-        <NoteIcon size={ICON.sm} />
-      </div>
+      />
+      <Button
+        variant="ghost-tertiary"
+        className="action-btn"
+        tooltip={getString('chat-action-regenerate')}
+        ariaLabel={getString('chat-action-regenerate')}
+        icon={<RefreshIcon size={ICON.sm} />}
+        onClick={() => onAction(message.id, 'regenerate')}
+      />
+      <Button
+        variant="ghost-tertiary"
+        className="action-btn"
+        tooltip={getString('chat-action-save-as-note')}
+        ariaLabel={getString('chat-action-save-as-note')}
+        icon={<NoteIcon size={ICON.sm} />}
+        onClick={() => onAction(message.id, 'saveAsNote')}
+      />
     </div>
   );
 }
@@ -359,21 +376,19 @@ function ThinkingPartView({ messageId, thinkingSteps }: ThinkingPartViewProps) {
 
   return (
     <div className="leadero-thinking-part">
-      <div
+      <button
         className="leadero-thinking-part-header"
-        role="button"
-        tabIndex={0}
+        type="button"
         aria-expanded={isExpanded}
         aria-label={getString('chat-thinking-label')}
         onClick={() => setThinkingExpanded((prev) => ({ ...prev, [messageId]: !isExpanded }))}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setThinkingExpanded((prev) => ({ ...prev, [messageId]: !isExpanded })); } }}
       >
         <ChevronDownIcon
           size={ICON.sm}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
         <span className="leadero-thinking-part-label">{getString('chat-thinking-label')}</span>
-      </div>
+      </button>
       {isExpanded && (
         <div className="leadero-thinking-part-content">
           {items.map((step, i) => (
@@ -425,21 +440,19 @@ function ThinkingChip({ content, index }: { content: string; index: number }) {
   const truncated = content.length > 80 ? content.slice(0, 80) + '...' : content;
 
   return (
-    <div
+    <button
       className="leadero-thinking-chip"
-      role="button"
-      tabIndex={0}
+      type="button"
       aria-expanded={expandedMap[`thinking-${index}`] ?? false}
       onClick={() => setThinkingExpanded((prev) => ({
         ...prev,
         [`thinking-${index}`]: !(prev[`thinking-${index}`] ?? false),
       }))}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setThinkingExpanded((prev) => ({ ...prev, [`thinking-${index}`]: !(prev[`thinking-${index}`] ?? false) })); } }}
       title={content}
     >
       <span className="leadero-thinking-chip-icon"><BrainIcon size={ICON.sm} /></span>
       <span className="leadero-thinking-chip-text">{truncated}</span>
-    </div>
+    </button>
   );
 }
 
@@ -471,13 +484,11 @@ function InlineToolCall({ entry, toolKey }: InlineToolCallProps) {
 
   return (
     <div className={`inline-tool-call${failed ? ' failed' : ''}`} role="region" aria-label={label}>
-      <div
+      <button
         className="inline-tool-call-header"
-        role="button"
-        tabIndex={0}
+        type="button"
         aria-expanded={isExpanded}
         onClick={() => setToolExpanded((prev) => ({ ...prev, [toolKey]: !isExpanded }))}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setToolExpanded((prev) => ({ ...prev, [toolKey]: !isExpanded })); } }}
       >
         <ToolIcon size={ICON.sm} />
         <span className="inline-tool-call-name">{label}</span>
@@ -488,7 +499,7 @@ function InlineToolCall({ entry, toolKey }: InlineToolCallProps) {
           size={ICON.xs}
           className={`chevron-toggle${isExpanded ? ' expanded' : ''}`}
         />
-      </div>
+      </button>
       {isExpanded && (
         <div className="inline-tool-call-body">
           <ArgumentDisplay args={args} />

@@ -8,6 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
+import Button from '../ui/Button';
 
 interface NewResearchFormProps {
   onStart: (config: ResearchConfig) => void;
@@ -191,16 +192,17 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       <div className="research-dash-form-actions">
         <div className="research-dash-form-hint">{getString('research-form-hint')}</div>
         <div className="research-dash-form-actions-buttons">
-          <button className="leadero-btn" onClick={onCancel}>
+          <Button variant="outline" size="md" onClick={onCancel}>
             {getString('research-form-cancel')}
-          </button>
-          <button
-            className="leadero-btn leadero-btn-primary"
+          </Button>
+          <Button
+            variant="solid"
+            size="md"
             disabled={!canStart}
             onClick={handleStart}
           >
             {starting ? getString('research-form-starting') : getString('research-form-start')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

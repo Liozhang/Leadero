@@ -51,18 +51,11 @@ const LiveToolCard = React.memo(function LiveToolCard({
 
   return (
     <div className={`inline-tool-call${failed ? ' failed' : ''}`}>
-      <div
+      <button
         className="inline-tool-call-header"
-        role="button"
-        tabIndex={0}
+        type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setExpanded((prev) => !prev);
-          }
-        }}
       >
         <ToolIcon size={ICON.sm} />
         <span className="inline-tool-call-name">{label}</span>
@@ -73,7 +66,7 @@ const LiveToolCard = React.memo(function LiveToolCard({
           size={ICON.xs}
           className={`chevron-toggle${expanded ? ' expanded' : ''}`}
         />
-      </div>
+      </button>
       {expanded && (
         <div className="inline-tool-call-body">
           <ArgumentDisplay args={args} />

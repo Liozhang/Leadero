@@ -7,7 +7,7 @@ import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import { Spinner } from '../ui/Spinner';
+import Button from '../ui/Button';
 
 export interface ContinuationCardProps {
   iterations: number;
@@ -30,32 +30,26 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
       <div className="approval-card-header">{getString('continuation-card-title')}</div>
       <div className="approval-card-desc">{getString('continuation-card-desc', { args: { iterations } })}</div>
       <div className="approval-card-actions">
-        <div
-          role="button"
-          tabIndex={submitting ? -1 : 0}
-          className={`approval-btn approval-btn-session${submitting ? ' disabled' : ''}`}
-          style={submitting ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+        <Button
+          variant="solid-green"
+          size="base"
+          icon={<PlayCircleIcon size={ICON.base} />}
+          loading={submitting && clickedContinue === true}
+          disabled={submitting}
           onClick={() => handleDecision(true)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleDecision(true);
-          }}
         >
-          {submitting && clickedContinue === true ? <Spinner size={ICON.base} /> : <PlayCircleIcon size={ICON.base} />}
           {getString('continuation-card-continue')}
-        </div>
-        <div
-          role="button"
-          tabIndex={submitting ? -1 : 0}
-          className={`approval-btn approval-btn-block${submitting ? ' disabled' : ''}`}
-          style={submitting ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+        </Button>
+        <Button
+          variant="solid-red"
+          size="base"
+          icon={<StopIcon size={ICON.base} />}
+          loading={submitting && clickedContinue === false}
+          disabled={submitting}
           onClick={() => handleDecision(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleDecision(false);
-          }}
         >
-          {submitting && clickedContinue === false ? <Spinner size={ICON.base} /> : <StopIcon size={ICON.base} />}
           {getString('continuation-card-stop')}
-        </div>
+        </Button>
       </div>
     </div>
   );

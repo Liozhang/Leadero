@@ -9,6 +9,7 @@ import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { PHASE_ORDER } from './SubtaskList';
 import { XIconSvg, CheckIconSvg } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import Button from '../ui/Button';
 
 interface TaskCardProps {
   session: ResearchSessionSummary;
@@ -60,18 +61,22 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
           {getString('research-delete-confirm')}
         </div>
         <div className="research-dash-delete-confirm-actions">
-          <button
-            className="leadero-btn leadero-btn-danger research-dash-delete-confirm-btn"
+          <Button
+            variant="outline"
+            size="md"
+            className="danger research-dash-delete-confirm-btn"
             onClick={handleConfirm}
           >
             {getString('research-delete-session')}
-          </button>
-          <button
-            className="leadero-btn research-dash-delete-confirm-btn"
+          </Button>
+          <Button
+            variant="outline"
+            size="md"
+            className="research-dash-delete-confirm-btn"
             onClick={handleCancelConfirm}
           >
             {getString('research-delete-cancel')}
-          </button>
+          </Button>
         </div>
       </div>
     );

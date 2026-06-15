@@ -9,7 +9,7 @@ import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import { Spinner } from '../ui/Spinner';
+import Button from '../ui/Button';
 
 export interface ApprovalCardProps {
   skillId: string;
@@ -37,10 +37,10 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
     return () => clearTimeout(timeout);
   }, [onDecision]);
 
-  const buttons: Array<{ label: string; value: ApprovalDecision; cls: string; icon: React.ReactNode }> = [
-    { label: getString('approval-card-block'), value: 'block', cls: 'approval-btn-block', icon: <ShieldIcon size={ICON.base} /> },
-    { label: getString('approval-card-allow-once'), value: 'allow_once', cls: 'approval-btn-once', icon: <CheckCircleIcon size={ICON.base} /> },
-    { label: getString('approval-card-allow-session'), value: 'allow_session', cls: 'approval-btn-session', icon: <ShieldCheckIcon size={ICON.base} /> },
+  const buttons: Array<{ label: string; value: ApprovalDecision; variant: 'solid-red' | 'solid' | 'solid-green'; icon: React.ReactNode }> = [
+    { label: getString('approval-card-block'), value: 'block', variant: 'solid-red', icon: <ShieldIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-once'), value: 'allow_once', variant: 'solid', icon: <CheckCircleIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-session'), value: 'allow_session', variant: 'solid-green', icon: <ShieldCheckIcon size={ICON.base} /> },
   ];
 
   return (
@@ -49,16 +49,17 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
       <div className="approval-card-desc">{argsSummary}</div>
       <div className="approval-card-actions">
         {buttons.map((btn) => (
-          <button
+          <Button
             key={btn.value}
-            type="button"
+            variant={btn.variant}
+            size="base"
+            icon={btn.icon}
+            loading={submitting && clickedBtn === btn.value}
             disabled={submitting}
-            className={`approval-btn ${btn.cls}`}
             onClick={() => handleDecision(btn.value)}
           >
-            {submitting && clickedBtn === btn.value ? <Spinner size={ICON.base} /> : btn.icon}
             {btn.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

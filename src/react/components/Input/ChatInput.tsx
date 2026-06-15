@@ -613,25 +613,16 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
         {/* Floating buttons inside input */}
         <div className="chat-input-float">
           {!isExecuting && sessionId && (
-            <div
+            <button
               className={`attachment-btn${undoing || undoState.depth === 0 ? ' disabled' : ''}`}
+              type="button"
+              disabled={undoing || undoState.depth === 0}
               onClick={() => {
                 if (undoing || undoState.depth === 0) return;
                 setUndoing(true);
                 sendToBackend('executeUndo', { sessionId });
                 setTimeout(() => setUndoing(false), 2000);
               }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  if (undoing || undoState.depth === 0) return;
-                  setUndoing(true);
-                  sendToBackend('executeUndo', { sessionId });
-                  setTimeout(() => setUndoing(false), 2000);
-                }
-              }}
-              role="button"
-              tabIndex={undoing || undoState.depth === 0 ? -1 : 0}
               title={undoState.description
                 ? `${getString('chat-action-undo')}: ${undoState.description}`
                 : getString('chat-action-undo')}
@@ -641,58 +632,51 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
               {undoState.depth > 0 && (
                 <span className="undo-badge">{undoState.depth}</span>
               )}
-            </div>
+            </button>
           )}
-          <div
+          <button
             className="attachment-btn"
+            type="button"
             onClick={() => setShowItemPicker(true)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowItemPicker(true); } }}
-            role="button"
-            tabIndex={0}
             title={getString('chat-input-attach-file')}
             aria-label={getString('chat-input-attach-file')}
           >
             <FileUpIcon size={ICON.lg} />
-          </div>
+          </button>
           {isExecuting ? (
             <>
               {onSteer && text.trim() && (
-                <div
+                <button
                   className="send-btn steer ready"
+                  type="button"
                   onClick={handleSend}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSend(); } }}
-                  role="button"
-                  tabIndex={0}
                   title={getString('chat-action-send-steering')}
                   aria-label={getString('chat-action-send-steering')}
                 >
                   <SendIcon size={ICON.lg} />
-                </div>
+                </button>
               )}
-              <div
+              <button
                 className="send-btn stop"
+                type="button"
                 onClick={onCancel}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCancel(); } }}
-                role="button"
-                tabIndex={0}
                 title={getString('chat-action-stop')}
                 aria-label={getString('chat-action-stop')}
               >
                 <StopIcon size={ICON.lg} />
-              </div>
+              </button>
             </>
           ) : (
-            <div
+            <button
               className={`send-btn${!canSend ? ' disabled' : ''}${canSend ? ' ready' : ''}`}
+              type="button"
+              disabled={!canSend}
               onClick={handleSend}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSend(); } }}
-              role="button"
-              tabIndex={canSend ? 0 : -1}
               title={getString('chat-input-send')}
               aria-label={getString('chat-input-send')}
             >
               <SendIcon size={ICON.lg} />
-            </div>
+            </button>
           )}
         </div>
         </div>

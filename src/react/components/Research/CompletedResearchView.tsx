@@ -13,6 +13,7 @@ import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
+import Button from '../ui/Button';
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -142,30 +143,30 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
         {confirmingDelete ? (
           <div className="research-dash-delete-confirm">
             <span className="research-dash-delete-confirm-text">{getString('research-delete-confirm')}</span>
-            <button className="leadero-btn leadero-btn-danger research-dash-delete-confirm-btn" onClick={handleDeleteConfirm}>
+            <Button variant="outline" size="md" className="danger research-dash-delete-confirm-btn" onClick={handleDeleteConfirm}>
               {getString('research-delete-session')}
-            </button>
-            <button className="leadero-btn research-dash-delete-confirm-btn" onClick={handleDeleteCancel}>
+            </Button>
+            <Button variant="outline" size="md" className="research-dash-delete-confirm-btn" onClick={handleDeleteCancel}>
               {getString('research-delete-cancel')}
-            </button>
+            </Button>
           </div>
         ) : (
           <>
-            <button className="leadero-btn" onClick={onCopy}>
+            <Button variant="outline" size="md" onClick={onCopy}>
               {getString('research-report-copy')}
-            </button>
-            <button className="leadero-btn" onClick={onExport}>
+            </Button>
+            <Button variant="outline" size="md" onClick={onExport}>
               {getString('research-report-export')}
-            </button>
+            </Button>
             {addToFollowingState === 'idle' && !session.addedToDomainId && (
-              <button className="leadero-btn" onClick={handleAddToFollowing}>
+              <Button variant="outline" size="md" onClick={handleAddToFollowing}>
                 {getString('research-add-to-following')}
-              </button>
+              </Button>
             )}
             {addToFollowingState === 'pending' && (
-              <button className="leadero-btn" disabled>
+              <Button variant="outline" size="md" disabled>
                 {getString('research-add-to-following-pending')}
-              </button>
+              </Button>
             )}
             {addToFollowingState === 'success' && (
               <span
@@ -180,9 +181,9 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
                 {getString('research-add-to-following-success')}
               </span>
             )}
-            <button className="leadero-btn leadero-btn-danger research-dash-delete-auto" onClick={handleDeleteClick}>
+            <Button variant="outline" size="md" className="danger research-dash-delete-auto" onClick={handleDeleteClick}>
               {getString('research-delete-session')}
-            </button>
+            </Button>
           </>
         )}
       </div>

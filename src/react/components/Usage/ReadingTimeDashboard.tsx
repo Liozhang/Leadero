@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 import { HEATMAP_COLORS, HEATMAP_CELL_PX } from './chartConstants';
 
 type ReadingRangeType = '7d' | '30d' | 'all';
@@ -137,7 +138,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
         <div className="leadero-empty">
           <div className="leadero-empty-title">{getString('reading-load-error')}</div>
           <div className="leadero-empty-desc">{error}</div>
-          <button className="leadero-btn" onClick={() => fetchData()}>{getString('reading-retry')}</button>
+          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('reading-retry')}</Button>
         </div>
       ) : stats != null ? (
         <>
@@ -336,24 +337,28 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
       <div className="usage-breakdown-toolbar">
         <div className="usage-options-bar">
           {tabs.map(t => (
-            <button
+            <Button
               key={t.id}
-              className={`leadero-btn ${view === t.id ? 'active' : ''}`}
+              size="md"
+              variant="outline"
+              className={view === t.id ? 'active' : ''}
               onClick={() => onViewChange(t.id)}
             >
               {getString(t.labelKey)}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="usage-range-bar">
           {(['7d', '30d', 'all'] as ReadingRangeType[]).map(r => (
-            <button
+            <Button
               key={r}
-              className={`leadero-btn ${range === r ? 'active' : ''}`}
+              size="md"
+              variant="outline"
+              className={range === r ? 'active' : ''}
               onClick={() => onRangeChange(r)}
             >
               {getString(`usage-${r}`)}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

@@ -23,6 +23,7 @@ import { MiningConfigModal } from './MiningConfigModal';
 import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
 import { StatusBadge } from '../ui/StatusBadge';
+import Button from '../ui/Button';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
@@ -292,8 +293,9 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
               <div className="discovery-domain-name">{domain.name}</div>
             </div>
             <StatusBadge status={domain.status} label={getStatusLabel(domain.status)} />
-            <button
-              className="leadero-btn leadero-btn-primary"
+            <Button
+              size="md"
+              variant="solid"
               style={{ marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)', padding: 'var(--space-1) var(--space-2)' }}
               onClick={() => {
                 discRequest('discovery.startDeepResearch', {
@@ -305,7 +307,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
               }}
             >
               {getString('discovery-start-research') || 'Start Deep Research'}
-            </button>
+            </Button>
             {onDeleteDomain && (
               <div className="discovery-header-actions">
                 <button
@@ -377,15 +379,16 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                     {totalEntities} {getString('discovery-entities') || 'entities'}
                   </div>
                   <div style={{ display: 'flex', gap: 'var(--space-1-5)' }}>
-                    <button
+                    <Button
+                      size="md"
                       onClick={() => setMiningConfigOpen(true)}
-                      className="leadero-btn"
+                      variant="outline"
                     >
                       {getString('discovery-mining-config') || 'Mining'}
-                    </button>
-                    <button onClick={() => setShowAddForm(true)} className="leadero-btn">
+                    </Button>
+                    <Button size="md" onClick={() => setShowAddForm(true)} variant="outline">
                       + {getString('discovery-add-entity') || 'Add'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -393,9 +396,9 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 {entityError ? (
                   <div className="discovery-error-state">
                     <div className="discovery-error-text">{entityError}</div>
-                    <button onClick={fetchEntities} className="leadero-btn">
+                    <Button size="md" onClick={fetchEntities} variant="outline">
                       {getString('discovery-refresh') || 'Retry'}
-                    </button>
+                    </Button>
                   </div>
                 ) : loading ? (
                   <div className="discovery-loading-state">
@@ -419,23 +422,25 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
                     {totalPages > 1 && (
                       <div className="leadero-pagination">
-                        <button
+                        <Button
+                          size="md"
                           disabled={page <= 1}
                           onClick={() => setPage(p => p - 1)}
-                          className="leadero-btn"
+                          variant="outline"
                         >
                           ←
-                        </button>
+                        </Button>
                         <span className="leadero-pagination-info">
                           {page} / {totalPages}
                         </span>
-                        <button
+                        <Button
+                          size="md"
                           disabled={page >= totalPages}
                           onClick={() => setPage(p => p + 1)}
-                          className="leadero-btn"
+                          variant="outline"
                         >
                           →
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </>

@@ -24,6 +24,7 @@ import { ActiveResearchView } from './ActiveResearchView';
 import { CompletedResearchView } from './CompletedResearchView';
 
 import { researchRequest } from './researchRequest';
+import Button from '../ui/Button';
 
 const bridge = (): any => (window as any).__bridge;
 
@@ -303,9 +304,9 @@ export function ResearchDashboard(): React.ReactElement {
       <nav className="research-dash-nav">
         <div className="research-dash-nav-header">
           <span>{getString('research-dash-title')}</span>
-          <button className="leadero-btn leadero-btn-primary" onClick={handleNewResearch} title={getString('research-start-new')}>
+          <Button variant="solid" size="md" onClick={handleNewResearch} title={getString('research-start-new')}>
             +
-          </button>
+          </Button>
         </div>
 
         {/* Filter tabs */}

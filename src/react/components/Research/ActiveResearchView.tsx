@@ -8,6 +8,7 @@ import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from './SubtaskList';
+import Button from '../ui/Button';
 
 interface PhaseEventData {
   phase: { name: string; index?: number; total?: number; subIndex?: number; subTotal?: number };
@@ -129,13 +130,13 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
         </div>
         <div className="research-dash-active-actions-right">
           {isPaused ? (
-            <button className="leadero-btn leadero-btn-primary" onClick={onResume}>
+            <Button variant="solid" size="md" onClick={onResume}>
               {getString('research-resume')}
-            </button>
+            </Button>
           ) : (
-            <button className="leadero-btn leadero-btn-danger" onClick={onCancel}>
+            <Button variant="outline" size="md" className="danger" onClick={onCancel}>
               {getString('research-cancel')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

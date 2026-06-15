@@ -14,6 +14,7 @@ import { DomainDetail } from './DomainDetail';
 import { getString } from '../../utils/locale';
 import type { ResearchDomain } from '../../../types/discovery';
 import { discRequest } from '../../utils/discoveryBridge';
+import Button from '../ui/Button';
 
 export const DiscoveryDashboard: React.FC = () => {
   const [view, setView] = useState<'list' | 'create' | 'detail'>('list');
@@ -116,9 +117,9 @@ export const DiscoveryDashboard: React.FC = () => {
           <div className="leadero-error-banner">
             {error}
           </div>
-          <button className="leadero-btn" onClick={fetchDomains}>
+          <Button variant="outline" size="md" onClick={fetchDomains}>
             {getString('discovery-refresh') || 'Retry'}
-          </button>
+          </Button>
         </div>
       </div>
     );

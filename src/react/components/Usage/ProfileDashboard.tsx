@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult } from '../../../types/memory';
+import Button from '../ui/Button';
 
 async function usageRequest<T = any>(method: string, payload?: any): Promise<T | null> {
   const b = (window as any).__bridge;
@@ -104,19 +105,19 @@ export function ProfileDashboard(): React.ReactElement {
           {isExtracting ? (
             <>
               <span className="profile-phase-label-inline">{phaseLabel}</span>
-              <button className="leadero-btn" onClick={handleCancel}>
+              <Button size="md" variant="outline" onClick={handleCancel}>
                 {getString('profile-btn-cancel')}
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button className="leadero-btn leadero-btn-primary" onClick={handleExtract}>
+              <Button size="md" variant="solid" onClick={handleExtract}>
                 {getString(hasData ? 'profile-btn-refresh' : 'profile-btn-extract')}
-              </button>
+              </Button>
               {hasData && (
-                <button className="leadero-btn leadero-btn-danger" onClick={handleClear}>
+                <Button size="md" variant="outline" className="danger" onClick={handleClear}>
                   {getString('profile-btn-clear')}
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -129,7 +130,7 @@ export function ProfileDashboard(): React.ReactElement {
           <div className="profile-error-text">
             {getString('profile-extraction-failed', { args: { error: errorMsg } })}
           </div>
-          <button className="leadero-btn" onClick={handleExtract}>{getString('usage-retry')}</button>
+          <Button size="md" variant="outline" onClick={handleExtract}>{getString('usage-retry')}</Button>
         </div>
       )}
 

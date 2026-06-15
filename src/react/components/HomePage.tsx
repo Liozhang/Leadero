@@ -106,15 +106,13 @@ const HomePage: React.FC<HomePageProps> = ({
             <div className="leadero-no-model-banner-text">
               {getString('no-model-banner-desc')}
             </div>
-            <div
+            <button
               className="leadero-no-model-banner-btn"
-              role="button"
-              tabIndex={0}
+              type="button"
               onClick={openSettings}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSettings(); } }}
             >
               {getString('no-model-banner-open-settings')}
-            </div>
+            </button>
           </div>
         )}
 

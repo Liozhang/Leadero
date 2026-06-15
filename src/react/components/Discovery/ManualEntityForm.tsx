@@ -12,6 +12,7 @@ import { getString } from '../../utils/locale';
 import { FormInput } from '../ui/FormInput';
 import { ENTITY_TYPES, ENTITY_EXTRA_FIELDS } from './constants';
 import type { DomainEntity, EntityType } from '../../../types/discovery';
+import Button from '../ui/Button';
 
 interface Props {
   domainId: string;
@@ -167,18 +168,19 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
 
         {/* Footer */}
         <div className="leadero-dialog-actions discovery-form-actions">
-          <button onClick={onCancel} className="leadero-btn">
+          <Button onClick={onCancel} variant="outline" size="md">
             {getString('discovery-cancel') || 'Cancel'}
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleSave}
             disabled={saving}
-            className="leadero-btn-primary leadero-btn"
+            variant="solid"
+            size="md"
           >
             {saving
               ? (getString('discovery-saving') || 'Saving...')
               : (getString('discovery-save') || 'Save')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

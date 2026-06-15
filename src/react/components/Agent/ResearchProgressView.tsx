@@ -17,6 +17,7 @@ import { MicroscopeIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
+import Button from '../ui/Button';
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
@@ -117,12 +118,13 @@ export function ResearchProgressView() {
 
       {/* Cancel button */}
       <div className="research-progress-actions">
-        <button
-          className="research-btn research-btn-cancel"
+        <Button
+          variant="outline"
+          size="md"
           onClick={() => sendToBackend('researchCancel')}
         >
           {getString('research-cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );

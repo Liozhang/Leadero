@@ -20,17 +20,16 @@ export function ScrollToBottomButton({ visible, onClick, unreadCount }: ScrollTo
   if (!visible) return null;
 
   return (
-    <div
+    <button
       className="leadero-scroll-down"
       onClick={onClick}
-      role="button"
-      tabIndex={0}
+      type="button"
       title={getString('btn-scroll-to-bottom')}
     >
       <ArrowDownIcon size={ICON.base} />
       {unreadCount !== undefined && unreadCount > 0 && (
         <span className="leadero-scroll-down-badge">{unreadCount}</span>
       )}
-    </div>
+    </button>
   );
 }

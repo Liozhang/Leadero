@@ -7,6 +7,7 @@ import { getString } from '../../utils/locale';
 import { formatRelativeTime } from '../../utils/locale';
 import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import Button from '../ui/Button';
 
 export interface PausedSession {
   sessionId: string;
@@ -51,29 +52,35 @@ export function ResearchResumeCard({
             </div>
             {s.error && <div className="research-resume-error">{s.error}</div>}
             <div className="research-resume-actions">
-              <button
-                className="research-btn research-btn-start"
+              <Button
+                variant="solid"
+                size="md"
+                icon={<PlayCircleIcon size={ICON.base} />}
                 onClick={() => onResume(s.sessionId)}
               >
-                <PlayCircleIcon size={ICON.base} />
                 {getString('research-resume')}
-              </button>
-              <button
-                className="research-btn research-btn-cancel"
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
+                icon={<TrashIcon size={ICON.base} />}
                 onClick={() => handleDiscard(s.sessionId)}
               >
-                <TrashIcon size={ICON.base} />
                 {getString('research-discard')}
-              </button>
+              </Button>
             </div>
           </div>
         ))}
       </div>
       <div className="research-card-actions">
-        <button className="research-btn research-btn-start" onClick={onNewResearch}>
-          <PlusIcon size={ICON.base} />
+        <Button
+          variant="solid"
+          size="md"
+          icon={<PlusIcon size={ICON.base} />}
+          onClick={onNewResearch}
+        >
           {getString('research-start-new')}
-        </button>
+        </Button>
       </div>
     </div>
   );

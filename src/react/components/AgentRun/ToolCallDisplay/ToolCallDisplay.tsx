@@ -27,14 +27,12 @@ export const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({ messageId, too
 
   return (
     <div className="tool-call-display">
-      <div
+      <button
         className="tool-call-display-header"
-        role="button"
-        tabIndex={0}
+        type="button"
         aria-expanded={isExpanded}
         aria-label={getString('chat-tool-calls-label', { args: { count: toolCalls.length } })}
         onClick={() => setToolExpanded((prev) => ({ ...prev, [messageId]: !isExpanded }))}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setToolExpanded((prev) => ({ ...prev, [messageId]: !isExpanded })); } }}
       >
         <ChevronDownIcon
           size={ICON.sm}
@@ -43,7 +41,7 @@ export const ToolCallDisplay: React.FC<ToolCallDisplayProps> = ({ messageId, too
         <span className="tool-call-display-label">
           {getString('chat-tool-count', { args: { success: successCount, total: toolCalls.length } })}
         </span>
-      </div>
+      </button>
       {isExpanded && (
         <div className="tool-call-display-content">
           {toolCalls.map((tc, i) => (

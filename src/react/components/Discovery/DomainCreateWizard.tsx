@@ -13,6 +13,7 @@ import { getString } from '../../utils/locale';
 import { FormInput } from '../ui/FormInput';
 import { StepIndicator } from '../ui/StepIndicator';
 import * as discoveryTypes from '../../../types/discovery';
+import Button from '../ui/Button';
 
 type MiningMode = 'quick-scan' | 'deep-mining';
 type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
@@ -149,13 +150,14 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 placeholder={getString('discovery-keyword-placeholder') || 'Type a keyword and press Enter'}
                 className="leadero-form-input"
               />
-              <button
+              <Button
                 onClick={handleAddKeyword}
                 disabled={!keywordInput.trim()}
-                className={`leadero-btn${keywordInput.trim() ? ' leadero-btn-primary' : ''}`}
+                variant={keywordInput.trim() ? 'solid' : 'outline'}
+                size="md"
               >
                 {getString('discovery-add') || 'Add'}
-              </button>
+              </Button>
             </div>
             {keywords.length > 0 && (
               <div className="discovery-wizard-keyword-chips">
@@ -190,12 +192,12 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
         {/* Footer */}
         <div className="discovery-wizard-footer">
-          <button onClick={onCancel} className="leadero-btn">
+          <Button onClick={onCancel} variant="outline" size="md">
             {getString('discovery-cancel') || 'Cancel'}
-          </button>
-          <button onClick={handleNext} className="leadero-btn-primary leadero-btn">
+          </Button>
+          <Button onClick={handleNext} variant="solid" size="md">
             {getString('discovery-next') || 'Next'} →
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -321,18 +323,19 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
         {/* Footer */}
         <div className="discovery-wizard-footer">
-          <button onClick={() => setStep(1)} className="leadero-btn">
+          <Button onClick={() => setStep(1)} variant="outline" size="md">
             ← {getString('discovery-back') || 'Back'}
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleSubmit}
             disabled={submitting}
-            className="leadero-btn-primary leadero-btn"
+            variant="solid"
+            size="md"
           >
             {submitting
               ? (getString('discovery-creating') || 'Creating...')
               : (getString('discovery-start-mining') || 'Start Mining')}
-          </button>
+          </Button>
         </div>
       </div>
     );

@@ -9,6 +9,7 @@ import { addToastAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
 import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import Button from '../ui/Button';
 
 export interface ReviewCardProps {
   articles: ArticleResult[];
@@ -81,11 +82,11 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
     <div className="review-card">
       <div className="review-card-header">
         {getString('review-card-title')} ({articles.length})
-        <span className="review-card-select-all" onClick={toggleAll} role="button" tabIndex={0}>
+        <button className="review-card-select-all" onClick={toggleAll} type="button">
           {selected.size === articles.length
             ? getString('review-card-deselect-all')
             : getString('review-card-select-all')}
-        </span>
+        </button>
       </div>
 
       <div className="review-card-list">
@@ -128,41 +129,39 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
       </div>
 
       <div className="review-card-actions">
-        <div
-          className={`review-btn review-btn-import${importing ? ' importing' : ''}`}
-          role="button"
-          tabIndex={0}
-          style={importing ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+        <Button
+          variant="solid"
+          size="md"
+          className={importing ? 'importing' : ''}
+          icon={<ImportIcon size={ICON.base} />}
+          disabled={importing}
+          loading={importing}
           onClick={importing ? undefined : handleImport}
         >
-          <ImportIcon size={ICON.base} />
-          {importing ? importProgress : (importProgress || getString('review-card-import'))}
-        </div>
+          {importProgress || getString('review-card-import')}
+        </Button>
         {failedItems.length > 0 && !importing && (
           <div className="review-card-failed-notice">
             {getString('review-card-import-failed-items', { args: { count: failedItems.length } })}
           </div>
         )}
-        <div
-          className="review-btn review-btn-note"
-          role="button"
-          tabIndex={0}
+        <Button
+          variant="outline"
+          size="md"
+          icon={<NoteIcon size={ICON.base} />}
           onClick={handleSaveAsNote}
         >
-          <NoteIcon size={ICON.base} />
           {getString('review-card-save-note')}
-        </div>
-        <div
-          className="review-btn review-btn-cancel"
-          role="button"
-          tabIndex={0}
+        </Button>
+        <Button
+          variant="ghost"
+          icon={<CloseIcon size={ICON.base} />}
           onClick={() => {
             onCancel();
           }}
         >
-          <CloseIcon size={ICON.base} />
           {getString('review-card-cancel')}
-        </div>
+        </Button>
       </div>
     </div>
   );

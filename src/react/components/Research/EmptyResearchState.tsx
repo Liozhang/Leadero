@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 
 interface EmptyResearchStateProps {
   onStartNew: () => void;
@@ -26,9 +27,9 @@ export function EmptyResearchState({ onStartNew }: EmptyResearchStateProps): Rea
       <div className="research-dash-empty-tip">
         {getString('research-empty-tip')}
       </div>
-      <button className="leadero-btn leadero-btn-primary research-dash-empty-start-btn" onClick={onStartNew}>
+      <Button variant="solid" size="md" className="research-dash-empty-start-btn" onClick={onStartNew}>
         {getString('research-empty-start')}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -11,6 +11,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
+import Button from '../ui/Button';
 
 type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
 type MiningMode = 'quick-scan' | 'deep-mining';
@@ -164,8 +165,9 @@ export const MiningConfigModal: React.FC<Props> = ({
 
           {/* Manual mine button */}
           {cfg.followFrequency === 'manual' && !isMining && (
-            <button
-              className="leadero-btn-primary leadero-btn"
+            <Button
+              size="md"
+              variant="solid"
               style={{ marginTop: 'var(--space-3)', width: '100%' }}
               onClick={() => {
                 discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })
@@ -174,7 +176,7 @@ export const MiningConfigModal: React.FC<Props> = ({
               }}
             >
               {getString('discovery-manual-mine-btn') || 'Mine Now'}
-            </button>
+            </Button>
           )}
 
           {isMining && (

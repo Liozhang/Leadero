@@ -1,7 +1,6 @@
 /**
  * Header — Top bar with icon+text buttons.
- * Tooltips are removed (unreliable in XUL). Buttons use
- * `leadero-header-btn` for consistent hover/active styling.
+ * Uses Button component (variant="ghost") for consistent styling.
  *
  * Left: close (window only), chat history, new session.
  * Right: search, model selector, settings.
@@ -11,8 +10,8 @@ import React, { useCallback, useEffect } from 'react';
 import { CloseIcon, ClockIcon, PlusIcon, SearchIcon, ArrowLeftIcon, FileDownIcon } from '../utils/icons';
 import { ICON } from '../utils/iconSizes';
 import { getString } from '../utils/locale';
-import { Spinner } from './ui/Spinner';
 import { messagesAtom, activeSessionIdAtom, addToastAtom } from '../atoms/chat';
+import Button from './ui/Button';
 import { exportToMarkdown, downloadMarkdown } from '../utils/exportChat';
 import { useAtomValue, useSetAtom } from 'jotai';
 
@@ -62,73 +61,63 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
       {/* Left section */}
       <div className="leadero-header-left">
         {onClose && (
-          <div
-            className="leadero-header-btn"
-            onClick={onClose}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose(); } }}
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="ghost"
+            className="header-btn"
+            icon={backButton ? <ArrowLeftIcon size={ICON.lg} /> : <CloseIcon size={ICON.lg} />}
+            ariaLabel={backButton ? getString('header-back') : getString('header-close')}
             title={backButton ? getString('header-back') : getString('header-close')}
-            aria-label={backButton ? getString('header-back') : getString('header-close')}
-          >
-            {backButton ? <ArrowLeftIcon size={ICON.lg} /> : <CloseIcon size={ICON.lg} />}
-          </div>
+            onClick={onClose}
+          />
         )}
         {!backButton && (
-          <div
-            className="leadero-header-btn"
-            onClick={onToggleHistory}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleHistory?.(); } }}
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="ghost"
+            className="header-btn"
+            icon={<ClockIcon size={ICON.lg} />}
             title={getString('header-chat-history')}
-            aria-label={getString('header-chat-history')}
+            ariaLabel={getString('header-chat-history')}
+            onClick={onToggleHistory}
           >
-            <ClockIcon size={ICON.lg} />
-            <span className="leadero-header-btn-label">{getString('header-history')}</span>
-          </div>
+            <span className="header-btn-label">{getString('header-history')}</span>
+          </Button>
         )}
-        <div
-          className={`leadero-header-btn${creating ? ' disabled' : ''}`}
-          onClick={() => { if (!creating) onNewSession?.(); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!creating) onNewSession?.(); } }}
-          role="button"
-          tabIndex={creating ? -1 : 0}
+        <Button
+          variant="ghost"
+          className="header-btn"
+          icon={<PlusIcon size={ICON.lg} />}
           title={creating ? getString('header-creating') : getString('header-new-session')}
-          aria-label={creating ? getString('header-creating') : getString('header-new-session')}
+          ariaLabel={creating ? getString('header-creating') : getString('header-new-session')}
+          onClick={() => onNewSession?.()}
+          disabled={creating}
+          loading={creating}
+          loadingText={getString('header-creating')}
         >
-          {creating ? <Spinner size={ICON.lg} /> : <PlusIcon size={ICON.lg} />}
-          <span className="leadero-header-btn-label">{creating ? getString('header-creating') : getString('header-new')}</span>
-        </div>
+          <span className="header-btn-label">{getString('header-new')}</span>
+        </Button>
       </div>
 
       {/* Right section */}
       <div className="leadero-header-right">
         {onToggleSearch && (
-          <div
-            className="leadero-header-btn"
-            onClick={onToggleSearch}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggleSearch(); } }}
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="ghost"
+            className="header-btn"
+            icon={<SearchIcon size={ICON.lg} />}
             title={getString('header-search')}
-            aria-label={getString('header-search')}
-          >
-            <SearchIcon size={ICON.lg} />
-          </div>
+            ariaLabel={getString('header-search')}
+            onClick={onToggleSearch}
+          />
         )}
         {messages.length > 0 && (
-          <div
-            className="leadero-header-btn"
-            onClick={handleExport}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleExport(); } }}
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="ghost"
+            className="header-btn"
+            icon={<FileDownIcon size={ICON.lg} />}
             title={getString('header-export-chat')}
-            aria-label={getString('header-export-chat')}
-          >
-            <FileDownIcon size={ICON.lg} />
-          </div>
+            ariaLabel={getString('header-export-chat')}
+            onClick={handleExport}
+          />
         )}
       </div>
     </div>

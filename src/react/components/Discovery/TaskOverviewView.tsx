@@ -13,6 +13,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
+import Button from '../ui/Button';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
 
 // ── Types ──
@@ -168,13 +169,14 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
           />
           {getString('research-report-date', { date: new Date(session.updatedAt || session.createdAt).toLocaleString() })}
           {isCompleted && (
-            <button
-              className="leadero-btn"
+            <Button
+              size="md"
+              variant="outline"
               style={{ marginLeft: 'var(--space-2)' }}
               onClick={onCancel}
             >
               {getString('discovery-back') || '← Back'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -296,13 +298,13 @@ function TaskProgressView({
       {/* Actions */}
       <div className="research-dash-active-actions">
         {isPaused ? (
-          <button className="leadero-btn leadero-btn-primary" onClick={onResume}>
+          <Button size="md" variant="solid" onClick={onResume}>
             {getString('research-resume')}
-          </button>
+          </Button>
         ) : (
-          <button className="leadero-btn leadero-btn-danger" onClick={onCancel}>
+          <Button size="md" variant="outline" className="danger" onClick={onCancel}>
             {getString('research-cancel')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

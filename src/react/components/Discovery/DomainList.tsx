@@ -12,6 +12,7 @@ import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
 import { MicroscopeIcon } from '../../utils/icons';
 import type { ResearchDomain } from '../../../types/discovery';
+import Button from '../ui/Button';
 
 function formatTime(ts: number): string {
   if (!ts) return '';
@@ -40,19 +41,21 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
           {getString('discovery-title') || 'Domain Discovery'}
         </div>
         <div className="discovery-header-actions">
-          <button
-            className="leadero-btn"
+          <Button
+            variant="outline"
+            size="md"
             onClick={onRefresh}
             title={getString('discovery-refresh') || 'Refresh'}
           >
             ↻
-          </button>
-          <button
-            className="leadero-btn leadero-btn-primary"
+          </Button>
+          <Button
+            variant="solid"
+            size="md"
             onClick={onCreateClick}
           >
             + {getString('discovery-create-btn') || 'New Domain'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -73,12 +76,13 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             <div className="leadero-empty-desc">
               {getString('discovery-empty-desc') || 'Define a research domain and let AI discover key researchers, papers, technologies, and more across multiple dimensions.'}
             </div>
-            <button
-              className="leadero-btn leadero-btn-primary"
+            <Button
+              variant="solid"
+              size="md"
               onClick={onCreateClick}
             >
               {getString('discovery-create-first') || 'Create Your First Domain'}
-            </button>
+            </Button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2-5)' }}>
