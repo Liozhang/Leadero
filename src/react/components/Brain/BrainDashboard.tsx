@@ -52,15 +52,19 @@ const LEVEL_TOOLTIPS: Record<string, string> = {
   L4: 'L4 — Paradigm',
 };
 
-const TYPE_NAMES = (type: string): string => {
-  const val = getString(`brain-knowledge-type-${type}` as any);
-  return val.startsWith('leadero-brain-knowledge-type-') ? type : val;
-};
+/** Hook wrapper that defers getString to render phase (avoids module-top-level locale issue). */
+function useTypeName(): (type: string) => string {
+  return useCallback((type: string): string => {
+    const val = getString(`brain-knowledge-type-${type}` as any);
+    return val.startsWith('leadero-brain-knowledge-type-') ? type : val;
+  }, []);
+}
 
 const DEFAULT_LEVEL = 'L2';
 const DEFAULT_TYPE = 'method';
 
 export function BrainDashboard(): React.ReactElement {
+  const getTypeName = useTypeName();
   const [view, setView] = useState<ViewType>('overview');
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -273,6 +277,7 @@ function BrainRecentActivity(): React.ReactElement {
 
 /* ── Concepts Tab (merged Concept Browser + Content Manager) ── */
 function BrainConceptsTab(): React.ReactElement {
+  const getTypeName = useTypeName();
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('');
   const [filterItemId, setFilterItemId] = useState<number | undefined>(undefined);
@@ -490,8 +495,8 @@ function BrainConceptsTab(): React.ReactElement {
                   {c.level || DEFAULT_LEVEL}
                 </span>
                 {(c as any).knowledgeType && (
-                  <span className={`brain-concept-type type-${(c as any).knowledgeType}`} title={TYPE_NAMES((c as any).knowledgeType)}>
-                    {TYPE_NAMES((c as any).knowledgeType)}
+                  <span className={`brain-concept-type type-${(c as any).knowledgeType}`} title={getTypeName((c as any).knowledgeType)}>
+                    {getTypeName((c as any).knowledgeType)}
                   </span>
                 )}
               </div>
@@ -537,7 +542,7 @@ function BrainConceptsTab(): React.ReactElement {
                 <span className="cm-name">{c.concept}</span>
                 <span className="cm-domain">{c.domain || '—'}</span>
                 <span className="cm-level" title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>{c.level || DEFAULT_LEVEL}</span>
-                <span className={`cm-type type-${(c as any).knowledgeType || DEFAULT_TYPE}`} title={TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}>{TYPE_NAMES((c as any).knowledgeType || DEFAULT_TYPE)}</span>
+                <span className={`cm-type type-${(c as any).knowledgeType || DEFAULT_TYPE}`} title={getTypeName((c as any).knowledgeType || DEFAULT_TYPE)}>{getTypeName((c as any).knowledgeType || DEFAULT_TYPE)}</span>
               </div>
             ))}
           </div>
@@ -566,7 +571,7 @@ function BrainConceptsTab(): React.ReactElement {
               </span>
               {(detailTarget as any).knowledgeType && (
                 <span className={`brain-concept-type type-${(detailTarget as any).knowledgeType}`}>
-                  {TYPE_NAMES((detailTarget as any).knowledgeType)}
+                  {getTypeName((detailTarget as any).knowledgeType)}
                 </span>
               )}
               {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
@@ -627,6 +632,7 @@ function BrainConceptsTab(): React.ReactElement {
 type InsightMode = 'network' | 'browser';
 
 function BrainInsightsTab(): React.ReactElement {
+  const getTypeName = useTypeName();
   const [insightMode, setInsightMode] = useState<InsightMode>('network');
 
   // ── Network Graph state ──
@@ -811,7 +817,7 @@ function BrainInsightsTab(): React.ReactElement {
         for (const type of TYPE_ORDER) {
           const items = byType[type];
           if (!items || items.length === 0) continue;
-          lines.push(`## ${TYPE_NAMES(type)} (${items.length})\n`);
+          lines.push(`## ${getTypeName(type)} (${items.length})\n`);
           for (const c of items) {
             lines.push(`- **${c.concept}** (${LEVEL_NAMES(c.level || DEFAULT_LEVEL)}${c.confidence != null ? `, ${getString('brain-confidence')} ${Math.round(c.confidence * 100)}%` : ''})`);
             if (c.description) lines.push(`  ${c.description}`);

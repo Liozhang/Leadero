@@ -81,12 +81,12 @@ export class SemanticSearchPanel {
       input.removeEventListener('input', this.boundHandlers.searchInput);
     }
 
-    const searchBtn = this.panel?.querySelector('#leadero-search-section button[label="Search"]');
+    const searchBtn = this.panel?.querySelector('#leadero-search-section button[data-action="semantic-search"]');
     if (searchBtn && this.boundHandlers.searchBtnClick) {
       searchBtn.removeEventListener('click', this.boundHandlers.searchBtnClick);
     }
 
-    const clearBtn = this.panel?.querySelector('#leadero-search-section button[label="Clear"]');
+    const clearBtn = this.panel?.querySelector('#leadero-search-section button[data-action="semantic-clear"]');
     if (clearBtn && this.boundHandlers.clearBtnClick) {
       clearBtn.removeEventListener('click', this.boundHandlers.clearBtnClick);
     }
@@ -165,7 +165,7 @@ export class SemanticSearchPanel {
     const resultsSection = this.createResultsSection();
     panel.appendChild(resultsSection);
 
-    const zoteroPane = this.panel.getElementById('zotero-pane');
+    const zoteroPane = this.panel.getElementById('zotero-item-pane');
     if (zoteroPane) {
       zoteroPane.appendChild(panel);
     }
@@ -189,11 +189,13 @@ export class SemanticSearchPanel {
     input.addEventListener('input', this.boundHandlers.searchInput);
 
     const searchButton = this.panel.createElement('button');
+    searchButton.setAttribute('data-action', 'semantic-search');
     searchButton.setAttribute('label', getString('semantic-btn-search'));
     this.boundHandlers.searchBtnClick = () => this.performSearch();
     searchButton.addEventListener('click', this.boundHandlers.searchBtnClick);
 
     const clearButton = this.panel.createElement('button');
+    clearButton.setAttribute('data-action', 'semantic-clear');
     clearButton.setAttribute('label', getString('semantic-btn-clear'));
     this.boundHandlers.clearBtnClick = () => this.clearResults();
     clearButton.addEventListener('click', this.boundHandlers.clearBtnClick);
@@ -654,7 +656,7 @@ export class SemanticSearchPanel {
   }
 
   private updateSearchButton(isSearching: boolean): void {
-    const button = this.panel.querySelector(`button[label="${getString('semantic-btn-search')}"]`);
+    const button = this.panel.querySelector('button[data-action="semantic-search"]');
     if (button) {
       if (isSearching) {
         button.setAttribute('label', getString('semantic-searching'));
