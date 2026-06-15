@@ -5,6 +5,10 @@
  * with 3 entity groups (Academic, Industry, Resources) plus an Overview item.
  * Overview shows entity relationship graph and recent activity timeline.
  *
+ * When an active research task is running in this domain, Overview switches to
+ * show task execution progress (phases, sub-tasks). When completed, it shows
+ * the research report with bibliography.
+ *
  * @module react/components/Discovery/DomainDetail
  */
 
@@ -23,6 +27,7 @@ import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
 import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/discovery';
+import { TaskOverviewView } from './TaskOverviewView';
 
 // This runs inside the iframe. __bridge is set by index.tsx on the iframe window
 // when the 'leadero-discovery-init' message is received (not __discoveryBridge which is on the XUL parent).
@@ -50,6 +55,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   const [entityError, setEntityError] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
   const [miningConfigOpen, setMiningConfigOpen] = useState(false);
+  const [activeTaskSession, setActiveTaskSession] = useState<any>(null);
   const PAGE_SIZE = 20;
 
   const fetchDomain = useCallback(async () => {
@@ -82,6 +88,9 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   useEffect(() => { fetchDomain(); }, [fetchDomain]);
   useEffect(() => { fetchEntities(); }, [fetchEntities]);
 
+  // Clear activeTaskSession when switching domains
+  useEffect(() => { setActiveTaskSession(null); }, [domainId]);
+
   // Listen for mining progress notifications
   useEffect(() => {
     const b = bridge();
@@ -100,6 +109,25 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     });
     return () => { unsub(); unsub2(); };
   }, [domainId, activeTab, fetchDomain, fetchEntities]);
+
+  // Listen for task progress — auto-set activeTaskSession when a task starts
+  useEffect(() => {
+    const b = bridge();
+    if (!b) return;
+    const unsub = b.on('discovery.taskProgress', (payload: any) => {
+      if (payload?.domainId === domainId && payload?.sessionId) {
+        setActiveTaskSession(prev => {
+          if (prev?.sessionId === payload.sessionId) return prev;
+          return { sessionId: payload.sessionId, domainId };
+        });
+        // Clear on completion or error
+        if (payload.stage === 'done' || payload.stage === 'error') {
+          // Don't clear immediately — let user see the completed report
+        }
+      }
+    });
+    return () => { unsub(); };
+  }, [domainId]);
 
   const handleSaveEntity = useCallback(async (data: {
     domainId: string;
@@ -301,21 +329,29 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
           <div className="discovery-content-area">
             {/* Overview */}
             {activeTab === 'overview' && (
-              <>
-                <div className="discovery-section-block">
-                  <div className="discovery-section-heading">
-                    {getString('discovery-entity-graph') || 'Entity Graph'}
+              activeTaskSession ? (
+                <TaskOverviewView
+                  domainId={domainId}
+                  sessionId={activeTaskSession.sessionId}
+                  onCancel={() => setActiveTaskSession(null)}
+                />
+              ) : (
+                <>
+                  <div className="discovery-section-block">
+                    <div className="discovery-section-heading">
+                      {getString('discovery-entity-graph') || 'Entity Graph'}
+                    </div>
+                    <DomainMap domainId={domainId} />
                   </div>
-                  <DomainMap domainId={domainId} />
-                </div>
 
-                <div className="discovery-section-block">
-                  <div className="discovery-section-heading">
-                    {getString('discovery-recent-activity') || 'Recent Activity'}
+                  <div className="discovery-section-block">
+                    <div className="discovery-section-heading">
+                      {getString('discovery-recent-activity') || 'Recent Activity'}
+                    </div>
+                    <ActivityFeed domainId={domainId} maxItems={15} />
                   </div>
-                  <ActivityFeed domainId={domainId} maxItems={15} />
-                </div>
-              </>
+                </>
+              )
             )}
 
             {/* Entity dimension */}
@@ -406,6 +442,11 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
             domainConfig={domain?.config || '{}'}
             domainStatus={domain?.status || 'draft'}
             onConfigChanged={fetchDomain}
+            onResearchStarted={(sessionId) => {
+              setActiveTaskSession({ sessionId, domainId });
+              setSelectedEntityId(null);
+              setActiveTab('overview');
+            }}
           />
         </div>
       )}

@@ -29,9 +29,10 @@ interface Props {
   domainConfig: string;
   domainStatus: string;
   onConfigChanged: () => void;
+  onResearchStarted?: (sessionId: string) => void;
 }
 
-export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, domainConfig, domainStatus, onConfigChanged }) => {
+export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, domainConfig, domainStatus, onConfigChanged, onResearchStarted }) => {
   const [entity, setEntity] = useState<DomainEntity | null>(null);
   const [relations, setRelations] = useState<EntityRelation[]>([]);
   const [evidence, setEvidence] = useState<EntityEvidence[]>([]);
@@ -169,12 +170,21 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
           onClick={async () => {
             setResearchStatus('starting');
             try {
-              await discRequest('discovery.startDeepResearch', {
+              const res = await discRequest<{ started: boolean; sessionId: string; rejected?: boolean }>('discovery.startDeepResearch', {
                 entityName: entity.name,
                 entityType: entity.entity_type,
                 domainId,
+                question: `Deep investigation: ${entity.name} (${entity.entity_type})`,
               });
-              // Research started successfully — stay in 'starting' state until notification
+              if (res?.rejected) {
+                setResearchStatus('error');
+                return;
+              }
+              if (res?.started && res.sessionId && onResearchStarted) {
+                onResearchStarted(res.sessionId);
+                return;
+              }
+              setResearchStatus('idle');
             } catch {
               setResearchStatus('error');
             }

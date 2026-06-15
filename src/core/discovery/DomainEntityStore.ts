@@ -26,6 +26,8 @@ import type {
   MiningRun,
 } from '../../types/discovery';
 
+import { OLD_TO_NEW_DIMENSION } from '../../types/discovery';
+
 const BATCH_SIZE = 900;
 
 /**
@@ -281,6 +283,9 @@ class DomainEntityStore {
     const metadata = JSON.stringify(payload.metadata || {});
     const relatedIds = JSON.stringify(payload.relatedItemIds || []);
 
+    // Normalize legacy entity types to new base dimensions (write-time enforce)
+    const entityType = OLD_TO_NEW_DIMENSION[payload.entityType] ?? payload.entityType;
+
     return await Zotero.DB.executeTransaction(async () => {
       const source = payload.source || 'manual';
       await Zotero.DB.queryAsync(
@@ -288,7 +293,7 @@ class DomainEntityStore {
          (entity_type, name, aliases, description, domain_id, domain_name, metadata,
           related_item_ids, source, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [payload.entityType, payload.name, aliases, payload.description,
+        [entityType, payload.name, aliases, payload.description,
          payload.domainId, domain.name, metadata, relatedIds, source, now, now],
       );
 
