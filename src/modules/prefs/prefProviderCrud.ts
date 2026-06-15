@@ -40,21 +40,24 @@ export async function handleProviderEditSave(doc: Document) {
   provider.testedAt = Date.now();
   ConfigManager.updateProvider(provider);
 
-  showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
-    getString("pref-provider-saved"));
+  const feedbackEl = doc.getElementById("leadero-model-feedback");
+  if (feedbackEl) {
+    feedbackEl.textContent = getString("pref-provider-saved");
+    feedbackEl.className = "connection-message success";
+  }
 }
 
 async function handleAddProviderPersist(doc: Document) {
   const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
   const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
   const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
-  const messageEl = doc.getElementById("leadero-provider-test-message");
+  const feedbackEl = doc.getElementById("leadero-model-feedback");
 
   const baseUrl = baseUrlInput?.value?.trim();
   if (!baseUrl) {
-    if (messageEl) {
-      messageEl.textContent = getString("pref-provider-fields-required");
-      messageEl.className = "connection-message error";
+    if (feedbackEl) {
+      feedbackEl.textContent = getString("pref-provider-fields-required");
+      feedbackEl.className = "connection-message error";
     }
     return;
   }
@@ -94,9 +97,9 @@ async function handleAddProviderPersist(doc: Document) {
   // Load the new provider's fields
   loadProviderFields(doc, newProvider.id);
 
-  if (messageEl) {
-    messageEl.textContent = getString("pref-provider-added-success");
-    messageEl.className = "connection-message success";
+  if (feedbackEl) {
+    feedbackEl.textContent = getString("pref-provider-added-success");
+    feedbackEl.className = "connection-message success";
   }
 }
 
@@ -172,8 +175,11 @@ async function handleEditModelSave(doc: Document) {
   model.thinkingEnabled = !!thinkingCb?.checked;
   model.supportsVision = (doc.getElementById("leadero-feature-vision") as any)?.checked || false;
     ConfigManager.updateModel(model);
-    showConnectionResultGeneric(doc, "leadero-model-test-status", "leadero-model-test-message", true,
-      getString("pref-model-saved"));
+    const feedbackEl = doc.getElementById("leadero-model-feedback");
+    if (feedbackEl) {
+      feedbackEl.textContent = getString("pref-model-saved");
+      feedbackEl.className = "connection-message success";
+    }
     // Clear vision feature assignment if this model no longer supports it
     if (!model.supportsVision) {
       const assigned = ConfigManager.getModelForFeature("vision" as any);
@@ -198,15 +204,16 @@ async function handleAddModel(doc: Document) {
   const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
   const statusEl = doc.getElementById("leadero-model-test-status");
   const messageEl = doc.getElementById("leadero-model-test-message");
+  const feedbackEl = doc.getElementById("leadero-model-feedback");
   const confirmBtn = doc.getElementById("leadero-model-confirm-btn");
 
   let providerId = providerSelect?.value;
   const modelId = modelIdInput?.value?.trim();
 
   if (!providerId || !modelId) {
-    if (messageEl) {
-      messageEl.textContent = getString("pref-model-fields-required");
-      messageEl.className = "connection-message error";
+    if (feedbackEl) {
+      feedbackEl.textContent = getString("pref-model-fields-required");
+      feedbackEl.className = "connection-message error";
     }
     return;
   }
@@ -222,9 +229,9 @@ async function handleAddModel(doc: Document) {
   if (providerId === "__custom__") {
     // Create custom provider from form values
     if (!baseUrl) {
-      if (messageEl) {
-        messageEl.textContent = getString("pref-provider-fields-required");
-        messageEl.className = "connection-message error";
+      if (feedbackEl) {
+        feedbackEl.textContent = getString("pref-provider-fields-required");
+        feedbackEl.className = "connection-message error";
       }
       return;
     }
@@ -299,8 +306,8 @@ async function handleAddModel(doc: Document) {
   // Switch to edit mode for the new model
   showModelDetail(doc, newModel.id);
 
-  if (messageEl) {
-    messageEl.textContent = getString("pref-model-added-success");
-    messageEl.className = "connection-message success";
+  if (feedbackEl) {
+    feedbackEl.textContent = getString("pref-model-added-success");
+    feedbackEl.className = "connection-message success";
   }
 }

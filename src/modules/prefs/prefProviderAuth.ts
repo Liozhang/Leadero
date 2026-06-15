@@ -113,7 +113,10 @@ export async function handleCopilotLogin(doc: Document) {
     // Update UI
     updateAuthSectionVisibility(doc, "copilot_auth");
   } catch (e: any) {
-    if (statusEl) statusEl.textContent = e.message || String(e);
+    const msg = e.message || String(e);
+    if (statusEl) statusEl.textContent = msg;
+    Services.prompt.alert(NULL_WIN, "GitHub Copilot",
+      getString("pref-copilot-login-failed", { args: { error: msg } }));
   }
 }
 
@@ -169,7 +172,10 @@ export async function handleCodexLogin(doc: Document) {
     await CodexAuth.getValidAccessToken();
     updateAuthSectionVisibility(doc, "codex_auth");
   } catch (e: any) {
-    if (statusEl) statusEl.textContent = e.message || String(e);
+    const msg = e.message || String(e);
+    if (statusEl) statusEl.textContent = msg;
+    Services.prompt.alert(NULL_WIN, "Codex (ChatGPT)",
+      getString("pref-codex-login-failed", { args: { error: msg } }));
   }
 }
 

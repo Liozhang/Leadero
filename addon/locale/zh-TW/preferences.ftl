@@ -109,6 +109,18 @@ pref-skills-browse = 瀏覽...
 pref-skills-category-other = 其他
 pref-skills-enable-all = 全部啓用
 pref-skills-disable-all = 全部禁用
+pref-skills-enabled-all = 已啓用全部技能
+pref-skills-disabled-all = 已禁用全部技能
+pref-skills-imported = 技能已導入
+pref-skills-refreshed = 技能列表已刷新
+pref-prompts-refreshed = 提示詞列表已刷新
+pref-prompts-dir-set = 自定義目錄已設置
+pref-shortcuts-reset-done = 快捷鍵已恢復默認
+pref-shortcut-updated = 快捷鍵已更新
+pref-agent-saved = Agent 已儲存
+pref-agent-deleted = Agent 已刪除
+pref-agent-cloned = Agent 已克隆
+pref-agent-restored = Agent 已恢復默認
 pref-skills-import = 導入技能...
 pref-skills-refresh = 刷新列表
 pref-skills-builtin = 內置
@@ -177,6 +189,7 @@ pref-embedding-local-status-missing = 未下載
 pref-embedding-local-status-downloading = 下載中...
 pref-embedding-local-success = 模型下載完成，請重建文庫索引以套用。
 pref-embedding-local-failed = 下載失敗。請檢查網路或嘗試其他鏡像。
+pref-embedding-local-delete-success = 模型已刪除。需要時可重新下載。
 pref-embedding-local-reindex-title = 需要重建索引
 pref-embedding-local-reindex-msg = Embedding 來源已變更。目前文庫索引使用不同的模型，兩者不相容。立即重建索引？（推薦）
 
@@ -265,6 +278,7 @@ pref-about-copyright = Copyright 2025 liozh. Released under MIT License.
 pref-chat-clear-history = 清除聊天歷史
 pref-chat-clear-history-success = 聊天歷史已清除。
 pref-chat-export-history = 導出聊天歷史
+pref-chat-export-failed = 導出失敗：{ $error }
 pref-chat-clear-history-failed = 清除聊天歷史失敗：{ $error }
 
 # Soul 描述
@@ -493,6 +507,8 @@ pref-codex-starting = 正在請求裝置碼...
 pref-codex-device-code = 授權頁面已在瀏覽器中開啟。請輸入代碼：{ $code } — 授權完成後點擊確定。
 pref-codex-polling = 等待授權中...
 pref-codex-logout-confirm = 斷開 Codex (ChatGPT) 連線？
+pref-copilot-login-failed = GitHub Copilot 登入失敗：{ $error }
+pref-codex-login-failed = Codex (ChatGPT) 登入失敗：{ $error }
 
 # ========== 模型列表欄 ==========
 prefs-column-temp = 溫度

@@ -109,6 +109,18 @@ pref-skills-browse = Browse...
 pref-skills-category-other = Other
 pref-skills-enable-all = Enable All
 pref-skills-disable-all = Disable All
+pref-skills-enabled-all = All skills enabled
+pref-skills-disabled-all = All skills disabled
+pref-skills-imported = Skill imported
+pref-skills-refreshed = Skills refreshed
+pref-prompts-refreshed = Prompts refreshed
+pref-prompts-dir-set = Custom directory set
+pref-shortcuts-reset-done = Shortcuts reset to defaults
+pref-shortcut-updated = Shortcut updated
+pref-agent-saved = Agent saved
+pref-agent-deleted = Agent deleted
+pref-agent-cloned = Agent cloned
+pref-agent-restored = Agent restored to default
 pref-skills-import = Import Skills...
 pref-skills-refresh = Refresh List
 pref-skills-builtin = Builtin
@@ -177,6 +189,7 @@ pref-embedding-local-status-missing = Not downloaded
 pref-embedding-local-status-downloading = Downloading...
 pref-embedding-local-success = Model downloaded successfully. Re-index the library to apply.
 pref-embedding-local-failed = Download failed. Check your network or try a different mirror.
+pref-embedding-local-delete-success = Model deleted. Re-download when needed.
 pref-embedding-local-reindex-title = Re-index required
 pref-embedding-local-reindex-msg = Embedding source changed. The current library index uses a different model and is incompatible. Re-index now? (Recommended)
 
@@ -265,6 +278,7 @@ pref-about-copyright = Copyright 2025 liozh. Released under MIT License.
 pref-chat-clear-history = Clear Chat History
 pref-chat-clear-history-success = Chat history cleared successfully.
 pref-chat-export-history = Export Chat History
+pref-chat-export-failed = Export failed: { $error }
 pref-chat-clear-history-failed = Failed to clear chat history: { $error }
 
 # Soul description
@@ -509,6 +523,8 @@ pref-codex-starting = Requesting device code...
 pref-codex-device-code = Authorization page opened in browser. Enter code: { $code } — click OK when done.
 pref-codex-polling = Waiting for authorization...
 pref-codex-logout-confirm = Disconnect Codex (ChatGPT)?
+pref-copilot-login-failed = GitHub Copilot login failed: { $error }
+pref-codex-login-failed = Codex (ChatGPT) login failed: { $error }
 
 # ========== Model List Columns ==========
 prefs-column-temp = Temp

@@ -3,7 +3,7 @@ import SkillManager from "../../core/skill/SkillManager";
 import * as AgentStore from "../../core/routing/AgentStore";
 import type { AgentConfig, AgentLevel, EmbeddedSoul } from "../../core/routing/types";
 import { getString } from "../../utils/locale";
-import { createXUL, NULL_WIN } from "./prefUtils";
+import { createXUL, NULL_WIN, showFeedback, PREFIX } from "./prefUtils";
 
 // ==================== Agent Configuration Panel ====================
 
@@ -492,6 +492,7 @@ async function handleAgentConfirm(doc: Document) {
     await AgentStore.saveAgent(existing);
   }
 
+  showFeedback(doc, `${PREFIX}-feedback-agent`, getString("pref-agent-saved"), false);
   await renderAgentList(doc);
   hideAgentDetail(doc);
 }
@@ -514,6 +515,7 @@ async function handleDeleteAgent(doc: Document, agentId: string) {
   if (!confirmed) return;
 
   await AgentStore.removeAgent(agentId);
+  showFeedback(doc, `${PREFIX}-feedback-agent`, getString("pref-agent-deleted"), false);
   if (currentAgentId === agentId) {
     currentAgentId = null;
   }
@@ -545,6 +547,7 @@ async function handleCloneAgent(doc: Document, sourceAgentId: string) {
   };
 
   await AgentStore.saveAgent(cloned);
+  showFeedback(doc, `${PREFIX}-feedback-agent`, getString("pref-agent-cloned"), false);
   currentAgentId = cloned.id;
   await renderAgentList(doc);
 
@@ -580,6 +583,7 @@ async function handleRestoreDefault(doc: Document) {
 
   agent.updatedAt = Date.now();
   await AgentStore.saveAgent(agent);
+  showFeedback(doc, `${PREFIX}-feedback-agent`, getString("pref-agent-restored"), false);
 
   // Refresh the detail view
   showAgentDetail(doc, currentAgentId);

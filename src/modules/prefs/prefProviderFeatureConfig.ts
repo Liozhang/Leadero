@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import { getPrefDynamic } from "../../utils/prefs";
 import ConfigManager from "../../utils/config/ConfigManager";
-import { createXUL, showConnectionResultGeneric } from "./prefUtils";
+import { createXUL } from "./prefUtils";
 import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS } from "./prefProviderConstants";
 import type { FeatureKey } from "./prefProviderConstants";
 
@@ -70,9 +70,12 @@ export function populateFeatureConfigGrid(doc: Document) {
       // Refresh feature badges in model list
       const { renderUnifiedModelList } = require("./prefProviderList");
       renderUnifiedModelList(doc);
-      // Show feedback
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
-        getString(selectedModelId ? "pref-feature-switched-success" : "pref-feature-cleared"));
+      // Show inline feedback
+      const feedbackEl = doc.getElementById("leadero-model-feedback");
+      if (feedbackEl) {
+        feedbackEl.textContent = getString(selectedModelId ? "pref-feature-switched-success" : "pref-feature-cleared");
+        feedbackEl.className = "connection-message success";
+      }
     });
 
     // Feature description

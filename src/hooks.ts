@@ -1,5 +1,6 @@
 import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
+import { showFeedback, PREFIX } from "./modules/prefs/prefUtils";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerNotifier, registerPrefs, unregisterNotifierObserver } from "./modules/basic";
 import mcpClient from "./core/mcp/MCPClient";
@@ -663,7 +664,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           await Zotero.File.putContentsAsync(output, exported);
         }
       } catch (e) {
-        // Ignore export errors
+        Services.prompt.alert(null, "Leadero", getString("pref-chat-export-failed", { args: { error: String(e) } }));
       }
       break;
 
@@ -675,10 +676,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       try {
         const AICache = (await import("./core/cache/AICache")).default;
         AICache.clear();
-        Services.prompt.alert(null, "Leadero", getString("pref-clear-cache-success"));
+        showFeedback(prefWindow!.document, `${PREFIX}-feedback-clear-cache`, getString("pref-clear-cache-success"), false);
       } catch (e) {
         Zotero.debug(`[Leadero] clearCache failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", getString("pref-clear-cache-failed", { args: { error: String(e) } }));
+        showFeedback(prefWindow!.document, `${PREFIX}-feedback-clear-cache`, getString("pref-clear-cache-failed", { args: { error: String(e) } }), true);
       }
       break;
     }
@@ -779,10 +780,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         // Delete all plugin preferences in one shot
         Services.prefs.deleteBranch(`${config.prefsPrefix}.`);
 
-        Services.prompt.alert(null, "Leadero", getString("pref-reset-all-success"));
+        showFeedback(prefWindow!.document, `${PREFIX}-feedback-reset-all`, getString("pref-reset-all-success"), false);
       } catch (e) {
         Zotero.debug(`[Leadero] resetAllData failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", getString("pref-reset-all-failed", { args: { error: String(e) } }));
+        showFeedback(prefWindow!.document, `${PREFIX}-feedback-reset-all`, getString("pref-reset-all-failed", { args: { error: String(e) } }), true);
       }
       break;
     }

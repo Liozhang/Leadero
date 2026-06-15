@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { PRESET_PROVIDERS } from "../../types/provider";
-import { clearTestStatus, showConnectionResultGeneric } from "./prefUtils";
+import { clearTestStatus, createXUL } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { updateAuthSectionVisibility } from "./prefProviderAuth";
@@ -112,11 +112,17 @@ export function handlePresetProviderQuickAdd(doc: Document) {
   if (!existing) {
     // Add the preset provider
     ConfigManager.addProvider({ ...preset });
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
-      getString("pref-preset-provider-added", { args: { name: preset.name || preset.id } }));
+    const feedbackEl = doc.getElementById("leadero-model-feedback");
+    if (feedbackEl) {
+      feedbackEl.textContent = getString("pref-preset-provider-added", { args: { name: preset.name || preset.id } });
+      feedbackEl.className = "connection-message success";
+    }
   } else {
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true,
-      getString("pref-provider-added-success"));
+    const feedbackEl = doc.getElementById("leadero-model-feedback");
+    if (feedbackEl) {
+      feedbackEl.textContent = getString("pref-provider-added-success");
+      feedbackEl.className = "connection-message success";
+    }
   }
 
   // Reset select

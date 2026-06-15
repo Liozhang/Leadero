@@ -3,7 +3,7 @@ import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/pr
 import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
-import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, NULL_WIN } from "./prefUtils";
+import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, showFeedback, NULL_WIN } from "./prefUtils";
 import { updateSkillsList } from "./prefSkills";
 import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
@@ -410,14 +410,8 @@ export function bindButtonEvents() {
       const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
       await downloadMgr.deleteModel(model);
       await refreshEmbeddingStatus();
-      // Visible success feedback — refreshEmbeddingStatus silently updates
-      // the status label, but a confirmation alert tells the user the
-      // operation finished (matches the download button's behaviour).
-      Services.prompt.alert(
-        NULL_WIN,
-        "Leadero",
-        getString("pref-embedding-local-status-missing"),
-      );
+      showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, true,
+        getString("pref-embedding-local-delete-success"));
     } catch (e: any) {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "delete failed");
     }
@@ -432,6 +426,7 @@ export function bindButtonEvents() {
     setPref("skills.disabled", "[]");
     updateSkillsList(doc);
     reapplyListFilter(doc, `${PREFIX}-skills-list`);
+    showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-enabled-all"), false);
   });
 
   // Skills: Disable all
@@ -441,6 +436,7 @@ export function bindButtonEvents() {
     setPref("skills.disabled", JSON.stringify(allSkills.map(s => s.id)));
     updateSkillsList(doc);
     reapplyListFilter(doc, `${PREFIX}-skills-list`);
+    showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-disabled-all"), false);
   });
 
   // Skills: Import
@@ -473,6 +469,7 @@ export function bindButtonEvents() {
         await Zotero.File.putContentsAsync(destFile, content as string);
         await SkillManager.reload();
         updateSkillsList(doc);
+        showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-imported"), false);
       } catch (e) {
         Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
       }
@@ -487,6 +484,7 @@ export function bindButtonEvents() {
     await SkillManager.reload();
     updateSkillsList(doc);
     reapplyListFilter(doc, `${PREFIX}-skills-list`);
+    showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-refreshed"), false);
   });
 
   // ==================== Prompt Templates ====================
@@ -501,6 +499,7 @@ export function bindButtonEvents() {
       setPrefDynamic("prompts.customDir", dirPath as string);
       await promptTemplateManager.reload();
       updatePromptsList(doc);
+      showFeedback(doc, `${PREFIX}-feedback-prompts`, getString("pref-prompts-dir-set"), false);
     } catch (e) {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-browse-dir-failed"));
     }
@@ -512,6 +511,7 @@ export function bindButtonEvents() {
     await promptTemplateManager.reload();
     updatePromptsList(doc);
     reapplyListFilter(doc, `${PREFIX}-prompts-list`);
+    showFeedback(doc, `${PREFIX}-feedback-prompts`, getString("pref-prompts-refreshed"), false);
   });
 
   // Prompts: Add new template
@@ -553,6 +553,7 @@ export function bindButtonEvents() {
     if (confirmed) {
       shortcutManager.resetAllToDefaults();
       updateShortcutsUI(doc);
+      showFeedback(doc, `${PREFIX}-feedback-shortcuts`, getString("pref-shortcuts-reset-done"), false);
     }
   });
 
@@ -575,6 +576,7 @@ export function bindButtonEvents() {
         const success = shortcutManager.updateKey(shortcutId, input.value);
         if (success) {
           updateShortcutsUI(doc);
+          showFeedback(doc, `${PREFIX}-feedback-shortcuts`, getString("pref-shortcut-updated"), false);
         } else {
           Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-shortcut-update-failed"));
         }
