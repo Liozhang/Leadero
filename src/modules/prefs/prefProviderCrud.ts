@@ -2,7 +2,7 @@ import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { ProviderConfig, ModelConfig, AdapterType } from "../../types/provider";
 import { generateProviderId, generateModelId, PRESET_PROVIDERS } from "../../types/provider";
-import { showConnectionResultGeneric } from "./prefUtils";
+import { showConnectionResultGeneric, NULL_WIN } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { testProviderConnectivity, testModelConnection } from "./prefProviderConnection";
@@ -30,11 +30,15 @@ export async function handleProviderEditSave(doc: Document) {
   const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim() || provider.apiKey || "";
   const adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || provider.adapter;
 
-  const testSuccess = await testProviderConnectivity(
-    doc, adapter, baseUrl, apiKey,
-    "leadero-provider-test-status", "leadero-provider-test-message"
-  );
-  if (!testSuccess) return;
+  try {
+    await testProviderConnectivity(
+      doc, adapter, baseUrl, apiKey,
+      "leadero-provider-test-status", "leadero-provider-test-message"
+    );
+  } catch (e: any) {
+    Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+    return;
+  }
 
   // Update testedAt on success
   provider.testedAt = Date.now();
@@ -55,10 +59,7 @@ async function handleAddProviderPersist(doc: Document) {
 
   const baseUrl = baseUrlInput?.value?.trim();
   if (!baseUrl) {
-    if (feedbackEl) {
-      feedbackEl.textContent = getString("pref-provider-fields-required");
-      feedbackEl.className = "connection-message error";
-    }
+    Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-provider-fields-required"));
     return;
   }
 
@@ -67,12 +68,15 @@ async function handleAddProviderPersist(doc: Document) {
 
   showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", true, getString("pref-test-connection-testing"));
 
-  const testSuccess = await testProviderConnectivity(
-    doc, adapter, baseUrl, apiKey || "",
-    "leadero-provider-test-status", "leadero-provider-test-message"
-  );
-
-  if (!testSuccess) return;
+  try {
+    await testProviderConnectivity(
+      doc, adapter, baseUrl, apiKey || "",
+      "leadero-provider-test-status", "leadero-provider-test-message"
+    );
+  } catch (e: any) {
+    Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+    return;
+  }
 
   const id = generateProviderId();
   const newProvider: ProviderConfig = {
@@ -138,11 +142,15 @@ async function handleEditModelSave(doc: Document) {
   if (!provider) return;
 
   // Always test connection — local LLMs may not need an API key
-  const testSuccess = await testModelConnection(
-    doc, provider.adapter, provider.baseUrl, provider.apiKey || "", model.modelId,
-    "leadero-model-test-status", "leadero-model-test-message"
-  );
-  if (!testSuccess) return;
+  try {
+    await testModelConnection(
+      doc, provider.adapter, provider.baseUrl, provider.apiKey || "", model.modelId,
+      "leadero-model-test-status", "leadero-model-test-message"
+    );
+  } catch (e: any) {
+    Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+    return;
+  }
 
   try {
     // Explicitly save all form fields to ensure persistence
@@ -174,19 +182,20 @@ async function handleEditModelSave(doc: Document) {
   model.maxOutputTokens = isNaN(maxOut) ? undefined : maxOut;
   model.thinkingEnabled = !!thinkingCb?.checked;
   model.supportsVision = (doc.getElementById("leadero-feature-vision") as any)?.checked || false;
-    ConfigManager.updateModel(model);
-    const feedbackEl = doc.getElementById("leadero-model-feedback");
-    if (feedbackEl) {
-      feedbackEl.textContent = getString("pref-model-saved");
-      feedbackEl.className = "connection-message success";
+
+  ConfigManager.updateModel(model);
+  const feedbackEl = doc.getElementById("leadero-model-feedback");
+  if (feedbackEl) {
+    feedbackEl.textContent = getString("pref-model-saved");
+    feedbackEl.className = "connection-message success";
+  }
+  // Clear vision feature assignment if this model no longer supports it
+  if (!model.supportsVision) {
+    const assigned = ConfigManager.getModelForFeature("vision" as any);
+    if (assigned === model.modelId) {
+      ConfigManager.setModelForFeature("vision" as any, "");
     }
-    // Clear vision feature assignment if this model no longer supports it
-    if (!model.supportsVision) {
-      const assigned = ConfigManager.getModelForFeature("vision" as any);
-      if (assigned === model.modelId) {
-        ConfigManager.setModelForFeature("vision" as any, "");
-      }
-    }
+  }
   } catch (saveErr: any) {
     Services.prompt.alert(null, "Leadero", `${getString("pref-model-save-failed")} ${saveErr?.message || String(saveErr)}`);
   }
@@ -271,13 +280,18 @@ async function handleAddModel(doc: Document) {
     if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
     if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
 
-    const testSuccess = await testModelConnection(
-      doc, provider.adapter, provider.baseUrl, provider.apiKey, modelId,
-      "leadero-model-test-status", "leadero-model-test-message"
-    );
+    try {
+      await testModelConnection(
+        doc, provider.adapter, provider.baseUrl, provider.apiKey, modelId,
+        "leadero-model-test-status", "leadero-model-test-message"
+      );
+    } catch (e: any) {
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || String(e));
+      if (confirmBtn) confirmBtn.textContent = getString("pref-model-add-confirm");
+      return;
+    }
 
     if (confirmBtn) confirmBtn.textContent = getString("pref-model-add-confirm");
-    if (!testSuccess) return;
   }
 
   const newModel: ModelConfig = {

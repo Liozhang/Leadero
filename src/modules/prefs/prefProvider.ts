@@ -1,4 +1,4 @@
-import { logError, showConnectionResultGeneric, NULL_WIN } from "./prefUtils";
+import { logError, NULL_WIN } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { getProviderAuthMode, handleCopilotLogin, handleCopilotLogout, handleCodexLogin, handleCodexLogout, updateAuthSectionVisibility } from "./prefProviderAuth";
@@ -107,9 +107,8 @@ function bindUnifiedEvents(doc: Document) {
   doc.getElementById("leadero-provider-test-btn")?.addEventListener("click", async () => {
     try {
       await testProviderConnection(doc);
-    } catch (error: any) {
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
-        `Error: ${error?.message || String(error)}`);
+    } catch {
+      // error already shown as dialog by alertError in testProviderConnection
     }
   });
 

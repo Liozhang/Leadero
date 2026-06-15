@@ -3,10 +3,15 @@ import type { AdapterType } from "../../types/provider";
 import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
 import ConfigManager from "../../utils/config/ConfigManager";
-import { showConnectionResultGeneric } from "./prefUtils";
+import { showConnectionResultGeneric, NULL_WIN } from "./prefUtils";
 import { providerModelState } from "./prefProviderState";
 import { getProviderAuthMode } from "./prefProviderAuth";
 import { renderUnifiedModelList } from "./prefProviderList";
+
+function alertError(message: string): never {
+  Services.prompt.alert(NULL_WIN, "Leadero", message);
+  throw new Error(message);
+}
 
 // ==================== Connection Testing ====================
 
@@ -22,18 +27,17 @@ export async function testProviderConnection(doc: Document) {
     const authMode = getProviderAuthMode(providerId);
 
     if (!baseUrl) {
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-fields-required"));
+      alertError(getString("pref-provider-fields-required"));
       return;
     }
 
     if (authMode === "api_key" && !apiKey) {
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("prefs-apikey-required"));
+      alertError(getString("prefs-apikey-required"));
       return;
     }
 
     if (apiKey && /[^\x20-\x7E]/.test(apiKey)) {
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
-        getString("pref-apikey-non-ascii-error"));
+      alertError(getString("pref-apikey-non-ascii-error"));
       return;
     }
 
@@ -55,36 +59,33 @@ export async function testProviderConnection(doc: Document) {
 
     // Edit mode: use selected provider
     if (!providerId) {
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-select-required"));
+      alertError(getString("pref-provider-select-required"));
       return;
     }
 
     const provider = ConfigManager.getProvider(providerId);
     if (!provider) {
-      showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false, getString("pref-provider-select-required"));
+      alertError(getString("pref-provider-select-required"));
       return;
     }
 
     const models = ConfigManager.getModelsByProvider(providerId);
-    let testSuccess = false;
     if (models.length > 0) {
-      testSuccess = await testModelConnection(
+      await testModelConnection(
         doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
         "leadero-provider-test-status", "leadero-provider-test-message"
       );
     } else {
-      testSuccess = await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
+      await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
         "leadero-provider-test-status", "leadero-provider-test-message");
     }
 
-    if (testSuccess) {
-      provider.testedAt = Date.now();
-      ConfigManager.updateProvider(provider);
-      renderUnifiedModelList(doc);
-    }
+    // Success — update testedAt
+    provider.testedAt = Date.now();
+    ConfigManager.updateProvider(provider);
+    renderUnifiedModelList(doc);
   } catch (error: any) {
-    showConnectionResultGeneric(doc, "leadero-provider-test-status", "leadero-provider-test-message", false,
-      `${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
+    alertError(`${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
   }
 }
 
@@ -155,8 +156,7 @@ export async function testProviderConnectivity(
 
   } catch (error: any) {
     const errorMsg = error?.message || String(error);
-    showConnectionResultGeneric(doc, statusElId, messageElId, false, `${getString("pref-test-connection-error")} ${errorMsg}`);
-    return false;
+    throw new Error(errorMsg);
   }
 }
 
@@ -177,9 +177,7 @@ export async function testCopilotConnection(doc: Document) {
     showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
     return true;
   } catch (e: any) {
-    showConnectionResultGeneric(doc, statusElId, messageElId, false,
-      `${getString("pref-test-connection-error")} ${e.message || String(e)}`);
-    return false;
+    throw e;
   }
 }
 
@@ -200,9 +198,7 @@ export async function testCodexConnection(doc: Document) {
     showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
     return true;
   } catch (e: any) {
-    showConnectionResultGeneric(doc, statusElId, messageElId, false,
-      `${getString("pref-test-connection-error")} ${e.message || String(e)}`);
-    return false;
+    throw e;
   }
 }
 
@@ -287,8 +283,6 @@ export async function testModelConnection(
     return true;
 
   } catch (error: any) {
-    const errorMsg = error?.message || String(error);
-    showConnectionResultGeneric(doc, statusElId, messageElId, false, `${getString("pref-test-connection-error")} ${errorMsg}`);
-    return false;
+    throw error;
   }
 }

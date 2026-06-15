@@ -192,7 +192,7 @@ export function bindButtonEvents() {
     testBtn?.addEventListener("click", async () => {
       const url = mineruUrl?.value?.trim() || "";
       if (!url) {
-        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, getString("pref-mineru-url-required"));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-mineru-url-required"));
         return;
       }
 
@@ -204,10 +204,10 @@ export function bindButtonEvents() {
           const ver = result.version ? ` (v${result.version})` : "";
           showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, true, getString("pref-mineru-connected", { args: { version: ver } }));
         } else {
-          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, result.error || getString("pref-mineru-unhealthy"));
+          Services.prompt.alert(NULL_WIN, "Leadero", result.error || getString("pref-mineru-unhealthy"));
         }
       } catch (e: any) {
-        showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, false, (e as Error).message || getString("pref-mineru-connect-failed"));
+        Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-mineru-connect-failed"));
       }
     });
   }
@@ -389,11 +389,12 @@ export function bindButtonEvents() {
       if (result.success) {
         showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, true, getString("pref-embedding-local-success"));
         await refreshEmbeddingStatus();
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-embedding-local-success"));
       } else {
-        showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, false, result.error || getString("pref-embedding-local-failed"));
+        Services.prompt.alert(NULL_WIN, "Leadero", result.error || getString("pref-embedding-local-failed"));
       }
     } catch (e: any) {
-      showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, false, (e as Error).message || getString("pref-embedding-local-failed"));
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-embedding-local-failed"));
     } finally {
       clearInterval(elapsedTimer);
     }
@@ -410,8 +411,7 @@ export function bindButtonEvents() {
       const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
       await downloadMgr.deleteModel(model);
       await refreshEmbeddingStatus();
-      showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, true,
-        getString("pref-embedding-local-delete-success"));
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-embedding-local-delete-success"));
     } catch (e: any) {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "delete failed");
     }
