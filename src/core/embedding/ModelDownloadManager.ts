@@ -302,6 +302,19 @@ class ModelDownloadManager {
     const modelDir = this.getModelDir(modelName);
     await IOUtils.remove(modelDir, { recursive: true });
   }
+
+  /**
+   * List all downloaded models (checks files on disk for each manifest entry).
+   */
+  async listDownloadedModels(): Promise<string[]> {
+    const downloaded: string[] = [];
+    for (const model of AVAILABLE_MODELS) {
+      if (await this.isModelDownloaded(model.name)) {
+        downloaded.push(model.name);
+      }
+    }
+    return downloaded;
+  }
 }
 
 export default new ModelDownloadManager();

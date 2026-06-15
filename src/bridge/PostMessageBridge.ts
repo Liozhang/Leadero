@@ -170,7 +170,9 @@ export class PostMessageBridge {
           try { handler(payload); } catch (_e) { /* handler error — ignore in iframe context */ }
         }
       }
-      // Wildcard
+      // Wildcard — intentionally dispatched AFTER specific handlers.
+      // Callers registering both a specific event and '*' will receive two
+      // notifications. This matches BridgeTransport.ts:145-168 behavior.
       const wildcard = this.handlers.get('*');
       if (wildcard) {
         for (const handler of wildcard) {

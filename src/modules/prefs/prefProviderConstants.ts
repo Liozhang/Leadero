@@ -38,6 +38,14 @@ export function isOAuthProvider(p: ProviderConfig): boolean { return OAUTH_PROVI
 
 // ---------- Feature Config Inline DOM IDs ----------
 
+// ---------- Embedding Source Prefixes ----------
+
+export const EMBEDDING_LOCAL_PREFIX = "local:";
+export const EMBEDDING_SERVER_PREFIX = "server:";
+export const EMBEDDING_SERVER_MODES = ["ollama", "vllm", "llamacpp"] as const;
+
+// ---------- Feature Config Inline DOM IDs ----------
+
 export const FEATURE_MENULIST_IDS: Record<FeatureKey, string> = {
   translation: "leadero-feature-select-translation",
   chat: "leadero-feature-select-chat",

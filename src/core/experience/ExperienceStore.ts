@@ -30,7 +30,9 @@ class ExperienceStore {
             ['reflections', 'leadero_reflections'],
             ['session_strategies', 'leadero_session_strategies'],
           ];
-          for (const [oldName, newName] of renames) {
+          const validRenames = new Map(renames);
+          for (const [oldName] of renames) {
+            const newName = validRenames.get(oldName)!;
             try {
               const check: any = await Zotero.DB.queryAsync(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name=?", [oldName]

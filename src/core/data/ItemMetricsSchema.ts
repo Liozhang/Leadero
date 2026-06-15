@@ -68,7 +68,9 @@ class ItemMetricsSchema {
         );
         const existingCols = new Set((rows as any[]).map((r: any) => r.name));
 
+        const validCols = new Set(Object.keys(MIGRATION_COLUMNS));
         for (const [colName, colType] of Object.entries(MIGRATION_COLUMNS)) {
+          if (!validCols.has(colName)) continue;
           if (!existingCols.has(colName)) {
             await Zotero.DB.queryAsync(
               `ALTER TABLE leadero_item_metrics ADD COLUMN ${colName} ${colType}`
