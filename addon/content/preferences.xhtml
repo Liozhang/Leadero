@@ -1374,7 +1374,9 @@
     <groupbox aria-label="Data Management">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-data-management"></html:h2></label>
 
-      <hbox pack="end">
+      <hbox align="center">
+        <html:span class="pref-action-desc" data-l10n-id="pref-clear-cache-desc"></html:span>
+        <spacer flex="1"/>
         <button class="pref-action-link" data-l10n-id="pref-clear-cache"
           oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></button>
         <html:span id="zotero-prefpane-__addonRef__-feedback-clear-cache"></html:span>
@@ -1382,7 +1384,9 @@
 
       <separator class="thin"/>
 
-      <hbox pack="end">
+      <hbox align="center">
+        <html:span class="pref-action-desc" data-l10n-id="pref-reset-all-desc"></html:span>
+        <spacer flex="1"/>
         <button class="pref-action-link pref-danger-link" data-l10n-id="pref-reset-all"
           oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('resetAllData', { window })"></button>
         <html:span id="zotero-prefpane-__addonRef__-feedback-reset-all"></html:span>

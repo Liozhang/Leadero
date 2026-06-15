@@ -447,6 +447,11 @@ checkbox {
 }
 
 /* ========== Action Links ========== */
+.pref-action-desc {
+  font-size: var(--pref-font-size-base);
+  color: var(--pref-secondary-text);
+}
+
 /* XUL <button> auto-inherits Zotero global button styles (28px height, gradient border, hover/active/focus ring).
    Only override for Leadero-specific accent border. */
 .pref-action-link {

@@ -203,11 +203,13 @@ pref-shortcuts-desc = 自定义 Leadero 操作的键盘快捷键
 # 数据管理
 pref-data-management = 数据管理
 pref-clear-cache = 清除 AI 缓存
+pref-clear-cache-desc = 清除缓存的 AI 响应和临时数据
 pref-clear-cache-success = 缓存已清除
 pref-clear-cache-failed = 清除失败：{ $error }
 
 # 重置所有数据
 pref-reset-all = ⚠ 重置所有数据
+pref-reset-all-desc = 删除所有数据库表和配置设置
 pref-reset-all-confirm = 此操作将永久删除 Leadero 的所有数据库表和配置设置，包括聊天记录、记忆、知识库、嵌入向量等。此操作不可撤销。确定继续吗？
 pref-reset-all-prompt = 请输入 "RESET" 以确认删除所有数据
 pref-reset-all-success = 所有数据已清除。请完全关闭并重新启动 Zotero。
