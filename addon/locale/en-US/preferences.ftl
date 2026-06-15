@@ -156,6 +156,23 @@ pref-auto-actions-delay = Action delay (ms)
 pref-tab-semantic = Semantic & Vision
 pref-vision-enabled-label = Enable vision analysis (image input)
 
+# Local Embedding Model
+pref-embedding-mode-label = Embedding source
+pref-embedding-mode-api = Cloud API (default, near-zero cost)
+pref-embedding-mode-local = Local model (offline, no API key)
+pref-embedding-local-model-label = Local model
+pref-embedding-local-desc = Runs MiniLM on your machine. ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror). Switching source requires re-indexing the library (vectors are not cross-compatible).
+pref-embedding-local-download = Download model
+pref-embedding-local-delete = Delete
+pref-embedding-local-delete-confirm = Delete the downloaded model? You can re-download anytime.
+pref-embedding-local-status-ready = Downloaded
+pref-embedding-local-status-missing = Not downloaded
+pref-embedding-local-status-downloading = Downloading...
+pref-embedding-local-success = Model downloaded successfully. Re-index the library to apply.
+pref-embedding-local-failed = Download failed. Check your network or try a different mirror.
+pref-embedding-local-reindex-title = Re-index required
+pref-embedding-local-reindex-msg = Embedding source changed. The current library index uses a different model and is incompatible. Re-index now? (Recommended)
+
 # Advanced
 pref-enable-debug-label = Enable debug logging
 pref-ui-globe-animated-label = Animate globe on home page

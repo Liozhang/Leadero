@@ -1146,6 +1146,35 @@
           <html:span data-l10n-id="pref-vision-enabled-label"></html:span>
         </html:label>
       </html:div>
+
+      <!-- Local Embedding Model (optional, downloaded on demand) -->
+      <html:div class="form-grid" style="margin-top: 12px;">
+        <html:label data-l10n-id="pref-embedding-mode-label"></html:label>
+        <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
+          <menupopup>
+            <menuitem value="api" data-l10n-id="pref-embedding-mode-api" />
+            <menuitem value="local" data-l10n-id="pref-embedding-mode-local" />
+          </menupopup>
+        </menulist>
+
+        <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
+        <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
+          <menupopup>
+            <menuitem value="Xenova/all-MiniLM-L6-v2" label="MiniLM L6 v2 (384-dim, ~22MB)" />
+          </menupopup>
+        </menulist>
+      </html:div>
+
+      <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
+
+      <html:div class="full-width" style="margin-top: 8px;">
+        <hbox align="center" style="gap: 10px;">
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
+          <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
+          <html:span id="zotero-prefpane-__addonRef__-embedding-message" class="connection-message"></html:span>
+        </hbox>
+      </html:div>
     </groupbox>
 
     <!-- ==================== Advanced ==================== -->

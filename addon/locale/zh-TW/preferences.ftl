@@ -156,6 +156,23 @@ pref-auto-actions-delay = 操作延遲 (ms)
 pref-tab-semantic = 語義搜索 & 視覺
 pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
+# 本地 Embedding 模型
+pref-embedding-mode-label = Embedding 來源
+pref-embedding-mode-api = 雲端 API（預設，近乎零成本）
+pref-embedding-mode-local = 本地模型（離線，無需 API Key）
+pref-embedding-local-model-label = 本地模型
+pref-embedding-local-desc = 在本機執行 MiniLM，約 22MB 下載，多鏡像容錯（HuggingFace + hf-mirror）。切換來源需要重建文庫索引（向量不相容）。
+pref-embedding-local-download = 下載模型
+pref-embedding-local-delete = 刪除
+pref-embedding-local-delete-confirm = 刪除已下載的模型？可隨時重新下載。
+pref-embedding-local-status-ready = 已下載
+pref-embedding-local-status-missing = 未下載
+pref-embedding-local-status-downloading = 下載中...
+pref-embedding-local-success = 模型下載完成，請重建文庫索引以套用。
+pref-embedding-local-failed = 下載失敗。請檢查網路或嘗試其他鏡像。
+pref-embedding-local-reindex-title = 需要重建索引
+pref-embedding-local-reindex-msg = Embedding 來源已變更。目前文庫索引使用不同的模型，兩者不相容。立即重建索引？（推薦）
+
 # 高級
 pref-enable-debug-label = 啟用調試日誌
 pref-ui-globe-animated-label = 首頁地球儀動畫

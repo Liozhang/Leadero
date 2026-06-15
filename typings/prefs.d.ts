@@ -48,6 +48,9 @@ declare namespace _ZoteroTypes {
       "ai.selection.metadata": string;
       "ai.selection.synthesize": string;
       "ai.selection.embedding": string;
+      "embedding.mode": string;
+      "embedding.local.model": string;
+      "embedding.local.mirror": string;
       "ai.temperature": number;
       "ai.toolConcurrency": number;
       "ai.maxIterations": number;

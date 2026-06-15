@@ -212,6 +212,95 @@ export function bindButtonEvents() {
     });
   }
 
+  // ── Embedding: mode + local model dropdowns ──
+  {
+    const modeEl = doc.getElementById(`${PREFIX}-embedding-mode`) as any;
+    if (modeEl) {
+      modeEl.value = (getPrefDynamic("embedding.mode") as string) || "api";
+      modeEl.addEventListener("command", () => {
+        setPrefDynamic("embedding.mode", modeEl.value);
+      });
+    }
+
+    const modelEl = doc.getElementById(`${PREFIX}-embedding-local-model`) as any;
+    if (modelEl) {
+      modelEl.value = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+      modelEl.addEventListener("command", () => {
+        setPrefDynamic("embedding.local.model", modelEl.value);
+      });
+    }
+  }
+
+  // ── Embedding: download status refresh helper ──
+  const refreshEmbeddingStatus = async () => {
+    const model = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+    const downloadBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
+    const deleteBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
+    const statusEl = doc.getElementById(`${PREFIX}-embedding-status`);
+
+    try {
+      const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
+      const downloaded = await downloadMgr.isModelDownloaded(model);
+      if (downloaded) {
+        if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-ready");
+        if (downloadBtn) (downloadBtn as any).hidden = true;
+        if (deleteBtn) (deleteBtn as any).hidden = false;
+      } else {
+        if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-missing");
+        if (downloadBtn) (downloadBtn as any).hidden = false;
+        if (deleteBtn) (deleteBtn as any).hidden = true;
+      }
+    } catch (e) {
+      if (statusEl) statusEl.textContent = (e as Error).message || "status check failed";
+    }
+  };
+
+  // ── Embedding: download button ──
+  const downloadEmbeddingBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
+  downloadEmbeddingBtn?.addEventListener("click", async () => {
+    const model = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+    const statusEl = doc.getElementById(`${PREFIX}-embedding-status`);
+
+    if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-downloading");
+
+    try {
+      const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
+      const result = await downloadMgr.downloadModel(model, (progress) => {
+        if (statusEl && !progress.completed) {
+          statusEl.textContent = `${progress.mirror ?? ""} ${progress.file} (${progress.percent}%)`;
+        }
+      });
+
+      if (result.success) {
+        showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, true, getString("pref-embedding-local-success"));
+        await refreshEmbeddingStatus();
+      } else {
+        showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, false, result.error || getString("pref-embedding-local-failed"));
+      }
+    } catch (e: any) {
+      showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, false, (e as Error).message || getString("pref-embedding-local-failed"));
+    }
+  });
+
+  // ── Embedding: delete button ──
+  const deleteEmbeddingBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
+  deleteEmbeddingBtn?.addEventListener("click", async () => {
+    const confirmed = Services.prompt.confirm(NULL_WIN, "Leadero", getString("pref-embedding-local-delete-confirm"));
+    if (!confirmed) return;
+
+    const model = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+    try {
+      const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
+      await downloadMgr.deleteModel(model);
+      await refreshEmbeddingStatus();
+    } catch (e: any) {
+      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "delete failed");
+    }
+  });
+
+  // Initial status check (fire-and-forget; refreshEmbeddingStatus catches its own errors)
+  refreshEmbeddingStatus();
+
   // Skills: Enable all
   const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
   enableAllBtn?.addEventListener("click", () => {
