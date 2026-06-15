@@ -402,15 +402,18 @@ pref-discovery-blacklist-domains-label = 排除網域
 pref-discovery-blacklist-journals-label = 排除期刊
 
 # ========== 分類標題 ==========
-pref-category-ai = AI 設定
-pref-category-ai-desc = 設定 AI 供應商和功能分配
+pref-category-models = 模型配置
+pref-category-models-desc = 配置 AI 模型、嵌入向量與功能分配
 pref-category-chat = 聊天與互動
-pref-category-chat-desc = 聊天設定、翻譯、Soul 人格、技能和提示詞模板
+pref-category-chat-desc = 聊天介面、翻譯、助手、技能和提示模板
 pref-category-search = 搜尋與整合
-pref-category-search-desc = 外部服務、API 金鑰和通訊頻道
+pref-category-search-desc = 文獻搜索、PDF 分析和發現設置
+
+pref-category-apikeys = API 金鑰
+pref-category-apikeys-desc = 網路搜索、學術資料庫、TDM 和專利 API 金鑰配置
 
 pref-category-automation = 自動化與進階
-pref-category-automation-desc = 自動分析、語意搜尋和進階選項
+pref-category-automation-desc = MCP 客戶端、自動分析、自動操作和程式碼執行
 pref-category-brain = 學術腦
 pref-category-brain-desc = AI 驅動的學術知識提取與管理
 pref-brain-title = 學術腦設定
@@ -462,7 +465,7 @@ pref-brain-export-title = 匯出學術腦知識
 pref-brain-export-failed = 匯出知識失敗：{ $error }
 pref-brain-auto-cleanup = 自動清理孤立知識
 pref-category-system = 系統與維護
-pref-category-system-desc = 快捷鍵、資料管理和關於
+pref-category-system-desc = 快捷鍵、顯示欄、備份、資料管理和進階設定
 
 # 搜尋服務商 API 金鑰
 pref-search-default-provider = 預設搜尋引擎

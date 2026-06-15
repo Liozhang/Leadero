@@ -169,6 +169,7 @@ pref-tab-semantic = 语义搜索
 pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 本地 Embedding 模型
+pref-embedding-config-title = Embedding 配置
 pref-embedding-mode-label = Embedding 来源
 pref-embedding-mode-api = 云端 API（默认，几乎零成本）
 pref-embedding-mode-ollama = Ollama（本地服务器）
@@ -180,6 +181,8 @@ pref-embedding-server-model-label = 模型名
 pref-embedding-server-apikey-label = API Key（可选）
 pref-embedding-server-apikey-placeholder = 服务器无鉴权时留空
 pref-embedding-local-model-label = 本地模型
+pref-embedding-option-local-downloaded = { $name } (本地，已下载)
+pref-embedding-option-local-not-downloaded = { $name } (本地，未下载)
 pref-embedding-local-desc = 在本机运行 MiniLM，约 22MB 下载，多镜像容错（HuggingFace + hf-mirror + ModelScope）。使用 Ollama / vLLM / llama.cpp 服务器时，请在下方选择对应模式，无需下载。切换嵌入来源需要重建文库索引（向量不兼容）。
 pref-embedding-local-download = 下载模型
 pref-embedding-local-delete = 删除
@@ -403,8 +406,7 @@ pref-ai-feature-vision-desc = 图像分析与 OCR
 pref-ai-feature-metadata-label = 论文分析 (Metadata)
 pref-ai-feature-metadata-desc = 论文元数据提取与结构化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
-pref-ai-feature-embedding-desc = 云端 API 向量化模型。Embedding 来源在 Semantic 设置中配置。
-pref-ai-feature-embedding-non-api-hint = 仅在 Cloud API 模式下生效。Embedding 来源请在 Semantic 设置中配置。
+pref-ai-feature-embedding-desc = 选择嵌入来源：云端 API 模型、本地设备端模型或本地服务器。
 
 
 # ========== 发现与推荐 ==========
@@ -418,15 +420,18 @@ pref-discovery-blacklist-domains-label = 排除域名
 pref-discovery-blacklist-journals-label = 排除期刊
 
 # ========== 分类标题 ==========
-pref-category-ai = AI 设置
-pref-category-ai-desc = 配置 AI 供应商和功能分配
+pref-category-models = 模型配置
+pref-category-models-desc = 配置 AI 模型、嵌入向量和功能分配
 pref-category-chat = 聊天与交互
-pref-category-chat-desc = 聊天设置、翻译、Soul 人格、技能和提示词模板
+pref-category-chat-desc = 聊天界面、翻译、助手、技能和提示模板
 pref-category-search = 搜索与集成
-pref-category-search-desc = 外部服务、PDF 分析和 API 密钥
+pref-category-search-desc = 文献搜索、PDF 分析和发现设置
+
+pref-category-apikeys = API 密钥
+pref-category-apikeys-desc = 网络搜索、学术数据库、TDM 和专利 API 密钥配置
 
 pref-category-automation = 自动化与高级
-pref-category-automation-desc = 自动分析、语义搜索和高级选项
+pref-category-automation-desc = MCP 客户端、自动分析、自动操作和代码执行
 pref-category-brain = 学术脑
 pref-category-brain-desc = AI 驱动的学术知识提取与管理
 pref-brain-title = 学术脑设置
@@ -478,7 +483,7 @@ pref-brain-export-title = 导出学术脑知识
 pref-brain-export-failed = 导出知识失败：{ $error }
 pref-brain-auto-cleanup = 自动清理孤立知识
 pref-category-system = 系统与维护
-pref-category-system-desc = 快捷键、数据管理和关于
+pref-category-system-desc = 快捷键、显示列、备份、数据管理和高级设置
 
 # 搜索服务商 API 密钥
 pref-search-default-provider = 默认搜索引擎

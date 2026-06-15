@@ -169,6 +169,7 @@ pref-tab-semantic = Semantic
 pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model
+pref-embedding-config-title = Embedding Configuration
 pref-embedding-mode-label = Embedding source
 pref-embedding-mode-api = Cloud API (default, near-zero cost)
 pref-embedding-mode-ollama = Ollama (local server)
@@ -180,7 +181,9 @@ pref-embedding-server-model-label = Model name
 pref-embedding-server-apikey-label = API key (optional)
 pref-embedding-server-apikey-placeholder = Leave blank if server has no auth
 pref-embedding-local-model-label = Local model
-pref-embedding-local-desc = Runs MiniLM on your machine. ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). For Ollama / vLLM / llama.cpp servers, choose the corresponding mode below instead of downloading. Switching embedding source requires re-indexing the library (vectors are not cross-compatible).
+pref-embedding-option-local-downloaded = { $name } (Local, downloaded)
+pref-embedding-option-local-not-downloaded = { $name } (Local, not downloaded)
+pref-embedding-local-desc = Runs MiniLM on your machine. ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). For Ollama / vLLM / llama.cpp servers, choose the corresponding mode below instead of downloading. Switching embedding source requires re-indexing the library (vectors are not cross-compatible). ~22MB download, multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). For Ollama / vLLM / llama.cpp servers, choose the corresponding mode below instead of downloading. Switching embedding source requires re-indexing the library (vectors are not cross-compatible).
 pref-embedding-local-download = Download model
 pref-embedding-local-delete = Delete
 pref-embedding-local-delete-confirm = Delete the downloaded model? You can re-download anytime.
@@ -403,8 +406,7 @@ pref-ai-feature-vision-desc = Image analysis & OCR
 pref-ai-feature-metadata-label = Metadata
 pref-ai-feature-metadata-desc = Paper metadata extraction & structured analysis
 pref-ai-feature-embedding-label = Embedding
-pref-ai-feature-embedding-desc = Cloud API model for vectorization. Embedding source is configured in Semantic settings.
-pref-ai-feature-embedding-non-api-hint = Only used in Cloud API mode. Configure embedding source in Semantic settings.
+pref-ai-feature-embedding-desc = Choose embedding source: cloud API model, local on-device model, or local server.
 
 
 # ========== Discovery & Recommendations ==========
@@ -418,15 +420,18 @@ pref-discovery-blacklist-domains-label = Excluded Domains
 pref-discovery-blacklist-journals-label = Excluded Journals
 
 # ========== Category Headers ==========
-pref-category-ai = AI Configuration
-pref-category-ai-desc = Configure AI providers and feature assignment
+pref-category-models = Models
+pref-category-models-desc = Configure AI models, embedding, and feature assignments
 pref-category-chat = Chat & Interaction
-pref-category-chat-desc = Chat settings, translation, soul personality, skills, and prompts
+pref-category-chat-desc = Chat interface, translation, agents, skills, and prompt templates
 pref-category-search = Search & Integration
-pref-category-search-desc = External services, API keys, and communication channels
+pref-category-search-desc = Literature search, PDF analysis, and discovery settings
+
+pref-category-apikeys = API Keys
+pref-category-apikeys-desc = Web search, academic, TDM, and patent API key configurations
 
 pref-category-automation = Automation & Advanced
-pref-category-automation-desc = Automation features, semantic search, and advanced options
+pref-category-automation-desc = MCP client, automatic analysis, auto actions, and code execution
 pref-category-brain = Academic Brain
 pref-category-brain-desc = AI-driven academic knowledge extraction and management
 pref-brain-title = Academic Brain Settings
@@ -478,7 +483,7 @@ pref-brain-export-title = Export Brain Knowledge
 pref-brain-export-failed = Failed to export knowledge: { $error }
 pref-brain-auto-cleanup = Auto cleanup orphaned knowledge
 pref-category-system = System & Maintenance
-pref-category-system-desc = Shortcuts, data management, and about
+pref-category-system-desc = Keyboard shortcuts, display columns, backup, data management, and advanced settings
 
 # Search Provider API Keys
 pref-search-default-provider = Default Search Engine

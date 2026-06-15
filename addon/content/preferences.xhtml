@@ -6,15 +6,15 @@
 <vbox id="leadero-prefs-container"
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });">
 
-  <!-- ========== Category: AI ========== -->
+  <!-- ========== Category: Models ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
-         data-action="toggle-category" data-category="ai" role="button" tabindex="0">
-      <html:h2 class="pref-category-title" data-l10n-id="pref-category-ai"></html:h2>
-      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-ai-desc"></html:span>
+         data-action="toggle-category" data-category="models" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-models"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-models-desc"></html:span>
       <html:span class="pref-category-chevron">&#9660;</html:span>
     </html:div>
-    <html:div class="pref-category-content" data-category-content="ai">
+    <html:div class="pref-category-content" data-category-content="models">
 
     <!-- ==================== AI Model Configuration (Unified) ==================== -->
     <groupbox aria-label="AI Model Configuration">
@@ -69,6 +69,73 @@
           <!-- Dynamically populated by populateFeatureConfigGrid() -->
         </html:div>
       </html:div>
+
+      <!-- Embedding Configuration (mode, local model download, server settings) -->
+      <html:div class="pref-detail-section" data-section="embedding-config">
+        <label class="pref-section-toggle" data-action="toggle-section">
+          <html:h3 data-l10n-id="pref-embedding-config-title"></html:h3>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </label>
+        <html:div class="pref-section-content">
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-embedding-mode-label"></html:label>
+            <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
+              <menupopup>
+                <menuitem value="api" data-l10n-id="pref-embedding-mode-api" />
+                <menuitem value="ollama" data-l10n-id="pref-embedding-mode-ollama" />
+                <menuitem value="vllm" data-l10n-id="pref-embedding-mode-vllm" />
+                <menuitem value="llamacpp" data-l10n-id="pref-embedding-mode-llamacpp" />
+                <menuitem value="local" data-l10n-id="pref-embedding-mode-local" />
+              </menupopup>
+            </menulist>
+
+            <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
+            <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
+              <menupopup>
+                <menuitem value="Xenova/all-MiniLM-L6-v2" label="MiniLM L6 v2 (384-dim, ~22MB)" />
+              </menupopup>
+            </menulist>
+          </html:div>
+
+          <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
+
+          <!-- Server config (Ollama/vLLM/llama.cpp) - shown only when a server mode is selected -->
+          <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
+            <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
+              placeholder="http://localhost:11434/v1" />
+
+            <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
+              placeholder="nomic-embed-text" />
+
+            <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
+            <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
+              data-l10n-id="pref-embedding-server-apikey-placeholder" />
+          </html:div>
+
+          <html:div class="full-width" style="margin-top: 8px;">
+            <hbox align="center" style="gap: 10px;">
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
+              <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-embedding-message" class="connection-message"></html:span>
+            </hbox>
+          </html:div>
+        </html:div>
+      </html:div>
+
+      <!-- ==================== Vision ==================== -->
+      <groupbox aria-label="Vision">
+        <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-vision"></html:h2></label>
+
+        <html:div class="form-grid">
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="extensions.zotero.leadero.vision.enabled" />
+            <html:span data-l10n-id="pref-vision-enabled-label"></html:span>
+          </html:label>
+        </html:div>
+      </groupbox>
 
       <!-- Modal overlay for model configuration -->
       <html:div id="leadero-model-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="leadero-modal-title">
@@ -221,7 +288,7 @@
     </html:div>
   </html:div>
 
-  <!-- ========== Category: Chat & Interaction ========== -->
+  <!-- ========== Category: Chat & Agent ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
          data-action="toggle-category" data-category="chat" role="button" tabindex="0">
@@ -515,7 +582,7 @@
     </html:div>
   </html:div>
 
-  <!-- ========== Category: Search & Integrations ========== -->
+  <!-- ========== Category: Search & Discovery ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
          data-action="toggle-category" data-category="search" role="button" tabindex="0">
@@ -695,6 +762,19 @@
           data-l10n-id="pref-custom-pdf-placeholder"></html:textarea>
       </html:div>
     </groupbox>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: API Keys ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="apikeys" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-apikeys"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-apikeys-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="apikeys">
 
     <!-- ==================== API Keys ==================== -->
     <groupbox aria-label="API Keys">
@@ -1018,7 +1098,7 @@
     </html:div>
   </html:div>
 
-  <!-- ========== Category: Automation & Advanced ========== -->
+  <!-- ========== Category: Automation ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
          data-action="toggle-category" data-category="automation" role="button" tabindex="0">
@@ -1091,27 +1171,6 @@
       </html:div>
     </groupbox>
 
-    <!-- ==================== Item List Columns ==================== -->
-    <groupbox aria-label="Item List Columns">
-      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-item-columns-title"></html:h2></label>
-      <description class="pref-description" data-l10n-id="prefs-item-columns-desc"></description>
-
-      <html:div class="form-grid">
-        <html:label class="pref-checkbox">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showColumns" preference="extensions.zotero.leadero.itemMetrics.showColumns" />
-          <html:span data-l10n-id="prefs-item-columns-jcr"></html:span>
-        </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showCASColumns" preference="extensions.zotero.leadero.itemMetrics.showCASColumns" />
-          <html:span data-l10n-id="prefs-item-columns-cass"></html:span>
-        </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showWarningColumn" preference="extensions.zotero.leadero.itemMetrics.showWarningColumn" />
-          <html:span data-l10n-id="prefs-item-columns-warning"></html:span>
-        </html:label>
-      </html:div>
-    </groupbox>
-
     <!-- ==================== Auto Actions (no LLM) ==================== -->
     <groupbox aria-label="Auto Actions">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-auto-actions-title"></html:h2></label>
@@ -1136,84 +1195,6 @@
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-auto-actions-delay"
           preference="extensions.zotero.leadero.autoActions.delay" min="1000" max="30000" step="1000" value="3000"
-          class="pref-number-input-short" />
-      </html:div>
-    </groupbox>
-
-    <!-- ==================== Semantic ==================== -->
-    <groupbox aria-label="Semantic">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-semantic"></html:h2></label>
-
-      <html:div class="form-grid">
-        <html:label class="pref-checkbox">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="extensions.zotero.leadero.vision.enabled" />
-          <html:span data-l10n-id="pref-vision-enabled-label"></html:span>
-        </html:label>
-      </html:div>
-
-      <!-- Local Embedding Model (optional, downloaded on demand) -->
-      <html:div class="form-grid" style="margin-top: 12px;">
-        <html:label data-l10n-id="pref-embedding-mode-label"></html:label>
-        <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
-          <menupopup>
-            <menuitem value="api" data-l10n-id="pref-embedding-mode-api" />
-            <menuitem value="ollama" data-l10n-id="pref-embedding-mode-ollama" />
-            <menuitem value="vllm" data-l10n-id="pref-embedding-mode-vllm" />
-            <menuitem value="llamacpp" data-l10n-id="pref-embedding-mode-llamacpp" />
-            <menuitem value="local" data-l10n-id="pref-embedding-mode-local" />
-          </menupopup>
-        </menulist>
-
-        <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
-        <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
-          <menupopup>
-            <menuitem value="Xenova/all-MiniLM-L6-v2" label="MiniLM L6 v2 (384-dim, ~22MB)" />
-          </menupopup>
-        </menulist>
-      </html:div>
-
-      <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
-
-      <!-- Server config (Ollama/vLLM/llama.cpp) - shown only when a server mode is selected -->
-      <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
-        <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
-        <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
-          placeholder="http://localhost:11434/v1" />
-
-        <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
-        <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
-          placeholder="nomic-embed-text" />
-
-        <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
-        <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
-          data-l10n-id="pref-embedding-server-apikey-placeholder" />
-      </html:div>
-
-      <html:div class="full-width" style="margin-top: 8px;">
-        <hbox align="center" style="gap: 10px;">
-          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
-          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
-          <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
-          <html:span id="zotero-prefpane-__addonRef__-embedding-message" class="connection-message"></html:span>
-        </hbox>
-      </html:div>
-    </groupbox>
-
-    <!-- ==================== Advanced ==================== -->
-    <groupbox aria-label="Advanced">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-advanced"></html:h2></label>
-
-      <html:div class="form-grid">
-        <html:label class="pref-checkbox">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-debug" preference="extensions.zotero.leadero.advanced.debugLog" />
-          <html:span data-l10n-id="pref-enable-debug-label"></html:span>
-        </html:label>
-      </html:div>
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-timeout-label"></html:label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-timeout"
-          preference="extensions.zotero.leadero.advanced.timeout" min="5000" max="120000" step="1000" value="30000"
           class="pref-number-input-short" />
       </html:div>
     </groupbox>
@@ -1247,7 +1228,7 @@
     </html:div>
   </html:div>
 
-  <!-- ========== Category: System & Maintenance ========== -->
+  <!-- ========== Category: System ========== -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
          data-action="toggle-category" data-category="system" role="button" tabindex="0">
@@ -1281,6 +1262,27 @@
         <button class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit"></button>
       </hbox>
       <html:span id="zotero-prefpane-__addonRef__-feedback-shortcuts" class="connection-message"></html:span>
+    </groupbox>
+
+    <!-- ==================== Item List Columns ==================== -->
+    <groupbox aria-label="Item List Columns">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-item-columns-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-item-columns-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showColumns" preference="extensions.zotero.leadero.itemMetrics.showColumns" />
+          <html:span data-l10n-id="prefs-item-columns-jcr"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showCASColumns" preference="extensions.zotero.leadero.itemMetrics.showCASColumns" />
+          <html:span data-l10n-id="prefs-item-columns-cass"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showWarningColumn" preference="extensions.zotero.leadero.itemMetrics.showWarningColumn" />
+          <html:span data-l10n-id="prefs-item-columns-warning"></html:span>
+        </html:label>
+      </html:div>
     </groupbox>
 
     <!-- ==================== WebDAV Cloud Backup ==================== -->
@@ -1459,6 +1461,25 @@
         <html:div class="pref-about-footer">
           <html:span data-l10n-id="pref-about-copyright"></html:span>
         </html:div>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Advanced ==================== -->
+    <groupbox aria-label="Advanced">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-advanced"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-debug" preference="extensions.zotero.leadero.advanced.debugLog" />
+          <html:span data-l10n-id="pref-enable-debug-label"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-timeout-label"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-timeout"
+          preference="extensions.zotero.leadero.advanced.timeout" min="5000" max="120000" step="1000" value="30000"
+          class="pref-number-input-short" />
       </html:div>
     </groupbox>
 
