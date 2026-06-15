@@ -137,6 +137,8 @@ async function onLoad() {
     if (document.l10n) {
       await document.l10n.ready;
       document.l10n.translateRoot?.();
+      var discoveryTitle = document.l10n.formatValueSync("leadero-discovery-window.title");
+      if (discoveryTitle) document.title = discoveryTitle;
     }
   } catch { /* best-effort */ }
 

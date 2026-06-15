@@ -130,6 +130,16 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   // Shared UI components
   'error-boundary-message', 'error-boundary-retry',
   'markdown-loading', 'searchable-select-no-match',
+  // Task Overview (embedded from Research)
+  'research-status-executing', 'research-status-paused', 'research-status-completed', 'research-status-failed',
+  'research-report-tab-report', 'research-report-tab-bibliography',
+  'research-report-empty', 'research-bibliography-empty',
+  'research-report-date',
+  'research-resume', 'research-cancel',
+  'research-tool-calls',
+  'research-dimensions-title', 'research-sections-title',
+  'research-phase-exploration', 'research-phase-deep-dive', 'research-phase-outline',
+  'research-phase-writing', 'research-phase-review',
 ];
 
 export class DiscoveryWindowBridge {
@@ -406,19 +416,104 @@ export class DiscoveryWindowBridge {
         }
 
         case 'discovery.startDeepResearch': {
-          // P4.4: Launch Deep Research from entity detail view (non-blocking)
+          // Launch Deep Research (task mode) from Discovery context.
+          // Non-blocking: progress forwarded as discovery.taskProgress events.
           const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
           const orchestrator = researchOrchestrator.getInstance();
-          const question = `Deep investigation: ${payload?.entityName || 'unknown'} (${payload?.entityType || 'entity'})`;
-          // Fire-and-forget — don't await, research can take 10+ minutes
-          orchestrator.startResearch({ question })
-            .then(() => {
-              this.sendNotifyToIframe('discovery.deepResearchComplete', { domainId: payload?.domainId });
-            })
-            .catch((e: any) => {
-              this.sendNotifyToIframe('discovery.deepResearchError', { error: e.message || String(e), domainId: payload?.domainId });
-            });
-          result = true; // Acknowledge immediately
+
+          if (orchestrator.isRunning()) {
+            this.sendNotifyToIframe('discovery.taskProgress', { error: 'already_running' });
+            result = { rejected: true };
+            break;
+          }
+
+          const sessionId = orchestrator.generateSessionId();
+          const question = payload?.question
+            || `Deep investigation: ${payload?.entityName || 'unknown'} (${payload?.entityType || 'entity'})`;
+          const domainId = payload?.domainId;
+
+          // Respond immediately with sessionId
+          this.sendResponse(id, { started: true, sessionId, domainId }, null, source);
+
+          // Fire-and-forget — progress and completion pushed via notify
+          orchestrator.startResearch({ question }, (event: any) => {
+            // Forward research.progress → discovery.taskProgress for TaskOverviewView
+            this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
+          }, sessionId).then((startResult: any) => {
+            if (startResult?.paused || startResult?.cancelled) {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'paused', sessionId, domainId });
+            } else if (startResult?.report) {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId, report: startResult.report });
+            } else {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId });
+            }
+          }).catch((e: any) => {
+            this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId, domainId, error: e.message || String(e) });
+          });
+
+          return; // Skip unified sendResponse
+        }
+
+        // === Task Session (Research Orchestrator delegation) ===
+        case 'discovery.getTaskSession': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
+          const orchestrator = researchOrchestrator.getInstance();
+          const session = await orchestrator.getSession(sid);
+          if (!session) { error = `Session ${sid} not found`; break; }
+          result = {
+            sessionId: session.sessionId,
+            question: session.question,
+            status: session.status,
+            createdAt: session.createdAt,
+            updatedAt: session.updatedAt,
+            report: session.report,
+            error: session.error,
+            researchCollectionId: session.researchCollectionId,
+          };
+          break;
+        }
+        case 'discovery.resumeTask': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
+          const orchestrator = researchOrchestrator.getInstance();
+          if (orchestrator.isRunning()) {
+            this.sendNotifyToIframe('discovery.taskProgress', { error: 'already_running' });
+            result = { rejected: true };
+            break;
+          }
+          const domainId = payload?.domainId;
+          orchestrator.resumeResearch(sid, (event: any) => {
+            this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
+          }).then((resumeResult: any) => {
+            if (resumeResult?.cancelled || resumeResult?.paused) {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'paused', sessionId: sid, domainId });
+            } else {
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId: sid, domainId });
+            }
+          }).catch((e: any) => {
+            this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId: sid, domainId, error: e.message || String(e) });
+          });
+          result = { started: true, sessionId: sid };
+          break;
+        }
+        case 'discovery.cancelTask': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const { default: researchOrchestrator } = await import('../../core/research/ResearchOrchestrator');
+          const orchestrator = researchOrchestrator.getInstance();
+          await orchestrator.cancel(sid);
+          result = { success: true };
+          break;
+        }
+        case 'discovery.openItem': {
+          const itemId = payload?.itemId;
+          if (!itemId) { error = 'itemId is required'; break; }
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (zoteroPane) zoteroPane.selectItems([itemId]);
+          result = { success: true };
           break;
         }
 

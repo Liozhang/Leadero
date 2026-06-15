@@ -15,6 +15,7 @@ declare const Components: {
 import { getPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
 import type { ChatWindowState, ChatWindowOptions } from "../../types/chat";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
+import appStateManager from "../../core/state/AppStateManager";
 import { ChatWindowBridge } from "./ChatWindowBridge";
 
 class ManagedChatWindow {
@@ -104,7 +105,7 @@ class ChatWindowManager {
     const managedWindow = new ManagedChatWindow(
       windowId,
       finalSessionId,
-      soulId || getPref("soul.active") as string || "default"
+      soulId || appStateManager.getCurrentSoul()
     );
     managedWindow.pendingContext = pendingContext;
     managedWindow.isNewSession = !sessionId;

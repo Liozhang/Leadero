@@ -138,6 +138,8 @@ async function onLoad() {
     if (document.l10n) {
       await document.l10n.ready;
       document.l10n.translateRoot?.();
+      var usageTitle = document.l10n.formatValueSync("leadero-usage-window.title");
+      if (usageTitle) document.title = usageTitle;
     }
   } catch { /* best-effort */ }
 

@@ -169,6 +169,9 @@ async function onLoad() {
     if (document.l10n) {
       await document.l10n.ready;
       document.l10n.translateRoot?.();
+      // translateRoot() doesn't set XUL window titles — set explicitly
+      var chatTitle = document.l10n.formatValueSync("leadero-chat-window.title");
+      if (chatTitle) document.title = chatTitle;
     }
   } catch { /* best-effort */ }
 
