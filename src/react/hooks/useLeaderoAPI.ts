@@ -1,8 +1,9 @@
 /**
  * Hook for typed access to LeaderoAPI.
  *
- * In iframe mode: creates a Proxy that forwards API calls to the parent
- * via PostMessageBridge.request(), returning Promises for all methods.
+ * In iframe mode: auto-generated Proxy forwards calls via PostMessageBridge.
+ * Methods are declared structurally (null = auto-wrap); exceptions defined
+ * separately. New methods require only adding a null placeholder.
  *
  * In legacy mode: returns window.leaderoAPI directly.
  */
@@ -11,13 +12,95 @@ import { useMemo } from 'react';
 import type { LeaderoAPI } from '../../bridge/types';
 import { runningInIframe } from '../utils/bridge';
 
-/**
- * Build a LeaderoAPI proxy that forwards all calls via PostMessageBridge.
- * Each `api.chat.getMessages(sessionId)` becomes
- * `bridge.request('chat.getMessages', { sessionId })`.
- */
+// ── Exception: methods that use notify() instead of request() ──
+const NOTIFY_METHODS = new Set([
+  'agent.cancelExecution',
+  'research.cancel',
+]);
+
+// ── Single-arg methods: auto-wrap arg → { paramName } for handler compatibility ──
+// Most handlers expect payloads like { id, soulId, sessionId, key, ... }
+const SINGLE_ARG: Record<string, string> = {
+  'agent.listAgents': '',
+  'agent.listBindings': '',
+  'agent.updateAgent': 'id',
+  'chat.listSessions': 'soulId',
+  'chat.createSession': 'soulId',
+  'chat.deleteSession': 'id',
+  'chat.getMessages': 'sessionId',
+  'chat.searchSessions': 'query',
+  'chat.updateSessionTitle': 'id',
+  'chat.clearSessionMessages': 'sessionId',
+  'chat.updateMessage': 'id',
+  'chat.searchMessages': 'sessionId',
+  'chat.findLatestSessionByItemId': 'itemId',
+  'config.getAllProviders': '',
+  'config.getModelsByProvider': 'providerId',
+  'config.getModelForFeature': 'feature',
+  'config.testApiKey': 'providerId',
+  'config.setApiKeyForProvider': 'providerId',
+  'model.list': '',
+  'skill.list': '',
+  'prompt.list': '',
+  'research.listPausedSessions': '',
+  'research.deleteSession': 'sessionId',
+  'soul.list': '',
+  'soul.getActive': '',
+  'soul.switchSoul': 'id',
+  'session.getSession': 'id',
+  'session.toggleSessionPin': 'id',
+  'prefs.get': 'key',
+  'prefs.getDynamic': 'key',
+  'cost.getTotal': 'sessionId',
+  'context.getInfo': 'sessionId',
+  'zotero.getSelectedItems': '',
+  'zotero.saveNote': 'parentId',
+  'zotero.searchLibrary': 'query',
+  'note.getVersion': 'versionId',
+  'note.restoreVersion': 'versionId',
+  'citation.resolve': 'itemId',
+  'citation.buildGraph': 'itemId',
+  'citation.buildCollectionGraph': 'itemIds',
+};
+
+// ── Exception: groups handled locally (no bridge roundtrip) ──
+function createToast() {
+  return {
+    show: (message: string, options?: { severity?: string; duration?: number }) => {
+      try {
+        const { getStore } = require('../store');
+        const { addToastAtom } = require('../atoms/chat');
+        getStore().set(addToastAtom, { message, severity: options?.severity, duration: options?.duration });
+      } catch {}
+    },
+    success: (message: string) => {
+      try {
+        const { getStore } = require('../store');
+        const { addToastAtom } = require('../atoms/chat');
+        getStore().set(addToastAtom, { message, severity: 'success' });
+      } catch {}
+    },
+    error: (message: string) => {
+      try {
+        const { getStore } = require('../store');
+        const { addToastAtom } = require('../atoms/chat');
+        getStore().set(addToastAtom, { message, severity: 'error' });
+      } catch {}
+    },
+  };
+}
+
+const RENDER_STUBS = {
+  markdownToHtml: (t: string) => t,
+  renderLatex: (h: string) => h,
+  renderMermaidAsync: async (c: string) => c,
+  renderDiagram: async (c: string) => c,
+  isMathReady: () => false,
+  isDiagramReady: () => false,
+};
+
+// ── Auto-generated Proxy infrastructure ──
 function createIframeAPI(): LeaderoAPI {
-  // Lazy-get the bridge (set up after React mounts)
   const getBridge = () => (window as any).__bridge;
 
   function request<T = any>(method: string, payload?: any): Promise<T> {
@@ -29,141 +112,155 @@ function createIframeAPI(): LeaderoAPI {
     });
   }
 
-  return {
+  /**
+   * Recursively wrap an API spec into a working object.
+   * null  → auto-wrapped method (request or notify based on dot-path)
+   * object → recurse
+   * other → passthrough (constants, stubs)
+   */
+  function wrap(spec: Record<string, any>, path = ''): Record<string, any> {
+    const out: Record<string, any> = {};
+    for (const key of Object.keys(spec)) {
+      const fullPath = path ? `${path}.${key}` : key;
+      const value = spec[key];
+      if (value === null) {
+        if (NOTIFY_METHODS.has(fullPath)) {
+          // notify(): fire-and-forget, no response expected
+          out[key] = (...args: any[]) => getBridge()?.notify(key, ...args);
+        } else if (fullPath in SINGLE_ARG) {
+          // Single-arg: wrap as { paramName: value } for handler compatibility
+          const param = SINGLE_ARG[fullPath];
+          out[key] = param
+            ? (arg: any) => request(fullPath, { [param]: arg })
+            : (arg: any) => request(fullPath, arg);
+        } else {
+          // Multi-arg or complex: pass args[0] as-is (caller builds payload object)
+          out[key] = (...args: any[]) => request(fullPath, args.length > 0 ? args[0] : undefined);
+        }
+      } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+        out[key] = wrap(value, fullPath);
+      } else {
+        out[key] = value;
+      }
+    }
+    return out;
+  }
+
+  // ── Structure contract: mirrors LeaderoAPI type ──
+  // null = auto-wrap; special groups injected after wrap
+  const spec: Record<string, any> = {
     chat: {
-      listSessions: (soulId?: string) => request('chat.listSessions', { soulId }),
-      createSession: (soulId: string, context?: Record<string, any>) => request('chat.createSession', { soulId, context }),
-      deleteSession: (id: string) => request('chat.deleteSession', { id }),
-      getMessages: (sessionId: string) => request('chat.getMessages', { sessionId }),
-      searchSessions: (query: string, soulId?: string) => request('chat.searchSessions', { query, soulId }),
-      updateSessionTitle: (id: string, title: string) => request('chat.updateSessionTitle', { id, title }),
-      addMessage: (sessionId: string, soulId: string, role: 'user' | 'assistant' | 'system' | 'error', content: string, metadata?: any) =>
+      listSessions: null,
+      createSession: (soulId: string, context?: Record<string, any>, id?: string) =>
+        request('chat.createSession', { soulId, context, id }),
+      deleteSession: null,
+      getMessages: null,
+      searchSessions: null,
+      updateSessionTitle: null,
+      addMessage: (sessionId: string, soulId: string, role: string, content: string, metadata?: any) =>
         request('chat.addMessage', { sessionId, soulId, role, content, metadata }),
-      clearSessionMessages: (sessionId: string) => request('chat.clearSessionMessages', { sessionId }),
-      updateMessage: (id: string, newContent: string) => request('chat.updateMessage', { id, newContent }),
-      searchMessages: (sessionId: string, query: string) => request('chat.searchMessages', { sessionId, query }),
-      findLatestSessionByItemId: (itemId: number, soulId?: string) => request('chat.findLatestSessionByItemId', { itemId, soulId }),
-    } as any,
+      clearSessionMessages: null,
+      updateMessage: null,
+      searchMessages: null,
+      findLatestSessionByItemId: null,
+    },
     agent: {
-      execute: () => Promise.reject(new Error('agent.execute not available in iframe')),
-      cancelExecution: () => { getBridge()?.notify('cancelExecution'); },
-      listAgents: () => request('agent.listAgents'),
-      updateAgent: (id: string, patch: any) => request('agent.updateAgent', { id, patch }),
-      listBindings: () => request('agent.listBindings'),
-    } as any,
+      execute: null,        // Exception: reject in iframe
+      cancelExecution: null, // Exception: notify
+      listAgents: null,
+      updateAgent: null,
+      listBindings: null,
+    },
     research: {
-      start: () => Promise.reject(new Error('Use sendToBackend for research')),
-      cancel: () => { getBridge()?.notify('researchCancel'); },
-      resume: () => Promise.reject(new Error('Use sendToBackend for research')),
-      listPausedSessions: () => request('research.listPausedSessions'),
-    } as any,
+      start: null,          // Exception: reject in iframe
+      cancel: null,         // Exception: notify
+      resume: null,         // Exception: reject in iframe
+      listPausedSessions: null,
+      deleteSession: null,
+    },
     soul: {
-      list: () => request('soul.list'),
-      getActive: () => request('soul.getActive'),
-      switchSoul: (id: string) => request('soul.switchSoul', { id }),
-    } as any,
+      list: null,
+      getActive: null,
+      switchSoul: null,
+    },
     session: {
-      getSession: (id: string) => request('session.getSession', { id }),
-      toggleSessionPin: (id: string) => request('session.toggleSessionPin', { id }),
-    } as any,
+      getSession: null,
+      toggleSessionPin: null,
+    },
     config: {
-      getAllProviders: () => request('config.getAllProviders'),
-      getModelsByProvider: (providerId: string) => request('config.getModelsByProvider', { providerId }),
-      getModelForFeature: (feature: string) => request('config.getModelForFeature', { feature }),
-      setModelForFeature: (feature: string, modelId: string) => request('config.setModelForFeature', { feature, modelId }),
-      testApiKey: (providerId: string, apiKey: string) => request('config.testApiKey', { providerId, apiKey }),
-      setApiKeyForProvider: (providerId: string, apiKey: string) => request('config.setApiKeyForProvider', { providerId, apiKey }),
-    } as any,
-    model: {
-      list: () => request('model.list'),
-    } as any,
-    skill: {
-      list: () => request('skill.list'),
-    } as any,
-    prompt: {
-      list: () => request('prompt.list'),
-    } as any,
-    render: {
-      // Render functions are handled locally by useRenderers in iframe mode.
-      // These stubs are provided for type compatibility only.
-      markdownToHtml: (t: string) => t,
-      renderLatex: (h: string) => h,
-      renderMermaidAsync: async (c: string) => c,
-      renderDiagram: async (c: string) => c,
-      isMathReady: () => false,
-      isDiagramReady: () => false,
+      getAllProviders: null,
+      getModelsByProvider: null,
+      getModelForFeature: null,
+      setModelForFeature: (feature: string, modelId: string) =>
+        request('config.setModelForFeature', { feature, modelId }),
+      testApiKey: null,
+      setApiKeyForProvider: (providerId: string, apiKey: string) =>
+        request('config.setApiKeyForProvider', { providerId, apiKey }),
     },
-    toast: {
-      show: (message: string, options?: { severity?: string; duration?: number }) => {
-        // Use Jotai atom directly — toast rendering is React-side, no need for bridge roundtrip
-        try {
-          const { getStore } = require('../store');
-          const { addToastAtom } = require('../atoms/chat');
-          getStore().set(addToastAtom, { message, severity: options?.severity, duration: options?.duration });
-        } catch {}
-      },
-      success: (message: string) => {
-        try {
-          const { getStore } = require('../store');
-          const { addToastAtom } = require('../atoms/chat');
-          getStore().set(addToastAtom, { message, severity: 'success' });
-        } catch {}
-      },
-      error: (message: string) => {
-        try {
-          const { getStore } = require('../store');
-          const { addToastAtom } = require('../atoms/chat');
-          getStore().set(addToastAtom, { message, severity: 'error' });
-        } catch {}
-      },
-    },
+    model: { list: null },
+    skill: { list: null },
+    prompt: { list: null },
+    // render injected below (local stubs)
+    // toast injected below (local Jotai)
     zotero: {
-      getSelectedItems: () => request('zotero.getSelectedItems'),
-      saveNote: (content: string, parentId?: number) => request('zotero.saveNote', { content, parentId }),
-    } as any,
+      getSelectedItems: null,
+      saveNote: (content: string, parentId?: number) =>
+        request('zotero.saveNote', { content, parentId }),
+      searchLibrary: null,
+    },
     prefs: {
-      get: (key: string) => request('prefs.get', { key }),
-      setDynamic: (key: string, value: any) => request('prefs.setDynamic', { key, value }),
-      getDynamic: (key: string) => request('prefs.getDynamic', { key }),
-    } as any,
-    cost: {
-      getTotal: (sessionId: string) => request('cost.getTotal', { sessionId }),
-    } as any,
-    context: {
-      getInfo: (sessionId: string) => request('context.getInfo', { sessionId }),
-    } as any,
+      get: null,
+      setDynamic: (key: string, value: any) =>
+        request('prefs.setDynamic', { key, value }),
+      getDynamic: null,
+    },
+    cost: { getTotal: null },
+    context: { getInfo: null },
     locale: {
-      getString: (key: string, args?: Record<string, unknown>) => request('locale.getString', { key, args }),
-      formatRelativeTime: (ts: number) => request('locale.formatRelativeTime', { ts }),
-    } as any,
+      getString: (key: string, args?: Record<string, unknown>) =>
+        request('locale.getString', { key, args }),
+      formatRelativeTime: null,
+    },
     progress: {
-      subscribe: () => () => { /* handled by useProgressEvents via bridge.on() */ },
+      subscribe: null,
     },
     image: {
-      saveToFile: (content: string, filename: string) => request('image.saveToFile', { content, filename }),
-      openInSystem: (content: string, ext: string) => request('image.openInSystem', { content, ext }),
-    } as any,
+      saveToFile: (content: string, filename: string) =>
+        request('image.saveToFile', { content, filename }),
+      openInSystem: (content: string, ext: string) =>
+        request('image.openInSystem', { content, ext }),
+    },
     note: {
-      listVersions: (noteId: number, limit?: number) => request('note.listVersions', { noteId, limit }),
-      getVersion: (versionId: number) => request('note.getVersion', { versionId }),
-      restoreVersion: (versionId: number) => request('note.restoreVersion', { versionId }),
-    } as any,
+      listVersions: (noteId: number, limit?: number) =>
+        request('note.listVersions', { noteId, limit }),
+      getVersion: null,
+      restoreVersion: null,
+    },
     translate: {
-      translateText: (args: { text: string; targetLanguage: string; sourceLanguage?: string }) =>
-        request('translate.translateText', args),
+      translateText: null,
     },
     citation: {
-      resolve: (itemId: number, force?: boolean) => request('citation.resolve', { itemId, force }),
-      buildGraph: (itemId: number, depth?: number) => request('citation.buildGraph', { itemId, depth }),
-      buildCollectionGraph: (itemIds: number[], depth?: number) => request('citation.buildCollectionGraph', { itemIds, depth }),
-    } as any,
-    graph: {
-      getCollections: () => request('graph.getCollections'),
-      getCollectionItems: (collectionId: number) => request('graph.getCollectionItems', { collectionId }),
-      getSelectedItemId: () => request('graph.getSelectedItemId'),
-      getItemInfo: (itemId: number) => request('graph.getItemInfo', { itemId }),
-    } as any,
+      resolve: null,
+      buildGraph: null,
+      buildCollectionGraph: null,
+    },
   };
+
+  const api = wrap(spec);
+
+  // ── Inject special groups (bypass auto-wrap) ──
+  api.render = RENDER_STUBS;
+  api.toast = createToast();
+
+  // ── Override exception methods ──
+  api.agent.execute = () => Promise.reject(new Error('agent.execute not available in iframe'));
+  api.research.start = () => Promise.reject(new Error('Use sendToBackend for research'));
+  api.research.resume = () => Promise.reject(new Error('Use sendToBackend for research'));
+
+  // progress.subscribe: handled by useProgressEvents via bridge.on()
+  api.progress.subscribe = () => () => {};
+
+  return api as LeaderoAPI;
 }
 
 /**
