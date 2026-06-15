@@ -2,7 +2,7 @@ import type { SoulConfig } from "../../types/soul";
 import type { EmbeddedSoul } from "../routing/types";
 import { parseSoulMarkdown, soulFromParsed } from "./SoulParser";
 
-import { getPref, setPref } from "../../utils/prefs";
+import { getPref } from "../../utils/prefs";
 import appStateManager from "../state/AppStateManager";
 
 // Souls that are hidden from the user-facing selector (system utility souls).
@@ -144,10 +144,7 @@ class SoulManager {
 
     this.activeSoulId = id;
 
-    // Update Zotero.Prefs (legacy)
-    setPref("soul.active", id);
-
-    // Update AppState (new unified state)
+    // Update AppState (single source of truth)
     appStateManager.setCurrentSoul(id);
 
     return true;

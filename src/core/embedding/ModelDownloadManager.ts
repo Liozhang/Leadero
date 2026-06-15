@@ -244,27 +244,28 @@ class ModelDownloadManager {
     mirrorName: string,
     onProgress?: ProgressCallback,
   ): Promise<void> {
+    // responseType "binary" is not a valid XHR responseType and would throw
+    // SyntaxError; "arraybuffer" is the standard way to fetch binary data.
     const response = await Zotero.HTTP.request("GET", url, {
       headers: { ...LEADERO_HTTP_HEADERS },
-      responseType: "binary",
+      responseType: "arraybuffer",
       timeout: 600000, // 10 min cap for ~22MB quantized onnx
-      errorDelayMax: 0,
-    } as any);
+    });
 
     if (response.status >= 400) {
       throw new Error(`HTTP ${response.status}`);
     }
 
-    const data = (response as any).response;
-    if (!data) {
+    const buf = response.response as ArrayBuffer;
+    if (!buf || buf.byteLength === 0) {
       throw new Error("Empty response body");
     }
 
-    await IOUtils.write(destPath, data);
+    // IOUtils.write requires Uint8Array; convert from ArrayBuffer.
+    await IOUtils.write(destPath, new Uint8Array(buf));
 
     if (onProgress) {
-      const total =
-        data.byteLength ?? data.size ?? file.expectedSize ?? 0;
+      const total = buf.byteLength;
       onProgress({
         file: file.path,
         mirror: mirrorName,
