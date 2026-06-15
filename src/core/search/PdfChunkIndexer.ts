@@ -50,16 +50,37 @@ const BATCH_DELAY_MS = 50;
 
 class PdfChunkIndexerClass {
   /**
+   * Read PDF attachment file mtime (ms). Returns 0 on any failure — callers
+   * treat 0 as "force rebuild" via isIndexFresh, which is the safe default.
+   */
+  private async getAttachmentMtime(attachmentId: number): Promise<number> {
+    try {
+      const att = Zotero.Items.get(attachmentId);
+      if (!att) return 0;
+      const mtime = await (att as any).attachmentModificationTime;
+      return typeof mtime === 'number' ? mtime : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  /**
    * Index a single Zotero item (regular item with a PDF attachment).
    * Replaces any existing chunks for this item+model atomically.
+   *
+   * @param prebuiltMtime - Optional cached mtime from caller (avoids re-reading
+   *                        when buildIndexBatch already fetched it for the
+   *                        isIndexFresh check).
    */
-  async buildIndexForItem(itemId: number): Promise<SingleItemResult> {
+  async buildIndexForItem(itemId: number, prebuiltMtime?: number): Promise<SingleItemResult> {
     const model = EmbeddingsManager.getModelInfo().name;
 
     const attachmentId = getFirstPdfAttachment(itemId);
     if (!attachmentId) {
       return { skipped: true, reason: 'no-pdf-attachment' };
     }
+
+    const pdfMtime = prebuiltMtime ?? (await this.getAttachmentMtime(attachmentId));
 
     let pdfResult;
     try {
@@ -106,6 +127,7 @@ class PdfChunkIndexerClass {
       chunkText: c.chunkText,
       charCount: c.charCount,
       embedding: embeddings[i],
+      pdfMtime,
     }));
 
     await PdfChunkStore.storeChunks(itemId, model, chunkInputs);
@@ -146,15 +168,26 @@ class PdfChunkIndexerClass {
       });
 
       try {
-        // Incremental: skip items already indexed for this model
-        const has = await PdfChunkStore.hasChunks(itemId, model);
-        if (has) {
+        // Incremental: skip items whose chunks exist for this model AND
+        // whose stored pdf_mtime matches the current PDF's mtime. PDF
+        // replacements / OCR passes change the file mtime, triggering a
+        // rebuild; legacy rows (mtime=0) also force rebuild.
+        const attachmentId = getFirstPdfAttachment(itemId);
+        if (!attachmentId) {
+          result.skipped++;
+          result.skippedDetails.push({ itemId, reason: 'no-pdf-attachment' });
+          continue;
+        }
+        const pdfMtime = await this.getAttachmentMtime(attachmentId);
+        const fresh = await PdfChunkStore.isIndexFresh(itemId, model, pdfMtime);
+        if (fresh) {
           result.skipped++;
           result.skippedDetails.push({ itemId, reason: 'already-indexed' });
           continue;
         }
 
-        const r = await this.buildIndexForItem(itemId);
+        // Pass prebuilt mtime so buildIndexForItem doesn't re-stat the file.
+        const r = await this.buildIndexForItem(itemId, pdfMtime);
         if (r.skipped) {
           result.skipped++;
           result.skippedDetails.push({ itemId, reason: r.reason || 'unknown' });

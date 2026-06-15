@@ -24,6 +24,9 @@ export interface ChunkInput {
   chunkText: string;
   charCount: number;
   embedding: number[];
+  /** PDF file mtime (ms) when this chunk was indexed. Used by isIndexFresh
+   *  to detect PDF replacements and trigger rebuilds. */
+  pdfMtime: number;
 }
 
 export interface StoredChunk {
@@ -62,11 +65,21 @@ class PdfChunkStoreClass {
             embedding BLOB NOT NULL,
             model TEXT NOT NULL,
             dimension INTEGER NOT NULL,
+            pdf_mtime INTEGER NOT NULL DEFAULT 0,
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL,
             UNIQUE(item_id, chunk_index, model)
           )
         `);
+        // Migration for tables created before pdf_mtime existed. ALTER TABLE
+        // has no IF NOT EXISTS in SQLite, so use PRAGMA table_info to check.
+        const cols = await Zotero.DB.queryAsync(`PRAGMA table_info(leadero_pdf_chunks)`);
+        const hasMtime = (cols as any[])?.some((c) => c.name === 'pdf_mtime');
+        if (!hasMtime) {
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_pdf_chunks ADD COLUMN pdf_mtime INTEGER NOT NULL DEFAULT 0`,
+          );
+        }
         await Zotero.DB.queryAsync(
           `CREATE INDEX IF NOT EXISTS idx_pdf_chunks_item ON leadero_pdf_chunks(item_id)`,
         );
@@ -192,8 +205,9 @@ class PdfChunkStoreClass {
         await Zotero.DB.queryAsync(
           `INSERT INTO leadero_pdf_chunks
              (item_id, chunk_index, section_category, section_name, parse_method,
-              chunk_text, char_count, embedding, model, dimension, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+              chunk_text, char_count, embedding, model, dimension, pdf_mtime,
+              created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           [
             itemId,
             c.chunkIndex,
@@ -205,6 +219,7 @@ class PdfChunkStoreClass {
             blob,
             model,
             c.embedding.length,
+            c.pdfMtime,
             now,
             now,
           ],
@@ -245,6 +260,28 @@ class PdfChunkStoreClass {
       [itemId, model],
     );
     return !!(rows && rows.length > 0);
+  }
+
+  /**
+   * Check whether chunks exist for (itemId, model) AND their pdf_mtime
+   * matches the current PDF file's mtime.
+   *
+   * Returns false in any of these cases (each triggers a rebuild):
+   *  - no chunks stored yet
+   *  - pdfMtime is 0 (caller couldn't read attachment mtime — fail safe)
+   *  - stored mtime is 0 (legacy rows from before pdf_mtime column existed)
+   *  - mtimes differ (PDF was replaced, OCR'd, or otherwise modified)
+   */
+  async isIndexFresh(itemId: number, model: string, pdfMtime: number): Promise<boolean> {
+    if (!pdfMtime) return false;
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT pdf_mtime FROM leadero_pdf_chunks WHERE item_id = ? AND model = ? LIMIT 1`,
+      [itemId, model],
+    );
+    if (!rows || rows.length === 0) return false;
+    const stored: number = rows[0].pdf_mtime;
+    if (!stored) return false; // legacy row, force rebuild
+    return stored === pdfMtime;
   }
 
   /**
@@ -346,6 +383,52 @@ class PdfChunkStoreClass {
         });
       }
     }
+  }
+
+  /**
+   * Remove chunks whose item_id no longer exists in the items table.
+   *
+   * Covers two scenarios:
+   *  1. Parent item deleted — Zotero's item-delete notifier may pass only
+   *     attachment IDs (item_id column stores parentID), so deleteChunks(id)
+   *     is a no-op for those notifications.
+   *  2. Library sync/restore that removed items out-of-band.
+   *
+   * Idempotent and safe to call repeatedly. Returns the number of orphaned
+   * chunk rows removed.
+   */
+  async deleteOrphans(): Promise<number> {
+    if (!this.initialized) return 0;
+
+    const orphanRows = await Zotero.DB.queryAsync(
+      `SELECT id FROM leadero_pdf_chunks
+       WHERE item_id NOT IN (SELECT itemID FROM items)`,
+    );
+    if (!orphanRows || orphanRows.length === 0) return 0;
+
+    const orphanIds: number[] = orphanRows.map((r: any) => r.id);
+
+    // Remove orphan ids from the in-memory index before DB delete (same
+    // post-commit pattern as storeChunks, but here DELETE alone needs no
+    // transaction since SELECT/DELETE run separately by design — orphans
+    // are by definition unreferenced).
+    if (this.index) {
+      for (const id of orphanIds) this.index.remove(id);
+    }
+
+    // Batch the DELETE to stay under SQLite's 999-variable IN-clause limit.
+    await Zotero.DB.executeTransaction(async () => {
+      for (let i = 0; i < orphanIds.length; i += IN_CLAUSE_LIMIT) {
+        const batch = orphanIds.slice(i, i + IN_CLAUSE_LIMIT);
+        const placeholders = batch.map(() => '?').join(',');
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_pdf_chunks WHERE id IN (${placeholders})`,
+          batch,
+        );
+      }
+    });
+
+    return orphanIds.length;
   }
 }
 
