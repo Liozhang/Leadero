@@ -191,7 +191,11 @@ export function createInvestigationHooks(
         const learningsBlock = otherLearnings
           .map(l => `- \`${l.query || '(unknown query)'}\` (${l.source}) → ${l.finding}`)
           .join('\n');
-        parts.push(`\n## Search Learnings from Other Dimensions\n${learningsBlock}`);
+        parts.push(
+          '\n## Search Learnings from Other Dimensions\n' +
+          'The following keywords and strategies have been productive in other dimensions. Consider using similar approaches:\n' +
+          learningsBlock,
+        );
       }
 
       if (isProject) {
