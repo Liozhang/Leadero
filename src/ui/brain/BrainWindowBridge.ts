@@ -110,7 +110,11 @@ export class BrainWindowBridge {
       }, 0);
     } else if (type === 'leadero-notify') {
       // PostMessageBridge.notify() sends { type: 'leadero-notify', event, payload }
-      this.handleNotify(data.event, restoreUndefined(data.payload));
+      const payload = restoreUndefined(data.payload);
+      setTimeout(() => {
+        try { this.handleNotify(data.event, payload); }
+        catch (_e) { Zotero.debug('[Leadero] Brain bridge handleNotify error: ' + _e); }
+      }, 0);
     }
   }
 
