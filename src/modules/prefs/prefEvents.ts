@@ -223,6 +223,15 @@ export function bindButtonEvents() {
         if (newMode === prevMode) return;
 
         setPrefDynamic("embedding.mode", newMode);
+
+        // Release the local ONNX pipeline when switching away from local mode
+        // (frees hundreds of MB of model + ONNX runtime memory).
+        if (prevMode === "local" && newMode === "api") {
+          import("../../core/embedding/LocalEmbeddingProvider")
+            .then((m) => m.default.dispose?.())
+            .catch(() => { /* best-effort; mode was already flipped */ });
+        }
+
         prevMode = newMode;
 
         // Inform user about re-index requirement. Non-destructive: old index

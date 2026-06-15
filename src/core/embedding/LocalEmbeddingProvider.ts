@@ -20,19 +20,9 @@
  */
 
 import type { EmbeddingProvider } from "./EmbeddingProvider";
+import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from "./EmbeddingProvider";
 import type { Pipeline } from "@xenova/transformers";
 import { getPrefDynamic } from "../../utils/prefs";
-
-/**
- * Hard-coded dimensions for known local models.
- * Avoids needing to load the model just to report dimension (which
- * EmbeddingsManager.getModelInfo exposes synchronously).
- */
-const LOCAL_MODEL_DIMENSIONS: Record<string, number> = {
-  "Xenova/all-MiniLM-L6-v2": 384,
-};
-
-const DEFAULT_LOCAL_MODEL = "Xenova/all-MiniLM-L6-v2";
 
 class LocalEmbeddingProvider implements EmbeddingProvider {
   readonly isLocal = true;

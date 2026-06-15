@@ -18,6 +18,7 @@ import { LEADERO_HTTP_HEADERS } from '../../utils/httpHeaders';
 import AIProviderRegistry from './AIProviderRegistry';
 import ConfigManager from '../../utils/config/ConfigManager';
 import { getPrefDynamic } from '../../utils/prefs';
+import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from '../embedding/EmbeddingProvider';
 
 export interface EmbeddingResult {
   embedding: number[];
@@ -144,7 +145,22 @@ export class EmbeddingsManager {
     const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
     if (mode === 'local') {
       const localProvider = (await import('../embedding/LocalEmbeddingProvider')).default;
-      return localProvider.embed(text);
+      // Cache local embeddings with a model-scoped key so API and local
+      // caches don't collide, and identical texts aren't re-inferred (ONNX
+      // inference is ~50-200ms/call - skipping cached hits matters at scale).
+      const localKey = this.getCacheKey(text, 'local:' + localProvider.name);
+      const localCached = await this.cache.get(localKey) as { data?: { embedding?: number[] } } | null;
+      if (localCached?.data?.embedding) {
+        return localCached.data.embedding;
+      }
+      const embedding = await localProvider.embed(text);
+      await this.cache.set(localKey, {
+        embedding,
+        model: localProvider.name,
+        dimension: embedding.length,
+        timestamp: Date.now(),
+      });
+      return embedding;
     }
 
     if (!this.embeddingModel) {
@@ -319,7 +335,7 @@ export class EmbeddingsManager {
     return EmbeddingStore.getEmbedding(itemID, this.modelName);
   }
 
-  private getCacheKey(text: string): string {
+  private getCacheKey(text: string, modelName?: string): string {
     // Simple hash function for cache key
     let hash = 0;
     for (let i = 0; i < text.length; i++) {
@@ -327,7 +343,7 @@ export class EmbeddingsManager {
       hash = ((hash << 5) - hash) + char;
       hash = hash & hash; // Convert to 32bit integer
     }
-    return `ai:embedding:text:${Math.abs(hash)}:${this.modelName}`;
+    return `ai:embedding:text:${Math.abs(hash)}:${modelName ?? this.modelName}`;
   }
 
   async clearCache(): Promise<void> {
@@ -337,13 +353,11 @@ export class EmbeddingsManager {
   getModelInfo(): { name: string; dimension: number } {
     const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
     if (mode === 'local') {
-      // Sync lookup; LOCAL_MODEL_DIMENSIONS table avoids loading the model.
+      // Sync lookup via shared LOCAL_MODEL_DIMENSIONS table (avoids loading
+      // the model just to report dimension).
       const localName = (getPrefDynamic('embedding.local.model') as string)
-        || 'Xenova/all-MiniLM-L6-v2';
-      const dimensions: Record<string, number> = {
-        'Xenova/all-MiniLM-L6-v2': 384,
-      };
-      return { name: localName, dimension: dimensions[localName] ?? 384 };
+        || DEFAULT_LOCAL_MODEL;
+      return { name: localName, dimension: LOCAL_MODEL_DIMENSIONS[localName] ?? 384 };
     }
     return {
       name: this.modelName,

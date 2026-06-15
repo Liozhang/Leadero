@@ -31,3 +31,17 @@ export interface EmbeddingProvider {
   /** Optional: release resources (e.g., unload ONNX session) */
   dispose?(): void | Promise<void>;
 }
+
+/**
+ * Known local model metadata. Single source of truth used by both
+ * LocalEmbeddingProvider (runtime) and EmbeddingsManager.getModelInfo
+ * (sync dimension lookup without loading the model).
+ *
+ * Add new local models here when adding them to ModelDownloadManager.AVAILABLE_MODELS.
+ */
+export const LOCAL_MODEL_DIMENSIONS: Record<string, number> = {
+  "Xenova/all-MiniLM-L6-v2": 384,
+};
+
+/** Default local model id when embedding.local.model pref is unset. */
+export const DEFAULT_LOCAL_MODEL = "Xenova/all-MiniLM-L6-v2";
