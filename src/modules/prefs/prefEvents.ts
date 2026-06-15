@@ -165,13 +165,13 @@ export function bindButtonEvents() {
 
     const mineruFormula = doc.getElementById(`${PREFIX}-mineru-formula`) as HTMLInputElement | null;
     if (mineruFormula) {
-      mineruFormula.checked = (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? true;
+      mineruFormula.checked = (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? false;
       mineruFormula.addEventListener("change", () => setPref("pdfParser.mineru.formulaEnable", mineruFormula.checked));
     }
 
     const mineruTable = doc.getElementById(`${PREFIX}-mineru-table`) as HTMLInputElement | null;
     if (mineruTable) {
-      mineruTable.checked = (getPref("pdfParser.mineru.tableEnable") as boolean) ?? true;
+      mineruTable.checked = (getPref("pdfParser.mineru.tableEnable") as boolean) ?? false;
       mineruTable.addEventListener("change", () => setPref("pdfParser.mineru.tableEnable", mineruTable.checked));
     }
 
