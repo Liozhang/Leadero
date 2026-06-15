@@ -36,7 +36,6 @@ import { MessageList } from '../MessageList/MessageList';
 import { ChatInput } from '../Input/ChatInput';
 import { Toolbar } from '../Input/Toolbar';
 import { ModelQuickSwitch } from '../Input/ModelQuickSwitch';
-import { SetupWizard } from '../Cards/SetupWizard';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 
 export interface ChatPaneProps {
@@ -118,6 +117,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
             onCancel={sm.handleCancel}
             location={location}
             globeAnimated={globeAnimated}
+            noChatModel={sm.noChatModel}
           />
         ) : (
           <>
@@ -173,14 +173,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
             onClose={sm.closeSearch}
           />
         </div>
-      )}
-
-      {/* Setup wizard */}
-      {sm.showSetupWizard && (
-        <SetupWizard
-          onComplete={() => sm.setShowSetupWizard(false)}
-          onSkip={() => sm.setShowSetupWizard(false)}
-        />
       )}
 
       {/* Research workflow cards */}

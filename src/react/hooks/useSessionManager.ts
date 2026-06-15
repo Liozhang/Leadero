@@ -58,7 +58,7 @@ export interface UseSessionManagerReturn {
   sidebarVisible: boolean;
   sessions: ReturnType<typeof useAtomValue<typeof sessionsAtom>>;
   souls: ReturnType<typeof useAtomValue<typeof soulsAtom>>;
-  showSetupWizard: boolean;
+  noChatModel: boolean;
   errorMessage: string;
   showSearch: boolean;
   loadingMessages: boolean;
@@ -123,7 +123,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
 
   // Local state
-  const [showSetupWizard, setShowSetupWizard] = useState(false);
+  const [noChatModel, setNoChatModel] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -206,12 +206,12 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     load();
   }, [api]);
 
-  // Check if setup wizard should show
+  // Check whether a chat model is configured; if not, surface a lightweight banner.
   useEffect(() => {
     async function check() {
       try {
         const modelForChat = await api.config.getModelForFeature('chat');
-        if (!modelForChat) setShowSetupWizard(true);
+        if (!modelForChat) setNoChatModel(true);
       } catch {}
     }
     check();
@@ -593,7 +593,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     sidebarVisible,
     sessions,
     souls,
-    showSetupWizard,
+    noChatModel,
     errorMessage,
     showSearch,
     loadingMessages,

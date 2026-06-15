@@ -345,6 +345,10 @@ export class ChatWindowBridge {
           api.config.setApiKeyForProvider(payload?.providerId, payload?.apiKey);
           result = { success: true };
           break;
+        case 'config.openPreferences':
+          api.config.openPreferences();
+          result = { success: true };
+          break;
         // model.*
         case 'model.list':
           result = await api.model.list();
@@ -620,14 +624,7 @@ export class ChatWindowBridge {
             'translate-target-lang-placeholder',
             // === Home ===
             'homepage-tagline', 'homepage-tagline-reader', 'brain-dash-title', 'brain-domain-general',
-            // === Setup Wizard ===
-            'setup-wizard-header', 'setup-wizard-desc', 'setup-wizard-no-key',
-            'setup-wizard-testing', 'setup-wizard-test-success', 'setup-wizard-test-failed',
-            'setup-wizard-enter-key', 'setup-wizard-model',
-            'setup-wizard-test', 'setup-wizard-save', 'setup-wizard-skip',
-            'setup-wizard-progress', 'setup-wizard-step-provider',
-            'setup-wizard-step-apikey', 'setup-wizard-step-model',
-            'setup-wizard-save-failed', 'setup-wizard-test-unavailable',
+            'no-model-banner-desc', 'no-model-banner-open-settings',
             // === Slash Menu Commands ===
             'slash-clear', 'slash-clear-desc',
             'slash-compact', 'slash-compact-desc',

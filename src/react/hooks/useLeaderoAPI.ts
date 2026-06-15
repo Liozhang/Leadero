@@ -39,6 +39,7 @@ const SINGLE_ARG: Record<string, string> = {
   'config.getModelForFeature': 'feature',
   'config.testApiKey': 'providerId',
   'config.setApiKeyForProvider': 'providerId',
+  'config.openPreferences': '',
   'model.list': '',
   'skill.list': '',
   'prompt.list': '',
@@ -196,6 +197,7 @@ function createIframeAPI(): LeaderoAPI {
       testApiKey: null,
       setApiKeyForProvider: (providerId: string, apiKey: string) =>
         request('config.setApiKeyForProvider', { providerId, apiKey }),
+      openPreferences: null,
     },
     model: { list: null },
     skill: { list: null },

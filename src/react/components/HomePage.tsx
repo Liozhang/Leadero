@@ -12,6 +12,7 @@ import { GlobeSpinner } from './ui/GlobeSpinner';
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
 import { ICON } from '../utils/iconSizes';
 import { getString } from '../utils/locale';
+import { useLeaderoAPI } from '../hooks/useLeaderoAPI';
 import type { SendOptions } from '../../types/chat';
 
 interface HomePageProps {
@@ -21,6 +22,8 @@ interface HomePageProps {
   location?: 'library' | 'reader';
   /** Whether the globe spinner should animate */
   globeAnimated?: boolean;
+  /** When true, show a banner directing the user to Settings to configure a chat model. */
+  noChatModel?: boolean;
 }
 
 interface ActionCard {
@@ -76,7 +79,10 @@ const HomePage: React.FC<HomePageProps> = ({
   onCancel,
   location,
   globeAnimated = true,
+  noChatModel = false,
 }) => {
+  const api = useLeaderoAPI();
+
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
   }
@@ -86,10 +92,32 @@ const HomePage: React.FC<HomePageProps> = ({
     return '';
   }
 
+  function openSettings() {
+    try { api?.config?.openPreferences?.(); } catch { /* best-effort */ }
+  }
+
   return (
     <div className="leadero-homepage">
       {/* Scrollable center section */}
       <div className="leadero-homepage-scroll scrollbar">
+        {/* No-model banner — shown above the centered content */}
+        {noChatModel && (
+          <div className="leadero-no-model-banner">
+            <div className="leadero-no-model-banner-text">
+              {getString('no-model-banner-desc')}
+            </div>
+            <div
+              className="leadero-no-model-banner-btn"
+              role="button"
+              tabIndex={0}
+              onClick={openSettings}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSettings(); } }}
+            >
+              {getString('no-model-banner-open-settings')}
+            </div>
+          </div>
+        )}
+
         {/* Top spacer — pushes content to vertical center */}
         <div className="leadero-homepage-spacer" />
 

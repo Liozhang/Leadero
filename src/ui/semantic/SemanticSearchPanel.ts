@@ -754,6 +754,24 @@ export class SemanticSearchPanel {
         },
         () => this.buildCancelled,
       );
+
+      // Build a readable summary. When items errored out, surface the first
+      // few failed item IDs so the user can retry them individually — the
+      // generic "X failed" count alone is not actionable.
+      const failedDetails = result.skippedDetails.filter((d) =>
+        d.reason.startsWith('error:'),
+      );
+      const failedList =
+        failedDetails.length > 0
+          ? failedDetails
+              .slice(0, 5)
+              .map((d) => `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`)
+              .join('\n') +
+            (failedDetails.length > 5
+              ? `\n  • … and ${failedDetails.length - 5} more`
+              : '')
+          : '';
+
       Services.prompt.alert(
         null as any,
         getString('semantic-build-index'),
@@ -763,7 +781,7 @@ export class SemanticSearchPanel {
             skipped: result.skipped,
             errors: result.errors,
           },
-        }),
+        }) + (failedList ? `\n\nFailed items:\n${failedList}` : ''),
       );
     } catch (e: any) {
       Zotero.debug(`[Leadero] SemanticSearchPanel build failed: ${e}`);
