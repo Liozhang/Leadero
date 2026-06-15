@@ -217,6 +217,13 @@ export class EmbeddingsManager {
   async embedBatch(texts: string[], concurrency = 5): Promise<number[][]> {
     if (texts.length === 0) return [];
 
+    // Local model path is CPU-bound (ONNX inference) and LocalEmbeddingProvider's
+    // first call lazily loads the pipeline — that load is NOT concurrency-safe
+    // (multiple workers would each trigger pipelineFn). Serialize in local mode;
+    // parallelism only helps the API path where requests are I/O-bound.
+    const mode = (getPrefDynamic('embedding.mode') as string) || 'api';
+    const effectiveConcurrency = mode === 'local' ? 1 : concurrency;
+
     const results: number[][] = new Array(texts.length);
     let cursor = 0;
 
@@ -227,7 +234,7 @@ export class EmbeddingsManager {
       }
     };
 
-    const workerCount = Math.min(concurrency, texts.length);
+    const workerCount = Math.min(effectiveConcurrency, texts.length);
     await Promise.all(
       Array.from({ length: workerCount }, () => worker()),
     );
