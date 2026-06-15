@@ -24,6 +24,7 @@ import {
   completeQueue,
   failQueue,
 } from '../../utils/progressQueue';
+import { getString } from '../../utils/locale';
 
 import type { AgentAction } from '../../types/agent';
 import type {
@@ -57,6 +58,8 @@ class PipelineEngine {
   private cancelTokens = new Map<string, { aborted: boolean }>();
   /** Guard against concurrent pipeline execution */
   private running = false;
+  /** Currently active AgentEngine instance (for cancel) */
+  private activeAgent: any | null = null;
 
   private constructor() {}
 
@@ -146,9 +149,21 @@ class PipelineEngine {
       // ── Create AgentEngine (isolated from chat singleton) ──
       const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
       const agent = new AgentEngineClass();
+      this.activeAgent = agent;
 
       // ── Build RunState ──
       state = this.buildRunState(preset, config, sessionId, evidenceStore, report, onProgress, agent, queueId, setupResult);
+
+      // ── Post-init hook (preset-specific, needs evidenceStore) ──
+      // Runs after RunState/EvidenceStore exist, before initial checkpoint.
+      // Presets own error handling (must be non-blocking).
+      if (preset.afterInit) {
+        try {
+          await preset.afterInit(state);
+        } catch (e) {
+          Zotero.debug(`[Leadero] Pipeline afterInit failed (non-blocking): ${e}`);
+        }
+      }
 
       // ── Save initial checkpoint (crash-safe) ──
       await this.savePhaseState(sessionId, state, 0, 0);
@@ -210,6 +225,7 @@ class PipelineEngine {
     } finally {
       this.cancelTokens.delete(sessionId);
       this.running = false;
+      this.activeAgent = null;
     }
   }
 
@@ -274,6 +290,7 @@ class PipelineEngine {
       // ── Create AgentEngine ──
       const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
       const agent = new AgentEngineClass();
+      this.activeAgent = agent;
 
       // ── Progress queue ──
       queueId = createProgressQueue(
@@ -325,18 +342,29 @@ class PipelineEngine {
     } finally {
       this.cancelTokens.delete(sessionId);
       this.running = false;
+      this.activeAgent = null;
     }
   }
 
-  /** Cancel a running pipeline session. */
-  cancel(sessionId?: string): void {
+  /** Cancel a running or ghost pipeline session. */
+  async cancel(sessionId?: string): Promise<void> {
     if (sessionId) {
       const token = this.cancelTokens.get(sessionId);
-      if (token) token.aborted = true;
+      if (token) {
+        token.aborted = true;
+      } else {
+        // Ghost session: no active token — mark as cancelled directly
+        await this.saveSession(sessionId, { status: 'cancelled' as PipelineStatus, updatedAt: Date.now() });
+        await this.deletePhaseState(sessionId);
+      }
     } else {
+      // No sessionId: cancel the most recent running session
       for (const token of this.cancelTokens.values()) {
         token.aborted = true;
       }
+    }
+    if (this.activeAgent && typeof this.activeAgent.cancelExecution === 'function') {
+      this.activeAgent.cancelExecution();
     }
   }
 
@@ -375,6 +403,23 @@ class PipelineEngine {
     } catch (e) {
       Zotero.debug(`[Leadero] Pipeline: ghost recovery failed: ${e}`);
     }
+  }
+
+  /** List paused or executing sessions (resumable candidates). */
+  async listPausedSessions(): Promise<PipelineSession[]> {
+    const sessions = await this.listSessions();
+    return sessions.filter(s => s.status === 'paused' || s.status === 'executing');
+  }
+
+  /** Delete all sessions; returns the number of sessions removed. */
+  async clearAllSessions(): Promise<number> {
+    const sessions = await this.listSessions();
+    let count = 0;
+    for (const session of sessions) {
+      await this.deleteSession(session.sessionId);
+      count++;
+    }
+    return count;
   }
 
   // ────────────────────────────────────────────
@@ -655,6 +700,10 @@ class PipelineEngine {
         systemPrompt += '\n\n' + manifest;
       }
 
+      if (hooks.onSubTaskStart) {
+        await hooks.onSubTaskStart(i, subTasks[i], state);
+      }
+
       const result = await agent.execute({
         message: userMessage,
         mode: 'agent',
@@ -696,6 +745,10 @@ class PipelineEngine {
 
       // Index assignment (not push) — avoids duplicate accumulation on resume
       state.subTaskOutputs[phase.id][i] = result.content || '';
+
+      if (hooks.onSubTaskComplete) {
+        await hooks.onSubTaskComplete(i, subTasks[i], result.content || '', state);
+      }
 
       await this.savePhaseState(state.sessionId, state, phaseIndex, i + 1);
       this.checkCancel(state.sessionId);
@@ -835,6 +888,10 @@ class PipelineEngine {
     }
   }
 
+  private async deletePhaseState(sessionId: string): Promise<void> {
+    await MemoryStore.delete(`pipeline-${sessionId}-state`);
+  }
+
   private async querySessions(): Promise<PipelineSession[]> {
     const entries = await MemoryStore.query({ soulId: 'pipeline-sessions' });
     return entries
@@ -868,11 +925,14 @@ class PipelineEngine {
     subIndex?: number,
     subTotal?: number,
   ): void {
+    const detailStr = getString('research-phase-label', {
+      args: { index: index + 1, total: total, name: phase.label || phase.id },
+    }) || '';
     state.onProgress?.({
       pipelineType: state.definition.type,
       stage: 'executing',
       type: 'phase',
-      detail: '',
+      detail: detailStr,
       phase: {
         id: phase.id,
         label: phase.label,

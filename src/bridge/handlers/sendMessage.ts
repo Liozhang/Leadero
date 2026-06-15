@@ -428,7 +428,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     // Error event MUST fire regardless of whether addMessage succeeds,
     // otherwise the UI stays stuck in executing state.
     try { await api.chat.addMessage(activeSid, ctx.getState().soulId, 'error', `Error: ${err.message}`); } catch { /* best-effort */ }
-    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: err.message });
+    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: err.message, info: { message: err.message } });
   }
 }
 

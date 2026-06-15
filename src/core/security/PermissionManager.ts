@@ -51,7 +51,7 @@ export class PermissionManager {
     /^remove-(user-fact|user-rule)$/,
     /^forget-fact$/,
     /^delete-rule$/,
-    /^clear-(session|all|soul)$/,
+    /^clear-(session|all|soul|user-profile)$/,
     /^merge-duplicate/,
   ];
 

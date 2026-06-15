@@ -50,6 +50,33 @@ const BATCH_DELAY_MS = 50;
 
 class PdfChunkIndexerClass {
   /**
+   * Heuristic check for whether extracted PDF text is real content vs
+   * binary/OCR garbage. Uses two signals on the first 1000 chars:
+   *  - ratio of Unicode letters+digits (< 0.5 = garbage, e.g. decoded
+   *    binary noise where most chars are control/symbol)
+   *  - average token length when split on whitespace (> 50 = a single
+   *    unbroken run, typical of failed OCR or font-subset gibberish)
+   *
+   * Conservative: real text passes easily (English abstracts are ~80%
+   * letters, CJK ~95%). The threshold only triggers on genuinely broken
+   * extraction.
+   */
+  static isLikelyGarbage(text: string): boolean {
+    const sample = text.slice(0, 1000);
+    if (sample.length === 0) return true;
+
+    const real = (sample.match(/[\p{L}\p{N}]/gu) || []).length;
+    if (real / sample.length < 0.5) return true;
+
+    const tokens = sample.split(/\s+/).filter((t) => t.length > 0);
+    if (tokens.length === 0) return true;
+    const avgTokenLen = sample.length / tokens.length;
+    if (avgTokenLen > 50) return true;
+
+    return false;
+  }
+
+  /**
    * Read PDF attachment file mtime (ms). Returns 0 on any failure — callers
    * treat 0 as "force rebuild" via isIndexFresh, which is the safe default.
    */
@@ -94,6 +121,16 @@ class PdfChunkIndexerClass {
     // Scanned PDFs / image-only PDFs yield no text
     if (!pdfResult || !pdfResult.text || pdfResult.text.trim().length === 0) {
       return { skipped: true, reason: 'no-text' };
+    }
+
+    // Garbage-text guard: PDF text extractors occasionally return binary
+    // noise decoded as a string (failed OCR, encrypted PDFs, image-only
+    // PDFs that fall through to Layer 2/3). Embedding such "text" pollutes
+    // the vector index with nonsense vectors that surface as noise in
+    // search results. Skip when the letter/digit ratio is too low or when
+    // the text is one huge unbroken token.
+    if (PdfChunkIndexerClass.isLikelyGarbage(pdfResult.text)) {
+      return { skipped: true, reason: 'low-quality-text' };
     }
 
     const parsed = parseSections(pdfResult.text);

@@ -230,6 +230,11 @@ function chunkByCharSize(text: string, defaultCategory: SectionCategory): Parsed
     const advance = Math.max(1, slice.length - CHUNK_OVERLAP);
     pos += advance;
     if (pos >= clean.length) break;
+    // Safety: if the slice was shorter than 2x overlap (can happen near the
+    // tail), the next iteration would advance only 1 char and produce many
+    // near-duplicate chunks before reaching clean.length. Stop here — the
+    // leftover is by definition < CHUNK_SIZE so a final chunk isn't worth it.
+    if (slice.length < CHUNK_OVERLAP * 2) break;
   }
   return chunks;
 }

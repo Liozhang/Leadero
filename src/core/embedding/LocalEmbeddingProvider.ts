@@ -23,6 +23,7 @@ import type { EmbeddingProvider } from "./EmbeddingProvider";
 import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from "./EmbeddingProvider";
 import type { Pipeline } from "@xenova/transformers";
 import { getPrefDynamic } from "../../utils/prefs";
+import ModelDownloadManager from "./ModelDownloadManager";
 
 class LocalEmbeddingProvider implements EmbeddingProvider {
   readonly isLocal = true;
@@ -44,11 +45,13 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
   private currentModelName = "";
 
   /**
-   * Quick readiness check. Actual download status is checked async by
-   * ModelDownloadManager.isModelDownloaded (used by prefEvents UI).
+   * True only when the ONNX pipeline is already loaded in memory AND points
+   * at the currently-configured model. Model file existence is checked
+   * separately by ModelDownloadManager.isModelDownloaded (used by the pref
+   * UI); this method only reports the in-memory state.
    */
   isReady(): boolean {
-    return true;
+    return this.cachedPipeline !== null && this.currentModelName === this.name;
   }
 
   async embed(text: string): Promise<number[]> {
@@ -70,7 +73,6 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
     // Step 2: load (or reload) pipeline if model changed
     const modelName = this.name;
     if (!this.cachedPipeline || this.currentModelName !== modelName) {
-      const ModelDownloadManager = (await import("./ModelDownloadManager")).default;
       const modelDir = ModelDownloadManager.getModelDir(modelName);
       // transformers.js expects cacheDir to be the PARENT of the model dir
       // (it appends modelName itself). Our layout:
@@ -117,6 +119,22 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
   }
 
   dispose(): void {
+    // Call pipeline.dispose?.() if available — transformers.js pipelines
+    // wrap ONNX Runtime Web InferenceSessions whose WASM memory is only
+    // released when session.release() runs (typically via dispose()).
+    // Just nulling the JS reference leaves the WASM heap alive until GC
+    // eventually collects it, which can be many major cycles — meaning
+    // users flipping modes repeatedly see cumulative memory growth.
+    const pipe = this.cachedPipeline as any;
+    if (pipe && typeof pipe.dispose === "function") {
+      try {
+        const r = pipe.dispose();
+        // dispose may be sync (void) or async (Promise<void>) — accept both
+        if (r && typeof (r as Promise<void>).catch === "function") {
+          (r as Promise<void>).catch(() => { /* best-effort */ });
+        }
+      } catch { /* best-effort */ }
+    }
     this.cachedPipeline = null;
     this.currentModelName = "";
   }

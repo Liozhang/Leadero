@@ -165,6 +165,10 @@ export interface PhaseHooks {
   };
   /** Called after a phase completes, before checkpoint save */
   onPhaseComplete?: (output: any, state: RunState) => Promise<void>;
+  /** Called before each sub-task within a phase executes */
+  onSubTaskStart?: (subIndex: number, subTask: SubTaskDef, state: RunState) => void | Promise<void>;
+  /** Called after each sub-task within a phase completes */
+  onSubTaskComplete?: (subIndex: number, subTask: SubTaskDef, output: string, state: RunState) => void | Promise<void>;
   /**
    * Called after each tool execution within a phase.
    * Presets encapsulate: graphTracker updates, evidence archiving, learnings
@@ -199,6 +203,15 @@ export interface PipelinePreset {
     /** Sub-collection ID for evidence notes */
     subCollectionId?: number;
   }>;
+  /**
+   * Post-init hook: runs AFTER RunState and EvidenceStore are created,
+   * BEFORE the initial checkpoint save and the phase loop.
+   *
+   * Use for work that needs RunState.evidenceStore (e.g. research preset's
+   * pre-search archiving) but must finish before Phase 1 starts.
+   * Failures should be caught by the implementation (non-blocking).
+   */
+  afterInit?: (state: RunState) => Promise<void>;
   /**
    * Resume-only hook (called after state restoration, before phase loop restart).
    * Used for pipeline-specific state rebuild (e.g. graphTracker from actionLog).

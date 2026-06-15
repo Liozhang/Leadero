@@ -56,6 +56,7 @@ export interface LeaderoAPI {
     setModelForFeature(feature: string, modelId: string): void;
     testApiKey(providerId: string, apiKey: string): Promise<{ success: boolean; error?: string }>;
     setApiKeyForProvider(providerId: string, apiKey: string): void;
+    openPreferences(): void;
   };
   model: {
     list(): Promise<Array<{ id: string; name: string; modelId: string; providerId: string }>>;

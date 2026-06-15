@@ -330,6 +330,23 @@ class PdfChunkStoreClass {
   }
 
   /**
+   * Total bytes occupied by chunk_text across all rows. Used by the UI to
+   * warn the user when full-text indexing is consuming too much space in
+   * zotero.sqlite (which is the user's core library DB and gets backed up
+   * / synced as a whole).
+   *
+   * Note: returns the raw SUM(LENGTH(chunk_text)) which counts UTF-16 code
+   * units; actual on-disk bytes are roughly 2x for CJK-heavy text. Good
+   * enough for a "is this getting too big?" warning.
+   */
+  async getTotalTextSize(): Promise<number> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT COALESCE(SUM(LENGTH(chunk_text)), 0) as total FROM leadero_pdf_chunks`,
+    );
+    return rows?.[0]?.total || 0;
+  }
+
+  /**
    * Detect whether any chunks exist for a model other than the current one.
    * Triggers the "model changed" warning in the UI.
    */
@@ -342,14 +359,20 @@ class PdfChunkStoreClass {
   }
 
   async deleteChunks(itemId: number): Promise<void> {
+    // Snapshot existing ids BEFORE the transaction so they can be removed
+    // from the in-memory index AFTER commit (post-commit sync pattern,
+    // same as storeChunks). Wrapping DELETE in executeTransaction matches
+    // storeChunks semantics and protects against partial-failure states.
+    const ids = await this.getChunkIdsForItemAllModels(itemId);
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_pdf_chunks WHERE item_id = ?`,
+        [itemId],
+      );
+    });
     if (this.index) {
-      const ids = await this.getChunkIdsForItemAllModels(itemId);
       for (const id of ids) this.index.remove(id);
     }
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_pdf_chunks WHERE item_id = ?`,
-      [itemId],
-    );
   }
 
   private async getChunkIdsForItemAllModels(itemId: number): Promise<number[]> {
@@ -365,23 +388,31 @@ class PdfChunkStoreClass {
       `DELETE FROM leadero_pdf_chunks WHERE model = ?`,
       [model],
     );
-    // The index cannot cheaply filter by model (its meta has no model field),
-    // so clear + repopulate from surviving rows in one step. Caller does not
-    // need to reload.
+    // Clear + repopulate index from surviving rows. DO NOT filter by
+    // this.dimension — it is stale when called from prefEvents mode-switch
+    // (only ensureIndex updates it, and that hasn't run for the new model
+    // yet). Filtering by stale dimension would silently empty the index.
     if (!this.index) return;
     this.index.clear();
     const rows = await Zotero.DB.queryAsync(
-      `SELECT id, item_id, section_category, embedding
-       FROM leadero_pdf_chunks WHERE model != ? AND dimension = ?`,
-      [model, this.dimension],
+      `SELECT id, item_id, section_category, embedding, dimension
+       FROM leadero_pdf_chunks WHERE model != ?`,
+      [model],
     );
-    if (rows) {
-      for (const r of rows) {
-        this.index.add(r.id, this.blobToFloat32(r.embedding), {
-          itemId: r.item_id,
-          sectionCategory: r.section_category ?? undefined,
-        });
-      }
+    if (!rows || rows.length === 0) return;
+
+    // InMemoryMatrixIndex is single-dimension; rebuild to match the first
+    // surviving row. In practice users have one active model so all rows
+    // share the same dimension. Mixed-dimension leftovers (rare) are skipped
+    // to keep the index consistent.
+    const firstDim: number = rows[0].dimension;
+    this.ensureIndex(firstDim);
+    for (const r of rows) {
+      if (r.dimension !== firstDim) continue;
+      this.index!.add(r.id, this.blobToFloat32(r.embedding), {
+        itemId: r.item_id,
+        sectionCategory: r.section_category ?? undefined,
+      });
     }
   }
 
@@ -408,15 +439,11 @@ class PdfChunkStoreClass {
 
     const orphanIds: number[] = orphanRows.map((r: any) => r.id);
 
-    // Remove orphan ids from the in-memory index before DB delete (same
-    // post-commit pattern as storeChunks, but here DELETE alone needs no
-    // transaction since SELECT/DELETE run separately by design — orphans
-    // are by definition unreferenced).
-    if (this.index) {
-      for (const id of orphanIds) this.index.remove(id);
-    }
-
-    // Batch the DELETE to stay under SQLite's 999-variable IN-clause limit.
+    // Commit DB DELETE first, THEN update memory index — same post-commit
+    // pattern as storeChunks. If we did it in the opposite order and the
+    // transaction failed (disk full / DB lock), the in-memory index would
+    // be missing rows that are still in the DB, producing inconsistent
+    // state until next restart.
     await Zotero.DB.executeTransaction(async () => {
       for (let i = 0; i < orphanIds.length; i += IN_CLAUSE_LIMIT) {
         const batch = orphanIds.slice(i, i + IN_CLAUSE_LIMIT);
@@ -427,6 +454,10 @@ class PdfChunkStoreClass {
         );
       }
     });
+
+    if (this.index) {
+      for (const id of orphanIds) this.index.remove(id);
+    }
 
     return orphanIds.length;
   }

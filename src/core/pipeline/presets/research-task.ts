@@ -20,7 +20,6 @@ import {
   FALLBACK_REVIEW_PROMPT,
 } from '../../research/prompts';
 import researchGraphTracker from '../../research/ResearchGraphTracker';
-import { EvidenceStore } from '../../research/EvidenceStore';
 import citationNetwork from '../../research/CitationNetwork';
 import { toolsForPhase } from '../ToolRegistry';
 import { TaskEvidenceAdapter } from '../EvidenceAdapter';
@@ -28,11 +27,15 @@ import {
   createExplorationHooks,
   createInvestigationHooks,
   createOutlineHooks,
-  runPreSearch,
+  buildLandscapeSummary,
   loadContexts,
+  smartTruncate,
 } from '../shared-hooks';
+import { parseDimensions } from '../dimensions';
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, SubTaskDef, PhaseContext } from '../types';
 import { noteMarkdownToHtml } from '../../../utils/markdown';
+import { getString } from '../../../utils/locale';
+import { escapeHtml } from '../../../utils/escapeHtml';
 
 // ── Constants ──
 
@@ -41,6 +44,55 @@ const MAX_SECTIONS = 10;
 
 // ── Phase-Specific Hooks ──
 
+/**
+ * Find the dimension index whose label best matches a section title via keyword overlap.
+ * Mirrors ResearchOrchestrator's keyword-overlap heuristic so writing phase injects
+ * the most relevant investigation summary rather than always picking summaries[0].
+ *
+ * Returns -1 if no dimension clears the minimum overlap threshold (0.1).
+ */
+function findBestDimensionMatch(sectionTitle: string, dimensions: string[]): number {
+  if (!sectionTitle || !dimensions || dimensions.length === 0) return -1;
+  const sectionWords = new Set(
+    sectionTitle.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2),
+  );
+  if (sectionWords.size === 0) return -1;
+  let bestIdx = -1;
+  let bestScore = 0.1; // minimum threshold
+  for (let i = 0; i < dimensions.length; i++) {
+    const dimWords = new Set(
+      (dimensions[i] || '').toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2),
+    );
+    let overlap = 0;
+    for (const w of sectionWords) {
+      if (dimWords.has(w)) overlap++;
+    }
+    const score = overlap / sectionWords.size;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+/**
+ * Build the closed citation universe prompt fragment.
+ * Constrains the writer/reviewer to only cite itemIds present in the evidence store.
+ * Reads from ctx.mutable._evidence (TaskEvidenceAdapter) since buildMessage only receives PhaseContext.
+ */
+function buildCitationUniverse(ctx: PhaseContext): string {
+  const adapter = ctx.mutable._evidence as any;
+  const entries = adapter?.getEntries?.() || [];
+  const validItemIds = entries
+    .filter((e: any) => e.parentItemId && e.parentItemId > 0)
+    .map((e: any) => e.parentItemId!);
+  if (validItemIds.length > 0) {
+    return `\n## Allowed Citation IDs\nOnly these itemIds may be cited (use [[itemId:N]] format): ${validItemIds.join(', ')}\nCiting any other itemId will be flagged as invalid.`;
+  }
+  return '';
+}
+
 const writingHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext, subTask?: SubTaskDef): string => {
     const { config, phaseOutputs, subTaskOutputs, evidenceManifest, mutable } = ctx;
@@ -48,6 +100,7 @@ const writingHooks: PhaseHooks = {
     const outline = phaseOutputs['outline'] || '';
     const phase2SubTasks = subTaskOutputs['investigation'] || subTaskOutputs['deep-dive'] || {};
     const summaries = Object.values(phase2SubTasks);
+    const dimensionLabels = Object.keys(phase2SubTasks);
 
     const parts: string[] = [
       `Research Question: ${config.question}`,
@@ -56,9 +109,16 @@ const writingHooks: PhaseHooks = {
       `\n## Full Outline\n${outline.slice(0, 4000)}`,
     ];
 
-    // Find best matching dimension summary
+    // Best-matching dimension summary (keyword overlap) instead of always picking summaries[0].
+    // Falls back to summaries[0] if no dimension clears the threshold so we still inject context.
     if (summaries.length > 0) {
-      parts.push(`\n## Relevant Investigation Context\n${String(summaries[0]).slice(0, 3000)}`);
+      const sectionTitle = subTask?.label || section?.title || '';
+      let bestIdx = findBestDimensionMatch(sectionTitle, dimensionLabels);
+      if (bestIdx < 0 || bestIdx >= summaries.length) bestIdx = 0;
+      const bestSummary = smartTruncate(String(summaries[bestIdx] || ''), 3000);
+      if (bestSummary) {
+        parts.push(`\n## Relevant Investigation Context\n${bestSummary}`);
+      }
     }
 
     // Previous section ending for continuity
@@ -71,6 +131,10 @@ const writingHooks: PhaseHooks = {
       parts.push(`\n## Available Evidence\n${evidenceManifest.slice(0, 4000)}`);
     }
 
+    // Closed citation universe — only allow citing items we have evidence for
+    const citationUniverse = buildCitationUniverse(ctx);
+    if (citationUniverse) parts.push(citationUniverse);
+
     parts.push(
       '\nWrite this section based on the outline and evidence above.',
       'Use inline citations: `[[itemId:N]]` to reference Zotero items.',
@@ -81,21 +145,47 @@ const writingHooks: PhaseHooks = {
   },
 
   parseOutput: (content: string, ctx: PhaseContext) => {
-    // Track previous draft ending for section-to-section continuity
-    (ctx.mutable as any).prevDraftEnding = content.slice(-1500);
+    // Track previous draft ending for section-to-section continuity.
+    // Use last 1-2 paragraphs (paragraph boundary) instead of mid-sentence slice.
+    const paragraphs = content.split('\n\n').filter(Boolean);
+    const tailParagraphs = paragraphs.length > 1
+      ? paragraphs.slice(-2).join('\n\n')
+      : (paragraphs[0] || '');
+    (ctx.mutable as any).prevDraftEnding = tailParagraphs.slice(0, 1500);
     return { output: content };
   },
 
   onToolResult: (toolName, _args, result, success, state) => {
     if (!success) return;
 
-    // Learnings
+    // Structured learnings (search tools only, Orchestrator parity).
+    // Phase 4 (writing) typically doesn't run searches, but keep the format
+    // consistent with Phase 1-2 in case the agent calls a search mid-writing.
     if (!state.mutable.learnings) state.mutable.learnings = [];
-    const text = typeof result === 'string' ? result : JSON.stringify(result);
-    if (text.length > 50) {
-      state.mutable.learnings.push({ content: text.slice(0, 300), source: toolName });
-      if (state.mutable.learnings.length > 100) state.mutable.learnings.splice(0, 20);
+    const SEARCH_TOOLS = new Set(['search-web', 'search-online-papers', 'search-library']);
+    if (SEARCH_TOOLS.has(toolName)) {
+      try {
+        const argsObj = typeof _args === 'string' ? JSON.parse(_args || '{}') : (_args || {});
+        const resultObj = typeof result === 'string' ? JSON.parse(result || '{}') : (result || {});
+        const query = argsObj?.query || '';
+        const items = resultObj?.items || resultObj?.articles || resultObj?.data || [];
+        const finding = (items as any[])
+          .slice(0, 3)
+          .map((it: any) => it.title || it.name || '')
+          .filter(Boolean)
+          .join('; ');
+        if (query && finding) {
+          state.mutable.learnings.push({
+            query,
+            source: toolName,
+            finding: finding.slice(0, 300),
+            dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
+          });
+          if (state.mutable.learnings.length > 100) state.mutable.learnings.splice(0, 20);
+        }
+      } catch { /* skip malformed tool results */ }
     }
+    const text = typeof result === 'string' ? result : JSON.stringify(result);
 
     // GraphTracker
     researchGraphTracker.update(toolName, _args, result, success, 0);
@@ -120,7 +210,12 @@ const writingHooks: PhaseHooks = {
               const item = Zotero.Items.get(r.itemId);
               return `${item?.getField('title') || 'Item ' + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
             }).join('; ');
-            state.mutable.learnings.push({ content: `Related: ${relText}`, source: 'metadata-relation' });
+            state.mutable.learnings.push({
+              query: 'metadata-relation',
+              source: 'metadata-relation',
+              finding: `Related: ${relText}`,
+              dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
+            });
           }
         }
       } catch { /* skip */ }
@@ -154,9 +249,21 @@ const writingHooks: PhaseHooks = {
       } catch { /* skip */ }
     }
   },
+
+  onSubTaskComplete: async (subIndex: number, subTask: SubTaskDef, output: string, state: RunState) => {
+    const title = subTask.label || `Section ${subIndex + 1}`;
+    const noteId = await state.evidenceStore.archiveSectionDraft(
+      subIndex, title, output || '', noteMarkdownToHtml(output || ''),
+    );
+    if (!state.mutable._sectionDraftNoteIds) state.mutable._sectionDraftNoteIds = [];
+    state.mutable._sectionDraftNoteIds[subIndex] = noteId ?? 0;
+    await state.evidenceStore.flush();
+  },
 };
 
 const reviewHooks: PhaseHooks = {
+  // Phase 5 reviewer also uses tool result handler — tracks readNoteIds for P1 verification.
+  onToolResult: writingHooks.onToolResult,
   buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
     const { config, phaseOutputs, subTaskOutputs, evidenceManifest, mutable } = ctx;
     const outline = phaseOutputs['outline'] || '';
@@ -180,8 +287,13 @@ const reviewHooks: PhaseHooks = {
       parts.push(`\n## Available Evidence\n${evidenceManifest.slice(0, 3000)}`);
     }
 
+    // Closed citation universe — reviewer must not introduce new citations
+    const citationUniverse = buildCitationUniverse(ctx);
+    if (citationUniverse) parts.push(citationUniverse);
+
     parts.push(
-      '\nReview all section drafts for global consistency, transition quality, and citation accuracy.',
+      '\nReview all section drafts for global consistency, transition quality, citation accuracy, and duplicate content.',
+      'Read full section drafts using get-item-notes on the noteIds above before merging.',
       'Produce the complete final report with all sections merged.',
     );
 
@@ -256,11 +368,77 @@ export const researchTaskPreset: PipelinePreset = {
   },
 
   hooks: {
-    'exploration': createExplorationHooks({ isProject: false }),
-    'investigation': createInvestigationHooks({ isProject: false }),
-    'outline': createOutlineHooks(),
-    'section-writing': writingHooks,
-    'review': reviewHooks,
+    'exploration': (() => {
+      const base = createExplorationHooks({ isProject: false });
+      return {
+        ...base,
+        onPhaseComplete: async (_output: any, state: RunState) => {
+          // Register AI-defined dimensions on GraphTracker for Phase 2 attribution.
+          // parseDimensions re-extracts titles from exploration output using the same
+          // strategy as base.parseOutput, ensuring labels match the sub-task order.
+          const explorationOutput = state.phaseOutputs['exploration'] || '';
+          const dims = parseDimensions(typeof explorationOutput === 'string' ? explorationOutput : '')
+            .map(d => d.label)
+            .filter(label => label && label.length > 0);
+          if (dims.length > 0) {
+            researchGraphTracker.setDimensions(dims);
+          }
+          // Flush evidence accumulated during exploration (Orchestrator parity).
+          try { await state.evidenceStore.flush(); } catch { /* non-blocking */ }
+          // Tag accumulated evidence with phase label (Orchestrator parity).
+          try { state.evidenceStore.setPhaseLabel('Phase 1: Exploration'); } catch { /* non-blocking */ }
+        },
+      };
+    })(),
+    'investigation': (() => {
+      const base = createInvestigationHooks({ isProject: false });
+      return {
+        ...base,
+        onSubTaskStart: (subIndex: number, subTask: SubTaskDef, state: RunState) => {
+          // Attribute subsequent search/reading actions to this dimension.
+          researchGraphTracker.setCurrentDimension(subIndex);
+          // Track current dimension index for downstream learnings tagging.
+          state.mutable._currentDimensionIndex = subIndex;
+          // Tag subsequent evidence with phase + dimension label (Orchestrator parity).
+          try {
+            state.evidenceStore.setPhaseLabel('Phase 2: Deep Dive', subTask.label || '');
+          } catch { /* non-blocking */ }
+        },
+      };
+    })(),
+    'outline': (() => {
+      const base = createOutlineHooks();
+      return {
+        ...base,
+        // Outline phase has no sub-tasks or onPhaseComplete; tag via the adapter
+        // available in ctx.mutable. parseOutput is sync, so this is safe.
+        parseOutput: (content: string, ctx: PhaseContext) => {
+          try {
+            const adapter = (ctx.mutable as any)._evidence;
+            adapter?.setPhaseLabel?.('Phase 3: Outline');
+          } catch { /* non-blocking */ }
+          return base.parseOutput(content, ctx);
+        },
+      };
+    })(),
+    'section-writing': (() => {
+      return {
+        ...writingHooks,
+        onSubTaskStart: (_subIndex: number, subTask: SubTaskDef, state: RunState) => {
+          try {
+            state.evidenceStore.setPhaseLabel('Phase 4: Writing', subTask.label || '');
+          } catch { /* non-blocking */ }
+        },
+      };
+    })(),
+    'review': (() => {
+      return {
+        ...reviewHooks,
+        onPhaseComplete: async (_output: any, state: RunState) => {
+          try { state.evidenceStore.setPhaseLabel('Phase 5: Review'); } catch { /* non-blocking */ }
+        },
+      };
+    })(),
   },
 
   beforePipeline: async (config, sessionId) => {
@@ -305,7 +483,98 @@ export const researchTaskPreset: PipelinePreset = {
     };
   },
 
-  onResume: (state) => {
+  afterInit: async (state: RunState) => {
+    // ── Build EvidenceAdapter (matches onResume's reconstruction) ──
+    // Must be created here because beforePipeline runs before RunState exists.
+    // onToolResult (Phase 1+) will use this adapter via state.mutable._evidence.
+    const cfg = state.mutable._adapterConfig;
+    if (cfg) {
+      try {
+        const adapter = new TaskEvidenceAdapter(cfg.sessionId, cfg.outputCollectionId, cfg.subCollectionId);
+        await adapter.init();
+        state.mutable._evidence = adapter;
+      } catch (e) {
+        Zotero.debug(`[Leadero] afterInit: adapter creation failed: ${e}`);
+      }
+    }
+
+    // ── Pre-search (non-blocking, best-effort) ──
+    // Mirrors ResearchOrchestrator.runDeepSearchPrefetch: runs SearchPipeline
+    // before Phase 1 so exploration has a landscape summary and evidence archive.
+    const adapter = state.mutable._evidence as TaskEvidenceAdapter | undefined;
+    if (!adapter) return;
+
+    const config = state.config;
+    try {
+      const { runSearchPipeline } = await import('../../search/SearchPipeline');
+      state.report('Pre-search: expanding queries...');
+
+      const result = await runSearchPipeline({
+        query: config.question,
+        maxRounds: 2,
+        maxResultsPerRound: 15,
+        maxTotalResults: 30,
+        scoreThreshold: 40,
+        aiWeight: 0.7,
+      });
+
+      const papers = result?.papers || [];
+      const metadata = result?.metadata;
+      if (papers.length === 0 || !metadata) return;
+
+      state.report(`Pre-search: ${papers.length} papers in ${metadata.rounds} rounds`);
+
+      // 1. Archive papers (domain-grouped) + full texts
+      adapter.setPhaseLabel('pre-search');
+      adapter.archiveBatchFromPipeline(papers, config.question);
+      adapter.archiveFullTexts(papers);
+
+      // 2. Collect pipeline queries for the final keywords index note
+      const queriesByRound: string[][] = metadata.queriesByRound;
+      for (let roundIdx = 0; roundIdx < queriesByRound.length; roundIdx++) {
+        const meta = roundIdx === 0 ? {
+          rounds: metadata.rounds,
+          discoveredQueries: metadata.discoveredQueries,
+          enrichedQueriesFromWeb: metadata.enrichedQueriesFromWeb,
+          decomposedEventQueries: metadata.decomposedEvents?.flatMap(e => e.queries || []),
+        } : undefined;
+        for (const q of queriesByRound[roundIdx]) {
+          adapter.collectPipelineQuery('pre-search', q, meta);
+        }
+      }
+
+      // 3. Push synthetic action for resume replay (so GraphTracker can rebuild)
+      state.actionLog.push({
+        toolCallId: 'deep-search-pipeline',
+        toolName: 'deep-search-pipeline',
+        arguments: JSON.stringify({
+          queriesByRound,
+          discoveredQueries: metadata.discoveredQueries,
+        }),
+        result: '',
+        success: true,
+      } as any);
+
+      // 4. Feed GraphTracker with pipeline queries
+      try {
+        await researchGraphTracker.feedFromPipeline(
+          queriesByRound,
+          metadata.discoveredQueries,
+        );
+      } catch (e) {
+        Zotero.debug(`[Leadero] afterInit: GraphTracker feed failed: ${e}`);
+      }
+
+      // 5. Build landscape summary and inject into Phase 1 via mutable
+      const summary = buildLandscapeSummary(papers, metadata);
+      if (summary) state.mutable.preSearchSummary = summary;
+    } catch (e) {
+      // Non-blocking — pre-search failure must not stop the pipeline
+      Zotero.debug(`[Leadero] afterInit: pre-search failed: ${e}`);
+    }
+  },
+
+  onResume: async (state) => {
     // Rebuild mutable state
     if (!state.mutable.learnings) state.mutable.learnings = [];
     if (!state.mutable._readNoteIds) state.mutable._readNoteIds = [];
@@ -321,6 +590,39 @@ export const researchTaskPreset: PipelinePreset = {
         state.mutable._evidence = adapter;
       } catch { /* non-blocking */ }
     }
+
+    // GraphTracker replay — reconstruct dimension attribution from action log.
+    // Only search/reading/pipeline tools carry attribution-relevant data.
+    const SEARCH_TOOLS = new Set(['search-web', 'search-online-papers', 'search-library', 'visit-webpage', 'get-pdf-text']);
+    for (const action of state.actionLog) {
+      if (!action.success) continue;
+      try {
+        const args = typeof action.arguments === 'string'
+          ? JSON.parse(action.arguments || '{}')
+          : (action.arguments || {});
+        if (SEARCH_TOOLS.has(action.toolName)) {
+          await researchGraphTracker.update(
+            action.toolName, args, action.result, action.success, action.iteration ?? 0,
+          );
+        } else if (action.toolName === 'deep-search-pipeline') {
+          await researchGraphTracker.feedFromPipeline(
+            args.queriesByRound || [], args.discoveredQueries || [],
+          );
+        }
+      } catch { /* skip malformed action entries */ }
+    }
+
+    // Restore dimensions from exploration output (re-registers + retroactively
+    // assigns prior exploration searches via assignExplorationSearches).
+    const explorationOutput = state.phaseOutputs['exploration'] || '';
+    if (explorationOutput) {
+      const dims = parseDimensions(typeof explorationOutput === 'string' ? explorationOutput : '')
+        .map(d => d.label)
+        .filter(label => label && label.length > 0);
+      if (dims.length > 0) {
+        researchGraphTracker.setDimensions(dims);
+      }
+    }
   },
 
   onTruncated: (_state, _phaseIndex, _subIndex) => {
@@ -330,43 +632,135 @@ export const researchTaskPreset: PipelinePreset = {
   buildResult: async (state: RunState): Promise<PipelineResult> => {
     const reviewContent = state.phaseOutputs['review'] || state.phaseOutputs['writing'] || '';
     const sessionId = state.sessionId;
+    const config = state.config;
 
-    // 3-tier citation verification
-    const checkedContent = verifyCitations(
-      typeof reviewContent === 'string' ? reviewContent : String(reviewContent || ''),
-      state,
+    // Phase 5 completion sequence — flush evidence before reading final entries.
+    try { await state.evidenceStore.flush(); } catch { /* non-blocking */ }
+
+    // Read raw review content for verification.
+    const rawContent = typeof reviewContent === 'string' ? reviewContent : String(reviewContent || '');
+
+    // 3-tier citation verification (R9 invalid / P1 unread / R10 low-similarity).
+    const verify = verifyCitations(rawContent, state);
+    const checkedContent = verify.content;
+
+    // Fallback content when review fails (mirrors Orchestrator.buildFallbackContent):
+    //   1) section drafts → 2) evidence entries listing → 3) search queries log
+    let effectiveContent = checkedContent;
+    if (!effectiveContent?.trim()) {
+      const draftNoteIds = (state.mutable._sectionDraftNoteIds || []) as number[];
+      if (draftNoteIds.length > 0) {
+        const drafts = Object.values(state.subTaskOutputs['section-writing'] || {}).filter(Boolean) as string[];
+        if (drafts.length > 0) effectiveContent = drafts.join('\n\n');
+      }
+      if (!effectiveContent?.trim()) {
+        const fallbackEntries = getEvidenceEntries(state);
+        if (fallbackEntries.length > 0) {
+          effectiveContent = fallbackEntries.slice(0, 20).map((e: any) =>
+            `• ${e.title || e.type} — ${e.excerpt ? (String(e.excerpt).slice(0, 100) + '...') : ''}`,
+          ).join('\n');
+        }
+        // Third fallback: extract search queries from action log
+        const SEARCH_TOOLS_FALLBACK = ['search-web', 'search-library', 'search-online-papers'];
+        const searchQueries = state.actionLog
+          .filter(a => SEARCH_TOOLS_FALLBACK.includes(a.toolName) && a.success)
+          .map(a => {
+            try {
+              const args = typeof a.arguments === 'string' ? JSON.parse(a.arguments) : a.arguments;
+              return args?.query;
+            } catch { return null; }
+          })
+          .filter(Boolean) as string[];
+        if (searchQueries.length > 0) {
+          const querySection = `\n## Search Queries\n${searchQueries.map(q => `- ${q}`).join('\n')}`;
+          effectiveContent = (effectiveContent || '') + querySection;
+        }
+      }
+    }
+
+    // Build bibliography from evidence entries (Orchestrator parity)
+    const evidenceEntries = getEvidenceEntries(state);
+    const bibliography = evidenceEntries.map((e: any) => {
+      if (e.parentItemId) {
+        return {
+          itemId: e.parentItemId,
+          citation: `[${e.title || 'Untitled'}](zotero://select?itemId=${e.parentItemId})`,
+          type: e.type,
+          excerpt: e.excerpt,
+        };
+      }
+      if (e.type === 'webpage') {
+        return {
+          noteId: e.noteId,
+          citation: `[${e.title || 'Untitled'}](${e.source || ''})`,
+          type: e.type,
+          excerpt: e.excerpt,
+        };
+      }
+      if (e.type === 'academic-search') {
+        return {
+          noteId: e.noteId,
+          citation: getString('research-academic-search', { args: { source: e.source || '' } }) || `[${e.source || ''}]`,
+          type: e.type,
+          excerpt: e.excerpt,
+        };
+      }
+      return {
+        noteId: e.noteId,
+        citation: e.title || 'Untitled',
+        type: e.type || 'other',
+        excerpt: e.excerpt,
+      };
+    });
+
+    // Confidence = fraction of citations without issues (Orchestrator parity).
+    // Use effectiveContent (post-verification + fallback) as the citation base —
+    // rawContent may be empty when review fails, making confidence incorrectly 0.
+    const confidence = calculateConfidence(
+      effectiveContent,
+      verify.invalidCount,
+      verify.unverifiedCount,
+      verify.lowSimCount,
     );
 
-    // Save report note
+    // Save report note with structured header (Orchestrator.saveReportNote parity).
+    // Prefers subCollectionId (Evidence sub-collection) over the top-level output collection.
     let reportNoteId: number | undefined;
     try {
-      const html = noteMarkdownToHtml(checkedContent);
+      const timestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      const title = (config.question || '').slice(0, 60);
+      const html =
+        `<h1>${getString('research-report-note-title') || 'Research Report'} ${escapeHtml(title)}</h1>\n` +
+        `<p><b>${getString('research-generated-at') || 'Generated at'}</b> ${timestamp}</p><hr/>\n` +
+        noteMarkdownToHtml(effectiveContent);
       const note = new Zotero.Item('note');
       note.setNote(html);
       await note.saveTx();
       reportNoteId = note.id;
 
-      if (state.outputCollectionId) {
-        const collection = Zotero.Collections.get(state.outputCollectionId);
-        if (collection) collection.addItem(note);
+      const targetCollectionId = state.subCollectionId ?? state.outputCollectionId;
+      if (targetCollectionId) {
+        const collection = Zotero.Collections.get(targetCollectionId);
+        if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(note.id); });
       }
     } catch { /* best effort */ }
 
-    // Evidence entries
-    const evidenceEntries: Array<{ text: string; source: string; type: string }> = [];
+    // Archive collected search keywords as a unified note (Orchestrator Phase 5 parity)
     try {
-      const adapter = state.mutable._evidence as any;
-      if (adapter?.getEntries) {
-        const entries = adapter.getEntries();
-        for (const entry of entries) {
-          if (entry.content) {
-            evidenceEntries.push({
-              text: entry.content.slice(0, 200),
-              source: entry.title || entry.source || 'Unknown',
-              type: entry.type || 'unknown',
-            });
-          }
-        }
+      await state.evidenceStore.archiveAllCollectedKeywords(config.question);
+    } catch (e) {
+      Zotero.debug(`[Leadero] Failed to archive keywords: ${e}`);
+    }
+
+    // Brain learning on all imported papers (Orchestrator Phase 5 parity, fire-and-forget)
+    try {
+      const importedIds = evidenceEntries
+        .filter((e: any) => e.parentItemId && e.parentItemId > 0 && e.type === 'imported')
+        .map((e: any) => e.parentItemId);
+      const uniqueIds = [...new Set(importedIds)];
+      if (uniqueIds.length > 0) {
+        const { default: brainTriggers } = await import('../../brain/BrainTriggers');
+        await Promise.all(uniqueIds.map(id => brainTriggers.processItemAuto(id).catch(() => {})));
       }
     } catch { /* non-blocking */ }
 
@@ -375,12 +769,25 @@ export const researchTaskPreset: PipelinePreset = {
       pipelineType: 'research-task',
       data: {
         phaseOutputs: state.phaseOutputs,
-        evidenceEntries,
+        evidenceEntries: evidenceEntries.map((e: any) => ({
+          text: String(e.excerpt || e.content || '').slice(0, 200),
+          source: e.title || e.source || 'Unknown',
+          type: e.type || 'unknown',
+        })),
         learningsCount: state.mutable.learnings?.length || 0,
+        // Structured report (Orchestrator.ResearchReport parity)
+        report: {
+          title: getString('research-report-title', { args: { question: (config.question || '').slice(0, 50) } }),
+          fullContent: effectiveContent,
+          bibliography,
+          summary: effectiveContent.slice(0, 500),
+          confidence,
+          sections: [],
+        },
       },
-      reportContent: checkedContent,
+      reportContent: effectiveContent,
       noteIds: reportNoteId ? [reportNoteId] : [],
-      confidence: calculateConfidence(checkedContent, state),
+      confidence,
       completedAt: Date.now(),
     };
   },
@@ -388,7 +795,14 @@ export const researchTaskPreset: PipelinePreset = {
 
 // ── Citation Verification (3-tier, from ResearchOrchestrator) ──
 
-function verifyCitations(content: string, state: RunState): string {
+interface VerifyResult {
+  content: string;
+  invalidCount: number;
+  unverifiedCount: number;
+  lowSimCount: number;
+}
+
+function verifyCitations(content: string, state: RunState): VerifyResult {
   let checkedContent = content;
   const evidenceEntries = getEvidenceEntries(state);
   const readNoteIds = new Set(state.mutable._readNoteIds || []);
@@ -436,6 +850,7 @@ function verifyCitations(content: string, state: RunState): string {
   for (const e of evidenceEntries) {
     if (e.parentItemId && e.excerpt) itemIdToExcerpt.set(e.parentItemId, e.excerpt);
   }
+  let lowSimCount = 0;
 
   if (itemIdToExcerpt.size > 0) {
     checkedContent = checkedContent.replace(
@@ -451,22 +866,31 @@ function verifyCitations(content: string, state: RunState): string {
         const claimText = checkedContent.slice(ctxStart, ctxEnd);
 
         if (jaccardSimilarity(claimText, excerpt) < 0.1) {
-          flaggedItemIds.add(itemId);
-          return '';
+          flaggedItemIds.add(itemId); lowSimCount++; return '';
         }
         return fullMatch;
       },
     );
   }
 
-  return checkedContent;
+  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount };
 }
 
-function calculateConfidence(checkedContent: string, _state: RunState): number {
-  const totalCitations = (checkedContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
-  if (totalCitations === 0) return 0.5; // No citations → moderate confidence
-  // The verification already removed invalid ones, so remaining are valid
-  return Math.min(1, totalCitations / Math.max(totalCitations, 5));
+/**
+ * Confidence = fraction of citations with no issues.
+ * Uses original (pre-removal) citation count as denominator, matching
+ * ResearchOrchestrator.buildReport semantics.
+ */
+function calculateConfidence(
+  originalContent: string,
+  invalidCount: number,
+  unverifiedCount: number,
+  lowSimCount: number,
+): number {
+  const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
+  if (totalCitations === 0) return 0;
+  const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
+  return Math.max(0, (totalCitations - flaggedCount) / totalCitations);
 }
 
 function getEvidenceEntries(state: RunState): any[] {

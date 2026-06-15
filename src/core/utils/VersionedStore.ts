@@ -48,10 +48,10 @@ abstract class VersionedStore {
 
     if (currentVersion < this.SCHEMA_VERSION) {
       await Zotero.DB.executeTransaction(async () => {
+        await this.createSchema();
         if (this.migrate) {
           await this.migrate(currentVersion);
         }
-        await this.createSchema();
       });
 
       Zotero.Prefs.set(this.SCHEMA_PREF_KEY, this.SCHEMA_VERSION, true);

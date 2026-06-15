@@ -111,7 +111,8 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      return [];
+      Zotero.debug(`[Leadero] searchByQuery failed: ${error}`);
+      throw error;
     }
   }
 
@@ -140,9 +141,24 @@ export class SemanticSearch {
   ): Promise<FullTextSearchResult[]> {
     const { threshold = 0.7, limit = 10, sectionCategory } = options;
 
-    try {
-      const model = this.embeddings.getModelInfo().name;
+    const model = this.embeddings.getModelInfo().name;
 
+    // Pre-check: if no chunks have been indexed for the current model, throw
+    // a typed error so callers can distinguish "library not indexed yet"
+    // from "indexed but no matches". Returning [] for both (the old
+    // behaviour) caused agents to misreport "no relevant papers" when the
+    // real problem was a missing index.
+    const chunkCount = await PdfChunkStore.countChunks(model);
+    if (chunkCount === 0) {
+      const err = new Error(
+        'PDF_CHUNKS_NOT_INDEXED: no full-text chunks found for the current embedding model. ' +
+        'Run "Build Full-Text Index" in the semantic search panel first.',
+      );
+      (err as any).code = 'PDF_CHUNKS_NOT_INDEXED';
+      throw err;
+    }
+
+    try {
       const queryEmbedding = await this.embeddings.embedText(query);
       const queryVec = new Float32Array(queryEmbedding);
 
@@ -186,9 +202,16 @@ export class SemanticSearch {
       const chunks = await PdfChunkStore.getChunksByIds(chunkIds);
       const chunkMap = new Map(chunks.map((c) => [c.id, c]));
 
+      // Batch-load all Zotero items at once (was: per-id await in loop — N+1).
+      const itemIds = ranked.map(([id]) => id);
+      const itemArray = await Zotero.Items.getAsync(itemIds);
+      const itemMap = new Map<number, Zotero.Item>(
+        itemArray.filter(Boolean).map((it: Zotero.Item) => [it.id, it]),
+      );
+
       const results: FullTextSearchResult[] = [];
       for (const [itemId, v] of ranked) {
-        const zoteroItem = await Zotero.Items.getAsync(itemId);
+        const zoteroItem = itemMap.get(itemId);
         const chunk = chunkMap.get(v.chunkId);
         results.push({
           itemID: itemId,
@@ -206,6 +229,9 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
+      // Re-throw the typed NOT_INDEXED error so the agent sees it; only
+      // swallow genuine runtime errors with debug log + empty result.
+      if (error?.code === 'PDF_CHUNKS_NOT_INDEXED') throw error;
       Zotero.debug(
         `[Leadero] SemanticSearch.searchFullText failed: ${error}`,
       );
@@ -267,7 +293,8 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      return [];
+      Zotero.debug(`[Leadero] findSimilarItems failed: ${error}`);
+      throw error;
     }
   }
 
@@ -345,7 +372,8 @@ export class SemanticSearch {
 
       return results;
     } catch (error: any) {
-      return [];
+      Zotero.debug(`[Leadero] findSimilarNotes failed: ${error}`);
+      throw error;
     }
   }
 
@@ -409,7 +437,8 @@ export class SemanticSearch {
         reason,
       };
     } catch (error: any) {
-      return null;
+      Zotero.debug(`[Leadero] findDuplicates failed: ${error}`);
+      throw error;
     }
   }
 
@@ -525,7 +554,10 @@ export class SemanticSearch {
       if (onProgress) onProgress(totalCount, totalCount);
       return results;
     } catch (error: any) {
-      return results;
+      Zotero.debug(`[Leadero] scanLibraryForDuplicates failed: ${error}`);
+      // Return partial results already collected rather than losing everything
+      // But also re-throw so the UI can display a warning
+      throw error;
     }
   }
 

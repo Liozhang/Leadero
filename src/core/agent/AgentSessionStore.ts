@@ -41,17 +41,24 @@ class AgentSessionStore {
       await this.createTables();
     }
 
-    // Add missing columns (safe against version check bypass)
-    const columns = (await Zotero.DB.queryAsync(
-      "PRAGMA table_info(leadero_agent_sessions)"
+    // 补充缺失列前先确保表存在（防止 DB 重置但版本号未同步的情况）
+    const tableExists = (await Zotero.DB.queryAsync(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'"
     )) as any[];
-    const columnNames = new Set(columns.map((c: any) => c.name));
-    if (!columnNames.has("updated_at")) {
-      await Zotero.DB.executeTransaction(async () => {
-        await Zotero.DB.queryAsync(
-          "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
-        );
-      });
+    if (tableExists.length === 0) {
+      await this.createTables();
+    } else {
+      const columns = (await Zotero.DB.queryAsync(
+        "PRAGMA table_info(leadero_agent_sessions)"
+      )) as any[];
+      const columnNames = new Set(columns.map((c: any) => c.name));
+      if (!columnNames.has("updated_at")) {
+        await Zotero.DB.executeTransaction(async () => {
+          await Zotero.DB.queryAsync(
+            "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
+          );
+        });
+      }
     }
 
     Zotero.Prefs.set(

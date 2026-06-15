@@ -2,6 +2,29 @@
 
 import SemanticSearch from "../../../search/SemanticSearch";
 
+export interface SemanticSearchLibraryResult {
+  scope: "metadata" | "fulltext";
+  total: number;
+  results: Array<{
+    id: number;
+    title?: string;
+    type?: string;
+    similarity: number;
+    section?: string;
+    sectionName?: string;
+    snippet?: string;
+    parseMethod?: string;
+  }>;
+  /** Only present for scope=fulltext. False when the index has not been
+   *  built for the current embedding model — agents should surface the
+   *  hint and not interpret total=0 as "no relevant papers". */
+  indexed?: boolean;
+  /** Actionable guidance when indexed=false or when no results returned */
+  hint?: string;
+  /** Populated when the call hit a non-recoverable error */
+  error?: string;
+}
+
 const handlers = {
   /**
    * semantic-search-library: semantic search across the entire Zotero
@@ -19,45 +42,69 @@ const handlers = {
     sectionCategory?: string;
     topK?: number;
     threshold?: number;
-  }): Promise<any> {
+    collectionId?: number;
+  }): Promise<SemanticSearchLibraryResult> {
     const {
       query,
       scope = "metadata",
       sectionCategory = "any",
       topK = 10,
       threshold = 0.7,
+      collectionId,
     } = args;
 
     if (!query || !query.trim()) {
-      return { error: "query is required", total: 0, results: [] };
+      return { scope, total: 0, results: [], error: "query is required" };
     }
 
     if (scope === "fulltext") {
-      const results = await SemanticSearch.searchFullText(query, {
-        threshold,
-        limit: topK,
-        sectionCategory,
-      });
-      return {
-        scope: "fulltext",
-        total: results.length,
-        results: results.map((r) => ({
-          id: r.itemID,
-          title: r.title,
-          type: r.type,
-          similarity: Number(r.similarity.toFixed(4)),
-          section: r.sectionCategory,
-          sectionName: r.sectionName,
-          snippet: r.snippet,
-          parseMethod: r.parseMethod,
-        })),
-      };
+      try {
+        const results = await SemanticSearch.searchFullText(query, {
+          threshold,
+          limit: topK,
+          sectionCategory,
+        });
+        return {
+          scope: "fulltext",
+          total: results.length,
+          indexed: true,
+          results: results.map((r) => ({
+            id: r.itemID,
+            title: r.title,
+            type: r.type,
+            similarity: Number(r.similarity.toFixed(4)),
+            section: r.sectionCategory,
+            sectionName: r.sectionName,
+            snippet: r.snippet,
+            parseMethod: r.parseMethod,
+          })),
+        };
+      } catch (e: any) {
+        // SemanticSearch.searchFullText throws a typed error when the
+        // full-text index has never been built for the current embedding
+        // model. Surface it as indexed=false so the agent tells the user
+        // to run "Build Full-Text Index" rather than reporting "no
+        // relevant papers".
+        if (e?.code === "PDF_CHUNKS_NOT_INDEXED") {
+          return {
+            scope: "fulltext",
+            total: 0,
+            results: [],
+            indexed: false,
+            hint:
+              "No full-text chunks indexed for the current embedding model. " +
+              "Open the semantic search panel and run 'Build Full-Text Index' first.",
+          };
+        }
+        throw e;
+      }
     }
 
     // metadata scope — title + abstract embeddings
     const results = await SemanticSearch.searchByQuery(query, {
       threshold,
       limit: topK,
+      ...(collectionId != null ? { collectionID: collectionId } : {}),
     });
     return {
       scope: "metadata",

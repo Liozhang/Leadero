@@ -121,6 +121,11 @@ class CiteManager {
         cslEngine.free();
       }
     } catch (e) {
+      // Log the underlying failure so callers can distinguish a real CSL
+      // bibliography from the simplified fallback. Without this log the
+      // fallback was completely silent, which made production support
+      // effectively blind to CSL engine failures.
+      Zotero.debug(`[Leadero] CiteManager bibliography CSL failed, using fallback: ${e}`);
       return this.concatenateFallback(items, style);
     }
   }
@@ -397,6 +402,11 @@ class CiteManager {
         cslEngine.free();
       }
     } catch (e) {
+      // Log the underlying failure so callers can distinguish a real CSL
+      // bibliography from the simplified fallback. Without this log the
+      // fallback was completely silent, which made production support
+      // effectively blind to CSL engine failures.
+      Zotero.debug(`[Leadero] CiteManager bibliography CSL failed, using fallback: ${e}`);
       return this.concatenateFallback(items, style);
     }
   }

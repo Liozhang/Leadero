@@ -246,11 +246,15 @@ class ModelDownloadManager {
   ): Promise<void> {
     // responseType "binary" is not a valid XHR responseType and would throw
     // SyntaxError; "arraybuffer" is the standard way to fetch binary data.
+    // errorDelayMax: 0 disables Zotero.HTTP's built-in 5xx retry loop
+    // (default 1 hour) so we fall through to the next mirror immediately.
+    // `as any` is required because Zotero's typings don't expose errorDelayMax.
     const response = await Zotero.HTTP.request("GET", url, {
       headers: { ...LEADERO_HTTP_HEADERS },
       responseType: "arraybuffer",
       timeout: 600000, // 10 min cap for ~22MB quantized onnx
-    });
+      errorDelayMax: 0,
+    } as any);
 
     if (response.status >= 400) {
       throw new Error(`HTTP ${response.status}`);
@@ -279,15 +283,16 @@ class ModelDownloadManager {
 
   /**
    * Remove a downloaded model from disk.
-   * Best-effort: ignores errors if files are locked or missing.
+   *
+   * Errors propagate to the caller — the previous "give up silently"
+   * behaviour left users staring at a stale "Ready" status after a failed
+   * delete (refreshEmbeddingStatus just re-found the files still on disk).
+   * Callers (prefEvents) catch and show a visible alert so the user knows
+   * to retry or delete manually.
    */
   async deleteModel(modelName: string): Promise<void> {
     const modelDir = this.getModelDir(modelName);
-    try {
-      await IOUtils.remove(modelDir, { recursive: true });
-    } catch {
-      // give up silently; user can delete manually
-    }
+    await IOUtils.remove(modelDir, { recursive: true });
   }
 }
 

@@ -19,6 +19,7 @@ import type { DimensionProposal } from './types';
 import type {
   PipelineConfig, RunState, PhaseContext, PhaseHooks, SubTaskDef,
 } from './types';
+import { getString } from '../../utils/locale';
 
 // ── Constants ──
 
@@ -26,6 +27,50 @@ const MAX_DIMENSIONS = 10;
 const MAX_SECTIONS = 10;
 const MAX_LEARNINGS = 100;
 const LEARNING_SLICE = 300;
+
+// ── Smart Truncate (paragraph-boundary aware) ──
+
+/**
+ * R3: Truncate text at paragraph boundaries instead of mid-sentence.
+ * Extracted from ResearchOrchestrator.smartTruncate so preset hooks can use it
+ * without a class instance.
+ */
+export function smartTruncate(content: string, budget: number): string {
+  if (!content || content.length <= budget) return content;
+  const paragraphs = content.split('\n\n').filter(Boolean);
+  const result: string[] = [];
+  let used = 0;
+  for (const para of paragraphs) {
+    const needed = para.length + (result.length > 0 ? 2 : 0); // +2 for \n\n
+    if (used + needed > budget * 0.95) break;
+    result.push(para);
+    used += needed;
+  }
+  const truncated = result.join('\n\n');
+  if (content.length > budget) {
+    return truncated + `\n\n[${getString('research-truncated-notice') || '(content truncated)'}]`;
+  }
+  return truncated;
+}
+
+// Search tools eligible for structured learnings extraction (Orchestrator parity)
+const SEARCH_TOOLS_FOR_LEARNINGS = new Set([
+  'search-web',
+  'search-online-papers',
+  'search-library',
+]);
+
+/**
+ * Structured learnings entry — mirrors ResearchOrchestrator's LearningsEntry.
+ * Captures query + finding per search tool call so other dimensions can avoid
+ * repeating identical searches.
+ */
+interface StructuredLearning {
+  query: string;
+  source: string;
+  finding: string;
+  dimensionIndex: number;
+}
 
 // ── Exploration Hooks ──
 
@@ -53,13 +98,13 @@ export function createExplorationHooks(
       if (mutable.preSearchSummary) {
         parts.push(
           `\n## Pre-Search Landscape (auto-discovered)\n${mutable.preSearchSummary}`,
-          'IMPORTANT: The above directions have already been explored. Focus on gap-filling, non-academic sources, and library items.',
+          'IMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-library). Do NOT call deep-search on the main topic again.',
         );
       }
 
       // Library context
       if (mutable.libraryContext) {
-        parts.push(`\n## User Library Clues\n${mutable.libraryContext}`);
+        parts.push(`\n## User Library Clues (for reference only, not guaranteed to be correct)\n${mutable.libraryContext}`);
       }
 
       // Brain context
@@ -122,24 +167,31 @@ export function createInvestigationHooks(
       const dimLabel = dimension?.label || subTask?.payload?.dimension || 'General Analysis';
       const dimId = dimension?.id || '';
       const dimSubTypes = dimension?.subTypes?.join(', ') || '';
+      const dimIndex = (mutable._currentDimensionIndex as number) ?? -1;
+      const dimTotal = (ctx.subTaskOutputs['exploration'] && Object.keys(ctx.subTaskOutputs['exploration']).length) || 0;
+      const dimIndicator = dimIndex >= 0 && dimTotal > 0 ? ` (${dimIndex + 1}/${dimTotal})` : '';
 
       const parts: string[] = [
         `Research Question: ${config.question}`,
-        `\n## Your Assigned Dimension: ${dimLabel}`,
+        `\n## Your Assigned Dimension${dimIndicator}: ${dimLabel}`,
       ];
 
       if (dimSubTypes) {
         parts.push(`Sub-types to look for: ${dimSubTypes}`);
       }
 
-      // Cross-dimension learnings feedback
-      if (mutable.learnings?.length > 0) {
-        const recentLearnings = (mutable.learnings as Array<{ content: string; source: string }>)
-          .slice(-10);
-        parts.push(
-          '\n## Learnings from Other Dimensions',
-          recentLearnings.map(l => `- [${l.source}] ${l.content}`).join('\n'),
-        );
+      // Cross-dimension learnings feedback (structured format, exclude current dimension).
+      // Only inject entries from *other* dimensions to avoid redundant hints.
+      const currentDimIdx = (mutable._currentDimensionIndex as number) ?? -1;
+      const allLearnings = (mutable.learnings || []) as StructuredLearning[];
+      const otherLearnings = allLearnings
+        .filter(l => l.dimensionIndex !== undefined && l.dimensionIndex !== currentDimIdx)
+        .slice(-20);
+      if (otherLearnings.length > 0) {
+        const learningsBlock = otherLearnings
+          .map(l => `- \`${l.query || '(unknown query)'}\` (${l.source}) → ${l.finding}`)
+          .join('\n');
+        parts.push(`\n## Search Learnings from Other Dimensions\n${learningsBlock}`);
       }
 
       if (isProject) {
@@ -172,22 +224,25 @@ export function createInvestigationHooks(
 
 export function createOutlineHooks(): PhaseHooks {
   return {
+    // Outline phase also benefits from tool result tracking (evidence, learnings, graph).
+    onToolResult: createCommonToolResultHandler(),
     buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
       const { config, phaseOutputs, subTaskOutputs } = ctx;
       const phase1Content = phaseOutputs['exploration'] || '';
+      const truncatedP1 = smartTruncate(phase1Content, 6000);
       const phase2SubTasks = subTaskOutputs['investigation'] || subTaskOutputs['deep-dive'] || {};
       const summaries = Object.values(phase2SubTasks);
       const budget = Math.max(2000, Math.min(3000, Math.floor(18000 / Math.max(summaries.length, 1))));
 
       const parts: string[] = [
         `Research Question: ${config.question}`,
-        `\n## Phase 1: Exploration Findings\n${phase1Content.slice(0, 6000)}`,
+        `\n## Phase 1: Exploration Findings\n${truncatedP1}`,
       ];
 
       if (summaries.length > 0) {
         parts.push('\n## Phase 2: Investigation Summaries');
         for (let i = 0; i < summaries.length; i++) {
-          parts.push(`\n### Dimension ${i + 1}\n${String(summaries[i]).slice(0, budget)}`);
+          parts.push(`\n### Dimension ${i + 1}\n${smartTruncate(String(summaries[i]), budget)}`);
         }
       }
 
@@ -222,15 +277,37 @@ function createCommonToolResultHandler(
   return (toolName, args, result, success, state) => {
     if (!success) return;
 
-    // 1. Learnings extraction (cross-dimension feedback)
+    // 1. Structured learnings from search tools only (Orchestrator pattern).
+    //    Avoids noise from non-search tools (visit-webpage, get-pdf-text, etc.)
+    //    and captures query→finding mapping for cross-dimension feedback.
     if (!state.mutable.learnings) state.mutable.learnings = [];
-    const text = typeof result === 'string' ? result : JSON.stringify(result);
-    if (text.length > 50) {
-      state.mutable.learnings.push({ content: text.slice(0, LEARNING_SLICE), source: toolName });
-      if (state.mutable.learnings.length > MAX_LEARNINGS) {
-        state.mutable.learnings.splice(0, 20);
-      }
+    if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
+      try {
+        const argsObj = typeof args === 'string' ? JSON.parse(args || '{}') : (args || {});
+        const resultObj = typeof result === 'string' ? JSON.parse(result || '{}') : (result || {});
+        const query = argsObj?.query || '';
+        // Extract findings from result items/articles/data
+        const items = resultObj?.results || resultObj?.items || resultObj?.articles || resultObj?.data || [];
+        const finding = (items as any[])
+          .slice(0, 3)
+          .map((it: any) => it.title || it.name || '')
+          .filter(Boolean)
+          .join('; ');
+        if (query && finding) {
+          const entry: StructuredLearning = {
+            query,
+            source: toolName,
+            finding: finding.slice(0, LEARNING_SLICE),
+            dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
+          };
+          (state.mutable.learnings as any[]).push(entry);
+          if (state.mutable.learnings.length > MAX_LEARNINGS) {
+            state.mutable.learnings.splice(0, 20);
+          }
+        }
+      } catch { /* skip malformed tool results */ }
     }
+    const text = typeof result === 'string' ? result : JSON.stringify(result);
 
     // 2. GraphTracker update
     researchGraphTracker.update(toolName, args, result, success, 0);
@@ -266,8 +343,10 @@ function createCommonToolResultHandler(
               return `${item?.getField('title') || 'Item ' + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
             }).join('; ');
             state.mutable.learnings.push({
-              content: `Related to library: ${relText}`,
+              query: 'metadata-relation',
               source: 'metadata-relation',
+              finding: `Related to library: ${relText}`,
+              dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
             });
           }
         }
@@ -320,20 +399,21 @@ function createCommonToolResultHandler(
 
 function parseSections(outline: string): Array<{ title: string; content: string }> {
   // Strategy 1: split by ## headers
+  // Numbering separators supported: . ) ] (Latin) and 、 ） (CJK)
   const sections = outline.split(/(?=^##\s)/m).filter(s => s.trim());
   if (sections.length > 1) {
     return sections.slice(0, MAX_SECTIONS).map(s => {
-      const match = s.match(/##\s+\d*[.)]?\s*(.+)/);
+      const match = s.match(/##\s+\d*[.、)\]）]?\s*(.+)/);
       const title = match ? match[1].trim() : 'Untitled';
-      const content = s.replace(/##\s+\d*[.)]?\s*.+/, '').trim();
+      const content = s.replace(/##\s+\d*[.、)\]）]?\s*.+/, '').trim();
       return { title, content };
     });
   }
-  // Strategy 2: bold lines
-  const boldLines = outline.match(/\*\*([^*]+)\*\*/g);
-  if (boldLines) {
+  // Strategy 2: full-line bold (require entire trimmed line to be **wrapped**)
+  const boldLines = outline.split(/\n/).filter(l => l.trim().startsWith('**') && l.trim().endsWith('**'));
+  if (boldLines.length >= 2) {
     return boldLines.slice(0, MAX_SECTIONS).map(b => ({
-      title: b.replace(/\*\*/g, '').trim(),
+      title: b.trim().replace(/^\*\*|\*\*$/g, '').trim(),
       content: '',
     }));
   }
@@ -404,13 +484,23 @@ export async function loadContexts(config: PipelineConfig): Promise<{
 
   try {
     const ctx = await new LibraryContextBuilder().build(config.question, config.collectionId);
-    if (ctx.isValid) libraryContext = ctx.toString();
+    // Quality gate: only inject if verified keywords OR core authors exist.
+    // isValid alone may be true with empty validated content (low signal).
+    if (ctx.isValid && ((ctx as any).verifiedKeywords?.length > 0 || (ctx as any).coreAuthors?.length > 0)) {
+      libraryContext = ctx.toString();
+    } else {
+      libraryContext = undefined; // don't inject low-signal context
+    }
   } catch { /* non-blocking */ }
 
   try {
     const { default: builder } = await import('../brain/BrainContextBuilder');
     const ctx = await builder.build(config.question);
-    if (ctx.valid) brainContext = ctx.formattedText;
+    if (ctx.valid) {
+      brainContext = ctx.formattedText;
+    } else {
+      brainContext = undefined;
+    }
   } catch { /* non-blocking */ }
 
   return { libraryContext, brainContext };
@@ -418,7 +508,7 @@ export async function loadContexts(config: PipelineConfig): Promise<{
 
 // ── Landscape Summary Builder ──
 
-function buildLandscapeSummary(
+export function buildLandscapeSummary(
   papers: FusionPaper[],
   metadata: { rounds?: number; discoveredQueries?: string[]; decomposedEvents?: Array<{ title: string; queries?: string[] }>; scoreDistribution?: { high: number; medium: number; low: number } },
 ): string {
@@ -437,9 +527,10 @@ function buildLandscapeSummary(
 
   const tagFreq = new Map<string, number>();
   const emerging: string[] = [];
+  const breakthroughs: string[] = [];
   for (const p of papers) {
     for (const tag of (p.tags || [])) tagFreq.set(tag, (tagFreq.get(tag) || 0) + 1);
-    if (p.isBreakthrough && p.title) sections.push(`- **Breakthrough:** ${p.title}`);
+    if (p.isBreakthrough && p.title) breakthroughs.push(p.title);
     for (const tag of (p.tags || []).slice(0, 3)) {
       if (/^[A-Z]/.test(tag) || tag.includes('-')) {
         if (!emerging.includes(tag)) emerging.push(tag);
@@ -450,6 +541,34 @@ function buildLandscapeSummary(
   const hotTags = [...tagFreq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, c]) => `${t}(${c})`);
   if (hotTags.length > 0) sections.push(`**Hot topics:** ${hotTags.join(', ')}`);
   if (emerging.length > 0) sections.push(`**Emerging tools/methods:** ${emerging.slice(0, 8).join(', ')}`);
+
+  // Breakthrough results — grouped under a single heading
+  if (breakthroughs.length > 0) {
+    sections.push('**Breakthrough results:**');
+    for (const t of breakthroughs.slice(0, 3)) sections.push(`- ${t}`);
+  }
+
+  // Domain Coverage — groups papers by primaryDomain so exploration knows
+  // which subfields are already represented and can avoid duplicating them.
+  const domainGroups = new Map<string, FusionPaper[]>();
+  for (const p of papers) {
+    const domain = p.primaryDomain || 'Other';
+    if (!domainGroups.has(domain)) domainGroups.set(domain, []);
+    domainGroups.get(domain)!.push(p);
+  }
+  if (domainGroups.size > 0) {
+    const domainLines: string[] = ['**Domain Coverage:**'];
+    const sortedDomains = [...domainGroups.entries()].sort((a, b) => b[1].length - a[1].length);
+    for (const [domain, domainPapers] of sortedDomains) {
+      const domainTags = new Set<string>();
+      for (const p of domainPapers) {
+        for (const t of (p.tags || []).slice(0, 5)) domainTags.add(t);
+      }
+      const tagList = [...domainTags].slice(0, 5).join(', ');
+      domainLines.push(`- **${domain}** (${domainPapers.length} papers)${tagList ? `: ${tagList}` : ''}`);
+    }
+    sections.push(domainLines.join('\n'));
+  }
 
   const webCount = papers.filter(p => p.paperType === 'web').length;
   if (webCount > 0) sections.push(`**Source composition:** ${papers.length - webCount} academic + ${webCount} web`);

@@ -59,7 +59,7 @@ const definitions: SkillConfig[] = [
         id: "semantic-search-library",
         name: "Semantic Search Library",
         description:
-          "Semantic search across the ENTIRE Zotero library (all collections) using embedding similarity, not keywords. scope=metadata searches title+abstract (fast, good for 'find papers about topic X'); scope=fulltext searches PDF body chunks via the in-memory vector index and can match methodology or technical details the abstract does not mention. sectionCategory is an optional precision filter (method/intro/results/discussion/conclusion) — only effective for fulltext scope, defaults to 'any'. Returns each paper once with its highest-scoring chunk's section and a snippet. Use this instead of search-library when the user wants meaning-based discovery rather than keyword matching.",
+          "Semantic search across the ENTIRE Zotero library (or one collection) using embedding similarity, not keywords. scope=metadata searches title+abstract (fast, good for 'find papers about topic X'); scope=fulltext searches PDF body chunks via the in-memory vector index and can match methodology or technical details the abstract does not mention. sectionCategory is an optional precision filter (method/intro/results/discussion/conclusion) — only effective for fulltext scope, defaults to 'any'. Returns each paper once with its highest-scoring chunk's section and a snippet. When scope=fulltext and the result has indexed=false, the full-text index has not been built yet — tell the user to run 'Build Full-Text Index' in the semantic search panel. Use this instead of search-library when the user wants meaning-based discovery rather than keyword matching.",
         category: "search",
         parameters: [
           {
@@ -96,11 +96,17 @@ const definitions: SkillConfig[] = [
           {
             name: "threshold",
             type: "number",
-            description: "Minimum cosine similarity 0-1. Lower returns more (noisier) results. Default: 0.7.",
+            description: "Minimum cosine similarity 0-1. Lower returns more (noisier) results. Recommended: 0.7+ for metadata scope (abstracts are short, lower thresholds add noise); 0.6-0.7 for fulltext scope (PDF chunks match well at lower thresholds). Default: 0.7.",
             required: false,
             default: 0.7,
             minimum: 0,
             maximum: 1,
+          },
+          {
+            name: "collectionId",
+            type: "number",
+            description: "Optional Zotero collection ID to restrict the search scope. Omit to search the entire personal library.",
+            required: false,
           },
         ],
         handler: "semanticSearchLibrary",

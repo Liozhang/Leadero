@@ -13,7 +13,7 @@ import { getPrefDynamic, setPrefDynamic } from '../utils/prefs';
 import { formatRelativeTime } from '../utils/locale';
 import ConfigManager from '../utils/config/ConfigManager';
 import AgentEngine from '../core/agent/AgentEngine';
-import ResearchOrchestrator from '../core/research/ResearchOrchestrator';
+import PipelineEngine from '../core/pipeline/PipelineEngine';
 import { MathRenderer } from '../core/utils/MathRenderer';
 import { DiagramRenderer } from '../core/utils/DiagramRenderer';
 import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
@@ -98,23 +98,36 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     research: {
       start: async (config: any, onProgress?: any) => {
-        const orchestrator = ResearchOrchestrator.getInstance();
-        return orchestrator.startResearch(config, onProgress);
+        const { researchTaskPreset } = await import('../core/pipeline/presets/research-task');
+        const result = await PipelineEngine.getInstance().startPipeline(researchTaskPreset, config, onProgress);
+        // Adapt PipelineResult → ResearchResult shape (UI reads .report, .sessionId)
+        return {
+          sessionId: result.sessionId,
+          report: result.data?.report || null,
+          critique: null,
+          paused: false,
+          cancelled: false,
+        };
       },
       cancel: (sessionId?: string) => {
-        ResearchOrchestrator.getInstance().cancel(sessionId);
+        PipelineEngine.getInstance().cancel(sessionId);
       },
       resume: async (sessionId: string, onProgress?: any) => {
-        const orchestrator = ResearchOrchestrator.getInstance();
-        return orchestrator.resumeResearch(sessionId, onProgress);
+        const result = await PipelineEngine.getInstance().resumePipeline(sessionId, onProgress);
+        return {
+          sessionId: result.sessionId,
+          report: result.data?.report || null,
+          critique: null,
+          paused: false,
+          cancelled: false,
+        };
       },
       listPausedSessions: async () => {
-        const orchestrator = ResearchOrchestrator.getInstance();
-        return orchestrator.listPausedSessions();
+        const sessions = await PipelineEngine.getInstance().listSessions('research-task');
+        return sessions.filter((s: any) => s.status === 'paused' || s.status === 'executing');
       },
       deleteSession: async (sessionId: string) => {
-        const orchestrator = ResearchOrchestrator.getInstance();
-        return orchestrator.deleteSession(sessionId);
+        return PipelineEngine.getInstance().deleteSession(sessionId);
       },
     },
     soul: {
@@ -214,6 +227,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
         if (!provider) return;
         provider.apiKey = apiKey;
         ConfigManager.updateProvider(provider);
+      },
+      openPreferences: () => {
+        (Zotero as any).Utilities.Internal.openPreferences('leadero-prefs');
       },
     },
     model: {

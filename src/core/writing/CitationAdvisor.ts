@@ -243,29 +243,45 @@ class CitationAdvisor {
       while (cursor < paragraphs.length) {
         const i = cursor++;
         const para = paragraphs[i];
-        const candidates = await this.searchCandidatesForParagraph(
-          para,
-          threshold,
-          collectionId,
-        );
+        try {
+          const candidates = await this.searchCandidatesForParagraph(
+            para,
+            threshold,
+            collectionId,
+          );
 
-        const citations: ParagraphCitationEntry[] = candidates
-          .slice(0, maxPerParagraph)
-          .map((c) => {
-            const item = Zotero.Items.get(c.itemId);
-            return {
-              itemId: c.itemId,
-              title: item?.getField("title") || "",
-              similarity: c.similarity,
-              matchedField: c.matchedField,
-            };
-          });
+          const citations: ParagraphCitationEntry[] = candidates
+            .slice(0, maxPerParagraph)
+            .map((c) => {
+              const item = Zotero.Items.get(c.itemId);
+              return {
+                itemId: c.itemId,
+                title: item?.getField("title") || "",
+                similarity: c.similarity,
+                matchedField: c.matchedField,
+              };
+            });
 
-        results[i] = {
-          paragraphIndex: i,
-          paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
-          citations,
-        };
+          results[i] = {
+            paragraphIndex: i,
+            paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
+            citations,
+          };
+        } catch (e) {
+          // Per-paragraph failures must not break the whole batch (the
+          // original serial implementation propagated the throw to caller,
+          // but a worker pool can't propagate without losing other workers'
+          // completed results). Log + emit empty-citation entry so the
+          // paragraph is still represented in the output.
+          Zotero.debug(
+            `[Leadero] CitationAdvisor: paragraph ${i} search failed: ${e}`,
+          );
+          results[i] = {
+            paragraphIndex: i,
+            paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
+            citations: [],
+          };
+        }
       }
     };
 
@@ -311,8 +327,11 @@ class CitationAdvisor {
       // Note: CJK text typically has no whitespace after sentence-ending punctuation,
       // so we split on the punctuation itself (zero-width lookbehind).
       if (para.length > 200 && !/\n/.test(para)) {
+        // Split on CJK sentence-enders (no following space needed) OR
+        // ASCII .!? followed by whitespace + capital letter (avoids
+        // splitting on "3.14", "e.g.", "v1.2.3", URLs, etc.).
         const sentences = para
-          .split(/(?<=[。．!?\.])/)
+          .split(/(?<=[。．！？])|(?<=[.!?])\s+(?=[A-Z])/)
           .map((s) => s.trim())
           .filter(Boolean);
 
@@ -348,8 +367,12 @@ class CitationAdvisor {
    * Search candidates for a single paragraph.
    *
    * Strategy (reused from suggestCitations):
-   * 1. Semantic search via SemanticSearch.searchByQuery
-   * 2. Fallback to keyword search if semantic returns nothing
+   * 1. Semantic search via SemanticSearch.searchByQuery (with retry on
+   *    transient errors — CLAUDE.md mandates "catch must retry")
+   * 2. Fallback to keyword search if semantic returns nothing. Keyword
+   *    results are filtered by a similarity threshold to suppress the
+   *    high-false-positive cases where a query happens to share common
+   *    words with many unrelated papers.
    *
    * Note: skips the AI ranking step (too expensive per-paragraph).
    * AI review happens once at tool-output consumption time.
@@ -368,43 +391,85 @@ class CitationAdvisor {
       matchedField: "semantic" | "keyword";
     }> = [];
 
-    try {
-      const SemanticSearch = (await import("../search/SemanticSearch")).default;
-      const searchOptions: {
-        threshold: number;
-        limit: number;
-        collectionID?: number;
-      } = { threshold, limit: 5 };
-      if (collectionId != null) searchOptions.collectionID = collectionId;
+    // Transient-error retry on the primary (semantic) path. Matches the
+    // pattern in items.ts (crossrefTitleToDoi) — 2 retries, 1s/2s backoff,
+    // only for errors that look network/rate-limit related.
+    const MAX_RETRIES = 2;
+    let lastError: any = null;
+    let semanticSucceeded = false;
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        const SemanticSearch = (await import("../search/SemanticSearch")).default;
+        const searchOptions: {
+          threshold: number;
+          limit: number;
+          collectionID?: number;
+        } = { threshold, limit: 5 };
+        if (collectionId != null) searchOptions.collectionID = collectionId;
 
-      const results = await SemanticSearch.searchByQuery(queryText, searchOptions);
-      for (const r of results) {
-        candidates.push({
-          itemId: r.itemID,
-          similarity: r.similarity,
-          matchedField: "semantic",
-        });
+        const results = await SemanticSearch.searchByQuery(queryText, searchOptions);
+        for (const r of results) {
+          candidates.push({
+            itemId: r.itemID,
+            similarity: r.similarity,
+            matchedField: "semantic",
+          });
+        }
+        semanticSucceeded = true;
+        break;
+      } catch (e: any) {
+        lastError = e;
+        if (attempt < MAX_RETRIES && CitationAdvisor.isTransientError(e)) {
+          await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+          continue;
+        }
+        break;
       }
-    } catch {
-      // semantic search failed, fall through to keyword
+    }
+    if (!semanticSucceeded && lastError) {
+      Zotero.debug(
+        `[Leadero] CitationAdvisor: semantic search failed after retries: ${lastError}`,
+      );
     }
 
+    // Keyword fallback: only if semantic returned nothing (not on retry-
+    // exhaustion — keyword fallback is itself the degradation path).
     if (candidates.length === 0) {
       try {
         const kwResults = await this.keywordSearch(queryText);
+        // Keyword similarity is "fraction of query keywords matched"
+        // (see keywordSearch), which is NOT comparable to cosine
+        // similarity. Filter to require at least 0.5 (half the keywords
+        // matched) to suppress false positives where a paragraph shares
+        // one common word with many unrelated papers.
         for (const r of kwResults) {
+          if (r.similarity < 0.5) continue;
           candidates.push({
             itemId: r.itemId,
             similarity: r.similarity,
             matchedField: "keyword",
           });
         }
-      } catch {
-        // give up silently
+      } catch (e) {
+        Zotero.debug(`[Leadero] CitationAdvisor: keyword fallback failed: ${e}`);
       }
     }
 
     return candidates;
+  }
+
+  /**
+   * Heuristic: does this error look transient (worth retrying)?
+   * Network errors, rate limits, and 5xx are transient; auth errors,
+   * 4xx, and programmer errors are not.
+   */
+  private static isTransientError(e: any): boolean {
+    const msg = String(e?.message || e).toLowerCase();
+    if (/rate.?limit|429|too many requests/.test(msg)) return true;
+    if (/timeout|timed out|etimedout/.test(msg)) return true;
+    if (/network|econnreset|econnrefused|enotfound/.test(msg)) return true;
+    if (/5\d{2}|internal server|bad gateway|service unavailable/.test(msg)) return true;
+    return false;
   }
 }
 

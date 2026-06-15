@@ -104,21 +104,34 @@ function createZoteroFetch(): (url: string, options?: RequestInit) => Promise<Re
  * shape, so the only differences are baseURL and the model id they expose.
  * Users can override baseUrl/model via embedding.server.* prefs.
  */
-const LOCAL_SERVER_DEFAULTS: Record<string, { baseUrl: string; model: string; label: string }> = {
+const LOCAL_SERVER_DEFAULTS: Record<string, {
+  baseUrl: string;
+  model: string;
+  label: string;
+  /** Output dimension of the default model. Used by getModelInfo() so
+   *  callers that need the dimension before the first embed() call (e.g.
+   *  PdfChunkStore.ensureIndex pre-allocation) get a sensible value.
+   *  0 means "unknown" (user must override the model pref to something
+   *  with a known dimension). */
+  defaultDimension: number;
+}> = {
   ollama: {
     baseUrl: 'http://localhost:11434/v1',
     model: 'nomic-embed-text',
     label: 'Ollama',
+    defaultDimension: 768, // nomic-embed-text
   },
   vllm: {
     baseUrl: 'http://localhost:8000/v1',
     model: 'BAAI/bge-large-en-v1.5',
     label: 'vLLM',
+    defaultDimension: 1024, // bge-large-en-v1.5
   },
   llamacpp: {
     baseUrl: 'http://localhost:8080/v1',
     model: 'default',
     label: 'llama.cpp',
+    defaultDimension: 0, // unknown — user must override model pref
   },
 };
 
@@ -208,7 +221,11 @@ export class EmbeddingsManager {
     }
 
     if (!this.embeddingModel) {
-      throw new Error('Embedding model not initialized. Check OpenAI API key.');
+      // Re-attempt initialization in case provider was configured after startup
+      this.initializeModel();
+    }
+    if (!this.embeddingModel) {
+      throw new Error('Embedding model not initialized. Check AI model settings for embedding.');
     }
 
     // Generate cache key from text hash
@@ -470,10 +487,15 @@ export class EmbeddingsManager {
       return { name: localName, dimension: LOCAL_MODEL_DIMENSIONS[localName] ?? 384 };
     }
     if (LOCAL_SERVER_DEFAULTS[mode]) {
-      // Local server: dimension unknown until first embed() call returns.
-      // Report model name for diagnostics; dimension 0 signals "unknown".
+      // Local server: dimension is the configured model's known output dim.
+      // 0 means "unknown" (e.g. llama.cpp with placeholder model); callers
+      // that need a real dimension must wait for the first embed() return.
       const cfg = this.getLocalServerConfig(mode);
-      return { name: `${mode}:${cfg.model}`, dimension: 0 };
+      const def = LOCAL_SERVER_DEFAULTS[mode];
+      // User may have overridden the model pref — in that case the
+      // defaultDimension no longer applies and we fall back to 0.
+      const dimension = cfg.model === def.model ? def.defaultDimension : 0;
+      return { name: `${mode}:${cfg.model}`, dimension };
     }
     return {
       name: this.modelName,

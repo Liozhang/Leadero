@@ -1096,6 +1096,7 @@ class AIProviderRegistry {
       this.providers.set(cacheKey, instance);
       return instance;
     } catch (e) {
+      Zotero.debug(`[Leadero] getProviderForModel(${modelId}) failed: ${e}`);
       return null;
     }
   }

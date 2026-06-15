@@ -13,11 +13,12 @@ import type { EvidenceAdapter } from './HubTypes';
 /** Task mode — wraps EvidenceStore (Zotero Notes) */
 export class TaskEvidenceAdapter implements EvidenceAdapter {
   private store: any;
+  private initPromise: Promise<void>;
 
   constructor(sessionId: string, collectionId?: number, subCollectionId?: number) {
     // Dynamic import to avoid circular dependency
     this.store = null;
-    this._init(sessionId, collectionId, subCollectionId);
+    this.initPromise = this._init(sessionId, collectionId, subCollectionId);
   }
 
   private async _init(sessionId: string, collectionId?: number, subCollectionId?: number) {
@@ -56,6 +57,35 @@ export class TaskEvidenceAdapter implements EvidenceAdapter {
   /** Expose getEntries for citation verification */
   getEntries(): any[] {
     return this.store?.getEntries?.() || [];
+  }
+
+  /** Explicitly initialize store — call from preset's beforePipeline */
+  async init(): Promise<void> {
+    await this.initPromise;
+  }
+
+  archiveBatchFromPipeline(papers: any[], query?: string): void {
+    this.store?.archiveBatchFromPipeline(papers, query);
+  }
+
+  archiveFullTexts(papers: any[]): void {
+    this.store?.archiveFullTexts(papers);
+  }
+
+  collectPipelineQuery(tool: string, query: string, metadata?: any): void {
+    this.store?.collectPipelineQuery(tool, query, metadata);
+  }
+
+  async archiveSectionDraft(index: number, title: string, content: string, contentHtml?: string): Promise<number | null> {
+    return this.store?.archiveSectionDraft(index, title, content, contentHtml) ?? null;
+  }
+
+  async archiveAllCollectedKeywords(query: string): Promise<number | null> {
+    return this.store?.archiveAllCollectedKeywords(query) ?? null;
+  }
+
+  setPhaseLabel(label: string, dimension?: string): void {
+    this.store?.setPhaseLabel(label, dimension);
   }
 }
 
@@ -98,5 +128,25 @@ export class ProjectEvidenceAdapter implements EvidenceAdapter {
 
   cancel(): void {
     this.archiver?.cancel?.();
+  }
+
+  archiveBatchFromPipeline(_papers: any[], _query?: string): void { /* no-op */ }
+
+  archiveFullTexts(_papers: any[]): void { /* no-op */ }
+
+  collectPipelineQuery(_tool: string, _query: string, _metadata?: any): void { /* no-op */ }
+
+  async archiveSectionDraft(_index: number, _title: string, _content: string, _contentHtml?: string): Promise<number | null> {
+    return null;
+  }
+
+  async archiveAllCollectedKeywords(_query: string): Promise<number | null> {
+    return null;
+  }
+
+  setPhaseLabel(_label: string, _dimension?: string): void { /* no-op */ }
+
+  getEntries(): any[] {
+    return [];
   }
 }
