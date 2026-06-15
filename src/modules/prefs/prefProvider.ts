@@ -6,7 +6,7 @@ import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
 import { populateFeatureConfigGrid, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
-import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave } from "./prefProviderOperations";
+import { showModelDetail, showModelDetailForTab, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave, bindModalTabs } from "./prefProviderOperations";
 import { bindProviderFieldSave, bindProviderAdapterSave, bindModelFieldSave } from "./prefProviderFieldSave";
 
 // ==================== Init ====================
@@ -15,6 +15,7 @@ export function initProviderModelUI(doc: Document) {
   try { renderUnifiedModelList(doc); } catch (e) { logError("renderUnifiedModelList", e); }
   try { populatePresetProviderSelect(doc); } catch (e) { logError("populatePresetProviderSelect", e); }
   try { populateFeatureConfigGrid(doc); } catch (e) { logError("populateFeatureConfigGrid", e); }
+  try { bindModalTabs(doc); } catch (e) { logError("bindModalTabs", e); }
   bindUnifiedEvents(doc);
 }
 
@@ -39,11 +40,16 @@ function bindUnifiedEvents(doc: Document) {
     });
   }
 
-  // Model add button
-  doc.getElementById("leadero-model-add-btn")?.addEventListener("click", () => {
-    // Deselect any selected model
+  // Model add buttons (3 tabs)
+  doc.getElementById("leadero-model-add-text-btn")?.addEventListener("click", () => {
     if (modelList) modelList.clearSelection();
-    showModelDetail(doc);
+    showModelDetailForTab(doc, "text");
+  });
+  doc.getElementById("leadero-model-add-embedding-btn")?.addEventListener("click", () => {
+    showModelDetailForTab(doc, "embedding");
+  });
+  doc.getElementById("leadero-model-add-mineru-btn")?.addEventListener("click", () => {
+    showModelDetailForTab(doc, "mineru");
   });
 
   // Model confirm button
@@ -140,8 +146,9 @@ function bindUnifiedEvents(doc: Document) {
     }
   });
 
-  // Feature checkboxes
+  // Feature checkboxes (text generation features only — embedding is managed in its own tab)
   for (const feature of ALL_FEATURES) {
+    if (feature === "embedding") continue;
     const checkbox = doc.getElementById(`leadero-feature-${feature}`) as any;
     if (checkbox) {
       checkbox.addEventListener("change", () => {

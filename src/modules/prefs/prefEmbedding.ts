@@ -5,7 +5,7 @@ import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/pr
 import { PREFIX, NULL_WIN } from "./prefUtils";
 import { EMBEDDING_SERVER_MODES } from "./prefProviderConstants";
 
-async function refreshEmbeddingStatus(doc: Document) {
+export async function refreshEmbeddingStatus(doc: Document) {
   const modeMenulist = doc.getElementById(`${PREFIX}-embedding-mode`) as any;
   const localModelMenulist = doc.getElementById(`${PREFIX}-embedding-local-model`) as any;
   const serverConfig = doc.getElementById(`${PREFIX}-embedding-server-config`) as HTMLElement | null;

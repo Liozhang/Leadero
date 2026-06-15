@@ -19,9 +19,11 @@
     <groupbox aria-label="AI Model Configuration">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section"></html:h2></label>
 
-      <!-- Toolbar: add + preset provider quick-add -->
+      <!-- Toolbar: add model buttons + preset provider quick-add -->
       <hbox align="center" class="hbox-end" style="gap: var(--pref-space-xs);">
-        <button class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add"></button>
+        <button class="pref-action-link" id="leadero-model-add-text-btn" data-l10n-id="pref-model-add-text"></button>
+        <button class="pref-action-link" id="leadero-model-add-embedding-btn" data-l10n-id="pref-model-add-embedding"></button>
+        <button class="pref-action-link" id="leadero-model-add-mineru-btn" data-l10n-id="pref-model-add-mineru"></button>
         <menulist id="leadero-preset-provider-select" native="true">
           <menupopup>
             <menuitem value="" data-l10n-id="pref-preset-provider-placeholder" />
@@ -69,61 +71,6 @@
         </html:div>
       </html:div>
 
-      <!-- Embedding Configuration (mode, local model download, server settings) -->
-      <html:div class="pref-detail-section" data-section="embedding-config">
-        <label class="pref-section-toggle" data-action="toggle-section">
-          <html:h3 data-l10n-id="pref-embedding-config-title"></html:h3>
-          <html:span class="pref-section-chevron">&#9656;</html:span>
-        </label>
-        <html:div class="pref-section-content">
-          <html:div class="form-grid">
-            <html:label data-l10n-id="pref-embedding-mode-label"></html:label>
-            <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
-              <menupopup>
-                <menuitem value="api" label="API" data-l10n-id="pref-embedding-mode-api" />
-                <menuitem value="ollama" label="Ollama" data-l10n-id="pref-embedding-mode-ollama" />
-                <menuitem value="vllm" label="vLLM" data-l10n-id="pref-embedding-mode-vllm" />
-                <menuitem value="llamacpp" label="llama.cpp" data-l10n-id="pref-embedding-mode-llamacpp" />
-                <menuitem value="local" label="Local" data-l10n-id="pref-embedding-mode-local" />
-              </menupopup>
-            </menulist>
-
-            <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
-            <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
-              <menupopup>
-                <menuitem value="Xenova/all-MiniLM-L6-v2" label="MiniLM L6 v2 (384-dim, ~22MB)" />
-              </menupopup>
-            </menulist>
-          </html:div>
-
-          <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
-
-          <!-- Server config (Ollama/vLLM/llama.cpp) - shown only when a server mode is selected -->
-          <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
-            <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
-            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
-              placeholder="http://localhost:11434/v1" />
-
-            <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
-            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
-              placeholder="nomic-embed-text" />
-
-            <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
-            <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
-              data-l10n-id="pref-embedding-server-apikey-placeholder" />
-          </html:div>
-
-          <html:div class="full-width" style="margin-top: 8px;">
-            <hbox align="center" style="gap: 10px;">
-              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
-              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
-              <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
-              <html:span id="zotero-prefpane-__addonRef__-embedding-message" class="connection-message"></html:span>
-            </hbox>
-          </html:div>
-        </html:div>
-      </html:div>
-
       <!-- ==================== Vision ==================== -->
       <groupbox aria-label="Vision">
         <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-vision"></html:h2></label>
@@ -145,6 +92,18 @@
             <html:button class="modal-close" id="leadero-modal-close" aria-label="Close">&#215;</html:button>
           </html:div>
           <html:div class="modal-body">
+
+        <!-- Tab bar (pure HTML/CSS to avoid XUL namespace issues in html:div) -->
+        <html:div class="pref-modal-tabs" id="leadero-model-tabs">
+          <html:button class="pref-modal-tab active" data-tab="0" data-l10n-id="pref-model-tab-text"></html:button>
+          <html:button class="pref-modal-tab" data-tab="1" data-l10n-id="pref-model-tab-embedding"></html:button>
+          <html:button class="pref-modal-tab" data-tab="2" data-l10n-id="pref-model-tab-mineru"></html:button>
+        </html:div>
+
+        <html:div id="leadero-model-tabpanels">
+
+        <!-- ====== Tab 1: Text Generation ====== -->
+        <html:div class="pref-modal-tabpanel active" data-tabpanel="0" id="leadero-tabpanel-text">
 
         <!-- Provider &amp; Connection -->
         <html:div class="pref-detail-section-provider">
@@ -223,7 +182,7 @@
           <html:datalist id="leadero-model-recommended-list" />
         </html:div>
 
-        <!-- Feature Assignment -->
+        <!-- Feature Assignment (text generation only — embedding has its own tab) -->
         <html:div id="leadero-feature-checkboxes" class="pref-detail-section-features">
           <label><html:h3 data-l10n-id="pref-detail-section-features"></html:h3></label>
           <description class="pref-description" data-l10n-id="pref-detail-features-desc"></description>
@@ -248,13 +207,124 @@
               <html:input type="checkbox" id="leadero-feature-vision" />
               <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc"></html:span>
             </html:div>
-            <html:div class="feature-row">
-              <html:label class="feature-name" for="leadero-feature-embedding" data-l10n-id="pref-ai-feature-embedding-label"></html:label>
-              <html:input type="checkbox" id="leadero-feature-embedding" />
-              <html:span class="feature-desc" data-l10n-id="pref-ai-feature-embedding-desc"></html:span>
-            </html:div>
           </html:div>
         </html:div>
+
+        </html:div>
+
+        <!-- ====== Tab 2: Embedding ====== -->
+        <html:div class="pref-modal-tabpanel" data-tabpanel="1" id="leadero-tabpanel-embedding">
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-embedding-mode-label"></html:label>
+            <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
+              <menupopup>
+                <menuitem value="api" label="API" data-l10n-id="pref-embedding-mode-api" />
+                <menuitem value="ollama" label="Ollama" data-l10n-id="pref-embedding-mode-ollama" />
+                <menuitem value="vllm" label="vLLM" data-l10n-id="pref-embedding-mode-vllm" />
+                <menuitem value="llamacpp" label="llama.cpp" data-l10n-id="pref-embedding-mode-llamacpp" />
+                <menuitem value="local" label="Local" data-l10n-id="pref-embedding-mode-local" />
+              </menupopup>
+            </menulist>
+
+            <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
+            <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
+              <menupopup>
+                <menuitem value="Xenova/all-MiniLM-L6-v2" label="MiniLM L6 v2 (384-dim, ~22MB)" />
+              </menupopup>
+            </menulist>
+          </html:div>
+
+          <description class="pref-description" data-l10n-id="pref-embedding-local-desc"></description>
+
+          <!-- Server config (Ollama/vLLM/llama.cpp) - shown only when a server mode is selected -->
+          <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: 8px;">
+            <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
+              placeholder="http://localhost:11434/v1" />
+
+            <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
+              placeholder="nomic-embed-text" />
+
+            <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
+            <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
+              data-l10n-id="pref-embedding-server-apikey-placeholder" />
+          </html:div>
+
+          <html:div class="full-width" style="margin-top: 8px;">
+            <hbox align="center" style="gap: 10px;">
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
+              <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-embedding-message" class="connection-message"></html:span>
+            </hbox>
+          </html:div>
+        </html:div>
+
+        <!-- ====== Tab 3: MinerU ====== -->
+        <html:div class="pref-modal-tabpanel" data-tabpanel="2" id="leadero-tabpanel-mineru">
+          <html:div class="form-grid">
+            <html:label class="pref-checkbox">
+              <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
+              <html:span data-l10n-id="prefs-mineru-enable"></html:span>
+            </html:label>
+          </html:div>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="prefs-mineru-server"></html:label>
+            <html:input type="text" id="zotero-prefpane-__addonRef__-mineru-server-url"
+              placeholder="http://127.0.0.1:8000" />
+
+            <html:label data-l10n-id="prefs-mineru-api-key"></html:label>
+            <html:input type="password" id="zotero-prefpane-__addonRef__-mineru-api-key"
+              data-l10n-id="pref-mineru-api-key-placeholder" />
+
+            <html:label data-l10n-id="prefs-mineru-engine"></html:label>
+            <menulist id="zotero-prefpane-__addonRef__-mineru-backend" native="true">
+              <menupopup>
+                <menuitem value="hybrid-auto-engine" data-l10n-id="prefs-mineru-engine-auto" />
+                <menuitem value="pipeline" data-l10n-id="prefs-mineru-engine-pipeline" />
+                <menuitem value="vlm-auto-engine" data-l10n-id="prefs-mineru-engine-vlm" />
+              </menupopup>
+            </menulist>
+
+            <html:label data-l10n-id="prefs-mineru-parse-mode"></html:label>
+            <menulist id="zotero-prefpane-__addonRef__-mineru-parse-method" native="true">
+              <menupopup>
+                <menuitem value="auto" data-l10n-id="prefs-mineru-parse-auto" />
+                <menuitem value="txt" data-l10n-id="prefs-mineru-parse-text" />
+                <menuitem label="OCR" value="ocr" data-l10n-id="prefs-mineru-parse-ocr" />
+              </menupopup>
+            </menulist>
+
+            <html:label data-l10n-id="prefs-mineru-timeout"></html:label>
+            <html:input type="number" id="zotero-prefpane-__addonRef__-mineru-timeout" min="30" max="600" />
+          </html:div>
+          <html:div class="form-grid">
+            <html:label class="pref-checkbox pref-checkbox-indented">
+              <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
+              <html:span data-l10n-id="prefs-mineru-formula"></html:span>
+            </html:label>
+            <html:label class="pref-checkbox pref-checkbox-indented">
+              <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
+              <html:span data-l10n-id="prefs-mineru-table"></html:span>
+            </html:label>
+            <html:label class="pref-checkbox pref-checkbox-indented">
+              <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
+              <html:span data-l10n-id="prefs-mineru-images"></html:span>
+            </html:label>
+          </html:div>
+
+          <html:div class="full-width" style="margin-top: 8px;">
+            <hbox align="center" style="gap: 10px;">
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-mineru-test-btn" data-l10n-id="prefs-mineru-test"></button>
+              <html:span id="zotero-prefpane-__addonRef__-mineru-test-status" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
+            </hbox>
+          </html:div>
+        </html:div>
+
+        </html:div>
+
           </html:div>
           <html:div class="modal-footer">
           <hbox align="center" style="gap: 10px;">
@@ -680,71 +750,6 @@
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" preference="extensions.zotero.leadero.pdfAnalysis.citationDetection" />
           <html:span data-l10n-id="prefs-pdf-analysis-citations"></html:span>
         </html:label>
-      </html:div>
-    </groupbox>
-
-    <!-- ==================== MinerU PDF Parser ==================== -->
-    <groupbox aria-label="MinerU PDF Parser">
-      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-mineru-title"></html:h2></label>
-      <description class="pref-description" data-l10n-id="prefs-mineru-desc"></description>
-
-      <html:div class="form-grid">
-        <html:label class="pref-checkbox">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-enabled" />
-          <html:span data-l10n-id="prefs-mineru-enable"></html:span>
-        </html:label>
-      </html:div>
-      <html:div class="form-grid">
-        <html:label data-l10n-id="prefs-mineru-server"></html:label>
-        <html:input type="text" id="zotero-prefpane-__addonRef__-mineru-server-url"
-          placeholder="http://127.0.0.1:8000" />
-
-        <html:label data-l10n-id="prefs-mineru-api-key"></html:label>
-        <html:input type="password" id="zotero-prefpane-__addonRef__-mineru-api-key"
-          data-l10n-id="pref-mineru-api-key-placeholder" />
-
-        <html:label data-l10n-id="prefs-mineru-engine"></html:label>
-        <menulist id="zotero-prefpane-__addonRef__-mineru-backend" native="true">
-          <menupopup>
-            <menuitem value="hybrid-auto-engine" data-l10n-id="prefs-mineru-engine-auto" />
-            <menuitem value="pipeline" data-l10n-id="prefs-mineru-engine-pipeline" />
-            <menuitem value="vlm-auto-engine" data-l10n-id="prefs-mineru-engine-vlm" />
-          </menupopup>
-        </menulist>
-
-        <html:label data-l10n-id="prefs-mineru-parse-mode"></html:label>
-        <menulist id="zotero-prefpane-__addonRef__-mineru-parse-method" native="true">
-          <menupopup>
-            <menuitem value="auto" data-l10n-id="prefs-mineru-parse-auto" />
-            <menuitem value="txt" data-l10n-id="prefs-mineru-parse-text" />
-            <menuitem label="OCR" value="ocr" data-l10n-id="prefs-mineru-parse-ocr" />
-          </menupopup>
-        </menulist>
-
-        <html:label data-l10n-id="prefs-mineru-timeout"></html:label>
-        <html:input type="number" id="zotero-prefpane-__addonRef__-mineru-timeout" min="30" max="600" />
-      </html:div>
-      <html:div class="form-grid">
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
-          <html:span data-l10n-id="prefs-mineru-formula"></html:span>
-        </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
-          <html:span data-l10n-id="prefs-mineru-table"></html:span>
-        </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
-          <html:span data-l10n-id="prefs-mineru-images"></html:span>
-        </html:label>
-      </html:div>
-
-      <html:div class="full-width" style="margin-top: 8px;">
-        <hbox align="center" style="gap: 10px;">
-          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-mineru-test-btn" data-l10n-id="prefs-mineru-test"></button>
-          <html:span id="zotero-prefpane-__addonRef__-mineru-test-status" class="connection-status"></html:span>
-          <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
-        </hbox>
       </html:div>
     </groupbox>
 

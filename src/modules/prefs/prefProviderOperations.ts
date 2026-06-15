@@ -155,15 +155,22 @@ export function showModelDetail(doc: Document, modelId?: string) {
   const featureCheckboxesEl = doc.getElementById("leadero-feature-checkboxes") as HTMLElement | null;
   if (!detail || !confirmBtn) return;
 
+  // Always reset to text generation tab
+  switchModalTab(doc, 0);
+
   if (!modelId) {
     // New model mode
     providerModelState.modelFormIsNew = true;
     providerModelState.providerFormIsNew = true;
     providerModelState.currentSelectedModelId = null;
     detail.style.display = "";
+    // Restore footer buttons (may be hidden after embedding/mineru tab)
+    if (confirmBtn) (confirmBtn as HTMLElement).style.display = "";
     confirmBtn.textContent = getString("pref-model-add-confirm");
     if (cancelBtn) cancelBtn.style.display = "";
     if (featureCheckboxesEl) featureCheckboxesEl.style.display = "";
+    const testBtn = doc.getElementById("leadero-provider-test-btn") as HTMLElement | null;
+    if (testBtn) testBtn.style.display = "";
     // Set modal title
     const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
     if (modalTitle) modalTitle.textContent = getString("pref-model-add");
@@ -265,6 +272,88 @@ export function showModelDetail(doc: Document, modelId?: string) {
   clearTestStatus(doc, "leadero-provider-test-status", "leadero-provider-test-message");
 }
 
+// ==================== Tab-based Modal Open ====================
+
+/** Switch the modal tab UI (pure HTML tab buttons + panels). */
+function switchModalTab(doc: Document, index: number) {
+  const tabsContainer = doc.getElementById("leadero-model-tabs");
+  const panelsContainer = doc.getElementById("leadero-model-tabpanels");
+  if (!tabsContainer || !panelsContainer) return;
+
+  const buttons = tabsContainer.querySelectorAll<HTMLElement>(".pref-modal-tab");
+  const panels = panelsContainer.querySelectorAll<HTMLElement>(".pref-modal-tabpanel");
+
+  buttons.forEach((btn: HTMLElement, i: number) => {
+    btn.classList.toggle("active", i === index);
+  });
+  panels.forEach((panel: HTMLElement, i: number) => {
+    panel.classList.toggle("active", i === index);
+  });
+}
+
+/** Bind click events on tab buttons (called once during init). */
+export function bindModalTabs(doc: Document) {
+  const tabsContainer = doc.getElementById("leadero-model-tabs");
+  if (!tabsContainer) return;
+
+  tabsContainer.querySelectorAll<HTMLElement>(".pref-modal-tab").forEach((btn: HTMLElement) => {
+    btn.addEventListener("click", () => {
+      const idx = Number((btn as HTMLElement).getAttribute("data-tab"));
+      if (!isNaN(idx)) switchModalTab(doc, idx);
+    });
+  });
+}
+
+/** Open the model config modal and switch to a specific tab. */
+export function showModelDetailForTab(doc: Document, tab: "text" | "embedding" | "mineru") {
+  const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
+  if (!detail) return;
+
+  const tabMap: Record<string, number> = { text: 0, embedding: 1, mineru: 2 };
+  switchModalTab(doc, tabMap[tab]);
+
+  if (tab === "text") {
+    // Reuse existing showModelDetail for text generation (new model)
+    showModelDetail(doc);
+  } else if (tab === "embedding") {
+    // Open modal for embedding config (no model CRUD, just config editing)
+    detail.style.display = "";
+    const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
+    if (modalTitle) modalTitle.textContent = getString("pref-model-tab-embedding");
+
+    // Hide text-generation-specific footer buttons
+    const confirmBtn = doc.getElementById("leadero-model-confirm-btn");
+    const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
+    const testBtn = doc.getElementById("leadero-provider-test-btn");
+    if (confirmBtn) (confirmBtn as HTMLElement).style.display = "none";
+    if (cancelBtn) cancelBtn.style.display = "none";
+    if (testBtn) (testBtn as HTMLElement).style.display = "none";
+
+    // Sync current embedding values
+    try {
+      const { syncEmbeddingConfigUI } = require("./prefEmbedding");
+      syncEmbeddingConfigUI(doc);
+      const { refreshEmbeddingStatus } = require("./prefEmbedding");
+      refreshEmbeddingStatus(doc);
+    } catch { /* best-effort */ }
+  } else if (tab === "mineru") {
+    // Open modal for MinerU config
+    detail.style.display = "";
+    const modalTitle = doc.getElementById("leadero-modal-title") as HTMLElement | null;
+    if (modalTitle) modalTitle.textContent = getString("pref-model-tab-mineru");
+
+    // Hide text-generation-specific footer buttons
+    const confirmBtn = doc.getElementById("leadero-model-confirm-btn");
+    const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
+    const testBtn = doc.getElementById("leadero-provider-test-btn");
+    if (confirmBtn) (confirmBtn as HTMLElement).style.display = "none";
+    if (cancelBtn) cancelBtn.style.display = "none";
+    if (testBtn) (testBtn as HTMLElement).style.display = "none";
+
+    // MinerU values are bound by prefPdfParser.ts, already loaded on prefs init
+  }
+}
+
 // ==================== CRUD Operations ====================
 
 export function handleModelCancel(doc: Document) {
@@ -275,6 +364,15 @@ export function handleModelCancel(doc: Document) {
   if (detail) detail.style.display = "none";
   const cancelBtn = doc.getElementById("leadero-model-cancel-btn") as HTMLElement | null;
   if (cancelBtn) cancelBtn.style.display = "none";
+
+  // Restore footer buttons that may have been hidden for embedding/mineru tabs
+  const confirmBtn = doc.getElementById("leadero-model-confirm-btn") as HTMLElement | null;
+  const testBtn = doc.getElementById("leadero-provider-test-btn") as HTMLElement | null;
+  if (confirmBtn) confirmBtn.style.display = "";
+  if (testBtn) testBtn.style.display = "";
+
+  // Reset tab to text generation for next open
+  switchModalTab(doc, 0);
 }
 
 export async function handleModelConfirm(doc: Document) {
