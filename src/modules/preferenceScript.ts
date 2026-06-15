@@ -9,6 +9,7 @@ import { bindPrefEvents, bindActionButtons, bindListFilters, initCollapsiblePane
 import { initEmbeddingConfigUI } from "./prefs/prefEmbedding";
 import { bindPdfParserAndDiscoveryEvents } from "./prefs/prefPdfParser";
 import { bindApiKeyEvents } from "./prefs/prefApiKeys";
+import { getString } from "../utils/locale";
 
 const P = `zotero-prefpane-${config.addonRef}`;
 
@@ -42,6 +43,15 @@ async function updatePrefsUI() {
   if (!doc) return;
 
   // Make non-button action links keyboard-accessible
+  // Fix native XUL menulist: data-l10n-id sets textContent but not label attribute,
+  // causing the closed menulist to display blank. Set label from getString explicitly.
+  doc.querySelectorAll('menulist[native="true"] menuitem[data-l10n-id]').forEach((item: Element) => {
+    const l10nId = item.getAttribute("data-l10n-id");
+    if (l10nId) {
+      item.setAttribute("label", getString(l10nId as any));
+    }
+  });
+
   doc.querySelectorAll(".pref-action-link").forEach((el: HTMLElement) => {
     if (el.tagName === "BUTTON") return;
     el.setAttribute("role", "button");
