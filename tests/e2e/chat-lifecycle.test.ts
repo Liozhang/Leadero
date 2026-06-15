@@ -154,7 +154,7 @@ describe("E2E: Chat Lifecycle", function () {
         {}, [], "", [], [], "default", 0.7,
       );
 
-      const addUserCall = bundle.api.chat.addMessage.calls.find(
+      const addUserCall = (bundle.api.chat.addMessage as any).getCalls().find(
         (c: any) => c.args[2] === "user"
       );
       expect(addUserCall).to.exist;
