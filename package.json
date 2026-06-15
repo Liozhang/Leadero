@@ -21,8 +21,8 @@
     "dev": "zotero-plugin serve",
     "build:react": "webpack --config webpack.config.js --mode=production",
     "build:react:dev": "webpack --config webpack.config.js --mode=development",
-    "build": "node scripts/check-css-scope.cjs && node scripts/build-continents.cjs && zotero-plugin build --dev && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
-    "build:prod": "node scripts/check-css-scope.cjs && node scripts/build-continents.cjs && zotero-plugin build && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
+    "build": "npx tsc --noEmit && node scripts/check-css-scope.cjs && node scripts/build-continents.cjs && zotero-plugin build --dev && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
+    "build:prod": "npx tsc --noEmit && node scripts/check-css-scope.cjs && node scripts/build-continents.cjs && zotero-plugin build && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
     "rebuild": "npm run build && npm run restart",
     "update": "npm run build:react:dev && npm run restart",
     "update:xul": "zotero-plugin build --dev && node scripts/fix-console.js && npm run build:react:dev && node scripts/build-mermaid.cjs && npm run restart",
@@ -33,7 +33,11 @@
     "release": "zotero-plugin release",
     "test": "mocha",
     "test:unit": "mocha tests/unit/**/*.test.ts",
-    "test:integration": "zotero-plugin test --exit-on-finish --no-watch"
+    "test:integration": "zotero-plugin test --exit-on-finish --no-watch",
+    "test:e2e": "zotero-plugin test --exit-on-finish --no-watch tests/e2e/",
+    "test:journey": "zotero-plugin test --exit-on-finish --no-watch tests/journey/",
+    "test:ui": "zotero-plugin test --exit-on-finish --no-watch tests/ui/",
+    "test:all-e2e": "zotero-plugin test --exit-on-finish --no-watch tests/e2e/ tests/journey/ tests/ui/"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.0.4",
