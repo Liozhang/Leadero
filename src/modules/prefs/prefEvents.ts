@@ -3,28 +3,12 @@ import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/pr
 import SkillManager from "../../core/skill/SkillManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
-import { PREFIX, safeJsonParse, showConnectionResultGeneric, clearTestStatus, reapplyListFilter, showFeedback, NULL_WIN } from "./prefUtils";
+import { PREFIX, safeJsonParse, reapplyListFilter, showFeedback, NULL_WIN } from "./prefUtils";
 import { updateSkillsList } from "./prefSkills";
 import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
 
 // ==================== Event Binding ====================
-
-/** Bind a password/text input to a dynamic pref, setting value on load and syncing on input. */
-function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
-  const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
-  if (!input) return;
-  input.value = (getPrefDynamic(prefKey) as string) || "";
-  input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
-}
-
-/** Bind a XUL menulist to a pref, setting value on load and syncing on command event. */
-function bindMenulist(doc: Document, elementId: string, prefKey: string, defaultValue: string) {
-  const el = doc.getElementById(`${PREFIX}-${elementId}`) as any;
-  if (!el) return;
-  el.value = (getPref(prefKey as any) as string) || defaultValue;
-  el.addEventListener("command", () => setPref(prefKey as any, el.value));
-}
 
 export function bindPrefEvents() {
   const doc = addon.data.prefs?.window.document;
@@ -41,12 +25,11 @@ export function bindPrefEvents() {
   });
 }
 
-export function bindButtonEvents() {
+// ==================== Action Buttons: Skills, Prompts, Shortcuts ====================
+
+export function bindActionButtons() {
   const doc = addon.data.prefs?.window.document;
   if (!doc) return;
-
-  // Skills: Browse directory button
-  const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
 
   // ── UI: Globe animation toggle ──
   {
@@ -56,6 +39,11 @@ export function bindButtonEvents() {
       globeCheckbox.addEventListener('change', () => setPref('ui.globeAnimated', globeCheckbox.checked));
     }
   }
+
+  // ── Skills ──
+
+  // Skills: Browse directory button
+  const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
   browseDirBtn?.addEventListener("click", async () => {
     try {
       const { selectFolder } = await import("../../utils/filePicker");
@@ -71,354 +59,6 @@ export function bindButtonEvents() {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-browse-dir-failed"));
     }
   });
-
-  // API Keys
-  bindApiKeyField(doc, "search-web-serpapi", "search.web.serpapi.apiKey");
-  bindApiKeyField(doc, "search-web-serper", "search.web.serper.apiKey");
-  bindApiKeyField(doc, "search-web-brave", "search.web.brave.apiKey");
-  bindApiKeyField(doc, "search-web-tavily", "search.web.tavily.apiKey");
-  bindApiKeyField(doc, "search-web-google", "search.web.google.apiKey");
-  bindApiKeyField(doc, "search-web-google-cx", "search.web.google.cx");
-  bindApiKeyField(doc, "search-web-perplexity", "search.web.perplexity.apiKey");
-  bindApiKeyField(doc, "search-web-exa", "search.web.exa.apiKey");
-  bindApiKeyField(doc, "search-web-bing", "search.web.bing.apiKey");
-  bindApiKeyField(doc, "search-web-searxng", "search.web.searxng.instanceUrl");
-  bindApiKeyField(doc, "apis-core-apiKey", "apis.core.apiKey");
-  bindApiKeyField(doc, "apis-semanticscholar-apiKey", "apis.semanticScholar.apiKey");
-  bindApiKeyField(doc, "apis-openalex-apiKey", "apis.openalex.apiKey");
-  bindApiKeyField(doc, "apis-dimensions-apiKey", "apis.dimensions.apiKey");
-  bindApiKeyField(doc, "apis-pubmed-apiKey", "apis.pubmed.apiKey");
-  bindApiKeyField(doc, "apis-github-token", "apis.github.token");
-
-  // ── TDM API Keys (clear PDF cache on change — cached headers may contain old key) ──
-  {
-    const clearPdfCache = () => { import("../../core/metadata/PDFCache").then(m => m.default?.clear?.()); };
-    const bindTdmKey = (doc: Document, elementId: string, prefKey: string) => {
-      const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
-      if (!input) return;
-      input.value = (getPrefDynamic(prefKey) as string) || "";
-      input.addEventListener("input", () => setPrefDynamic(prefKey, input.value));
-      input.addEventListener("change", clearPdfCache);
-    };
-    bindTdmKey(doc, "apis-elsevier-apiKey", "apis.elsevier.apiKey");
-    bindTdmKey(doc, "apis-wiley-tdmToken", "apis.wiley.tdmToken");
-  }
-
-  // ── PDF Finder Custom Sources ──
-  {
-    const customSources = doc.getElementById(`${PREFIX}-pdffinder-custom-sources`) as HTMLTextAreaElement | null;
-    if (customSources) {
-      customSources.value = (getPrefDynamic("pdfFinder.customSources") as string) || "";
-      customSources.addEventListener("input", () => setPrefDynamic("pdfFinder.customSources", customSources.value));
-    }
-  }
-
-  // ── Discovery Blacklist (domains + journals) ──
-  {
-    const domainsEl = doc.getElementById(`${PREFIX}-discovery-blacklist-domains`) as HTMLTextAreaElement | null;
-    const journalsEl = doc.getElementById(`${PREFIX}-discovery-blacklist-journals`) as HTMLTextAreaElement | null;
-
-    function loadBlacklist() {
-      const raw = getPref("discovery.blacklist") as string;
-      let domains: string[] = [];
-      let journals: string[] = [];
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          domains = parsed.domains || [];
-          journals = parsed.journals || [];
-        } catch { /* ignore corrupt data */ }
-      }
-      if (domainsEl) domainsEl.value = domains.join("\n");
-      if (journalsEl) journalsEl.value = journals.join("\n");
-    }
-
-    function saveBlacklist() {
-      const domains = (domainsEl?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
-      const journals = (journalsEl?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
-      setPref("discovery.blacklist", JSON.stringify({ domains, journals }));
-    }
-
-    loadBlacklist();
-    domainsEl?.addEventListener("input", saveBlacklist);
-    journalsEl?.addEventListener("input", saveBlacklist);
-  }
-
-  // ── MinerU PDF Parser ──
-  {
-    const mineruEnabled = doc.getElementById(`${PREFIX}-mineru-enabled`) as HTMLInputElement | null;
-    if (mineruEnabled) {
-      mineruEnabled.checked = (getPref("pdfParser.mineru.enabled") as boolean) ?? false;
-      mineruEnabled.addEventListener("change", () => setPref("pdfParser.mineru.enabled", mineruEnabled.checked));
-    }
-
-    const mineruUrl = doc.getElementById(`${PREFIX}-mineru-server-url`) as HTMLInputElement | null;
-    if (mineruUrl) {
-      mineruUrl.value = (getPref("pdfParser.mineru.serverUrl") as string) || "http://127.0.0.1:8000";
-      mineruUrl.addEventListener("input", () => setPref("pdfParser.mineru.serverUrl", mineruUrl.value));
-    }
-
-    bindApiKeyField(doc, "mineru-api-key", "pdfParser.mineru.apiKey");
-
-    bindMenulist(doc, "mineru-backend", "pdfParser.mineru.backend", "hybrid-auto-engine");
-    bindMenulist(doc, "mineru-parse-method", "pdfParser.mineru.parseMethod", "auto");
-
-    const mineruFormula = doc.getElementById(`${PREFIX}-mineru-formula`) as HTMLInputElement | null;
-    if (mineruFormula) {
-      mineruFormula.checked = (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? false;
-      mineruFormula.addEventListener("change", () => setPref("pdfParser.mineru.formulaEnable", mineruFormula.checked));
-    }
-
-    const mineruTable = doc.getElementById(`${PREFIX}-mineru-table`) as HTMLInputElement | null;
-    if (mineruTable) {
-      mineruTable.checked = (getPref("pdfParser.mineru.tableEnable") as boolean) ?? false;
-      mineruTable.addEventListener("change", () => setPref("pdfParser.mineru.tableEnable", mineruTable.checked));
-    }
-
-    const mineruImages = doc.getElementById(`${PREFIX}-mineru-images`) as HTMLInputElement | null;
-    if (mineruImages) {
-      mineruImages.checked = (getPref("pdfParser.mineru.returnImages") as boolean) ?? false;
-      mineruImages.addEventListener("change", () => setPref("pdfParser.mineru.returnImages", mineruImages.checked));
-    }
-
-    const mineruTimeout = doc.getElementById(`${PREFIX}-mineru-timeout`) as HTMLInputElement | null;
-    if (mineruTimeout) {
-      mineruTimeout.value = String((getPref("pdfParser.mineru.timeout") as number) || 300);
-      mineruTimeout.addEventListener("input", () => setPref("pdfParser.mineru.timeout", Number(mineruTimeout.value) || 300));
-    }
-
-    // MinerU: Test connection
-    const testBtn = doc.getElementById(`${PREFIX}-mineru-test-btn`);
-    testBtn?.addEventListener("click", async () => {
-      const url = mineruUrl?.value?.trim() || "";
-      if (!url) {
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-mineru-url-required"));
-        return;
-      }
-
-      clearTestStatus(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`);
-      try {
-        const { checkHealth } = await import("../../core/pdf/MinerUClient");
-        const result = await checkHealth(url);
-        if (result.healthy) {
-          const ver = result.version ? ` (v${result.version})` : "";
-          showConnectionResultGeneric(doc, `${PREFIX}-mineru-test-status`, `${PREFIX}-mineru-test-message`, true, getString("pref-mineru-connected", { args: { version: ver } }));
-        } else {
-          Services.prompt.alert(NULL_WIN, "Leadero", result.error || getString("pref-mineru-unhealthy"));
-        }
-      } catch (e: any) {
-        Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-mineru-connect-failed"));
-      }
-    });
-  }
-
-  // ── Embedding: mode + local model dropdowns ──
-  const isServerMode = (mode: string) =>
-    mode === "ollama" || mode === "vllm" || mode === "llamacpp";
-
-  const updateEmbeddingServerConfigVisibility = (doc: Document, mode: string) => {
-    const configDiv = doc.getElementById(`${PREFIX}-embedding-server-config`);
-    if (configDiv) {
-      (configDiv as any).style.display = isServerMode(mode) ? "" : "none";
-    }
-    // Server modes don't need the download/delete buttons (no model files)
-    if (isServerMode(mode)) {
-      const dlBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
-      const delBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
-      if (dlBtn) (dlBtn as any).hidden = true;
-      if (delBtn) (delBtn as any).hidden = true;
-    }
-  };
-
-  {
-    const modeEl = doc.getElementById(`${PREFIX}-embedding-mode`) as any;
-    if (modeEl) {
-      modeEl.value = (getPrefDynamic("embedding.mode") as string) || "api";
-      updateEmbeddingServerConfigVisibility(doc, modeEl.value);
-      let prevMode = modeEl.value;
-      modeEl.addEventListener("command", () => {
-        void (async () => {
-          const newMode = modeEl.value;
-          if (newMode === prevMode) return;
-
-          // Snapshot the OLD model name BEFORE any pref change. If this
-          // fails we CANNOT proceed — switching without knowing the old
-          // model would orphan stale chunks (the very bug P0-3 fixes).
-          let oldModel: string;
-          try {
-            const { default: EmbeddingsManager } = await import("../../core/ai/EmbeddingsManager");
-            oldModel = EmbeddingsManager.getModelInfo().name;
-          } catch (e) {
-            // Revert UI to match the (unchanged) pref and tell the user.
-            modeEl.value = prevMode;
-            Zotero.debug(`[Leadero] mode-switch: getModelInfo failed: ${e}`);
-            Services.prompt.alert(
-              NULL_WIN,
-              getString("pref-embedding-local-reindex-title"),
-              `Failed to read current embedding model. Mode not changed. (${e})`,
-            );
-            return;
-          }
-
-          // Clean up PDF chunks for the OLD model BEFORE flipping the pref.
-          // Failure here MUST block the switch — otherwise dimension-mismatched
-          // chunks silently break searchFullText on the next query.
-          try {
-            const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
-            // Defensive: initialize() is idempotent. hooks.ts should have
-            // run it at startup, but if that failed we must not operate on
-            // a possibly-missing schema.
-            await PdfChunkStore.initialize();
-            await PdfChunkStore.deleteChunksByModel(oldModel);
-          } catch (e) {
-            modeEl.value = prevMode; // revert UI
-            Zotero.debug(`[Leadero] mode-switch chunk cleanup failed: ${e}`);
-            Services.prompt.alert(
-              NULL_WIN,
-              getString("pref-embedding-local-reindex-title"),
-              `Failed to clean up chunks for the previous model. Mode not changed — restart Zotero and try again. (${e})`,
-            );
-            return;
-          }
-
-          // Cleanup succeeded — now safe to commit the pref change.
-          setPrefDynamic("embedding.mode", newMode);
-
-          // Release the local ONNX pipeline when switching AWAY from local
-          // mode (frees hundreds of MB of model + ONNX runtime memory).
-          // Covers local → api and local → any server mode (ollama/vllm/llamacpp).
-          if (prevMode === "local" && newMode !== "local") {
-            try {
-              const m = await import("../../core/embedding/LocalEmbeddingProvider");
-              m.default.dispose?.();
-            } catch { /* best-effort; mode was already committed */ }
-          }
-
-          updateEmbeddingServerConfigVisibility(doc, newMode);
-          // Refresh Feature Assignment embedding row state (disable when not api)
-          try {
-            const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
-            populateFeatureConfigGrid(doc);
-          } catch { /* non-critical */ }
-          prevMode = newMode;
-
-          // Inform user about re-index requirement. Old chunks for the
-          // previous model have been removed; user must rebuild for the new model.
-          Services.prompt.alert(
-            NULL_WIN,
-            getString("pref-embedding-local-reindex-title"),
-            getString("pref-embedding-local-reindex-msg"),
-          );
-        })().catch((e) => {
-          Zotero.debug(`[Leadero] embedding mode switch error: ${e}`);
-        });
-      });
-    }
-
-    const modelEl = doc.getElementById(`${PREFIX}-embedding-local-model`) as any;
-    if (modelEl) {
-      modelEl.value = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
-      modelEl.addEventListener("command", () => {
-        setPrefDynamic("embedding.local.model", modelEl.value);
-      });
-    }
-
-    // Server config inputs (URL / model / apiKey) - reused bindApiKeyField helper
-    bindApiKeyField(doc, "embedding-server-url", "embedding.server.baseUrl");
-    bindApiKeyField(doc, "embedding-server-model", "embedding.server.model");
-    bindApiKeyField(doc, "embedding-server-apikey", "embedding.server.apiKey");
-  }
-
-  // ── Embedding: download status refresh helper ──
-  const refreshEmbeddingStatus = async () => {
-    const model = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
-    const downloadBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
-    const deleteBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
-    const statusEl = doc.getElementById(`${PREFIX}-embedding-status`);
-
-    try {
-      const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
-      const downloaded = await downloadMgr.isModelDownloaded(model);
-      if (downloaded) {
-        if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-ready");
-        if (downloadBtn) (downloadBtn as any).hidden = true;
-        if (deleteBtn) (deleteBtn as any).hidden = false;
-      } else {
-        if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-missing");
-        if (downloadBtn) (downloadBtn as any).hidden = false;
-        if (deleteBtn) (deleteBtn as any).hidden = true;
-      }
-    } catch (e) {
-      if (statusEl) statusEl.textContent = (e as Error).message || "status check failed";
-    }
-  };
-
-  // ── Embedding: download button ──
-  const downloadEmbeddingBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
-  downloadEmbeddingBtn?.addEventListener("click", async () => {
-    const model = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
-    const statusEl = doc.getElementById(`${PREFIX}-embedding-status`);
-
-    if (statusEl) statusEl.textContent = getString("pref-embedding-local-status-downloading");
-
-    // Zotero.HTTP.request does not expose streaming progress, so the
-    // onProgress callback only fires at start (0%) and end (100%). For a
-    // ~22MB model on slow connections that means 30s+ of a static "0%"
-    // label which looks like a hang. Tick a wall-clock elapsed counter
-    // every second so the user sees the download is alive.
-    const startTime = Date.now();
-    let lastFile = "";
-    let lastMirror = "";
-    const elapsedTimer = setInterval(() => {
-      if (!statusEl) return;
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
-      const filePart = lastFile ? ` ${lastFile}` : "";
-      const mirrorPart = lastMirror ? `${lastMirror}` : "";
-      statusEl.textContent = `${mirrorPart}${filePart} — ${elapsed}s`.trim();
-    }, 1000);
-
-    try {
-      const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
-      const result = await downloadMgr.downloadModel(model, (progress) => {
-        if (!progress.completed) {
-          lastFile = progress.file;
-          lastMirror = progress.mirror ?? "";
-        }
-      });
-
-      if (result.success) {
-        showConnectionResultGeneric(doc, `${PREFIX}-embedding-status`, `${PREFIX}-embedding-message`, true, getString("pref-embedding-local-success"));
-        await refreshEmbeddingStatus();
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-embedding-local-success"));
-      } else {
-        Services.prompt.alert(NULL_WIN, "Leadero", result.error || getString("pref-embedding-local-failed"));
-      }
-    } catch (e: any) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-embedding-local-failed"));
-    } finally {
-      clearInterval(elapsedTimer);
-    }
-  });
-
-  // ── Embedding: delete button ──
-  const deleteEmbeddingBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
-  deleteEmbeddingBtn?.addEventListener("click", async () => {
-    const confirmed = Services.prompt.confirm(NULL_WIN, "Leadero", getString("pref-embedding-local-delete-confirm"));
-    if (!confirmed) return;
-
-    const model = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
-    try {
-      const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
-      await downloadMgr.deleteModel(model);
-      await refreshEmbeddingStatus();
-      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-embedding-local-delete-success"));
-    } catch (e: any) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || "delete failed");
-    }
-  });
-
-  // Initial status check (fire-and-forget; refreshEmbeddingStatus catches its own errors)
-  refreshEmbeddingStatus();
 
   // Skills: Enable all
   const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
@@ -487,7 +127,7 @@ export function bindButtonEvents() {
     showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-refreshed"), false);
   });
 
-  // ==================== Prompt Templates ====================
+  // ── Prompt Templates ──
 
   // Prompts: Browse directory
   const browsePromptsDirBtn = doc.getElementById(`${PREFIX}-prompts-browse-dir`);
@@ -542,6 +182,8 @@ export function bindButtonEvents() {
   const promptEditBtn = doc.getElementById(`${PREFIX}-prompts-edit-btn`);
   promptEditBtn?.addEventListener("click", () => switchToPromptEdit(doc));
 
+  // ── Shortcuts ──
+
   // Shortcuts: Reset (needs JS handler for confirm dialog)
   const resetShortcutsBtn = doc.getElementById(`${PREFIX}-shortcuts-reset`);
   resetShortcutsBtn?.addEventListener("click", () => {
@@ -587,6 +229,8 @@ export function bindButtonEvents() {
   });
 }
 
+// ==================== List Filters ====================
+
 export function bindListFilters(doc: Document) {
   doc.querySelectorAll(".pref-list-filter").forEach((input: Element) => {
     (input as HTMLInputElement).addEventListener("input", () => {
@@ -603,7 +247,7 @@ export function bindListFilters(doc: Document) {
   });
 }
 
-// ========== Collapsible Panels ==========
+// ==================== Collapsible Panels ====================
 
 function updateApiGroupCounts(doc: Document) {
   const counts: Record<string, { total: number; configured: number }> = {

@@ -6,8 +6,7 @@ import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
 import { populateFeatureConfigGrid, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
-import { showModelDetail, handleProviderEditToggle, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels } from "./prefProviderDetail";
-import { handleModelConfirm, handleModelCancel, handleProviderEditSave } from "./prefProviderCrud";
+import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave } from "./prefProviderOperations";
 import { bindProviderFieldSave, bindProviderAdapterSave, bindModelFieldSave } from "./prefProviderFieldSave";
 
 // ==================== Init ====================
@@ -96,11 +95,6 @@ function bindUnifiedEvents(doc: Document) {
         e.preventDefault();
       }
     }
-  });
-
-  // Provider edit toggle
-  doc.getElementById("leadero-provider-edit-btn")?.addEventListener("click", () => {
-    handleProviderEditToggle(doc);
   });
 
   // Provider test button

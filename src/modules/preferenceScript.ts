@@ -5,7 +5,10 @@ import { initAgentUI } from "./prefs/prefAgent";
 import { updateSkillsList } from "./prefs/prefSkills";
 import { updatePromptsList } from "./prefs/prefPrompts";
 import { updateShortcutsUI } from "./prefs/prefShortcuts";
-import { bindPrefEvents, bindButtonEvents, bindListFilters, initCollapsiblePanels } from "./prefs/prefEvents";
+import { bindPrefEvents, bindActionButtons, bindListFilters, initCollapsiblePanels } from "./prefs/prefEvents";
+import { initEmbeddingConfigUI } from "./prefs/prefEmbedding";
+import { bindPdfParserAndDiscoveryEvents } from "./prefs/prefPdfParser";
+import { bindApiKeyEvents } from "./prefs/prefApiKeys";
 
 const P = `zotero-prefpane-${config.addonRef}`;
 
@@ -22,11 +25,13 @@ export async function registerPrefsScripts(_window: Window) {
 
   await updatePrefsUI();
 
-  bindPrefEvents();
-  bindButtonEvents();
-
   const doc = addon.data.prefs?.window.document;
+
+  bindPrefEvents();
+  bindActionButtons();
   if (doc) {
+    bindPdfParserAndDiscoveryEvents(doc);
+    bindApiKeyEvents(doc);
     initCollapsiblePanels(doc);
     bindListFilters(doc);
   }
@@ -62,6 +67,7 @@ async function updatePrefsUI() {
   safeInit("skills", () => updateSkillsList(doc));
   safeInit("prompts", () => updatePromptsList(doc));
   safeInit("brain", () => initBrainUI(doc));
+  safeInit("embeddingConfig", () => initEmbeddingConfigUI(doc));
 
   // Cascading disable: parent toggle off → children disabled
   safeInit("toggle-pdfAnalysis", () => initToggleGating(doc, `${P}-pdfAnalysis-enabled`, [

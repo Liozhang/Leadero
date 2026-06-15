@@ -1,7 +1,6 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { ProviderConfig, ModelConfig, AdapterType } from "../../types/provider";
-import { showProviderInfo } from "./prefProviderDetail";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { renderUnifiedModelList } from "./prefProviderList";
@@ -37,9 +36,6 @@ export function bindProviderFieldSave(doc: Document, elementId: string, field: k
 
     (provider as any)[field] = input.value;
     ConfigManager.updateProvider(provider);
-
-    // Refresh provider info section (no-op in unified form, kept for compat)
-    showProviderInfo(doc, providerId);
   });
 }
 
@@ -60,9 +56,6 @@ export function bindProviderAdapterSave(doc: Document) {
 
     provider.adapter = adapterSelect.value as AdapterType;
     ConfigManager.updateProvider(provider);
-
-    // Refresh provider info section
-    showProviderInfo(doc, providerId);
   });
 }
 
