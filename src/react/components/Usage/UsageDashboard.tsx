@@ -177,7 +177,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           <div className="leadero-empty-desc">{error}</div>
           <button className="leadero-btn" onClick={() => fetchData()}>{getString('usage-retry')}</button>
         </div>
-      ) : stats && stats.totalCalls > 0 ? (
+      ) : stats != null ? (
         <>
           <div className="usage-content-header">
             <h2>{getString('usage-title')}</h2>

@@ -139,7 +139,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
           <div className="leadero-empty-desc">{error}</div>
           <button className="leadero-btn" onClick={() => fetchData()}>{getString('reading-retry')}</button>
         </div>
-      ) : stats && (stats.totalMinutes > 0 || stats.totalSessions > 0) ? (
+      ) : stats != null ? (
         <>
           <div className="usage-content-header">
             <h2>{getString('usage-tab-reading')}</h2>
