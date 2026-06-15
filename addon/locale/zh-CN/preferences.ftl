@@ -8,6 +8,7 @@ pref-tab-chat = 聊天设置
 pref-tab-shortcuts = 快捷键
 pref-tab-mcp = MCP 服务器
 pref-tab-advanced = 高级设置
+pref-tab-vision = 视觉识别
 
 # AI 提供商
 pref-ai-provider-label = AI 提供商

@@ -8,6 +8,7 @@ pref-tab-chat = Chat
 pref-tab-shortcuts = Shortcuts
 pref-tab-mcp = MCP Server
 pref-tab-advanced = Advanced
+pref-tab-vision = Vision
 
 # AI Provider
 pref-ai-provider-label = AI Provider
