@@ -145,6 +145,21 @@ const SCENARIOS: Record<string, MockScenario> = {
     usage: { promptTokens: 150, completionTokens: 60, totalTokens: 210 },
     finishReason: "stop",
   },
+  chat_with_tool_and_note: {
+    content: null,
+    toolCalls: [
+      {
+        id: "mock-tc-combo-1",
+        type: "function" as const,
+        function: {
+          name: "searchLibrary",
+          arguments: JSON.stringify({ query: "deep learning" }),
+        },
+      },
+    ],
+    usage: { promptTokens: 100, completionTokens: 25, totalTokens: 125 },
+    finishReason: "tool_calls",
+  },
 };
 
 // ── 启用/禁用 ──
