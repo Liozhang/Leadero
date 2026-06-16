@@ -64,6 +64,7 @@ declare namespace _ZoteroTypes {
       "autoScan.createNote": boolean;
       "advanced.debugLog": boolean;
       "advanced.timeout": number;
+      "apis.semanticScholar.apiKey": string;
       "chat.window.defaultX": number;
       "chat.window.defaultY": number;
       "chat.window.defaultWidth": number;
@@ -111,6 +112,7 @@ declare namespace _ZoteroTypes {
       "pdfAnalysis.chartDetection": boolean;
       "pdfAnalysis.headerFooterFilter": boolean;
       "pdfAnalysis.citationDetection": boolean;
+      "patent.enabled": boolean;
       "search.queryRewrite": boolean;
       "search.web.defaultProvider": string;
       "context.budget.maxItems": number;
@@ -156,6 +158,9 @@ declare namespace _ZoteroTypes {
       "autoActions.duplicateCheck": boolean;
       "autoActions.delay": number;
       "autoActions.retractionTagName": string;
+      "backup.autoOnSync": boolean;
+      "backup.lastStatus": string;
+      "backup.selectedGroups": string;
     };
   }
 }

@@ -1,4 +1,9 @@
 /**
+ * @deprecated Replaced by PipelineEngine (src/core/pipeline/PipelineEngine.ts).
+ * All 5-phase research logic has been migrated to pipeline presets
+ * (research-task.ts, research-project.ts). This file is kept for
+ * reference only and is no longer imported by any module.
+ *
  * ResearchOrchestrator - Multi-stage deep research pipeline
  *
  * 5-phase structured research:

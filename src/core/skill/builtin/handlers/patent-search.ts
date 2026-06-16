@@ -18,7 +18,7 @@ import type { PatentArticle, PatentLegalStatus, PatentSource } from "../../../pa
 
 // ── Shared types ───────────────────────────────────────────────────
 
-interface PatentSearchParams {
+export interface PatentSearchParams {
   query: string;
   assignee?: string;
   inventor?: string;
@@ -30,7 +30,7 @@ interface PatentSearchParams {
   sources?: PatentSource[];
 }
 
-interface SourceResult {
+export interface SourceResult {
   patents: PatentArticle[];
   error?: string;
 }

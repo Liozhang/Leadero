@@ -451,7 +451,7 @@ export class DiscoveryWindowBridge {
           // Load preset and fire-and-forget
           (async () => {
             const { researchTaskPreset } = await import('../../core/pipeline/presets/research-task');
-            pipelineEngine.startPipeline(researchTaskPreset, config, (event: any) => {
+            pipelineEngine.startPipeline(researchTaskPreset, config as Parameters<typeof pipelineEngine.startPipeline>[1], (event: any) => {
               this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
             }, sessionId).then((pipelineResult: any) => {
               const report = pipelineResult?.data?.report;
