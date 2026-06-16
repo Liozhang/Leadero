@@ -118,7 +118,7 @@ if (typeof Buffer === "undefined") {
   },
 
   test: {
-    entries: ["tests/integration", "tests/e2e", "tests/journey", "tests/ui"],
+    entries: ["tests/integration", "tests/e2e", "tests/journey", "tests/ui", "tests/acceptance"],
     waitForPlugin: `() => Zotero.${pkg.config.addonInstance}.data.initialized`,
     mocha: { timeout: 30000 },
   },
