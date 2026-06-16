@@ -107,6 +107,44 @@ const SCENARIOS: Record<string, MockScenario> = {
     usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
     finishReason: "stop",
   },
+  tool_createNote: {
+    content: null,
+    toolCalls: [
+      {
+        id: "mock-tc-note-1",
+        type: "function" as const,
+        function: {
+          name: "createNote",
+          arguments: JSON.stringify({
+            content: "<h1>AI Generated Note</h1><p>This is a note created by AI for the selected item.</p>",
+            parentItemId: "{{parentItemId}}",
+          }),
+        },
+      },
+    ],
+    usage: { promptTokens: 120, completionTokens: 40, totalTokens: 160 },
+    finishReason: "tool_calls",
+  },
+  tool_search: {
+    content: null,
+    toolCalls: [
+      {
+        id: "mock-tc-search-1",
+        type: "function" as const,
+        function: {
+          name: "searchLibrary",
+          arguments: JSON.stringify({ query: "attention mechanism" }),
+        },
+      },
+    ],
+    usage: { promptTokens: 80, completionTokens: 20, totalTokens: 100 },
+    finishReason: "tool_calls",
+  },
+  chat_with_timeline: {
+    content: "基于分析结果，关键发现如下：注意力机制显著提升了模型性能。",
+    usage: { promptTokens: 150, completionTokens: 60, totalTokens: 210 },
+    finishReason: "stop",
+  },
 };
 
 // ── 启用/禁用 ──
