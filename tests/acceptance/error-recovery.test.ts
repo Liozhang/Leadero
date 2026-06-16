@@ -19,9 +19,17 @@ describe("Acceptance: Error & Recovery", function () {
   this.timeout(30000);
 
   let handle: any;
+  let createMockContext: any;
+  let handleSendMessage: any;
 
   before(async () => {
     handle = await setupAcceptanceTest();
+
+    const mockBridgeModule = await import("../helpers/mockBridgeContext");
+    createMockContext = mockBridgeModule.createMockContext;
+
+    const sendModule = await import("../../src/bridge/handlers/sendMessage");
+    handleSendMessage = sendModule.handleSendMessage;
   });
 
   after(async () => {
@@ -36,8 +44,6 @@ describe("Acceptance: Error & Recovery", function () {
 
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("error-invalid-key");
 
       const bundle = createMockContext({ state: { sessionId } });
@@ -68,8 +74,6 @@ describe("Acceptance: Error & Recovery", function () {
   it("should respond when library is empty (no item context)", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("error-empty-lib");
 
       const bundle = createMockContext({ state: { sessionId } });
@@ -92,8 +96,6 @@ describe("Acceptance: Error & Recovery", function () {
   it("should handle rapid consecutive messages without data corruption", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("error-rapid");
 
       const promises: Promise<void>[] = [];

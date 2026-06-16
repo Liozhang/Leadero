@@ -20,9 +20,17 @@ describe("Acceptance: Session Lifecycle", function () {
   this.timeout(30000);
 
   let handle: any;
+  let createMockContext: any;
+  let handleSendMessage: any;
 
   before(async () => {
     handle = await setupAcceptanceTest();
+
+    const mockBridgeModule = await import("../helpers/mockBridgeContext");
+    createMockContext = mockBridgeModule.createMockContext;
+
+    const sendModule = await import("../../src/bridge/handlers/sendMessage");
+    handleSendMessage = sendModule.handleSendMessage;
   });
 
   after(async () => {
@@ -35,8 +43,6 @@ describe("Acceptance: Session Lifecycle", function () {
   it("should create a new session record on first message", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("session-new");
 
       const before = await querySession(sessionId);
@@ -64,8 +70,6 @@ describe("Acceptance: Session Lifecycle", function () {
   it("should keep sessions independent", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionIdA = createTestSessionId("session-a");
       const sessionIdB = createTestSessionId("session-b");
 
@@ -110,8 +114,6 @@ describe("Acceptance: Session Lifecycle", function () {
   it("should have non-empty title after first message", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("session-title");
 
       const bundle = createMockContext({ state: { sessionId } });

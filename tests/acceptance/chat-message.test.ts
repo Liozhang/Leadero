@@ -22,6 +22,8 @@ describe("Acceptance: Chat Message Persistence", function () {
 
   let handle: any;
   let testItemId: number;
+  let createMockContext: any;
+  let handleSendMessage: any;
 
   before(async () => {
     handle = await setupAcceptanceTest();
@@ -29,6 +31,12 @@ describe("Acceptance: Chat Message Persistence", function () {
       title: "Acceptance Test Paper",
       abstractNote: "Abstract for acceptance testing.",
     });
+
+    const mockBridgeModule = await import("../helpers/mockBridgeContext");
+    createMockContext = mockBridgeModule.createMockContext;
+
+    const sendModule = await import("../../src/bridge/handlers/sendMessage");
+    handleSendMessage = sendModule.handleSendMessage;
   });
 
   after(async () => {
@@ -41,8 +49,6 @@ describe("Acceptance: Chat Message Persistence", function () {
   it("should persist session and messages after sending a single message", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("chat-single");
 
       const bundle = createMockContext({ state: { sessionId } });
@@ -84,8 +90,6 @@ describe("Acceptance: Chat Message Persistence", function () {
   it("should maintain single session across multiple turns", async () => {
     enableAIMock("chat_simple");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("chat-multi");
 
       for (let i = 0; i < 3; i++) {
@@ -120,8 +124,6 @@ describe("Acceptance: Chat Message Persistence", function () {
   it("should handle empty AI response without crashing", async () => {
     enableAIMock("chat_empty");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("chat-empty");
 
       const bundle = createMockContext({ state: { sessionId } });
@@ -152,8 +154,6 @@ describe("Acceptance: Chat Message Persistence", function () {
   it("should handle AI timeout without crashing", async () => {
     enableAIMock("chat_timeout", { delay: 50 });
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("chat-timeout");
 
       const bundle = createMockContext({ state: { sessionId } });
@@ -183,8 +183,6 @@ describe("Acceptance: Chat Message Persistence", function () {
   it("should include metadata in assistant messages", async () => {
     enableAIMock("chat_with_timeline");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("chat-meta");
 
       const bundle = createMockContext({ state: { sessionId } });

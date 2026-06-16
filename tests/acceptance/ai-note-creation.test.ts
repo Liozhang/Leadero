@@ -21,6 +21,8 @@ describe("Acceptance: AI Note Creation", function () {
 
   let handle: any;
   let parentItemId: number;
+  let createMockContext: any;
+  let handleSendMessage: any;
 
   before(async () => {
     handle = await setupAcceptanceTest();
@@ -28,6 +30,12 @@ describe("Acceptance: AI Note Creation", function () {
       title: "Note Creation Test Paper",
       abstractNote: "Paper for testing note creation.",
     });
+
+    const mockBridgeModule = await import("../helpers/mockBridgeContext");
+    createMockContext = mockBridgeModule.createMockContext;
+
+    const sendModule = await import("../../src/bridge/handlers/sendMessage");
+    handleSendMessage = sendModule.handleSendMessage;
   });
 
   after(async () => {
@@ -40,8 +48,6 @@ describe("Acceptance: AI Note Creation", function () {
   it("should create a Zotero note when AI calls createNote tool", async () => {
     enableAIMock("tool_createNote");
     try {
-      const { createMockContext } = await import("../helpers/mockBridgeContext");
-      const handleSendMessage = (await import("../../src/bridge/handlers/sendMessage")).handleSendMessage;
       const sessionId = createTestSessionId("note-create");
 
       const bundle = createMockContext({ state: { sessionId } });
