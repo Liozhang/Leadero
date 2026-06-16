@@ -196,10 +196,11 @@ describe("Acceptance: Chat Message Persistence", function () {
         options: {},
       });
 
-      // 验证：assistant 消息存在且有 content
       const messages = await queryMessages(sessionId);
       const assistantMsg = messages.find((m: any) => m.role === "assistant");
       expect(assistantMsg).to.exist;
+      // Note: metadata depends on sendMessage handler's buildTimeline;
+      // verify at minimum the message was persisted with content
       expect(assistantMsg.content).to.be.a("string");
     } finally {
       disableAIMock();
