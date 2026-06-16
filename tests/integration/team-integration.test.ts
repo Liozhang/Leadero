@@ -35,7 +35,7 @@ describe("Plugin Startup Integration", () => {
 // ============================================================
 describe("Team Modules", () => {
   it("CollectionIndexer should be importable", async () => {
-    const mod = await import("../src/core/search/CollectionIndexer");
+    const mod = await import("../../src/core/search/CollectionIndexer");
     expect(mod.default).to.exist;
   });
 });
@@ -47,7 +47,7 @@ describe("Skill Handlers", () => {
   let executeSkill: any;
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/registry");
+    const mod = await import("../../src/core/skill/builtin/registry");
     executeSkill = mod.executeSkill;
     expect(executeSkill).to.exist;
   });
@@ -132,7 +132,7 @@ describe("Skill Handlers with Real Data", () => {
   let testCollection: any;
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/registry");
+    const mod = await import("../../src/core/skill/builtin/registry");
     executeSkill = mod.executeSkill;
 
     // Create a test item in the library

@@ -54,7 +54,7 @@ describe("Full Verify: All Skill Handlers", () => {
   let executeSkill: any;
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/registry");
+    const mod = await import("../../src/core/skill/builtin/registry");
     executeSkill = mod.executeSkill;
   });
 
@@ -95,7 +95,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
   let testNote: any;
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/registry");
+    const mod = await import("../../src/core/skill/builtin/registry");
     executeSkill = mod.executeSkill;
 
     // Create test item
@@ -319,7 +319,7 @@ describe("Full Verify: AI Provider", function () {
         baseUrl = baseUrl.replace(/\/$/, "") + "/v1";
       }
 
-      const { UnifiedAIProvider } = await import("../src/core/ai/AIProviderRegistry");
+      const { UnifiedAIProvider } = await import("../../src/core/ai/AIProviderRegistry");
       provider = new UnifiedAIProvider({
         id: "test-provider",
         name: "Test Provider",
@@ -394,7 +394,7 @@ describe("Full Verify: AI Provider", function () {
 // ============================================================
 describe("Full Verify: Team Modules", () => {
   it("CollectionIndexer should be importable and have buildIndex", async () => {
-    const mod = await import("../src/core/search/CollectionIndexer");
+    const mod = await import("../../src/core/search/CollectionIndexer");
     expect(mod.default).to.exist;
     expect(typeof mod.default.buildIndex).to.equal("function");
   });

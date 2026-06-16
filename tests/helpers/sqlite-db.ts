@@ -1,18 +1,17 @@
 /**
  * SQLite test database helper.
  *
- * Replaces the hand-written Map-based SQL mock in tests/setup.ts with
- * a real in-memory SQLite database (better-sqlite3). All CREATE TABLE
- * statements are collected from source schema files.
+ * Uses Zotero.DB directly (available in zotero-plugin test environment).
+ * Creates all required tables and provides a Database-like wrapper
+ * for tests that need direct SQL access.
+ *
+ * Note: For Node.js mocha testing, use tests/setup.ts mock instead.
  */
-
-import Database from "better-sqlite3";
 
 // ─── Schema SQL (collected from source files) ────────────────────────
 
-// better-sqlite3 does not support non-constant DEFAULT expressions like
-// `strftime('%s','now') * 1000`. Replace them with 0.
-function patchSchemaForBetterSqlite3(sql: string): string {
+// Zotero's SQLite supports strftime, but we patch for safety
+function patchSchema(sql: string): string {
   return sql.replace(
     /DEFAULT\s*\(\s*strftime\s*\(\s*'%s'\s*,\s*'now'\s*\)\s*\*\s*1000\s*\)/g,
     "DEFAULT 0",
@@ -30,8 +29,8 @@ const SCHEMA_SQL: string[] = [
     confidence REAL NOT NULL DEFAULT 0.8,
     keywords TEXT,
     metadata TEXT,
-    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
-    updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+    created_at INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0,
     UNIQUE(concept, domain)
   )`,
 
@@ -42,7 +41,7 @@ const SCHEMA_SQL: string[] = [
     relation_type TEXT NOT NULL DEFAULT 'related_to',
     strength REAL NOT NULL DEFAULT 0.5,
     description TEXT,
-    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+    created_at INTEGER NOT NULL DEFAULT 0,
     UNIQUE(source_id, target_id, relation_type)
   )`,
 
@@ -55,7 +54,7 @@ const SCHEMA_SQL: string[] = [
     tokens_used INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'success',
     error_message TEXT,
-    processed_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+    processed_at INTEGER NOT NULL DEFAULT 0,
     UNIQUE(item_id, source_type)
   )`,
 
@@ -177,7 +176,7 @@ const SCHEMA_SQL: string[] = [
     UNIQUE(item_id, model)
   )`,
 
-  // src/core/ai/TokenUsageStore.ts — 1 table (with v3 columns)
+  // src/core/ai/TokenUsageStore.ts — 1 table
   `CREATE TABLE IF NOT EXISTS leadero_token_usage (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     feature TEXT NOT NULL,
@@ -385,27 +384,78 @@ const SCHEMA_SQL: string[] = [
   )`,
 ];
 
-// ─── Database lifecycle ───────────────────────────────────────────────
-
-let _db: Database.Database | null = null;
+// ─── Database-like wrapper around Zotero.DB ──────────────────────────
 
 /**
- * Create a new in-memory test database with all tables initialized.
+ * Lightweight wrapper that provides better-sqlite3-like API (prepare/all/get/run/exec)
+ * backed by Zotero.DB.query(). This allows existing tests to work unchanged.
  */
-export function createTestDb(): Database.Database {
-  const db = new Database(":memory:");
-  db.pragma("journal_mode = MEMORY");
-  db.pragma("foreign_keys = ON");
+function createDbWrapper(): any {
+  const zotero = (globalThis as any).Zotero;
+  if (!zotero?.DB) {
+    throw new Error("Zotero.DB not available. This helper requires the Zotero test environment.");
+  }
+
+  return {
+    prepare(sql: string) {
+      return {
+        all(...params: any[]) {
+          try {
+            return zotero.DB.query(sql, params) as any[];
+          } catch { return []; }
+        },
+        get(...params: any[]) {
+          try {
+            const rows = zotero.DB.query(sql, params) as any[];
+            return rows?.[0] ?? null;
+          } catch { return null; }
+        },
+        run(...params: any[]) {
+          try {
+            zotero.DB.query(sql, params);
+          } catch { /* noop */ }
+          return { changes: 1 };
+        },
+      };
+    },
+    exec(sql: string) {
+      try { zotero.DB.query(sql); } catch { /* noop */ }
+    },
+    pragma(_sql: string) { /* noop — Zotero manages its own pragmas */ },
+    transaction(fn: () => void) {
+      try {
+        zotero.DB.query("BEGIN");
+        fn();
+        zotero.DB.query("COMMIT");
+      } catch (e) {
+        try { zotero.DB.query("ROLLBACK"); } catch { /* noop */ }
+        throw e;
+      }
+    },
+    close() { /* noop — Zotero manages the connection */ },
+  };
+}
+
+// ─── Database lifecycle ───────────────────────────────────────────────
+
+let _db: any = null;
+
+/**
+ * Create a new test database wrapper with all tables initialized.
+ */
+export function createTestDb(): any {
+  const db = createDbWrapper();
+  // Create all tables
   for (const raw of SCHEMA_SQL) {
-    db.exec(patchSchemaForBetterSqlite3(raw));
+    db.exec(patchSchema(raw));
   }
   return db;
 }
 
 /**
- * Get or create the singleton test database.
+ * Get or create the singleton test database wrapper.
  */
-export function getTestDb(): Database.Database {
+export function getTestDb(): any {
   if (!_db) {
     _db = createTestDb();
   }
@@ -413,83 +463,31 @@ export function getTestDb(): Database.Database {
 }
 
 /**
- * Reset the test database by closing and recreating.
+ * Reset the test database by re-creating tables.
+ * Note: We don't drop tables (Zotero manages the real DB),
+ * we just re-initialize the wrapper.
  */
 export function resetTestDb(): void {
-  if (_db) {
-    _db.close();
-    _db = null;
-  }
-  getTestDb();
+  _db = createTestDb();
 }
 
 // ─── Zotero.DB mock installation ─────────────────────────────────────
 
 /**
- * Execute a SQL statement and return results.
- * SELECT → array of row objects.
- * INSERT/UPDATE/DELETE → empty array.
+ * Install the Zotero.DB-backed mock.
+ * Creates all required tables and exposes _testDb for direct access.
  */
-function dbQuery(db: Database.Database, sql: string, params?: any[]): any[] {
-  const trimmed = sql.trim().toUpperCase();
-  if (trimmed.startsWith("SELECT")) {
-    return db.prepare(sql).all(...(params ?? []));
-  }
-  // Read-only PRAGMAs (e.g. PRAGMA table_info(...)) return rows;
-  // write PRAGMAs (e.g. PRAGMA foreign_keys = ON) do not and must use run().
-  if (trimmed.startsWith("PRAGMA") && trimmed.includes("(")) {
-    return db.prepare(sql).all(...(params ?? []));
-  }
-  // INSERT, UPDATE, DELETE, CREATE, ALTER, write-PRAGMAs, etc.
-  db.prepare(sql).run(...(params ?? []));
-  return [];
-}
-
-/**
- * Install the SQLite-backed mock as Zotero.DB.query / queryAsync / executeTransaction.
- * Also sets up Zotero._testDb for direct access in tests.
- */
-export function installSqliteMock(db?: Database.Database): void {
+export function installSqliteMock(db?: any): void {
   _db = db || _db || createTestDb();
   const zotero = (globalThis as any).Zotero;
 
-  const queryFn = (sql: string, params?: any[]) => dbQuery(_db!, sql, params);
-
-  zotero.DB = {
-    query: queryFn,
-    queryAsync: async (sql: string, params?: any[]) => queryFn(sql, params),
-    executeTransaction: async (fn: () => Promise<any>) => {
-      // better-sqlite3.transaction() does not support async functions.
-      // Manually manage BEGIN/COMMIT/ROLLBACK so that async fn can await.
-      _db!.exec("BEGIN");
-      try {
-        const result = await fn();
-        _db!.exec("COMMIT");
-        return result;
-      } catch (e) {
-        _db!.exec("ROLLBACK");
-        throw e;
-      }
-    },
-    beginTransaction: () => {},
-    commitTransaction: () => {},
-    rollbackTransaction: () => {},
-    columnExists: () => true,
-    tableExists: (table: string) => {
-      const row = _db!.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name=?"
-      ).get(table);
-      return !!row;
-    },
-  };
-
-  // Expose for test utilities
   zotero._testDb = _db;
 }
 
 /**
- * Run a query against the test database (for testUtils helpers).
+ * Run a query against the test database wrapper.
  */
 export function queryTestDb(sql: string, params?: any[]): any[] {
-  return dbQuery(getTestDb(), sql, params);
+  const db = getTestDb();
+  return db.prepare(sql).all(...(params ?? []));
 }

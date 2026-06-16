@@ -53,12 +53,17 @@ const prefStore: Record<string, any> = {
   "extensions.zotero.leadero.shortcuts.soul.switch": "",
 };
 
-// Mock PathUtils (used by TaskStore for DB path)
+// Mock PathUtils (used by TaskStore for DB path) — only when not in Zotero
+if (!(globalThis as any).PathUtils) {
 (globalThis as any).PathUtils = {
   join: (...parts: string[]) => parts.join("/").replace(/\/+/g, "/"),
 };
+} // end PathUtils conditional
 
-// Mock Zotero global
+// Mock Zotero global — only when real Zotero is not available
+// (e.g., Node.js mocha). In zotero-plugin test, the real Zotero global
+// is loaded via chrome://zotero/content/include.js before test scripts.
+if (!(globalThis as any).Zotero) {
 (globalThis as any).Zotero = {
   debug: (...args: any[]) => console.log("[Zotero]", ...args),
   initializationPromise: Promise.resolve(),
@@ -1302,8 +1307,10 @@ constraints: Maintain clarity even while being creative
   debug: (..._args: any[]) => {},
   isMac: false,
 };
+} // end of Zotero mock conditional
 
-// Mock Services
+// Mock Services — only when not in real Zotero environment
+if (!(globalThis as any).Services) {
 (globalThis as any).Services = {
   io: {
     newURI: (spec: string) => ({ spec }),
@@ -1312,8 +1319,10 @@ constraints: Maintain clarity even while being creative
     loadSubScript: () => {},
   },
 };
+} // end Services conditional
 
-// Mock Components
+// Mock Components — only when not in real Zotero
+if (!(globalThis as any).Components) {
 const mockWindowMediator = {
   getMostRecentWindow: (): any => ({
     open: (url: string, name: string, features: string): any => {
@@ -1454,14 +1463,20 @@ const mockInterfaces = {
 (globalThis as any).Cc = (globalThis as any).Components.classes;
 (globalThis as any).Ci = (globalThis as any).Components.interfaces;
 (globalThis as any).Cu = { unload: () => {} };
+} // end Components conditional
 
-// Mock rootURI and addon
+// Mock rootURI and addon — only when not already set
+if (!(globalThis as any).rootURI) {
 (globalThis as any).rootURI = "chrome://leadero/content/";
+}
+if (!(globalThis as any).__env__) {
 (globalThis as any).__env__ = "test";
+}
 // Zotero SpiderMonkey uses _globalThis as the global reference
 (globalThis as any)._globalThis = globalThis;
 
-// Mock DOMParser
+// Mock DOMParser — only when not in real environment
+if (!(globalThis as any).DOMParser) {
 (globalThis as any).DOMParser = class DOMParser {
   parseFromString(str: string, type: string): any {
     // Parse <link rel="alternate" ...> tags for feed discovery tests
@@ -1695,6 +1710,7 @@ const testUtils = {
     return mockWindow as unknown as Window;
   },
 };
+} // end DOMParser conditional
 
 // Export for ESM and also assign to global for tests
 (globalThis as any).testUtils = testUtils;

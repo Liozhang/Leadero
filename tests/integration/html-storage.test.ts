@@ -17,7 +17,7 @@ describe("HTML Storage: Pure Functions", () => {
   let wrapSnapshotHtml: (html: string, title: string) => string;
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/atomic/html-storage");
+    const mod = await import("../../src/core/skill/builtin/atomic/html-storage");
     wrapNoteHtml = mod.wrapNoteHtml;
     wrapSnapshotHtml = mod.wrapSnapshotHtml;
   });
@@ -75,7 +75,7 @@ describe("HTML Storage: Handler Integration", function () {
   const createdItems: number[] = [];
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/registry");
+    const mod = await import("../../src/core/skill/builtin/registry");
     executeSkill = mod.executeSkill;
 
     testItem = new (Zotero as any).Item("journalArticle");
@@ -250,7 +250,7 @@ describe("HTML Storage: Undo Support", function () {
   let executeSkill: any;
 
   before(async () => {
-    const mod = await import("../src/core/skill/builtin/registry");
+    const mod = await import("../../src/core/skill/builtin/registry");
     executeSkill = mod.executeSkill;
   });
 

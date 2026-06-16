@@ -129,7 +129,7 @@ async function getProvider(): Promise<any> {
     settings.baseUrl = settings.baseUrl.replace(/\/$/, "") + "/v1";
   }
 
-  const { UnifiedAIProvider } = await import("../src/core/ai/AIProviderRegistry");
+  const { UnifiedAIProvider } = await import("../../src/core/ai/AIProviderRegistry");
   const provider = new UnifiedAIProvider({
     id: "test-provider",
     name: "Test Provider",
@@ -183,7 +183,7 @@ const GET_ITEM_TOOL: TestTool = {
 // Helper: execute skill handler for a tool call
 // ============================================================
 async function executeToolForCall(tc: TestToolCall): Promise<string> {
-  const mod = await import("../src/core/skill/builtin/registry");
+  const mod = await import("../../src/core/skill/builtin/registry");
   const skill = mod.executeSkill;
   const args = JSON.parse(tc.function.arguments);
 
@@ -468,7 +468,7 @@ describe("E2E AI: Skill + LLM Integration", function () {
         await provider.execute({ messages: [{ role: "user", content: "ping" }], temperature: 0, maxTokens: 5 });
       } catch { skipped = true; return; }
 
-      const mod = await import("../src/core/skill/builtin/registry");
+      const mod = await import("../../src/core/skill/builtin/registry");
       skill = mod.executeSkill;
 
       // Create a test item with rich metadata
