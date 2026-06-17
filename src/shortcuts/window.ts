@@ -3,6 +3,7 @@ import brainWindowManager from "../ui/brain/BrainWindowManager";
 import researchWindowManager from "../ui/research/ResearchWindowManager";
 import usageWindowManager from "../ui/usage/UsageWindowManager";
 import discoveryWindowManager from "../ui/discovery/DiscoveryWindowManager";
+import workbenchWindowManager from "../ui/workbench/WorkbenchWindowManager";
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -38,5 +39,9 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   openDiscoveryDashboard: async (_ctx: ShortcutContext) => {
     await discoveryWindowManager.openDiscovery();
+  },
+
+  openWorkbench: async (_ctx: ShortcutContext) => {
+    await workbenchWindowManager.openWorkbench();
   },
 };

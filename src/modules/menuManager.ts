@@ -22,6 +22,8 @@ interface MenuItemDef {
 }
 
 const MENU_ITEMS: MenuItemDef[] = [
+  // ── Copy ──
+  { id: "copy-items", l10n: "menuitem-copy-items", action: "copyItemFiles", group: "copy" },
   // ── Batch ──
   { id: "batch-normalize", l10n: "menuitem-batch-normalize", action: "batchNormalize", group: "batch" },
   { id: "batch-format-creators", l10n: "menuitem-batch-format-creators", action: "batchFormatCreators", group: "batch" },
@@ -127,6 +129,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
     { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
     { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
+    { id: "open-workbench", l10n: "tools-open-workbench", action: "openWorkbench" },
     { id: "open-semantic-search", l10n: "tools-open-semantic-search", action: "semanticSearch" },
     { id: "sep-2", type: "separator" },
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },

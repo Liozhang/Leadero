@@ -13,6 +13,7 @@ import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
+import { WorkbenchDashboard } from './components/Workbench/WorkbenchDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 /* Bundle CSS as raw strings via webpack asset/source.
@@ -38,6 +39,7 @@ import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-g
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
 import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
+import leaderoWorkbenchCss from '../../addon/content/chat/react/leadero-workbench.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 import katexBundledCss from '../../addon/content/css/katex-bundled.css';
@@ -59,6 +61,7 @@ try {
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
     leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    leaderoWorkbenchCss,
     markdownCss, githubCss, katexBundledCss,
   );
 } catch { /* non-critical */ }
@@ -254,6 +257,31 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
             <Provider store={store}>
               <ErrorBoundary fallbackMessage="Discovery failed to render">
                 <DiscoveryDashboard />
+              </ErrorBoundary>
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Workbench init
+      if (e.data?.type === 'leadero-workbench-init') {
+        cleanup();
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
+          root.render(
+            <Provider store={store}>
+              <ErrorBoundary fallbackMessage="Workbench failed to render">
+                <WorkbenchDashboard />
+              </ErrorBoundary>
+            </Provider>
+          );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <ErrorBoundary fallbackMessage="Workbench failed to render">
+                <WorkbenchDashboard />
               </ErrorBoundary>
             </Provider>
           );
