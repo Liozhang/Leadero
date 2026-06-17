@@ -153,6 +153,54 @@ export class ClipboardManager {
   }
 
   /**
+   * Write file paths to system clipboard so they can be pasted
+   * in the OS file manager as actual file copies.
+   *
+   * Uses XPCOM nsITransferable with application/x-moz-file flavor.
+   * Mozilla's clipboard backend converts to platform-native format
+   * (CF_HDROP on Windows, NSFilenamesPboardType on macOS,
+   * x-special/gnome-copied-files on Linux).
+   */
+  async writeFiles(filePaths: string[]): Promise<boolean> {
+    if (!filePaths.length) return false;
+
+    if (typeof window !== "undefined" && window.Cc && window.Ci) {
+      try {
+        const clipboardService = window.Cc['@mozilla.org/widget/clipboard;1']
+          .getService(window.Ci.nsIClipboard);
+        const transferable = window.Cc['@mozilla.org/widget/transferable;1']
+          .createInstance(window.Ci.nsITransferable);
+
+        transferable.addDataFlavor('application/x-moz-file');
+
+        if (filePaths.length === 1) {
+          const file = window.Cc['@mozilla.org/file/local;1']
+            .createInstance(window.Ci.nsIFile);
+          file.initWithPath(filePaths[0]);
+          transferable.setTransferData('application/x-moz-file', file);
+        } else {
+          const array = window.Cc['@mozilla.org/array;1']
+            .createInstance(window.Ci.nsIMutableArray);
+          for (const path of filePaths) {
+            const file = window.Cc['@mozilla.org/file/local;1']
+              .createInstance(window.Ci.nsIFile);
+            file.initWithPath(path);
+            array.appendElement(file);
+          }
+          transferable.setTransferData('application/x-moz-file', array);
+        }
+
+        clipboardService.setData(transferable, null,
+          window.Ci.nsIClipboard.kGlobalClipboard);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Whether initialized
    */
   isReady(): boolean {

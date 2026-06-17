@@ -6,6 +6,7 @@ import progressWindowManager from "../core/progress/ProgressWindowManager";
 import { openChatAndReady } from "./helpers";
 
 import { windowShortcuts } from "./window";
+import { copyShortcuts } from "./copy";
 import { batchShortcuts } from "./batch";
 import { analysisShortcuts } from "./analysis";
 import { annotationShortcuts } from "./annotations";
@@ -14,6 +15,7 @@ import { exportShortcuts } from "./export";
 import { chatShortcuts } from "./chat";
 
 export const shortcutHandlers: Record<string, ShortcutHandler> = {
+  ...copyShortcuts,
   ...windowShortcuts,
   ...batchShortcuts,
   ...analysisShortcuts,

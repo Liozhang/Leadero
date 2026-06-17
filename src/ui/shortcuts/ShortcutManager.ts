@@ -652,6 +652,21 @@ export const defaultShortcuts: ShortcutConfig[] = [
     category: "Library",
   },
   {
+    id: "item.copyItemFiles",
+    name: "Copy Item Files",
+    description: "Copy PDF files of selected items to clipboard",
+    defaultKey: "control,shift,c",
+    action: async () => {
+      const addon = (window as any).Zotero.Leadero;
+      if (addon?.hooks?.onShortcuts) {
+        await addon.hooks.onShortcuts("copyItemFiles");
+      }
+    },
+    context: "library",
+    customizable: true,
+    category: "Library",
+  },
+  {
     id: "app.showHelp",
     name: "Show Shortcuts Help",
     description: "Show all keyboard shortcuts",
