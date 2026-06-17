@@ -4,46 +4,46 @@
  * No gradients, no glassmorphism.
  */
 
-.workbench-panel {
+.leadero-root .workbench-panel {
   font-family: var(--zotero-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
   color: var(--text-color, #1a1a1a);
   background: var(--material-sidepane, #ffffff);
 }
 
-.workbench-panel input:focus {
+.leadero-root .workbench-panel input:focus {
   border-color: var(--accent-blue, #0066cc);
   box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
 }
 
-.workbench-panel button:active {
+.leadero-root .workbench-panel button:active {
   transform: scale(0.98);
 }
 
 /* Scrollbar styling */
-.workbench-panel ::-webkit-scrollbar {
+.leadero-root .workbench-panel ::-webkit-scrollbar {
   width: 6px;
 }
 
-.workbench-panel ::-webkit-scrollbar-track {
+.leadero-root .workbench-panel ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.workbench-panel ::-webkit-scrollbar-thumb {
+.leadero-root .workbench-panel ::-webkit-scrollbar-thumb {
   background: var(--fill-quinary, #d0d0d0);
   border-radius: 3px;
 }
 
-.workbench-panel ::-webkit-scrollbar-thumb:hover {
+.leadero-root .workbench-panel ::-webkit-scrollbar-thumb:hover {
   background: var(--fill-quaternary, #b0b0b0);
 }
 
 /* Candidate card hover */
-.workbench-panel div[style*="cursor: pointer"]:hover {
+.leadero-root .workbench-panel div[style*="cursor: pointer"]:hover {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 /* Severity indicators */
-.severity-fatal { color: #dc2626; }
-.severity-major { color: #d97706; }
-.severity-minor { color: #2563eb; }
-.severity-suggestion { color: #6b7280; }
+.leadero-root .severity-fatal { color: #dc2626; }
+.leadero-root .severity-major { color: #d97706; }
+.leadero-root .severity-minor { color: #2563eb; }
+.leadero-root .severity-suggestion { color: #6b7280; }
