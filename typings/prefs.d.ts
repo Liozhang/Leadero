@@ -157,11 +157,6 @@ declare namespace _ZoteroTypes {
       "autoActions.citationResolve": boolean;
       "autoActions.delay": number;
       "autoActions.retractionTagName": string;
-      "patent.enabled": boolean;
-      "apis.semanticScholar.apiKey": string;
-      "backup.autoOnSync": boolean;
-      "backup.selectedGroups": string;
-      "backup.lastStatus": string;
     };
   }
 }
