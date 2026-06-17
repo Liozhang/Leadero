@@ -253,6 +253,23 @@ export async function heuristicScorePaper(
     } catch { /* Warning store may not be available */ }
   }
 
+  // Beall's List veto: predatory journals get journal impact = 0
+  if (publicationTitle) {
+    try {
+      const beallsStore = (await import("../../../data/BeallsListStore")).default;
+      const beallsResult = await beallsStore.checkItem(
+        publicationTitle,
+        item.getField("publisher") || undefined,
+        item.getField("url") || undefined,
+      );
+      if (beallsResult.isPredatory) {
+        journalImpactScore = 0;
+        const layer = beallsResult.bestLayer || "unknown";
+        journalImpactNote += ` [PREDATORY: Beall's list (${layer}, ${Math.round(beallsResult.confidence * 100)}%)]`;
+      }
+    } catch { /* Beall's store may not be available */ }
+  }
+
   factors.push({
     name: "Journal Impact",
     score: journalImpactScore,
