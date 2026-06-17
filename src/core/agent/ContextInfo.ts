@@ -12,7 +12,6 @@ import costTracker from '../ai/CostTracker';
 import AIProviderRegistry from '../ai/AIProviderRegistry';
 import chatHistoryStore from '../memory/ChatHistoryStore';
 import skillManager from '../skill/SkillManager';
-import { getPref } from '../../utils/prefs';
 
 interface ContextSection {
   label: string;
@@ -49,8 +48,7 @@ export async function buildContextInfo(
   const systemChars = systemPrompt.length;
 
   // 2. Tool definitions
-  const disabled: string[] = JSON.parse((getPref('skills.disabled') as string) || '[]');
-  const skills = skillManager.listSkills().filter(s => !disabled.includes(s.id));
+  const skills = skillManager.getEnabledSkills();
   const toolDefsJson = skills.map(s => JSON.stringify(s)).join('\n');
   const toolChars = toolDefsJson.length;
 

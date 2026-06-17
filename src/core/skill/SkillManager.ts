@@ -475,22 +475,67 @@ export class SkillManager {
     "brain-generate-digest",
   ]);
 
+  /**
+   * Vision tools that require a vision-capable provider.
+   * Gated by vision.enabled + ai.selection.vision — hidden when no vision provider configured.
+   */
+  private static readonly VISION_GATED_SKILL_IDS = new Set([
+    "analyze-image-deep",
+    "analyze-paper-figures",
+  ]);
+
+  /**
+   * Translation tool. Gated by translate.enabled + ai.selection.translation.
+   */
+  private static readonly TRANSLATION_GATED_SKILL_IDS = new Set([
+    "translate-text",
+  ]);
+
   private isBrainEnabled(): boolean {
     return !!getPrefDynamic("brain.enabled");
   }
 
   /**
-   * Convert enabled skills to AI tool definitions for function calling.
-   * Disabled skills and code-execution skills (when disabled) are filtered out.
+   * Check whether a vision-capable provider is configured.
    */
-  toAITools(): AITool[] {
+  private isVisionAvailable(): boolean {
+    if (!getPrefDynamic("vision.enabled")) return false;
+    return !!AIProviderRegistry.getProviderForFeature("vision");
+  }
+
+  /**
+   * Check whether translation feature is enabled and a provider is configured.
+   */
+  private isTranslationEnabled(): boolean {
+    if (!getPrefDynamic("translate.enabled")) return false;
+    return !!ConfigManager.getModelForFeature("translation");
+  }
+
+  /**
+   * Return skills that should be visible to the AI.
+   * Centralized gating shared by toAITools, toReadOnlyTools, and buildSkillSummary.
+   */
+  getEnabledSkills(): SkillConfig[] {
     const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
     const codeExecEnabled = this.isCodeExecutionEnabled();
     const brainEnabled = this.isBrainEnabled();
-    const tools: AITool[] = Array.from(this.skills.values())
+    const visionAvailable = this.isVisionAvailable();
+    const translationEnabled = this.isTranslationEnabled();
+
+    return Array.from(this.skills.values())
       .filter((s) => !disabled.includes(s.id))
       .filter((s) => codeExecEnabled || !this.isCodeExecutionSkill(s))
       .filter((s) => brainEnabled || !SkillManager.BRAIN_GATED_SKILL_IDS.has(s.id))
+      .filter((s) => visionAvailable || !SkillManager.VISION_GATED_SKILL_IDS.has(s.id))
+      .filter((s) => translationEnabled || !SkillManager.TRANSLATION_GATED_SKILL_IDS.has(s.id));
+  }
+
+  /**
+   * Convert enabled skills to AI tool definitions for function calling.
+   * Disabled skills and feature-gated skills (when disabled) are filtered out.
+   */
+  toAITools(): AITool[] {
+    const tools: AITool[] = this.getEnabledSkills()
       .map((skill) => {
         // Prompt skills: enhance description with whenToUse context
         const desc = skill.format === "prompt" && skill.whenToUse
@@ -533,16 +578,10 @@ export class SkillManager {
    * Excludes all write/modify skills — safe for chat mode.
    */
   toReadOnlyTools(): AITool[] {
-    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
-    const codeExecEnabled = this.isCodeExecutionEnabled();
-    const brainEnabled = this.isBrainEnabled();
-    const tools: AITool[] = Array.from(this.skills.values())
+    const tools: AITool[] = this.getEnabledSkills()
       .filter((s) =>
-        !disabled.includes(s.id)
-        && !SkillManager.WRITE_SKILL_IDS.has(s.id)
+        !SkillManager.WRITE_SKILL_IDS.has(s.id)
         && !SkillManager.CHAT_EXCLUDED_CATEGORIES.has(s.category || "")
-        && (codeExecEnabled || !this.isCodeExecutionSkill(s))
-        && (brainEnabled || !SkillManager.BRAIN_GATED_SKILL_IDS.has(s.id))
       )
       .map((skill) => {
         const schema = {
@@ -574,13 +613,42 @@ export class SkillManager {
   }
 
   /**
+   * Embedding-annotated skill IDs. When embedding is unavailable,
+   * their descriptions are annotated with a fallback notice.
+   */
+  private static readonly EMBEDDING_ANNOTATED_SKILL_IDS = new Set([
+    "semantic-search-library",
+    "qa-cross-papers",
+    "cluster-annotations",
+    "rank-items-by-relevance",
+    "search-annotations",
+    "rss-score-relevance",
+    "find-inline-citations",
+  ]);
+
+  /**
+   * Check whether an embedding model is available.
+   */
+  private isEmbeddingAvailable(): boolean {
+    const mode = (getPrefDynamic("embedding.mode") as string) || "api";
+    if (mode === "local") return true;
+    if (mode === "ollama" || mode === "vllm" || mode === "llamacpp") return true;
+    const modelId = ConfigManager.getModelForFeature("embedding");
+    if (!modelId) return false;
+    const config = ConfigManager.getModelFullConfig(modelId);
+    return !!(config?.provider?.apiKey);
+  }
+
+  /**
    * Apply provider health status to tool definitions.
    * Appends available/unreachable provider info to search-web description,
-   * and filters dimensions from search-academic-literature sources enum.
+   * filters dimensions from search-academic-literature sources enum,
+   * and annotates embedding-dependent tools when embedding is unavailable.
    */
   private _applyProviderHealth(tools: AITool[]): AITool[] {
     const available = providerHealthChecker.getAvailableWebProviders();
     const unavailable = providerHealthChecker.getUnavailableWebProviders();
+    const embeddingReady = this.isEmbeddingAvailable();
     for (const tool of tools) {
       if (tool.function.name === "search-web") {
         let hint = "";
@@ -597,6 +665,9 @@ export class SkillManager {
         if (sourcesParam?.enum && providerHealthChecker.getStatus("dimensions") === "unreachable") {
           sourcesParam.enum = sourcesParam.enum.filter((s: string) => s !== "dimensions");
         }
+      }
+      if (SkillManager.EMBEDDING_ANNOTATED_SKILL_IDS.has(tool.function.name) && !embeddingReady) {
+        tool.function.description += "\n\nNote: No embedding model configured. Results will use keyword-based fallback (lower quality). Configure an embedding model in Preferences for better results.";
       }
     }
     return tools;

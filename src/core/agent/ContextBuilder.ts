@@ -10,7 +10,6 @@ import { sanitizeExternalContent } from "../security/InputSanitizer";
 import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
 import type { AgentConfig } from "../routing/types";
-import { getPref } from "../../utils/prefs";
 
 // Fix #2: Removed conflicting "You are a user cognitive analyst" role definition.
 // Fix #7: Reduced from ~150 tokens to ~30 tokens. Detailed dimensions moved to
@@ -293,11 +292,7 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
   }
 
   private buildSkillSummary(): { summary: string; skillIds: Set<string> } {
-    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
-    const skills = skillManager.listSkills().filter((s) => {
-      if (disabled.includes(s.id)) return false;
-      return true;
-    });
+    const skills = skillManager.getEnabledSkills();
 
     const skillIds = new Set(skills.map(s => s.id));
 
