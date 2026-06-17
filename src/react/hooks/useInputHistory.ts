@@ -24,8 +24,11 @@ export function useInputHistory() {
     (async () => {
       try {
         const saved = await prefsGetDynamic(PREF_KEY);
-        if (Array.isArray(saved)) {
-          setHistory(saved.slice(0, MAX_HISTORY));
+        if (typeof saved === 'string') {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setHistory(parsed.slice(0, MAX_HISTORY));
+          }
         }
       } catch {
         // Prefs not available yet
@@ -34,7 +37,7 @@ export function useInputHistory() {
   }, []);
 
   const saveHistory = useCallback((entries: string[]) => {
-    prefsSetDynamic(PREF_KEY, entries).catch(() => {});
+    prefsSetDynamic(PREF_KEY, JSON.stringify(entries)).catch(() => {});
   }, []);
 
   const add = useCallback(
