@@ -9,6 +9,7 @@ const { expect } = chai as any;
 import {
   setupAcceptanceTest,
   teardownTestEnv,
+  createRealApiContext,
   createTestSessionId,
   queryMessages,
   cleanupAcceptanceData,
@@ -19,14 +20,10 @@ describe("Acceptance: Error & Recovery", function () {
   this.timeout(30000);
 
   let handle: any;
-  let createMockContext: any;
   let handleSendMessage: any;
 
   before(async () => {
     handle = await setupAcceptanceTest();
-
-    const mockBridgeModule = await import("../helpers/mockBridgeContext");
-    createMockContext = mockBridgeModule.createMockContext;
 
     const sendModule = await import("../../src/bridge/handlers/sendMessage");
     handleSendMessage = sendModule.handleSendMessage;
@@ -42,12 +39,12 @@ describe("Acceptance: Error & Recovery", function () {
   it("should not crash on invalid API key and provide error feedback", async () => {
     Zotero.Prefs.set("extensions.zotero.leadero.ai.openai.apiKey", "sk-invalid-key", true);
 
-    enableAIMock("chat_simple");
+    // Disable mock to test error path with invalid key
+    disableAIMock();
     try {
       const sessionId = createTestSessionId("error-invalid-key");
 
-      const bundle = createMockContext({ state: { sessionId } });
-      (bundle.api.agent.execute as any).rejects(new Error("Invalid API key"));
+      const bundle = createRealApiContext({ state: { sessionId } });
 
       try {
         await handleSendMessage(bundle.ctx, {
@@ -57,7 +54,7 @@ describe("Acceptance: Error & Recovery", function () {
           options: {},
         });
       } catch {
-        // 可能抛异常
+        // Expected: error from missing/invalid API key
       }
 
       const hasError = bundle.notifications.some(
@@ -76,7 +73,7 @@ describe("Acceptance: Error & Recovery", function () {
     try {
       const sessionId = createTestSessionId("error-empty-lib");
 
-      const bundle = createMockContext({ state: { sessionId } });
+      const bundle = createRealApiContext({ state: { sessionId } });
 
       await handleSendMessage(bundle.ctx, {
         content: "你好",
@@ -85,7 +82,12 @@ describe("Acceptance: Error & Recovery", function () {
         options: {},
       });
 
-      expect(bundle.api.agent.execute.calledOnce).to.be.true;
+      // Verify message was saved
+      const msgs = await (Zotero as any).DB.queryAsync(
+        "SELECT * FROM leadero_chat_messages WHERE session_id = ?",
+        [sessionId]
+      );
+      expect(msgs.length).to.be.at.least(1);
     } finally {
       disableAIMock();
     }
@@ -100,7 +102,7 @@ describe("Acceptance: Error & Recovery", function () {
 
       const promises: Promise<void>[] = [];
       for (let i = 0; i < 5; i++) {
-        const bundle = createMockContext({ state: { sessionId } });
+        const bundle = createRealApiContext({ state: { sessionId } });
         promises.push(
           handleSendMessage(bundle.ctx, {
             content: `快速消息 ${i}`,

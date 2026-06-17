@@ -9,6 +9,7 @@ const { expect } = chai as any;
 import {
   setupAcceptanceTest,
   teardownTestEnv,
+  createRealApiContext,
   createTestSessionId,
   querySession,
   queryMessages,
@@ -20,14 +21,10 @@ describe("Acceptance: Session Lifecycle", function () {
   this.timeout(30000);
 
   let handle: any;
-  let createMockContext: any;
   let handleSendMessage: any;
 
   before(async () => {
     handle = await setupAcceptanceTest();
-
-    const mockBridgeModule = await import("../helpers/mockBridgeContext");
-    createMockContext = mockBridgeModule.createMockContext;
 
     const sendModule = await import("../../src/bridge/handlers/sendMessage");
     handleSendMessage = sendModule.handleSendMessage;
@@ -48,7 +45,7 @@ describe("Acceptance: Session Lifecycle", function () {
       const before = await querySession(sessionId);
       expect(before).to.be.null;
 
-      const bundle = createMockContext({ state: { sessionId } });
+      const bundle = createRealApiContext({ state: { sessionId } });
       await handleSendMessage(bundle.ctx, {
         content: "第一条消息",
         sessionId,
@@ -73,7 +70,7 @@ describe("Acceptance: Session Lifecycle", function () {
       const sessionIdA = createTestSessionId("session-a");
       const sessionIdB = createTestSessionId("session-b");
 
-      const bundleA = createMockContext({ state: { sessionId: sessionIdA } });
+      const bundleA = createRealApiContext({ state: { sessionId: sessionIdA } });
       await handleSendMessage(bundleA.ctx, {
         content: "会话 A 消息",
         sessionId: sessionIdA,
@@ -81,7 +78,7 @@ describe("Acceptance: Session Lifecycle", function () {
         options: {},
       });
 
-      const bundleB = createMockContext({ state: { sessionId: sessionIdB } });
+      const bundleB = createRealApiContext({ state: { sessionId: sessionIdB } });
       await handleSendMessage(bundleB.ctx, {
         content: "会话 B 消息",
         sessionId: sessionIdB,
@@ -116,7 +113,7 @@ describe("Acceptance: Session Lifecycle", function () {
     try {
       const sessionId = createTestSessionId("session-title");
 
-      const bundle = createMockContext({ state: { sessionId } });
+      const bundle = createRealApiContext({ state: { sessionId } });
       await handleSendMessage(bundle.ctx, {
         content: "测试标题生成",
         sessionId,

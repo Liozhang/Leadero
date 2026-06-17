@@ -160,6 +160,19 @@ const SCENARIOS: Record<string, MockScenario> = {
     usage: { promptTokens: 100, completionTokens: 25, totalTokens: 125 },
     finishReason: "tool_calls",
   },
+  chat_rate_limit: {
+    content: null,
+    error: { message: "Rate limit exceeded. Please try again later.", code: "RATE_LIMIT" },
+    delay: 10,
+  },
+  chat_network_error: {
+    content: null,
+    error: { message: "Network request failed", code: "NETWORK_ERROR" },
+  },
+  chat_cancel: {
+    content: null,
+    error: { message: "Request cancelled", code: "CANCEL" },
+  },
 };
 
 // ── 启用/禁用 ──
@@ -168,7 +181,7 @@ const MARK = "__LEADERO_MOCK_AI__";
 
 export function enableAIMock(scenarioId: string, overrides?: Partial<MockScenario>): void {
   const scenario = { ...SCENARIOS[scenarioId], ...overrides };
-  if (!scenario.content && !scenario.toolCalls && !scenario.error) {
+  if (scenario.content === undefined && !scenario.toolCalls && !scenario.error) {
     throw new Error(`Unknown mock scenario: ${scenarioId}`);
   }
   (globalThis as any)[MARK] = scenario;
