@@ -438,7 +438,7 @@ const definitions: SkillConfig[] = [
         id: "resolve-references",
         name: "Resolve References",
         description:
-          "Parse PDF full text, extract bibliography references, match them against the Zotero library by DOI, and create leadero:cites relations. This is step 1 of the reference linking pipeline — it identifies which cited papers exist in the library but does NOT add Zotero Related links. Use link-extracted-references afterward to create the visible Related connections.",
+          "Parse PDF full text, extract bibliography references, match them against the Zotero library by DOI, and create leadero:cites relations — then automatically bridge them to Zotero native Related (dc:relation) so matches appear in the Related tab. Set autoLink=false to skip the bridge step. This is the one-step reference linking pipeline.",
         category: "write",
         parameters: [
           {
@@ -451,6 +451,12 @@ const definitions: SkillConfig[] = [
             name: "force",
             type: "boolean",
             description: "Re-resolve even if leadero:cites relations already exist",
+            required: false,
+          },
+          {
+            name: "autoLink",
+            type: "boolean",
+            description: "Automatically bridge leadero:cites to Zotero Related (dc:relation). Default: true.",
             required: false,
           },
         ],

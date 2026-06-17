@@ -541,16 +541,19 @@ const handlers = {
 
   /**
    * Resolve references: parse PDF → extract citations → DOI match → create leadero:cites relations.
-   * This is step 1 of the extract-and-link pipeline. Does NOT modify Zotero Related links.
+   * Automatically bridges to Zotero native Related (dc:relation) so matches appear in the Related tab.
+   * Set autoLink=false to skip the bridge step.
    */
   async resolveReferences(args: {
     itemIds: number[];
     force?: boolean;
+    autoLink?: boolean;
   }): Promise<any> {
     const { default: doiIndex } = await import("../../../citation/DOIIndex");
     const { default: resolver } = await import("../../../citation/CitationResolver");
     const relMgr = (await import("../../../relations/RelationManager")).default;
     const { RelationType } = await import("../../../relations/RelationManager");
+    const { default: referenceExtractor } = await import("../../../citation/ReferenceExtractor");
 
     if (!doiIndex.isBuilt()) {
       await doiIndex.build();
@@ -597,11 +600,27 @@ const handlers = {
       }
     }
 
+    const totalMatched = results.reduce((s, r) => s + r.matchedCount, 0);
+
+    // Auto-bridge leadero:cites → dc:relation (step 2)
+    let linkSummary = null;
+    if (args.autoLink !== false && totalMatched > 0) {
+      try {
+        linkSummary = await referenceExtractor.extractAndRelate(args.itemIds);
+      } catch {
+        // Non-critical: dc:relation creation failed but leadero:cites already exists
+      }
+    }
+
     return {
       success: true,
       processed: args.itemIds.length,
       totalReferences,
-      totalMatched: results.reduce((s, r) => s + r.matchedCount, 0),
+      totalMatched,
+      linkSummary: linkSummary ? {
+        newlyRelated: linkSummary.newlyRelated,
+        alreadyRelated: linkSummary.alreadyRelated,
+      } : undefined,
       results,
     };
   },
