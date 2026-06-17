@@ -171,6 +171,9 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
   const state = ctx.getState();
   const activeSid = sid || state.sessionId;
 
+  // Reject empty messages (allow attachment-only sends)
+  if (!content?.trim() && !(attachments?.length)) return;
+
   // Reject if agent is already executing (prevents queue buildup)
   // But save the user message to DB first so input is not lost
   if (agentEngine.getState().status === "executing") {
