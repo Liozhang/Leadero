@@ -218,5 +218,6 @@ pref("tokenUsageSchemaVersion", 0);
 pref("autoActions.retractionCheck", false);
 pref("autoActions.annotationTagSync", false);
 pref("autoActions.duplicateCheck", false);
+pref("autoActions.citationResolve", false);
 pref("autoActions.delay", 3000);
 pref("autoActions.retractionTagName", "retracted");

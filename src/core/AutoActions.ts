@@ -18,6 +18,7 @@ interface AutoActionsConfig {
   retractionCheckOnNew: boolean;
   annotationTagSync: boolean;
   duplicateCheckOnNew: boolean;
+  citationResolveOnNew: boolean;
   delay: number;
   retractionTagName: string;
 }
@@ -27,6 +28,7 @@ class AutoActions {
     retractionCheckOnNew: false,
     annotationTagSync: false,
     duplicateCheckOnNew: false,
+    citationResolveOnNew: false,
     delay: 3000,
     retractionTagName: "retracted",
   };
@@ -35,6 +37,7 @@ class AutoActions {
   private pendingRetractions: Set<number> = new Set();
   private pendingSyncs: Set<number> = new Set();
   private pendingDupChecks: Set<number> = new Set();
+  private pendingCitationResolves: Set<number> = new Set();
 
   // ---- Lifecycle ----
 
@@ -50,6 +53,7 @@ class AutoActions {
     this.pendingRetractions.clear();
     this.pendingSyncs.clear();
     this.pendingDupChecks.clear();
+    this.pendingCitationResolves.clear();
   }
 
   // ---- Notifier Callbacks ----
@@ -61,6 +65,9 @@ class AutoActions {
       }
       if (this.config.duplicateCheckOnNew) {
         this.scheduleDuplicateCheck(id);
+      }
+      if (this.config.citationResolveOnNew) {
+        this.scheduleCitationResolve(id);
       }
     }
   }
@@ -103,6 +110,18 @@ class AutoActions {
     this.pendingDupChecks.add(itemID);
     this.timers.set(key, (globalThis as any).setTimeout(() => {
       void this.executeDuplicateCheck(itemID);
+    }, this.config.delay));
+  }
+
+  private scheduleCitationResolve(itemID: number): void {
+    const key = `citation-resolve-${itemID}`;
+    if (this.timers.has(key)) {
+      clearTimeout(this.timers.get(key)!);
+    }
+    this.pendingCitationResolves.add(itemID);
+    // Citation resolve needs time for PDF attachment to be available
+    this.timers.set(key, (globalThis as any).setTimeout(() => {
+      void this.executeCitationResolve(itemID);
     }, this.config.delay));
   }
 
@@ -173,13 +192,40 @@ class AutoActions {
     }
   }
 
+  private async executeCitationResolve(itemID: number): Promise<void> {
+    this.pendingCitationResolves.delete(itemID);
+    this.timers.delete(`citation-resolve-${itemID}`);
+
+    try {
+      const item = await Zotero.Items.getAsync(itemID);
+      if (!item || item.isNote() || item.isAttachment() || item.isAnnotation()) return;
+
+      // Only process items that have a PDF attachment
+      const attachmentIDs = item.getAttachments(false).filter((a: any) => a.contentType === "application/pdf");
+      if (attachmentIDs.length === 0) return;
+
+      const { default: resolver } = await import("./citation/CitationResolver");
+      const result = await resolver.resolveFromPDF(itemID, false);
+
+      if (result.resolvedLocal > 0 || result.storedPending > 0) {
+        const title = item.getField("title") || `Item ${itemID}`;
+        Zotero.debug(
+          `AutoActions: citation resolve for "${title}" — resolved: ${result.resolvedLocal}, pending: ${result.storedPending}`
+        );
+      }
+    } catch {
+      // Silent fail — auto-actions must never crash the plugin
+    }
+  }
+
   // ---- Query (for diagnostics) ----
 
-  getPending(): { retractions: number; syncs: number; dupChecks: number } {
+  getPending(): { retractions: number; syncs: number; dupChecks: number; citationResolves: number } {
     return {
       retractions: this.pendingRetractions.size,
       syncs: this.pendingSyncs.size,
       dupChecks: this.pendingDupChecks.size,
+      citationResolves: this.pendingCitationResolves.size,
     };
   }
 }

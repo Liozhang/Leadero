@@ -163,6 +163,7 @@ pref-auto-actions-desc = Automated actions that don't consume AI tokens: retract
 pref-auto-actions-retraction-check-label = Check retraction status for new items
 pref-auto-actions-annotation-tag-sync-label = Sync annotation tags to parent item
 pref-auto-actions-duplicate-check-label = Check for duplicates on new items
+pref-auto-actions-citation-resolve-label = Auto-resolve citations for new items (no AI)
 pref-auto-actions-delay = Action delay (ms)
 
 # Semantic

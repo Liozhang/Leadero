@@ -9,7 +9,7 @@
  * Stores resolved relations via RelationManager as leadero:cites / leadero:cited-by.
  */
 
-import { extractReferences, type ExtractedReference } from "../skill/builtin/atomic/reference-extractor";
+import { extractReferences, scanFullTextSupplementary, type ExtractedReference } from "../skill/builtin/atomic/reference-extractor";
 import { analyzePdf } from "../pdf/PdfAnalyzerPipeline";
 import doiIndex from "./DOIIndex";
 import relationManager, { RelationType } from "../relations/RelationManager";
@@ -163,7 +163,15 @@ class CitationResolver {
           source: r.source,
           index: r.index,
         }));
-        const fullText = references.map(r => r.text).join("\n");
+        // Also fetch full PDF text for supplementary scanning
+        let fullText = references.map(r => r.text).join("\n");
+        try {
+          const analysis = await analyzePdf(itemId);
+          const pdfFullText = analysis.filteredMarkdown || analysis.filteredText;
+          if (pdfFullText && pdfFullText.length > fullText.length) {
+            fullText = pdfFullText;
+          }
+        } catch { /* keep reference-only text */ }
         return { references, fullText };
       }
     } catch { /* fallback */ }
@@ -191,8 +199,16 @@ class CitationResolver {
         }
       }
 
-      const { references } = await this.extractReferencesFromPDF(itemId);
-      if (references.length === 0) {
+      const { references, fullText } = await this.extractReferencesFromPDF(itemId);
+      if (references.length === 0 && !fullText) {
+        return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
+      }
+
+      // Supplementary full-text scan for DOIs, arXiv URLs, mid-paper bibliography sections
+      const knownDois = new Set(references.filter(r => r.doi).map(r => r.doi!.toLowerCase()));
+      const supplementary = fullText ? scanFullTextSupplementary(fullText, knownDois) : [];
+      const allRefs = [...references, ...supplementary];
+      if (allRefs.length === 0) {
         return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
       }
 
@@ -200,9 +216,9 @@ class CitationResolver {
       let relationsCreated = 0;
       let storedPending = 0;
       const maxBatch = 100; // Safety limit
-      const unmatchedRefs: typeof references = [];
+      const unmatchedRefs: typeof allRefs = [];
 
-      for (const ref of references.slice(0, maxBatch)) {
+      for (const ref of allRefs.slice(0, maxBatch)) {
         const match = this.matchReferenceLocally(ref);
         if (match) {
           resolvedLocal++;
@@ -233,7 +249,7 @@ class CitationResolver {
       }
 
       return {
-        totalReferences: Math.min(references.length, maxBatch),
+        totalReferences: Math.min(allRefs.length, maxBatch),
         resolvedLocal,
         resolvedRemote: 0,
         unresolved: Math.min(references.length, maxBatch) - resolvedLocal,
@@ -342,7 +358,7 @@ class CitationResolver {
 
   /**
    * Match an extracted reference to a local Zotero item.
-   * Priority: DOI exact match → Title exact match → Title fuzzy match.
+   * Priority: DOI exact match → arXiv exact match → Title exact match → Title fuzzy match.
    */
   matchReferenceLocally(ref: ExtractedReference): { itemId: number; confidence: number } | null {
     // 1. Try DOI exact match
@@ -351,7 +367,13 @@ class CitationResolver {
       if (itemId) return { itemId, confidence: 1.0 };
     }
 
-    // 2. Try title exact match
+    // 2. Try arXiv exact match
+    if (ref.arxivId) {
+      const itemId = doiIndex.findByArxiv(ref.arxivId);
+      if (itemId) return { itemId, confidence: 0.9 };
+    }
+
+    // 3. Try title exact match
     if (ref.title) {
       const itemId = doiIndex.findByTitle(ref.title);
       if (itemId) return { itemId, confidence: 0.95 };

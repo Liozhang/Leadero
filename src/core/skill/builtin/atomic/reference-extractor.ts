@@ -26,6 +26,10 @@ export interface ExtractedReference {
   source?: string;
   /** Position/reference number */
   index: number;
+  /** Extraction context (bibliography section vs full-text scan) */
+  context?: "bibliography" | "fulltext-doi" | "fulltext-arxiv" | "mid-section";
+  /** Confidence level (0-1) */
+  confidence?: number;
 }
 
 /**
@@ -474,4 +478,159 @@ export function countReferences(fullText: string): number {
     if (isReferenceEntryStart(lines[i])) count++;
   }
   return count;
+}
+
+/**
+ * Scan full text for supplementary references not captured by the
+ * tail-end bibliography extractor. Only high-confidence patterns:
+ *  - DOI (exact identifier → O(1) match)
+ *  - arXiv URL (unique identifier → API resolvable)
+ *  - Mid-paper References/Bibliography sections (structured entries)
+ *
+ * Does NOT extract ambiguous in-text citations like (Author, Year).
+ *
+ * @param fullText - Complete paper text (all pages)
+ * @param existingDois - DOIs already extracted from tail bibliography (for dedup)
+ * @returns Supplementary references not in the existing set
+ */
+export function scanFullTextSupplementary(
+  fullText: string,
+  existingDois?: Set<string>
+): ExtractedReference[] {
+  if (!fullText) return [];
+  const knownDois = existingDois || new Set<string>();
+  const knownArxivIds = new Set<string>();
+  const results: ExtractedReference[] = [];
+
+  const lines = fullText.split("\n");
+
+  // --- Layer 1: Full-text DOI scan ---
+  const ARXIV_URL_PATTERN = /https?:\/\/arxiv\.org\/abs\/(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let match: RegExpExecArray | null;
+
+    // DOI scan
+    const doiRe = new RegExp(DOI_PATTERN.source, "gi");
+    while ((match = doiRe.exec(line)) !== null) {
+      const doi = match[0].replace(/[.,;:!?)\]]+$/, "");
+      if (!doi || knownDois.has(doi.toLowerCase())) continue;
+      knownDois.add(doi.toLowerCase());
+      // Find surrounding context (up to 200 chars)
+      const start = Math.max(0, i - 2);
+      const contextLines = lines.slice(start, Math.min(i + 3, lines.length)).join(" ").trim();
+      results.push({
+        text: contextLines,
+        doi,
+        index: results.length + 1,
+        context: "fulltext-doi",
+        confidence: 0.95,
+      });
+    }
+
+    // arXiv URL scan
+    const arxivRe = new RegExp(ARXIV_URL_PATTERN.source, "gi");
+    while ((match = arxivRe.exec(line)) !== null) {
+      const arxivId = match[1];
+      if (!arxivId || knownArxivIds.has(arxivId)) continue;
+      knownArxivIds.add(arxivId);
+      results.push({
+        text: line.trim(),
+        arxivId,
+        index: results.length + 1,
+        context: "fulltext-arxiv",
+        confidence: 0.8,
+      });
+    }
+  }
+
+  // --- Layer 2: Mid-paper References/Bibliography sections ---
+  // Find all bibliography headers in the full text (not just the last one)
+  const tailBibStart = findBibliographyStart(lines);
+  const midSections: number[] = [];
+
+  for (let i = 0; i < lines.length - 5; i++) {
+    // Skip the tail bibliography section (already handled by main extractor)
+    if (tailBibStart !== -1 && i >= tailBibStart - 1) break;
+
+    if (isBibliographyHeader(lines[i])) {
+      midSections.push(i + 1); // Content starts after header
+    }
+  }
+
+  for (const sectionStart of midSections) {
+    const sectionRefs = extractMidSectionReferences(lines, sectionStart);
+    for (const ref of sectionRefs) {
+      // Dedup against known DOIs and arXiv IDs
+      if (ref.doi && knownDois.has(ref.doi.toLowerCase())) continue;
+      if (ref.doi) knownDois.add(ref.doi.toLowerCase());
+      if (ref.arxivId && knownArxivIds.has(ref.arxivId)) continue;
+      if (ref.arxivId) knownArxivIds.add(ref.arxivId);
+
+      results.push({ ...ref, context: "mid-section", confidence: 0.85 });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Extract references from a mid-paper bibliography section.
+ * Stops at the next section header or a line that clearly starts a new section.
+ */
+function extractMidSectionReferences(lines: string[], startIdx: number): ExtractedReference[] {
+  const refs: ExtractedReference[] = [];
+  let currentEntry: string[] = [];
+
+  for (let i = startIdx; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    // Stop at next bibliography header or major section header (## or ### in markdown)
+    if (isBibliographyHeader(line)) break;
+    if (/^#{1,3}\s+\S/.test(line) && currentEntry.length > 0) break;
+
+    // Stop at obvious non-reference content (very short lines that look like headers)
+    if (!line && currentEntry.length > 0) {
+      const raw = joinEntryLines(currentEntry);
+      if (raw.length > 30) {
+        pushMidRef(refs, raw);
+      }
+      currentEntry = [];
+      continue;
+    }
+
+    if (isReferenceEntryStart(line) && currentEntry.length > 0) {
+      const raw = joinEntryLines(currentEntry);
+      if (raw.length > 30) {
+        pushMidRef(refs, raw);
+      }
+      currentEntry = [line];
+    } else {
+      currentEntry.push(line);
+    }
+  }
+
+  // Last entry
+  if (currentEntry.length > 0) {
+    const raw = joinEntryLines(currentEntry);
+    if (raw.length > 30) {
+      pushMidRef(refs, raw);
+    }
+  }
+
+  return refs;
+}
+
+function pushMidRef(refs: ExtractedReference[], raw: string): void {
+  refs.push({
+    text: raw,
+    doi: extractDOI(raw),
+    arxivId: extractArxivId(raw),
+    url: extractURL(raw),
+    year: extractYear(raw),
+    title: extractTitle(raw),
+    authors: extractAuthors(raw),
+    source: extractSource(raw),
+    index: refs.length + 1,
+  });
 }

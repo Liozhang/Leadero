@@ -313,6 +313,7 @@ async function onStartup() {
       retractionCheckOnNew: getPref("autoActions.retractionCheck") as boolean,
       annotationTagSync: getPref("autoActions.annotationTagSync") as boolean,
       duplicateCheckOnNew: getPref("autoActions.duplicateCheck") as boolean,
+      citationResolveOnNew: getPref("autoActions.citationResolve") as boolean,
       delay: getPref("autoActions.delay") as number ?? 3000,
       retractionTagName: getPref("autoActions.retractionTagName") as string ?? "retracted",
     });

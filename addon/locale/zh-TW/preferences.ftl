@@ -163,6 +163,7 @@ pref-auto-actions-desc = 不消耗 AI Token 的自動化操作：撤稿檢查、
 pref-auto-actions-retraction-check-label = 新增條目時檢查撤稿狀態
 pref-auto-actions-annotation-tag-sync-label = 標注標籤同步到父條目
 pref-auto-actions-duplicate-check-label = 新增條目時檢查重複
+pref-auto-actions-citation-resolve-label = 新增條目時自動解析參考文獻（無 AI）
 pref-auto-actions-delay = 操作延遲 (ms)
 
 # 語義搜索

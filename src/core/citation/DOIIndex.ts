@@ -8,6 +8,7 @@
 class DOIIndex {
   private doiToId = new Map<string, number>();
   private titleToId = new Map<string, number>();
+  private arxivToId = new Map<string, number>();
   private built = false;
 
   /**
@@ -16,6 +17,7 @@ class DOIIndex {
   async build(): Promise<void> {
     this.doiToId.clear();
     this.titleToId.clear();
+    this.arxivToId.clear();
 
     const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
     for (const item of items) {
@@ -23,7 +25,6 @@ class DOIIndex {
 
       const doi = (item.getField("DOI") || "").trim().toLowerCase();
       if (doi) {
-        // Only keep first occurrence (lowest itemId wins)
         if (!this.doiToId.has(doi)) {
           this.doiToId.set(doi, item.id);
         }
@@ -31,9 +32,18 @@ class DOIIndex {
 
       const title = (item.getField("title") || "").trim().toLowerCase();
       if (title) {
-        // Only keep first occurrence
         if (!this.titleToId.has(title)) {
           this.titleToId.set(title, item.id);
+        }
+      }
+
+      // Index arXiv ID from extra field (e.g. "arXiv: 2401.12345")
+      const extra = item.getField("extra") || "";
+      const arxivMatch = extra.match(/arXiv[:\s]*(\d{4}\.\d{4,5}(?:v\d+)?)/i);
+      if (arxivMatch?.[1]) {
+        const arxivId = arxivMatch[1].toLowerCase();
+        if (!this.arxivToId.has(arxivId)) {
+          this.arxivToId.set(arxivId, item.id);
         }
       }
     }
@@ -57,6 +67,15 @@ class DOIIndex {
   findByTitle(title: string): number | null {
     const clean = title.trim().toLowerCase();
     return this.titleToId.get(clean) ?? null;
+  }
+
+  /**
+   * Look up a Zotero item ID by arXiv ID.
+   * Returns null if not found.
+   */
+  findByArxiv(arxivId: string): number | null {
+    const clean = arxivId.trim().toLowerCase();
+    return this.arxivToId.get(clean) ?? null;
   }
 
   /**
@@ -126,6 +145,7 @@ class DOIIndex {
     this.built = false;
     this.doiToId.clear();
     this.titleToId.clear();
+    this.arxivToId.clear();
   }
 
   /** Get index size */
