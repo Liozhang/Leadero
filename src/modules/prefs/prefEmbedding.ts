@@ -39,7 +39,7 @@ export async function refreshEmbeddingStatus(doc: Document) {
   const downloadSection = doc.getElementById(`${PREFIX}-embedding-download-section`) as HTMLElement | null;
   const providerLabel = doc.getElementById("leadero-embedding-provider-label") as HTMLElement | null;
   const providerSelect = doc.getElementById("leadero-embedding-provider-select") as any;
-  const downloadBtn = doc.getElementById(`${PREFIX}-embedding-download-btn");
+  const downloadBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
   const deleteBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
   const statusEl = doc.getElementById(`${PREFIX}-embedding-status`);
   const descEl = doc.getElementById("leadero-embedding-desc") as HTMLElement | null;
@@ -174,9 +174,9 @@ export function initEmbeddingConfigUI(doc: Document) {
   const serverUrl = doc.getElementById(`${PREFIX}-embedding-server-url`) as HTMLInputElement | null;
   const serverModel = doc.getElementById(`${PREFIX}-embedding-server-model`) as HTMLInputElement | null;
   const serverApiKey = doc.getElementById(`${PREFIX}-embedding-server-apikey`) as HTMLInputElement | null;
-  const downloadBtn = doc.getElementById(`${PREFIX}-embedding-download-btn");
-  const deleteBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn");
-  const statusEl = doc.getElementById(`${PREFIX}-embedding-status");
+  const downloadBtn = doc.getElementById(`${PREFIX}-embedding-download-btn`);
+  const deleteBtn = doc.getElementById(`${PREFIX}-embedding-delete-btn`);
+  const statusEl = doc.getElementById(`${PREFIX}-embedding-status`);
   const messageEl = doc.getElementById(`${PREFIX}-embedding-message`);
 
   if (!modeMenulist) return;
@@ -193,6 +193,7 @@ export function initEmbeddingConfigUI(doc: Document) {
   if (serverApiKey) serverApiKey.value = (getPrefDynamic("embedding.server.apiKey") as string) || "";
 
   // Sync provider preset to current URL
+  const providerSelect = doc.getElementById("leadero-embedding-provider-select") as any;
   const currentUrl = (getPrefDynamic("embedding.server.url") as string) || "";
   const currentPreset = EMBEDDING_PROVIDER_PRESETS.find(p => p.baseUrl === currentUrl);
   if (providerSelect) providerSelect.value = currentPreset ? currentPreset.id : "";
