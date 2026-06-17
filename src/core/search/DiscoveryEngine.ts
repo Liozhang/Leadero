@@ -49,6 +49,13 @@ export interface DiscoveredPaper {
   citationCount: number;
   source: string;
   containerTitle?: string;
+  journalName?: string;
+  issn?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  publicationType?: string;
+  publisher?: string;
   // AI evaluation fields
   relevanceScore: number;   // 0-100 (fused score when available)
   paperType: string;
@@ -376,6 +383,13 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
             citationCount: original.citationCount || 0,
             source: original.source || "openalex",
             containerTitle: original.containerTitle || "",
+            journalName: original.journalName || original.containerTitle || undefined,
+            issn: original.issn || undefined,
+            volume: original.volume || undefined,
+            issue: original.issue || undefined,
+            pages: original.pages || undefined,
+            publicationType: original.publicationType || undefined,
+            publisher: original.publisher || undefined,
             relevanceScore: fused,
             paperType: e.t || "research",
             relevanceReason: e.r || "",
@@ -902,6 +916,13 @@ ${JSON.stringify(summaries)}
       target.citationCount = source.citationCount;
     if (!target.containerTitle && source.containerTitle)
       target.containerTitle = source.containerTitle;
+    if (!target.journalName && source.journalName)
+      target.journalName = source.journalName;
+    if (!target.issn && source.issn) target.issn = source.issn;
+    if (!target.volume && source.volume) target.volume = source.volume;
+    if (!target.issue && source.issue) target.issue = source.issue;
+    if (!target.pages && source.pages) target.pages = source.pages;
+    if (!target.publisher && source.publisher) target.publisher = source.publisher;
     if (!target.doi && source.doi) target.doi = source.doi;
   }
 

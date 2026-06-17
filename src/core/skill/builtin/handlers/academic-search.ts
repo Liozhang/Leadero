@@ -28,7 +28,7 @@ const handlers = {
     if (filters?.author) {
       searchQuery = `author:${filters.author} ${query}`;
     }
-    let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(searchQuery)}&limit=${maxResults}&fields=paperId,title,authors,year,abstract,externalIds,citationCount,url`;
+    let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(searchQuery)}&limit=${maxResults}&fields=paperId,title,authors,year,abstract,externalIds,citationCount,url,venue,journal,publicationTypes`;
 
     if (year) {
       url += `&year=${encodeURIComponent(year)}`;
@@ -68,6 +68,12 @@ const handlers = {
       citationCount: paper.citationCount || 0,
       url: paper.url || "",
       source: "semantic-scholar" as const,
+      containerTitle: paper.venue || "",
+      journalName: paper.journal?.name || paper.venue || undefined,
+      issn: paper.journal?.issn || undefined,
+      volume: paper.journal?.volume || undefined,
+      pages: paper.journal?.pages || undefined,
+      publicationType: paper.publicationTypes?.[0] || undefined,
     }));
 
     return {
@@ -130,6 +136,13 @@ const handlers = {
       abstract: stripJatsXml(item.abstract || ""),
       doi: item.DOI || "",
       containerTitle: (item["container-title"] || [""])[0] || "",
+      journalName: (item["container-title"] || [""])[0] || undefined,
+      issn: (item.ISSN || [])[0] || undefined,
+      volume: item.volume || undefined,
+      issue: item.issue || undefined,
+      pages: item.page || undefined,
+      publicationType: item.type || undefined,
+      publisher: item.publisher || undefined,
       citationCount: item["is-referenced-by-count"] || 0,
       url: item.URL || "",
       source: "crossref" as const,
@@ -259,7 +272,7 @@ const handlers = {
         published: "publication_date:desc",
       };
 
-      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access`;
+      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type`;
 
       if (filterParts.length > 0) {
         url += `&filter=${filterParts.join(",")}`;
@@ -317,6 +330,17 @@ const handlers = {
           pdfUrl: work.open_access?.oa_url || "",
           citationCount: work.cited_by_count || 0,
           source: "openalex" as const,
+          containerTitle: work.primary_location?.source?.display_name || undefined,
+          journalName: work.primary_location?.source?.display_name || undefined,
+          issn: (work.primary_location?.source?.issn || [])[0] || undefined,
+          volume: work.biblio?.volume || undefined,
+          issue: work.biblio?.issue || undefined,
+          pages: work.biblio?.first_page
+            ? (work.biblio?.last_page
+                ? `${work.biblio.first_page}-${work.biblio.last_page}`
+                : work.biblio.first_page)
+            : undefined,
+          publicationType: work.type || undefined,
         };
       });
 
@@ -386,6 +410,7 @@ const handlers = {
           pdfUrl,
           citationCount: 0,
           source: "arxiv" as const,
+          publicationType: "preprint",
         };
       });
 
@@ -404,7 +429,7 @@ const handlers = {
     const maxResults = Math.min(args.maxResults || 10, 25);
     try {
       // bioRxiv has no public search API. Use OpenAlex filtered by bioRxiv source (S4306402567).
-      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&filter=primary_location.source.id:https://openalex.org/S4306402567&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access&sort=relevance_score:desc`;
+      let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&filter=primary_location.source.id:https://openalex.org/S4306402567&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type&sort=relevance_score:desc`;
 
       const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
       if (openalexKey) {
@@ -454,6 +479,17 @@ const handlers = {
           pdfUrl: work.open_access?.oa_url || (doi ? `https://www.biorxiv.org/content/${doi}full.pdf` : ""),
           citationCount: work.cited_by_count || 0,
           source: "biorxiv" as const,
+          containerTitle: work.primary_location?.source?.display_name || undefined,
+          journalName: work.primary_location?.source?.display_name || undefined,
+          issn: (work.primary_location?.source?.issn || [])[0] || undefined,
+          volume: work.biblio?.volume || undefined,
+          issue: work.biblio?.issue || undefined,
+          pages: work.biblio?.first_page
+            ? (work.biblio?.last_page
+                ? `${work.biblio.first_page}-${work.biblio.last_page}`
+                : work.biblio.first_page)
+            : undefined,
+          publicationType: work.type || undefined,
         };
       });
 
@@ -526,6 +562,7 @@ const handlers = {
             .filter(Boolean)
             .join(", ");
 
+          const journalName = item.journals?.[0]?.title || undefined;
           return {
             title: item.title || "",
             authors,
@@ -537,6 +574,9 @@ const handlers = {
             oaUrl: item.downloadUrl || item.sourceFulltextUrls?.[0] || "",
             citationCount: 0,
             source: "core" as const,
+            containerTitle: journalName || undefined,
+            journalName,
+            publisher: item.publisher || undefined,
           };
         });
 
@@ -601,6 +641,12 @@ const handlers = {
           citationCount: item.citationCount || 0,
           isOpenAccess: item.isOpenAccess === "Y",
           source: "europe-pmc" as const,
+          containerTitle: item.journalTitle || undefined,
+          journalName: item.journalTitle || undefined,
+          volume: item.journalVolume || undefined,
+          issue: item.journalIssue || undefined,
+          pages: item.pageInfo || undefined,
+          publicationType: item.pubTypeList?.pubType?.[0] || undefined,
         };
       });
 
@@ -625,7 +671,7 @@ const handlers = {
 
       const dsl = JSON.stringify({
         type: "documents",
-        include_fields: ["title", "authors", "year", "abstract", "doi", "link", "times_cited"],
+        include_fields: ["title", "authors", "year", "abstract", "doi", "link", "times_cited", "journal", "type"],
         limit: maxResults,
         search_documents: args.query,
       });
@@ -660,6 +706,13 @@ const handlers = {
         url: doc.link || "",
         citationCount: doc.times_cited || 0,
         source: "dimensions" as const,
+        containerTitle: doc.journal?.title || undefined,
+        journalName: doc.journal?.title || undefined,
+        issn: doc.journal?.issn || undefined,
+        volume: doc.journal?.volume || undefined,
+        pages: doc.journal?.pages || undefined,
+        publicationType: doc.type || undefined,
+        publisher: doc.publisher || undefined,
       }));
 
       return { total: docs.length, returned: articles.length, source: "dimensions", articles };
@@ -717,8 +770,9 @@ const handlers = {
       const summaryData = JSON.parse(summaryResp.responseText ?? "");
       const result = summaryData.result || {};
 
-      // Step 3: EFetch - get abstracts (ESummary doesn't include them)
+      // Step 3: EFetch - get abstracts and journal info (ESummary doesn't include them)
       const abstractMap = new Map<string, string>();
+      const journalInfoMap = new Map<string, { containerTitle?: string; journalName?: string; issn?: string; volume?: string; issue?: string; pages?: string }>();
       try {
         let fetchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${pmids}&retmode=xml&tool=leadero`;
         if (apiKey) fetchUrl += `&api_key=${encodeURIComponent(apiKey)}`;
@@ -750,10 +804,29 @@ const handlers = {
               }
               abstractMap.set(pmid, parts.join(" "));
             }
+            // Extract journal info from XML
+            const journalEl = articleEl.getElementsByTagName("Journal")[0];
+            if (journalEl) {
+              const jTitle = journalEl.getElementsByTagName("Title")[0]?.textContent || "";
+              const jIssn = journalEl.getElementsByTagName("ISSN")[0]?.textContent || "";
+              const jVolume = journalEl.getElementsByTagName("Volume")[0]?.textContent || "";
+              const jIssue = journalEl.getElementsByTagName("Issue")[0]?.textContent || "";
+              const medlinePgn = articleEl.getElementsByTagName("MedlinePgn")[0]?.textContent || "";
+              if (jTitle || jIssn || jVolume || jIssue || medlinePgn) {
+                journalInfoMap.set(pmid, {
+                  containerTitle: jTitle || undefined,
+                  journalName: jTitle || undefined,
+                  issn: jIssn || undefined,
+                  volume: jVolume || undefined,
+                  issue: jIssue || undefined,
+                  pages: medlinePgn || undefined,
+                });
+              }
+            }
           }
         }
       } catch {
-        // Non-critical: abstracts are supplementary
+        // Non-critical: abstracts and journal info are supplementary
       }
 
       const articles = idList.map((pmid) => {
@@ -775,6 +848,7 @@ const handlers = {
           oaUrl: pmcEntry ? `https://www.ncbi.nlm.nih.gov/pmc/articles/${pmcEntry.value}/` : "",
           citationCount: 0,
           source: "pubmed" as const,
+          ...(journalInfoMap.get(pmid) || {}),
         };
       }).filter(Boolean);
 
@@ -1069,6 +1143,24 @@ const handlers = {
     }
     // Journal: prefer non-empty
     if (!target.containerTitle && source.containerTitle) target.containerTitle = source.containerTitle;
+    // Journal name: prefer non-empty, longer name
+    if (!target.journalName && source.journalName) target.journalName = source.journalName;
+    else if (source.journalName && source.journalName.length > (target.journalName || "").length) {
+      target.journalName = source.journalName;
+    }
+    // ISSN: prefer non-empty
+    if (!target.issn && source.issn) target.issn = source.issn;
+    // Volume: prefer non-empty
+    if (!target.volume && source.volume) target.volume = source.volume;
+    // Issue: prefer non-empty
+    if (!target.issue && source.issue) target.issue = source.issue;
+    // Pages: prefer non-empty, more detailed
+    if (!target.pages && source.pages) target.pages = source.pages;
+    else if (source.pages && source.pages.length > (target.pages || "").length) {
+      target.pages = source.pages;
+    }
+    // Publisher: prefer non-empty
+    if (!target.publisher && source.publisher) target.publisher = source.publisher;
     // Year: prefer earliest
     if (source.year) {
       const targetYear = typeof target.year === "string" ? parseInt(target.year) || 0 : target.year;
@@ -1089,8 +1181,8 @@ const handlers = {
     // DOI
     if (!target.doi && source.doi) target.doi = source.doi;
     // Publication type: prefer journal_article
-    const pt = (target.publicationType || "").toLowerCase();
-    const spt = (source.publicationType || "").toLowerCase();
+    const pt = (target.publicationType || "").toLowerCase().replace(/[-_\s]/g, "");
+    const spt = (source.publicationType || "").toLowerCase().replace(/[-_\s]/g, "");
     if (pt !== "journalarticle" && spt === "journalarticle") target.publicationType = source.publicationType;
     // Sources: merge unique
     if (!target.sources) target.sources = [target.source];

@@ -44,6 +44,13 @@ export interface FusionPaper {
   citationCount: number;
   source: string;
   containerTitle?: string;
+  journalName?: string;
+  issn?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  publicationType?: string;
+  publisher?: string;
   url: string;
   pdfUrl?: string;
   oaUrl?: string;
@@ -231,7 +238,7 @@ class SearchPipeline {
           citationCount: r.article.citationCount || 0,
           year: r.article.year || "",
           source: r.article.source || "",
-          containerTitle: r.article.containerTitle,
+          containerTitle: r.article.containerTitle || r.article.journalName || "",
           publicationType: r.article.publicationType,
           doi: r.article.doi,
         }, jcrQuartileMap, cassQuartileMap, warningSet);
@@ -275,6 +282,13 @@ class SearchPipeline {
           citationCount: article.citationCount || 0,
           source: article.source || "",
           containerTitle: article.containerTitle || "",
+          journalName: article.journalName || article.containerTitle || undefined,
+          issn: article.issn || undefined,
+          volume: article.volume || undefined,
+          issue: article.issue || undefined,
+          pages: article.pages || undefined,
+          publicationType: article.publicationType || undefined,
+          publisher: article.publisher || undefined,
           url: article.url || (article.doi ? `https://doi.org/${article.doi}` : ""),
           pdfUrl: article.pdfUrl,
           oaUrl: article.oaUrl,
