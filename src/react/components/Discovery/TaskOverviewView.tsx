@@ -172,7 +172,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
             <Button
               size="md"
               variant="outline"
-              style={{ marginLeft: 'var(--space-2)' }}
+              className="discovery-task-back"
               onClick={onCancel}
             >
               {getString('discovery-back') || '← Back'}
@@ -289,7 +289,7 @@ function TaskProgressView({
       )}
 
       {/* Tool call count */}
-      <div className="research-detail" style={{ marginTop: 'var(--space-1)' }}>
+      <div className="research-detail research-detail-offset">
         <span className="research-detail-text">
           {getString('research-tool-calls')}: {toolCallCount}
         </span>

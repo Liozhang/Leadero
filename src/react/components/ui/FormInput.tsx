@@ -38,7 +38,7 @@ export function FormInput({
     <div className={className} style={style}>
       <label className="leadero-form-label">
         {label}
-        {required && <span style={{ color: 'var(--accent-red)', marginLeft: 'var(--space-0-5)' }}>*</span>}
+        {required && <span className="leadero-form-required">*</span>}
       </label>
       {type === 'textarea' ? (
         <textarea

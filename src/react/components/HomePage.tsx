@@ -120,7 +120,7 @@ const HomePage: React.FC<HomePageProps> = ({
         <div className="leadero-homepage-spacer" />
 
         {/* Globe branding */}
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div className="leadero-globe-wrapper">
           <GlobeSpinner size={location === 'reader' ? 100 : 180} animated={globeAnimated} />
         </div>
 

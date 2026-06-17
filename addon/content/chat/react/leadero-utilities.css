@@ -1207,7 +1207,7 @@
 .leadero-root .error-boundary-message {
   font-size: var(--text-lg);
   font-weight: 500;
-  color: var(--color-error, #dc2626);
+  color: var(--color-error);
   margin-bottom: var(--space-2);
 }
 .leadero-root .error-boundary-detail {

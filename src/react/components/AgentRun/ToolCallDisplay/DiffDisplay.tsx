@@ -156,9 +156,9 @@ function UpdateAnnotationDiff({ args, preState }: { args: Record<string, any>; p
           <span className="diff-field-name">{field}</span>
           {field === 'color' ? (
             <>
-              <span className="diff-color-swatch" style={{ backgroundColor: before || 'var(--material-sidepane, #ffffff)' }} />
+              <span className="diff-color-swatch" style={{ backgroundColor: before || 'var(--material-sidepane)' }} />
               <span className="diff-arrow">&rarr;</span>
-              <span className="diff-color-swatch" style={{ backgroundColor: after || 'var(--material-sidepane, #ffffff)' }} />
+              <span className="diff-color-swatch" style={{ backgroundColor: after || 'var(--material-sidepane)' }} />
             </>
           ) : (
             <>

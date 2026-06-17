@@ -11,25 +11,12 @@ interface SpinnerProps {
 
 export const Spinner: React.FC<SpinnerProps> = ({ size = 16, className = '' }) => (
   <span
-    className={className}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      lineHeight: 0,
-    }}
+    className={`leadero-spinner-wrap${className ? ` ${className}` : ''}`}
     aria-hidden="true"
   >
     <span
-      style={{
-        display: 'block',
-        width: size,
-        height: size,
-        border: `2px solid var(--fill-quinary, #e0e0e0)`,
-        borderTopColor: 'var(--accent-blue, #2ea8e5)',
-        borderRadius: '50%',
-        animation: 'leadero-spin 0.8s linear infinite',
-        boxSizing: 'border-box',
-      }}
+      className="leadero-spinner-ring"
+      style={{ '--leadero-spinner-size': `${size}px` } as React.CSSProperties}
     />
   </span>
 );

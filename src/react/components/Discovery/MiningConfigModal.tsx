@@ -168,7 +168,7 @@ export const MiningConfigModal: React.FC<Props> = ({
             <Button
               size="md"
               variant="solid"
-              style={{ marginTop: 'var(--space-3)', width: '100%' }}
+              className="discovery-mining-action"
               onClick={() => {
                 discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })
                   .then(() => onConfigChanged())
@@ -180,13 +180,13 @@ export const MiningConfigModal: React.FC<Props> = ({
           )}
 
           {isMining && (
-            <div className="discovery-wizard-config-hint" style={{ marginTop: 'var(--space-3)', textAlign: 'center' }}>
+            <div className="discovery-wizard-config-hint discovery-mining-hint">
               {getString('discovery-mining-wait') || 'Mining in progress...'}
             </div>
           )}
 
           {configError && (
-            <div className="discovery-error-banner" style={{ marginTop: 'var(--space-2)' }}>
+            <div className="discovery-error-banner discovery-error-banner-offset">
               <span>{configError}</span>
               <button onClick={() => setConfigError(null)} className="discovery-error-banner-close">x</button>
             </div>

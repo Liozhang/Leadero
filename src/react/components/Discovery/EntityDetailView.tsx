@@ -114,7 +114,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
   return (
     <div className="discovery-entity-detail-view">
       {/* Header with back + menu */}
-      <div className="discovery-entity-detail-back" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="discovery-entity-detail-back">
         <button onClick={onBack} className="discovery-back-btn">
           ← {getString('discovery-entity-detail-back') || 'Back'}
         </button>
@@ -122,7 +122,6 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
           <button
             onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
             className="discovery-back-btn"
-            style={{ padding: 'var(--space-1) var(--space-1-5)', fontSize: 'var(--text-base)' }}
             title={getString('discovery-entity-menu')}
           >
             ⋯

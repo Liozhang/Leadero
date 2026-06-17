@@ -465,7 +465,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
               key={level}
               className="usage-heatmap-legend-cell"
               style={{
-                background: level === 0 ? 'var(--fill-quinary, #ebedf0)' : color,
+                background: level === 0 ? 'var(--fill-quinary)' : color,
                 opacity: level === 0 ? 1 : level * 0.25 || 0.25,
               }}
             />

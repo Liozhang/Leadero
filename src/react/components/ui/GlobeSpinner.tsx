@@ -144,7 +144,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.35;
-  const stroke = 'var(--fill-tertiary, #999999)';
+  const stroke = 'var(--fill-tertiary)';
   const animState = animated ? 'running' : 'paused';
 
   // Orbit rings — multi-segment circles in the page plane
@@ -187,9 +187,9 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               Simulates sphere curvature; back-side projections
               at the globe edge are naturally suppressed. */}
           <radialGradient id="globe-edge-fade">
-            <stop offset="0%" stopColor="var(--material-sidepane, #ffffff)" stopOpacity="1" />
-            <stop offset="50%" stopColor="var(--material-sidepane, #ffffff)" stopOpacity="1" />
-            <stop offset="100%" stopColor="var(--fill-primary, #1a1a1a)" stopOpacity="1" />
+            <stop offset="0%" stopColor="var(--material-sidepane)" stopOpacity="1" />
+            <stop offset="50%" stopColor="var(--material-sidepane)" stopOpacity="1" />
+            <stop offset="100%" stopColor="var(--fill-primary)" stopOpacity="1" />
           </radialGradient>
           <mask id="globe-mask">
             <circle cx={cx} cy={cy} r={r} fill="url(#globe-edge-fade)" />
@@ -233,7 +233,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
             />
 
             {/* Globe sphere */}
-            <circle cx={cx} cy={cy} r={r} fill="var(--material-sidepane, #ffffff)" stroke={stroke} strokeWidth={1} />
+            <circle cx={cx} cy={cy} r={r} fill="var(--material-sidepane)" stroke={stroke} strokeWidth={1} />
 
             {/* Latitude grid lines (±30°, ±60°) */}
             {[30, -30, 60, -60].map((lat) => {
@@ -279,7 +279,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
             {/* Specular highlight */}
             <circle
               cx={cx - r * 0.25} cy={cy - r * 0.25}
-              r={r * 0.15} fill="var(--material-sidepane, #ffffff)" opacity={0.15}
+              r={r * 0.15} fill="var(--material-sidepane)" opacity={0.15}
             />
 
             {/* Hidden message — invisible but rotates with the globe */}

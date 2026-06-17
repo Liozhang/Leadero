@@ -289,14 +289,14 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
         <div className="discovery-detail-content">
           {/* Header */}
           <div className="discovery-header">
-            <div className="discovery-header-title" style={{ flex: 1, minWidth: 0 }}>
+            <div className="discovery-header-title">
               <div className="discovery-domain-name">{domain.name}</div>
             </div>
             <StatusBadge status={domain.status} label={getStatusLabel(domain.status)} />
             <Button
               size="md"
               variant="solid"
-              style={{ marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)', padding: 'var(--space-1) var(--space-2)' }}
+              className="discovery-header-research-btn"
               onClick={() => {
                 discRequest('discovery.startDeepResearch', {
                   domainId,
@@ -313,7 +313,6 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 <button
                   onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
                   className="discovery-back-btn"
-                  style={{ padding: 'var(--space-1) var(--space-1-5)', fontSize: 'var(--text-base)' }}
                   title={getString('discovery-domain-menu')}
                 >
                   ⋯
@@ -378,7 +377,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <div className="discovery-entity-count">
                     {totalEntities} {getString('discovery-entities') || 'entities'}
                   </div>
-                  <div style={{ display: 'flex', gap: 'var(--space-1-5)' }}>
+                  <div className="discovery-entity-toolbar-actions">
                     <Button
                       size="md"
                       onClick={() => setMiningConfigOpen(true)}
@@ -453,7 +452,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
       {/* Entity Detail View */}
       {selectedEntityId && (
-        <div className="discovery-detail-content" style={{ flex: 1, overflow: 'auto' }}>
+        <div className="discovery-detail-content discovery-detail-content-scroll">
           <EntityDetailView
             entityId={selectedEntityId}
             domainId={domainId}

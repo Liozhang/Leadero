@@ -85,7 +85,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             </Button>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2-5)' }}>
+          <div className="discovery-domain-list">
             {domains.map((d) => (
               <div
                 key={d.id}
@@ -95,9 +95,9 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                 onClick={() => onSelectDomain(d.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectDomain(d.id); } }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1, 4px)' }}>
+                <div className="discovery-domain-card-header">
                   <span className="discovery-domain-name">{d.name || '(unnamed)'}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1-5)' }}>
+                  <div className="discovery-domain-card-actions">
                     <StatusBadge status={d.status} />
                     {onDeleteDomain && (
                       <button

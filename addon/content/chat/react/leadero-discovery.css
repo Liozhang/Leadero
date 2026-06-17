@@ -70,6 +70,8 @@
   font-weight: 600;
   color: var(--fill-primary);
   margin: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 .leadero-root .discovery-header-actions {
@@ -77,6 +79,17 @@
   gap: var(--space-2);
   align-items: center;
   position: relative;
+}
+
+.leadero-root .discovery-header-actions .discovery-back-btn {
+  padding: var(--space-1) var(--space-1-5);
+  font-size: var(--text-base);
+}
+
+.leadero-root .discovery-header-research-btn {
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -94,6 +107,25 @@
 .leadero-root .discovery-domain-card:hover {
   box-shadow: var(--shadow-md);
   border-color: var(--accent-blue);
+}
+
+.leadero-root .discovery-domain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+.leadero-root .discovery-domain-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-1);
+}
+
+.leadero-root .discovery-domain-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
 }
 
 .leadero-root .discovery-domain-name {
@@ -339,6 +371,10 @@
   flex-direction: column;
   overflow: hidden;
   min-width: 0;
+}
+
+.leadero-root .discovery-detail-content-scroll {
+  overflow: auto;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -670,11 +706,14 @@
   flex: 1;
   overflow-y: auto;
   padding: var(--space-4-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
 }
 
 /* ── Field group ── */
 .leadero-root .discovery-form-group {
-  margin-bottom: var(--space-3-5);
+  margin-bottom: 0;
 }
 
 /* ── Form controls: see leadero-form-* in leadero-shared.css ── */
@@ -743,27 +782,53 @@
 }
 
 .leadero-root .discovery-wizard-step {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fill-tertiary);
+  transition: color var(--transition-fast);
+}
+
+.leadero-root .discovery-wizard-step .step-number {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   font-size: var(--text-xs);
   font-weight: 600;
   background: var(--fill-senary);
   color: var(--fill-tertiary);
+  flex-shrink: 0;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.leadero-root .discovery-wizard-step.active {
+.leadero-root .discovery-wizard-step .step-label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.leadero-root .discovery-wizard-step.active .step-number {
   background: var(--accent-blue);
   color: var(--text-on-accent);
 }
 
-.leadero-root .discovery-wizard-step.completed {
+.leadero-root .discovery-wizard-step.active .step-label {
+  color: var(--fill-primary);
+  font-weight: 600;
+}
+
+.leadero-root .discovery-wizard-step.completed .step-number {
   background: var(--accent-green);
   color: var(--text-on-accent);
+}
+
+.leadero-root .discovery-wizard-step.completed .step-label {
+  color: var(--fill-secondary);
 }
 
 .leadero-root .discovery-wizard-connector {
@@ -1299,6 +1364,9 @@
 
 .leadero-root .discovery-entity-detail-back {
   margin-bottom: -4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .leadero-root .discovery-entity-detail-header {
@@ -1610,4 +1678,37 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   line-height: 1.4;
+}
+
+/* ── Entity toolbar actions row ── */
+.leadero-root .discovery-entity-toolbar-actions {
+  display: flex;
+  gap: var(--space-1-5);
+}
+
+/* ── Mining config modal ── */
+.leadero-root .discovery-mining-action {
+  margin-top: var(--space-3);
+  width: 100%;
+}
+
+.leadero-root .discovery-mining-hint {
+  margin-top: var(--space-3);
+  text-align: center;
+}
+
+.leadero-root .discovery-error-banner-offset {
+  margin-top: var(--space-2);
+}
+
+/* ── Task overview ── */
+.leadero-root .discovery-task-back {
+  margin-left: var(--space-2);
+}
+
+/* ── Activity load-more button ── */
+.leadero-root .discovery-activity-load-more {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
 }

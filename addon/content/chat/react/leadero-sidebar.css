@@ -132,7 +132,7 @@
 }
 .leadero-root .group-select { width: 100%; }
 .leadero-root .group-select span { font-size: var(--text-xs); color: var(--fill-secondary); cursor: pointer; }
-.leadero-root .jump-error { font-size: var(--text-xs); color: var(--fill-danger, #e74c3c); padding: var(--space-0-5) 0 0 var(--space-1); }
+.leadero-root .jump-error { font-size: var(--text-xs); color: var(--fill-danger); padding: var(--space-0-5) 0 0 var(--space-1); }
 .leadero-root .group-select select {
   width: 100%; padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm); background: var(--material-sidepane);
@@ -163,7 +163,7 @@
 
 /* ── Skeleton loading placeholders ── */
 .leadero-root .skeleton-title {
-  background: var(--fill-quaternary, #e0e0e0);
+  background: var(--fill-quaternary);
   border-radius: 3px;
   color: transparent;
   display: inline-block;
@@ -172,7 +172,7 @@
 
 .leadero-root .skeleton-meta {
   width: 40px;
-  background: var(--fill-quinary, #f0f0f0);
+  background: var(--fill-quinary);
   border-radius: 3px;
   color: transparent;
   display: inline-block;
@@ -182,7 +182,7 @@
 /* ── Session operation indicator (pinning / renaming) ── */
 .leadero-root .session-operation-hint {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary, #999);
+  color: var(--fill-tertiary);
   padding: 0 var(--space-2) var(--space-0-5);
   margin-top: -2px;
 }

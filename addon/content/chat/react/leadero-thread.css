@@ -10,7 +10,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: var(--z-toolbar, 2);
+  z-index: var(--z-toolbar);
   pointer-events: none;
 }
 .leadero-root .leadero-overlay-zone .approval-card,
@@ -191,7 +191,7 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-xl);
   background-color: var(--material-sidepane);
   border: 1px solid var(--fill-quarternary);
   box-shadow: var(--shadow-md);

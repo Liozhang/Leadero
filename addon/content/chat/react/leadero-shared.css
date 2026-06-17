@@ -51,6 +51,24 @@
   border-width: 2px;
 }
 
+/* ── Spinner component (dynamic size) ── */
+.leadero-root .leadero-spinner-wrap {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.leadero-root .leadero-spinner-ring {
+  display: block;
+  width: var(--leadero-spinner-size, 16px);
+  height: var(--leadero-spinner-size, 16px);
+  border: 2px solid var(--fill-quinary);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: leadero-spin 0.8s linear infinite;
+  box-sizing: border-box;
+}
+
 /* ── Empty State ── */
 .leadero-root .leadero-empty {
   display: flex;
@@ -78,6 +96,7 @@
 .leadero-root .leadero-empty-desc {
   font-size: var(--text-base);
   max-width: 400px;
+  margin-bottom: var(--space-4);
 }
 
 /* ── Error Banner ── */
@@ -315,4 +334,16 @@
   padding: var(--space-1-5) var(--space-2-5);
   background: var(--accent-red-bg);
   border-radius: var(--radius-sm);
+}
+
+/* ── Globe wrapper ── */
+.leadero-root .leadero-globe-wrapper {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Form required marker ── */
+.leadero-root .leadero-form-required {
+  color: var(--accent-red);
+  margin-left: var(--space-0-5);
 }

@@ -108,7 +108,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
           variant="outline"
           onClick={() => setPage(p => p + 1)}
           disabled={loading}
-          style={{ display: 'block', width: '100%', marginTop: 'var(--space-2, 8px)' }}
+          className="discovery-activity-load-more"
         >
           {loading
             ? (getString('discovery-loading') || 'Loading...')
