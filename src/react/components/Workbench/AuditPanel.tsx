@@ -8,6 +8,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { getString } from '../../utils/locale';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import {
+  auditReportAtom,
   auditMessagesAtom,
   auditLoadingAtom,
   matchedMethodAtom,
@@ -122,9 +123,9 @@ export function AuditPanel(): JSX.Element {
               disabled={loading}
               style={{
                 padding: '10px 24px',
-                border: '1px solid var(--accent-blue, #0066cc)',
+                border: '1px solid var(--accent-blue-dark)',
                 borderRadius: 6,
-                background: 'var(--accent-blue, #0066cc)',
+                background: 'var(--accent-blue-dark)',
                 color: '#fff',
                 cursor: loading ? 'wait' : 'pointer',
                 fontSize: 13,
@@ -258,7 +259,7 @@ export function AuditPanel(): JSX.Element {
             padding: '8px 16px',
             border: 'none',
             borderRadius: 4,
-            background: 'var(--accent-blue, #0066cc)',
+            background: 'var(--accent-blue-dark)',
             color: '#fff',
             cursor: loading ? 'wait' : 'pointer',
             opacity: loading || !input.trim() ? 0.5 : 1,

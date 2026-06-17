@@ -11,7 +11,7 @@
 }
 
 .leadero-root .workbench-panel input:focus {
-  border-color: var(--accent-blue, #0066cc);
+  border-color: var(--accent-blue-dark);
   box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
 }
 

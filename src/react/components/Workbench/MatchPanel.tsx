@@ -176,7 +176,7 @@ export function MatchPanel(): JSX.Element {
             padding: '8px 16px',
             border: 'none',
             borderRadius: 4,
-            background: 'var(--accent-blue, #0066cc)',
+            background: 'var(--accent-blue-dark)',
             color: '#fff',
             cursor: loading ? 'wait' : 'pointer',
             opacity: loading || !input.trim() ? 0.5 : 1,
@@ -206,7 +206,7 @@ function CandidateCard({
       style={{
         padding: '12px 16px',
         marginBottom: 8,
-        border: `1px solid ${isSelected ? 'var(--accent-blue, #0066cc)' : 'var(--fill-quarternary)'}`,
+        border: `1px solid ${isSelected ? 'var(--accent-blue-dark)' : 'var(--fill-quarternary)'}`,
         borderRadius: 6,
         cursor: 'pointer',
         background: isSelected ? 'rgba(0, 102, 204, 0.08)' : 'var(--fill-primary)',
@@ -216,7 +216,7 @@ function CandidateCard({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <span style={{ fontWeight: 600, fontSize: 14 }}>{candidate.name}</span>
         {isSelected && (
-          <span style={{ fontSize: 11, color: 'var(--accent-blue, #0066cc)' }}>
+          <span style={{ fontSize: 11, color: 'var(--accent-blue-dark)' }}>
             {getString('workbench-candidate-selected') || 'Selected'}
           </span>
         )}
@@ -235,7 +235,7 @@ function CandidateCard({
         </p>
       )}
       {candidate.blockers && (
-        <p style={{ fontSize: 11, marginTop: 4, color: 'var(--accent-yellow, #b8860b)' }}>
+        <p style={{ fontSize: 11, marginTop: 4, color: 'var(--accent-yellow)' }}>
           {getString('workbench-candidate-blockers') || 'Blockers'}: {candidate.blockers}
         </p>
       )}
