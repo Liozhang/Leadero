@@ -147,7 +147,14 @@ class CitationResolver {
    * Returns the extracted references and the full text used.
    */
   async extractReferencesFromPDF(itemId: number): Promise<{ references: ExtractedReference[]; fullText: string }> {
-    // Try position-aware extraction first
+    // Fetch fullText once (used for supplementary scanning and/or regex fallback)
+    let fullText = "";
+    try {
+      const analysis = await analyzePdf(itemId);
+      fullText = analysis.filteredMarkdown || analysis.filteredText || "";
+    } catch { /* no full text available */ }
+
+    // Try position-aware extraction first (internally calls its own analyzePdf)
     try {
       const { extractPositionalReferences } = await import("../pdf/ReferenceExtractor");
       const result = await extractPositionalReferences(itemId);
@@ -163,26 +170,16 @@ class CitationResolver {
           source: r.source,
           index: r.index,
         }));
-        // Also fetch full PDF text for supplementary scanning
-        let fullText = references.map(r => r.text).join("\n");
-        try {
-          const analysis = await analyzePdf(itemId);
-          const pdfFullText = analysis.filteredMarkdown || analysis.filteredText;
-          if (pdfFullText && pdfFullText.length > fullText.length) {
-            fullText = pdfFullText;
-          }
-        } catch { /* keep reference-only text */ }
         return { references, fullText };
       }
-    } catch { /* fallback */ }
+    } catch { /* fallback to text extraction */ }
 
-    const analysis = await analyzePdf(itemId);
-    const fullText = analysis.filteredMarkdown || analysis.filteredText;
-    if (!fullText || fullText.length < 100) {
-      return { references: [], fullText: "" };
+    // Fallback: regex extraction from full text
+    if (fullText.length >= 100) {
+      return { references: extractReferences(fullText), fullText };
     }
-    const references = extractReferences(fullText);
-    return { references, fullText };
+
+    return { references: [], fullText: "" };
   }
 
   /**

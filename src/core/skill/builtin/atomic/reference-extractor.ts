@@ -504,6 +504,11 @@ export function scanFullTextSupplementary(
 
   const lines = fullText.split("\n");
 
+  /** Normalize arXiv ID: strip version suffix and lowercase */
+  function normalizeArxivId(id: string): string {
+    return id.toLowerCase().replace(/v\d+$/, "");
+  }
+
   // --- Layer 1: Full-text DOI scan ---
   const ARXIV_URL_PATTERN = /https?:\/\/arxiv\.org\/abs\/(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
   for (let i = 0; i < lines.length; i++) {
@@ -532,11 +537,12 @@ export function scanFullTextSupplementary(
     const arxivRe = new RegExp(ARXIV_URL_PATTERN.source, "gi");
     while ((match = arxivRe.exec(line)) !== null) {
       const arxivId = match[1];
-      if (!arxivId || knownArxivIds.has(arxivId)) continue;
-      knownArxivIds.add(arxivId);
+      const normalized = normalizeArxivId(arxivId);
+      if (!arxivId || knownArxivIds.has(normalized)) continue;
+      knownArxivIds.add(normalized);
       results.push({
         text: line.trim(),
-        arxivId,
+        arxivId: normalized,
         index: results.length + 1,
         context: "fulltext-arxiv",
         confidence: 0.8,
@@ -564,10 +570,11 @@ export function scanFullTextSupplementary(
       // Dedup against known DOIs and arXiv IDs
       if (ref.doi && knownDois.has(ref.doi.toLowerCase())) continue;
       if (ref.doi) knownDois.add(ref.doi.toLowerCase());
-      if (ref.arxivId && knownArxivIds.has(ref.arxivId)) continue;
-      if (ref.arxivId) knownArxivIds.add(ref.arxivId);
+      const normArxiv = ref.arxivId ? normalizeArxivId(ref.arxivId) : "";
+      if (normArxiv && knownArxivIds.has(normArxiv)) continue;
+      if (normArxiv) knownArxivIds.add(normArxiv);
 
-      results.push({ ...ref, context: "mid-section", confidence: 0.85 });
+      results.push({ ...ref, context: "mid-section", confidence: 0.85, ...(normArxiv && { arxivId: normArxiv }) });
     }
   }
 

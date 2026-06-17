@@ -39,7 +39,7 @@ class DOIIndex {
 
       // Index arXiv ID from extra field (e.g. "arXiv: 2401.12345")
       const extra = item.getField("extra") || "";
-      const arxivMatch = extra.match(/arXiv[:\s]*(\d{4}\.\d{4,5}(?:v\d+)?)/i);
+      const arxivMatch = extra.match(/arXiv[:\s]*(\d{4}\.\d{4,5})(?:v\d+)?/i);
       if (arxivMatch?.[1]) {
         const arxivId = arxivMatch[1].toLowerCase();
         if (!this.arxivToId.has(arxivId)) {
@@ -74,7 +74,7 @@ class DOIIndex {
    * Returns null if not found.
    */
   findByArxiv(arxivId: string): number | null {
-    const clean = arxivId.trim().toLowerCase();
+    const clean = arxivId.trim().toLowerCase().replace(/v\d+$/, "");
     return this.arxivToId.get(clean) ?? null;
   }
 
