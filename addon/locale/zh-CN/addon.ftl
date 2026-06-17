@@ -9,6 +9,7 @@ menuitem-leadero-ask = 向 Leadero 提问
 menuitem-summarize = 总结此条目
 menuitem-generate-notes = 生成笔记
 menuitem-find-related = 查找相关条目
+menuitem-copy-items = 复制文件
 menuitem-batch-operations = 批量操作
 menuitem-batch-normalize = 元数据规范化
 menuitem-batch-format-creators = 格式化作者
@@ -665,8 +666,7 @@ prompt-literature-review-desc = 基于指定收藏夹或多篇论文生成结构
 prompt-manage-citations-name = 引文管理
 prompt-manage-citations-desc = 检查并完善文献元数据，修复不完整的引用信息。
 
-prompt-methodology-critique-name = 方法论评析
-prompt-methodology-critique-desc = 从研究设计、抽样、数据收集和分析四个维度评估论文方法论质量。
+
 
 prompt-new-paper-triage-name = 新论文分类
 prompt-new-paper-triage-desc = 评估 Zotero 库中新添加的论文，自动分类和优先级排序。
@@ -961,7 +961,33 @@ graph-section-header = 引文图谱
 graph-section-tooltip = 选中文献的引文图谱
 
 tools-open-discovery = 领域跟踪
+tools-open-workbench = 研究设计工作台
 tools-open-semantic-search = 语义搜索
+workbench-title = 研究设计工作台
+workbench-match-title = 方法论匹配
+workbench-match-input-placeholder = 描述你的研究问题…
+workbench-match-send = 发送
+workbench-match-loading = 正在匹配方法…
+workbench-match-empty = 请输入研究问题以获得方法论推荐
+workbench-candidate-confidence = 匹配置信度
+workbench-candidate-feasibility = 可行性
+workbench-candidate-blockers = 阻碍因素
+workbench-candidate-select = 选择此方法
+workbench-candidate-selected = 已选择
+workbench-audit-title = 设计审计
+workbench-audit-input-placeholder = 描述研究设计细节…
+workbench-audit-send = 发送
+workbench-audit-audit-button = 审计此设计
+workbench-audit-loading = 正在审计设计…
+workbench-audit-empty = 选择方法后点击"审计此设计"
+workbench-severity-fatal = 致命
+workbench-severity-major = 重大
+workbench-severity-minor = 次要
+workbench-severity-suggestion = 建议
+workbench-report-standard = 报告标准
+workbench-save-note = 保存到笔记
+workbench-save-success = 已保存到 Zotero 笔记
+workbench-save-failed = 保存失败
 
 discovery-title = 领域跟踪
 discovery-empty-title = 还没有研究领域
@@ -1563,8 +1589,12 @@ chat-error-clear-messages = 清空消息失败
 chat-error-create-session = 创建会话失败
 chat-error-edit-message = 编辑消息失败
 chat-error-save-note = 保存笔记失败
-copy-success = 已复制到剪贴板
+copy-success = 复制成功
+copy-success-desc = 已复制 { $count } 个文件
+copy-no-pdf = 无 PDF 文件
+copy-no-pdf-desc = 所选条目没有 PDF 附件
 copy-failed = 复制失败
+copy-failed-desc = 无法将文件写入剪贴板，请重试
 save-note-success = 笔记已保存
 chat-error-delete-session = 删除会话失败
 chat-error-load-messages = 加载消息失败
@@ -1636,7 +1666,7 @@ soul-name-writing-coach = 写作教练
 soul-name-devils-advocate = 魔鬼代言人
 soul-name-rebuttal-strategist = 答辩策略师
 soul-name-lab-senior = 资深实验导师
-soul-name-methodology-consultant = 方法论顾问
+soul-name-design-advisor = 研究设计顾问
 soul-name-translation-bridge = 翻译桥梁
 soul-name-organization-master = 文献管理大师
 
@@ -1967,6 +1997,9 @@ reading-legend-more = 多
 
 leadero-brain-window =
     .title = Leadero 学术脑
+
+leadero-workbench-window =
+    .title = Leadero 研究设计工作台
 leadero-research-window =
     .title = Leadero 深度研究
 leadero-discovery-window =

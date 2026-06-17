@@ -4,6 +4,7 @@ menuitem-leadero-ask = Ask Leadero
 menuitem-summarize = Summarize this item
 menuitem-generate-notes = Generate notes
 menuitem-find-related = Find related items
+menuitem-copy-items = Copy Files
 menuitem-batch-operations = Batch Operations
 menuitem-batch-normalize = Normalize Metadata
 menuitem-batch-format-creators = Format Creators
@@ -678,8 +679,7 @@ prompt-literature-review-desc = Generate structured literature review based on s
 prompt-manage-citations-name = Citation Management
 prompt-manage-citations-desc = Check and complete literature metadata, fix incomplete citation information.
 
-prompt-methodology-critique-name = Methodology Critique
-prompt-methodology-critique-desc = Evaluate paper methodology quality from four dimensions: research design, sampling, data collection, and analysis.
+
 
 prompt-new-paper-triage-name = New Paper Triage
 prompt-new-paper-triage-desc = Evaluate recently added papers in Zotero library, automatically categorize and prioritize them.
@@ -974,7 +974,33 @@ graph-section-header = Paper Graph
 graph-section-tooltip = Citation graph for selected item
 
 tools-open-discovery = Domain Following
+tools-open-workbench = Research Design Workbench
 tools-open-semantic-search = Semantic Search
+workbench-title = Research Design Workbench
+workbench-match-title = Methodology Matching
+workbench-match-input-placeholder = Describe your research question…
+workbench-match-send = Send
+workbench-match-loading = Matching methods…
+workbench-match-empty = Enter a research question to get methodology recommendations
+workbench-candidate-confidence = Match Confidence
+workbench-candidate-feasibility = Feasibility
+workbench-candidate-blockers = Blockers
+workbench-candidate-select = Select this method
+workbench-candidate-selected = Selected
+workbench-audit-title = Design Audit
+workbench-audit-input-placeholder = Describe research design details…
+workbench-audit-send = Send
+workbench-audit-audit-button = Audit This Design
+workbench-audit-loading = Auditing design…
+workbench-audit-empty = Select a method and click "Audit This Design"
+workbench-severity-fatal = Fatal
+workbench-severity-major = Major
+workbench-severity-minor = Minor
+workbench-severity-suggestion = Suggestion
+workbench-report-standard = Reporting Standard
+workbench-save-note = Save to Note
+workbench-save-success = Saved to Zotero note
+workbench-save-failed = Failed to save
 
 discovery-title = Domain Following
 discovery-empty-title = No research domains yet
@@ -1599,8 +1625,12 @@ chat-error-clear-messages = Failed to clear messages
 chat-error-create-session = Failed to create session
 chat-error-edit-message = Failed to edit message
 chat-error-save-note = Failed to save note
-copy-success = Copied to clipboard
-copy-failed = Failed to copy
+copy-success = Copy Successful
+copy-success-desc = Copied { $count } file(s)
+copy-no-pdf = No PDF Files
+copy-no-pdf-desc = Selected items have no PDF attachments
+copy-failed = Copy Failed
+copy-failed-desc = Unable to write files to clipboard. Please try again.
 save-note-success = Note saved successfully
 chat-error-delete-session = Failed to delete session
 chat-error-load-messages = Failed to load messages
@@ -1672,7 +1702,7 @@ soul-name-writing-coach = Writing Coach
 soul-name-devils-advocate = Devil's Advocate
 soul-name-rebuttal-strategist = Rebuttal Strategist
 soul-name-lab-senior = Lab Senior
-soul-name-methodology-consultant = Methodology Consultant
+soul-name-design-advisor = Design Advisor
 soul-name-translation-bridge = Translation Bridge
 soul-name-organization-master = Organization Master
 
@@ -1992,6 +2022,9 @@ brain-dash-title = Academic Brain
 
 leadero-brain-window =
     .title = Leadero Academic Brain
+
+leadero-workbench-window =
+    .title = Leadero Research Design Workbench
 leadero-research-window =
     .title = Leadero Deep Research
 leadero-discovery-window =

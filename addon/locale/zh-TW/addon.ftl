@@ -673,8 +673,7 @@ prompt-literature-review-desc = 基於指定收藏夾或多篇論文生成結構
 prompt-manage-citations-name = 引文管理
 prompt-manage-citations-desc = 檢查並完善文獻元數據，修復不完整的引用信息。
 
-prompt-methodology-critique-name = 方法論評析
-prompt-methodology-critique-desc = 從研究設計、抽樣、數據收集和分析四個維度評估論文方法論質量。
+
 
 prompt-new-paper-triage-name = 新論文分類
 prompt-new-paper-triage-desc = 評估 Zotero 庫中新添加的論文，自動分類和優先級排序。
@@ -941,7 +940,33 @@ graph-section-header = 引文圖譜
 graph-section-tooltip = 選中文獻的引文圖譜
 
 tools-open-discovery = 領域追蹤
+tools-open-workbench = 研究設計工作台
 tools-open-semantic-search = 語義搜尋
+workbench-title = 研究設計工作台
+workbench-match-title = 方法論匹配
+workbench-match-input-placeholder = 描述你的研究問題…
+workbench-match-send = 發送
+workbench-match-loading = 正在匹配方法…
+workbench-match-empty = 請輸入研究問題以獲得方法論推薦
+workbench-candidate-confidence = 匹配置信度
+workbench-candidate-feasibility = 可行性
+workbench-candidate-blockers = 阻礙因素
+workbench-candidate-select = 選擇此方法
+workbench-candidate-selected = 已選擇
+workbench-audit-title = 設計審計
+workbench-audit-input-placeholder = 描述研究設計細節…
+workbench-audit-send = 發送
+workbench-audit-audit-button = 審計此設計
+workbench-audit-loading = 正在審計設計…
+workbench-audit-empty = 選擇方法後點擊「審計此設計」
+workbench-severity-fatal = 致命
+workbench-severity-major = 重大
+workbench-severity-minor = 次要
+workbench-severity-suggestion = 建議
+workbench-report-standard = 報告標準
+workbench-save-note = 儲存到筆記
+workbench-save-success = 已儲存到 Zotero 筆記
+workbench-save-failed = 儲存失敗
 
 discovery-title = 領域追蹤
 discovery-empty-title = 還沒有研究領域
@@ -1650,7 +1675,7 @@ soul-name-writing-coach = 寫作教練
 soul-name-devils-advocate = 魔鬼代言人
 soul-name-rebuttal-strategist = 答辯策略師
 soul-name-lab-senior = 資深實驗導師
-soul-name-methodology-consultant = 方法論顧問
+soul-name-design-advisor = 研究設計顧問
 soul-name-translation-bridge = 翻譯橋樑
 soul-name-organization-master = 文獻管理大師
 
@@ -1950,6 +1975,9 @@ reading-legend-more = 多
 
 leadero-brain-window =
     .title = Leadero 學術腦
+
+leadero-workbench-window =
+    .title = Leadero 研究設計工作台
 leadero-research-window =
     .title = Leadero 深度研究
 leadero-discovery-window =

@@ -68,8 +68,9 @@ class SoulManager {
       "default.md", "reader-copilot.md",
       "synthesis-agent.md", "digest-agent.md", "user-memory.md",
       "peer-reviewer.md", "writing-coach.md", "devils-advocate.md",
-      "rebuttal-strategist.md", "lab-senior.md", "methodology-consultant.md",
+      "rebuttal-strategist.md", "lab-senior.md",
       "translation-bridge.md", "organization-master.md",
+      "design-advisor.md",
     ];
 
     for (const filename of presetFiles) {

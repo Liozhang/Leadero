@@ -25,7 +25,6 @@ const BUILTIN_FILES = [
   "grandma-explainer.md",
   // Research
   "literature-review.md",
-  "methodology-critique.md",
   "hypothesis-generation.md",
   "systematic-review.md",
   "knowledge-graph.md",

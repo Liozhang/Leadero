@@ -638,7 +638,6 @@ export class ChatWindowBridge {
             'soul-name-user-memory', 'soul-name-peer-reviewer', 'soul-name-writing-coach',
             'soul-name-devils-advocate', 'soul-name-rebuttal-strategist',
             'soul-name-lab-senior',
-            'soul-name-methodology-consultant',
             'soul-name-translation-bridge', 'soul-name-organization-master',
             // === Tool Labels ===
             'tool-label-search-library', 'tool-label-missing-pdfs', 'tool-label-search-papers',
