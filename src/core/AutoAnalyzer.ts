@@ -353,6 +353,17 @@ Respond in JSON format:
     return false;
   }
 
+  private hasMinerUNote(item: Zotero.Item): boolean {
+    const noteIDs = item.getNotes();
+    for (const noteID of noteIDs) {
+      const note = Zotero.Items.get(noteID);
+      if (!note || !note.isNote()) continue;
+      const tags: Array<{ tag: string }> = (note as any).getTags?.() || [];
+      if (tags.some(t => t.tag === "MinerU-Parsed")) return true;
+    }
+    return false;
+  }
+
   private async hasUsablePDF(item: Zotero.Item): Promise<boolean> {
     try {
       const { getFirstPdfAttachment, getPdfFullText } = await import('./pdf/PdfTextProvider');
@@ -434,6 +445,16 @@ Respond in JSON format:
       if (result.success && result.markdown) {
         const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
         await AICache.set(CacheKeys.mineruMarkdown(itemID), result.markdown, SEVEN_DAYS);
+
+        // Create a visible Zotero note with the parsed Markdown
+        if (!this.hasMinerUNote(item)) {
+          const note = new Zotero.Item("note");
+          note.libraryID = item.libraryID;
+          note.parentID = item.id;
+          note.setNote(`<h1>MinerU Parsed Content</h1><p><em>${escapeHtml(item.getField('title') || 'Untitled')}</em></p><hr>${markdownToHtml(result.markdown)}`);
+          note.addTag("MinerU-Parsed");
+          await note.saveTx();
+        }
       }
     } catch {
       // MinerU auto-watch should never crash the plugin
