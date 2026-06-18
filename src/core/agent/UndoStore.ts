@@ -52,7 +52,7 @@ class UndoStore {
   }
 
   getDepth(sessionId: string): number {
-    return this.stacks.get(sessionId)?.length || 0;
+    return this.stacks.get(sessionId)?.length ?? 0;
   }
 
   clearAll(): void {

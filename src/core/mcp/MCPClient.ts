@@ -514,9 +514,9 @@ class MCPClient {
         id: serverId,
         name: connection.config?.name || serverId,
         connected: true,
-        tools: this.tools.get(serverId)?.length || 0,
-        resources: this.resources.get(serverId)?.length || 0,
-        prompts: this.prompts.get(serverId)?.length || 0,
+        tools: this.tools.get(serverId)?.length ?? 0,
+        resources: this.resources.get(serverId)?.length ?? 0,
+        prompts: this.prompts.get(serverId)?.length ?? 0,
       });
     }
 

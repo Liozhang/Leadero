@@ -37,11 +37,11 @@ class CostTracker {
       this.sessions.set(sessionId, session);
     }
 
-    session.inputTokens += usage.promptTokens || 0;
-    session.outputTokens += usage.completionTokens || 0;
-    session.cacheReadTokens += usage.cacheReadTokens || 0;
-    session.cacheWriteTokens += usage.cacheWriteTokens || 0;
-    session.reasoningTokens += usage.reasoningTokens || 0;
+    session.inputTokens += usage.promptTokens ?? 0;
+    session.outputTokens += usage.completionTokens ?? 0;
+    session.cacheReadTokens += usage.cacheReadTokens ?? 0;
+    session.cacheWriteTokens += usage.cacheWriteTokens ?? 0;
+    session.reasoningTokens += usage.reasoningTokens ?? 0;
     // Keep the first model to avoid mid-session inconsistency
     if (modelId && !session.modelId) session.modelId = modelId;
 

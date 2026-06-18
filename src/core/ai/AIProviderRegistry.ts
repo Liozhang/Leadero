@@ -929,19 +929,19 @@ export class UnifiedAIProvider implements IAIProvider {
    */
   private recordTokenUsage(request: AIRequest, usage: AIUsage | undefined): void {
     if (!usage) return;
-    const totalTokens = usage.totalTokens || ((usage.promptTokens || 0) + (usage.completionTokens || 0));
+    const totalTokens = usage.totalTokens ?? ((usage.promptTokens ?? 0) + (usage.completionTokens ?? 0));
     if (!totalTokens) return;
     try {
       const TokenUsageStore = require('../../core/ai/TokenUsageStore').default;
       TokenUsageStore.record({
         feature: request.feature || (() => { Zotero.debug('[Leadero] TokenUsage: feature is unknown, sessionId=' + (request.sessionId || 'none')); return 'unknown'; })(),
         modelId: this.model,
-        promptTokens: usage.promptTokens || 0,
-        completionTokens: usage.completionTokens || 0,
+        promptTokens: usage.promptTokens ?? 0,
+        completionTokens: usage.completionTokens ?? 0,
         totalTokens,
-        cacheReadTokens: (usage as any).cacheReadTokens || 0,
-        cacheWriteTokens: (usage as any).cacheWriteTokens || 0,
-        reasoningTokens: (usage as any).reasoningTokens || 0,
+        cacheReadTokens: (usage as any).cacheReadTokens ?? 0,
+        cacheWriteTokens: (usage as any).cacheWriteTokens ?? 0,
+        reasoningTokens: (usage as any).reasoningTokens ?? 0,
         sessionId: request.sessionId,
         soulId: request.soulId,
         itemId: request.itemId,

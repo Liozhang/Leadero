@@ -54,7 +54,7 @@ export async function buildContextInfo(
 
   // 3. Conversation history (from DB)
   const messages = await chatHistoryStore.getMessages(sessionId, 200);
-  const historyChars = messages.reduce((sum, m) => sum + (m.content?.length || 0), 0);
+  const historyChars = messages.reduce((sum, m) => sum + (m.content?.length ?? 0), 0);
   const messageCount = messages.length;
 
   // Estimate tokens
