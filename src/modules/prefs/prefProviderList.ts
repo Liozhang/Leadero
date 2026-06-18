@@ -42,7 +42,7 @@ export function renderUnifiedModelList(doc: Document) {
     emptyItem.setAttribute("disabled", "true");
     const emptyDiv = doc.createElement("div");
     emptyDiv.className = "list-empty";
-    emptyDiv.textContent = getString("pref-no-models") || "-- No models --";
+    emptyDiv.textContent = getString("pref-no-models");
     emptyItem.appendChild(emptyDiv);
     list.appendChild(emptyItem);
     return;

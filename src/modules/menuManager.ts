@@ -55,7 +55,7 @@ export function registerMenus(win: Window): void {
   // Top-level menu (submenu)
   const menu = doc.createXULElement("menu");
   menu.id = MENU_ID;
-  menu.setAttribute("label", getString("menuitem-leadero-label") || "Leadero");
+  menu.setAttribute("label", getString("menuitem-leadero-label"));
   menu.classList.add("menu-iconic");
   (menu as HTMLElement).style.setProperty("--custom-menu-icon-light", "url(chrome://zotero/skin/16/universal/chat.svg)");
   (menu as HTMLElement).style.setProperty("--custom-menu-icon-dark", "url(chrome://zotero/skin/16/universal/chat.svg)");
@@ -117,7 +117,7 @@ export function registerToolsMenu(win: Window): void {
 
   const menu = doc.createXULElement("menu");
   menu.id = TOOLS_MENU_ID;
-  menu.setAttribute("label", getString("menuitem-leadero-label") || "Leadero");
+  menu.setAttribute("label", getString("menuitem-leadero-label"));
 
   const menupopup = doc.createXULElement("menupopup");
   menupopup.id = `${TOOLS_MENU_ID}-popup`;

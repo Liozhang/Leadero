@@ -444,7 +444,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         };
         const sourceLangDesc = sourceLanguage
           ? (getString(`language-${sourceLanguage}` as FluentMessageId) || sourceLanguage)
-          : (getString('language-auto') || 'auto-detected');
+          : getString('language-auto');
         const targetLangDesc = langNames[targetLanguage] || targetLanguage;
 
         const systemPrompt = `You are a professional translator. Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.\nOutput ONLY the translated text, no explanations. Preserve formulas and citations unchanged.`;

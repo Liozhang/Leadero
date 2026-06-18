@@ -7,8 +7,8 @@ export async function showBatchResult(title: string, result: any): Promise<void>
   const chatWin = await chatWindowManager.openChat();
   if (!chatWin) return;
   await new Promise(r => setTimeout(r, 500));
-  const failed = result.results?.filter((r: any) => !r.success).length || 0;
-  const changed = result.results?.filter((r: any) => r.changed || r.renamed || r.wasConverted).length || 0;
+  const failed = result.results?.filter((r: any) => !r.success).length ?? 0;
+  const changed = result.results?.filter((r: any) => r.changed || r.renamed || r.wasConverted).length ?? 0;
   await chatWin.addSystemMessage(
     `**${title}**\n\n` +
     `Total: ${result.total} | Succeeded: ${result.succeeded} | Failed: ${result.failed}` +

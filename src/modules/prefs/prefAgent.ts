@@ -97,7 +97,7 @@ export async function renderAgentList(doc: Document) {
 
     // Tools count (50px)
     const toolCountSpan = doc.createElement("span");
-    toolCountSpan.textContent = String(agent.tools?.length || 0);
+    toolCountSpan.textContent = String(agent.tools?.length ?? 0);
     toolCountSpan.style.cssText = "width: 50px; color: var(--fill-secondary); font-size: var(--pref-font-size-small); text-align: center;";
 
     // Default badge (40px)

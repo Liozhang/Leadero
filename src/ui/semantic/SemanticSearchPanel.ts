@@ -654,7 +654,7 @@ export class SemanticSearchPanel {
     try {
       const cs = this.panel.defaultView?.getComputedStyle(this.panel.documentElement);
       if (cs) {
-        this.similarityColors = vars.map((v, i) => cs.getPropertyValue(v).trim() || fallbacks[i]);
+        this.similarityColors = vars.map((v) => cs.getPropertyValue(v).trim());
       }
     } catch { /* not ready */ }
     if (this.similarityColors.length === 0) {

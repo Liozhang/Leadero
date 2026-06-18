@@ -70,7 +70,7 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
   const btn = doc.createXULElement("toolbarbutton");
   btn.setAttribute("id", "leadero-toolbar-button");
   btn.setAttribute("class", "zotero-tb-button");
-  btn.setAttribute("tooltiptext", getString("tools-open-chat") || "Open Leadero Chat");
+  btn.setAttribute("tooltiptext", getString("tools-open-chat"));
   // Use toolbar-specific SVG (20x20) with context-fill for theme adaptation
   btn.setAttribute(
     "style",

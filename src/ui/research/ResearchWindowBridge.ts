@@ -379,7 +379,7 @@ export class ResearchWindowBridge {
             // Show Zotero progressWindow notification
             const api = buildLeaderoAPI();
             const headline = topicName;
-            const body = api.locale.getString('research-add-to-following-success') || 'Added to Domain Following';
+            const body = api.locale.getString('research-add-to-following-success');
             const pw = (Zotero as any).getMainWindow?.()?.document?.defaultView;
             if (pw) {
               (pw as any).Zotero?.progressWindow?.({

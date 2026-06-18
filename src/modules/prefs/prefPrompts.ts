@@ -156,7 +156,7 @@ export async function handlePromptSave(doc: Document) {
   const name = els.nameInput.value.trim();
   const content = els.contentInput.value.trim();
   if (!name || !content) {
-    Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-fields-required") || "Name and content are required.");
+    Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-fields-required"));
     return;
   }
 
@@ -170,14 +170,14 @@ export async function handlePromptSave(doc: Document) {
       const id = `custom-${Date.now()}`;
       await promptTemplateManager.saveCustomTemplate({ id, name, description, category, content });
       savedId = id;
-      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success") || "Template saved.");
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success"));
     } else if (promptFormEditingId) {
       await promptTemplateManager.updateCustomTemplate(promptFormEditingId, { name, description, category, content });
       savedId = promptFormEditingId;
-      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success") || "Template saved.");
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success"));
     }
   } catch (err: any) {
-    Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-failed", { args: { error: err.message } }) || `Failed to save: ${err.message}`);
+    Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-failed", { args: { error: err.message } }));
     return;
   }
 

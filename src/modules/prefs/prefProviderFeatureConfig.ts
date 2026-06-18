@@ -41,7 +41,7 @@ export function populateFeatureConfigGrid(doc: Document) {
 
     // Empty option
     const emptyItem = createXUL(doc, "menuitem");
-    emptyItem.setAttribute("label", getString("pref-feature-select") || "-- Select --");
+    emptyItem.setAttribute("label", getString("pref-feature-select"));
     emptyItem.setAttribute("value", "");
     popup.appendChild(emptyItem);
 
@@ -99,7 +99,7 @@ export function populateFeatureConfigGrid(doc: Document) {
 
           // Empty option
           const emptyItem2 = createXUL(doc, "menuitem");
-          emptyItem2.setAttribute("label", getString("pref-feature-select") || "-- Select --");
+          emptyItem2.setAttribute("label", getString("pref-feature-select"));
           emptyItem2.setAttribute("value", "");
           popup.appendChild(emptyItem2);
 

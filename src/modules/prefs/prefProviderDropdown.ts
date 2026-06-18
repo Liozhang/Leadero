@@ -42,20 +42,20 @@ export function populateProviderDropdown(doc: Document, menulist: any, selectedP
 
   // International providers
   addGroup(
-    getString("pref-provider-international") || "International",
+    getString("pref-provider-international"),
     matching.filter(p => !isChinaProvider(p) && !isLocalProvider(p) && !isOAuthProvider(p)),
   );
 
   // China providers
   const chinaPresets = matching.filter(p => isChinaProvider(p));
   if (chinaPresets.length > 0) {
-    addGroup(getString("pref-provider-china") || "China", chinaPresets);
+    addGroup(getString("pref-provider-china"), chinaPresets);
   }
 
   // Local providers
   const localPresets = matching.filter(p => isLocalProvider(p));
   if (localPresets.length > 0) {
-    addGroup(getString("pref-provider-local") || "Local", localPresets);
+    addGroup(getString("pref-provider-local"), localPresets);
   }
 
   // OAuth providers
@@ -69,14 +69,14 @@ export function populateProviderDropdown(doc: Document, menulist: any, selectedP
     c => !c.isPreset && c.adapter === currentAdapter && (c.apiKey || c.baseUrl),
   );
   if (customConfigured.length > 0) {
-    addGroup(getString("pref-provider-custom") || "Custom", customConfigured);
+    addGroup(getString("pref-provider-custom"), customConfigured);
   }
 
   // Custom new provider option
   const sep = createXUL(doc, "menuseparator");
   popup.appendChild(sep);
   const custom = createXUL(doc, "menuitem");
-  custom.setAttribute("label", getString("pref-provider-custom-new") || "+ Custom Provider...");
+  custom.setAttribute("label", getString("pref-provider-custom-new"));
   custom.setAttribute("value", "__custom__");
   popup.appendChild(custom);
 
@@ -99,7 +99,7 @@ export function populatePresetProviderSelect(doc: Document) {
 
   // Placeholder
   const placeholder = createXUL(doc, "menuitem");
-  placeholder.setAttribute("label", getString("pref-preset-provider-placeholder") || "-- Quick add provider --");
+  placeholder.setAttribute("label", getString("pref-preset-provider-placeholder"));
   placeholder.setAttribute("value", "");
   popup.appendChild(placeholder);
 

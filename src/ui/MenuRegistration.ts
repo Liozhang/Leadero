@@ -25,7 +25,7 @@ const MENU_ITEMS: CollectionMenuItemDef[] = [
       try {
         pw = new Zotero.ProgressWindow({ closeOnClick: true });
         pw.changeHeadline("Leadero");
-        pw.addDescription(getString("menu-build-qa-index") || "Building Q&A Index...");
+        pw.addDescription(getString("menu-build-qa-index"));
         pw.show();
 
         const { default: CollectionIndexer } = await import("../core/search/CollectionIndexer");
@@ -68,7 +68,7 @@ export function registerCollectionMenu(win: Window): void {
     // Top-level submenu "Leadero"
     const menu = doc.createXULElement("menu");
     menu.id = MENU_ID;
-    menu.setAttribute("label", getString("menuitem-leadero-label") || "Leadero");
+    menu.setAttribute("label", getString("menuitem-leadero-label"));
     menu.classList.add("menu-iconic");
     (menu as HTMLElement).style.setProperty(
       "--custom-menu-icon-light",
