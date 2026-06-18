@@ -395,7 +395,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
                 >
                   <span className="soul-option-name">{getSoulName(agent.soulId || agent.id, agent.name)}</span>
                   {(() => {
-                    const count = agent.skills?.length ?? 0;
+                    const count = agent.tools?.length ?? 0;
                     const tags = getSoulTags(agent.id);
                     if (!count && !tags) return null;
                     return (

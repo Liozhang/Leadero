@@ -12,7 +12,7 @@ export interface AgentInfo {
   description?: string;
   soulId: string;
   default?: boolean;
-  skills?: string[];
+  tools?: string[];
 }
 
 export interface BindingInfo {
@@ -43,15 +43,15 @@ export const sidebarViewAtom = atom<'chat' | 'recommend'>('chat');
 /** Soul configurations list (loaded once) */
 export const soulsAtom = atom<SoulConfig[]>([]);
 
-/** Skill list for selector */
-export interface SkillInfo {
+/** Tool list for selector */
+export interface ToolInfo {
   id: string;
   name: string;
   description: string;
   category: string;
   enabled?: boolean;
 }
-export const skillsAtom = atom<SkillInfo[]>([]);
+export const toolsAtom = atom<ToolInfo[]>([]);
 
 /** Prompt templates for selector */
 export interface PromptTemplate {

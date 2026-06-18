@@ -1,15 +1,15 @@
 /**
- * Toolbar — Agent selector + Skills/Templates accordion dropdown.
+ * Toolbar — Agent selector + Tools/Templates accordion dropdown.
  *
  * Primary trigger shows the current Agent name (or "Auto").
- * Dropdown provides three accordion sections: Agents / Skills / Templates.
+ * Dropdown provides three accordion sections: Agents / Tools / Templates.
  * Only one section is expanded at a time (mutual exclusion).
  * Agents section is expanded by default (highest usage frequency).
  */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { skillsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom, selectedPromptIdAtom } from '../../atoms/sidebar';
+import { toolsAtom, promptTemplatesAtom, agentsAtom, selectedAgentIdAtom, selectedPromptIdAtom } from '../../atoms/sidebar';
 import { inputTextAtom } from '../../atoms/chat';
 import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
@@ -17,7 +17,7 @@ import { runningInIframe } from '../../utils/bridge';
 import { getString, getSoulName } from '../../utils/locale';
 import { getSoulTags } from '../../utils/soulTags';
 import { getStore } from '../../store';
-import type { SkillInfo, PromptTemplate, AgentInfo } from '../../atoms/sidebar';
+import type { ToolInfo, PromptTemplate, AgentInfo } from '../../atoms/sidebar';
 
 /** Group items by their `category` field (defaults to 'General') */
 function groupByCategory<T extends { category?: string }>(items: T[]): Map<string, T[]> {
@@ -31,14 +31,14 @@ function groupByCategory<T extends { category?: string }>(items: T[]): Map<strin
 }
 
 /** Accordion section identifiers */
-type AccordionSection = 'agents' | 'skills' | 'templates';
+type AccordionSection = 'agents' | 'tools' | 'templates';
 
 export interface ToolbarProps {
   onSendMessage?: (content: string) => void;
 }
 
 export function Toolbar({ onSendMessage }: ToolbarProps) {
-  const skills = useAtomValue(skillsAtom);
+  const tools = useAtomValue(toolsAtom);
   const promptTemplates = useAtomValue(promptTemplatesAtom);
   const agents = useAtomValue(agentsAtom);
   const selectedAgentId = useAtomValue(selectedAgentIdAtom);
@@ -50,7 +50,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
   const [expandedSection, setExpandedSection] = useState<AccordionSection>('agents');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Load skills on mount (with cleanup guard)
+  // Load tools on mount (with cleanup guard)
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -59,17 +59,17 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
         if (runningInIframe()) {
           const bridge = (window as any).__bridge;
           if (bridge) {
-            const res = await bridge.request('skill.list');
+            const res = await bridge.request('tool.list');
             list = res?.data || [];
           }
         } else {
           const api = (window as any).leaderoAPI;
-          if (api?.skill?.list) {
-            list = await api.skill.list();
+          if (api?.tool?.list) {
+            list = await api.tool.list();
           }
         }
         if (!cancelled && list.length > 0) {
-          getStore().set(skillsAtom, list);
+          getStore().set(toolsAtom, list);
         }
       } catch {}
     }
@@ -129,10 +129,10 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     closeAndRefocus();
   }
 
-  function handleSkillSelect(skill: SkillInfo) {
-    if (skill.enabled === false) return;
+  function handleToolSelect(tool: ToolInfo) {
+    if (tool.enabled === false) return;
     closeAndRefocus();
-    getStore().set(inputTextAtom, `/skill ${skill.id} `);
+    getStore().set(inputTextAtom, `/tool ${tool.id} `);
   }
 
   function handlePromptSelect(template: PromptTemplate) {
@@ -145,8 +145,8 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     setExpandedSection((prev) => prev === section ? prev : section);
   }, []);
 
-  // Memoize groupBy — only recompute when skills/templates change
-  const skillsByCategory = useMemo(() => groupByCategory(skills), [skills]);
+  // Memoize groupBy — only recompute when tools/templates change
+  const toolsByCategory = useMemo(() => groupByCategory(tools), [tools]);
   const promptsByCategory = useMemo(() => groupByCategory(promptTemplates), [promptTemplates]);
 
   // Display name for trigger button
@@ -157,7 +157,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
     ? getSoulName(selectedAgent.soulId || selectedAgent.id, selectedAgent.name)
     : getString('toolbar-agent-auto');
 
-  const hasSkills = skills.length > 0;
+  const hasTools = tools.length > 0;
   const hasTemplates = promptTemplates.length > 0;
 
   return (
@@ -203,7 +203,7 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                       onClick={() => handleAgentSelect(agent)}
                       title={[
                         agent.description || agent.id,
-                        agent.skills?.length ? `(${agent.skills.length})` : '',
+                        agent.tools?.length ? `(${agent.tools.length})` : '',
                         getSoulTags(agent.id),
                       ].filter(Boolean).join(' ')}
                     >
@@ -214,37 +214,37 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                 </div>
               )}
 
-              {/* ===== Skills Section (hidden when empty) ===== */}
-              {hasSkills && (
+              {/* ===== Tools Section (hidden when empty) ===== */}
+              {hasTools && (
                 <>
                   <div className="toolbar-divider" />
                   <div
-                    className={`toolbar-accordion-header${expandedSection === 'skills' ? ' expanded' : ''}`}
-                    onClick={() => toggleSection('skills')}
+                    className={`toolbar-accordion-header${expandedSection === 'tools' ? ' expanded' : ''}`}
+                    onClick={() => toggleSection('tools')}
                   >
                     <span className="toolbar-accordion-chevron">
-                      {expandedSection === 'skills' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
+                      {expandedSection === 'tools' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                     </span>
-                    <span className="toolbar-accordion-title">{getString('toolbar-skills')}</span>
+                    <span className="toolbar-accordion-title">{getString('toolbar-tools')}</span>
                   </div>
-                  {expandedSection === 'skills' && (
+                  {expandedSection === 'tools' && (
                     <div className="toolbar-accordion-body">
-                      {Array.from(skillsByCategory.entries()).map(([category, catSkills]) => (
+                      {Array.from(toolsByCategory.entries()).map(([category, catTools]) => (
                         <React.Fragment key={category}>
                           <div className="toolbar-option-subgroup">{category}</div>
-                          {catSkills.map((skill) => (
+                          {catTools.map((tool) => (
                             <div
-                              key={skill.id}
-                              className={`toolbar-option${skill.enabled === false ? ' disabled' : ''}`}
-                              onClick={() => handleSkillSelect(skill)}
-                              title={skill.enabled === false
-                                ? `${skill.description} (${getString('toolbar-skill-disabled')})`
-                                : skill.description}
+                              key={tool.id}
+                              className={`toolbar-option${tool.enabled === false ? ' disabled' : ''}`}
+                              onClick={() => handleToolSelect(tool)}
+                              title={tool.enabled === false
+                                ? `${tool.description} (${getString('toolbar-tool-disabled')})`
+                                : tool.description}
                             >
-                              {skill.name}
-                              {skill.enabled === false && (
+                              {tool.name}
+                              {tool.enabled === false && (
                                 <span className="toolbar-option-disabled-tag">
-                                  {getString('toolbar-skill-disabled')}
+                                  {getString('toolbar-tool-disabled')}
                                 </span>
                               )}
                             </div>

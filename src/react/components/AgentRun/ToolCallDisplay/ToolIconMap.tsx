@@ -28,7 +28,7 @@ const CATEGORY_ICONS: Record<string, React.FC<{ size?: number; className?: strin
   memory: BookIcon,
   task: CheckIcon,
   feed: RssIcon,
-  skill: CodeIcon,
+  tool: CodeIcon,
 };
 
 /** i18n keys for common tool names — resolved lazily at render time */
@@ -67,8 +67,8 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Attach Web Snapshot': 'tool-label-web-snapshot',
   'Update Item Field': 'tool-label-update-field',
   'Generate Image': 'tool-label-generate-image',
-  'Edit Skill': 'tool-label-edit-skill',
-  'Delete Skill': 'tool-label-delete-skill',
+  'Replace Tool Content': 'tool-label-edit-tool',
+  'Delete Tool': 'tool-label-delete-tool',
   // Collections
   'Update Tags': 'tool-label-update-tags',
   'Create Collection': 'tool-label-create-collection',
@@ -148,7 +148,7 @@ function detectCategory(toolName: string): string {
   if (/(profile|memory|fact|rule|session)/.test(lower)) return 'memory';
   if (/(task|todo)/.test(lower)) return 'task';
   if (/(rss|feed|subscribe)/.test(lower)) return 'feed';
-  if (/(skill|synthes|draft|compare|cluster|gap|hypothes|q&a|translate)/.test(lower)) return 'analysis';
+  if (/(prompt-tool|synthes|draft|compare|cluster|gap|hypothes|q&a|translate)/.test(lower)) return 'analysis';
   return 'read';
 }
 
