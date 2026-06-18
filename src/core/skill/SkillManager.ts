@@ -731,8 +731,8 @@ export class SkillManager {
       return {
         success: false,
         data: null,
-        error: tagError("Unknown skill: " + toolName, "unknown_skill"),
-        _errorType: "unknown_skill",
+        error: tagError("Unknown tool: " + toolName, "unknown_tool"),
+        _errorType: "unknown_tool",
       };
     }
 
@@ -883,8 +883,8 @@ export class SkillManager {
       return {
         success: false,
         data: null,
-        error: tagError("No handler for skill: " + skill.id, "unknown_skill"),
-        _errorType: "unknown_skill",
+        error: tagError("No handler for tool: " + skill.id, "unknown_tool"),
+        _errorType: "unknown_tool",
       };
     } catch (e: any) {
       const errMsg = e.message || String(e);
