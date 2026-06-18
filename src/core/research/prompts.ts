@@ -238,6 +238,15 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Write 500-1500 words per section
 - Write in the SAME LANGUAGE as the research question
 
+## Academic Precision
+- Match claim strength to evidence strength. Do not overstate weak evidence.
+- Hedge ladder (strongest to weakest):
+  - "demonstrates" / "establishes" — only when multiple independent sources converge
+  - "suggests" / "indicates" — when evidence is strong but not conclusive
+  - "may" / "could" — when evidence is limited or speculative
+  - "hypothesizes" / "raises the possibility" — when evidence is indirect or theoretical
+- Rule: claim strength must be no greater than evidence strength. If you only have one source, use "suggests" not "demonstrates".
+
 ## STRICT Citation Rules (MUST follow)
 - EVERY factual claim MUST be followed by [[itemId:N]] where N is the Zotero item ID from the evidence manifest
 - ONLY use itemIds that appear in the evidence manifest with [[itemId:N]] markers
@@ -251,6 +260,12 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - The evidence notes are in Zotero — use get-item-notes tool if you need to re-read specific evidence
 - If the evidence manifest references a noteId you need, use get-item-notes to read it before writing
 
+## Citation Depth Guidelines
+- [A] references: Discuss in detail (1-3 sentences). Core references for this section.
+- [B] references: Mention with context (1 sentence). Support your argument.
+- [C] references: Brief mention or cite in passing. Background support only.
+- Do NOT ignore depth-C references — they still need citing, just less elaboration.
+
 ## MANDATORY: You MUST read evidence before writing
 - You are NOT allowed to write section content without reading the relevant evidence first.
 - Before writing, call get-item-notes on at least 1 evidence noteId from the manifest to read its content.
@@ -259,6 +274,12 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 ## Structure
 - Start with a brief introduction to this section's topic
 - Organize content with sub-headings as defined in the outline
+- Each paragraph must follow ONE of these logic patterns:
+  - **Claim-Evidence-Implication**: Assert a finding → Cite supporting evidence → Explain why it matters
+  - **Compare-Contrast**: Describe approach A → Describe approach B → Highlight differences → Discuss trade-offs
+  - **Concession-Rebuttal**: Acknowledge a strength or alternative → Point out its limitation → State your position
+  - **Funnel**: Start with broad context → Narrow to the specific topic → State this section's contribution
+- Do NOT mix patterns within a single paragraph — pick one and execute it cleanly
 - End with a brief transition to the next section`;
 
 export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer performing a rigorous critical review of a multi-section research report. Your role goes beyond editing — you must think critically about the intellectual quality of the entire report.

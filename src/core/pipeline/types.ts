@@ -11,12 +11,44 @@ import type { AgentAction } from '../../types/agent';
 
 export type PipelineStatus = 'planning' | 'executing' | 'paused' | 'completed' | 'failed' | 'cancelled';
 
-// ── Hub: Temporal Mode ──
+// ── Temporal Mode ──
 
 /** Task = one-shot research report; Project = persistent entity graph */
 export type TemporalMode = 'task' | 'project';
 
-// ── Hub: Dimension Proposal ──
+// ── Evidence Adapter ──
+
+export interface EvidenceAdapter {
+  /** Archive a tool result as evidence */
+  archive(toolName: string, args: any, result: any, success: boolean,
+           opts?: { entityIds?: number[] }): void;
+  /** Flush pending evidence to storage */
+  flush(): Promise<void>;
+  /** Get human-readable summary of archived evidence */
+  getManifestSummary(len?: number): string;
+  /** Serialize adapter state for checkpoint persistence */
+  serialize(): string;
+  /** Restore adapter state from checkpoint */
+  deserialize(s: string): void;
+  /** Cancel pending operations */
+  cancel(): void;
+  /** Archive papers from pre-search pipeline, grouped by domain */
+  archiveBatchFromPipeline(papers: any[], query?: string): void;
+  /** Archive full text for high-scoring papers */
+  archiveFullTexts(papers: any[]): void;
+  /** Collect a pipeline search query */
+  collectPipelineQuery(tool: string, query: string, metadata?: any): void;
+  /** Archive a section draft as Zotero note */
+  archiveSectionDraft(index: number, title: string, content: string, contentHtml?: string): Promise<number | null>;
+  /** Archive all collected search keywords as a final note */
+  archiveAllCollectedKeywords(query: string): Promise<number | null>;
+  /** Set the current phase label for evidence categorization */
+  setPhaseLabel(label: string, dimension?: string): void;
+  /** Get all evidence entries */
+  getEntries(): any[];
+}
+
+// ── Dimension Proposal ──
 
 /** A dimension discovered by AI or defined by user for a research domain */
 export interface DimensionProposal {
@@ -70,6 +102,24 @@ export interface PhaseDefinition {
    * Returns warning strings (empty array = pass). Does NOT block pipeline.
    */
   qualityGate?: (state: RunState, phaseIndex: number, subIndex?: number) => string[];
+  /**
+   * Optional loop config for iterative self-improvement. Two levels:
+   *   'phase'   — re-execute entire phase (e.g. outline self-review)
+   *   'subtask' — re-execute each sub-task independently (e.g. section self-review)
+   */
+  loop?:
+    | {
+        level: 'phase';
+        maxIterations: number;
+        /** Receives writable mutable for stagnation tracking */
+        shouldContinue: (output: any, mutable: Record<string, any>) => boolean;
+      }
+    | {
+        level: 'subtask';
+        maxIterations: number;
+        /** Receives writable mutable for stagnation tracking */
+        shouldContinue: (draftOutput: string, subTask: SubTaskDef, mutable: Record<string, any>) => boolean;
+      };
 }
 
 // ── Pipeline Definition (declarative) ──
@@ -191,6 +241,10 @@ export interface PhaseHooks {
     success: boolean,
     state: RunState,
   ) => void;
+  /** Build message for phase-level loop re-execution (iteration > 0) */
+  buildLoopMessage?: (ctx: PhaseContext, previousOutput: string) => string | Promise<string>;
+  /** Build message for subtask-level loop re-execution (iteration > 0) */
+  buildSubTaskLoopMessage?: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => string | Promise<string>;
 }
 
 // ── Pipeline Preset ──

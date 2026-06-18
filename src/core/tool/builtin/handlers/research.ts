@@ -115,7 +115,7 @@ const handlers = {
             doi: r.citedPaper?.externalIds?.DOI || "",
             citationCount: r.citedPaper?.citationCount || 0,
           }));
-          result.referenceCount = refData.data?.length || 0;
+          result.referenceCount = refData.data?.length ?? 0;
         }
       }
 
@@ -136,7 +136,7 @@ const handlers = {
             doi: r.citingPaper?.externalIds?.DOI || "",
             citationCount: r.citingPaper?.citationCount || 0,
           }));
-          result.citationCount = citeData.data?.length || 0;
+          result.citationCount = citeData.data?.length ?? 0;
         }
       }
 

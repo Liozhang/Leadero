@@ -48,7 +48,7 @@ export function smartTruncate(content: string, budget: number): string {
   }
   const truncated = result.join('\n\n');
   if (content.length > budget) {
-    return truncated + `\n\n[${getString('research-truncated-notice') || '(content truncated)'}]`;
+    return truncated + `\n\n[${getString('research-truncated-notice')}]`;
   }
   return truncated;
 }
@@ -303,21 +303,22 @@ export function createOutlineHooks(): PhaseHooks {
         '\nCreate a structured report outline based on the above findings.',
         'Output sections as `## N. Section Title` followed by a brief description.',
         'Aim for 4-8 sections.',
+        '',
+        'When listing evidence references for each section, categorize each as:',
+        '- [A] Core reference — directly addresses this section\'s topic',
+        '- [B] Supporting reference — provides relevant context or supplementary data',
+        '- [C] Background reference — general context, cite briefly',
       );
 
       return parts.join('\n\n');
     },
 
-    parseOutput: (content: string, _ctx: PhaseContext) => {
+    parseOutput: (content: string, ctx: PhaseContext) => {
       const sections = parseSections(content);
-      return {
-        output: content,
-        subTasks: sections.slice(0, MAX_SECTIONS).map((s, i) => ({
-          id: `section-${i}`,
-          label: s.title,
-          payload: { section: s, index: i },
-        })),
-      };
+      // Store sections in mutable for downstream section-writing phase.
+      // Outline hasSubTasks: false, so runSubTasks won't be called for outline.
+      (ctx.mutable as any)._outlineSections = sections.slice(0, MAX_SECTIONS);
+      return { output: content };
     },
   };
 }

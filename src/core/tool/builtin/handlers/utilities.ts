@@ -19,7 +19,7 @@ const handlers = {
         return {
           success: false,
           error: "clipboard-init-failed",
-          message: getString("clipboard-error") || "Failed to initialize clipboard access",
+          message: getString("clipboard-error"),
         };
       }
     }
@@ -31,7 +31,7 @@ const handlers = {
         return {
           success: false,
           error: "clipboard-empty",
-          message: getString("clipboard-empty") || "Clipboard is empty",
+          message: getString("clipboard-empty"),
         };
       }
 
@@ -47,8 +47,7 @@ const handlers = {
           success: false,
           error: "clipboard-permission-denied",
           message:
-            getString("clipboard-permission-denied") ||
-            "Clipboard access denied. Please grant permission in your browser/Zotero settings.",
+            getString("clipboard-permission-denied"),
         };
       }
 
@@ -73,7 +72,7 @@ const handlers = {
       return {
         success: false,
         error: "empty-text",
-        message: getString("translate-error") || "Text to translate is empty",
+        message: getString("translate-error"),
       };
     }
 
@@ -93,7 +92,7 @@ const handlers = {
     // Build translation prompt
     const sourceLangDesc = sourceLanguage
       ? (getString(`language-${sourceLanguage}` as any) || sourceLanguage)
-      : (getString("language-auto") || "auto-detected");
+      : getString("language-auto");
 
     const targetLangDesc = executeTool.getLanguageName(targetLanguage);
 
@@ -106,7 +105,7 @@ const handlers = {
         return {
           success: false,
           error: "ai-not-configured",
-          message: getString("translate-ai-not-configured") || "AI provider not configured. Please set up your API key in Preferences → AI.",
+          message: getString("translate-ai-not-configured"),
         };
       }
 
@@ -134,7 +133,7 @@ const handlers = {
         return {
           success: false,
           error: "ai-quota-exceeded",
-          message: getString("translate-quota-error") || "AI API quota exceeded. Please check your API key or billing.",
+          message: getString("translate-quota-error"),
         };
       }
 
@@ -142,7 +141,7 @@ const handlers = {
         return {
           success: false,
           error: "ai-not-configured",
-          message: getString("translate-ai-not-configured") || "AI provider not configured. Please set up your API key in Preferences → AI.",
+          message: getString("translate-ai-not-configured"),
         };
       }
 
@@ -151,8 +150,7 @@ const handlers = {
           success: false,
           error: "invalid-model",
           message:
-            getString("translate-invalid-model") ||
-            `Model '${model || defaultModel}' is invalid or not supported by the current provider.`,
+            getString("translate-invalid-model"),
         };
       }
 

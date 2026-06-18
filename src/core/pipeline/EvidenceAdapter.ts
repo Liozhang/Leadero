@@ -8,7 +8,7 @@
  * routes to the correct backend.
  */
 
-import type { EvidenceAdapter } from './HubTypes';
+import type { EvidenceAdapter } from './types';
 
 /** Task mode — wraps EvidenceStore (Zotero Notes) */
 export class TaskEvidenceAdapter implements EvidenceAdapter {

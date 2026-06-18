@@ -148,14 +148,10 @@ const writingHooks: PhaseHooks = {
     return parts.join('\n\n');
   },
 
-  parseOutput: (content: string, ctx: PhaseContext) => {
-    // Track previous draft ending for section-to-section continuity.
-    // Use last 1-2 paragraphs (paragraph boundary) instead of mid-sentence slice.
-    const paragraphs = content.split('\n\n').filter(Boolean);
-    const tailParagraphs = paragraphs.length > 1
-      ? paragraphs.slice(-2).join('\n\n')
-      : (paragraphs[0] || '');
-    (ctx.mutable as any).prevDraftEnding = tailParagraphs.slice(0, 1500);
+  parseOutput: (content: string, _ctx: PhaseContext) => {
+    // prevDraftEnding is updated in PipelineEngine.runSubTasks (both main loop
+    // and subtask loop), not here. This parseOutput may be overridden by the
+    // section-writing hooks in research-task.ts hooks map.
     return { output: content };
   },
 
@@ -256,12 +252,73 @@ const writingHooks: PhaseHooks = {
 
   onSubTaskComplete: async (subIndex: number, subTask: SubTaskDef, output: string, state: RunState) => {
     const title = subTask.label || `Section ${subIndex + 1}`;
+    // If a note already exists (loop rewrite scenario), update content instead of creating new
+    const existingNoteId = state.mutable._sectionDraftNoteIds?.[subIndex];
+    if (existingNoteId && existingNoteId > 0) {
+      try {
+        const note = Zotero.Items.get(existingNoteId);
+        if (note?.isNote()) {
+          note.setNote(noteMarkdownToHtml(output || ''));
+          await note.saveTx();
+          await state.evidenceStore.flush();
+          return;
+        }
+      } catch { /* fallback to create new below */ }
+    }
+    // First write — create new note
     const noteId = await state.evidenceStore.archiveSectionDraft(
       subIndex, title, output || '', noteMarkdownToHtml(output || ''),
     );
-    if (!state.mutable._sectionDraftNoteIds) state.mutable._sectionDraftNoteIds = [];
-    state.mutable._sectionDraftNoteIds[subIndex] = noteId ?? 0;
+    // Only overwrite stored noteId on successful creation; preserve valid noteId on failure
+    if (noteId && noteId > 0) {
+      if (!state.mutable._sectionDraftNoteIds) state.mutable._sectionDraftNoteIds = [];
+      state.mutable._sectionDraftNoteIds[subIndex] = noteId;
+    }
     await state.evidenceStore.flush();
+  },
+
+  buildSubTaskLoopMessage: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => {
+    const { config, phaseOutputs, evidenceManifest } = ctx;
+    const section = subTask?.payload?.section as { title: string; content: string } | undefined;
+    const outline = phaseOutputs['outline'] || '';
+
+    const parts: string[] = [
+      `Research Question: ${config.question}`,
+      `\n## Your Assigned Section: ${section?.title || 'Main Content'}`,
+      section?.content ? `\nSection Description: ${section.content}` : '',
+      `\n## Full Outline\n${outline.slice(0, 3000)}`,
+      `\n## Your Previous Draft\n${previousDraft.slice(0, 5000)}`,
+    ];
+
+    if (evidenceManifest) {
+      parts.push(`\n## Available Evidence\n${evidenceManifest.slice(0, 3000)}`);
+    }
+
+    const citationUniverse = buildCitationUniverse(ctx);
+    if (citationUniverse) parts.push(citationUniverse);
+
+    parts.push(
+      '\n## Self-Review Protocol',
+      'Before rewriting, analyze your previous draft:',
+      '',
+      '### Step 1: Identify Issues',
+      'Read the draft carefully and list specific problems:',
+      '- **Thin paragraphs**: which paragraphs lack evidence, examples, or depth?',
+      '- **Missing citations**: which factual claims lack `[[itemId:N]]` references?',
+      '- **Weak logic**: where are transitions abrupt or arguments unsupported?',
+      '- **Claim strength**: are any claims stronger than their evidence warrants? (e.g. "demonstrates" with only one source)',
+      '',
+      '### Step 2: Prioritize',
+      'Select the **top 3 most impactful issues** to fix. Be specific about which claim or paragraph needs work.',
+      '',
+      '### Step 3: Produce Improved Version',
+      'Rewrite the section addressing these 3 issues. Use tools to find additional evidence if needed.',
+      '',
+      'Output the complete improved section. Do NOT output a partial section.',
+      'At the very end, append exactly one of: `<!-- self-review: pass -->` or `<!-- self-review: fail -->`.',
+    );
+
+    return parts.join('\n\n');
   },
 };
 
@@ -271,7 +328,7 @@ const reviewHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
     const { config, phaseOutputs, subTaskOutputs, evidenceManifest, mutable } = ctx;
     const outline = phaseOutputs['outline'] || '';
-    const writingOutputs = subTaskOutputs['writing'] || {};
+    const writingOutputs = subTaskOutputs['section-writing'] || {};
     const draftNoteIds = (mutable._sectionDraftNoteIds || []) as number[];
 
     const parts: string[] = [
@@ -359,7 +416,7 @@ export const researchTaskPreset: PipelinePreset = {
         fallbackPrompt: FALLBACK_OUTLINE_PROMPT,
         disableForceSynthesis: false,
         disableVerification: true,
-        hasSubTasks: true,
+        hasSubTasks: false,
         maxSubTasks: MAX_SECTIONS,
         qualityGate: (state: RunState) => {
           const output = state.phaseOutputs['outline'] || '';
@@ -368,6 +425,22 @@ export const researchTaskPreset: PipelinePreset = {
             return [`Outline has only ${sections.length} sections (expected >= 3) — report may be too thin`];
           }
           return [];
+        },
+        loop: {
+          level: 'phase' as const,
+          maxIterations: 2,
+          shouldContinue: (output: any, mutable: Record<string, any>) => {
+            const sections = parseSections(typeof output === 'string' ? output : '');
+            if (sections.length >= 3 && typeof output === 'string' && output.length > 300) {
+              return false;
+            }
+            const hash = JSON.stringify(sections.map(s => s.title));
+            if (mutable._outlinePrevHash === hash) {
+              return false;
+            }
+            mutable._outlinePrevHash = hash;
+            return true;
+          },
         },
       },
       {
@@ -380,6 +453,35 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_SECTIONS,
+        qualityGate: (state: RunState) => {
+          const warnings: string[] = [];
+          const writingOutputs = state.subTaskOutputs['section-writing'] || {};
+          const sections = Object.entries(writingOutputs);
+
+          for (const [idx, content] of sections) {
+            const text = typeof content === 'string' ? content : '';
+            if (!text) continue;
+            const citations = (text.match(/\[\[itemId:\d+\]\]/g) || []).length;
+
+            if (citations === 0) {
+              warnings.push(`[Writing] Section ${parseInt(idx) + 1}: no citations`);
+            }
+            if (text.length < 800) {
+              warnings.push(`[Writing] Section ${parseInt(idx) + 1}: too short (${text.length} chars, minimum 800)`);
+            }
+          }
+
+          return warnings;
+        },
+        loop: {
+          level: 'subtask' as const,
+          maxIterations: 1,
+          shouldContinue: (draftOutput: string, _subTask: SubTaskDef, mutable: Record<string, any>) => {
+            if (draftOutput.length < 300) return true;
+            if (!draftOutput.match(/\[\[itemId:\d+\]\]/)) return true;
+            return false;
+          },
+        },
       },
       {
         id: 'review',
@@ -456,6 +558,19 @@ export const researchTaskPreset: PipelinePreset = {
           } catch { /* non-blocking */ }
           return base.parseOutput(content, ctx);
         },
+        buildLoopMessage: async (ctx: PhaseContext, previousOutput: string) => {
+          // Include full context from base buildMessage + previous output + improvement instructions
+          const baseMessage = await base.buildMessage(ctx);
+          return [
+            baseMessage,
+            `\n## Your Previous Outline (needs improvement)\n${previousOutput.slice(0, 5000)}`,
+            '',
+            '## Review & Improve Your Outline',
+            '- Ensure at least 3 sections with meaningful descriptions',
+            '- Avoid redundancy, ensure comprehensive coverage',
+            '- Output sections as `## N. Section Title` followed by a description.',
+          ].join('\n\n');
+        },
       };
     })(),
     'section-writing': (() => {
@@ -465,6 +580,19 @@ export const researchTaskPreset: PipelinePreset = {
           try {
             state.evidenceStore.setPhaseLabel('Phase 4: Writing', subTask.label || '');
           } catch { /* non-blocking */ }
+        },
+        parseOutput: (_content: string, ctx: PhaseContext) => {
+          // Build subTasks from outline sections stored in mutable.
+          // This enables runSubTasks for per-section execution.
+          const sections = (ctx.mutable as any)._outlineSections || [];
+          return {
+            output: _content,
+            subTasks: sections.map((s: any, i: number) => ({
+              id: `section-${i}`,
+              label: s.title || `Section ${i + 1}`,
+              payload: { section: s, index: i },
+            })),
+          };
         },
       };
     })(),
@@ -750,7 +878,7 @@ export const researchTaskPreset: PipelinePreset = {
       if (e.type === 'academic-search') {
         return {
           noteId: e.noteId,
-          citation: getString('research-academic-search', { args: { source: e.source || '' } }) || `[${e.source || ''}]`,
+          citation: getString('research-academic-search', { args: { source: e.source || '' } }),
           type: e.type,
           excerpt: e.excerpt,
         };
@@ -780,8 +908,8 @@ export const researchTaskPreset: PipelinePreset = {
       const timestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
       const title = (config.question || '').slice(0, 60);
       const html =
-        `<h1>${getString('research-report-note-title') || 'Research Report'} ${escapeHtml(title)}</h1>\n` +
-        `<p><b>${getString('research-generated-at') || 'Generated at'}</b> ${timestamp}</p><hr/>\n` +
+        `<h1>${getString('research-report-note-title')} ${escapeHtml(title)}</h1>\n` +
+        `<p><b>${getString('research-generated-at')}</b> ${timestamp}</p><hr/>\n` +
         noteMarkdownToHtml(effectiveContent);
       const note = new Zotero.Item('note');
       note.setNote(html);
@@ -824,7 +952,7 @@ export const researchTaskPreset: PipelinePreset = {
           source: e.title || e.source || 'Unknown',
           type: e.type || 'unknown',
         })),
-        learningsCount: state.mutable.learnings?.length || 0,
+        learningsCount: state.mutable.learnings?.length ?? 0,
         // Structured report (Orchestrator.ResearchReport parity)
         report: {
           title: getString('research-report-title', { args: { question: (config.question || '').slice(0, 50) } }),

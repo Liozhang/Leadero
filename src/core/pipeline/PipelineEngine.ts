@@ -490,6 +490,55 @@ class PipelineEngine {
 
         state.phaseOutputs[phase.id] = phaseResult.output;
 
+        // ── Phase-level loop (e.g. outline self-review) ──
+        if (phase.loop && phase.loop.level === 'phase') {
+          const loopConfig = phase.loop;
+          let loopIter = state.mutable._phaseLoopIteration ?? 0;
+          let currentOutput = phaseResult.output;
+
+          while (loopIter < loopConfig.maxIterations) {
+            try {
+              if (!loopConfig.shouldContinue(currentOutput, state.mutable)) break;
+            } catch { break; }
+            loopIter++;
+            state.mutable._phaseLoopIteration = loopIter;
+            state.report(
+              `${phase.label} improvement round ${loopIter}`,
+              loopIter,
+              { phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length } },
+            );
+
+            const ctx: PhaseContext = {
+              config: state.config, phase, phaseOutputs: state.phaseOutputs,
+              subTaskOutputs: state.subTaskOutputs,
+              evidenceManifest: state.evidenceStore.getManifestSummary(),
+              mutable: state.mutable,
+            };
+            const loopMessage = phaseHooks.buildLoopMessage
+              ? await phaseHooks.buildLoopMessage(ctx, currentOutput)
+              : await phaseHooks.buildMessage(ctx);
+
+            const loopResult = await this.runPhaseOnce(agent, phase, phaseHooks, state, i, preset, loopMessage);
+
+            if (loopResult.truncated) {
+              phaseResult.output = loopResult.output;
+              phaseResult.truncated = true;
+              state.phaseOutputs[phase.id] = loopResult.output;
+              break;
+            }
+
+            currentOutput = loopResult.output;
+            state.phaseOutputs[phase.id] = currentOutput;
+
+            await this.savePhaseState(state.sessionId, state, i, 0);
+            this.checkCancel(state.sessionId);
+          }
+          // Clean up loop tracking state
+          phaseResult.output = currentOutput;
+          delete state.mutable._phaseLoopIteration;
+          delete state.mutable._outlinePrevHash;
+        }
+
         // ── Handle sub-tasks if any ──
         if (phaseResult.subTasks && phaseResult.subTasks.length > 0) {
           const maxSub = phase.maxSubTasks ?? phaseResult.subTasks.length;
@@ -576,7 +625,46 @@ class PipelineEngine {
   }
 
   /**
+   * Build onIteration callback for agent.execute.
+   * Extracted to avoid duplicating across runPhaseOnce, runSubTasks, and subtask loop.
+   */
+  private makeOnIteration(
+    hooks: PhaseHooks,
+    state: RunState,
+    reportIterations: boolean = true,
+  ): (iteration: number, info: { status: string; tools?: any[] }) => void {
+    return (iteration: number, info: { status: string; tools?: any[] }) => {
+      if (reportIterations) {
+        state.report(`iter-${iteration}-${info.status}`, iteration, { toolCallCount: iteration });
+      }
+
+      const tools = info.tools || [];
+      for (const t of tools) {
+        hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
+
+        if (t.name && t.result !== undefined) {
+          const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
+          const truncatedResult = rawResult.length > 2000
+            ? rawResult.slice(0, 2000) + '...[truncated]'
+            : rawResult;
+          state.actionLog.push({
+            toolName: t.name,
+            arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),
+            result: truncatedResult,
+            success: t.success,
+          } as AgentAction);
+        }
+      }
+
+      if (state.actionLog.length > 500) {
+        state.actionLog = state.actionLog.slice(-200);
+      }
+    };
+  }
+
+  /**
    * Execute a single phase via AgentEngine.
+   * Thin wrapper that handles preMessage injection, then delegates to runPhaseOnce.
    */
   private async runPhase(
     agent: any,
@@ -599,12 +687,37 @@ class PipelineEngine {
 
     // Pre-message (from beforePipeline) is injected only in the first phase,
     // then marked as consumed to avoid double-injection in subsequent phases.
-    // We don't delete it to keep it in checkpoint for resume safety.
     let fullMessage = userMessage;
     if (state.mutable.preMessage && !state.mutable._preMessageConsumed) {
       fullMessage = `${state.mutable.preMessage}\n\n${userMessage}`;
       state.mutable._preMessageConsumed = true;
     }
+
+    return this.runPhaseOnce(agent, phase, hooks, state, phaseIndex, preset, fullMessage);
+  }
+
+  /**
+   * Core phase execution — builds systemPrompt, calls agent.execute,
+   * handles onToolResult/onIteration, truncated detection, and parseOutput.
+   * Reusable by both runPhase (normal) and phase-level loop (with messageOverride).
+   */
+  private async runPhaseOnce(
+    agent: any,
+    phase: PhaseDefinition,
+    hooks: PhaseHooks,
+    state: RunState,
+    phaseIndex: number,
+    preset: PipelinePreset,
+    messageOverride: string,
+  ): Promise<{ output: any; subTasks?: SubTaskDef[]; truncated?: boolean }> {
+    const ctx: PhaseContext = {
+      config: state.config,
+      phase,
+      phaseOutputs: state.phaseOutputs,
+      subTaskOutputs: state.subTaskOutputs,
+      evidenceManifest: state.evidenceStore.getManifestSummary(),
+      mutable: state.mutable,
+    };
 
     const template = phase.systemPromptKey
       ? promptTemplateManager.getTemplate(phase.systemPromptKey)
@@ -617,45 +730,19 @@ class PipelineEngine {
     }
 
     const result = await agent.execute({
-      message: fullMessage,
+      message: messageOverride,
       mode: 'agent',
       soulId: state.sessionId,
       customInstructions: systemPrompt,
       disableForceSynthesis: phase.disableForceSynthesis ?? false,
       disableVerification: phase.disableVerification ?? true,
-      idleTimeoutMs: phase.idleTimeoutMs || 600000,
+      idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
       preserveCancel: true,
       allowedTools: phase.allowedTools,
       onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
         agent.resolveApproval(approvalId, 'allow_session');
       },
-      onIteration: (iteration: number, info: { status: string; tools?: any[] }) => {
-        state.report(`iter-${iteration}-${info.status}`, iteration, {
-          toolCallCount: iteration,
-        });
-
-        const tools = info.tools || [];
-        for (const t of tools) {
-          hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
-
-          if (t.name && t.result !== undefined) {
-            const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
-            const truncatedResult = rawResult.length > 2000
-              ? rawResult.slice(0, 2000) + '...[truncated]'
-              : rawResult;
-            state.actionLog.push({
-              toolName: t.name,
-              arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),
-              result: truncatedResult,
-              success: t.success,
-            } as AgentAction);
-          }
-        }
-
-        if (state.actionLog.length > 500) {
-          state.actionLog = state.actionLog.slice(-200);
-        }
-      },
+      onIteration: this.makeOnIteration(hooks, state),
       context: {
         collectionId: state.config.collectionId,
         researchCollectionId: state.outputCollectionId,
@@ -738,32 +825,13 @@ class PipelineEngine {
         customInstructions: systemPrompt,
         disableForceSynthesis: phase.disableForceSynthesis ?? false,
         disableVerification: phase.disableVerification ?? true,
-        idleTimeoutMs: phase.idleTimeoutMs || 600000,
+        idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
         preserveCancel: true,
         allowedTools: phase.allowedTools,
         onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
           agent.resolveApproval(approvalId, 'allow_session');
         },
-        onIteration: (_iteration: number, info: { status: string; tools?: any[] }) => {
-          const tools = info.tools || [];
-          for (const t of tools) {
-            hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
-
-            if (t.name && t.result !== undefined) {
-              const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
-              const truncatedResult = rawResult.length > 2000 ? rawResult.slice(0, 2000) + '...' : rawResult;
-              state.actionLog.push({
-                toolName: t.name,
-                arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),
-                result: truncatedResult,
-                success: t.success,
-              } as AgentAction);
-            }
-          }
-          if (state.actionLog.length > 500) {
-            state.actionLog = state.actionLog.slice(-200);
-          }
-        },
+        onIteration: this.makeOnIteration(hooks, state, false),
         context: {
           collectionId: state.config.collectionId,
           researchCollectionId: state.outputCollectionId,
@@ -793,6 +861,78 @@ class PipelineEngine {
 
       if (hooks.onSubTaskComplete) {
         await hooks.onSubTaskComplete(i, subTasks[i], result.content || '', state);
+      }
+
+      // ── Subtask-level loop (e.g. section self-review) ──
+      if (phase.loop && phase.loop.level === 'subtask') {
+        const subLoopConfig = phase.loop;
+        const loopKey = `_subLoop_${i}`;
+        let subIter = state.mutable[loopKey] ?? 0;
+        let currentDraft = state.subTaskOutputs[phase.id][i] ?? '';
+
+        while (subIter < subLoopConfig.maxIterations) {
+          try {
+            if (!subLoopConfig.shouldContinue(currentDraft, subTasks[i], state.mutable)) break;
+          } catch { break; }
+          subIter++;
+          state.mutable[loopKey] = subIter;
+          state.report(`${phase.label}: ${subTasks[i].label} self-review round ${subIter}`, subIter);
+
+          const loopMsg = hooks.buildSubTaskLoopMessage
+            ? await hooks.buildSubTaskLoopMessage(ctx, subTasks[i], currentDraft)
+            : await hooks.buildMessage(ctx, subTasks[i]);
+
+          // Rebuild systemPrompt (manifest may have changed from tool calls)
+          let loopSystemPrompt = template?.content || phase.fallbackPrompt;
+          const loopManifest = state.evidenceStore.getManifestSummary();
+          if (loopManifest) loopSystemPrompt += '\n\n' + loopManifest;
+
+          const loopResult = await agent.execute({
+            message: loopMsg,
+            mode: 'agent',
+            soulId: state.sessionId,
+            customInstructions: loopSystemPrompt,
+            disableForceSynthesis: phase.disableForceSynthesis ?? false,
+            disableVerification: phase.disableVerification ?? true,
+            idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
+            preserveCancel: true,
+            allowedTools: phase.allowedTools,
+            onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
+              agent.resolveApproval(approvalId, 'allow_session');
+            },
+            onIteration: this.makeOnIteration(hooks, state, false),
+            context: {
+              collectionId: state.config.collectionId,
+              researchCollectionId: state.outputCollectionId,
+              selectedItems: state.config.selectedItems,
+            },
+          });
+
+          this.checkCancel(state.sessionId);
+          currentDraft = loopResult.content || '';
+
+          // Strip self-review tags before storage
+          currentDraft = currentDraft.replace(/<!-- self-review: \w+ -->\s*/g, '').trim();
+
+          state.subTaskOutputs[phase.id][i] = currentDraft;
+
+          // Update prevDraftEnding for section-to-section continuity
+          const draftParagraphs = currentDraft.split('\n\n').filter(Boolean);
+          const draftTail = draftParagraphs.length > 1
+            ? draftParagraphs.slice(-2).join('\n\n')
+            : (draftParagraphs[0] || '');
+          state.mutable.prevDraftEnding = draftTail.slice(0, 1500);
+
+          // Re-call onSubTaskComplete to update Zotero note
+          if (hooks.onSubTaskComplete) {
+            await hooks.onSubTaskComplete(i, subTasks[i], currentDraft, state);
+          }
+
+          await this.savePhaseState(state.sessionId, state, phaseIndex, i + 1);
+          this.checkCancel(state.sessionId);
+        }
+        // Clean up loop tracking state
+        delete state.mutable[loopKey];
       }
 
       await this.savePhaseState(state.sessionId, state, phaseIndex, i + 1);

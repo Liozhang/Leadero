@@ -272,7 +272,7 @@ export const citationTracePreset: PipelinePreset = {
       data: {
         graphContent,
         seedAnalysis: state.phaseOutputs['seed-analysis'] || '',
-        discoveredCount: state.mutable.discoveredPapers?.length || 0,
+        discoveredCount: state.mutable.discoveredPapers?.length ?? 0,
       },
       reportContent: typeof reportContent === 'string' ? reportContent : String(reportContent),
       completedAt: Date.now(),
