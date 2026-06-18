@@ -146,9 +146,23 @@ export function ReadingTimeDashboard(): React.ReactElement {
             <h2>{getString('usage-tab-reading')}</h2>
           </div>
 
-          <ReadingStatsCards stats={stats} streak={streak} />
-
           <ReadingHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
+
+          <div className="usage-global-range">
+            {(['7d', '30d', 'all'] as ReadingRangeType[]).map(r => (
+              <Button
+                key={r}
+                size="md"
+                variant="outline"
+                className={range === r ? 'active' : ''}
+                onClick={() => setRange(r)}
+              >
+                {getString(`usage-${r}`)}
+              </Button>
+            ))}
+          </div>
+
+          <ReadingStatsCards stats={stats} streak={streak} />
 
           <ReadingBreakdown
             stats={stats}
@@ -156,8 +170,6 @@ export function ReadingTimeDashboard(): React.ReactElement {
             onViewChange={setBreakdownView}
             itemNames={itemNames}
             collectionNames={collectionNames}
-            range={range}
-            onRangeChange={setRange}
           />
         </>
       ) : (
@@ -254,11 +266,15 @@ const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColor
     }
   }
 
+  const totalMinutesSum = cells.reduce((s, c) => s + c.minutes, 0);
+  const activeDays = cells.filter(c => c.minutes > 0).length;
+  const heatmapAriaLabel = `${getString('reading-heatmap-title')}: ${formatReadingTime(totalMinutesSum)}, ${activeDays} ${getString('reading-sessions')}`;
+
   return (
     <div className="usage-heatmap-section">
       <div className="usage-heatmap-header">
         <span>{getString('reading-heatmap-title')}</span>
-        <div className="usage-color-picker">
+        <div className="usage-color-picker" role="radiogroup" aria-label={getString('reading-heatmap-title')}>
           {HEATMAP_COLORS.map(c => (
             <button
               key={c.id}
@@ -266,6 +282,9 @@ const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColor
               style={{ background: c.color }}
               onClick={() => onColorChange(c.id)}
               title={getString(c.labelKey)}
+              aria-label={getString(c.labelKey)}
+              role="radio"
+              aria-checked={activeColorId === c.id}
             />
           ))}
         </div>
@@ -283,7 +302,7 @@ const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColor
           <div className="usage-heatmap-labels">
             {dayLabels.map((label, i) => <span key={i}>{label}</span>)}
           </div>
-          <div className="usage-heatmap-grid">
+          <div className="usage-heatmap-grid" role="img" aria-label={heatmapAriaLabel}>
             {cells.map((cell, i) => (
               <div
                 key={i}
@@ -314,10 +333,9 @@ const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColor
 });
 
 /* ── Breakdown ── */
-const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onViewChange, itemNames, collectionNames, range, onRangeChange }: {
+const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onViewChange, itemNames, collectionNames }: {
   stats: ReadingTimeStats; view: ReadingBreakdownView; onViewChange: (v: ReadingBreakdownView) => void;
   itemNames: Record<number, string>; collectionNames: Record<number, string>;
-  range: ReadingRangeType; onRangeChange: (r: ReadingRangeType) => void;
 }): React.ReactElement {
   const tabs: { id: ReadingBreakdownView; labelKey: string }[] = [
     { id: 'item', labelKey: 'reading-by-item' },
@@ -348,19 +366,6 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
             </Button>
           ))}
         </div>
-        <div className="usage-range-bar">
-          {(['7d', '30d', 'all'] as ReadingRangeType[]).map(r => (
-            <Button
-              key={r}
-              size="md"
-              variant="outline"
-              className={range === r ? 'active' : ''}
-              onClick={() => onRangeChange(r)}
-            >
-              {getString(`usage-${r}`)}
-            </Button>
-          ))}
-        </div>
       </div>
 
       {hasRows ? (
@@ -376,8 +381,8 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
                 <div className="usage-bar-label-row">
                   <span className="usage-bar-name">{label}</span>
                   <span className="usage-bar-meta">
-                    {row.sessions?.toLocaleString() || 0}
-                    {' \u00b7 '}{formatReadingTime(row.minutes || 0)}
+                    {(row.sessions ?? 0).toLocaleString()}
+                    {' \u00b7 '}{formatReadingTime(row.minutes ?? 0)}
                   </span>
                 </div>
                 <div className="usage-bar-track" style={{ width: `${barWidthPct}%` }}>
