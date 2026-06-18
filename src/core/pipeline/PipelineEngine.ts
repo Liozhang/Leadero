@@ -618,7 +618,7 @@ class PipelineEngine {
         for (const t of tools) {
           hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
 
-          if (t.name) {
+          if (t.name && t.result !== undefined) {
             const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
             const truncatedResult = rawResult.length > 2000
               ? rawResult.slice(0, 2000) + '...[truncated]'
