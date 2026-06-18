@@ -495,7 +495,7 @@
   line-height: 1.5;
   color: var(--fill-primary);
   padding: var(--space-1-5) var(--space-2);
-  background: var(--fill-quaternary);
+  background: var(--fill-quarternary);
   border-radius: var(--radius-sm);
   word-break: break-word;
 }
@@ -510,7 +510,7 @@
   color: var(--fill-secondary);
   line-height: 1.5;
   padding: var(--space-2);
-  background: var(--fill-quaternary);
+  background: var(--fill-quarternary);
   border-radius: var(--radius-sm);
 }
 
@@ -623,13 +623,24 @@
 .leadero-root .profile-error-card {
   padding: var(--space-5);
   background: var(--accent-red-bg);
-  border: 1px solid rgba(229, 83, 75, 0.2);
+  border: 1px solid var(--accent-red-ring);
   border-radius: var(--radius-lg);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* Feedback card (success toast) */
+.leadero-root .profile-feedback-card {
+  padding: var(--space-3) var(--space-4);
+  background: var(--accent-blue-bg);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--accent-blue);
+  text-align: center;
+  transition: opacity var(--transition-normal);
 }
 .leadero-root .profile-error-text {
   color: var(--accent-red);
