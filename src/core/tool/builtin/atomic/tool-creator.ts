@@ -1,12 +1,12 @@
 /**
- * create-skill handler.
+ * create-tool handler.
  *
  * Writes a .md file to the custom tools directory and reloads
  * the appropriate manager so the new tool is immediately available.
  *
  * Three modes:
  *   - code-based tool: language + code → ToolManager (tool layer)
- *   - workflow skill:  allowedTools + body → workflow ToolManager
+ *   - workflow tool:  allowedTools + body → workflow ToolManager
  *   - plain tool:      (neither) → ToolManager (tool layer)
  */
 
@@ -15,7 +15,7 @@ import ToolManager from "../../ToolManager";
 import { getCustomToolPath, ensureCustomToolDir } from "../../ToolPaths";
 
 // ---------------------------------------------------------------------------
-// Tool markdown builders (merged from skill-markdown.ts)
+// Tool markdown builders
 // ---------------------------------------------------------------------------
 
 export interface CreateToolArgs {
@@ -25,9 +25,9 @@ export interface CreateToolArgs {
   category?: string;
   language?: string;
   code?: string;
-  /** Workflow skill: list of tool IDs this skill may call */
+  /** Workflow tool: list of tool IDs this tool may call */
   allowedTools?: string[];
-  /** Workflow skill: markdown body with step-by-step instructions */
+  /** Workflow tool: markdown body with step-by-step instructions */
   body?: string;
   parameters?: Array<{
     name: string;
@@ -120,7 +120,7 @@ export async function createTool(
     return {
       success: false,
       toolId: args.id,
-      error: "Skill ID must be kebab-case (e.g., my-analysis-skill)",
+      error: "Tool ID must be kebab-case (e.g., my-analysis-tool)",
     };
   }
 
@@ -134,11 +134,11 @@ export async function createTool(
     };
   }
 
-  // 4. Determine if this is a workflow skill
-  const isWorkflowSkill = !!(args.allowedTools && args.allowedTools.length > 0 && args.body);
+  // 4. Determine if this is a workflow tool
+  const isWorkflow = !!(args.allowedTools && args.allowedTools.length > 0 && args.body);
 
   // 5. Build markdown content
-  const content = isWorkflowSkill
+  const content = isWorkflow
     ? buildWorkflowMarkdown(args)
     : buildToolMarkdown(args);
 
@@ -150,7 +150,7 @@ export async function createTool(
     return {
       success: false,
       toolId: args.id,
-      error: `Failed to write skill file: ${e.message}`,
+      error: `Failed to write tool file: ${e.message}`,
     };
   }
 

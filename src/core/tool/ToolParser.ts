@@ -74,7 +74,7 @@ function parseRawYaml(raw: string): Record<string, any> {
 
 /**
  * Lightweight frontmatter extraction without validation.
- * Used to detect file type (Leadero skill vs prompt skill) before full parsing.
+ * Used to detect file type (Leadero tool vs prompt tool) before full parsing.
  */
 export function extractFrontmatter(content: string): {
   frontmatter: Record<string, any>;
@@ -88,7 +88,7 @@ export function extractFrontmatter(content: string): {
   };
 }
 
-// ── Prompt skill parsing ──
+// ── Prompt tool parsing ──
 
 /**
  * Parse allowed-tools from frontmatter.
@@ -112,7 +112,7 @@ export function parseAllowedTools(raw: any): string[] {
   return [];
 }
 
-/** Extended parsed result for prompt skills with extra metadata. */
+/** Extended parsed result for prompt tools with extra metadata. */
 export interface ParsedPromptTool extends ParsedTool {
   rawFrontmatter: Record<string, any>;
   shell?: string;
@@ -124,9 +124,9 @@ export interface ParsedPromptTool extends ParsedTool {
 }
 
 /**
- * Parse a prompt-based skill.
- * Does not require id/name — generates skill id from filename.
- * Prompt skills use directory name as identity; we use filename.
+ * Parse a prompt-based tool.
+ * Does not require id/name — generates tool id from filename.
+ * Prompt tools use directory name as identity; we use filename.
  */
 export function parsePromptTool(
   content: string,
@@ -134,7 +134,7 @@ export function parsePromptTool(
 ): ParsedPromptTool {
   const extracted = extractFrontmatter(content);
   if (!extracted) {
-    throw new Error("Invalid prompt skill format: missing frontmatter");
+    throw new Error("Invalid prompt tool format: missing frontmatter");
   }
 
   const { frontmatter, body } = extracted;
@@ -179,7 +179,7 @@ export function parsePromptTool(
 export function parseToolMarkdown(content: string): ParsedTool {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
   if (!match) {
-    throw new Error("Invalid SKILL.md format: missing frontmatter");
+    throw new Error("Invalid TOOL.md format: missing frontmatter");
   }
 
   const frontmatterRaw = match[1];
@@ -189,11 +189,11 @@ export function parseToolMarkdown(content: string): ParsedTool {
 
   if (!frontmatter.id || !frontmatter.name || !frontmatter.description) {
     throw new Error(
-      "Invalid SKILL.md frontmatter: id, name, and description are required",
+      "Invalid TOOL.md frontmatter: id, name, and description are required",
     );
   }
 
-  // Extract code block from body (for code-based custom skills)
+  // Extract code block from body (for code-based custom tools)
   let code: string | undefined;
   const codeBlockMatch = body.match(/```(\w+)\n([\s\S]*?)```/);
   if (codeBlockMatch) {
@@ -312,7 +312,7 @@ export function toolFromParsed(
   };
 }
 
-// ── Skill-layer parsing (.md with allowed-tools) ──
+// ── Workflow-layer parsing (.md with allowed-tools) ──
 
 interface WorkflowFrontmatter {
   id: string;
@@ -394,14 +394,14 @@ function parseWorkflowFrontmatter(raw: string): WorkflowFrontmatter {
 export function parseWorkflow(content: string, source: "builtin" | "custom"): Workflow {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
   if (!match) {
-    throw new Error("Invalid skill doc format: missing frontmatter");
+    throw new Error("Invalid tool doc format: missing frontmatter");
   }
 
   const frontmatter = parseWorkflowFrontmatter(match[1]);
   const body = match[2].trim();
 
   if (!frontmatter.id || !frontmatter.name || !frontmatter.description) {
-    throw new Error("Invalid skill doc frontmatter: id, name, and description are required");
+    throw new Error("Invalid tool doc frontmatter: id, name, and description are required");
   }
 
   const allowedTools = parseAllowedTools(frontmatter["allowed-tools"]);

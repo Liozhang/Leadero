@@ -1,4 +1,4 @@
-/** memory skill handlers — user profile, facts, rules, session summaries. */
+/** memory tool handlers — user profile, facts, rules, session summaries. */
 
 const handlers = {
 
@@ -160,7 +160,7 @@ const handlers = {
 
   // ── Experience system handlers ───────────────────────
 
-  async getSkillStats(_args?: Record<string, never>): Promise<{
+  async getToolStats(_args?: Record<string, never>): Promise<{
     tools: Array<{ toolId: string; totalCalls: number; successRate: number; avgDurationMs: number }>;
     overall: { totalCalls: number; overallSuccessRate: number };
   }> {

@@ -1,4 +1,4 @@
-/** tags skill handlers. */
+/** tags tool handlers. */
 
 const handlers = {
 

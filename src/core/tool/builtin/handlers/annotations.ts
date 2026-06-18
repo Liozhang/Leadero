@@ -1,4 +1,4 @@
-/** annotations skill handlers. */
+/** annotations tool handlers. */
 
 /**
  * Generate a random 8-char hex key (fallback when Zotero.DataObjectUtilities is unavailable).

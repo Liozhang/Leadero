@@ -1,18 +1,18 @@
 /**
- * Duplicate Detection & Management Skills
+ * Duplicate Detection & Management Tools
  *
- * Atomic skills for finding and merging duplicate items.
+ * Atomic tools for finding and merging duplicate items.
  * Uses Zotero.Duplicates module for detection and safe transaction-based merging.
  *
- * @module core/skill/builtin/duplicateSkills
+ * @module core/tool/builtin/duplicateTools
  */
 
 import DuplicateAdapter from "../../zotero/duplicateAdapter";
 import type { DuplicateSet } from "../../../types/duplicates";
 
-type SkillResult = { success: boolean; data?: any; error?: string };
+type ToolResult = { success: boolean; data?: any; error?: string };
 
-export const duplicateSkills = {
+export const duplicateTools = {
   /**
    * find-duplicates
    *
@@ -24,12 +24,12 @@ export const duplicateSkills = {
    * - Title + year similarity (fuzzy)
    *
    * @param args: { libraryID?: number, limit?: number }
-   * @returns SkillResult with array of duplicate sets
+   * @returns ToolResult with array of duplicate sets
    */
   async "find-duplicates"(
     args: { libraryID?: number; limit?: number },
     _context: unknown
-  ): Promise<SkillResult> {
+  ): Promise<ToolResult> {
     const { libraryID = 0, limit = 50 } = args;
 
     try {
@@ -86,7 +86,7 @@ export const duplicateSkills = {
    *   mergeNotes?: boolean,
    *   mergeTags?: boolean
    * }
-   * @returns SkillResult with merged item ID
+   * @returns ToolResult with merged item ID
    */
   async "merge-duplicates"(
     args: {
@@ -97,7 +97,7 @@ export const duplicateSkills = {
       mergeTags?: boolean;
     },
     _context: unknown
-  ): Promise<SkillResult> {
+  ): Promise<ToolResult> {
     const { primaryItemID, secondaryItemID, mergeAttachments, mergeNotes, mergeTags } = args;
 
     // Validate
@@ -151,12 +151,12 @@ export const duplicateSkills = {
    * Useful for showing user which items are duplicates of the one they're viewing.
    *
    * @param args: { itemID: number }
-   * @returns SkillResult with duplicate set or null if not a duplicate
+   * @returns ToolResult with duplicate set or null if not a duplicate
    */
   async "duplicates-get-for-item"(
     args: { itemID: number },
     _context: unknown
-  ): Promise<SkillResult> {
+  ): Promise<ToolResult> {
     const { itemID } = args;
 
     if (!itemID) {
@@ -204,4 +204,4 @@ export const duplicateSkills = {
   },
 };
 
-export default duplicateSkills;
+export default duplicateTools;

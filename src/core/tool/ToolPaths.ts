@@ -9,27 +9,27 @@ import fileManager from "../files/FileManager";
 import { resolveHomeDir } from "../../utils/path";
 import { getPref, setPref } from "../../utils/prefs";
 
-const DEFAULT_TOOLS_DIR = "/.claude/skills";
+const DEFAULT_TOOLS_DIR = "/.claude/tools";
 
 /**
  * Returns the resolved absolute path of the custom tools directory.
  *
  * Resolution order:
- * 1. User-configured `skills.customDir` preference (if non-empty)
+ * 1. User-configured `tools.customDir` preference (if non-empty)
  * 2. `fallbackDir` parameter (if provided — used by SkillInstaller for Zotero data dir)
- * 3. `~/.claude/skills` (home directory default)
+ * 3. `~/.claude/tools` (home directory default)
  *
  * Only persists the default path to prefs when no fallbackDir is used,
  * to avoid overwriting a caller-specific fallback with the global default.
  */
 export function getCustomToolDir(fallbackDir?: string): string {
-  let customDir = getPref("skills.customDir") as string;
+  let customDir = getPref("tools.customDir") as string;
   if (!customDir) {
     if (fallbackDir) {
       return fallbackDir;
     }
     customDir = resolveHomeDir() + DEFAULT_TOOLS_DIR;
-    setPref("skills.customDir", customDir);
+    setPref("tools.customDir", customDir);
   }
   return resolveHomeDir(customDir);
 }
@@ -41,7 +41,7 @@ export function getCustomToolPath(toolId: string): string {
 
 /**
  * Ensures the custom tools directory exists.
- * When `fallbackDir` is provided, uses it as the default instead of `~/.claude/skills`.
+ * When `fallbackDir` is provided, uses it as the default instead of `~/.claude/tools`.
  * Returns the resolved directory path on success, or `null` on failure.
  */
 export async function ensureCustomToolDir(fallbackDir?: string): Promise<string | null> {

@@ -1,4 +1,4 @@
-/** maintenance skill handlers — tag analysis, merging, library stats, health reports. */
+/** maintenance tool handlers — tag analysis, merging, library stats, health reports. */
 
 const handlers = {
 

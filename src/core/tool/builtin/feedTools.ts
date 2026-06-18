@@ -1,10 +1,10 @@
 /**
- * RSS Feed Management Skills
+ * RSS Feed Management Tools
  *
- * Atomic skills for RSS/Atom feed subscription, listing, updating,
+ * Atomic tools for RSS/Atom feed subscription, listing, updating,
  * and item retrieval. All operations are stateless and use FeedAdapter.
  *
- * @module core/skill/builtin/feedSkills
+ * @module core/tool/builtin/feedTools
  */
 
 import FeedAdapter from "../../zotero/feedAdapter";
@@ -16,22 +16,22 @@ import type { ZoteroFeed, FeedItemSummary } from "../../../types/feeds";
 const Zotero = (globalThis as any).Zotero;
 
 // Context not used in these simple wrappers
-type SkillContext = any;
-type SkillResult = { success: boolean; data?: any; error?: string };
+type ToolContext = any;
+type ToolResult = { success: boolean; data?: any; error?: string };
 
-export const feedSkills = {
+export const feedTools = {
   /**
    * rss-subscribe
    *
    * Subscribe to a new RSS/Atom feed.
    *
    * @param args: { url: string, name?: string, refreshHours?: number }
-   * @returns SkillResult with feed data or error
+   * @returns ToolResult with feed data or error
    */
   async "rss-subscribe"(
     args: { url: string; name?: string; refreshHours?: number },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { url, name, refreshHours } = args;
 
     try {
@@ -70,12 +70,12 @@ export const feedSkills = {
    * List all RSS feed subscriptions with summary info.
    *
    * @param args: {}
-   * @returns SkillResult with array of feeds
+   * @returns ToolResult with array of feeds
    */
   async "rss-list-feeds"(
     _args: Record<string, never>,
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     try {
       const feeds = await FeedAdapter.getAllFeeds();
 
@@ -108,12 +108,12 @@ export const feedSkills = {
    * Manually update a feed to fetch new articles.
    *
    * @param args: { feedKey: string }
-   * @returns SkillResult with new item count
+   * @returns ToolResult with new item count
    */
   async "rss-update-feed"(
     args: { feedKey: string },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { feedKey } = args;
 
     if (!feedKey) {
@@ -157,12 +157,12 @@ export const feedSkills = {
    * List items from RSS feeds with optional filtering.
    *
    * @param args: { feedKey?: string, unreadOnly?: boolean, limit?: number }
-   * @returns SkillResult with array of items
+   * @returns ToolResult with array of items
    */
   async "rss-list-items"(
     args: { feedKey?: string; unreadOnly?: boolean; limit?: number },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { feedKey, unreadOnly = false, limit = 50 } = args;
 
     try {
@@ -211,12 +211,12 @@ export const feedSkills = {
    * or application/atom+xml tags.
    *
    * @param args: { url: string } - Webpage URL to scan for feeds
-   * @returns SkillResult with array of discovered feeds
+   * @returns ToolResult with array of discovered feeds
    */
   async "discover-rss-feeds"(
     args: { url: string },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { url } = args;
 
     // Input validation
@@ -323,8 +323,8 @@ export const feedSkills = {
    */
   async "rss-score-relevance"(
     args: { feedKey?: string; maxItems?: number; query?: string },
-    _context: SkillContext,
-  ): Promise<SkillResult> {
+    _context: ToolContext,
+  ): Promise<ToolResult> {
     const maxItems = Math.min(args.maxItems || 30, 50);
 
     try {
@@ -450,8 +450,8 @@ export const feedSkills = {
    */
   async "rss-read-article"(
     args: { url: string },
-    _context: SkillContext,
-  ): Promise<SkillResult> {
+    _context: ToolContext,
+  ): Promise<ToolResult> {
     const { url } = args;
 
     if (!url || typeof url !== "string") {
@@ -511,7 +511,7 @@ function cosineSim(a: number[], b: number[]): number {
 function keywordRelevanceFallback(
   items: FeedItemSummary[],
   query: string,
-): SkillResult {
+): ToolResult {
   const queryWords = new Set(query.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
   const scored = items.map(item => {
     const text = `${item.title || ""} ${item.abstract || ""} ${Array.isArray(item.authors) ? item.authors.join(" ") : (item.authors || "")}`.toLowerCase();
@@ -541,4 +541,4 @@ function keywordRelevanceFallback(
   };
 }
 
-export default feedSkills;
+export default feedTools;

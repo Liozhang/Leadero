@@ -1,4 +1,4 @@
-/** items skill handlers. */
+/** items tool handlers. */
 
 import pdfFinder from "../../../metadata/PDFFinder";
 import modelRouter from "../../../ai/ModelRouter";

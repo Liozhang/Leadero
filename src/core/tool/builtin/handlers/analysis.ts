@@ -1,4 +1,4 @@
-/** analysis skill handlers. */
+/** analysis tool handlers. */
 
 import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import FulltextSearch from "../../../search/FulltextSearch";

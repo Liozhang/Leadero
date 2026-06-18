@@ -1,4 +1,4 @@
-/** export skill handlers. */
+/** export tool handlers. */
 
 const handlers = {
 

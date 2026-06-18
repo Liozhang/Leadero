@@ -1,15 +1,15 @@
 import type { ToolConfig } from "../../../../types/tool";
 
 const definitions: ToolConfig[] = [
-      // === Skill Editing ===
+      // === Tool Editing ===
       {
-        id: "get-skill",
-        name: "Get Skill",
+        id: "get-tool",
+        name: "Get Tool",
         description:
-          "Read the raw markdown content of an existing skill (builtin or custom). Use this before editing a skill to see its current content, or to inspect how a builtin skill is structured. Returns the full markdown source including frontmatter, parameters, and handler code. Custom skills are stored as .md files in the user's skill directory. For creating new skills, use create-skill instead.",
+          "Read the raw markdown content of an existing tool (builtin or custom). Use this before editing a tool to see its current content, or to inspect how a builtin tool is structured. Returns the full markdown source including frontmatter, parameters, and handler code. Custom tools are stored as .md files in the user's tool directory. For creating new tools, use create-tool instead.",
         category: "tools",
         parameters: [
-          { name: "skillId", type: "string", description: "Skill ID to read", required: true },
+          { name: "toolId", type: "string", description: "Tool ID to read", required: true },
         ],
         handler: "getTool",
         isPreset: true,
@@ -17,26 +17,26 @@ const definitions: ToolConfig[] = [
         updatedAt: Date.now(),
       },
 
-      // === Dynamic Skill Creation ===
+      // === Dynamic Tool Creation ===
       {
-        id: "create-skill",
-        name: "Create Skill",
+        id: "create-tool",
+        name: "Create Tool",
         description:
-          "Create a new custom skill or tool by writing a .md file. Immediately available after creation. Three modes: (1) Code-based tool: provide language + code; (2) Workflow skill: provide allowedTools + body with step-by-step instructions; (3) Plain tool: just id + name + description.",
+          "Create a new custom tool by writing a .md file. Immediately available after creation. Three modes: (1) Code-based tool: provide language + code; (2) Workflow tool: provide allowedTools + body with step-by-step instructions; (3) Plain tool: just id + name + description.",
         category: "utility",
         parameters: [
-          { name: "id", type: "string", description: "Unique skill ID in kebab-case (e.g., my-analysis-skill)", required: true },
-          { name: "name", type: "string", description: "Human-readable skill name", required: true },
-          { name: "description", type: "string", description: "What the skill does — used as the AI tool description", required: true },
-          { name: "category", type: "string", description: "Skill category (default: custom)", required: false },
-          { name: "language", type: "string", description: "Programming language for code-based skills", required: false, enum: ["javascript", "python", "node", "powershell", "bash"] },
-          { name: "code", type: "string", description: "Source code to execute when the skill is invoked", required: false },
-          { name: "allowedTools", type: "array", description: "For workflow skills: list of tool IDs this skill may call (e.g., [search-library, get-item, create-note])", required: false, items: { type: "string" } },
-          { name: "body", type: "string", description: "For workflow skills: markdown body with step-by-step instructions describing how to orchestrate tools", required: false },
+          { name: "id", type: "string", description: "Unique tool ID in kebab-case (e.g., my-analysis-tool)", required: true },
+          { name: "name", type: "string", description: "Human-readable tool name", required: true },
+          { name: "description", type: "string", description: "What the tool does — used as the AI tool description", required: true },
+          { name: "category", type: "string", description: "Tool category (default: custom)", required: false },
+          { name: "language", type: "string", description: "Programming language for code-based tools", required: false, enum: ["javascript", "python", "node", "powershell", "bash"] },
+          { name: "code", type: "string", description: "Source code to execute when the tool is invoked", required: false },
+          { name: "allowedTools", type: "array", description: "For workflow tools: list of tool IDs this tool may call (e.g., [search-library, get-item, create-note])", required: false, items: { type: "string" } },
+          { name: "body", type: "string", description: "For workflow tools: markdown body with step-by-step instructions describing how to orchestrate tools", required: false },
           {
             name: "parameters",
             type: "array",
-            description: "Skill parameters definition",
+            description: "Tool parameters definition",
             required: false,
             items: {
               type: "object",
@@ -57,16 +57,16 @@ const definitions: ToolConfig[] = [
         updatedAt: Date.now(),
       },
 
-      // === Dynamic Skill Mutation ===
+      // === Dynamic Tool Mutation ===
       {
-        id: "replace-skill-content",
-        name: "Replace Skill Content",
+        id: "replace-tool-content",
+        name: "Replace Tool Content",
         description:
-          "Replace the entire markdown content of an existing custom skill. Builtin skills cannot be edited.",
+          "Replace the entire markdown content of an existing custom tool. Builtin tools cannot be edited.",
         category: "tools",
         parameters: [
-          { name: "skillId", type: "string", description: "Skill ID to edit", required: true },
-          { name: "content", type: "string", description: "Complete new skill markdown content (frontmatter + body)", required: true },
+          { name: "toolId", type: "string", description: "Tool ID to edit", required: true },
+          { name: "content", type: "string", description: "Complete new tool markdown content (frontmatter + body)", required: true },
         ],
         handler: "editTool",
         isPreset: true,
@@ -74,13 +74,13 @@ const definitions: ToolConfig[] = [
         updatedAt: Date.now(),
       },
       {
-        id: "delete-skill",
-        name: "Delete Skill",
+        id: "delete-tool",
+        name: "Delete Tool",
         description:
-          "Delete a custom skill permanently. Builtin skills cannot be deleted.",
+          "Delete a custom tool permanently. Builtin tools cannot be deleted.",
         category: "tools",
         parameters: [
-          { name: "skillId", type: "string", description: "Skill ID to delete", required: true },
+          { name: "toolId", type: "string", description: "Tool ID to delete", required: true },
         ],
         handler: "deleteTool",
         isPreset: true,

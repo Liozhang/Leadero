@@ -1,4 +1,4 @@
-/** research skill handlers. */
+/** research tool handlers. */
 
 import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../../search/EmbeddingStore";

@@ -1,19 +1,19 @@
 /**
- * Retraction Detection Skills
+ * Retraction Detection Tools
  *
- * Atomic skills for checking if papers have been retracted.
+ * Atomic tools for checking if papers have been retracted.
  * Uses Zotero.Retractions module which queries the Retraction Watch Database.
  *
- * @module core/skill/builtin/retractionSkills
+ * @module core/tool/builtin/retractionTools
  */
 
 import RetractionAdapter from "../../zotero/retractionAdapter";
 
 // Context not used in these simple wrappers
-type SkillContext = any;
-type SkillResult = { success: boolean; data?: any; error?: string };
+type ToolContext = any;
+type ToolResult = { success: boolean; data?: any; error?: string };
 
-export const retractionSkills = {
+export const retractionTools = {
   /**
    * check-retraction
    *
@@ -26,12 +26,12 @@ export const retractionSkills = {
    * 4. Title fuzzy match (less reliable)
    *
    * @param args: { itemId: number }
-   * @returns SkillResult with retraction status
+   * @returns ToolResult with retraction status
    */
   async "check-item-retraction"(
     args: { itemId: number },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { itemId } = args;
 
     if (!itemId) {
@@ -81,12 +81,12 @@ export const retractionSkills = {
    * For real-time progress, consider using as an Agent task with maxIterations.
    *
    * @param args: { libraryID?: number, collectionId?: number }
-   * @returns SkillResult with scan results
+   * @returns ToolResult with scan results
    */
   async "scan-library-retractions"(
     args: { libraryID?: number; collectionId?: number },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { libraryID = 0, collectionId } = args;
 
     try {
@@ -159,12 +159,12 @@ export const retractionSkills = {
    * Useful when checking before importing a new item.
    *
    * @param args: { identifier: string }  // DOI or PMID
-   * @returns SkillResult with retraction status
+   * @returns ToolResult with retraction status
    */
   async "retractions-lookup"(
     args: { identifier: string },
-    _context: SkillContext
-  ): Promise<SkillResult> {
+    _context: ToolContext
+  ): Promise<ToolResult> {
     const { identifier } = args;
 
     if (!identifier) {
@@ -205,4 +205,4 @@ export const retractionSkills = {
   },
 };
 
-export default retractionSkills;
+export default retractionTools;

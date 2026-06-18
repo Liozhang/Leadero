@@ -1,4 +1,4 @@
-/** utilities skill handlers. */
+/** utilities tool handlers. */
 
 import { getString } from "../../../../utils/locale";
 import { getPrefDynamic } from "../../../../utils/prefs";
@@ -169,7 +169,7 @@ const handlers = {
     return executeCodeSkill(args);
   },
 
-  async createSkill(args: any): Promise<any> {
+  async createTool(args: any): Promise<any> {
     const { createTool } = await import("../atomic/tool-creator");
     return createTool(args);
   },

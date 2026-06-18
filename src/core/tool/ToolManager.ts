@@ -141,7 +141,7 @@ export class ToolManager {
             const filePath = file.path as string;
             const content = await Zotero.File.getContentsAsync(filePath);
 
-            // === 1. Prompt skill (no id, has description) ===
+            // === 1. Prompt tool (no id, has description) ===
             const fm = extractFrontmatter(content as string);
             if (fm && !fm.frontmatter.id && fm.frontmatter.description) {
               try {
@@ -149,7 +149,7 @@ export class ToolManager {
                 const toolId = parsed.frontmatter.id;
 
                 if (this.tools.has(toolId)) {
-                  Zotero.debug?.(`[Leadero] Prompt skill "${toolId}" conflicts with existing skill, skipping`);
+                  Zotero.debug?.(`[Leadero] Prompt tool "${toolId}" conflicts with existing tool, skipping`);
                   continue;
                 }
 
@@ -167,7 +167,7 @@ export class ToolManager {
                 tool.parameters = [{
                   name: "query",
                   type: "string",
-                  description: parsed.argumentHint || "Input query for the skill",
+                  description: parsed.argumentHint || "Input query for the tool",
                   required: true,
                 }];
 
@@ -175,11 +175,11 @@ export class ToolManager {
                 count++;
                 continue;
               } catch (e) {
-                // Not a valid prompt skill, fall through
+                // Not a valid prompt tool, fall through
               }
             }
 
-            // === 2. Workflow skill (has allowed-tools) — original logic ===
+            // === 2. Workflow (has allowed-tools) — original logic ===
             if (content.includes("allowed-tools")) {
               try {
                 const doc = parseWorkflow(content as string, "custom");
@@ -189,18 +189,18 @@ export class ToolManager {
                 count++;
                 continue;
               } catch {
-                // Not a valid workflow skill — fall through to tool parsing
+                // Not a valid workflow — fall through to tool parsing
               }
             }
 
-            // === 3. Code-based custom skill (has id) — original logic ===
+            // === 3. Code-based custom tool (has id) — original logic ===
             const parsed = parseToolMarkdown(content as string);
             if (parsed.frontmatter.id) {
               const toolId = parsed.frontmatter.id;
 
-              // [ID conflict detection] Prevent custom skill ID from conflicting with existing tools (builtin/preset)
+              // [ID conflict detection] Prevent custom tool ID from conflicting with existing tools (builtin/preset)
               if (this.tools.has(toolId)) {
-                Zotero.debug?.(`[Leadero] Custom skill ID "${toolId}" conflicts with existing skill, skipping`);
+                Zotero.debug?.(`[Leadero] Custom tool ID "${toolId}" conflicts with existing tool, skipping`);
                 continue;
               }
 
@@ -212,12 +212,12 @@ export class ToolManager {
               count++;
             }
           } catch (e) {
-            Zotero.debug("[Leadero] Skill file parse error: " + e);
+            Zotero.debug("[Leadero] Tool file parse error: " + e);
           }
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] Custom skills dir read error: " + e);
+      Zotero.debug("[Leadero] Custom tools dir read error: " + e);
     }
   }
 
@@ -275,31 +275,31 @@ export class ToolManager {
   }
 
   // Load all tools (used after importing from external config)
-  async loadSkills(): Promise<void> {
+  async loadTools(): Promise<void> {
     await this.reload();
   }
 
   isToolEnabled(toolId: string): boolean {
-    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    const disabled: string[] = JSON.parse((getPref("tools.disabled") as string) || "[]");
     return !disabled.includes(toolId);
   }
 
   setToolEnabled(toolId: string, enabled: boolean): void {
-    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    const disabled: string[] = JSON.parse((getPref("tools.disabled") as string) || "[]");
     if (enabled) {
       const idx = disabled.indexOf(toolId);
       if (idx >= 0) disabled.splice(idx, 1);
     } else {
       if (!disabled.includes(toolId)) disabled.push(toolId);
     }
-    setPref("skills.disabled", JSON.stringify(disabled));
+    setPref("tools.disabled", JSON.stringify(disabled));
   }
 
   private registerBuiltinTools(): void {
     for (const tool of builtinToolDefinitions) {
       // Apply i18n: use localized name/desc with fallback to English originals
-      tool.name = getString(`skill-${tool.id}-name` as any, { fallback: tool.name });
-      tool.description = getString(`skill-${tool.id}-desc` as any, { fallback: tool.description });
+      tool.name = getString(`tool-${tool.id}-name` as any, { fallback: tool.name });
+      tool.description = getString(`tool-${tool.id}-desc` as any, { fallback: tool.description });
       this.tools.set(tool.id, tool);
     }
   }
@@ -365,9 +365,9 @@ export class ToolManager {
     "task-create", "task-update", "task-delete",
     // ── Cron management ──
     "cron-create", "cron-update", "cron-delete", "cron-run",
-    // ── Code / skill management ──
-    "execute-code", "create-skill",
-    "replace-skill-content", "delete-skill",
+    // ── Code / tool management ──
+    "execute-code", "create-tool",
+    "replace-tool-content", "delete-tool",
     // ── Memory writes ──
     "record-profile-dimension", "remember-fact", "forget-fact",
     "save-rule", "delete-rule", "record-knowledge",
@@ -424,7 +424,7 @@ export class ToolManager {
     "extract-paper-keywords", "extract-paper-references",
     // ── Collections (select few) ──
     "analyze-tags",
-    // ── Builtin workflow skills ──
+    // ── Builtin workflows ──
     "translate-and-summarize", "deep-literature-review",
     "citation-chain-analysis", "batch-annotate",
     "paper-gap-analysis", "auto-tagging", "draft-peer-review",
@@ -513,10 +513,10 @@ export class ToolManager {
 
   /**
    * Return tools that should be visible to the AI.
-   * Centralized gating shared by toAITools, toReadOnlyTools, and buildSkillSummary.
+   * Centralized gating shared by toAITools, toReadOnlyTools, and buildToolSummary.
    */
   getEnabledTools(): ToolConfig[] {
-    const disabled: string[] = JSON.parse((getPref("skills.disabled") as string) || "[]");
+    const disabled: string[] = JSON.parse((getPref("tools.disabled") as string) || "[]");
     const codeExecEnabled = this.isCodeExecutionEnabled();
     const brainEnabled = this.isBrainEnabled();
     const visionAvailable = this.isVisionAvailable();
@@ -542,7 +542,7 @@ export class ToolManager {
           ? `${tool.description}\n\nWhen to use: ${tool.whenToUse}`
           : tool.description;
         const description = tool.format === "prompt"
-          ? `[Prompt Skill] ${desc}`
+          ? `[Prompt Tool] ${desc}`
           : desc;
 
         const schema = {
@@ -677,9 +677,9 @@ export class ToolManager {
    * Execute a tool by tool call.
    *
    * Note: Progress tracking is handled at the AgentEngine level.
-   * The progress for "executing skill X" is created by AgentEngine before
-   * calling this method. If more granular progress is needed within a skill
-   * (e.g., for multi-step operations), the skill handler can use ProgressTracker
+   * The progress for "executing tool X" is created by AgentEngine before
+   * calling this method. If more granular progress is needed within a tool
+   * (e.g., for multi-step operations), the tool handler can use ProgressTracker
    * directly to create sub-progress entries.
    *
    * Provider switching: This method temporarily switches the active AI provider
@@ -849,7 +849,7 @@ export class ToolManager {
         }
       }
 
-      // === Prompt skill execution ===
+      // === Prompt tool execution ===
       if (tool.format === "prompt") {
         const { executePromptTool } = await import("./PromptToolExecutor");
         const result = await executePromptTool(tool, args);
@@ -861,7 +861,7 @@ export class ToolManager {
         };
       }
 
-      // === Code-based custom skill execution ===
+      // === Code-based custom tool execution ===
       // If the tool has language + code but no registered handler,
       // execute via the code execution system (with permission check)
       if (!tool.handler && tool.language && tool.code) {
@@ -903,7 +903,7 @@ export class ToolManager {
   // ── Experience recording ─────────────────────────────
 
   /**
-   * Record tool execution to experience_log and update skill_metrics.
+   * Record tool execution to experience_log and update tool_metrics.
    * Fire-and-forget: errors here must not propagate to the caller.
    */
   private async recordExperience(
@@ -915,7 +915,7 @@ export class ToolManager {
   ): Promise<void> {
     try {
       const { default: experienceStore } = await import("../experience/ExperienceStore");
-      const { default: skillMetricsManager } = await import("../experience/ToolMetricsManager");
+      const { default: toolMetricsManager } = await import("../experience/ToolMetricsManager");
 
       const errorType = this.classifyError(result);
       const resultData = result.data;
@@ -942,7 +942,7 @@ export class ToolManager {
         resultSize,
       });
 
-      await skillMetricsManager.recordCall({
+      await toolMetricsManager.recordCall({
         toolId: toolName,
         success: result.success,
         durationMs,
@@ -997,8 +997,8 @@ export class ToolManager {
    */
   async getEffectiveness(toolId: string): Promise<{ successRate: number; avgDurationMs: number; totalCalls: number } | null> {
     try {
-      const { default: skillMetricsManager } = await import("../experience/ToolMetricsManager");
-      return await skillMetricsManager.getEffectiveness(toolId);
+      const { default: toolMetricsManager } = await import("../experience/ToolMetricsManager");
+      return await toolMetricsManager.getEffectiveness(toolId);
     } catch {
       return null;
     }

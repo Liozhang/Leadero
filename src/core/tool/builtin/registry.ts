@@ -39,9 +39,9 @@ import discoveryHandlers from "./handlers/discovery";
 import semanticHandlers from "./handlers/semantic";
 
 // External tool modules (already split before this refactoring)
-import feedTools from "./feedSkills";
-import duplicateTools from "./duplicateSkills";
-import retractionTools from "./retractionSkills";
+import feedTools from "./feedTools";
+import duplicateTools from "./duplicateTools";
+import retractionTools from "./retractionTools";
 
 // Dependencies for handlers that remain in this file
 import modelRouter from "../../ai/ModelRouter";
@@ -999,14 +999,14 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         }
         // ── cron-run: read-only trigger ──
         case "cron-run": { return null; }
-        // ── create-skill: no preState ──
-        case "create-skill": { return null; }
-        // ── replace-skill-content / delete-skill: capture old file content ──
-        case "replace-skill-content":
-        case "delete-skill": {
+        // ── create-tool: no preState ──
+        case "create-tool": { return null; }
+        // ── replace-tool-content / delete-tool: capture old file content ──
+        case "replace-tool-content":
+        case "delete-tool": {
           const { getCustomToolPath } = await import("../ToolPaths");
           const { default: fm } = await import("../../files/FileManager");
-          const filePath = getCustomToolPath(args.skillId);
+          const filePath = getCustomToolPath(args.toolId);
           try { return await fm.getContentsAsync(filePath); } catch { return null; }
         }
         // ── record-profile-dimension ──
@@ -1699,50 +1699,50 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           };
         }
         // ══════════════════════════════════════════════════════════════
-        // NEW — skill management
+        // NEW — tool management
         // ══════════════════════════════════════════════════════════════
-        case "create-skill": {
-          const skillId: string = args.id || result?.skillId;
-          if (!skillId) return null;
+        case "create-tool": {
+          const toolId: string = args.id || result?.toolId;
+          if (!toolId) return null;
           return {
-            description: `Create skill "${skillId}"`,
+            description: `Create tool "${toolId}"`,
             revert: async () => {
               const { getCustomToolPath } = await import("../ToolPaths");
               const { default: fm } = await import("../../files/FileManager");
               try {
-                await fm.delete(getCustomToolPath(skillId));
+                await fm.delete(getCustomToolPath(toolId));
                 const { default: TM } = await import("../ToolManager");
                 TM.reload();
               } catch { /* best-effort */ }
             },
           };
         }
-        case "replace-skill-content": {
+        case "replace-tool-content": {
           const oldContent: string | null = preState;
           if (!oldContent) return null;
           return {
-            description: `Update skill "${args.skillId}"`,
+            description: `Update tool "${args.toolId}"`,
             revert: async () => {
               const { getCustomToolPath } = await import("../ToolPaths");
               const { default: fm } = await import("../../files/FileManager");
               try {
-                await fm.putContentsAsync(getCustomToolPath(args.skillId), oldContent);
+                await fm.putContentsAsync(getCustomToolPath(args.toolId), oldContent);
                 const { default: TM } = await import("../ToolManager");
                 TM.reload();
               } catch { /* best-effort */ }
             },
           };
         }
-        case "delete-skill": {
+        case "delete-tool": {
           const oldContent: string | null = preState;
           if (!oldContent) return null;
           return {
-            description: `Delete skill "${args.skillId}"`,
+            description: `Delete tool "${args.toolId}"`,
             revert: async () => {
               const { getCustomToolPath } = await import("../ToolPaths");
               const { default: fm } = await import("../../files/FileManager");
               try {
-                await fm.putContentsAsync(getCustomToolPath(args.skillId), oldContent);
+                await fm.putContentsAsync(getCustomToolPath(args.toolId), oldContent);
                 const { default: TM } = await import("../ToolManager");
                 TM.reload();
               } catch { /* best-effort */ }

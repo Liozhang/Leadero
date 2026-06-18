@@ -1,4 +1,4 @@
-/** reader skill handlers. */
+/** reader tool handlers. */
 
 import itemsHandlers from "./items";
 

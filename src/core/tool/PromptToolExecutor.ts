@@ -1,7 +1,7 @@
 /**
- * Prompt Skill Executor
+ * Prompt Tool Executor
  *
- * Executes prompt-based skills with argument substitution, shell commands, and AI invocation.
+ * Executes prompt-based tools with argument substitution, shell commands, and AI invocation.
  * Flow: arg substitution → env vars → shell execution → AI invocation → return text.
  */
 
@@ -131,7 +131,7 @@ async function executeSingleCommand(
   // Permission check: whitelist + session cache (no dialog)
   if (!PermissionManager.isWhitelisted(shellLang, cmd) &&
       !PermissionManager.isSessionAllowed(shellLang, cmd)) {
-    return `[${getString("skill-shell-blocked", { fallback: "Shell command blocked: not in whitelist or session cache" })}]`;
+    return `[${getString("tool-shell-blocked", { fallback: "Shell command blocked: not in whitelist or session cache" })}]`;
   }
 
   try {
@@ -139,15 +139,15 @@ async function executeSingleCommand(
     const result = await executeCodeSkill({
       language: shellLang,
       code: cmd,
-      timeout: 30000, // 30s hard limit for prompt skill shell commands
+      timeout: 30000, // 30s hard limit for prompt tool shell commands
     });
 
     if (result.success) {
       return result.stdout || "";
     }
-    return `[${getString("skill-shell-error", { fallback: `Shell error: ${result.stderr || "unknown error"}` })}]`;
+    return `[${getString("tool-shell-error", { fallback: `Shell error: ${result.stderr || "unknown error"}` })}]`;
   } catch (e: any) {
-    return `[${getString("skill-shell-failed", { fallback: `Shell execution failed: ${e.message || String(e)}` })}]`;
+    return `[${getString("tool-shell-failed", { fallback: `Shell execution failed: ${e.message || String(e)}` })}]`;
   }
 }
 
@@ -160,7 +160,7 @@ export interface PromptToolResult {
 }
 
 /**
- * Execute a prompt-based skill.
+ * Execute a prompt-based tool.
  *
  * 1. Substitute $ARGUMENTS / $0 / $name placeholders
  * 2. Execute embedded shell commands (!`cmd`, ```!cmd```)
@@ -188,7 +188,7 @@ export async function executePromptTool(
       return {
         success: false,
         data: "",
-        error: getString("skill-no-provider", { fallback: "No AI provider configured" }),
+        error: getString("tool-no-provider", { fallback: "No AI provider configured" }),
       };
     }
 
@@ -197,7 +197,7 @@ export async function executePromptTool(
         { role: "system", content: prompt },
         { role: "user", content: query },
       ],
-      // No tools — prompt skills are read-only, no recursive tool calling
+      // No tools — prompt tools are read-only, no recursive tool calling
       temperature: 0,
     };
 
@@ -215,13 +215,13 @@ export async function executePromptTool(
     return {
       success: false,
       data: "",
-      error: getString("skill-empty-response", { fallback: "AI returned empty response" }),
+      error: getString("tool-empty-response", { fallback: "AI returned empty response" }),
     };
   } catch (e: any) {
     return {
       success: false,
       data: "",
-      error: getString("skill-exec-failed", { fallback: `Prompt skill execution failed: ${e.message || String(e)}` }),
+      error: getString("tool-exec-failed", { fallback: `Prompt tool execution failed: ${e.message || String(e)}` }),
     };
   }
 }

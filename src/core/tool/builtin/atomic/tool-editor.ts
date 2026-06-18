@@ -1,8 +1,8 @@
 /**
- * Skill Editor — getTool, editTool, deleteTool
+ * Tool Editor — getTool, editTool, deleteTool
  *
- * Allows the AI agent to read, modify, and delete custom skills.
- * Builtin skills can be read but not edited or deleted.
+ * Allows the AI agent to read, modify, and delete custom tools.
+ * Builtin tools can be read but not edited or deleted.
  *
  * File I/O uses FileManager (Zotero.File → IOUtils fallback).
  * Validation reuses ToolParser (parseWorkflow / parseToolMarkdown).
@@ -36,17 +36,17 @@ export async function getTool(args: {
     return { success: true, toolId, content: builtinContent, isBuiltin: true };
   }
 
-  // Check custom skill file
+  // Check custom tool file
   const filePath = getCustomToolPath(toolId);
   if (!fileManager.exists(filePath)) {
-    return { success: false, toolId, error: `Skill "${toolId}" not found` };
+    return { success: false, toolId, error: `Tool "${toolId}" not found` };
   }
 
   try {
     const content = await fileManager.getContentsAsync(filePath);
     return { success: true, toolId, content };
   } catch (e: any) {
-    return { success: false, toolId, error: `Failed to read skill: ${e.message}` };
+    return { success: false, toolId, error: `Failed to read tool: ${e.message}` };
   }
 }
 
@@ -68,7 +68,7 @@ export async function editTool(args: {
 
   // Block builtin edits
   if (ToolManager.getBuiltinWorkflowContent(toolId) !== undefined) {
-    return { success: false, toolId, error: "Cannot edit builtin skills" };
+    return { success: false, toolId, error: "Cannot edit builtin tools" };
   }
 
   // Validate format before writing
@@ -79,7 +79,7 @@ export async function editTool(args: {
       parseToolMarkdown(content);
     }
   } catch (e: any) {
-    return { success: false, toolId, error: `Invalid skill format: ${e.message}` };
+    return { success: false, toolId, error: `Invalid tool format: ${e.message}` };
   }
 
   // Write file
@@ -87,7 +87,7 @@ export async function editTool(args: {
   try {
     await fileManager.putContentsAsync(filePath, content);
   } catch (e: any) {
-    return { success: false, toolId, error: `Failed to write skill file: ${e.message}` };
+    return { success: false, toolId, error: `Failed to write tool file: ${e.message}` };
   }
 
   // Reload tool manager to pick up changes
@@ -117,14 +117,14 @@ export async function deleteTool(args: {
 
   // Block builtin deletion
   if (ToolManager.getBuiltinWorkflowContent(toolId) !== undefined) {
-    return { success: false, toolId, error: "Cannot delete builtin skills" };
+    return { success: false, toolId, error: "Cannot delete builtin tools" };
   }
 
   const filePath = getCustomToolPath(toolId);
   const deleted = await fileManager.delete(filePath);
 
   if (!deleted) {
-    return { success: false, toolId, error: `Skill "${toolId}" not found` };
+    return { success: false, toolId, error: `Tool "${toolId}" not found` };
   }
 
   // Reload

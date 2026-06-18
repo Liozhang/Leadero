@@ -1,4 +1,4 @@
-/** academic-search skill handlers. */
+/** academic-search tool handlers. */
 
 import { getPrefDynamic } from "../../../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";

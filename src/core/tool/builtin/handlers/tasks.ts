@@ -1,4 +1,4 @@
-/** tasks skill handlers. */
+/** tasks tool handlers. */
 
 import type { TaskData } from "../../../../types/task";
 

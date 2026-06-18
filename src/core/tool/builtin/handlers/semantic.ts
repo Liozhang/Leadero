@@ -1,4 +1,4 @@
-/** semantic search skill handlers — library-wide embedding search. */
+/** semantic search tool handlers — library-wide embedding search. */
 
 import SemanticSearch from "../../../search/SemanticSearch";
 
