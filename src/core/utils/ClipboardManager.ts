@@ -156,48 +156,59 @@ export class ClipboardManager {
    * Write file paths to system clipboard so they can be pasted
    * in the OS file manager as actual file copies.
    *
-   * Uses XPCOM nsITransferable with application/x-moz-file flavor.
-   * Mozilla's clipboard backend converts to platform-native format
-   * (CF_HDROP on Windows, NSFilenamesPboardType on macOS,
-   * x-special/gnome-copied-files on Linux).
+   * Strategy:
+   * 1. Single file: use XPCOM nsITransferable with application/x-moz-file flavor,
+   *    matching Zotero's reader.js image-clipboard pattern (transferable.init(null)
+   *    is mandatory; missing it silently fails in Gecko 115+).
+   * 2. Multiple files: Gecko's nsIClipboard cannot reliably serialize more than one
+   *    nsIFile per flavor across platforms (Linux has no multi-file native format,
+   *    nsIMutableArray passed to setTransferData is silently dropped). Degrade to
+   *    copying newline-separated paths as text/unicode so the user still gets a
+   *    usable clipboard payload instead of a silent failure.
+   *
+   * nsIFile construction uses Zotero.File.pathToFile (FileUtils.File) — the Zotero 9
+   * standard; `@mozilla.org/file/local;1` is reserved for legacy persistentDescriptor
+   * decoding in Zotero source.
    */
   async writeFiles(filePaths: string[]): Promise<boolean> {
     if (!filePaths.length) return false;
 
-    if (typeof window !== "undefined" && window.Cc && window.Ci) {
+    if (typeof window === "undefined" || !window.Cc || !window.Ci) {
+      return false;
+    }
+
+    // Single file: native application/x-moz-file path
+    if (filePaths.length === 1) {
       try {
+        const pathToFile = (Zotero as any)?.File?.pathToFile;
+        if (typeof pathToFile !== "function") {
+          throw new Error("Zotero.File.pathToFile unavailable");
+        }
+        const file = pathToFile(filePaths[0]);
+
         const clipboardService = window.Cc['@mozilla.org/widget/clipboard;1']
           .getService(window.Ci.nsIClipboard);
         const transferable = window.Cc['@mozilla.org/widget/transferable;1']
           .createInstance(window.Ci.nsITransferable);
-
+        // Mandatory per reader.js pattern; without init() the transferable is not
+        // bound to a load context and setData silently drops the payload on Gecko 115+.
+        transferable.init(null);
         transferable.addDataFlavor('application/x-moz-file');
-
-        if (filePaths.length === 1) {
-          const file = window.Cc['@mozilla.org/file/local;1']
-            .createInstance(window.Ci.nsIFile);
-          file.initWithPath(filePaths[0]);
-          transferable.setTransferData('application/x-moz-file', file);
-        } else {
-          const array = window.Cc['@mozilla.org/array;1']
-            .createInstance(window.Ci.nsIMutableArray);
-          for (const path of filePaths) {
-            const file = window.Cc['@mozilla.org/file/local;1']
-              .createInstance(window.Ci.nsIFile);
-            file.initWithPath(path);
-            array.appendElement(file);
-          }
-          transferable.setTransferData('application/x-moz-file', array);
-        }
-
-        clipboardService.setData(transferable, null,
-          window.Ci.nsIClipboard.kGlobalClipboard);
+        transferable.setTransferData('application/x-moz-file', file);
+        clipboardService.setData(
+          transferable, null, window.Ci.nsIClipboard.kGlobalClipboard
+        );
         return true;
-      } catch {
-        return false;
+      } catch (e: any) {
+        Zotero?.logError?.(e);
+        // Fall through to path-text fallback so the user still gets feedback.
       }
     }
-    return false;
+
+    // Multi-file, or single-file native write failed: degrade to path text.
+    // Gecko has no reliable multi-file nsIClipboard mechanism across platforms.
+    const text = filePaths.join("\n");
+    return this.writeText(text);
   }
 
   /**
