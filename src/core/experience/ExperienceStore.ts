@@ -14,10 +14,19 @@ const SCHEMA_PREF_KEY = "extensions.zotero.leadero.experienceSchemaVersion";
 
 class ExperienceStore {
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
 
+    this.initPromise = this._doInitialize();
+    await this.initPromise;
+    this.initialized = true;
+    this.initPromise = null;
+  }
+
+  private async _doInitialize(): Promise<void> {
     const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
 
     if (currentVersion < SCHEMA_VERSION) {
@@ -136,7 +145,134 @@ class ExperienceStore {
       Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
     }
 
-    this.initialized = true;
+    // Verify critical tables exist even if schema version is current
+    // (handles DB reset without pref reset)
+    await this.ensureTablesExist();
+  }
+
+  /** Ensure all required tables exist, creating them if missing. */
+  private async ensureTablesExist(): Promise<void> {
+    const requiredTables = [
+      'leadero_experience_log',
+      'leadero_tool_metrics',
+      'leadero_reflections',
+      'leadero_session_strategies',
+    ];
+
+    for (const table of requiredTables) {
+      try {
+        const check: any = await Zotero.DB.queryAsync(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name=?", [table]
+        );
+        if (!check?.length) {
+          // Table missing — re-run full migration to recreate
+          await Zotero.DB.executeTransaction(async () => {
+            await this.createAllTables();
+          });
+          break; // All tables created in one transaction
+        }
+      } catch {
+        // If we can't even check, try to create all tables
+        try {
+          await Zotero.DB.executeTransaction(async () => {
+            await this.createAllTables();
+          });
+        } catch { /* best effort */ }
+        break;
+      }
+    }
+  }
+
+  /** CREATE TABLE IF NOT EXISTS for all experience tables. */
+  private async createAllTables(): Promise<void> {
+
+    await Zotero.DB.queryAsync(`
+      CREATE TABLE IF NOT EXISTS leadero_experience_log (
+        id              TEXT PRIMARY KEY,
+        session_id      TEXT NOT NULL,
+        soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+        tool_id         TEXT NOT NULL,
+        input_summary   TEXT,
+        success         INTEGER NOT NULL DEFAULT 1,
+        error_type      TEXT,
+        error_detail    TEXT,
+        duration_ms     INTEGER,
+        tokens_used     INTEGER DEFAULT 0,
+        result_size     INTEGER DEFAULT 0,
+        created_at      INTEGER NOT NULL
+      )
+    `);
+
+    await Zotero.DB.queryAsync(`
+      CREATE INDEX IF NOT EXISTS idx_exp_tool
+      ON leadero_experience_log (tool_id)
+    `);
+    await Zotero.DB.queryAsync(`
+      CREATE INDEX IF NOT EXISTS idx_exp_success
+      ON leadero_experience_log (success)
+    `);
+    await Zotero.DB.queryAsync(`
+      CREATE INDEX IF NOT EXISTS idx_exp_session
+      ON leadero_experience_log (session_id)
+    `);
+
+    await Zotero.DB.queryAsync(`
+      CREATE TABLE IF NOT EXISTS leadero_tool_metrics (
+        tool_id         TEXT PRIMARY KEY,
+        total_calls     INTEGER DEFAULT 0,
+        success_count   INTEGER DEFAULT 0,
+        fail_count      INTEGER DEFAULT 0,
+        avg_duration_ms REAL DEFAULT 0,
+        avg_result_size INTEGER DEFAULT 0,
+        total_tokens    INTEGER DEFAULT 0,
+        last_called_at  INTEGER,
+        last_error_at   INTEGER,
+        dominant_error  TEXT,
+        error_patterns  TEXT,
+        context_profile TEXT,
+        updated_at      INTEGER NOT NULL
+      )
+    `);
+
+    await Zotero.DB.queryAsync(`
+      CREATE TABLE IF NOT EXISTS leadero_reflections (
+        id              TEXT PRIMARY KEY,
+        session_id      TEXT NOT NULL,
+        soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+        trigger_type    TEXT NOT NULL,
+        confidence      REAL,
+        satisfaction    REAL,
+        issues          TEXT,
+        improvements    TEXT,
+        outcome_summary TEXT,
+        created_at      INTEGER NOT NULL
+      )
+    `);
+    await Zotero.DB.queryAsync(`
+      CREATE INDEX IF NOT EXISTS idx_reflections_session
+      ON leadero_reflections (session_id)
+    `);
+
+    await Zotero.DB.queryAsync(`
+      CREATE TABLE IF NOT EXISTS leadero_session_strategies (
+        id               TEXT PRIMARY KEY,
+        soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
+        strategy_key     TEXT NOT NULL,
+        pattern_desc     TEXT NOT NULL,
+        success_rate     REAL DEFAULT 0,
+        sample_count     INTEGER DEFAULT 0,
+        recommended_tools TEXT,
+        avoided_tools    TEXT,
+        context_hints    TEXT,
+        last_used_at     INTEGER,
+        created_at       INTEGER NOT NULL,
+        updated_at       INTEGER NOT NULL
+      )
+    `);
+    await Zotero.DB.queryAsync(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
+      ON leadero_session_strategies (soul_id, strategy_key)
+    `);
   }
 
   // ── Record a tool execution ──────────────────────────
