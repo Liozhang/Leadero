@@ -22,7 +22,7 @@ import { getString } from "../../utils/locale";
 
 export type ProgressStatus = "pending" | "running" | "completed" | "failed";
 
-export type ProgressType = "tool" | "skill" | "agent" | "custom" | "task";
+export type ProgressType = "tool" | "agent" | "custom" | "task";
 
 export interface ProgressData {
   id: string;  // Unique progress identifier

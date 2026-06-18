@@ -26,7 +26,7 @@ class ExperienceStore {
         if (currentVersion >= 1) {
           const renames: [string, string][] = [
             ['experience_log', 'leadero_experience_log'],
-            ['skill_metrics', 'leadero_skill_metrics'],
+            ['skill_metrics', 'leadero_tool_metrics'],
             ['reflections', 'leadero_reflections'],
             ['session_strategies', 'leadero_session_strategies'],
           ];
@@ -75,7 +75,7 @@ class ExperienceStore {
         `);
 
         await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS leadero_skill_metrics (
+          CREATE TABLE IF NOT EXISTS leadero_tool_metrics (
             tool_id         TEXT PRIMARY KEY,
             total_calls     INTEGER DEFAULT 0,
             success_count   INTEGER DEFAULT 0,

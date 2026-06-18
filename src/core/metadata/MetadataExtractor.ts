@@ -286,7 +286,7 @@ class MetadataExtractor {
   /**
    * Extract patent metadata by patent number.
    * USPTO ODP for US applications (needs X-Api-Key, covers pending apps post-2001).
-   * Non-US or granted patents are not in ODP scope — user must use search-patents skill.
+   * Non-US or granted patents are not in ODP scope — user must use search-patents tool.
    */
   private async extractFromPatent(patentNumber: string): Promise<MetadataExtractionResult> {
     const parsed = parsePatentNumber(patentNumber);
@@ -298,7 +298,7 @@ class MetadataExtractor {
     if (parsed.countryCode !== "us") {
       return {
         success: false,
-        error: `Direct patent metadata extraction supports US applications only (got ${parsed.countryCode.toUpperCase()}). For non-US patents, use the search-patents or get-patent-details skill with EPO OPS / Lens configured.`,
+        error: `Direct patent metadata extraction supports US applications only (got ${parsed.countryCode.toUpperCase()}). For non-US patents, use the search-patents or get-patent-details tool with EPO OPS / Lens configured.`,
       };
     }
 

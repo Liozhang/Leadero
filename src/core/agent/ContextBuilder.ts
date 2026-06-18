@@ -168,7 +168,7 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       TOOL_STRATEGY,
       rulesContext ? wrapUserContext("rules", rulesContext) : "",
       toolSummary ? `## Tools\n${toolSummary}` : "",
-      skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
+      skillContext?.trim() ? `## Available Tools (Multi-Step Workflows)\nWhen the user's request matches a workflow below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
       profileBlock,
     ].filter(s => s && s.trim());
 

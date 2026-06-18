@@ -44,9 +44,9 @@ export interface ExperienceQuery {
   since?: number;
 }
 
-// ── Skill Metrics (materialized aggregation) ──────────
+// ── Tool Metrics (materialized aggregation) ──────────
 
-export interface SkillMetric {
+export interface ToolMetric {
   toolId: string;
   totalCalls: number;
   successCount: number;

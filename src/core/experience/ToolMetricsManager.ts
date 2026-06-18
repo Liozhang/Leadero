@@ -1,14 +1,14 @@
 /**
- * ToolMetricsManager — Maintains the materialized leadero_skill_metrics table.
+ * ToolMetricsManager — Maintains the materialized leadero_tool_metrics table.
  *
  * Uses incremental moving-average updates after each tool call to keep
  * per-tool effectiveness stats current without scanning the full log.
  *
- * The leadero_skill_metrics table is a materialized view of leadero_experience_log,
+ * The leadero_tool_metrics table is a materialized view of leadero_experience_log,
  * providing O(1) lookups for strategy decisions in the critical path.
  */
 
-import type { SkillMetric, ErrorType } from "../../types/experience";
+import type { ToolMetric, ErrorType } from "../../types/experience";
 
 const GLOBAL_SOUL_ID = "__global__";
 
@@ -44,7 +44,7 @@ class ToolMetricsManager {
     await Zotero.DB.executeTransaction(async () => {
       // Read existing metric INSIDE the transaction — serialized by SQLite lock
       const rows = (await Zotero.DB.queryAsync(
-        "SELECT * FROM leadero_skill_metrics WHERE tool_id = ?",
+        "SELECT * FROM leadero_tool_metrics WHERE tool_id = ?",
         [params.toolId],
       )) as Array<any>;
 
@@ -57,7 +57,7 @@ class ToolMetricsManager {
           : "[]";
 
         await Zotero.DB.queryAsync(
-          `INSERT INTO leadero_skill_metrics
+          `INSERT INTO leadero_tool_metrics
             (tool_id, total_calls, success_count, fail_count, avg_duration_ms,
              avg_result_size, total_tokens, last_called_at, last_error_at,
              dominant_error, error_patterns, updated_at)
@@ -94,7 +94,7 @@ class ToolMetricsManager {
         const dominantError = this.findDominantError(errorPatterns);
 
         await Zotero.DB.queryAsync(
-          `UPDATE leadero_skill_metrics SET
+          `UPDATE leadero_tool_metrics SET
             total_calls = ?, success_count = ?, fail_count = ?,
             avg_duration_ms = ?, avg_result_size = ?, total_tokens = total_tokens + ?,
             last_called_at = ?, last_error_at = ?,
@@ -119,11 +119,11 @@ class ToolMetricsManager {
 
   // ── Get a single tool's metrics ──────────────────────
 
-  async getMetric(toolId: string): Promise<SkillMetric | null> {
+  async getMetric(toolId: string): Promise<ToolMetric | null> {
     if (!this.initialized) await this.initialize();
 
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM leadero_skill_metrics WHERE tool_id = ?",
+      "SELECT * FROM leadero_tool_metrics WHERE tool_id = ?",
       [toolId],
     )) as Array<any>;
 
@@ -133,11 +133,11 @@ class ToolMetricsManager {
 
   // ── Get all metrics ──────────────────────────────────
 
-  async getAllMetrics(): Promise<SkillMetric[]> {
+  async getAllMetrics(): Promise<ToolMetric[]> {
     if (!this.initialized) await this.initialize();
 
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM leadero_skill_metrics ORDER BY total_calls DESC",
+      "SELECT * FROM leadero_tool_metrics ORDER BY total_calls DESC",
     )) as Array<any>;
 
     return (rows || []).map((r) => this.rowToMetric(r));
@@ -209,7 +209,7 @@ class ToolMetricsManager {
 
     // Collect all data first (outside transaction) to minimize transaction duration
     await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync("DELETE FROM leadero_skill_metrics");
+      await Zotero.DB.queryAsync("DELETE FROM leadero_tool_metrics");
 
       for (const entry of entries) {
         // Inline insert during rebuild — skip the full recordCall overhead
@@ -219,7 +219,7 @@ class ToolMetricsManager {
           : "[]";
 
         await Zotero.DB.queryAsync(
-          `INSERT OR REPLACE INTO leadero_skill_metrics
+          `INSERT OR REPLACE INTO leadero_tool_metrics
            (tool_id, soul_id, total_calls, success_count, last_error_type,
             error_patterns, avg_duration_ms, avg_tokens, avg_result_size, updated_at)
            VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
@@ -264,7 +264,7 @@ class ToolMetricsManager {
     return patterns.reduce((a, b) => (a.count >= b.count ? a : b)).errorType;
   }
 
-  private rowToMetric(row: any): SkillMetric {
+  private rowToMetric(row: any): ToolMetric {
     let errorPatterns: Array<{ errorType: string; count: number }> = [];
     try { errorPatterns = JSON.parse(row.error_patterns || "[]"); } catch { /* ignore */ }
 

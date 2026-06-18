@@ -19,8 +19,8 @@ export interface AgentConfig {
   soulId: string;
   /** Whether this is the default agent */
   default?: boolean;
-  /** Skill allowlist (undefined=all, empty=none) */
-  skills?: string[];
+  /** Tool allowlist (undefined=all, empty=none) */
+  tools?: string[];
   temperature?: number;
   /** Permission profile — tool-level auto-approve and always-confirm overrides */
   permissions?: {

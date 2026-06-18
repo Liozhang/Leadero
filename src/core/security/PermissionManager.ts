@@ -274,7 +274,7 @@ export class PermissionManager {
     "task-create": "Create a task",
     "task-update": "Update a task",
     "task-delete": "Delete a task",
-    "create-skill": "Create a custom skill",
+    "create-tool": "Create a custom tool",
     "execute-code": "Execute code",
   };
 

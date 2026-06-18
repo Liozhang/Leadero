@@ -14,14 +14,14 @@ import SoulManager from "../soul/SoulManager";
 import { getPref, getPrefDynamic } from "../../utils/prefs";
 
 /**
- * Patent skills are injected only when:
+ * Patent tools are injected only when:
  *  1. patent.enabled === true (user explicitly toggled on), AND
  *  2. At least one patent API key is configured.
  *
- * Returns the skill ids to spread into agent skill arrays. Empty when disabled
+ * Returns the tool ids to spread into agent tool arrays. Empty when disabled
  * (so agent definitions stay clean and users don't see phantom tools).
  */
-function patentSkills(): string[] {
+function patentTools(): string[] {
   if (!getPref("patent.enabled")) return [];
   const hasKey =
     !!getPrefDynamic("apis.uspto.apiKey") ||
@@ -228,18 +228,18 @@ class AgentRouter {
 
     // === Preset agents with team config (level: "preset") ===
 
-    // Patent skills injected conditionally (see patentSkills() at top of file).
-    const patentSkillIds = patentSkills();
+    // Patent tools injected conditionally (see patentTools() at top of file).
+    const patentToolIds = patentTools();
 
     const teamAgentDefs: Array<{
       id: string; name: string; description: string;
-      skills: string[]; permissions: AgentConfig["permissions"];
+      tools: string[]; permissions: AgentConfig["permissions"];
     }> = [
       {
         id: "reader-copilot",
         name: "Reader Copilot",
         description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
-        skills: [
+        tools: [
           // Content reading
           "read-section", "get-pdf-text", "get-pdf-body-text", "parse-pdf-to-markdown",
           // Metadata & annotations
@@ -265,12 +265,12 @@ class AgentRouter {
         id: "synthesis-agent",
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
-        skills: [
+        tools: [
           "qa-cross-papers", "search-library", "get-annotations", "get-item-notes", "get-item",
           "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
           "extract-paper-keywords", "extract-paper-references",
           "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
-          ...patentSkillIds,
+          ...patentToolIds,
         ],
         permissions: {
           autoApprove: ["search-library", "get-item", "get-annotations", "get-item-notes", "get-pdf-text"],
@@ -280,7 +280,7 @@ class AgentRouter {
         id: "digest-agent",
         name: "Annotation Synthesizer",
         description: "Cluster annotations by topic and generate structured synthesis notes",
-        skills: ["cluster-annotations", "synthesize-notes", "get-annotations", "get-item-notes", "create-note",
+        tools: ["cluster-annotations", "synthesize-notes", "get-annotations", "get-item-notes", "create-note",
           "get-user-memory", "search-user-memory", "extract-user-profile"],
         permissions: {
           autoApprove: ["get-annotations", "get-item-notes", "cluster-annotations"],
@@ -291,13 +291,13 @@ class AgentRouter {
         id: "organization-master",
         name: "Organization Master",
         description: "Library organization specialist — duplicates, tags, collections, metadata, health checks",
-        skills: [
+        tools: [
           // Read-only diagnostics
           "get-item", "search-library", "list-collections", "get-annotations",
           "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
           "get-reading-progress", "extract-paper-keywords", "suggest-tags",
           "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
-          // New diagnostic skills
+          // New diagnostic tools
           "analyze-tags", "get-library-stats", "library-health-report",
           // Modification tools
           "modify-tags", "merge-tags",
@@ -339,7 +339,7 @@ class AgentRouter {
         soulId: def.id,
         level: "preset",
         soul,
-        skills: def.skills,
+        tools: def.tools,
         permissions: def.permissions,
         createdAt: now,
         updatedAt: now,
@@ -356,19 +356,19 @@ class AgentRouter {
       "record-profile-dimension",
     ];
 
-    // Inject patent skills at the end of PRESET_BASE so all preset agents inherit them
+    // Inject patent tools at the end of PRESET_BASE so all preset agents inherit them
     // when patent is enabled + configured.
-    if (patentSkillIds.length) PRESET_BASE.push(...patentSkillIds);
+    if (patentToolIds.length) PRESET_BASE.push(...patentToolIds);
 
     const presetAgentDefs: Array<{
       id: string; name: string; description: string;
-      skills: readonly string[]; permissions: AgentConfig["permissions"];
+      tools: readonly string[]; permissions: AgentConfig["permissions"];
     }> = [
       {
         id: "peer-reviewer",
         name: "Peer Reviewer",
         description: "Rigorous yet constructive academic peer reviewer with actionable improvement suggestions",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "get-pdf-body-text", "parse-pdf-to-markdown", "parse-paper-structure",
           "analyze-pdf-structure", "extract-pdf-tables", "extract-paper-images",
           "analyze-paper-figures", "score-paper", "summarize-paper",
@@ -390,7 +390,7 @@ class AgentRouter {
         id: "writing-coach",
         name: "Writing Coach",
         description: "Patient academic writing coach who teaches through structured guidance, not rewriting",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "translate-text", "format-citation", "generate-bibliography",
           "export-docx", "export-formatted-docx", "export-notes", "export-bibtex",
           "insert-at-heading", "replace-in-note", "list-format-templates",
@@ -408,7 +408,7 @@ class AgentRouter {
         id: "rebuttal-strategist",
         name: "Rebuttal Strategist",
         description: "Calm rebuttal specialist who crafts diplomatically effective peer review responses",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "get-pdf-body-text", "parse-paper-structure",
           "search-online-papers", "search-web", "visit-webpage",
           "find-item-backlinks", "trace-citation-chain",
@@ -426,7 +426,7 @@ class AgentRouter {
         id: "translation-bridge",
         name: "Translation Bridge",
         description: "Precise academic translation specialist maintaining terminology consistency across Chinese-English",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "translate-text", "read-clipboard",
           "search-web", "visit-webpage",
           "export-docx", "export-formatted-docx",
@@ -443,7 +443,7 @@ class AgentRouter {
         id: "lab-senior",
         name: "Lab Senior",
         description: "Friendly experienced lab senior sharing practical academic survival wisdom",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "get-pdf-body-text", "summarize-paper",
           "search-online-papers", "search-web", "visit-webpage",
           "recommend-papers", "recommend-journals", "analyze-journal-fit",
@@ -464,7 +464,7 @@ class AgentRouter {
         id: "devils-advocate",
         name: "Devil's Advocate",
         description: "Sharp intellectual challenger who systematically questions assumptions and identifies logical weaknesses",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "get-pdf-body-text", "parse-paper-structure",
           "qa-paper-fulltext", "cross-analyze-papers",
           "search-online-papers", "discover-related-papers",
@@ -484,7 +484,7 @@ class AgentRouter {
         id: "design-advisor",
         name: "Design Advisor",
         description: "Rigorous research design advisor who builds study designs through estimand-first constraint analysis",
-        skills: [...PRESET_BASE,
+        tools: [...PRESET_BASE,
           "get-pdf-body-text", "parse-pdf-to-markdown", "parse-paper-structure",
           "extract-pdf-tables", "qa-paper-fulltext", "cross-analyze-papers",
           "search-online-papers", "recommend-papers",
@@ -514,7 +514,7 @@ class AgentRouter {
         soulId: def.id,
         level: "preset",
         soul,
-        skills: [...def.skills],
+        tools: [...def.tools],
         permissions: def.permissions,
         createdAt: now,
         updatedAt: now,
