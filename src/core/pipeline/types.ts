@@ -65,6 +65,11 @@ export interface PhaseDefinition {
   pauseAfter?: boolean;
   /** Token budget for this phase (optional, inherited from pipeline if unset) */
   tokenBudget?: number;
+  /**
+   * Soft quality gate — runs after phase completion.
+   * Returns warning strings (empty array = pass). Does NOT block pipeline.
+   */
+  qualityGate?: (state: RunState, phaseIndex: number, subIndex?: number) => string[];
 }
 
 // ── Pipeline Definition (declarative) ──
@@ -139,6 +144,11 @@ export interface RunState {
    * Module singletons (e.g. graphTracker) live in preset closures, not here.
    */
   mutable: Record<string, any>;
+  /**
+   * Runtime-only AgentEngine reference — NOT serialized (excluded from buildPhaseState).
+   * Used by quality gates and stagnation detectors.
+   */
+  runtimeAgent?: any;
 }
 
 // ── Phase Context (passed to hooks) ──
@@ -290,6 +300,8 @@ export interface PipelineProgressEvent {
   subTasks?: string[];
   iteration?: number;
   toolCallCount?: number;
+  /** Quality gate warnings — surfaced to UI as soft notifications */
+  warnings?: string[];
 }
 
 // ── Pipeline Result ──
@@ -305,5 +317,7 @@ export interface PipelineResult {
   noteIds?: number[];
   /** Confidence score (0-1) */
   confidence?: number;
+  /** Quality gate warnings collected across all phases */
+  warnings?: string[];
   completedAt: number;
 }

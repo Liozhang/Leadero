@@ -30,6 +30,8 @@ import {
   buildLandscapeSummary,
   loadContexts,
   smartTruncate,
+  SEARCH_TOOLS_FOR_LEARNINGS,
+  appendStructuredLearning,
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, SubTaskDef, PhaseContext } from '../types';
@@ -161,9 +163,7 @@ const writingHooks: PhaseHooks = {
     // Structured learnings (search tools only, Orchestrator parity).
     // Phase 4 (writing) typically doesn't run searches, but keep the format
     // consistent with Phase 1-2 in case the agent calls a search mid-writing.
-    if (!state.mutable.learnings) state.mutable.learnings = [];
-    const SEARCH_TOOLS = new Set(['search-web', 'search-online-papers', 'search-library']);
-    if (SEARCH_TOOLS.has(toolName)) {
+    if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
       try {
         const argsObj = typeof _args === 'string' ? JSON.parse(_args || '{}') : (_args || {});
         const resultObj = typeof result === 'string' ? JSON.parse(result || '{}') : (result || {});
@@ -175,13 +175,12 @@ const writingHooks: PhaseHooks = {
           .filter(Boolean)
           .join('; ');
         if (query && finding) {
-          state.mutable.learnings.push({
+          appendStructuredLearning(state, {
             query,
             source: toolName,
             finding: finding.slice(0, 300),
             dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
           });
-          if (state.mutable.learnings.length > 100) state.mutable.learnings.splice(0, 20);
         }
       } catch { /* skip malformed tool results */ }
     }
@@ -193,7 +192,15 @@ const writingHooks: PhaseHooks = {
     // Evidence archival
     const adapter = state.mutable._evidence as any;
     if (adapter?.archive) {
-      try { adapter.archive(toolName, _args, result, success); } catch { /* non-blocking */ }
+      try { adapter.archive(toolName, _args, result, success); }
+      catch (e) {
+        if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+        const errMsg = e instanceof Error ? e.message : String(e);
+        state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
+        if (state.mutable._evidenceErrors.length > 20) {
+          state.mutable._evidenceErrors.splice(0, 5);
+        }
+      }
     }
 
     // CitationNetwork metadata relations
@@ -210,10 +217,10 @@ const writingHooks: PhaseHooks = {
               const item = Zotero.Items.get(r.itemId);
               return `${item?.getField('title') || 'Item ' + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
             }).join('; ');
-            state.mutable.learnings.push({
+            appendStructuredLearning(state, {
               query: 'metadata-relation',
               source: 'metadata-relation',
-              finding: `Related: ${relText}`,
+              finding: `Related to library: ${relText}`,
               dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
             });
           }
@@ -395,14 +402,25 @@ export const researchTaskPreset: PipelinePreset = {
       return {
         ...base,
         onSubTaskStart: (subIndex: number, subTask: SubTaskDef, state: RunState) => {
-          // Attribute subsequent search/reading actions to this dimension.
           researchGraphTracker.setCurrentDimension(subIndex);
-          // Track current dimension index for downstream learnings tagging.
           state.mutable._currentDimensionIndex = subIndex;
-          // Tag subsequent evidence with phase + dimension label (Orchestrator parity).
           try {
             state.evidenceStore.setPhaseLabel('Phase 2: Deep Dive', subTask.label || '');
           } catch { /* non-blocking */ }
+          // P0-A: record baseline for stagnation detection
+          state.mutable._dimStartLearningsCount = (state.mutable.learnings?.length as number) ?? 0;
+          // P2-B: initialize per-dimension summary slot
+          if (!state.mutable._iterationSummaries) state.mutable._iterationSummaries = {};
+          state.mutable._iterationSummaries[subIndex] = { startTime: Date.now(), toolCalls: 0 };
+        },
+        onSubTaskComplete: async (subIndex: number, _subTask: SubTaskDef, output: string, state: RunState) => {
+          // P2-B: record iteration summary
+          if (state.mutable._iterationSummaries?.[subIndex]) {
+            const s = state.mutable._iterationSummaries[subIndex];
+            s.endTime = Date.now();
+            s.outputLength = output.length;
+            s.learningsAdded = (state.mutable.learnings?.length as number) - (state.mutable._dimStartLearningsCount ?? 0);
+          }
         },
       };
     })(),
@@ -801,6 +819,11 @@ export const researchTaskPreset: PipelinePreset = {
       reportContent: effectiveContent,
       noteIds: reportNoteId ? [reportNoteId] : [],
       confidence,
+      warnings: [
+        ...(state.mutable._stagnationWarnings || []),
+        ...(state.mutable._qualityWarnings || []),
+        ...(state.mutable._evidenceErrors || []),
+      ],
       completedAt: Date.now(),
     };
   },

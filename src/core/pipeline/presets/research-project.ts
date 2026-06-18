@@ -161,7 +161,8 @@ export const researchProjectPreset: PipelinePreset = {
         fallbackPrompt: MINING_SYSTEM_PROMPT,
         disableForceSynthesis: true,
         disableVerification: true,
-        hasSubTasks: false,
+        hasSubTasks: true,
+        maxSubTasks: MAX_DIMENSIONS,
       },
       {
         id: 'relation-building',
@@ -186,7 +187,29 @@ export const researchProjectPreset: PipelinePreset = {
 
   hooks: {
     'exploration': createExplorationHooks({ isProject: true }),
-    'investigation': createInvestigationHooks({ isProject: true }),
+    'investigation': (() => {
+      const base = createInvestigationHooks({ isProject: true });
+      return {
+        ...base,
+        onSubTaskStart: (subIndex: number, subTask: SubTaskDef, state: RunState) => {
+          state.mutable._currentDimensionIndex = subIndex;
+          // P0-A baseline
+          state.mutable._dimStartLearningsCount = (state.mutable.learnings?.length as number) ?? 0;
+          state.mutable._dimStartEntitiesCount = state.mutable._miningStats?.entitiesFound ?? 0;
+          // P2-B summary slot
+          if (!state.mutable._iterationSummaries) state.mutable._iterationSummaries = {};
+          state.mutable._iterationSummaries[subIndex] = { startTime: Date.now(), dimension: subTask.label };
+        },
+        onSubTaskComplete: async (subIndex: number, subTask: SubTaskDef, _output: string, state: RunState) => {
+          if (state.mutable._iterationSummaries?.[subIndex]) {
+            const s = state.mutable._iterationSummaries[subIndex];
+            s.endTime = Date.now();
+            s.learningsAdded = (state.mutable.learnings?.length as number) - (state.mutable._dimStartLearningsCount ?? 0);
+            s.entitiesAdded = (state.mutable._miningStats?.entitiesFound ?? 0) - (state.mutable._dimStartEntitiesCount ?? 0);
+          }
+        },
+      };
+    })(),
     'relation-building': relationBuildingHooks,
     'domain-synthesis': domainSynthesisHooks,
   },
@@ -200,7 +223,7 @@ export const researchProjectPreset: PipelinePreset = {
       _miningRunId: miningRunId,
       _miningStats: { entitiesFound: 0, queriesRun: 0 },
       _recentEntityIds: [],
-      _seenToolIds: [],
+      _seenEntityNames: [],
       learnings: [],
     };
 
@@ -254,7 +277,7 @@ export const researchProjectPreset: PipelinePreset = {
   onResume: (state) => {
     if (!state.mutable.learnings) state.mutable.learnings = [];
     if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
-    if (!state.mutable._seenToolIds) state.mutable._seenToolIds = [];
+    if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
     if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
 
     // Rebuild evidence adapter
@@ -287,6 +310,11 @@ export const researchProjectPreset: PipelinePreset = {
       },
       reportContent: typeof synthesisContent === 'string' ? synthesisContent : String(synthesisContent),
       confidence: 0.8,
+      warnings: [
+        ...(state.mutable._stagnationWarnings || []),
+        ...(state.mutable._qualityWarnings || []),
+        ...(state.mutable._evidenceErrors || []),
+      ],
       completedAt: Date.now(),
     };
   },
@@ -381,7 +409,12 @@ export const incrementalProjectPreset: PipelinePreset = {
           const recentIds = (state.mutable._recentEntityIds as Array<[string, number]> || [])
             .filter(([, eid]) => eid > 0).map(([, eid]) => eid);
           if (recentIds.length > 0) opts.entityIds = recentIds;
-          try { adapter.archive(toolName, args, result, success, opts); } catch { /* non-blocking */ }
+          try { adapter.archive(toolName, args, result, success, opts); }
+          catch (e) {
+            if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+            const errMsg = e instanceof Error ? e.message : String(e);
+            state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
+          }
         }
         // Track entities
         if (toolName === 'discover-add-entity') {
@@ -392,7 +425,17 @@ export const incrementalProjectPreset: PipelinePreset = {
               if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
               (state.mutable._recentEntityIds as Array<[string, number]>).push([toolName, eid]);
               if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
-              state.mutable._miningStats.entitiesFound++;
+              // P1-C: dedup by entity-name fingerprint before counting
+              if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
+              const ename = (parsed?.entity?.name || parsed?.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+              const fp = ename || '';
+              if (fp && !state.mutable._seenEntityNames.includes(fp)) {
+                state.mutable._seenEntityNames.push(fp);
+                if (state.mutable._seenEntityNames.length > 500) {
+                  state.mutable._seenEntityNames.splice(0, 100);
+                }
+                state.mutable._miningStats.entitiesFound++;
+              }
             }
           } catch { /* skip */ }
         }
@@ -462,6 +505,7 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
       _miningRunId: miningRunId,
       _miningStats: { entitiesFound: 0, queriesRun: 0 },
       _recentEntityIds: [],
+      _seenEntityNames: [],
       learnings: [],
     };
 
@@ -500,6 +544,7 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
 
   onResume: (state) => {
     if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
+    if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
     if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
 
     const cfg = state.mutable._adapterConfig;
@@ -523,6 +568,11 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
       },
       reportContent: typeof diffContent === 'string' ? diffContent : String(diffContent),
       confidence: 0.7,
+      warnings: [
+        ...(state.mutable._stagnationWarnings || []),
+        ...(state.mutable._qualityWarnings || []),
+        ...(state.mutable._evidenceErrors || []),
+      ],
       completedAt: Date.now(),
     };
   },

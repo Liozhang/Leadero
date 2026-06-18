@@ -54,7 +54,7 @@ export function smartTruncate(content: string, budget: number): string {
 }
 
 // Search tools eligible for structured learnings extraction (Orchestrator parity)
-const SEARCH_TOOLS_FOR_LEARNINGS = new Set([
+export const SEARCH_TOOLS_FOR_LEARNINGS = new Set([
   'search-web',
   'search-online-papers',
   'search-library',
@@ -70,6 +70,30 @@ interface StructuredLearning {
   source: string;
   finding: string;
   dimensionIndex: number;
+}
+
+/**
+ * Append a structured learning with query-fingerprint deduplication (P0-B).
+ * Returns true if appended, false if duplicate skipped.
+ */
+export function appendStructuredLearning(
+  state: RunState,
+  entry: StructuredLearning,
+): boolean {
+  if (!state.mutable.learnings) state.mutable.learnings = [];
+  const list = state.mutable.learnings as StructuredLearning[];
+  const fp = entry.query.toLowerCase().replace(/\s+/g, ' ').trim();
+  for (const existing of list) {
+    const existingFp = (existing.query || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (existingFp === fp && existing.source === entry.source) {
+      return false;
+    }
+  }
+  list.push(entry);
+  if (list.length > MAX_LEARNINGS) {
+    list.splice(0, 20);
+  }
+  return true;
 }
 
 // ── Exploration Hooks ──
@@ -198,6 +222,20 @@ export function createInvestigationHooks(
         );
       }
 
+      // P0-C: inject current dimension's already-used queries
+      const currentDimLearnings = allLearnings
+        .filter(l => l.dimensionIndex === currentDimIdx)
+        .map(l => l.query)
+        .filter(Boolean);
+      if (currentDimLearnings.length > 0) {
+        const uniqueQueries = [...new Set(currentDimLearnings)].slice(-15);
+        parts.push(
+          '\n## Already-Used Queries in This Dimension\n' +
+          'Do NOT repeat these searches — they have been executed already:\n' +
+          uniqueQueries.map(q => `- \`${q}\``).join('\n'),
+        );
+      }
+
       if (isProject) {
         parts.push(
           '\nConduct a focused investigation into this dimension.',
@@ -284,7 +322,6 @@ function createCommonToolResultHandler(
     // 1. Structured learnings from search tools only (Orchestrator pattern).
     //    Avoids noise from non-search tools (visit-webpage, get-pdf-text, etc.)
     //    and captures query→finding mapping for cross-dimension feedback.
-    if (!state.mutable.learnings) state.mutable.learnings = [];
     if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
       try {
         const argsObj = typeof args === 'string' ? JSON.parse(args || '{}') : (args || {});
@@ -298,16 +335,12 @@ function createCommonToolResultHandler(
           .filter(Boolean)
           .join('; ');
         if (query && finding) {
-          const entry: StructuredLearning = {
+          appendStructuredLearning(state, {
             query,
             source: toolName,
             finding: finding.slice(0, LEARNING_SLICE),
             dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
-          };
-          (state.mutable.learnings as any[]).push(entry);
-          if (state.mutable.learnings.length > MAX_LEARNINGS) {
-            state.mutable.learnings.splice(0, 20);
-          }
+          });
         }
       } catch { /* skip malformed tool results */ }
     }
@@ -329,7 +362,14 @@ function createCommonToolResultHandler(
           if (recentIds.length > 0) opts.entityIds = recentIds;
         }
         adapter.archive(toolName, args, result, success, opts);
-      } catch { /* non-blocking */ }
+      } catch (e) {
+        if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+        const errMsg = e instanceof Error ? e.message : String(e);
+        state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
+        if (state.mutable._evidenceErrors.length > 20) {
+          state.mutable._evidenceErrors.splice(0, 5);
+        }
+      }
     }
 
     // 4. CitationNetwork metadata relations (task mode, import-article)
@@ -346,7 +386,7 @@ function createCommonToolResultHandler(
               const item = Zotero.Items.get(r.itemId);
               return `${item?.getField('title') || 'Item ' + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
             }).join('; ');
-            state.mutable.learnings.push({
+            appendStructuredLearning(state, {
               query: 'metadata-relation',
               source: 'metadata-relation',
               finding: `Related to library: ${relText}`,
@@ -379,6 +419,17 @@ function createCommonToolResultHandler(
           if (eid) {
             if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
             (state.mutable._recentEntityIds as Array<[string, number]>).push([toolName, eid]);
+            // P1-C: dedup by entity-name fingerprint before counting (parity with incremental)
+            const ename = (parsed?.entity?.name || parsed?.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
+            if (ename && !state.mutable._seenEntityNames.includes(ename)) {
+              state.mutable._seenEntityNames.push(ename);
+              if (state.mutable._seenEntityNames.length > 500) {
+                state.mutable._seenEntityNames.splice(0, 100);
+              }
+              if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
+              state.mutable._miningStats.entitiesFound++;
+            }
             // Cap at 50 recent IDs
             if (state.mutable._recentEntityIds.length > 50) {
               state.mutable._recentEntityIds.splice(0, 10);

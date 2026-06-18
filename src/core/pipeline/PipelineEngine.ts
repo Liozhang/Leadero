@@ -251,7 +251,7 @@ class PipelineEngine {
 
     try {
       const session = await this.getSession(sessionId);
-      if (!session || (session.status !== 'paused' && session.status !== 'executing')) {
+      if (!session || (session.status !== 'paused' && session.status !== 'executing' && session.status !== 'failed')) {
         throw new Error(`Session ${sessionId} not found or not resumable`);
       }
 
@@ -311,7 +311,7 @@ class PipelineEngine {
       await preset.onResume?.(state);
 
       // ── Update session status ──
-      await this.saveSession(sessionId, { status: 'executing', updatedAt: Date.now() });
+      await this.saveSession(sessionId, { status: 'executing', error: undefined, updatedAt: Date.now() });
 
       onProgress?.({
         pipelineType,
@@ -501,6 +501,26 @@ class PipelineEngine {
 
         // ── Phase complete callback ──
         await phaseHooks.onPhaseComplete?.(phaseResult.output, state);
+
+        // P2-A: Quality gate (soft — collect warnings only)
+        if (phase.qualityGate) {
+          try {
+            const gateWarnings = phase.qualityGate(state, i, 0) || [];
+            if (gateWarnings.length > 0) {
+              if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+              state.mutable._qualityWarnings.push(...gateWarnings);
+              state.onProgress?.({
+                pipelineType: definition.type,
+                stage: 'executing',
+                type: 'detail',
+                detail: `Quality gate: ${gateWarnings.length} warning(s)`,
+                warnings: gateWarnings,
+                phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+                sessionId: state.sessionId,
+              });
+            }
+          } catch { /* quality gate must be non-blocking */ }
+        }
 
         // ── Save checkpoint ──
         await this.savePhaseState(state.sessionId, state, i, 0);
@@ -704,6 +724,13 @@ class PipelineEngine {
         await hooks.onSubTaskStart(i, subTasks[i], state);
       }
 
+      // P0-A: Stagnation detection — record baseline before agent.execute
+      if (!state.mutable._stagnation) state.mutable._stagnation = {};
+      state.mutable._stagnation[i] = {
+        startLearningsCount: state.mutable.learnings?.length ?? 0,
+        startMiningStats: state.mutable._miningStats?.entitiesFound ?? 0,
+      };
+
       const result = await agent.execute({
         message: userMessage,
         mode: 'agent',
@@ -721,14 +748,17 @@ class PipelineEngine {
           const tools = info.tools || [];
           for (const t of tools) {
             hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
-            const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
-            const truncatedResult = rawResult.length > 2000 ? rawResult.slice(0, 2000) + '...' : rawResult;
-            state.actionLog.push({
-              toolName: t.name,
-              arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),
-              result: truncatedResult,
-              success: t.success,
-            } as AgentAction);
+
+            if (t.name && t.result !== undefined) {
+              const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
+              const truncatedResult = rawResult.length > 2000 ? rawResult.slice(0, 2000) + '...' : rawResult;
+              state.actionLog.push({
+                toolName: t.name,
+                arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),
+                result: truncatedResult,
+                success: t.success,
+              } as AgentAction);
+            }
           }
           if (state.actionLog.length > 500) {
             state.actionLog = state.actionLog.slice(-200);
@@ -745,6 +775,19 @@ class PipelineEngine {
 
       // Index assignment (not push) — avoids duplicate accumulation on resume
       state.subTaskOutputs[phase.id][i] = result.content || '';
+
+      // P0-A: Stagnation detection — compare against baseline
+      const baseline = state.mutable._stagnation?.[i];
+      if (baseline) {
+        const newLearnings = (state.mutable.learnings?.length ?? 0) - baseline.startLearningsCount;
+        const newEntities = (state.mutable._miningStats?.entitiesFound ?? 0) - baseline.startMiningStats;
+        if (newLearnings < 2 && newEntities < 1) {
+          const warning = `[${phase.label} #${i + 1}] stagnant: +${newLearnings} learnings, +${newEntities} entities`;
+          if (!state.mutable._stagnationWarnings) state.mutable._stagnationWarnings = [];
+          state.mutable._stagnationWarnings.push(warning);
+          state.report(warning);
+        }
+      }
 
       if (hooks.onSubTaskComplete) {
         await hooks.onSubTaskComplete(i, subTasks[i], result.content || '', state);
@@ -788,6 +831,7 @@ class PipelineEngine {
         ...(setupResult.initialState ?? {}),
         ...(setupResult.preMessage ? { preMessage: setupResult.preMessage } : {}),
       },
+      runtimeAgent: agent,
     };
   }
 
@@ -818,6 +862,7 @@ class PipelineEngine {
       subCollectionId: session.subCollectionId,
       subIndexTracker: { value: phaseState.currentSubIndex },
       mutable: { ...(phaseState.metadata || {}), _evidenceSerialized: phaseState.evidenceSerialized },
+      runtimeAgent: agent,
     };
   }
 
