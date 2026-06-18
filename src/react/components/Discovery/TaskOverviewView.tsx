@@ -148,7 +148,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
   if (!session) {
     return (
       <div className="leadero-empty">
-        {getString('discovery-loading') || 'Loading...'}
+        {getString('discovery-loading')}
       </div>
     );
   }
@@ -158,11 +158,11 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
   const isPaused = session.status === 'paused';
 
   return (
-    <div className="hub-task-overview">
+    <div className="task-overview">
       {/* Task header */}
-      <div className="hub-task-header">
-        <div className="hub-task-question">{session.question}</div>
-        <div className="hub-task-meta">
+      <div className="task-header">
+        <div className="task-question">{session.question}</div>
+        <div className="task-meta">
           <StatusBadge
             status={session.status}
             label={getString(`research-status-${session.status}`) || session.status}
@@ -175,7 +175,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
               className="discovery-task-back"
               onClick={onCancel}
             >
-              {getString('discovery-back') || '← Back'}
+              {getString('discovery-back')}
             </Button>
           )}
         </div>
@@ -248,7 +248,7 @@ function TaskProgressView({
   const activePhaseName = latestPhase?.name;
 
   return (
-    <div className="hub-task-progress">
+    <div className="task-progress">
       {/* Phase bar */}
       <div className="research-phase-bar">
         {phaseSegments.map((seg, i) => (

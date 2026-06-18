@@ -56,11 +56,11 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
 
   const menuItems = [
     ...(onEdit ? [{
-      label: getString('discovery-edit') || 'Edit',
+      label: getString('discovery-edit'),
       onClick: () => onEdit(entity),
     }] : []),
     ...(onDelete ? [{
-      label: getString('discovery-delete') || 'Delete',
+      label: getString('discovery-delete'),
       onClick: () => onDelete(entity),
       danger: true,
     }] : []),
@@ -95,7 +95,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
 
           {/* Library status */}
           {entity.is_in_library === 1 && (
-            <span className="discovery-entity-lib-badge" title={getString('discovery-in-library') || 'In your library'}>
+            <span className="discovery-entity-lib-badge" title={getString('discovery-in-library')}>
               {getString('discovery-in-library-short')}
             </span>
           )}
@@ -154,8 +154,8 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
           className="entity-card-expand-btn"
         >
           {expanded
-            ? (getString('discovery-show-less') || 'Show less')
-            : (getString('discovery-show-more') || 'Show more')}
+            ? getString('discovery-show-less')
+            : getString('discovery-show-more')}
         </button>
       )}
     </div>

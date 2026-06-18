@@ -57,7 +57,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
       <div className="leadero-empty">
         <div className="leadero-spinner" />
         <div className="leadero-empty-title">
-          {getString('discovery-loading') || 'Loading...'}
+          {getString('discovery-loading')}
         </div>
       </div>
     );
@@ -67,7 +67,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
     return (
       <div className="leadero-empty">
         <div className="leadero-empty-title">
-          {getString('discovery-no-activity') || 'No activity yet.'}
+          {getString('discovery-no-activity')}
         </div>
       </div>
     );
@@ -111,8 +111,8 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
           className="discovery-activity-load-more"
         >
           {loading
-            ? (getString('discovery-loading') || 'Loading...')
-            : (getString('discovery-load-more') || 'Load more')}
+            ? getString('discovery-loading')
+            : getString('discovery-load-more')}
         </Button>
       )}
     </div>

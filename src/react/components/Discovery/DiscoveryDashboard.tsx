@@ -110,7 +110,7 @@ export const DiscoveryDashboard: React.FC = () => {
       <div className="discovery-dashboard" data-window="">
         <div className="discovery-header">
           <div className="discovery-header-title">
-            {getString('discovery-title') || 'Domain Discovery'}
+            {getString('discovery-title')}
           </div>
         </div>
         <div className="leadero-empty">
@@ -118,7 +118,7 @@ export const DiscoveryDashboard: React.FC = () => {
             {error}
           </div>
           <Button variant="outline" size="md" onClick={fetchDomains}>
-            {getString('discovery-refresh') || 'Retry'}
+            {getString('discovery-refresh')}
           </Button>
         </div>
       </div>

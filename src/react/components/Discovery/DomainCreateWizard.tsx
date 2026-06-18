@@ -34,9 +34,9 @@ type Step = 1 | 2 | 3;
 
 export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
   const stepLabels = [
-    getString('discovery-step-basic') || 'Basic',
-    getString('discovery-step-review') || 'Review',
-    getString('discovery-step-mining') || 'Mining',
+    getString('discovery-step-basic'),
+    getString('discovery-step-review'),
+    getString('discovery-step-mining'),
   ];
   const [step, setStep] = useState<Step>(1);
   const [name, setName] = useState('');
@@ -69,11 +69,11 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
   const handleNext = useCallback(() => {
     if (!name.trim()) {
-      setError(getString('discovery-name-required') || 'Domain name is required');
+      setError(getString('discovery-name-required'));
       return;
     }
     if (keywords.length === 0) {
-      setError(getString('discovery-keywords-required') || 'At least one seed keyword is required');
+      setError(getString('discovery-keywords-required'));
       return;
     }
     setError(null);
@@ -94,11 +94,11 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         followFrequency,
       });
       if (!result) {
-        setError(getString('discovery-create-error') || 'Failed to create domain');
+        setError(getString('discovery-create-error'));
         setStep(2);
       }
     } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-create-error') || 'Failed to create domain');
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-create-error'));
       setError(msg);
       setStep(2);
     } finally {
@@ -118,7 +118,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             ←
           </button>
           <div className="leadero-header-title">
-            {getString('discovery-create-title') || 'New Research Domain'}
+            {getString('discovery-create-title')}
           </div>
           <div className="discovery-wizard-spacer" />
         </div>
@@ -129,17 +129,17 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
           {/* Name */}
           <FormInput
-            label={getString('discovery-domain-name') || 'Domain Name'}
+            label={getString('discovery-domain-name')}
             value={name}
             onChange={setName}
-            placeholder={getString('discovery-name-placeholder') || 'e.g., RNA Modification, Quantum Computing'}
+            placeholder={getString('discovery-name-placeholder')}
             required
           />
 
           {/* Keywords */}
           <div className="discovery-form-group">
             <label className="leadero-form-label">
-              {getString('discovery-seed-keywords') || 'Seed Keywords'} *
+              {getString('discovery-seed-keywords')} *
             </label>
             <div className="discovery-wizard-keyword-input-row">
               <input
@@ -147,7 +147,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 value={keywordInput}
                 onChange={(e) => setKeywordInput(e.target.value)}
                 onKeyDown={handleKeywordKeyDown}
-                placeholder={getString('discovery-keyword-placeholder') || 'Type a keyword and press Enter'}
+                placeholder={getString('discovery-keyword-placeholder')}
                 className="leadero-form-input"
               />
               <Button
@@ -156,7 +156,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 variant={keywordInput.trim() ? 'solid' : 'outline'}
                 size="md"
               >
-                {getString('discovery-add') || 'Add'}
+                {getString('discovery-add')}
               </Button>
             </div>
             {keywords.length > 0 && (
@@ -179,10 +179,10 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           {/* Scope */}
           <FormInput
             type="textarea"
-            label={getString('discovery-scope') || 'Scope Notes (optional)'}
+            label={getString('discovery-scope')}
             value={scope}
             onChange={setScope}
-            placeholder={getString('discovery-scope-placeholder') || 'Describe the scope of this domain. What aspects are you interested in? Any specific constraints?'}
+            placeholder={getString('discovery-scope-placeholder')}
           />
 
           {error && (
@@ -193,10 +193,10 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         {/* Footer */}
         <div className="discovery-wizard-footer">
           <Button onClick={onCancel} variant="outline" size="md">
-            {getString('discovery-cancel') || 'Cancel'}
+            {getString('discovery-cancel')}
           </Button>
           <Button onClick={handleNext} variant="solid" size="md">
-            {getString('discovery-next') || 'Next'} →
+            {getString('discovery-next')} →
           </Button>
         </div>
       </div>
@@ -215,7 +215,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             ←
           </button>
           <div className="leadero-header-title">
-            {getString('discovery-review-title') || 'Review & Confirm'}
+            {getString('discovery-review-title')}
           </div>
           <div className="discovery-wizard-spacer" />
         </div>
@@ -232,7 +232,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
 
             <div className="discovery-wizard-summary-section">
               <div className="discovery-wizard-summary-label">
-                {getString('discovery-seed-keywords') || 'Seed Keywords'}
+                {getString('discovery-seed-keywords')}
               </div>
               <div className="discovery-wizard-summary-chips">
                 {keywords.map((kw) => (
@@ -244,7 +244,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             {scope && (
               <div>
                 <div className="discovery-wizard-summary-label">
-                  {getString('discovery-scope') || 'Scope'}
+                  {getString('discovery-scope')}
                 </div>
                 <div className="discovery-wizard-summary-scope">{scope}</div>
               </div>
@@ -255,37 +255,37 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           <div className="discovery-wizard-config">
             <div className="discovery-wizard-config-row">
               <div className="discovery-wizard-config-label">
-                {getString('discovery-mining-mode-label') || 'Mining Mode'}
+                {getString('discovery-mining-mode-label')}
               </div>
               <div className="discovery-wizard-config-options">
                 <button
                   className={`discovery-wizard-config-btn${miningMode === 'quick-scan' ? ' active' : ''}`}
                   onClick={() => setMiningMode('quick-scan')}
                 >
-                  {getString('discovery-mining-mode-quick') || 'Quick Scan'}
+                  {getString('discovery-mining-mode-quick')}
                 </button>
                 <button
                   className={`discovery-wizard-config-btn${miningMode === 'deep-mining' ? ' active' : ''}`}
                   onClick={() => setMiningMode('deep-mining')}
                 >
-                  {getString('discovery-mining-mode-deep') || 'Deep Mining'}
+                  {getString('discovery-mining-mode-deep')}
                 </button>
               </div>
             </div>
             {miningMode === 'quick-scan' && (
               <div className="discovery-wizard-config-hint">
-                {getString('discovery-mining-mode-quick-hint') || 'Faster, broader coverage, no full-text reading.'}
+                {getString('discovery-mining-mode-quick-hint')}
               </div>
             )}
             {miningMode === 'deep-mining' && (
               <div className="discovery-wizard-config-hint">
-                {getString('discovery-mining-mode-deep-hint') || 'Reads full papers, verifies with multiple sources, archives evidence. Takes longer but produces higher quality results.'}
+                {getString('discovery-mining-mode-deep-hint')}
               </div>
             )}
 
             <div className="discovery-wizard-config-row">
               <div className="discovery-wizard-config-label">
-                {getString('discovery-follow-frequency-label') || 'Follow-up'}
+                {getString('discovery-follow-frequency-label')}
               </div>
               <div className="discovery-wizard-config-options">
                 {(['manual', 'daily', '7days', 'monthly', '3months'] as FollowFrequency[]).map(freq => (
@@ -301,7 +301,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             </div>
             {followFrequency === 'manual' && (
               <div className="discovery-wizard-config-hint">
-                {getString('discovery-follow-manual-hint') || 'You can trigger follow-up mining manually later.'}
+                {getString('discovery-follow-manual-hint')}
               </div>
             )}
           </div>
@@ -309,10 +309,10 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           {/* Mining info */}
           <div className="discovery-wizard-info">
             <div className="discovery-wizard-info-title">
-              {getString('discovery-mining-info-title') || 'What happens next?'}
+              {getString('discovery-mining-info-title')}
             </div>
             <div className="discovery-wizard-info-desc">
-              {getString('discovery-mining-info-desc') || 'AI will scan the research landscape across 11 dimensions: researchers, journals, technologies, labs, institutions, companies, conferences, funding agencies, datasets, open-source projects, and key papers. This may take several minutes.'}
+              {getString('discovery-mining-info-desc')}
             </div>
           </div>
 
@@ -324,7 +324,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         {/* Footer */}
         <div className="discovery-wizard-footer">
           <Button onClick={() => setStep(1)} variant="outline" size="md">
-            ← {getString('discovery-back') || 'Back'}
+            ← {getString('discovery-back')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -333,8 +333,8 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             size="md"
           >
             {submitting
-              ? (getString('discovery-creating') || 'Creating...')
-              : (getString('discovery-start-mining') || 'Start Mining')}
+              ? getString('discovery-creating')
+              : getString('discovery-start-mining')}
           </Button>
         </div>
       </div>
@@ -346,7 +346,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
       <div className="leadero-header">
         <div className="leadero-header-title">
-          {getString('discovery-mining-title') || 'Mining in Progress'}
+          {getString('discovery-mining-title')}
         </div>
       </div>
       <div className="discovery-wizard-progress">
@@ -355,7 +355,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           {getString('discovery-mining-domain', { name })}
         </div>
         <div className="discovery-wizard-progress-desc">
-          {getString('discovery-mining-wait') || 'The mining process runs in the background. You can view progress in the domain detail page.'}
+          {getString('discovery-mining-wait')}
         </div>
       </div>
     </div>

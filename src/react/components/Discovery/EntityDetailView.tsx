@@ -72,11 +72,11 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       <div className="discovery-entity-detail-view">
         <div className="discovery-entity-detail-back">
           <button onClick={onBack} className="discovery-back-btn">
-            ← {getString('discovery-entity-detail-back') || 'Back'}
+            ← {getString('discovery-entity-detail-back')}
           </button>
         </div>
         <div className="leadero-empty">
-          {getString('discovery-loading') || 'Loading...'}
+          {getString('discovery-loading')}
         </div>
       </div>
     );
@@ -87,7 +87,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       <div className="discovery-entity-detail-view">
         <div className="discovery-entity-detail-back">
           <button onClick={onBack} className="discovery-back-btn">
-            ← {getString('discovery-entity-detail-back') || 'Back'}
+            ← {getString('discovery-entity-detail-back')}
           </button>
         </div>
         <div className="discovery-error-state">{error || 'Entity not found'}</div>
@@ -106,7 +106,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
 
   const headerMenuItems = useMemo<ContextMenuItem[]>(() => [
     {
-      label: getString('discovery-mining-config') || 'Mining Config',
+      label: getString('discovery-mining-config'),
       onClick: () => setMiningConfigOpen(true),
     },
   ], []);
@@ -116,7 +116,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       {/* Header with back + menu */}
       <div className="discovery-entity-detail-back">
         <button onClick={onBack} className="discovery-back-btn">
-          ← {getString('discovery-entity-detail-back') || 'Back'}
+          ← {getString('discovery-entity-detail-back')}
         </button>
         <div className="discovery-header-actions">
           <button
@@ -190,11 +190,11 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
           }}
         >
           {researchStatus === 'starting'
-            ? (getString('discovery-entity-deep-research-starting') || 'Starting...')
-            : (getString('discovery-entity-deep-research') || 'Deep Research')}
+            ? getString('discovery-entity-deep-research-starting')
+            : getString('discovery-entity-deep-research')}
         </button>
         {researchStatus === 'error' && (
-          <span className="discovery-action-error">{getString('discovery-action-failed') || 'Failed'}</span>
+          <span className="discovery-action-error">{getString('discovery-action-failed')}</span>
         )}
       </div>
 
@@ -216,7 +216,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       {relations.length > 0 && (
         <div className="discovery-entity-detail-section">
           <div className="discovery-section-heading">
-            {getString('discovery-entity-relations-title') || 'Relations'}
+            {getString('discovery-entity-relations-title')}
           </div>
           <div className="discovery-entity-relations-list">
             {relations.map((rel) => {
@@ -247,7 +247,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       {/* Evidence Timeline */}
       <div className="discovery-entity-detail-section">
         <div className="discovery-section-heading">
-          {getString('discovery-entity-evidence-title') || 'Evidence'}
+          {getString('discovery-entity-evidence-title')}
         </div>
         <EvidenceList evidence={evidence} />
       </div>

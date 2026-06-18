@@ -103,7 +103,7 @@ export const MiningConfigModal: React.FC<Props> = ({
         {/* Header */}
         <div className="discovery-form-header">
           <span className="discovery-form-title">
-            {getString('discovery-mining-config-title') || 'Mining Configuration'}
+            {getString('discovery-mining-config-title')}
           </span>
           <button onClick={onClose} className="discovery-form-close" title={getString('discovery-mining-config-close')}>×</button>
         </div>
@@ -114,7 +114,7 @@ export const MiningConfigModal: React.FC<Props> = ({
             {/* Mining Mode */}
             <div className="discovery-wizard-config-row">
               <div className="discovery-wizard-config-label">
-                {getString('discovery-mining-mode-label') || 'Mining Mode'}
+                {getString('discovery-mining-mode-label')}
               </div>
               <div className="discovery-wizard-config-options">
                 {(['quick-scan', 'deep-mining'] as MiningMode[]).map(mode => (
@@ -142,7 +142,7 @@ export const MiningConfigModal: React.FC<Props> = ({
             {/* Follow Frequency */}
             <div className="discovery-wizard-config-row">
               <div className="discovery-wizard-config-label">
-                {getString('discovery-follow-frequency-label') || 'Follow-up'}
+                {getString('discovery-follow-frequency-label')}
               </div>
               <div className="discovery-wizard-config-options">
                 {(['manual', 'daily', '7days', 'monthly', '3months'] as FollowFrequency[]).map(freq => (
@@ -175,13 +175,13 @@ export const MiningConfigModal: React.FC<Props> = ({
                   .catch((e: any) => setConfigError(e?.message || String(e)));
               }}
             >
-              {getString('discovery-manual-mine-btn') || 'Mine Now'}
+              {getString('discovery-manual-mine-btn')}
             </Button>
           )}
 
           {isMining && (
             <div className="discovery-wizard-config-hint discovery-mining-hint">
-              {getString('discovery-mining-wait') || 'Mining in progress...'}
+              {getString('discovery-mining-wait')}
             </div>
           )}
 

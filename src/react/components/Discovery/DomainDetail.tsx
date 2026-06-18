@@ -81,7 +81,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
         setTotalEntities(result.total);
       }
     } catch (e: any) {
-      setEntityError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-entities-load-error') || 'Failed to load entities'));
+      setEntityError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-entities-load-error')));
     }
     setLoading(false);
   }, [domainId, activeTab, page]);
@@ -168,7 +168,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
   const handleDeleteEntity = useCallback(async (entity: DomainEntity) => {
     const confirmed = window.confirm(
-      (getString('discovery-delete-confirm') || 'Delete "{name}"? This cannot be undone.')
+      (getString('discovery-delete-confirm'))
         .replace('{name}', entity.name),
     );
     if (!confirmed) return;
@@ -182,7 +182,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     setHeaderMenuOpen(false);
     setDomainError(null);
     const confirmed = window.confirm(
-      (getString('discovery-delete-domain-confirm') || 'Delete domain "{name}" and all its entities? This cannot be undone.')
+      (getString('discovery-delete-domain-confirm'))
         .replace('{name}', domain?.name || ''),
     );
     if (!confirmed) return;
@@ -193,7 +193,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       // sends a second deleteDomain request, causing double deletion.
       onBack();
     } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-delete-domain-error') || 'Failed to delete domain');
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-delete-domain-error'));
       setDomainError(msg);
     }
   }, [domainId, domain?.name, onBack]);
@@ -207,18 +207,18 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     const items: ContextMenuItem[] = [];
     if (domain.status === 'active') {
       items.push({
-        label: getString('discovery-pause') || 'Pause',
+        label: getString('discovery-pause'),
         onClick: () => { discRequest('discovery.pauseDomain', { id: domainId }); fetchDomain(); },
       });
     }
     if (domain.status === 'paused') {
       items.push({
-        label: getString('discovery-resume') || 'Resume',
+        label: getString('discovery-resume'),
         onClick: () => { discRequest('discovery.resumeDomain', { id: domainId }); fetchDomain(); },
       });
     }
     items.push({
-      label: getString('discovery-delete-domain') || 'Delete Domain',
+      label: getString('discovery-delete-domain'),
       onClick: handleDeleteDomain,
       danger: true,
     });
@@ -235,7 +235,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
         <div className="discovery-header">
           <button onClick={onBack} className="discovery-back-btn">←</button>
-          <div className="discovery-header-title">{getString('discovery-loading') || 'Loading...'}</div>
+          <div className="discovery-header-title">{getString('discovery-loading')}</div>
         </div>
       </div>
     );
@@ -306,7 +306,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 });
               }}
             >
-              {getString('discovery-start-research') || 'Start Deep Research'}
+              {getString('discovery-start-research')}
             </Button>
             {onDeleteDomain && (
               <div className="discovery-header-actions">
@@ -330,7 +330,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
           {/* Warning / Error banners */}
           {miningWarning && (
             <div className="discovery-warning-banner">
-              {getString('discovery-mining-start-failed') || 'Mining failed to start'}: {miningWarning}
+              {getString('discovery-mining-start-failed')}: {miningWarning}
             </div>
           )}
           {domainError && (
@@ -354,14 +354,14 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 <>
                   <div className="discovery-section-block">
                     <div className="discovery-section-heading">
-                      {getString('discovery-entity-graph') || 'Entity Graph'}
+                      {getString('discovery-entity-graph')}
                     </div>
                     <DomainMap domainId={domainId} />
                   </div>
 
                   <div className="discovery-section-block">
                     <div className="discovery-section-heading">
-                      {getString('discovery-recent-activity') || 'Recent Activity'}
+                      {getString('discovery-recent-activity')}
                     </div>
                     <ActivityFeed domainId={domainId} maxItems={15} />
                   </div>
@@ -375,7 +375,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                 {/* Toolbar */}
                 <div className="discovery-entity-toolbar">
                   <div className="discovery-entity-count">
-                    {totalEntities} {getString('discovery-entities') || 'entities'}
+                    {totalEntities} {getString('discovery-entities')}
                   </div>
                   <div className="discovery-entity-toolbar-actions">
                     <Button
@@ -383,10 +383,10 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                       onClick={() => setMiningConfigOpen(true)}
                       variant="outline"
                     >
-                      {getString('discovery-mining-config') || 'Mining'}
+                      {getString('discovery-mining-config')}
                     </Button>
                     <Button size="md" onClick={() => setShowAddForm(true)} variant="outline">
-                      + {getString('discovery-add-entity') || 'Add'}
+                      + {getString('discovery-add-entity')}
                     </Button>
                   </div>
                 </div>
@@ -396,16 +396,16 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <div className="discovery-error-state">
                     <div className="discovery-error-text">{entityError}</div>
                     <Button size="md" onClick={fetchEntities} variant="outline">
-                      {getString('discovery-refresh') || 'Retry'}
+                      {getString('discovery-refresh')}
                     </Button>
                   </div>
                 ) : loading ? (
                   <div className="leadero-empty">
-                    {getString('discovery-loading') || 'Loading...'}
+                    {getString('discovery-loading')}
                   </div>
                 ) : entities.length === 0 ? (
                   <div className="leadero-empty">
-                    {getString('discovery-no-entities') || 'No entities found in this dimension.'}
+                    {getString('discovery-no-entities')}
                   </div>
                 ) : (
                   <>

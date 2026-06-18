@@ -38,14 +38,14 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
     <div className="discovery-dashboard" data-window="">
       <div className="discovery-header">
         <div className="discovery-header-title">
-          {getString('discovery-title') || 'Domain Discovery'}
+          {getString('discovery-title')}
         </div>
         <div className="discovery-header-actions">
           <Button
             variant="outline"
             size="md"
             onClick={onRefresh}
-            title={getString('discovery-refresh') || 'Refresh'}
+            title={getString('discovery-refresh')}
           >
             ↻
           </Button>
@@ -54,7 +54,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             size="md"
             onClick={onCreateClick}
           >
-            + {getString('discovery-create-btn') || 'New Domain'}
+            + {getString('discovery-create-btn')}
           </Button>
         </div>
       </div>
@@ -64,24 +64,24 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
           <div className="leadero-empty">
             <div className="leadero-spinner" />
             <div className="leadero-empty-title">
-              {getString('discovery-loading') || 'Loading...'}
+              {getString('discovery-loading')}
             </div>
           </div>
         ) : domains.length === 0 ? (
           <div className="leadero-empty">
             <MicroscopeIcon size={32} className="leadero-empty-icon" />
             <div className="leadero-empty-title">
-              {getString('discovery-empty-title') || 'No research domains yet'}
+              {getString('discovery-empty-title')}
             </div>
             <div className="leadero-empty-desc">
-              {getString('discovery-empty-desc') || 'Define a research domain and let AI discover key researchers, papers, technologies, and more across multiple dimensions.'}
+              {getString('discovery-empty-desc')}
             </div>
             <Button
               variant="solid"
               size="md"
               onClick={onCreateClick}
             >
-              {getString('discovery-create-first') || 'Create Your First Domain'}
+              {getString('discovery-create-first')}
             </Button>
           </div>
         ) : (
@@ -102,11 +102,11 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                     {onDeleteDomain && (
                       <button
                         className="discovery-card-delete-btn"
-                        title={getString('discovery-delete-domain') || 'Delete'}
+                        title={getString('discovery-delete-domain')}
                         onClick={(e) => {
                           e.stopPropagation();
                           const confirmed = window.confirm(
-                            (getString('discovery-delete-domain-confirm') || 'Delete this domain? This cannot be undone.')
+                            (getString('discovery-delete-domain-confirm'))
                           );
                           if (!confirmed) return;
                           onDeleteDomain(d.id);
@@ -123,7 +123,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                   </div>
                 )}
                 <div className="discovery-domain-meta">
-                  {getString('discovery-updated') || 'Updated'}: {formatTime(d.updated_at)}
+                  {getString('discovery-updated')}: {formatTime(d.updated_at)}
                 </div>
               </div>
             ))}
