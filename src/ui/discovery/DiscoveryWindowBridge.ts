@@ -146,7 +146,7 @@ export class DiscoveryWindowBridge {
   private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private destroyed = false;
-  private miningEngines = new Map<string, { cancel(): void }>();
+  private miningSessionIds = new Map<string, string>(); // domainId → sessionId
 
   initialize(win: Window): void {
     this.win = win;
@@ -249,32 +249,69 @@ export class DiscoveryWindowBridge {
 
         // === Mining ===
         case 'discovery.startMining': {
-          // Prevent duplicate mining on same domain (W2)
-          if (this.miningEngines.has(payload?.domainId)) {
-            error = `Mining already running for domain ${payload?.domainId}`;
+          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const pipelineEngine = engine.getInstance();
+
+          if (pipelineEngine.isRunning()) {
+            error = `Mining already running (pipeline busy)`;
             break;
           }
-          const { default: DomainDiscoveryEngine } = await import('../../core/discovery/DomainDiscoveryEngine');
-          const engine = new DomainDiscoveryEngine();
-          this.miningEngines.set(payload?.domainId, engine);
+
           const domainId = payload?.domainId;
-          const options = payload?.miningMode ? { miningMode: payload.miningMode as 'quick-scan' | 'deep-mining' } : undefined;
-          engine.runDiscovery(domainId, (event, p) => {
-            if (event === 'miningProgress') {
-              this.sendNotifyToIframe('discovery.miningProgress', p);
-            } else if (event === 'miningComplete' || event === 'miningError') {
-              this.sendNotifyToIframe(`discovery.${event}`, p);
-              this.miningEngines.delete(domainId);
+          if (!domainId) { error = 'domainId is required'; break; }
+
+          const miningMode = payload?.miningMode || 'deep-mining';
+          const sessionId = pipelineEngine.generateSessionId('research-project');
+          this.miningSessionIds.set(domainId, sessionId);
+
+          const config: Record<string, any> = {
+            question: `Mining domain: ${domainId}`,
+            params: { domainId, miningMode },
+          };
+
+          // Respond immediately, then fire-and-forget pipeline
+          result = { started: true, sessionId };
+          this.sendResponse(id, result, null, source);
+
+          (async () => {
+            try {
+              const { researchProjectPreset } = await import('../../core/pipeline/presets/research-project');
+              await pipelineEngine.startPipeline(
+                researchProjectPreset,
+                config as any,
+                (event: any) => {
+                  this.sendNotifyToIframe('discovery.miningProgress', { ...event, domainId });
+                  if (event.stage === 'done') {
+                    this.sendNotifyToIframe('discovery.miningComplete', { domainId });
+                    this.miningSessionIds.delete(domainId);
+                  } else if (event.stage === 'error') {
+                    this.sendNotifyToIframe('discovery.miningError', { domainId, error: event.detail });
+                    this.miningSessionIds.delete(domainId);
+                  }
+                },
+                sessionId,
+              );
+            } catch (e: any) {
+              this.sendNotifyToIframe('discovery.miningError', { domainId, error: e.message });
+              this.miningSessionIds.delete(domainId);
+              try {
+                const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
+                await domainEntityStore.updateDomainStatus(domainId, 'active');
+              } catch { /* best effort */ }
             }
-          }).catch(() => { /* engine handles errors */ });
-          result = true;
-          break;
+          })();
+
+          return; // Skip unified sendResponse
         }
         case 'discovery.cancelMining': {
-          const engine = this.miningEngines.get(payload?.domainId);
-          if (engine) {
-            engine.cancel();
-            this.miningEngines.delete(payload?.domainId);
+          const sessionId = this.miningSessionIds.get(payload?.domainId);
+          if (sessionId) {
+            const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+            await engine.getInstance().cancel(sessionId);
+            // PipelineEngine only marks session as 'paused' — must reset domain status
+            const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
+            await domainEntityStore.updateDomainStatus(payload?.domainId, 'active');
+            this.miningSessionIds.delete(payload?.domainId);
           }
           result = true;
           break;
@@ -604,11 +641,17 @@ export class DiscoveryWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
-    // Cancel all running mining engines to prevent AgentEngine leaks (C3)
-    for (const engine of this.miningEngines.values()) {
-      try { engine.cancel(); } catch { /* already stopping */ }
+    // Cancel all running mining sessions (fire-and-forget to keep sync signature).
+    // Cancelled sessions are saved as 'paused' — user can clean up on next window open.
+    for (const sessionId of this.miningSessionIds.values()) {
+      (async () => {
+        try {
+          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          await engine.getInstance().cancel(sessionId);
+        } catch { /* already stopping */ }
+      })();
     }
-    this.miningEngines.clear();
+    this.miningSessionIds.clear();
     this.win = null;
     this.iframeWindow = null;
   }

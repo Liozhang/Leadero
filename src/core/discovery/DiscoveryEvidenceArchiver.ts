@@ -50,7 +50,7 @@ export class DiscoveryEvidenceArchiver {
 
   /**
    * Archive a tool result as evidence if applicable.
-   * Called from onIteration callback in DomainDiscoveryEngine.
+   * Called from onToolResult callback in pipeline presets.
    *
    * @param toolName — The tool that was executed
    * @param toolArgs — Arguments passed to the tool (JSON string or object)

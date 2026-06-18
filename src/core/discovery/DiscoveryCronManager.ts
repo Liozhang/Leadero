@@ -1,12 +1,8 @@
 /**
  * DiscoveryCronManager — Cron job management for domain discovery tracking.
  *
- * Sets up periodic cron jobs that re-run discovery mining on domains.
- * When a cron job fires, the DomainDiscoveryEngine runs a lightweight
- * update pass to discover new entities and relations since the last run.
- *
- * Integration with CronScheduler: discovery cron jobs have payload.kind = "agentTurn"
- * with a message instructing the agent to perform an incremental discovery update.
+ * Sets up periodic cron jobs that re-run pipeline-based incremental mining
+ * on domains to discover new entities and relations since the last run.
  *
  * @module core/discovery/DiscoveryCronManager
  */
@@ -32,8 +28,7 @@ export class DiscoveryCronManager {
 
   /**
    * Enable cron tracking for a domain.
-   * Creates a lightweight cron job for scheduling, then runs DomainDiscoveryEngine
-   * directly (not via CronScheduler's agentTurn, which lacks agent mode + allowedTools).
+   * Creates a cron job for scheduling; actual mining runs via PipelineEngine tick.
    */
   static async enableTracking(
     domainId: string,
@@ -126,7 +121,7 @@ export class DiscoveryCronManager {
   }
 
   /**
-   * Poll enabled discovery jobs and run DomainDiscoveryEngine for overdue ones.
+   * Poll enabled discovery jobs and run PipelineEngine incremental mining for overdue ones.
    * Runs every 60s (aligned with CronScheduler's pollInterval).
    */
   private static ensureTickLoop(): void {
@@ -151,14 +146,40 @@ export class DiscoveryCronManager {
       const domain = await domainEntityStore.getDomain(domainId);
       if (!domain || domain.status === 'mining') continue;
 
-      // Run incremental mining (3-phase lightweight update)
+      // PipelineEngine singleton mutual exclusion — skip if busy
+      let pipelineEngine: any = null;
       try {
-        const { DomainDiscoveryEngine } = await import('./DomainDiscoveryEngine');
-        const engine = new DomainDiscoveryEngine();
-        await engine.runIncrementalDiscovery(domainId, () => {
-          // Mining progress callbacks — no UI to push to in cron context
-        });
-      } catch { /* engine handles errors */ }
+        const mod = await import('../pipeline/PipelineEngine') as any;
+        pipelineEngine = mod.default.getInstance();
+      } catch { continue; }
+      if (pipelineEngine.isRunning()) {
+        Zotero.debug(`[Leadero] Skipping cron mining for ${domainId}: pipeline busy`);
+        continue;
+      }
+
+      // Run incremental mining via PipelineEngine (fire-and-forget)
+      try {
+        const domainConfig = JSON.parse(domain.config || '{}');
+        const miningMode = domainConfig.miningMode || 'quick-scan';
+        const sessionId = pipelineEngine.generateSessionId('incremental-project');
+        const { incrementalProjectPreset } = await import('../pipeline/presets/research-project');
+
+        pipelineEngine.startPipeline(incrementalProjectPreset, {
+          question: `Incremental mining: ${domain.name}`,
+          params: { domainId, miningMode },
+        } as any, undefined, sessionId).catch(() => {});
+      } catch { /* non-blocking */ }
+
+      // Safety net: if pipeline fails fast, domain may remain 'mining'
+      setTimeout(async () => {
+        try {
+          const d = await domainEntityStore.getDomain(domainId);
+          if (d?.status === 'mining') {
+            await domainEntityStore.updateDomainStatus(domainId, 'active');
+            Zotero.debug(`[Leadero] Reset stale mining status for ${domainId}`);
+          }
+        } catch {}
+      }, 15 * 60_000);
     }
   }
 

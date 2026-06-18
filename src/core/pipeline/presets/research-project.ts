@@ -1,7 +1,7 @@
 /**
  * Research Project Preset — 4-phase domain mining for persistent entity graphs.
  *
- * Migrated from DomainDiscoveryEngine.ts. Uses PipelineEngine as executor.
+ * Uses PipelineEngine as executor.
  * Phases: exploration → investigation(dim×N) → relation-building → domain-synthesis
  *
  * Key features:
