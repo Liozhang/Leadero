@@ -3,7 +3,7 @@
  *
  * Covers: updateUserProfile, rememberUserFact, forgetUserFact, getUserMemory,
  *         searchUserMemory, clearUserProfile, setUserRule, removeUserRule,
- *         getSkillStats, getFailurePatterns, diagnoseTool, getExperienceInsights,
+ *         getToolStats, getFailurePatterns, diagnoseTool, getExperienceInsights,
  *         recordKnowledge, queryKnowledge.
  *
  * Handlers use dynamic import() for internal modules. We test input validation,
@@ -234,12 +234,12 @@ describe("memory handler", () => {
     });
   });
 
-  // ── getSkillStats ─────────────────────────────────────────────
+  // ── getToolStats ──────────────────────────────────────────────
 
-  describe("getSkillStats", () => {
+  describe("getToolStats", () => {
     it("should return tools array and overall stats", async () => {
       const handlers = await getHandlers();
-      const result = await handlers.getSkillStats({});
+      const result = await handlers.getToolStats({});
 
       expect(result).to.have.property("tools");
       expect(result).to.have.property("overall");

@@ -118,7 +118,7 @@ const SCHEMA_SQL: string[] = [
     created_at INTEGER NOT NULL
   )`,
 
-  `CREATE TABLE IF NOT EXISTS leadero_skill_metrics (
+  `CREATE TABLE IF NOT EXISTS leadero_tool_metrics (
     tool_id TEXT PRIMARY KEY,
     total_calls INTEGER DEFAULT 0,
     success_count INTEGER DEFAULT 0,

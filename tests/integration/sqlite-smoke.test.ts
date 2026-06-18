@@ -32,7 +32,7 @@ describe("SQLite smoke test", () => {
       "leadero_memory",
       "leadero_souls",
       "leadero_experience_log",
-      "leadero_skill_metrics",
+      "leadero_tool_metrics",
       "leadero_reflections",
       "leadero_session_strategies",
       "leadero_embeddings",

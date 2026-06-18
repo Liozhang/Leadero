@@ -242,8 +242,8 @@ constraints: Maintain clarity even while being creative
         return [{ oldest: 0, newest: 0 }];
       }
       // COUNT(*) queries (check before generic SELECT)
-      // Skip tables that have their own specific handlers below (leadero_agents, leadero_routes, leadero_cron, leadero_skill_metrics, leadero_experience_log)
-      if (sql.includes("COUNT(*)") && !sql.includes("leadero_agents") && !sql.includes("leadero_routes") && !sql.includes("leadero_cron") && !sql.includes("leadero_skill_metrics") && !sql.includes("leadero_experience_log")) {
+      // Skip tables that have their own specific handlers below (leadero_agents, leadero_routes, leadero_cron, leadero_tool_metrics, leadero_experience_log)
+      if (sql.includes("COUNT(*)") && !sql.includes("leadero_agents") && !sql.includes("leadero_routes") && !sql.includes("leadero_cron") && !sql.includes("leadero_tool_metrics") && !sql.includes("leadero_experience_log")) {
         // leadero_memory COUNT(*) as cnt (getCount)
         if (sql.includes("leadero_memory") && sql.includes(" as cnt")) {
           let results = Array.from(db.memoryEntries.values());
@@ -981,11 +981,11 @@ constraints: Maintain clarity even while being creative
       }
 
       // ==================================================================
-      // Skill metrics table operations (leadero_skill_metrics / skill_metrics)
+      // Skill metrics table operations (leadero_tool_metrics / tool_metrics)
       // Compiled JS may not have the leadero_ prefix, so check both patterns.
       // ==================================================================
-      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_skill_metrics") || sql.includes("CREATE TABLE IF NOT EXISTS skill_metrics")) { return []; }
-      if (sql.includes("INSERT INTO leadero_skill_metrics") || sql.includes("INSERT INTO skill_metrics")) {
+      if (sql.includes("CREATE TABLE IF NOT EXISTS leadero_tool_metrics") || sql.includes("CREATE TABLE IF NOT EXISTS tool_metrics")) { return []; }
+      if (sql.includes("INSERT INTO leadero_tool_metrics") || sql.includes("INSERT INTO tool_metrics")) {
         const toolId = params?.[0];
         db.skillMetrics.set(toolId, {
           tool_id: toolId,
@@ -1003,7 +1003,7 @@ constraints: Maintain clarity even while being creative
         });
         return [];
       }
-      if ((sql.includes("UPDATE leadero_skill_metrics SET") || sql.includes("UPDATE skill_metrics SET")) && sql.includes("WHERE tool_id = ?")) {
+      if ((sql.includes("UPDATE leadero_tool_metrics SET") || sql.includes("UPDATE tool_metrics SET")) && sql.includes("WHERE tool_id = ?")) {
         const toolId = params![params!.length - 1];
         const entry = db.skillMetrics.get(toolId);
         if (entry) {
@@ -1021,7 +1021,7 @@ constraints: Maintain clarity even while being creative
         }
         return [];
       }
-      if (sql.includes("SELECT * FROM leadero_skill_metrics") || sql.includes("SELECT * FROM skill_metrics")) {
+      if (sql.includes("SELECT * FROM leadero_tool_metrics") || sql.includes("SELECT * FROM tool_metrics")) {
         let results = Array.from(db.skillMetrics.values());
         if (sql.includes("WHERE tool_id = ?") && params?.length > 0) {
           results = results.filter((m: any) => m.tool_id === params[0]);
@@ -1031,7 +1031,7 @@ constraints: Maintain clarity even while being creative
         }
         return results;
       }
-      if (sql.includes("DELETE FROM leadero_skill_metrics") || sql.includes("DELETE FROM skill_metrics")) {
+      if (sql.includes("DELETE FROM leadero_tool_metrics") || sql.includes("DELETE FROM tool_metrics")) {
         db.skillMetrics.clear();
         return [];
       }
