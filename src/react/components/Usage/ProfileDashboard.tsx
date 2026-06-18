@@ -34,6 +34,7 @@ export function ProfileDashboard(): React.ReactElement {
   const [model, setModel] = useState<UserModelResult | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [phaseLabel, setPhaseLabel] = useState('');
+  const [feedback, setFeedback] = useState('');
 
   useEffect(() => {
     usageRequest<UserModelResult>('profile.getModel').then(m => {
@@ -61,10 +62,16 @@ export function ProfileDashboard(): React.ReactElement {
   const handleExtract = useCallback(async () => {
     setPhase('extracting');
     setErrorMsg('');
+    setFeedback('');
     setPhaseLabel(getString('profile-phase-scanning'));
     try {
       const result = await usageRequest<UserModelResult>('profile.extract');
-      if (result && !(result as any).aborted) { setModel(result); setPhase('idle'); }
+      if (result && !(result as any).aborted) {
+        setModel(result);
+        setPhase('idle');
+        setFeedback(getString('profile-extracted'));
+        setTimeout(() => setFeedback(''), 3000);
+      }
       else { setPhase('idle'); }
     } catch (e: any) {
       setErrorMsg(e.message || 'Unknown error');
@@ -126,12 +133,17 @@ export function ProfileDashboard(): React.ReactElement {
 
       {/* Error banner */}
       {phase === 'error' && errorMsg && (
-        <div className="profile-error-card">
+        <div className="profile-error-card" role="alert">
           <div className="profile-error-text">
             {getString('profile-extraction-failed', { args: { error: errorMsg } })}
           </div>
           <Button size="md" variant="outline" onClick={handleExtract}>{getString('usage-retry')}</Button>
         </div>
+      )}
+
+      {/* Success feedback */}
+      {feedback && (
+        <div className="profile-feedback-card" role="status">{feedback}</div>
       )}
 
       {/* Row 1: summary | radar | facts */}
@@ -206,7 +218,7 @@ function RadarChart({ dimensions, hasData }: { dimensions: Record<string, Dimens
 
   const dataPoints = dims.map((dimId, i) => {
     const a = i * step - Math.PI / 2;
-    const score = dimensions[dimId].score || 0;
+    const score = Math.max(0, Math.min(5, dimensions[dimId].score || 0));
     const r = (score / 5) * RADAR_MAX_R;
     return { cx: RADAR_CX + r * Math.cos(a), cy: RADAR_CY + r * Math.sin(a) };
   });
@@ -227,8 +239,12 @@ function RadarChart({ dimensions, hasData }: { dimensions: Record<string, Dimens
     };
   });
 
+  const radarAriaLabel = hasData
+    ? dims.map(dimId => `${getString(DIMENSION_LABELS[dimId] || dimId)}: ${Math.max(0, Math.min(5, dimensions[dimId].score || 0))}/5`).join(', ')
+    : getString('profile-section-dimensions');
+
   return (
-    <svg width="100%" viewBox="0 0 340 340" className="profile-radar-svg" style={{ overflow: 'visible', maxWidth: 340 }}>
+    <svg width="100%" viewBox="0 0 340 340" className="profile-radar-svg" style={{ overflow: 'visible', maxWidth: 340 }} role="img" aria-label={radarAriaLabel}>
       {/* Grid layers */}
       {[0.33, 0.66, 1.0].map((level, i) => (
         <polygon key={`g${i}`} points={gridPoints(level)} fill="none" stroke="var(--profile-radar-grid)" />
@@ -269,14 +285,15 @@ function ProfileSection({ title, children }: { title: string; children: React.Re
 /* ── Dimension Item ── */
 
 function DimensionItem({ dimId, data }: { dimId: string; data: DimensionData }) {
+  const score = Math.max(0, Math.min(5, data.score || 0));
   return (
     <div className="profile-dimension">
       <div className="profile-dim-header">
         <span className="profile-dim-name">{getString(DIMENSION_LABELS[dimId] || dimId)}</span>
         <span className="profile-dim-score-wrap">
-          <span className="profile-dim-score">{data.score}/5</span>
+          <span className="profile-dim-score">{score}/5</span>
           <span className="profile-score-bar">
-            <span className="profile-score-fill" style={{ width: `${data.score * 20}%` }} />
+            <span className="profile-score-fill" style={{ width: `${score * 20}%` }} />
           </span>
         </span>
       </div>
