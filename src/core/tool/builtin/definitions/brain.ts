@@ -1,0 +1,296 @@
+import type { ToolConfig } from "../../../../types/tool";
+
+const definitions: ToolConfig[] = [
+  {
+    id: "brain-extract-concepts",
+    name: "Extract Concepts",
+    description:
+      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Incremental — already-indexed items are skipped unless forceReindex is set. For manually recording a single concept discussed in conversation, use record-knowledge instead. At least one of itemIds or collectionId must be provided.",
+    category: "brain",
+    parameters: [
+      {
+        name: "itemIds",
+        type: "array",
+        description: "Specific item IDs to extract concepts from",
+        items: { type: "number" },
+        required: false,
+      },
+      {
+        name: "collectionId",
+        type: "number",
+        description: "Collection ID to extract concepts from all child items",
+        required: false,
+      },
+      {
+        name: "maxItems",
+        type: "number",
+        description: "Maximum items to process in one call (default: 10)",
+        required: false,
+        default: 10,
+      },
+      {
+        name: "forceReindex",
+        type: "boolean",
+        description: "Re-extract concepts even for previously indexed items (default: false)",
+        required: false,
+        default: false,
+      },
+    ],
+    handler: "brainExtractConcepts",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-search-concepts",
+    name: "Search Brain Concepts",
+    description:
+      "Search the brain knowledge base for concepts matching a query. Returns matching concepts with descriptions, relationships, source papers, and relevance scores. Supports filtering by abstraction level and domain. Use this to retrieve conceptual knowledge before explaining topics or identifying connections between ideas. For searching manually recorded concepts (via record-knowledge), use search-recorded-knowledge instead.",
+    category: "brain",
+    parameters: [
+      {
+        name: "query",
+        type: "string",
+        description: "Search query — concept name, keyword, or natural language description",
+        required: true,
+      },
+      {
+        name: "level",
+        type: "string",
+        description: "Filter by concept abstraction level",
+        required: false,
+        enum: ["L1", "L2", "L3", "L4"],
+      },
+      {
+        name: "knowledgeType",
+        type: "string",
+        description: "Filter by knowledge type",
+        required: false,
+        enum: ["method", "theory", "fact", "metric", "problem", "tool"],
+      },
+      {
+        name: "domain",
+        type: "string",
+        description: "Filter by research domain (e.g., 'machine learning', 'neuroscience')",
+        required: false,
+      },
+      {
+        name: "limit",
+        type: "number",
+        description: "Maximum results to return (default: 10)",
+        required: false,
+        default: 10,
+      },
+    ],
+    handler: "brainSearchConcepts",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-get-network",
+    name: "Get Concept Network",
+    description:
+      "Retrieve a concept network graph centered on seed concepts. Expands outward via concept relationships up to the specified depth. Returns nodes (concepts) and edges (relationships) suitable for visualization or analysis. Use this to explore how ideas connect, discover indirect relationships, or map the conceptual landscape around a topic.",
+    category: "brain",
+    parameters: [
+      {
+        name: "seedConcepts",
+        type: "array",
+        description: "Concept names to start the network from",
+        items: { type: "string" },
+        required: true,
+      },
+      {
+        name: "depth",
+        type: "number",
+        description: "BFS expansion depth from seed concepts (default: 2)",
+        required: false,
+        default: 2,
+      },
+      {
+        name: "maxNodes",
+        type: "number",
+        description: "Maximum nodes in the resulting network (default: 30)",
+        required: false,
+        default: 30,
+      },
+    ],
+    handler: "brainGetNetwork",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-extract-from-conversation",
+    name: "Extract Concepts from Conversation",
+    description:
+      "Extract concepts from the current or recent conversation context and add them to the brain knowledge base. Useful for capturing insights discussed in chat that are not yet in the user's library. Use this when the conversation introduces new terminology, frameworks, or research ideas worth preserving.",
+    category: "brain",
+    parameters: [
+      {
+        name: "context",
+        type: "string",
+        description: "The conversation text or a summary of the discussion to extract from",
+        required: true,
+      },
+      {
+        name: "focus",
+        type: "string",
+        description: "Optional focus area to guide extraction (e.g., 'methodology', 'theoretical framework')",
+        required: false,
+      },
+    ],
+    handler: "brainExtractFromConversation",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-explain-concept",
+    name: "Explain Concept with Brain",
+    description:
+      "Explain a concept using knowledge stored in the brain, enriched with the user's own library context. Unlike a generic explanation, this draws on the user's papers, annotations, and previously extracted concepts to provide a personalized, literature-grounded explanation. Returns the concept definition, related concepts, source references, and a tailored explanation at the requested depth.",
+    category: "brain",
+    parameters: [
+      {
+        name: "concept",
+        type: "string",
+        description: "The concept name to explain",
+        required: true,
+      },
+      {
+        name: "depth",
+        type: "string",
+        description: "Explanation depth: brief (1-2 sentences), standard (paragraph), comprehensive (detailed with examples)",
+        required: false,
+        enum: ["brief", "standard", "comprehensive"],
+        default: "standard",
+      },
+    ],
+    handler: "brainExplainConcept",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-forget-concept",
+    name: "Forget Concept",
+    description:
+      "Remove one or more concepts from the brain knowledge base. Supports single conceptId, batch conceptIds array, or deleteAll to clear the entire knowledge base. Optionally adds removed concepts to an exclusion list to prevent re-extraction. Use this when concepts were incorrectly extracted, are too generic, or are no longer relevant. Concept IDs must come from prior brain-search-concepts or brain-get-network results.",
+    category: "brain",
+    parameters: [
+      {
+        name: "conceptId",
+        type: "number",
+        description: "A single concept ID to remove (obtained from brain-search-concepts)",
+        required: false,
+      },
+      {
+        name: "conceptIds",
+        type: "array",
+        description: "Array of concept IDs to remove in batch (obtained from brain-search-concepts)",
+        items: { type: "number" },
+        required: false,
+      },
+      {
+        name: "deleteAll",
+        type: "boolean",
+        description: "When true, delete ALL concepts from the knowledge base (default: false)",
+        required: false,
+        default: false,
+      },
+      {
+        name: "addToExclusionList",
+        type: "boolean",
+        description: "Also add removed concepts to exclusion list to prevent future re-extraction (default: true)",
+        required: false,
+        default: true,
+      },
+    ],
+    handler: "brainForgetConcept",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-find-gaps",
+    name: "Find Knowledge Gaps",
+    description:
+      "Identify gaps in the brain's knowledge base for a given domain or collection. Compares the user's extracted concepts against expected domain concepts to find under-explored areas. Returns missing concepts, weak connections, and suggestions for papers to read. Use this to guide reading strategy and ensure comprehensive coverage of a research area.",
+    category: "brain",
+    parameters: [
+      {
+        name: "domain",
+        type: "string",
+        description: "Research domain to check for gaps (e.g., 'natural language processing', 'climate science')",
+        required: false,
+      },
+      {
+        name: "collectionId",
+        type: "number",
+        description: "Collection ID to scope the gap analysis to a specific set of papers",
+        required: false,
+      },
+    ],
+    handler: "brainFindGaps",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-generate-digest",
+    name: "Generate Brain Digest",
+    description:
+      "Generate a structured digest from the brain knowledge base. Supports four digest types: weekly summary of recent extractions, domain overview of a research area, concept map of related ideas, and reading guide based on knowledge gaps. Use this to periodically review what the brain has learned or to create reading plans.",
+    category: "brain",
+    parameters: [
+      {
+        name: "type",
+        type: "string",
+        description: "Digest type: weekly (recent activity summary), domain_overview (domain landscape), concept_map (relationship visualization data), reading_guide (guided reading suggestions)",
+        required: false,
+        enum: ["weekly", "domain_overview", "concept_map", "reading_guide"],
+        default: "weekly",
+      },
+      {
+        name: "domain",
+        type: "string",
+        description: "Domain to focus on (required for domain_overview and concept_map types)",
+        required: false,
+      },
+      {
+        name: "since",
+        type: "string",
+        description: "ISO date string to scope digest to activity since that date (e.g., '2026-05-18' for the past week)",
+        required: false,
+      },
+    ],
+    handler: "brainGenerateDigest",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "reset-data",
+    name: "Reset Data",
+    description:
+      "Reset Leadero data stores. Supports scoped reset: 'all' clears everything (brain knowledge, token usage, research sessions, orphan concepts), 'brain'/'knowledge' resets academic brain data including processed papers count, 'token'/'usage' clears token usage records, 'research'/'sessions' clears deep research sessions, 'orphans' removes orphan concepts only. This is a destructive operation — always confirm with the user before executing.",
+    category: "maintenance",
+    parameters: [
+      {
+        name: "scope",
+        type: "string",
+        description: "Cleanup scope: all (everything), brain/knowledge (concepts, relations, logs — resets processed papers), token/usage (token records), research/sessions (deep research sessions), orphans (orphan concepts only)",
+        required: true,
+        enum: ["all", "brain", "knowledge", "token", "usage", "research", "sessions", "orphans"],
+      },
+    ],
+    handler: "resetData",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+];
+
+export default definitions;
