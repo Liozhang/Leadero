@@ -31,7 +31,12 @@ const handlers = {
 
     // Get embeddings for collection items
     const model = "text-embedding-3-small";
-    const stored = await EmbeddingStore.getEmbeddingsForItems(childIds, model);
+    let stored: Awaited<ReturnType<typeof EmbeddingStore.getEmbeddingsForItems>> = [];
+    try {
+      stored = await EmbeddingStore.getEmbeddingsForItems(childIds, model);
+    } catch (e: any) {
+      Zotero.debug(`[Leadero] synthesis getEmbeddingsForItems failed, falling back to keyword: ${e}`);
+    }
 
     if (stored.length === 0) {
       // No embeddings stored, fallback to keyword search

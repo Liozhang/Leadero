@@ -54,7 +54,13 @@ const handlers = {
     } = args;
 
     if (!query || !query.trim()) {
-      return { scope, total: 0, results: [], error: "query is required" };
+      return {
+        success: false,
+        error: "query is required",
+        scope,
+        total: 0,
+        results: [],
+      } as any;
     }
 
     if (scope === "fulltext") {

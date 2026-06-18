@@ -60,6 +60,7 @@ class EmbeddingStore {
       this.initialized = true;
     } catch (e) {
       Zotero.debug("[Leadero] EmbeddingStore initialize error: " + e);
+      throw e;
     }
   }
 
@@ -113,7 +114,7 @@ class EmbeddingStore {
       return null;
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getEmbedding failed for item ${itemId}: ${e}`);
-      return null;
+      throw e;
     }
   }
 
@@ -145,7 +146,7 @@ class EmbeddingStore {
       }));
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddingsForItems failed: ${e}`);
-      return [];
+      throw e;
     }
   }
 
@@ -174,7 +175,7 @@ class EmbeddingStore {
       }));
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getAllEmbeddings failed: ${e}`);
-      return [];
+      throw e;
     }
   }
 
@@ -190,7 +191,7 @@ class EmbeddingStore {
       return rows?.[0]?.count || 0;
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddingCount failed: ${e}`);
-      return 0;
+      throw e;
     }
   }
 
@@ -267,7 +268,7 @@ class EmbeddingStore {
       return rows?.[0]?.count || 0;
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getUnembeddedItemCount failed: ${e}`);
-      return 0;
+      throw e;
     }
   }
 
@@ -288,7 +289,7 @@ class EmbeddingStore {
       return ids;
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddedItemIDs failed: ${e}`);
-      return new Set();
+      throw e;
     }
   }
 

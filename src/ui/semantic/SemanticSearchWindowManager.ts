@@ -57,10 +57,11 @@ class SemanticSearchWindowManager {
     this.panelInstance = panel;
     (searchWin as any).__semanticPanel = panel;
 
-    // Clean up on window close
+    // Clean up on window close — call destroy() to remove all listeners
     searchWin.addEventListener(
       'unload',
       () => {
+        this.panelInstance?.destroy();
         this.searchWin = null;
         this.panelInstance = null;
       },
@@ -76,6 +77,7 @@ class SemanticSearchWindowManager {
         // Ignore
       }
     }
+    this.panelInstance?.destroy();
     this.searchWin = null;
     this.panelInstance = null;
   }

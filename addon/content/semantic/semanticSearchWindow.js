@@ -48,7 +48,10 @@ async function onLoad() {
       var root = document.getElementById("leadero-semantic-root");
       if (root) {
         var errorLabel = document.createElement("label");
-        errorLabel.setAttribute("value", "Failed to initialize Semantic Search: " + (ex.message || String(ex)));
+        var msg = document.l10n
+          ? document.l10n.formatValueSync("semantic-init-failed", { error: ex.message || String(ex) }) || ("Init failed: " + (ex.message || String(ex)))
+          : "Init failed: " + (ex.message || String(ex));
+        errorLabel.setAttribute("value", msg);
         errorLabel.setAttribute("style", "color: var(--accent-red); padding: 20px;");
         root.appendChild(errorLabel);
       }

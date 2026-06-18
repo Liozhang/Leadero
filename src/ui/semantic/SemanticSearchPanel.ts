@@ -388,7 +388,7 @@ export class SemanticSearchPanel {
 
     switch (tabId) {
       case 'search':
-        searchSection?.setAttribute('hidden', 'false');
+        searchSection?.removeAttribute('hidden');
         resultsHeader?.setAttribute('value', getString('semantic-results-header-search'));
         break;
       case 'similar':
@@ -444,13 +444,13 @@ export class SemanticSearchPanel {
   private async findSimilarToSelected(): Promise<void> {
     const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
     if (!zoteroPane) {
-      this.showError('No active Zotero pane');
+      this.showError(getString('semantic-no-active-pane'));
       return;
     }
 
     const selectedItems = zoteroPane.getSelectedItems();
     if (!selectedItems || selectedItems.length === 0) {
-      this.showError('Please select an item first');
+      this.showError(getString('semantic-no-item-selected'));
       return;
     }
 
@@ -751,8 +751,8 @@ export class SemanticSearchPanel {
 
     this.buildCancelled = false;
     buildBtn.setAttribute('disabled', 'true');
-    progressLabel.setAttribute('hidden', 'false');
-    cancelBtn.setAttribute('hidden', 'false');
+    progressLabel.removeAttribute('hidden');
+    cancelBtn.removeAttribute('hidden');
     progressLabel.setAttribute('value', getString('semantic-building', { args: { current: 0, total: 0 } }));
 
     try {
@@ -804,7 +804,7 @@ export class SemanticSearchPanel {
         }),
       );
     } finally {
-      buildBtn.setAttribute('disabled', 'false');
+      buildBtn.removeAttribute('disabled');
       progressLabel.setAttribute('hidden', 'true');
       cancelBtn.setAttribute('hidden', 'true');
     }
@@ -847,8 +847,8 @@ export class SemanticSearchPanel {
       const rebuildBtn = this.panel?.getElementById('leadero-rebuild-btn');
       if (stale && warn && rebuildBtn) {
         warn.setAttribute('value', getString('semantic-model-changed-warning'));
-        warn.setAttribute('hidden', 'false');
-        rebuildBtn.setAttribute('hidden', 'false');
+        warn.removeAttribute('hidden');
+        rebuildBtn.removeAttribute('hidden');
       } else {
         if (warn) warn.setAttribute('hidden', 'true');
         if (rebuildBtn) rebuildBtn.setAttribute('hidden', 'true');

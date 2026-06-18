@@ -1529,6 +1529,11 @@ semantic-duplicate-groups = Duplicate Groups ({ $count })
 semantic-no-duplicates = No duplicates found!
 semantic-duplicate-item = { $title } + { $count } duplicates
 semantic-results-count = Results ({ $count })
+semantic-merge-confirm-title = Confirm Merge
+semantic-merge-confirm-message = Merge "{ $secondary }" into "{ $primary }"? This will move attachments, notes, and tags, then delete the secondary item. This cannot be undone.
+semantic-no-active-pane = No active Zotero pane
+semantic-no-item-selected = Please select an item first
+semantic-init-failed = Failed to initialize Semantic Search: { $error }
 semantic-limit-label = Results:
 
 # Profile Window

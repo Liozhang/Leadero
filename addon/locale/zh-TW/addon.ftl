@@ -1486,6 +1486,11 @@ semantic-duplicate-groups = 重複組 ({ $count })
 semantic-no-duplicates = 未發現重複項！
 semantic-duplicate-item = { $title } + { $count } 個重複項
 semantic-results-count = 結果 ({ $count })
+semantic-merge-confirm-title = 確認合併
+semantic-merge-confirm-message = 將「{ $secondary }」合併到「{ $primary }」？附件、筆記和標籤將被遷移，輔助條目將被刪除。此操作不可撤銷。
+semantic-no-active-pane = 沒有活躍的 Zotero 面板
+semantic-no-item-selected = 請先選擇一個條目
+semantic-init-failed = 語義搜尋初始化失敗：{ $error }
 semantic-limit-label = 結果數：
 
 # Profile Window

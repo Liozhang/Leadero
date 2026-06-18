@@ -200,7 +200,12 @@ const handlers = {
 
     if (useEmbedding) {
       const model = "text-embedding-3-small";
-      const stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
+      let stored: Awaited<ReturnType<typeof EmbeddingStore.getEmbeddingsForItems>> = [];
+      try {
+        stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
+      } catch (e: any) {
+        Zotero.debug(`[Leadero] research getEmbeddingsForItems failed, falling back to keyword: ${e}`);
+      }
 
       if (stored.length > 0) {
         const scored = stored.map((entry) => ({

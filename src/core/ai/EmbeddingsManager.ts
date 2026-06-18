@@ -140,45 +140,50 @@ const LOCAL_SERVER_DEFAULTS: Record<string, {
  * Handles text vectorization and similarity-based search
  */
 export class EmbeddingsManager {
-  private embeddingModel: any;
   private modelName = 'text-embedding-3-small';
   private cache = AICache;
 
   constructor() {
-    this.initializeModel();
+    this.resolveModelName();
   }
 
-  private initializeModel(): void {
-    // Resolve through unified provider routing first
-    let apiKey = '';
-    let baseUrl = '';
-
+  /** Refresh modelName from ConfigManager (no provider ref cached). */
+  private resolveModelName(): void {
     try {
       const embeddingModelId = ConfigManager.getModelForFeature('embedding');
       if (embeddingModelId) {
         this.modelName = embeddingModelId;
-        const config = ConfigManager.getModelFullConfig(embeddingModelId);
-        if (config) {
-          apiKey = config.provider.apiKey || '';
-          baseUrl = config.provider.baseUrl || '';
-        }
+      }
+    } catch { /* ConfigManager may not be ready yet */ }
+  }
+
+  /** Build a fresh provider+model instance for the cloud API path.
+   *  Called on every embedText invocation — never cached, per CLAUDE.md
+   *  "singletons must not cache provider references". */
+  private createCloudModel(): { model: any; apiKey: string; baseUrl: string } | null {
+    let apiKey = '';
+    let baseUrl = '';
+
+    try {
+      this.resolveModelName();
+      const config = ConfigManager.getModelFullConfig(this.modelName);
+      if (config) {
+        apiKey = config.provider.apiKey || '';
+        baseUrl = config.provider.baseUrl || '';
       }
     } catch { /* ConfigManager may not be ready yet */ }
 
     if (!apiKey) {
-      return;
+      return null;
     }
-
-    // Create fetch-compatible implementation (shared module-level helper)
-    const fetchFn = createZoteroFetch();
 
     const provider = createOpenAI({
       apiKey,
       baseURL: baseUrl || undefined,
-      fetch: fetchFn as any,
+      fetch: createZoteroFetch() as any,
     });
 
-    this.embeddingModel = provider(this.modelName);
+    return { model: provider(this.modelName), apiKey, baseUrl };
   }
 
   /**
@@ -220,11 +225,9 @@ export class EmbeddingsManager {
       return this.embedViaLocalServer(text, mode);
     }
 
-    if (!this.embeddingModel) {
-      // Re-attempt initialization in case provider was configured after startup
-      this.initializeModel();
-    }
-    if (!this.embeddingModel) {
+    // Cloud API path: build a fresh model instance every call
+    const cloudModel = this.createCloudModel();
+    if (!cloudModel) {
       throw new Error('Embedding model not initialized. Check AI model settings for embedding.');
     }
 
@@ -240,7 +243,7 @@ export class EmbeddingsManager {
     for (let attempt = 0; attempt <= MAX_EMBED_RETRIES; attempt++) {
       try {
         const { embedding } = await embed({
-          model: this.embeddingModel,
+          model: cloudModel.model,
           value: text,
         });
 
@@ -397,14 +400,12 @@ export class EmbeddingsManager {
   }
 
   private getCacheKey(text: string, modelName?: string): string {
-    // Simple hash function for cache key
-    let hash = 0;
-    for (let i = 0; i < text.length; i++) {
-      const char = text.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32bit integer
-    }
-    return `ai:embedding:text:${Math.abs(hash)}:${modelName ?? this.modelName}`;
+    // Use Zotero's built-in hash to avoid 32-bit hash collisions
+    const utils = Zotero.Utilities as any;
+    const hash = utils?.Internal?.md5
+      ? utils.Internal.md5(text)
+      : utils?.sha1?.(text) ?? String(text.length);
+    return `ai:embedding:text:${hash}:${modelName ?? this.modelName}`;
   }
 
   async clearCache(): Promise<void> {

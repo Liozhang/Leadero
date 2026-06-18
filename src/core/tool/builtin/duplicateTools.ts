@@ -9,6 +9,7 @@
 
 import DuplicateAdapter from "../../zotero/duplicateAdapter";
 import type { DuplicateSet } from "../../../types/duplicates";
+import { getString } from "../../../utils/locale";
 
 type ToolResult = { success: boolean; data?: any; error?: string };
 
@@ -116,6 +117,22 @@ export const duplicateTools = {
     }
 
     try {
+      // Destructive operation: require user confirmation
+      const primary = Zotero.Items.get(primaryItemID);
+      const secondary = Zotero.Items.get(secondaryItemID);
+      const primaryTitle = primary ? primary.getDisplayName() : `#${primaryItemID}`;
+      const secondaryTitle = secondary ? secondary.getDisplayName() : `#${secondaryItemID}`;
+      const confirmed = Services.prompt.confirm(
+        null as any,
+        getString('semantic-merge-confirm-title'),
+        getString('semantic-merge-confirm-message', {
+          args: { primary: primaryTitle, secondary: secondaryTitle },
+        }),
+      );
+      if (!confirmed) {
+        return { success: false, error: 'Merge cancelled by user' };
+      }
+
       const result = await DuplicateAdapter.mergeItems(primaryItemID, secondaryItemID, {
         mergeAttachments,
         mergeNotes,

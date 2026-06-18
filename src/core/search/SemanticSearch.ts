@@ -15,7 +15,6 @@ import { cosineSimilarity } from '../../utils/cosineSimilarity';
 
 const EMBEDDING_MODEL = "text-embedding-3-small";
 
-import { getEmbedding, storeEmbedding, findNearby } from '../cache/AICache';
 import { rewriteQuery } from './QueryRewriter';
 
 export interface SemanticSearchResult {
@@ -343,15 +342,7 @@ export class SemanticSearch {
           const noteContent = note.getNote();
           const notePlainText = this.stripHTML(noteContent);
 
-          const cached = await getEmbedding(note.id, 'text-embedding-3-small');
-          let noteEmbedding: number[] | null = null;
-
-          if (cached) {
-            noteEmbedding = cached.embedding;
-          } else {
-            noteEmbedding = await this.embeddings.embedText(notePlainText);
-            await storeEmbedding(note.id, noteEmbedding, 'text-embedding-3-small');
-          }
+          const noteEmbedding = await this.embeddings.embedText(notePlainText);
 
           const similarity = cosineSimilarity(queryEmbedding, noteEmbedding);
 
@@ -361,15 +352,14 @@ export class SemanticSearch {
               similarity,
               preview: notePlainText.substring(0, 100) + '...',
             });
-
-            results.sort((a, b) => b.similarity - a.similarity);
-            if (results.length > limit) {
-              results.splice(limit);
-            }
           }
         }
       }
 
+      results.sort((a, b) => b.similarity - a.similarity);
+      if (results.length > limit) {
+        results.length = limit;
+      }
       return results;
     } catch (error: any) {
       Zotero.debug(`[Leadero] findSimilarNotes failed: ${error}`);
@@ -497,6 +487,7 @@ export class SemanticSearch {
           if (processedIDs.has(entry.itemId)) continue;
 
           const duplicateIDs: number[] = [];
+          let maxSimilarity = 0;
 
           // Compare within same batch (entries after i)
           for (let j = i + 1; j < outerBatch.length; j++) {
@@ -505,6 +496,7 @@ export class SemanticSearch {
             const sim = cosineSimilarity(entry.embedding, other.embedding);
             if (sim >= threshold) {
               duplicateIDs.push(other.itemId);
+              if (sim > maxSimilarity) maxSimilarity = sim;
             }
           }
 
@@ -516,6 +508,7 @@ export class SemanticSearch {
               const sim = cosineSimilarity(entry.embedding, other.embedding);
               if (sim >= threshold) {
                 duplicateIDs.push(other.itemId);
+                if (sim > maxSimilarity) maxSimilarity = sim;
               }
             }
           }
@@ -531,7 +524,7 @@ export class SemanticSearch {
             results.push({
               itemID: entry.itemId,
               duplicateIDs,
-              confidence: threshold,
+              confidence: maxSimilarity,
               reason: displayName,
             });
             processedIDs.add(entry.itemId);
