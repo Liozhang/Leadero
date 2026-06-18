@@ -19,6 +19,7 @@ import {
   createExplorationHooks,
   createInvestigationHooks,
   loadContexts,
+  recordEvidenceError,
 } from '../shared-hooks';
 import domainEntityStore from '../../discovery/DomainEntityStore';
 import domainManager from '../../discovery/DomainManager';
@@ -163,6 +164,20 @@ export const researchProjectPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_DIMENSIONS,
+        qualityGate: (state: RunState) => {
+          const warnings: string[] = [];
+          const summaries = state.mutable._iterationSummaries as Record<number, { entitiesAdded?: number; learningsAdded?: number; dimension?: string }> | undefined;
+          if (summaries) {
+            for (const [idx, s] of Object.entries(summaries)) {
+              if (s.entitiesAdded === 0 && s.learningsAdded === 0) {
+                warnings.push(
+                  `[Investigation #${Number(idx) + 1} "${s.dimension || '?'}"] no new entities or learnings found`,
+                );
+              }
+            }
+          }
+          return warnings;
+        },
       },
       {
         id: 'relation-building',
@@ -411,9 +426,7 @@ export const incrementalProjectPreset: PipelinePreset = {
           if (recentIds.length > 0) opts.entityIds = recentIds;
           try { adapter.archive(toolName, args, result, success, opts); }
           catch (e) {
-            if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
-            const errMsg = e instanceof Error ? e.message : String(e);
-            state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
+            recordEvidenceError(state, toolName, e);
           }
         }
         // Track entities

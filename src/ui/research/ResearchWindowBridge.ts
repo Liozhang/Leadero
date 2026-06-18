@@ -55,6 +55,7 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-delete-confirm', 'research-delete-cancel', 'research-delete-success',
   'research-open-collection', 'research-delete-session',
   'research-retry',
+  'research-warnings-title',
   'research-dash-notification-close',
   // Add to Following
   'research-add-to-following', 'research-add-to-following-pending',

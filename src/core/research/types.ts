@@ -37,6 +37,7 @@ export interface ResearchReport {
   fullContent: string;
   confidence: number;
   generatedAt: number;
+  warnings?: string[];
 }
 
 /** Research session stored in MemoryStore */

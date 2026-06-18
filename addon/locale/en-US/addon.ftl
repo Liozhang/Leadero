@@ -1726,6 +1726,11 @@ research-open-collection = Open Collection
 research-delete-session = Delete Research
 research-retry = Retry
 
+research-warnings-title = { $count ->
+    [one] 1 warning
+    *[other] { $count } warnings
+}
+
 research-add-to-following = Add to Following
 research-add-to-following-pending = Adding...
 research-add-to-following-success = Added

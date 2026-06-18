@@ -3,7 +3,7 @@
  * Inline simplified progress display (does not import ResearchProgressView which uses sendToBackend).
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
@@ -27,11 +27,14 @@ interface ActiveResearchViewProps {
     sections: string[];
     toolCallCount: number;
   };
+  warnings?: string[];
   onCancel: () => void;
   onResume: () => void;
 }
 
-export function ActiveResearchView({ session, isPaused, progress, onCancel, onResume }: ActiveResearchViewProps): React.ReactElement {
+export function ActiveResearchView({ session, isPaused, progress, warnings, onCancel, onResume }: ActiveResearchViewProps): React.ReactElement {
+
+  const [warningsExpanded, setWarningsExpanded] = useState(false);
 
   const phaseState = useMemo(() => {
     const phaseEvents = progress.phaseEvents;
@@ -95,6 +98,26 @@ export function ActiveResearchView({ session, isPaused, progress, onCancel, onRe
       {progress.latestDetail && (
         <div className="research-detail">
           <span className="research-detail-text">{progress.latestDetail}</span>
+        </div>
+      )}
+
+      {/* Warnings panel */}
+      {warnings && warnings.length > 0 && (
+        <div className="research-dash-warnings">
+          <button
+            className="research-dash-warnings-toggle"
+            onClick={() => setWarningsExpanded(e => !e)}
+            aria-expanded={warningsExpanded}
+          >
+            <span className="research-dash-warnings-icon" aria-hidden="true">{'\u26A0'}</span>
+            {getString('research-warnings-title', { count: warnings.length })}
+            <span className="research-dash-warnings-chevron">{warningsExpanded ? '\u25B2' : '\u25BC'}</span>
+          </button>
+          {warningsExpanded && (
+            <ul className="research-dash-warnings-list">
+              {warnings.map((w, i) => <li key={i}>{w}</li>)}
+            </ul>
+          )}
         </div>
       )}
 

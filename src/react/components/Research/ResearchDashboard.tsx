@@ -68,6 +68,7 @@ export function ResearchDashboard(): React.ReactElement {
   const [progress, setProgress] = useState({
     version: 0, phaseEvents: [] as any[], latestDetail: '', stage: '',
     dimensions: [] as string[], sections: [] as string[], toolCallCount: 0,
+    warnings: [] as string[],
   });
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState<Notification>(null);
@@ -140,6 +141,9 @@ export function ResearchDashboard(): React.ReactElement {
         if (info?.toolCallCount != null) next.toolCallCount = info.toolCallCount;
         if (info?.detail) next.latestDetail = info.detail;
         if (info?.stage) next.stage = info.stage;
+        if (info?.warnings?.length) {
+          next.warnings = [...new Set([...next.warnings, ...info.warnings])];
+        }
 
         return next;
       });
@@ -203,6 +207,12 @@ export function ResearchDashboard(): React.ReactElement {
   const handleTaskClick = (session: ResearchSessionSummary) => {
     setSelectedId(session.sessionId);
     setView(statusToView(session.status));
+    setProgress(prev => ({
+      ...prev,
+      version: 0, phaseEvents: [], latestDetail: '', stage: '',
+      dimensions: [], sections: [], toolCallCount: 0,
+      warnings: [],
+    }));
   };
 
   const handleNewResearch = () => {
@@ -373,9 +383,11 @@ export function ResearchDashboard(): React.ReactElement {
         ) : view === 'active' ? (
           selectedSession ? (
             <ActiveResearchView
+              key={selectedSession.sessionId}
               session={selectedSession}
               isPaused={selectedSession.status === 'paused'}
               progress={progress}
+              warnings={progress.warnings}
               onCancel={handleCancel}
               onResume={handleResume}
             />

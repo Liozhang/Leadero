@@ -34,14 +34,12 @@ export function listPresets(): Array<{
 }
 
 // Register presets on import
-import { researchPreset } from './research';
 import { literatureScanPreset } from './literature-scan';
 import { citationTracePreset } from './citation-trace';
 import { gapAnalysisPreset } from './gap-analysis';
 import { researchTaskPreset } from './research-task';
 import { researchProjectPreset, incrementalProjectPreset } from './research-project';
 
-registerPreset(researchPreset);
 registerPreset(literatureScanPreset);
 registerPreset(citationTracePreset);
 registerPreset(gapAnalysisPreset);

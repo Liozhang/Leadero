@@ -120,6 +120,18 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
         </div>
       </div>
 
+      {/* Warnings */}
+      {report?.warnings && report.warnings.length > 0 && (
+        <div className="research-dash-report-warnings">
+          <div className="research-dash-report-warnings-header">
+            {getString('research-warnings-title', { count: report.warnings.length })}
+          </div>
+          <ul className="research-dash-report-warnings-list">
+            {report.warnings.slice(0, 10).map((w, i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>
+      )}
+
       {/* Tab bar */}
       <div className="research-dash-report-tabs">
         {TABS.map(tab => (

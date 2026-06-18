@@ -780,9 +780,11 @@ class PipelineEngine {
       const baseline = state.mutable._stagnation?.[i];
       if (baseline) {
         const newLearnings = (state.mutable.learnings?.length ?? 0) - baseline.startLearningsCount;
-        const newEntities = (state.mutable._miningStats?.entitiesFound ?? 0) - baseline.startMiningStats;
-        if (newLearnings < 2 && newEntities < 1) {
-          const warning = `[${phase.label} #${i + 1}] stagnant: +${newLearnings} learnings, +${newEntities} entities`;
+        const miningStats = state.mutable._miningStats;
+        const newEntities = miningStats ? miningStats.entitiesFound - baseline.startMiningStats : 0;
+        if (newLearnings < 2 && (!miningStats || newEntities < 1)) {
+          const entityPart = miningStats ? `, +${newEntities} entities` : '';
+          const warning = `[${phase.label} #${i + 1}] stagnant: +${newLearnings} learnings${entityPart}`;
           if (!state.mutable._stagnationWarnings) state.mutable._stagnationWarnings = [];
           state.mutable._stagnationWarnings.push(warning);
           state.report(warning);

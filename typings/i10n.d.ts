@@ -1679,6 +1679,7 @@ export type FluentMessageId =
   | 'research-resume-title'
   | 'research-resuming'
   | 'research-retry'
+  | 'research-warnings-title'
   | 'research-scoping'
   | 'research-search-log'
   | 'research-sections-title'

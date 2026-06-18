@@ -29,9 +29,11 @@ import {
   createOutlineHooks,
   buildLandscapeSummary,
   loadContexts,
+  parseSections,
   smartTruncate,
   SEARCH_TOOLS_FOR_LEARNINGS,
   appendStructuredLearning,
+  recordEvidenceError,
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, SubTaskDef, PhaseContext } from '../types';
@@ -194,12 +196,7 @@ const writingHooks: PhaseHooks = {
     if (adapter?.archive) {
       try { adapter.archive(toolName, _args, result, success); }
       catch (e) {
-        if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
-        const errMsg = e instanceof Error ? e.message : String(e);
-        state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
-        if (state.mutable._evidenceErrors.length > 20) {
-          state.mutable._evidenceErrors.splice(0, 5);
-        }
+        recordEvidenceError(state, toolName, e);
       }
     }
 
@@ -339,6 +336,20 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_DIMENSIONS,
+        qualityGate: (state: RunState) => {
+          const warnings: string[] = [];
+          const summaries = state.mutable._iterationSummaries as Record<number, { outputLength?: number }> | undefined;
+          if (summaries) {
+            for (const [idx, s] of Object.entries(summaries)) {
+              if (s.outputLength != null && s.outputLength < 200) {
+                warnings.push(
+                  `[Investigation #${Number(idx) + 1}] shallow output (${s.outputLength} chars) — may lack depth`,
+                );
+              }
+            }
+          }
+          return warnings;
+        },
       },
       {
         id: 'outline',
@@ -350,6 +361,14 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_SECTIONS,
+        qualityGate: (state: RunState) => {
+          const output = state.phaseOutputs['outline'] || '';
+          const sections = parseSections(output);
+          if (sections.length < 3 && output.length > 100) {
+            return [`Outline has only ${sections.length} sections (expected >= 3) — report may be too thin`];
+          }
+          return [];
+        },
       },
       {
         id: 'section-writing',
@@ -814,6 +833,11 @@ export const researchTaskPreset: PipelinePreset = {
           summary: effectiveContent.slice(0, 500),
           confidence,
           sections: [],
+          warnings: [
+            ...(state.mutable._stagnationWarnings || []),
+            ...(state.mutable._qualityWarnings || []),
+            ...(state.mutable._evidenceErrors || []),
+          ],
         },
       },
       reportContent: effectiveContent,

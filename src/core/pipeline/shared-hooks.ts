@@ -96,6 +96,17 @@ export function appendStructuredLearning(
   return true;
 }
 
+/**
+ * Record an evidence archive error with bounded deduplication.
+ * Replaces repeated inline _evidenceErrors patterns across presets.
+ */
+export function recordEvidenceError(state: RunState, toolName: string, error: unknown): void {
+  if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+  const errMsg = error instanceof Error ? error.message : String(error);
+  state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
+  if (state.mutable._evidenceErrors.length > 20) state.mutable._evidenceErrors.splice(0, 5);
+}
+
 // ── Exploration Hooks ──
 
 export function createExplorationHooks(
@@ -363,12 +374,7 @@ function createCommonToolResultHandler(
         }
         adapter.archive(toolName, args, result, success, opts);
       } catch (e) {
-        if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
-        const errMsg = e instanceof Error ? e.message : String(e);
-        state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
-        if (state.mutable._evidenceErrors.length > 20) {
-          state.mutable._evidenceErrors.splice(0, 5);
-        }
+        recordEvidenceError(state, toolName, e);
       }
     }
 
@@ -452,7 +458,7 @@ function createCommonToolResultHandler(
 
 // ── Section Parser ──
 
-function parseSections(outline: string): Array<{ title: string; content: string }> {
+export function parseSections(outline: string): Array<{ title: string; content: string }> {
   // Strategy 1: split by ## headers
   // Numbering separators supported: . ) ] (Latin) and 、 ） (CJK)
   const sections = outline.split(/(?=^##\s)/m).filter(s => s.trim());
