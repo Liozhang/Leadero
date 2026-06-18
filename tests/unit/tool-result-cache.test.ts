@@ -1,8 +1,8 @@
 import { expect } from "chai";
 import ToolResultCache from "../../src/core/cache/ToolResultCache";
-import type { SkillExecutionResult } from "../../src/types/skill";
+import type { ToolExecutionResult } from "../../src/types/tool";
 
-const mockResult: SkillExecutionResult = {
+const mockResult: ToolExecutionResult = {
   success: true,
   output: "test output data",
   error: undefined,

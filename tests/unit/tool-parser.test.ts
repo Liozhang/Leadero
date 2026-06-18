@@ -1,28 +1,28 @@
 import { expect } from "chai";
-import { parseSkillMarkdown, skillFromParsed } from "../../src/core/skill/SkillParser";
+import { parseToolMarkdown, toolFromParsed } from "../../src/core/tool/ToolParser";
 
-describe("SkillParser", () => {
-  describe("parseSkillMarkdown", () => {
+describe("ToolParser", () => {
+  describe("parseToolMarkdown", () => {
     it("should parse a valid SKILL.md with frontmatter and body", () => {
       const content = `---
-id: test-skill
-name: Test Skill
-description: A test skill for testing
+id: test-tool
+name: Test Tool
+description: A test tool for testing
 category: test
 ---
 
-This skill does something useful.`;
+This tool does something useful.`;
 
-      const result = parseSkillMarkdown(content);
+      const result = parseToolMarkdown(content);
 
-      expect(result.frontmatter.id).to.equal("test-skill");
-      expect(result.frontmatter.name).to.equal("Test Skill");
-      expect(result.frontmatter.description).to.equal("A test skill for testing");
+      expect(result.frontmatter.id).to.equal("test-tool");
+      expect(result.frontmatter.name).to.equal("Test Tool");
+      expect(result.frontmatter.description).to.equal("A test tool for testing");
       expect(result.frontmatter.category).to.equal("test");
-      expect(result.body).to.equal("This skill does something useful.");
+      expect(result.body).to.equal("This tool does something useful.");
     });
 
-    it("should parse skill with parameters", () => {
+    it("should parse tool with parameters", () => {
       const content = `---
 id: search
 name: Search Items
@@ -35,7 +35,7 @@ parameters:
 
 Search the library.`;
 
-      const result = parseSkillMarkdown(content);
+      const result = parseToolMarkdown(content);
 
       expect(result.frontmatter.id).to.equal("search");
       expect(result.frontmatter.parameters).to.have.length(2);
@@ -45,10 +45,10 @@ Search the library.`;
       expect(result.frontmatter.parameters![1].name).to.equal("limit");
     });
 
-    it("should parse skill with handler", () => {
+    it("should parse tool with handler", () => {
       const content = `---
 id: builtin
-name: Builtin Skill
+name: Builtin Tool
 description: Has a handler
 category: builtin
 handler: searchLibrary
@@ -56,23 +56,23 @@ handler: searchLibrary
 
 Description body.`;
 
-      const result = parseSkillMarkdown(content);
+      const result = parseToolMarkdown(content);
       expect(result.frontmatter.handler).to.equal("searchLibrary");
     });
 
     it("should throw for missing frontmatter", () => {
-      expect(() => parseSkillMarkdown("No frontmatter")).to.throw(
+      expect(() => parseToolMarkdown("No frontmatter")).to.throw(
         "missing frontmatter",
       );
     });
   });
 
-  describe("skillFromParsed", () => {
-    it("should convert parsed skill to SkillConfig", () => {
+  describe("toolFromParsed", () => {
+    it("should convert parsed tool to ToolConfig", () => {
       const parsed = {
         frontmatter: {
           id: "test",
-          name: "Test Skill",
+          name: "Test Tool",
           description: "A test",
           category: "test",
           parameters: [
@@ -84,13 +84,13 @@ Description body.`;
             },
           ],
         },
-        body: "Skill body",
+        body: "Tool body",
       };
 
-      const config = skillFromParsed(parsed, false);
+      const config = toolFromParsed(parsed, false);
 
       expect(config.id).to.equal("test");
-      expect(config.name).to.equal("Test Skill");
+      expect(config.name).to.equal("Test Tool");
       expect(config.description).to.equal("A test");
       expect(config.category).to.equal("test");
       expect(config.parameters).to.have.length(1);
@@ -99,18 +99,18 @@ Description body.`;
       expect(config.isPreset).to.equal(false);
     });
 
-    it("should handle skill without parameters", () => {
+    it("should handle tool without parameters", () => {
       const parsed = {
         frontmatter: {
           id: "simple",
-          name: "Simple Skill",
+          name: "Simple Tool",
           description: "No params",
           category: "general",
         },
         body: "Body",
       };
 
-      const config = skillFromParsed(parsed, true);
+      const config = toolFromParsed(parsed, true);
       expect(config.parameters).to.deep.equal([]);
     });
   });

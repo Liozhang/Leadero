@@ -1,17 +1,17 @@
 /**
- * SkillManager tests — Pure-logic unit tests for validateToolArgs, isWriteSkill,
- * listSkills, listSkillsByCategory, listToolbarSkills, and toSkillContext.
+ * ToolManager tests — Pure-logic unit tests for validateToolArgs, isWriteTool,
+ * listTools, listToolsByCategory, listToolbarTools, and toWorkflowContext.
  *
  * Does NOT test executeToolCall or AI provider integration.
  */
 
 import { expect } from "chai";
-import { SkillManager, validateToolArgs } from "../../src/core/skill/SkillManager";
-import type { SkillParameter, SkillConfig } from "../../src/types/skill";
+import { ToolManager, validateToolArgs } from "../../src/core/tool/ToolManager";
+import type { ToolParameter, ToolConfig } from "../../src/types/tool";
 
 // ── Fixtures ──
 
-function makeParams(overrides: Partial<SkillParameter> = {}): SkillParameter {
+function makeParams(overrides: Partial<ToolParameter> = {}): ToolParameter {
   return {
     name: "query",
     type: "string",
@@ -21,11 +21,11 @@ function makeParams(overrides: Partial<SkillParameter> = {}): SkillParameter {
   };
 }
 
-function makeSkillConfig(overrides: Partial<SkillConfig> = {}): SkillConfig {
+function makeToolConfig(overrides: Partial<ToolConfig> = {}): ToolConfig {
   return {
-    id: "test-skill",
-    name: "Test Skill",
-    description: "A test skill",
+    id: "test-tool",
+    name: "Test Tool",
+    description: "A test tool",
     category: "test",
     parameters: [makeParams()],
     isPreset: true,
@@ -35,13 +35,13 @@ function makeSkillConfig(overrides: Partial<SkillConfig> = {}): SkillConfig {
   };
 }
 
-describe("SkillManager", () => {
+describe("ToolManager", () => {
   // ── validateToolArgs ──
 
   describe("validateToolArgs", () => {
     describe("missing required parameter", () => {
       it("should reject when required parameter is undefined", () => {
-        const params: SkillParameter[] = [makeParams({ name: "query", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "query", required: true })];
         const result = validateToolArgs(params, {});
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("Missing required parameter");
@@ -50,20 +50,20 @@ describe("SkillManager", () => {
       });
 
       it("should reject when required parameter is null", () => {
-        const params: SkillParameter[] = [makeParams({ name: "query", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "query", required: true })];
         const result = validateToolArgs(params, { query: null });
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("Missing required parameter");
       });
 
       it("should reject when required parameter is empty string", () => {
-        const params: SkillParameter[] = [makeParams({ name: "query", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "query", required: true })];
         const result = validateToolArgs(params, { query: "" });
         expect(result.valid).to.equal(false);
       });
 
       it("should accept when required parameter is provided", () => {
-        const params: SkillParameter[] = [makeParams({ name: "query", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "query", required: true })];
         const result = validateToolArgs(params, { query: "hello" });
         expect(result.valid).to.equal(true);
       });
@@ -71,42 +71,42 @@ describe("SkillManager", () => {
 
     describe("wrong type", () => {
       it("should reject number type when string expected", () => {
-        const params: SkillParameter[] = [makeParams({ name: "count", type: "number", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "count", type: "number", required: true })];
         const result = validateToolArgs(params, { count: "five" });
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("must be a number");
       });
 
       it("should reject boolean type when number expected", () => {
-        const params: SkillParameter[] = [makeParams({ name: "val", type: "number", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "val", type: "number", required: true })];
         const result = validateToolArgs(params, { val: true });
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("must be a number");
       });
 
       it("should reject string type when boolean expected", () => {
-        const params: SkillParameter[] = [makeParams({ name: "flag", type: "boolean", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "flag", type: "boolean", required: true })];
         const result = validateToolArgs(params, { flag: "true" });
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("must be a boolean");
       });
 
       it("should reject number type when string expected", () => {
-        const params: SkillParameter[] = [makeParams({ name: "name", type: "string", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "name", type: "string", required: true })];
         const result = validateToolArgs(params, { name: 42 });
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("must be a string");
       });
 
       it("should reject non-array when array expected", () => {
-        const params: SkillParameter[] = [makeParams({ name: "items", type: "array", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "items", type: "array", required: true })];
         const result = validateToolArgs(params, { items: "not-array" });
         expect(result.valid).to.equal(false);
         expect(result.error).to.include("must be an array");
       });
 
       it("should accept array when array expected", () => {
-        const params: SkillParameter[] = [makeParams({ name: "items", type: "array", required: true })];
+        const params: ToolParameter[] = [makeParams({ name: "items", type: "array", required: true })];
         const result = validateToolArgs(params, { items: [1, 2, 3] });
         expect(result.valid).to.equal(true);
       });
@@ -114,7 +114,7 @@ describe("SkillManager", () => {
 
     describe("enum violation", () => {
       it("should reject value not in enum", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "mode", type: "string", required: true, enum: ["fast", "slow"] }),
         ];
         const result = validateToolArgs(params, { mode: "medium" });
@@ -125,7 +125,7 @@ describe("SkillManager", () => {
       });
 
       it("should accept valid enum value", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "mode", type: "string", required: true, enum: ["fast", "slow"] }),
         ];
         const result = validateToolArgs(params, { mode: "fast" });
@@ -135,7 +135,7 @@ describe("SkillManager", () => {
 
     describe("min/max constraints", () => {
       it("should reject number below minimum", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "count", type: "number", required: true, minimum: 1 }),
         ];
         const result = validateToolArgs(params, { count: 0 });
@@ -145,7 +145,7 @@ describe("SkillManager", () => {
       });
 
       it("should reject number above maximum", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "limit", type: "number", required: true, maximum: 100 }),
         ];
         const result = validateToolArgs(params, { limit: 101 });
@@ -155,7 +155,7 @@ describe("SkillManager", () => {
       });
 
       it("should accept number within range", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "count", type: "number", required: true, minimum: 1, maximum: 100 }),
         ];
         const result = validateToolArgs(params, { count: 50 });
@@ -163,7 +163,7 @@ describe("SkillManager", () => {
       });
 
       it("should accept number at exact minimum boundary", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "count", type: "number", required: true, minimum: 0 }),
         ];
         const result = validateToolArgs(params, { count: 0 });
@@ -171,7 +171,7 @@ describe("SkillManager", () => {
       });
 
       it("should accept number at exact maximum boundary", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "count", type: "number", required: true, maximum: 10 }),
         ];
         const result = validateToolArgs(params, { count: 10 });
@@ -181,7 +181,7 @@ describe("SkillManager", () => {
 
     describe("optional parameters", () => {
       it("should pass when optional parameter is omitted", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "query", type: "string", required: true }),
           makeParams({ name: "limit", type: "number", required: false }),
         ];
@@ -190,7 +190,7 @@ describe("SkillManager", () => {
       });
 
       it("should validate type of optional parameter when provided", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "query", type: "string", required: true }),
           makeParams({ name: "limit", type: "number", required: false }),
         ];
@@ -202,7 +202,7 @@ describe("SkillManager", () => {
 
     describe("fully valid arguments", () => {
       it("should pass for all valid arguments with mixed types", () => {
-        const params: SkillParameter[] = [
+        const params: ToolParameter[] = [
           makeParams({ name: "query", type: "string", required: true }),
           makeParams({ name: "count", type: "number", required: true }),
           makeParams({ name: "verbose", type: "boolean", required: false }),
@@ -214,124 +214,124 @@ describe("SkillManager", () => {
     });
   });
 
-  // ── isWriteSkill ──
+  // ── isWriteTool ──
 
-  describe("isWriteSkill", () => {
-    it("should return true for write skills (create-note)", () => {
-      expect(SkillManager.isWriteSkill("create-note")).to.equal(true);
+  describe("isWriteTool", () => {
+    it("should return true for write tools (create-note)", () => {
+      expect(ToolManager.isWriteTool("create-note")).to.equal(true);
     });
 
-    it("should return true for write skills (modify-tags)", () => {
-      expect(SkillManager.isWriteSkill("modify-tags")).to.equal(true);
+    it("should return true for write tools (modify-tags)", () => {
+      expect(ToolManager.isWriteTool("modify-tags")).to.equal(true);
     });
 
-    it("should return true for write skills (delete-item)", () => {
-      expect(SkillManager.isWriteSkill("delete-item")).to.equal(true);
+    it("should return true for write tools (delete-item)", () => {
+      expect(ToolManager.isWriteTool("delete-item")).to.equal(true);
     });
 
-    it("should return true for write skills (update-item-field)", () => {
-      expect(SkillManager.isWriteSkill("update-item-field")).to.equal(true);
+    it("should return true for write tools (update-item-field)", () => {
+      expect(ToolManager.isWriteTool("update-item-field")).to.equal(true);
     });
 
-    it("should return true for write skills (remember-fact)", () => {
-      expect(SkillManager.isWriteSkill("remember-fact")).to.equal(true);
+    it("should return true for write tools (remember-fact)", () => {
+      expect(ToolManager.isWriteTool("remember-fact")).to.equal(true);
     });
 
-    it("should return true for write skills (export-notes)", () => {
-      expect(SkillManager.isWriteSkill("export-notes")).to.equal(true);
+    it("should return true for write tools (export-notes)", () => {
+      expect(ToolManager.isWriteTool("export-notes")).to.equal(true);
     });
 
-    it("should return false for read skills (search-library)", () => {
-      expect(SkillManager.isWriteSkill("search-library")).to.equal(false);
+    it("should return false for read tools (search-library)", () => {
+      expect(ToolManager.isWriteTool("search-library")).to.equal(false);
     });
 
-    it("should return false for read skills (summarize-paper)", () => {
-      expect(SkillManager.isWriteSkill("summarize-paper")).to.equal(false);
+    it("should return false for read tools (summarize-paper)", () => {
+      expect(ToolManager.isWriteTool("summarize-paper")).to.equal(false);
     });
 
-    it("should return false for unknown skill IDs", () => {
-      expect(SkillManager.isWriteSkill("nonexistent-skill")).to.equal(false);
+    it("should return false for unknown tool IDs", () => {
+      expect(ToolManager.isWriteTool("nonexistent-tool")).to.equal(false);
     });
   });
 
-  // ── listSkills / listSkillsByCategory ──
+  // ── listTools / listToolsByCategory ──
 
-  describe("listSkills / listSkillsByCategory", () => {
-    let sm: SkillManager;
+  describe("listTools / listToolsByCategory", () => {
+    let sm: ToolManager;
 
     beforeEach(() => {
-      sm = new SkillManager();
-      // Manually populate skills for testing
-      const skills: SkillConfig[] = [
-        makeSkillConfig({ id: "skill-a", category: "search" }),
-        makeSkillConfig({ id: "skill-b", category: "search" }),
-        makeSkillConfig({ id: "skill-c", category: "write" }),
-        makeSkillConfig({ id: "skill-d", category: "read" }),
+      sm = new ToolManager();
+      // Manually populate tools for testing
+      const tools: ToolConfig[] = [
+        makeToolConfig({ id: "tool-a", category: "search" }),
+        makeToolConfig({ id: "tool-b", category: "search" }),
+        makeToolConfig({ id: "tool-c", category: "write" }),
+        makeToolConfig({ id: "tool-d", category: "read" }),
       ];
-      for (const s of skills) {
-        (sm as any).skills.set(s.id, s);
+      for (const s of tools) {
+        (sm as any).tools.set(s.id, s);
       }
     });
 
-    describe("listSkills", () => {
-      it("should return all registered skills", () => {
-        const list = sm.listSkills();
+    describe("listTools", () => {
+      it("should return all registered tools", () => {
+        const list = sm.listTools();
         expect(list).to.have.length(4);
         const ids = list.map(s => s.id).sort();
-        expect(ids).to.deep.equal(["skill-a", "skill-b", "skill-c", "skill-d"]);
+        expect(ids).to.deep.equal(["tool-a", "tool-b", "tool-c", "tool-d"]);
       });
 
-      it("should return empty array when no skills registered", () => {
-        const empty = new SkillManager();
-        expect(empty.listSkills()).to.have.length(0);
+      it("should return empty array when no tools registered", () => {
+        const empty = new ToolManager();
+        expect(empty.listTools()).to.have.length(0);
       });
     });
 
-    describe("listSkillsByCategory", () => {
+    describe("listToolsByCategory", () => {
       it("should filter by category", () => {
-        const searchSkills = sm.listSkillsByCategory("search");
-        expect(searchSkills).to.have.length(2);
-        expect(searchSkills.every(s => s.category === "search")).to.equal(true);
+        const searchTools = sm.listToolsByCategory("search");
+        expect(searchTools).to.have.length(2);
+        expect(searchTools.every(s => s.category === "search")).to.equal(true);
       });
 
-      it("should return empty for category with no skills", () => {
-        const result = sm.listSkillsByCategory("nonexistent");
+      it("should return empty for category with no tools", () => {
+        const result = sm.listToolsByCategory("nonexistent");
         expect(result).to.have.length(0);
       });
     });
   });
 
-  // ── listToolbarSkills ──
+  // ── listToolbarTools ──
 
-  describe("listToolbarSkills", () => {
-    it("should include skills from TOOLBAR_SKILL_IDS whitelist", () => {
-      const sm = new SkillManager();
-      (sm as any).skills.set("search-library", makeSkillConfig({
+  describe("listToolbarTools", () => {
+    it("should include tools from TOOLBAR_TOOL_IDS whitelist", () => {
+      const sm = new ToolManager();
+      (sm as any).tools.set("search-library", makeToolConfig({
         id: "search-library",
         isPreset: true,
       }));
-      (sm as any).skills.set("summarize-paper", makeSkillConfig({
+      (sm as any).tools.set("summarize-paper", makeToolConfig({
         id: "summarize-paper",
         isPreset: true,
       }));
       // Not in whitelist but not preset → should be included
-      (sm as any).skills.set("my-custom", makeSkillConfig({
+      (sm as any).tools.set("my-custom", makeToolConfig({
         id: "my-custom",
         isPreset: false,
       }));
       // In whitelist
-      (sm as any).skills.set("export-notes", makeSkillConfig({
+      (sm as any).tools.set("export-notes", makeToolConfig({
         id: "export-notes",
         isPreset: true,
       }));
       // Not in whitelist, is preset → excluded
-      (sm as any).skills.set("internal-tool", makeSkillConfig({
+      (sm as any).tools.set("internal-tool", makeToolConfig({
         id: "internal-tool",
         isPreset: true,
       }));
 
-      const toolbarSkills = sm.listToolbarSkills();
-      const ids = toolbarSkills.map(s => s.id);
+      const toolbarTools = sm.listToolbarTools();
+      const ids = toolbarTools.map(s => s.id);
       expect(ids).to.include("search-library");
       expect(ids).to.include("summarize-paper");
       expect(ids).to.include("my-custom");
@@ -339,39 +339,39 @@ describe("SkillManager", () => {
       expect(ids).to.not.include("internal-tool");
     });
 
-    it("should always include custom (non-preset) skills", () => {
-      const sm = new SkillManager();
-      (sm as any).skills.set("my-custom-skill", makeSkillConfig({
-        id: "my-custom-skill",
+    it("should always include custom (non-preset) tools", () => {
+      const sm = new ToolManager();
+      (sm as any).tools.set("my-custom-tool", makeToolConfig({
+        id: "my-custom-tool",
         isPreset: false,
       }));
-      const toolbarSkills = sm.listToolbarSkills();
-      expect(toolbarSkills).to.have.length(1);
-      expect(toolbarSkills[0].id).to.equal("my-custom-skill");
+      const toolbarTools = sm.listToolbarTools();
+      expect(toolbarTools).to.have.length(1);
+      expect(toolbarTools[0].id).to.equal("my-custom-tool");
     });
   });
 
-  // ── toSkillContext ──
+  // ── toWorkflowContext ──
 
-  describe("toSkillContext", () => {
-    it("should return empty string when no skill docs loaded", () => {
-      const sm = new SkillManager();
-      expect(sm.toSkillContext()).to.equal("");
+  describe("toWorkflowContext", () => {
+    it("should return empty string when no workflow docs loaded", () => {
+      const sm = new ToolManager();
+      expect(sm.toWorkflowContext()).to.equal("");
     });
 
-    it("should format skill docs with description and tools", () => {
-      const sm = new SkillManager();
-      (sm as any).skills_docs.set("test-workflow", {
+    it("should format workflow docs with description and tools", () => {
+      const sm = new ToolManager();
+      (sm as any).workflows.set("test-workflow", {
         id: "test-workflow",
-        description: "A test workflow skill",
+        description: "A test workflow tool",
         whenToUse: "Use when testing",
         arguments: [{ name: "query", required: true }],
         allowedTools: ["search-library", "create-note"],
       });
 
-      const context = sm.toSkillContext();
+      const context = sm.toWorkflowContext();
       expect(context).to.include("test-workflow");
-      expect(context).to.include("A test workflow skill");
+      expect(context).to.include("A test workflow tool");
       expect(context).to.include("Use when testing");
       expect(context).to.include("search-library");
       expect(context).to.include("create-note");
@@ -379,42 +379,42 @@ describe("SkillManager", () => {
     });
   });
 
-  // ── isSkillEnabled / setSkillEnabled ──
+  // ── isToolEnabled / setToolEnabled ──
 
-  describe("isSkillEnabled / setSkillEnabled", () => {
-    it("should return true for skill not in disabled list", () => {
-      const sm = new SkillManager();
-      expect(sm.isSkillEnabled("some-skill")).to.equal(true);
+  describe("isToolEnabled / setToolEnabled", () => {
+    it("should return true for tool not in disabled list", () => {
+      const sm = new ToolManager();
+      expect(sm.isToolEnabled("some-tool")).to.equal(true);
     });
 
-    it("should return false after disabling a skill", () => {
-      const sm = new SkillManager();
-      sm.setSkillEnabled("my-skill", false);
-      expect(sm.isSkillEnabled("my-skill")).to.equal(false);
+    it("should return false after disabling a tool", () => {
+      const sm = new ToolManager();
+      sm.setToolEnabled("my-tool", false);
+      expect(sm.isToolEnabled("my-tool")).to.equal(false);
     });
 
-    it("should return true after re-enabling a skill", () => {
-      const sm = new SkillManager();
-      sm.setSkillEnabled("my-skill", false);
-      sm.setSkillEnabled("my-skill", true);
-      expect(sm.isSkillEnabled("my-skill")).to.equal(true);
+    it("should return true after re-enabling a tool", () => {
+      const sm = new ToolManager();
+      sm.setToolEnabled("my-tool", false);
+      sm.setToolEnabled("my-tool", true);
+      expect(sm.isToolEnabled("my-tool")).to.equal(true);
     });
   });
 
-  // ── getSkill / getSkillDoc ──
+  // ── getTool / getWorkflow ──
 
-  describe("getSkill / getSkillDoc", () => {
-    it("should return undefined for non-existent skill", () => {
-      const sm = new SkillManager();
-      expect(sm.getSkill("nonexistent")).to.be.undefined;
-      expect(sm.getSkillDoc("nonexistent")).to.be.undefined;
+  describe("getTool / getWorkflow", () => {
+    it("should return undefined for non-existent tool", () => {
+      const sm = new ToolManager();
+      expect(sm.getTool("nonexistent")).to.be.undefined;
+      expect(sm.getWorkflow("nonexistent")).to.be.undefined;
     });
 
-    it("should return skill config by id", () => {
-      const sm = new SkillManager();
-      const config = makeSkillConfig({ id: "my-skill" });
-      (sm as any).skills.set("my-skill", config);
-      expect(sm.getSkill("my-skill")).to.equal(config);
+    it("should return tool config by id", () => {
+      const sm = new ToolManager();
+      const config = makeToolConfig({ id: "my-tool" });
+      (sm as any).tools.set("my-tool", config);
+      expect(sm.getTool("my-tool")).to.equal(config);
     });
   });
 });
