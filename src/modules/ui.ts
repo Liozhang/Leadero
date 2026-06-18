@@ -29,10 +29,15 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   sheets.push(itemTreeStyles);
 
   // KaTeX CSS for LaTeX formula rendering in Zotero notes
+  // Loaded via <link> as a best-effort enhancement — the iframe path
+  // (loadKatexStyles → XHR → <style>) is the primary loading mechanism.
+  // Silently ignore load errors to avoid spamming XML parsing errors
+  // when the chrome URL resource fails to resolve.
   const katexStyles = doc.createElement("link");
   katexStyles.type = "text/css";
   katexStyles.rel = "stylesheet";
   katexStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/katex-bundled.css`;
+  katexStyles.onerror = () => { katexStyles.remove(); };
   doc.documentElement?.appendChild(katexStyles);
   sheets.push(katexStyles);
 

@@ -26,6 +26,7 @@ import { ICON } from '../../utils/iconSizes';
 import { runningInIframe, sendToBackend } from '../../utils/bridge';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { sanitizeSvgHtml } from '../../../utils/sanitizeSvgHtml';
+import { loadKatexStyles, hasMathContent } from '../../utils/loadKatexStyles';
 
 /* ==================== Citation Preprocessing ==================== */
 
@@ -1024,6 +1025,13 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
   const themeClass = useMarkdownTheme();
   const componentsMap = useMemo(() => getComponents(), []);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Lazy-load KaTeX CSS when math content is detected
+  useEffect(() => {
+    if (hasMathContent(processed)) {
+      loadKatexStyles().catch(() => {});
+    }
+  }, [processed]);
 
   // Click delegation for [[itemId:N]] citation spans and [[chat:...]] links
   useEffect(() => {

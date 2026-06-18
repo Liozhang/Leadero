@@ -14,6 +14,7 @@ import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { loadKatexStyles } from './utils/loadKatexStyles';
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
@@ -40,7 +41,6 @@ import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-resea
 import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
-import katexBundledCss from '../../addon/content/css/katex-bundled.css';
 
 function injectStyles(...sheets: string[]) {
   const target = document.head || document.documentElement;
@@ -59,7 +59,7 @@ try {
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
     leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
-    markdownCss, githubCss, katexBundledCss,
+    markdownCss, githubCss,
   );
 } catch { /* non-critical */ }
 
@@ -154,6 +154,8 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
     roots.set(container, root);
 
     // Phase 1: Immediate globe spinner + tagline (no session info needed)
+    // Fire-and-forget preload KaTeX CSS so it's ready before first formula render
+    loadKatexStyles().catch(() => {});
     root.render(
       <Provider store={store}>
         <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">

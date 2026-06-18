@@ -44,6 +44,12 @@ export default (env, argv) => {
         {
           test: /\.css$/,
           type: 'asset/source',
+          exclude: /katex-bundled\.css$/,
+          use: mode === 'production' ? [
+            {
+              loader: path.resolve(__dirname, 'scripts/css-minify-loader.cjs'),
+            },
+          ] : [],
         },
       ],
     },
