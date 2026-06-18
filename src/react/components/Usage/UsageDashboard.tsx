@@ -147,8 +147,8 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
     breakdownView === 'model' ? stats.byModel
     : breakdownView === 'feature' ? stats.byFeature
     : breakdownView === 'soul' ? stats.bySoul
-    : breakdownView === 'item' ? stats.byItem
-    : stats.byCollection
+    : breakdownView === 'item' ? (stats.byItem ?? [])
+    : (stats.byCollection ?? [])
   ) as any[] | undefined : undefined;
 
   const isCostView = breakdownView === 'model' || breakdownView === 'feature' || breakdownView === 'soul';
@@ -172,11 +172,13 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
   return (
     <div className="usage-dashboard" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {/* Top-level tab bar */}
-      <div className="usage-dashboard-tabs">
+      <div className="usage-dashboard-tabs" role="tablist" aria-label={getString('usage-title')}>
         <Button
           variant="outline"
           className={`usage-dashboard-tab ${dashboardTab === 'tokens' ? 'active' : ''}`}
           onClick={() => setDashboardTab('tokens')}
+          role="tab"
+          aria-selected={dashboardTab === 'tokens'}
         >
           {getString('usage-tab-tokens')}
         </Button>
@@ -184,6 +186,8 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           variant="outline"
           className={`usage-dashboard-tab ${dashboardTab === 'reading' ? 'active' : ''}`}
           onClick={() => setDashboardTab('reading')}
+          role="tab"
+          aria-selected={dashboardTab === 'reading'}
         >
           {getString('usage-tab-reading')}
         </Button>
@@ -191,6 +195,8 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           variant="outline"
           className={`usage-dashboard-tab ${dashboardTab === 'profile' ? 'active' : ''}`}
           onClick={() => setDashboardTab('profile')}
+          role="tab"
+          aria-selected={dashboardTab === 'profile'}
         >
           {getString('usage-tab-profile')}
         </Button>
@@ -418,11 +424,15 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
     }
   }
 
+  const totalTokensSum = cells.reduce((s, c) => s + c.tokens, 0);
+  const activeDays = cells.filter(c => c.tokens > 0).length;
+  const heatmapAriaLabel = `${getString('usage-heatmap-title')}: ${totalTokensSum.toLocaleString()} ${getString('usage-tokens-label')}, ${activeDays} ${getString('usage-calls-label')}`;
+
   return (
     <div className="usage-heatmap-section">
       <div className="usage-heatmap-header">
         <span>{getString('usage-heatmap-title')}</span>
-        <div className="usage-color-picker">
+        <div className="usage-color-picker" role="radiogroup" aria-label={getString('usage-heatmap-title')}>
           {HEATMAP_COLORS.map(c => (
             <button
               key={c.id}
@@ -430,6 +440,9 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
               style={{ background: c.color }}
               onClick={() => onColorChange(c.id)}
               title={getString(c.labelKey)}
+              aria-label={getString(c.labelKey)}
+              role="radio"
+              aria-checked={activeColorId === c.id}
             />
           ))}
         </div>
@@ -447,7 +460,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
           <div className="usage-heatmap-labels">
             {dayLabels.map((label, i) => <span key={i}>{label}</span>)}
           </div>
-          <div className="usage-heatmap-grid">
+          <div className="usage-heatmap-grid" role="img" aria-label={heatmapAriaLabel}>
             {cells.map((cell, i) => (
               <div
                 key={i}
