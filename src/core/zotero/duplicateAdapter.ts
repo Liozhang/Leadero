@@ -372,8 +372,8 @@ class DuplicateAdapterClass {
 
     // Creator count similarity
     totalChecks++;
-    const creatorsA = a.creators?.length || 0;
-    const creatorsB = b.creators?.length || 0;
+    const creatorsA = a.creators?.length ?? 0;
+    const creatorsB = b.creators?.length ?? 0;
     if (creatorsA > 0 && creatorsB > 0 && Math.abs(creatorsA - creatorsB) <= 1) {
       matches += 0.5;
     }

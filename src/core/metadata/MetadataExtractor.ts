@@ -498,7 +498,7 @@ class MetadataExtractor {
       if (metadata.creators) {
         for (const creator of metadata.creators) {
           (item as any).setCreator(
-            item.getCreators?.()?.length || 0,
+            item.getCreators?.()?.length ?? 0,
             {
             firstName: creator.firstName || "",
             lastName: creator.lastName || "",

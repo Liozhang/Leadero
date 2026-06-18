@@ -133,7 +133,7 @@ function renderPaperCard(data: CardData): string {
 
 function renderProgressCard(data: CardData): string {
   const title = escapeHtml(data.title || "Progress");
-  const percent = Math.max(0, Math.min(100, data.percent || 0));
+  const percent = Math.max(0, Math.min(100, data.percent ?? 0));
   const steps = Array.isArray(data.steps)
     ? data.steps
         .map((s: any) => {

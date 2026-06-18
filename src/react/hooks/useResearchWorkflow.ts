@@ -85,8 +85,8 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
 
     // Build prompt based on action type
     const prompts: Record<string, string> = {
-      explain: getString('action-explain-selection') || 'Explain the following text:',
-      summarize: getString('action-summarize') || 'Summarize the following text:',
+      explain: getString('action-explain-selection'),
+      summarize: getString('action-summarize'),
       ask: '', // Ask uses the text directly as the question
     };
     const prefix = prompts[pendingAction.action] || '';

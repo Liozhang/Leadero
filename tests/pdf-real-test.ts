@@ -120,7 +120,7 @@ async function main() {
     if (tables.length > 0) {
       for (const table of tables) {
         console.log(
-          `  Table: ${table.rows.length} rows × ${table.rows[0]?.cells.length || 0} cols` +
+          `  Table: ${table.rows.length} rows × ${table.rows[0]?.cells.length ?? 0} cols` +
             ` (confidence: ${table.confidence.toFixed(2)})` +
             (table.caption ? ` caption: "${table.caption.slice(0, 60)}"` : ""),
         );

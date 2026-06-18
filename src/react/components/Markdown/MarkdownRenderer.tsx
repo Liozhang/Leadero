@@ -164,7 +164,7 @@ function renderPaperCard(data: CardData): React.ReactNode {
 }
 
 function renderProgressCard(data: CardData): React.ReactNode {
-  const percent = Math.max(0, Math.min(100, data.percent || 0));
+  const percent = Math.max(0, Math.min(100, data.percent ?? 0));
   return (
     <div className="structured-card progress-card">
       <div className="sc-title">{data.title || getString('markdown-progress')}</div>

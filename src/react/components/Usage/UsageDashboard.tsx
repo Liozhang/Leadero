@@ -407,7 +407,7 @@ const UsageHeatmap = React.memo(function UsageHeatmap({ data, color, onColorChan
     cells.push({
       date: dateStr,
       level: entry ? getLevel(entry.totalTokens) : 0,
-      tokens: entry?.totalTokens || 0,
+      tokens: entry?.totalTokens ?? 0,
       count: entry?.count || 0,
     });
     current.setDate(current.getDate() + 1);

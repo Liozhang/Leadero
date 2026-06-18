@@ -40,7 +40,7 @@ export function registerCustomRow(): void {
             ${status === "analyzed" ? `
               <div class="summary-preview">
                 <span class="summary-label">Summary:</span>
-                <span class="summary-text">${escapeHtml((aiData?.summary || "").substring(0, 80))}${(aiData?.summary?.length || 0) > 80 ? "..." : ""}</span>
+                <span class="summary-text">${escapeHtml((aiData?.summary || "").substring(0, 80))}${(aiData?.summary?.length ?? 0) > 80 ? "..." : ""}</span>
               </div>
 
               ${(aiData as any)?.confidence ? `
@@ -119,7 +119,7 @@ export function registerCustomRow(): void {
           status: aiData?.status || "pending",
           hasSummary: !!(aiData?.summary),
           confidence: (aiData as any)?.confidence || 0,
-          keywordCount: aiData?.keywords?.length || 0,
+          keywordCount: aiData?.keywords?.length ?? 0,
         };
       },
 

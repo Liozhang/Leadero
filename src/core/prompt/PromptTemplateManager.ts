@@ -185,12 +185,12 @@ class PromptTemplateManager {
   }): Promise<string> {
     const customDir = getPrefDynamic("prompts.customDir") as string;
     if (!customDir) {
-      throw new Error(getString("prefs-prompts-dir-required") || "Please set a custom templates directory first.");
+      throw new Error(getString("prefs-prompts-dir-required"));
     }
 
     const dir = Zotero.File.pathToFile(customDir);
     if (!dir) {
-      throw new Error(getString("prefs-prompts-dir-required") || "Invalid custom templates directory path.");
+      throw new Error(getString("prefs-prompts-dir-required"));
     }
     if (!dir.isDirectory()) {
       dir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
@@ -221,7 +221,7 @@ class PromptTemplateManager {
   }): Promise<void> {
     const existing = this.templates.get(id);
     if (!existing || existing.source !== "custom" || !existing.filePath) {
-      throw new Error(getString("prefs-cannot-edit-builtin") || "Cannot edit: builtin template or unknown file path.");
+      throw new Error(getString("prefs-cannot-edit-builtin"));
     }
 
     const content = PromptTemplateManager.serializeTemplateMarkdown(

@@ -467,7 +467,7 @@ class FulltextManager {
 
     try {
       // Note: These are approximate values as Zotero doesn't expose exact stats
-      const indexedItems = Fulltext.getIndexedItems()?.length || 0;
+      const indexedItems = Fulltext.getIndexedItems()?.length ?? 0;
 
       return {
         indexedItems,

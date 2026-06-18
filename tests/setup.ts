@@ -679,7 +679,7 @@ constraints: Maintain clarity even while being creative
       if (sql.includes("INSERT INTO task_tags")) {
         // Batch insert: values are flat [taskId1, tag1, taskId2, tag2, ...]
         // All taskIds are the same for a single insert
-        for (let i = 0; i < (params?.length || 0); i += 2) {
+        for (let i = 0; i < (params?.length ?? 0); i += 2) {
           const taskId = params![i];
           const tag = params![i + 1];
           let tagSet = db.taskTags.get(taskId);

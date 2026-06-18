@@ -121,7 +121,7 @@ class ReaderStateManager {
         updates.aiAnalysisComplete = true;
         // Recalculate progress based on interactions
         const totalInteractions =
-          (aiState.highlightedSections?.length || 0) +
+          (aiState.highlightedSections?.length ?? 0) +
           (aiState.notesAdded || 0) +
           (aiState.questionsAsked || 0);
         updates.aiProgress = Math.min(1, totalInteractions / 10); // Assume 10 interactions = complete

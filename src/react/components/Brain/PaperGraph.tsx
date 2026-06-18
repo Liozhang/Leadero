@@ -50,7 +50,7 @@ function cssVar(varName: string): string {
   try {
     const root = document.querySelector('.leadero-root') as HTMLElement | null;
     const el = root || document.documentElement;
-    return getComputedStyle(el).getPropertyValue(varName).trim() || '';
+    return getComputedStyle(el).getPropertyValue(varName).trim();
   } catch { return ''; }
 }
 

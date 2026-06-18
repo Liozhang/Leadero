@@ -138,7 +138,7 @@ class MarkdownToDocConverter {
           const ordered = token.ordered || false;
           const items = token.items || [];
           for (const item of items) {
-            const depth = item.tokens?.[0]?.raw?.match(/^(\s*)/)?.[1]?.length || 0;
+            const depth = item.tokens?.[0]?.raw?.match(/^(\s*)/)?.[1]?.length ?? 0;
             const indentLevel = Math.floor(depth / 2);
             children.push(
               new Paragraph({

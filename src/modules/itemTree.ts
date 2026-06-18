@@ -157,7 +157,7 @@ export function registerItemTreeColumns(): void {
       pluginID: addon.data.config.addonID,
       enabledTreeIDs: ["main"],
       dataProvider: (item: Zotero.Item, _dataKey: string) => {
-        const relatedCount = (item as any).getRelatedItems?.()?.length || 0;
+        const relatedCount = (item as any).getRelatedItems?.()?.length ?? 0;
         return relatedCount > 0 ? String(relatedCount) : "";
       },
       renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
