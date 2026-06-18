@@ -31,9 +31,10 @@ interface CompletedResearchViewProps {
   onCopy: () => void;
   onExport: () => void;
   onDelete: () => void;
+  onRetry: () => void;
 }
 
-export function CompletedResearchView({ session, onCopy, onExport, onDelete }: CompletedResearchViewProps): React.ReactElement {
+export function CompletedResearchView({ session, onCopy, onExport, onDelete, onRetry }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>('report');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [addToFollowingState, setAddToFollowingState] = useState<'idle' | 'pending' | 'success'>('idle');
@@ -180,6 +181,11 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete }: C
               <span className="research-dash-following-success" title={getString('research-following-open-hint')}>
                 {getString('research-add-to-following-success')}
               </span>
+            )}
+            {session.status === 'failed' && (
+              <Button variant="solid" size="md" onClick={onRetry}>
+                {getString('research-retry')}
+              </Button>
             )}
             <Button variant="outline" size="md" className="danger research-dash-delete-auto" onClick={handleDeleteClick}>
               {getString('research-delete-session')}

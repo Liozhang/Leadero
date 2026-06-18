@@ -37,4 +37,8 @@ export interface ResearchSessionSummary {
   parentDomainName?: string;
   /** Domain Following ID this research was added to */
   addedToDomainId?: string;
+  /** Scope / constraints from original config */
+  scope?: string;
+  /** Collection ID from original config */
+  collectionId?: number;
 }

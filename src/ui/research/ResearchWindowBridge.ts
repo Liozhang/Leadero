@@ -54,6 +54,7 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   // Delete & actions
   'research-delete-confirm', 'research-delete-cancel', 'research-delete-success',
   'research-open-collection', 'research-delete-session',
+  'research-retry',
   'research-dash-notification-close',
   // Add to Following
   'research-add-to-following', 'research-add-to-following-pending',
@@ -150,6 +151,8 @@ export class ResearchWindowBridge {
             topicName: s.config?.topicName,
             keywords: s.config?.keywords,
             field: s.config?.field,
+            scope: s.config?.scope,
+            collectionId: s.config?.collectionId,
             parentDomainId: s.config?.parentDomainId,
             parentDomainName: s.config?.parentDomainName,
             addedToDomainId: s.config?.addedToDomainId,
@@ -205,7 +208,7 @@ export class ResearchWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { error: e.message || String(e) });
+            this.sendNotifyToIframe('research.error', { sessionId, error: e.message || String(e) });
           });
 
           return; // Skip unified sendResponse
@@ -253,7 +256,7 @@ export class ResearchWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { error: e.message || String(e) });
+            this.sendNotifyToIframe('research.error', { sessionId: sid, error: e.message || String(e) });
           });
 
           return;

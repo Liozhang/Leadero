@@ -247,12 +247,27 @@ export function ResearchDashboard(): React.ReactElement {
       setSessions(prev => prev.filter(s => s.sessionId !== sessionId));
       if (selectedId === sessionId) {
         setSelectedId(null);
-        setView(sessions.length > 1 ? 'empty' : 'empty');
+        setView('empty');
       }
       notify('success', getString('research-delete-success'));
     } catch (e: any) {
       notify('error', e?.message || 'Failed to delete research');
     }
+  };
+
+  const handleRetry = () => {
+    if (!selectedSession) return;
+    const config: ResearchConfig = {
+      question: selectedSession.question,
+      topicName: selectedSession.topicName,
+      keywords: selectedSession.keywords,
+      field: selectedSession.field,
+      scope: selectedSession.scope,
+      collectionId: selectedSession.collectionId,
+      parentDomainId: selectedSession.parentDomainId,
+      parentDomainName: selectedSession.parentDomainName,
+    };
+    handleStartResearch(config);
   };
 
   const handleCopy = async () => {
@@ -359,20 +374,25 @@ export function ResearchDashboard(): React.ReactElement {
               }
             }}
           />
-        ) : view === 'active' && selectedSession ? (
-          <ActiveResearchView
-            session={selectedSession}
-            isPaused={selectedSession.status === 'paused'}
-            progress={progress}
-            onCancel={handleCancel}
-            onResume={handleResume}
-          />
+        ) : view === 'active' ? (
+          selectedSession ? (
+            <ActiveResearchView
+              session={selectedSession}
+              isPaused={selectedSession.status === 'paused'}
+              progress={progress}
+              onCancel={handleCancel}
+              onResume={handleResume}
+            />
+          ) : (
+            <div className="leadero-spinner" style={{ margin: 'auto' }} />
+          )
         ) : view === 'completed' && selectedSession ? (
           <CompletedResearchView
             session={selectedSession}
             onCopy={handleCopy}
             onExport={handleExport}
             onDelete={() => handleDelete(selectedSession.sessionId)}
+            onRetry={handleRetry}
           />
         ) : (
           <EmptyResearchState onStartNew={handleNewResearch} />
