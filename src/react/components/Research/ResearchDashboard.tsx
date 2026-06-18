@@ -255,19 +255,15 @@ export function ResearchDashboard(): React.ReactElement {
     }
   };
 
-  const handleRetry = () => {
+  const handleRetry = async () => {
     if (!selectedSession) return;
-    const config: ResearchConfig = {
-      question: selectedSession.question,
-      topicName: selectedSession.topicName,
-      keywords: selectedSession.keywords,
-      field: selectedSession.field,
-      scope: selectedSession.scope,
-      collectionId: selectedSession.collectionId,
-      parentDomainId: selectedSession.parentDomainId,
-      parentDomainName: selectedSession.parentDomainName,
-    };
-    handleStartResearch(config);
+    try {
+      await researchRequest('research.resume', { sessionId: selectedSession.sessionId });
+      setView('active');
+      await loadSessions();
+    } catch (e: any) {
+      notify('error', e?.message || 'Failed to retry research');
+    }
   };
 
   const handleCopy = async () => {

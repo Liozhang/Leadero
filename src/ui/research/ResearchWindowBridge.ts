@@ -91,7 +91,11 @@ function adaptProgressEvent(event: any): any {
  * PipelineResult.data.report contains the structured report (matching ResearchReport type).
  */
 function extractReport(result: any): any {
-  return result?.data?.report || null;
+  const report = result?.data?.report || null;
+  if (report && result?.warnings?.length) {
+    report.warnings = result.warnings;
+  }
+  return report;
 }
 
 export class ResearchWindowBridge {
