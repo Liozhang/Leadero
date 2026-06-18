@@ -480,3 +480,329 @@
   opacity: 1;
   color: var(--accent-blue);
 }
+
+/* ── Migrated from utilities.css ── */
+/* ==================== SlashMenu ==================== */
+.leadero-root .slash-menu {
+  position: absolute;
+  min-width: 220px;
+  max-height: 280px;
+  overflow-y: auto;
+  background-color: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-dropdown);
+  padding: var(--space-1);
+  animation: leadero-menu-in 0.12s var(--ease-decelerate);
+}
+@keyframes leadero-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.leadero-root .slash-menu-group-label {
+  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: 600;
+  color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.leadero-root .slash-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-instant);
+  border-left: 2px solid transparent;
+}
+.leadero-root .slash-menu-item:hover,
+.leadero-root .slash-menu-item.focused {
+  background-color: var(--fill-senary);
+  color: var(--fill-primary);
+  border-left-color: var(--accent-blue);
+}
+.leadero-root .slash-menu-item:active {
+  background-color: var(--fill-quinary);
+}
+
+.leadero-root .slash-menu-item-icon {
+  width: var(--icon-lg); height: var(--icon-lg); display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: var(--text-base);
+}
+.leadero-root .slash-menu-item-label {
+  font-weight: 500; flex: 1;
+}
+.leadero-root .slash-menu-item-desc {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== DragDropOverlay ==================== */
+.leadero-root .drag-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(46, 168, 229, 0.04); /* intentionally lighter than --accent-blue-bg */
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 2px dashed var(--accent-blue);
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-normal);
+}
+
+.leadero-root .drag-drop-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.leadero-root .drag-drop-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  animation: leadero-drag-pulse 1.5s ease-in-out infinite;
+}
+
+.leadero-root .drag-drop-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--accent-blue);
+  opacity: 0.8;
+}
+
+.leadero-root .drag-drop-text {
+  font-size: var(--text-xs);
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+@keyframes leadero-drag-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== File Chip (AttachmentPreview) ==================== */
+.leadero-root .file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--fill-quinary);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  max-width: 180px;
+}
+
+.leadero-root .file-chip-icon {
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+
+.leadero-root .file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fill-secondary);
+}
+
+.leadero-root .file-chip-size {
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+  font-size: var(--text-2xs);
+}
+
+/* ── Migrated from utilities.css ── */
+/* ── ItemPicker ── */
+.leadero-root .item-picker-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: auto;
+  overflow-y: auto;
+}
+.leadero-root .item-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--fill-quarternary);
+  opacity: 0.5;
+}
+.leadero-root .item-picker-panel {
+  position: relative;
+  z-index: var(--z-base);
+  max-width: 480px;
+  width: 90%;
+  margin: 60px auto var(--space-8);
+  background-color: var(--material-sidepane);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  max-height: 480px;
+}
+.leadero-root .item-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  flex-shrink: 0;
+}
+.leadero-root .item-picker-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+.leadero-root .item-picker-close {
+  cursor: pointer;
+  color: var(--fill-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.leadero-root .item-picker-close:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .item-picker-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  flex-shrink: 0;
+}
+.leadero-root .item-picker-search-icon {
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+.leadero-root .item-picker-search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: var(--text-base);
+  background: transparent;
+  color: var(--fill-primary);
+  padding: var(--space-1) 0;
+}
+.leadero-root .item-picker-search-input::placeholder {
+  color: var(--fill-tertiary);
+}
+.leadero-root .item-picker-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+.leadero-root .item-picker-status {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+}
+.leadero-root .item-picker-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .item-picker-item:hover,
+.leadero-root .item-picker-item.focused {
+  background: var(--fill-senary);
+}
+.leadero-root .item-picker-checkbox {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border: 2px solid var(--fill-quarternary);
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-on-accent);
+}
+.leadero-root .item-picker-checkbox.checked {
+  background: var(--tag-blue-primary);
+  border-color: var(--tag-blue-primary);
+}
+.leadero-root .item-picker-item-type-icon {
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+.leadero-root .item-picker-item-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.leadero-root .item-picker-item-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--fill-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leadero-root .item-picker-item-meta {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .item-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--fill-quinary);
+  flex-shrink: 0;
+}
+.leadero-root .item-picker-selected-count {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .item-picker-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.leadero-root .item-picker-btn {
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  cursor: pointer;
+  border: 1px solid var(--fill-quarternary);
+  background: transparent;
+  color: var(--fill-primary);
+}
+.leadero-root .item-picker-btn:hover {
+  background: var(--fill-quinary);
+}
+.leadero-root .item-picker-btn.confirm {
+  background: var(--tag-blue-primary);
+  border-color: var(--tag-blue-primary);
+  color: var(--text-on-accent);
+}
+.leadero-root .item-picker-btn.confirm:hover {
+  opacity: 0.9;
+}
+.leadero-root .item-picker-btn.confirm:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}

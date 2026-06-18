@@ -379,3 +379,91 @@
   vertical-align: middle;
 }
 
+/* ── Migrated from utilities.css ── */
+/* ==================== RunStatusIndicator ==================== */
+.leadero-root .run-status-indicator {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  padding: var(--space-0-5) 0;
+}
+
+.leadero-root .run-status-indicator button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: default;
+}
+
+.leadero-root .run-status-indicator.has-tool-call {
+  margin-top: -4px;
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== RunErrorDisplay ==================== */
+.leadero-root .run-error-display {
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 0, 0, 0.15);
+  overflow: hidden;
+  margin-top: var(--space-1);
+}
+
+.leadero-root .run-error-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-3);
+  background: transparent;
+  border: none;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  color: var(--fill-primary);
+}
+
+.leadero-root .run-error-header:hover {
+  background-color: var(--fill-senary);
+}
+
+.leadero-root .run-error-icon {
+  display: flex;
+  align-items: center;
+  color: var(--accent-red);
+  flex-shrink: 0;
+}
+
+.leadero-root .run-error-chevron {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .run-error-content {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--fill-senary);
+  animation: leadero-fade-in 0.15s var(--ease-decelerate);
+}
+
+.leadero-root .run-error-message {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--fill-secondary);
+  word-break: break-word;
+}
+
+.leadero-root .run-error-actions {
+  margin-top: var(--space-2);
+  display: flex;
+  justify-content: flex-end;
+}
+

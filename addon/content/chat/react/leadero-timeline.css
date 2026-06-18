@@ -376,75 +376,6 @@
   100% { background-position: 0% 0; }
 }
 
-/* ToolCallPartView */
-.leadero-root .leadero-tool-call-part {
-  margin: var(--space-1) 0;
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.leadero-root .leadero-tool-call-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-3);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  background-color: var(--fill-senary);
-  transition: background-color var(--transition-fast);
-  user-select: none;
-}
-
-.leadero-root .leadero-tool-call-header:hover {
-  background-color: var(--fill-quinary);
-}
-
-.leadero-root .leadero-tool-call-name {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: var(--text-2xs);
-  color: var(--fill-primary);
-}
-
-.leadero-root .leadero-tool-call-status {
-  flex-shrink: 0;
-}
-
-.leadero-root .leadero-tool-call-status.success { color: var(--accent-green); }
-.leadero-root .leadero-tool-call-status.running { color: var(--accent-blue); }
-.leadero-root .leadero-tool-call-status.failed { color: var(--accent-red); }
-
-.leadero-root .leadero-tool-call-content {
-  padding: var(--space-1-5) var(--space-3);
-  border-top: 1px solid var(--fill-quinary);
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.leadero-root .leadero-tool-call-label {
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--fill-tertiary);
-  text-transform: uppercase;
-  margin-bottom: var(--space-0-5);
-}
-
-.leadero-root .leadero-tool-call-pre {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  line-height: 1.4;
-  color: var(--fill-secondary);
-  background-color: var(--fill-senary);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-0-5);
-  overflow-x: auto;
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-height: 200px;
-}
-
 /* ==================== Scroll Down Button ==================== */
 .leadero-root .leadero-scroll-down-badge {
   position: absolute;
@@ -528,5 +459,50 @@
   font-size: var(--text-xs);
   border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast);
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== MessageItem ==================== */
+.leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: var(--space-1-5); margin-top: var(--space-1-5); }
+.leadero-root .message-edit-btn { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: 1px solid var(--fill-quarternary); background: transparent; color: var(--fill-secondary); }
+.leadero-root .message-edit-btn:hover { background-color: var(--fill-quinary); }
+.leadero-root .message-edit-btn.save { background-color: var(--accent-blue); color: var(--text-on-accent); border-color: var(--accent-blue); }
+.leadero-root .message-edit-btn.cancel { color: var(--fill-tertiary); }
+
+/* ── Migrated from utilities.css ── */
+/* ==================== Streaming Message ==================== */
+.leadero-root .streaming-message {
+  padding: var(--space-3) var(--space-4);
+  line-height: 1.6;
+}
+
+.leadero-root .streaming-content {
+  max-width: var(--bubble-max-width);
+}
+
+.leadero-root .streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--fill-secondary);
+  margin-left: var(--space-0-5);
+  vertical-align: text-bottom;
+  animation: leadero-cursor-blink 0.8s ease-in-out infinite;
+}
+
+@keyframes leadero-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== TokenUsageDisplay (inline) ==================== */
+.leadero-root .token-usage-inline {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .token-usage-cost {
+  color: var(--fill-tertiary);
 }
 

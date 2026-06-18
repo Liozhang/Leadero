@@ -212,7 +212,7 @@ richlistitem[selected] > div .list-row-delete:active {
   margin-top: 0;
 }
 .pref-category-chevron {
-  font-size: 10px;
+  font-size: var(--pref-font-size-xs);
   color: var(--fill-secondary);
   margin-left: auto;
   flex-shrink: 0;
@@ -294,9 +294,9 @@ groupbox + groupbox > label > h2 {
   font-size: var(--pref-font-size-small);
   font-weight: 600;
   color: var(--fill-secondary);
-  margin-top: 6px;
+  margin-top: var(--pref-space-1-5);
   margin-bottom: var(--pref-space-2xs);
-  padding-top: 6px;
+  padding-top: var(--pref-space-1-5);
   border-top: 1px solid var(--fill-quarternary);
 }
 
@@ -334,7 +334,7 @@ checkbox {
   grid-column: 1 / -1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pref-space-1-5);
   cursor: pointer;
   margin-block: var(--pref-space-2xs);
   /* Override global .form-grid > label right-align */
@@ -383,7 +383,7 @@ checkbox {
   min-width: 0;
   box-sizing: border-box;
   font-size: var(--pref-font-size-small);
-  padding: 3px 6px;
+  padding: var(--pref-space-0-75) var(--pref-space-1-5);
   min-height: unset;
   height: auto;
 }
@@ -430,7 +430,7 @@ checkbox {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pref-space-min) var(--pref-space-xs);
-  padding: 7px 0;
+  padding: var(--pref-space-1-5) 0;
 }
 .feature-row:last-child {
   padding-bottom: 0;
@@ -502,7 +502,7 @@ checkbox {
 .connection-message {
   font-size: var(--pref-font-size-small);
   color: var(--fill-secondary);
-  margin-left: 5px;
+  margin-left: var(--pref-space-1-5);
 }
 .connection-message.success { color: var(--color-accent); }
 .connection-message.error { color: var(--color-danger); }
@@ -530,7 +530,7 @@ checkbox {
 /* ========== Provider / Model Tags ========== */
 .adapter-tag {
   font-size: var(--pref-font-size-small);
-  padding: 1px 6px;
+  padding: var(--pref-space-0-5) var(--pref-space-1-5);
   border-radius: var(--pref-radius-sm);
   margin-left: var(--pref-space-xs);
   white-space: nowrap;
@@ -560,7 +560,7 @@ checkbox {
 /* ========== Feature Badges (unified model list) ========== */
 .feature-badge {
   display: inline-block;
-  padding: 1px 5px;
+  padding: var(--pref-space-0-5) var(--pref-space-1-5);
   border-radius: var(--pref-radius-sm);
   font-size: var(--pref-font-size-small);
   margin-right: 2px;
@@ -573,7 +573,7 @@ checkbox {
 .pref-detail-section-model,
 .pref-detail-section-provider,
 .pref-detail-section-features {
-  padding: 6px 0;
+  padding: var(--pref-space-1-5) 0;
   border: none;
   border-radius: 0;
   background: none;
@@ -587,8 +587,8 @@ checkbox {
   font-size: var(--pref-font-size-base);
   font-weight: 600;
   color: var(--fill-secondary);
-  padding-bottom: var(--pref-space-min);
-  margin-bottom: 6px;
+  padding-bottom: var(--pref-space-1-5);
+  margin-bottom: var(--pref-space-1-5);
   margin-top: var(--pref-space-xs);
   border-bottom: 1px solid var(--fill-quinary);
 }
@@ -708,13 +708,13 @@ checkbox {
 .pref-modal-tab {
   -moz-appearance: none;
   appearance: none;
-  padding: 6px 16px;
+  padding: var(--pref-space-1-5) var(--pref-space-md);
   border: 1px solid transparent;
   border-bottom: none;
   border-radius: var(--pref-radius-base) var(--pref-radius-base) 0 0;
   background: transparent;
   color: var(--fill-secondary);
-  font-size: var(--pref-font-size-sm);
+  font-size: var(--pref-font-size-small);
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
   margin-bottom: -1px;
@@ -744,7 +744,7 @@ checkbox {
 /* ========== Agent Level Badge ========== */
 .agent-level-badge {
   font-size: var(--pref-font-size-small);
-  padding: 1px 6px;
+  padding: var(--pref-space-0-5) var(--pref-space-1-5);
   border-radius: var(--pref-radius-sm);
   white-space: nowrap;
   vertical-align: middle;
@@ -752,7 +752,7 @@ checkbox {
 
 /* ========== Agent Detail Sections ========== */
 .pref-detail-section[data-section] {
-  padding: 6px 0;
+  padding: var(--pref-space-1-5) 0;
   margin-bottom: var(--pref-space-2xs);
 }
 
@@ -761,8 +761,8 @@ checkbox {
   font-size: var(--pref-font-size-base);
   font-weight: 600;
   color: var(--fill-secondary);
-  padding-bottom: var(--pref-space-min);
-  margin-bottom: 6px;
+  padding-bottom: var(--pref-space-1-5);
+  margin-bottom: var(--pref-space-1-5);
   margin-top: var(--pref-space-xs);
   border-bottom: 1px solid var(--fill-quinary);
 }
@@ -850,7 +850,7 @@ checkbox {
 
 /* ========== API Key Collapsible Groups ========== */
 .pref-api-group {
-  margin-top: 6px;
+  margin-top: var(--pref-space-1-5);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--pref-radius-base);
   overflow: hidden;
@@ -902,7 +902,7 @@ checkbox {
   margin-top: var(--pref-space-min);
 }
 .pref-about-header {
-  margin-bottom: 10px;
+  margin-bottom: var(--pref-space-2-5);
 }
 .pref-about-name-row {
   display: flex;
@@ -920,7 +920,7 @@ checkbox {
   font-weight: 400;
   color: var(--fill-secondary);
   background: var(--fill-quinary);
-  padding: 1px 6px;
+  padding: var(--pref-space-0-5) var(--pref-space-1-5);
   border-radius: var(--pref-radius-sm);
 }
 .pref-about-build {
@@ -942,7 +942,7 @@ checkbox {
 .pref-about-feature-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pref-space-1-5);
   font-size: var(--pref-font-size-small);
   color: var(--fill-secondary);
   line-height: 1.6;
@@ -969,7 +969,7 @@ checkbox {
   font-size: var(--pref-font-size-small);
   color: var(--color-accent);
   cursor: pointer;
-  padding: 2px 0;
+  padding: var(--pref-space-0-5) 0;
   user-select: none;
   -moz-user-select: none;
 }
@@ -1031,7 +1031,7 @@ richlistitem[selected] > div .list-row-clone:active {
 .backup-group-item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--pref-space-1);
   font-size: var(--pref-font-size-small);
   cursor: pointer;
 }
@@ -1082,21 +1082,21 @@ richlistitem[selected] > div .list-row-clone:active {
   gap: var(--pref-space-xs);
 }
 
-/* ========== Skills checkbox row (dynamic) ========== */
-.skill-list-container {
+/* ========== Tools checkbox row (dynamic) ========== */
+.tool-list-container {
   max-height: 200px;
   overflow-y: auto;
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--pref-radius-base);
   padding: var(--pref-space-min);
 }
-.skill-checkbox-row {
+.tool-checkbox-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0;
+  gap: var(--pref-space-1-5);
+  padding: var(--pref-space-0-5) 0;
   font-size: var(--pref-font-size-small);
 }
-.skill-checkbox-row.disabled {
+.tool-checkbox-row.disabled {
   opacity: var(--pref-disabled-opacity);
 }

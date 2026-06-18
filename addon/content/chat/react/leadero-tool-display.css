@@ -3,10 +3,6 @@
  * Tool call display (rich), diff display, search/key-value/note/image/code/PDF result displays.
  */
 
-.leadero-root .leadero-tool-call-part-header:hover {
-  background-color: var(--fill-quinary);
-}
-
 .leadero-root .leadero-thinking-part-label {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
@@ -33,58 +29,6 @@
   padding: var(--space-0-5) 0;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-/* Tool call items */
-.leadero-root .leadero-tool-call-item {
-  padding: var(--space-1-5) 0;
-  border-bottom: 1px solid var(--fill-senary);
-}
-
-.leadero-root .leadero-tool-call-item:last-child {
-  border-bottom: none;
-}
-
-.leadero-root .leadero-tool-call-item.failed {
-  opacity: 0.7;
-}
-
-.leadero-root .leadero-tool-call-item-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.leadero-root .leadero-tool-call-item-name {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--fill-primary);
-}
-
-.leadero-root .leadero-tool-call-item-status {
-  font-size: var(--text-2xs);
-  font-weight: 600;
-}
-
-.leadero-root .leadero-tool-call-item.failed .leadero-tool-call-item-status {
-  color: var(--accent-red);
-}
-
-.leadero-root .leadero-tool-call-item-pre {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  line-height: 1.4;
-  color: var(--fill-secondary);
-  background-color: var(--fill-senary);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-1);
-  overflow-x: auto;
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-height: 200px;
 }
 
 /* ==================== ToolCallDisplay (rich) ==================== */

@@ -51,6 +51,20 @@
   border-width: 2px;
 }
 
+/* ── Globe Spinner keyframes ── */
+@keyframes leadero-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes leadero-orbit-spin-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes leadero-breathe {
+  0%, 100% { transform: scale(0.995); }
+  50% { transform: scale(1.005); }
+}
+
 /* ── Spinner component (dynamic size) ── */
 .leadero-root .leadero-spinner-wrap {
   display: inline-flex;
@@ -346,4 +360,40 @@
 .leadero-root .leadero-form-required {
   color: var(--accent-red);
   margin-left: var(--space-0-5);
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== ErrorBoundary ==================== */
+.leadero-root .error-boundary {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--fill-secondary);
+  font-family: var(--font-sans);
+}
+.leadero-root .error-boundary-message {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--color-error);
+  margin-bottom: var(--space-2);
+}
+.leadero-root .error-boundary-detail {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-4);
+  max-width: 400px;
+  word-break: break-word;
+}
+.leadero-root .error-boundary-retry {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--fill-primary);
+  color: var(--fill-primary);
+  cursor: pointer;
+  font-size: var(--text-base);
 }
