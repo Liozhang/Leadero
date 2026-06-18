@@ -1,6 +1,6 @@
 # ============================================================
-# Auto-generated i18n entries for skills and prompts
-# DO NOT EDIT manually - use consistent naming: skill-{id}-{field}
+# Auto-generated i18n entries for tools and prompts
+# DO NOT EDIT manually - use consistent naming: tool-{id}-{field}
 # ============================================================
 
 startup-begin = Leadero 正在加载
@@ -429,202 +429,202 @@ paper-graph-no-relations = 未找到该论文的引用关系
 paper-graph-retry = 重试
 
 # ============================================================
-# Skills (65 builtin) - Auto-generated i18n entries
+# Tools (65 builtin) - Auto-generated i18n entries
 # ============================================================
-skill-search-library-name = 搜索文献库
-skill-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回标题、作者和 ID。
+tool-search-library-name = 搜索文献库
+tool-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回标题、作者和 ID。
 
-skill-get-item-name = 获取条目详情
-skill-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
+tool-get-item-name = 获取条目详情
+tool-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
 
-skill-get-item-notes-name = 获取条目笔记
-skill-get-item-notes-desc = 获取特定条目或整个库的所有笔记。
+tool-get-item-notes-name = 获取条目笔记
+tool-get-item-notes-desc = 获取特定条目或整个库的所有笔记。
 
-skill-get-annotations-name = 获取批注
-skill-get-annotations-desc = 从特定条目的 PDF 附件中获取所有批注（高亮、笔记）。
+tool-get-annotations-name = 获取批注
+tool-get-annotations-desc = 从特定条目的 PDF 附件中获取所有批注（高亮、笔记）。
 
-skill-create-note-name = 创建笔记
-skill-create-note-desc = 在 Zotero 库中创建新笔记。
+tool-create-note-name = 创建笔记
+tool-create-note-desc = 在 Zotero 库中创建新笔记。
 
-skill-get-pdf-text-name = 获取 PDF 文本
-skill-get-pdf-text-desc = 从 Zotero 条目的 PDF 附件中提取文本内容。
+tool-get-pdf-text-name = 获取 PDF 文本
+tool-get-pdf-text-desc = 从 Zotero 条目的 PDF 附件中提取文本内容。
 
-skill-replace-note-content-name = 替换笔记内容
-skill-replace-note-content-desc = 替换现有笔记的全部内容。
+tool-replace-note-content-name = 替换笔记内容
+tool-replace-note-content-desc = 替换现有笔记的全部内容。
 
-skill-delete-note-name = 删除笔记
-skill-delete-note-desc = 通过 ID 删除笔记。
+tool-delete-note-name = 删除笔记
+tool-delete-note-desc = 通过 ID 删除笔记。
 
-skill-delete-item-name = 删除条目
-skill-delete-item-desc = 从 Zotero 库中永久删除一个或多个条目。此操作不可撤销。支持批量操作。重要：删除前必须与用户确认。
+tool-delete-item-name = 删除条目
+tool-delete-item-desc = 从 Zotero 库中永久删除一个或多个条目。此操作不可撤销。支持批量操作。重要：删除前必须与用户确认。
 
-skill-append-to-note-name = 追加到笔记
-skill-append-to-note-desc = 向现有笔记追加内容。
+tool-append-to-note-name = 追加到笔记
+tool-append-to-note-desc = 向现有笔记追加内容。
 
-skill-modify-tags-name = 更新标签
-skill-modify-tags-desc = 对一个或多个条目进行标签的添加、删除或替换。支持批量操作。
+tool-modify-tags-name = 更新标签
+tool-modify-tags-desc = 对一个或多个条目进行标签的添加、删除或替换。支持批量操作。
 
-skill-create-collection-name = 创建收藏夹
-skill-create-collection-desc = 在库中创建新收藏夹。
+tool-create-collection-name = 创建收藏夹
+tool-create-collection-desc = 在库中创建新收藏夹。
 
-skill-add-to-collection-name = 添加到收藏夹
-skill-add-to-collection-desc = 将一个或多个条目添加到收藏夹。支持批量操作以避免多次调用。
+tool-add-to-collection-name = 添加到收藏夹
+tool-add-to-collection-desc = 将一个或多个条目添加到收藏夹。支持批量操作以避免多次调用。
 
-skill-list-collections-name = 获取收藏夹列表
-skill-list-collections-desc = 列出库中的所有收藏夹。
+tool-list-collections-name = 获取收藏夹列表
+tool-list-collections-desc = 列出库中的所有收藏夹。
 
-skill-remove-from-collection-name = 从收藏夹移除
-skill-remove-from-collection-desc = 从一个收藏夹中移除一个或多个条目。条目本身不会从库中删除。支持批量操作。重要：执行前必须与用户确认。
+tool-remove-from-collection-name = 从收藏夹移除
+tool-remove-from-collection-desc = 从一个收藏夹中移除一个或多个条目。条目本身不会从库中删除。支持批量操作。重要：执行前必须与用户确认。
 
-skill-move-items-to-collection-name = 移动条目到收藏夹
-skill-move-items-to-collection-desc = 将条目添加或移动到目标收藏夹。可选择从源收藏夹移除。条目不会被删除。
+tool-move-items-to-collection-name = 移动条目到收藏夹
+tool-move-items-to-collection-desc = 将条目添加或移动到目标收藏夹。可选择从源收藏夹移除。条目不会被删除。
 
-skill-delete-collection-name = 删除收藏夹
-skill-delete-collection-desc = 从库中删除收藏夹。收藏夹内的条目会被保留——仅删除容器。重要：删除前必须告知用户收藏夹名称及其包含的条目数量，并询问"确定吗？"
+tool-delete-collection-name = 删除收藏夹
+tool-delete-collection-desc = 从库中删除收藏夹。收藏夹内的条目会被保留——仅删除容器。重要：删除前必须告知用户收藏夹名称及其包含的条目数量，并询问"确定吗？"
 
-skill-search-online-papers-name = 搜索学术文献
-skill-search-online-papers-desc = 同时搜索所有学术数据库（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。结果按 DOI 去重。返回最全面的论文集，尽可能提供 PDF/开放获取链接。用于广泛的文献发现。
+tool-search-online-papers-name = 搜索学术文献
+tool-search-online-papers-desc = 同时搜索所有学术数据库（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。结果按 DOI 去重。返回最全面的论文集，尽可能提供 PDF/开放获取链接。用于广泛的文献发现。
 
-skill-search-web-name = 搜索网页
-skill-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索网页。返回标题、URL 和摘要。用于一般网页搜索、查找非学术资源或获取最新信息。
+tool-search-web-name = 搜索网页
+tool-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索网页。返回标题、URL 和摘要。用于一般网页搜索、查找非学术资源或获取最新信息。
 
-skill-visit-webpage-name = 访问网页
-skill-visit-webpage-desc = 访问指定 URL 并提取其主要文本内容。返回页面标题、去除模板噪声后的正文、字数统计和章节标题。
+tool-visit-webpage-name = 访问网页
+tool-visit-webpage-desc = 访问指定 URL 并提取其主要文本内容。返回页面标题、去除模板噪声后的正文、字数统计和章节标题。
 
-skill-import-article-name = 导入文章
-skill-import-article-desc = 将研究论文或书籍导入 Zotero 库。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或标题（搜索 CrossRef）。支持通过标识符数组批量导入。创建具有完整元数据的新库条目。重要：导入前必须与用户确认。
+tool-import-article-name = 导入文章
+tool-import-article-desc = 将研究论文或书籍导入 Zotero 库。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或标题（搜索 CrossRef）。支持通过标识符数组批量导入。创建具有完整元数据的新库条目。重要：导入前必须与用户确认。
 
-skill-rss-subscribe-name = 订阅 RSS 源
-skill-rss-subscribe-desc = 订阅新 RSS/Atom 源。新文章将自动添加到 Zotero 库。
+tool-rss-subscribe-name = 订阅 RSS 源
+tool-rss-subscribe-desc = 订阅新 RSS/Atom 源。新文章将自动添加到 Zotero 库。
 
-skill-rss-list-feeds-name = 列出 RSS 订阅
-skill-rss-list-feeds-desc = 列出所有 RSS 订阅，包含条目统计和最后更新信息。
+tool-rss-list-feeds-name = 列出 RSS 订阅
+tool-rss-list-feeds-desc = 列出所有 RSS 订阅，包含条目统计和最后更新信息。
 
-skill-rss-update-feed-name = 更新 RSS 源
-skill-rss-update-feed-desc = 手动更新特定 RSS 源以立即获取新文章。
+tool-rss-update-feed-name = 更新 RSS 源
+tool-rss-update-feed-desc = 手动更新特定 RSS 源以立即获取新文章。
 
-skill-rss-list-items-name = 列出 RSS 源条目
-skill-rss-list-items-desc = 列出 RSS 源的文章。可按未读状态过滤并限制结果数量。
+tool-rss-list-items-name = 列出 RSS 源条目
+tool-rss-list-items-desc = 列出 RSS 源的文章。可按未读状态过滤并限制结果数量。
 
-skill-discover-rss-feeds-name = 从 URL 发现 RSS 源
-skill-discover-rss-feeds-desc = 通过解析网页的 <link rel='alternate'> 标签从网页发现 RSS/Atom 源链接。当你知道网站 URL 但不知道确切 feed URL 时使用此功能。
+tool-discover-rss-feeds-name = 从 URL 发现 RSS 源
+tool-discover-rss-feeds-desc = 通过解析网页的 <link rel='alternate'> 标签从网页发现 RSS/Atom 源链接。当你知道网站 URL 但不知道确切 feed URL 时使用此功能。
 
-skill-download-and-attach-pdf-name = 查找并附加 PDF
-skill-download-and-attach-pdf-desc = 自动查找并下载库条目的开放获取 PDF。查询 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果条目已有 PDF 则跳过（除非 force=true）。
+tool-download-and-attach-pdf-name = 查找并附加 PDF
+tool-download-and-attach-pdf-desc = 自动查找并下载库条目的开放获取 PDF。查询 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果条目已有 PDF 则跳过（除非 force=true）。
 
-skill-download-pdf-from-url-name = 从 URL 下载 PDF
-skill-download-pdf-from-url-desc = 从已知 URL 下载 PDF 文件并将其附加到 Zotero 条目。
+tool-download-pdf-from-url-name = 从 URL 下载 PDF
+tool-download-pdf-from-url-desc = 从已知 URL 下载 PDF 文件并将其附加到 Zotero 条目。
 
-skill-attach-web-snapshot-name = 附加网页快照
-skill-attach-web-snapshot-desc = 将网页快照（HTML）作为附件保存到 Zotero 条目。
+tool-attach-web-snapshot-name = 附加网页快照
+tool-attach-web-snapshot-desc = 将网页快照（HTML）作为附件保存到 Zotero 条目。
 
-skill-trace-citation-chain-name = 获取引用链
-skill-trace-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
+tool-trace-citation-chain-name = 获取引用链
+tool-trace-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
 
-skill-rank-items-by-relevance-name = 按相关性排序
-skill-rank-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
+tool-rank-items-by-relevance-name = 按相关性排序
+tool-rank-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
 
-skill-search-annotations-name = 跨论文搜索批注
-skill-search-annotations-desc = 使用语义相似性跨论文搜索批注/高亮。即使在不同论文中也能找到相关段落。
+tool-search-annotations-name = 跨论文搜索批注
+tool-search-annotations-desc = 使用语义相似性跨论文搜索批注/高亮。即使在不同论文中也能找到相关段落。
 
-skill-draft-review-name = 起草文献综述
-skill-draft-review-desc = 从收藏夹中的论文生成文献综述草稿。提供结构化数据（论文、主题、时间线）供 AI 编写连贯综述。
+tool-draft-review-name = 起草文献综述
+tool-draft-review-desc = 从收藏夹中的论文生成文献综述草稿。提供结构化数据（论文、主题、时间线）供 AI 编写连贯综述。
 
-skill-find-research-gaps-name = 查找研究空白
-skill-find-research-gaps-desc = 分析收藏夹中的论文以识别探索不足的研究领域、方法学空白和新研究机会。
+tool-find-research-gaps-name = 查找研究空白
+tool-find-research-gaps-desc = 分析收藏夹中的论文以识别探索不足的研究领域、方法学空白和新研究机会。
 
-skill-generate-hypotheses-name = 生成研究假设
-skill-generate-hypotheses-desc = 基于收藏夹中现有文献生成可测试的研究假设。识别空白并提出实验建议。
+tool-generate-hypotheses-name = 生成研究假设
+tool-generate-hypotheses-desc = 基于收藏夹中现有文献生成可测试的研究假设。识别空白并提出实验建议。
 
-skill-find-duplicates-name = 查找重复条目
-skill-find-duplicates-desc = 基于 DOI、ISBN、标题相似度和作者匹配查找库中可能重复的条目。返回待审查的重复候选组。
+tool-find-duplicates-name = 查找重复条目
+tool-find-duplicates-desc = 基于 DOI、ISBN、标题相似度和作者匹配查找库中可能重复的条目。返回待审查的重复候选组。
 
-skill-merge-duplicates-name = 合并重复条目
-skill-merge-duplicates-desc = 将两个重复条目合并为一个。保留主条目；将次条目的附件、笔记、标签和收藏夹迁移到主条目。次条目被永久删除。
+tool-merge-duplicates-name = 合并重复条目
+tool-merge-duplicates-desc = 将两个重复条目合并为一个。保留主条目；将次条目的附件、笔记、标签和收藏夹迁移到主条目。次条目被永久删除。
 
-skill-merge-duplicate-sets-name = 合并重复组
-skill-merge-duplicate-sets-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
+tool-merge-duplicate-sets-name = 合并重复组
+tool-merge-duplicate-sets-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
 
-skill-check-item-retraction-name = 检查条目是否被撤回
-skill-check-item-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
+tool-check-item-retraction-name = 检查条目是否被撤回
+tool-check-item-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
 
-skill-scan-library-retractions-name = 扫描库中的撤回论文
-skill-scan-library-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
+tool-scan-library-retractions-name = 扫描库中的撤回论文
+tool-scan-library-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
 
-skill-update-item-field-name = 更新条目字段
-skill-update-item-field-desc = 更新条目的特定字段。
+tool-update-item-field-name = 更新条目字段
+tool-update-item-field-desc = 更新条目的特定字段。
 
-skill-link-citations-name = 链接引用
-skill-link-citations-desc = 从 PDF 提取参考文献并自动链接文献库中的匹配条目。
+tool-link-citations-name = 链接引用
+tool-link-citations-desc = 从 PDF 提取参考文献并自动链接文献库中的匹配条目。
 
-skill-batch-update-item-fields-name = 批量更新条目字段
-skill-batch-update-item-fields-desc = 在一次操作中更新多个条目的字段。每个更新指定 itemId、字段名和新值。所有更新在一个事务中原子执行。
+tool-batch-update-item-fields-name = 批量更新条目字段
+tool-batch-update-item-fields-desc = 在一次操作中更新多个条目的字段。每个更新指定 itemId、字段名和新值。所有更新在一个事务中原子执行。
 
-skill-export-notes-name = 导出笔记
-skill-export-notes-desc = 以各种格式导出笔记。
+tool-export-notes-name = 导出笔记
+tool-export-notes-desc = 以各种格式导出笔记。
 
-skill-export-docx-name = 导出为 DOCX
-skill-export-docx-desc = 将 Markdown 内容转换为 Word 文档 (.docx) 并保存到文件。
+tool-export-docx-name = 导出为 DOCX
+tool-export-docx-desc = 将 Markdown 内容转换为 Word 文档 (.docx) 并保存到文件。
 
-skill-explain-text-name = 解释文本（上下文）
-skill-explain-text-desc = 在父论文上下文中解释选中的文本。返回论文元数据和附近的批注。
+tool-explain-text-name = 解释文本（上下文）
+tool-explain-text-desc = 在父论文上下文中解释选中的文本。返回论文元数据和附近的批注。
 
-skill-summarize-section-name = 总结论文章节
-skill-summarize-section-desc = 通过从页码范围提取文本来总结论文的特定章节。
+tool-summarize-section-name = 总结论文章节
+tool-summarize-section-desc = 通过从页码范围提取文本来总结论文的特定章节。
 
-skill-analyze-paper-figures-name = 分析论文图表
-skill-analyze-paper-figures-desc = 使用视觉 AI 提取并分析论文 PDF 中的所有图表。返回每张图片及其 AI 生成的描述、标签和解读。有助于理解方法论和结果可视化。
+tool-analyze-paper-figures-name = 分析论文图表
+tool-analyze-paper-figures-desc = 使用视觉 AI 提取并分析论文 PDF 中的所有图表。返回每张图片及其 AI 生成的描述、标签和解读。有助于理解方法论和结果可视化。
 
-skill-extract-paper-images-name = 提取论文图片
-skill-extract-paper-images-desc = 从论文的 PDF 附件中提取所有图像并返回为 base64 数据 URL。在分析图表或需要原始图像数据之前使用此功能。
+tool-extract-paper-images-name = 提取论文图片
+tool-extract-paper-images-desc = 从论文的 PDF 附件中提取所有图像并返回为 base64 数据 URL。在分析图表或需要原始图像数据之前使用此功能。
 
-skill-extract-paper-keywords-name = 提取论文关键词
-skill-extract-paper-keywords-desc = 从论文标题、摘要和文本中提取关键术语和短语。使用统计 n-gram 分析（零成本）或 AI 增强提取。
+tool-extract-paper-keywords-name = 提取论文关键词
+tool-extract-paper-keywords-desc = 从论文标题、摘要和文本中提取关键术语和短语。使用统计 n-gram 分析（零成本）或 AI 增强提取。
 
-skill-extract-paper-references-name = 提取论文参考文献
-skill-extract-paper-references-desc = 从论文的参考文献部分提取参考文献。返回作者、标题、年份、DOI（如可检测）。
+tool-extract-paper-references-name = 提取论文参考文献
+tool-extract-paper-references-desc = 从论文的参考文献部分提取参考文献。返回作者、标题、年份、DOI（如可检测）。
 
-skill-score-paper-name = 论文质量评分
-skill-score-paper-desc = 使用启发式指标（引用次数、时效性、期刊）或 AI 评估来评估论文的质量、影响力和相关性。
+tool-score-paper-name = 论文质量评分
+tool-score-paper-desc = 使用启发式指标（引用次数、时效性、期刊）或 AI 评估来评估论文的质量、影响力和相关性。
 
-skill-qa-cross-papers-name = 跨论文问答
-skill-qa-cross-papers-desc = 通过语义搜索使用多篇论文回答特定问题。
+tool-qa-cross-papers-name = 跨论文问答
+tool-qa-cross-papers-desc = 通过语义搜索使用多篇论文回答特定问题。
 
-skill-compare-papers-name = 比较论文
-skill-compare-papers-desc = 在特定方面（方法、结论、发现、总体）比较两篇论文。
+tool-compare-papers-name = 比较论文
+tool-compare-papers-desc = 在特定方面（方法、结论、发现、总体）比较两篇论文。
 
-skill-cluster-annotations-name = 批注主题聚类
-skill-cluster-annotations-desc = 使用语义相似性将多篇论文的批注按主题分组。
+tool-cluster-annotations-name = 批注主题聚类
+tool-cluster-annotations-desc = 使用语义相似性将多篇论文的批注按主题分组。
 
-skill-synthesize-notes-name = 综合批注笔记
-skill-synthesize-notes-desc = 从聚类批注中生成结构化笔记。
+tool-synthesize-notes-name = 综合批注笔记
+tool-synthesize-notes-desc = 从聚类批注中生成结构化笔记。
 
-skill-task-create-name = 创建任务
-skill-task-create-desc = 创建用于跟踪的新任务。
+tool-task-create-name = 创建任务
+tool-task-create-desc = 创建用于跟踪的新任务。
 
-skill-task-list-name = 列出任务
-skill-task-list-desc = 列出任务，可按状态、优先级、标签或搜索查询过滤。
+tool-task-list-name = 列出任务
+tool-task-list-desc = 列出任务，可按状态、优先级、标签或搜索查询过滤。
 
-skill-task-get-name = 获取任务详情
-skill-task-get-desc = 获取特定任务的详细信息。
+tool-task-get-name = 获取任务详情
+tool-task-get-desc = 获取特定任务的详细信息。
 
-skill-task-update-name = 更新任务
-skill-task-update-desc = 更新任务属性，包括状态、优先级、标签等。
+tool-task-update-name = 更新任务
+tool-task-update-desc = 更新任务属性，包括状态、优先级、标签等。
 
-skill-task-delete-name = 删除任务
-skill-task-delete-desc = 删除任务。此操作不可撤销。
+tool-task-delete-name = 删除任务
+tool-task-delete-desc = 删除任务。此操作不可撤销。
 
-skill-task-stats-name = 获取任务统计
-skill-task-stats-desc = 获取任务统计信息，包括按状态、优先级和截止日期的计数。
+tool-task-stats-name = 获取任务统计
+tool-task-stats-desc = 获取任务统计信息，包括按状态、优先级和截止日期的计数。
 
-skill-task-search-name = 搜索任务
-skill-task-search-desc = 按标题和描述搜索任务。
+tool-task-search-name = 搜索任务
+tool-task-search-desc = 按标题和描述搜索任务。
 
-skill-read-clipboard-name = 读取剪贴板
-skill-read-clipboard-desc = 从系统剪贴板读取文本。
+tool-read-clipboard-name = 读取剪贴板
+tool-read-clipboard-desc = 从系统剪贴板读取文本。
 
-skill-translate-text-name = 翻译文本
-skill-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
+tool-translate-text-name = 翻译文本
+tool-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
 
 
 # ============================================================
@@ -712,16 +712,16 @@ prompt-smart-annotation-desc = AI 批量标注论文关键句、汇总高亮为�
 # ============================================================
 
 prefs-soul-not-found = Soul 未找到
-skill-shell-blocked = Shell 命令被阻止：不在白名单或会话缓存中
-skill-shell-error = Shell 错误：{ $stderr }
-skill-shell-failed = Shell 执行失败：{ $message }
-skill-no-provider = 未配置 AI 提供商
-skill-empty-response = AI 返回了空响应
-skill-exec-failed = Prompt 技能执行失败：{ $message }
-prefs-no-skills-loaded = 暂无已加载的技能
+tool-shell-blocked = Shell 命令被阻止：不在白名单或会话缓存中
+tool-shell-error = Shell 错误：{ $stderr }
+tool-shell-failed = Shell 执行失败：{ $message }
+tool-no-provider = 未配置 AI 提供商
+tool-empty-response = AI 返回了空响应
+tool-exec-failed = Prompt 工具执行失败：{ $message }
+prefs-no-tools-loaded = 暂无已加载的工具
 prefs-no-prompts-loaded = 暂无已加载的提示模板
-prefs-skill-tag-preset = [预设]
-prefs-skill-tag-builtin = [内置]
+prefs-tool-tag-preset = [预设]
+prefs-tool-tag-builtin = [内置]
 prefs-prompt-tag-builtin = [内置]
 prefs-prompt-tag-custom = [自定义]
 prefs-refresh-templates-failed = 刷新模板失败：{ $error }
@@ -733,16 +733,16 @@ prefs-prompts-save-success = 模板保存成功
 prefs-prompts-save-failed = 模板保存失败：{ $error }
 prefs-prompts-dir-required = 请先设置自定义模板目录
 prefs-soul-import-failed = 导入失败：无法解析 Soul 文件格式\n{ $error }
-prefs-skills-dir-required = 请先在上方设置自定义技能目录路径。
-prefs-skills-import-failed = 导入失败：无法复制到技能目录\n{ $error }
+prefs-tools-dir-required = 请先在上方设置自定义工具目录路径。
+prefs-tools-import-failed = 导入失败：无法复制到工具目录\n{ $error }
 prefs-apikey-required = 请先配置 API 密钥。
 prefs-model-required = 请先配置模型。
 prefs-testing = 测试中...
 prefs-connection-success = 连接成功！模型可用。
 prefs-connection-failed = 连接失败: { $error }
 prefs-select-soul-file = 选择 Soul 文件
-prefs-select-skill-file = 选择技能文件
-prefs-select-skills-dir = 选择技能目录
+prefs-select-tool-file = 选择工具文件
+prefs-select-tools-dir = 选择工具目录
 prefs-select-prompt-dir = 选择提示模板目录
 prefs-shortcuts-reset-confirm = 确定要将所有快捷键重置为默认值吗？
 prefs-shortcut-enter = 输入新的组合键（例如 'control,shift,c'）：
@@ -774,12 +774,12 @@ reader-notification-citation-copied = 引用已复制到剪贴板
 reader-ask-about-prompt = 关于这段文字："{ $text }"，请帮我分析：
 
 # Profile Memory System
-skill-record-profile-dimension-name = 更新用户画像
-skill-record-profile-dimension-desc = 记录关于用户偏好、研究兴趣、情绪状态、理解水平或研究想法的观察。
-skill-format-citation-name = 格式化引用
-skill-format-citation-desc = 按指定引用格式（APA、MLA、GB/T 7714 等）格式化文献引用
-skill-generate-bibliography-name = 生成参考文献列表
-skill-generate-bibliography-desc = 为多个文献条目生成格式化的参考文献列表
+tool-record-profile-dimension-name = 更新用户画像
+tool-record-profile-dimension-desc = 记录关于用户偏好、研究兴趣、情绪状态、理解水平或研究想法的观察。
+tool-format-citation-name = 格式化引用
+tool-format-citation-desc = 按指定引用格式（APA、MLA、GB/T 7714 等）格式化文献引用
+tool-generate-bibliography-name = 生成参考文献列表
+tool-generate-bibliography-desc = 为多个文献条目生成格式化的参考文献列表
 profile-extracting = 正在提取用户画像...
 profile-extracted = 用户画像已更新
 profile-empty = 暂无画像数据。画像会在对话过程中逐步积累。
@@ -961,33 +961,7 @@ graph-section-header = 引文图谱
 graph-section-tooltip = 选中文献的引文图谱
 
 tools-open-discovery = 领域跟踪
-tools-open-workbench = 研究设计工作台
 tools-open-semantic-search = 语义搜索
-workbench-title = 研究设计工作台
-workbench-match-title = 方法论匹配
-workbench-match-input-placeholder = 描述你的研究问题…
-workbench-match-send = 发送
-workbench-match-loading = 正在匹配方法…
-workbench-match-empty = 请输入研究问题以获得方法论推荐
-workbench-candidate-confidence = 匹配置信度
-workbench-candidate-feasibility = 可行性
-workbench-candidate-blockers = 阻碍因素
-workbench-candidate-select = 选择此方法
-workbench-candidate-selected = 已选择
-workbench-audit-title = 设计审计
-workbench-audit-input-placeholder = 描述研究设计细节…
-workbench-audit-send = 发送
-workbench-audit-audit-button = 审计此设计
-workbench-audit-loading = 正在审计设计…
-workbench-audit-empty = 选择方法后点击"审计此设计"
-workbench-severity-fatal = 致命
-workbench-severity-major = 重大
-workbench-severity-minor = 次要
-workbench-severity-suggestion = 建议
-workbench-report-standard = 报告标准
-workbench-save-note = 保存到笔记
-workbench-save-success = 已保存到 Zotero 笔记
-workbench-save-failed = 保存失败
 
 discovery-title = 领域跟踪
 discovery-empty-title = 还没有研究领域
@@ -1294,8 +1268,8 @@ tool-label-attach-pdf = 附加 PDF
 tool-label-download-pdf = 下载 PDF
 tool-label-web-snapshot = 网页快照
 tool-label-update-field = 更新字段
-tool-label-edit-skill = 编辑技能
-tool-label-delete-skill = 删除技能
+tool-label-edit-tool = 编辑工具
+tool-label-delete-tool = 删除工具
 tool-label-update-tags = 更新标签
 tool-label-create-collection = 创建分类
 tool-label-add-collection = 加入分类
@@ -1551,14 +1525,13 @@ chat-loading = 加载中...
 
 # Toolbar
 toolbar-tools = 工具
-toolbar-skills = 技能
 toolbar-templates = 模板
 toolbar-agent-running = 智能体执行中...
 toolbar-agents = 智能体
 toolbar-agent-auto = 自动
 toolbar-agent-auto-desc = 根据当前上下文自动选择智能体
 toolbar-agent-default = 默认
-toolbar-skill-disabled = 全局已禁用
+toolbar-tool-disabled = 全局已禁用
 
 # Tool Result Displays
 tool-result-no-output = 无输出
@@ -1998,12 +1971,12 @@ reading-legend-more = 多
 leadero-brain-window =
     .title = Leadero 学术脑
 
-leadero-workbench-window =
-    .title = Leadero 研究设计工作台
 leadero-research-window =
     .title = Leadero 深度研究
 leadero-discovery-window =
     .title = Leadero 领域跟踪
+leadero-semantic-search-window =
+    .title = Leadero 语义搜索
 leadero-usage-window =
     .title = Leadero 用量统计
 leadero-chat-window =

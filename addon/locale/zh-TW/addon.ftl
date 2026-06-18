@@ -1,6 +1,6 @@
 # ============================================================
-# Auto-generated i18n entries for skills and prompts
-# DO NOT EDIT manually - use consistent naming: skill-{id}-{field}
+# Auto-generated i18n entries for tools and prompts
+# DO NOT EDIT manually - use consistent naming: tool-{id}-{field}
 # ============================================================
 
 startup-begin = Leadero 正在加載
@@ -432,202 +432,202 @@ paper-graph-no-relations = 未找到該論文的引用關係
 paper-graph-retry = 重試
 
 # ============================================================
-# Skills (65 builtin) - Auto-generated i18n entries
+# Tools (65 builtin) - Auto-generated i18n entries
 # ============================================================
-skill-search-library-name = 搜索文獻庫
-skill-search-library-desc = 搜索 Zotero 庫中匹配查詢的條目，返回標題、作者和 ID。
+tool-search-library-name = 搜索文獻庫
+tool-search-library-desc = 搜索 Zotero 庫中匹配查詢的條目，返回標題、作者和 ID。
 
-skill-get-item-name = 獲取條目詳情
-skill-get-item-desc = 通過 ID 獲取特定 Zotero 條目的詳細信息。
+tool-get-item-name = 獲取條目詳情
+tool-get-item-desc = 通過 ID 獲取特定 Zotero 條目的詳細信息。
 
-skill-get-item-notes-name = 獲取條目筆記
-skill-get-item-notes-desc = 獲取特定條目或整個庫的所有筆記。
+tool-get-item-notes-name = 獲取條目筆記
+tool-get-item-notes-desc = 獲取特定條目或整個庫的所有筆記。
 
-skill-get-annotations-name = 獲取批註
-skill-get-annotations-desc = 從特定條目的 PDF 附件中獲取所有批註（高亮、筆記）。
+tool-get-annotations-name = 獲取批註
+tool-get-annotations-desc = 從特定條目的 PDF 附件中獲取所有批註（高亮、筆記）。
 
-skill-create-note-name = 創建筆記
-skill-create-note-desc = 在 Zotero 庫中創建新筆記。
+tool-create-note-name = 創建筆記
+tool-create-note-desc = 在 Zotero 庫中創建新筆記。
 
-skill-get-pdf-text-name = 獲取 PDF 文本
-skill-get-pdf-text-desc = 從 Zotero 條目的 PDF 附件中提取文本內容。
+tool-get-pdf-text-name = 獲取 PDF 文本
+tool-get-pdf-text-desc = 從 Zotero 條目的 PDF 附件中提取文本內容。
 
-skill-replace-note-content-name = 替換筆記內容
-skill-replace-note-content-desc = 替換現有筆記的全部內容。
+tool-replace-note-content-name = 替換筆記內容
+tool-replace-note-content-desc = 替換現有筆記的全部內容。
 
-skill-delete-note-name = 刪除筆記
-skill-delete-note-desc = 通過 ID 刪除筆記。
+tool-delete-note-name = 刪除筆記
+tool-delete-note-desc = 通過 ID 刪除筆記。
 
-skill-delete-item-name = 刪除條目
-skill-delete-item-desc = 從 Zotero 庫中永久刪除一個或多個條目。此操作不可撤銷。支持批量操作。重要：刪除前必須與用戶確認。
+tool-delete-item-name = 刪除條目
+tool-delete-item-desc = 從 Zotero 庫中永久刪除一個或多個條目。此操作不可撤銷。支持批量操作。重要：刪除前必須與用戶確認。
 
-skill-append-to-note-name = 追加到筆記
-skill-append-to-note-desc = 向現有筆記追加內容。
+tool-append-to-note-name = 追加到筆記
+tool-append-to-note-desc = 向現有筆記追加內容。
 
-skill-modify-tags-name = 更新標籤
-skill-modify-tags-desc = 對一個或多個條目進行標籤的添加、刪除或替換。支持批量操作。
+tool-modify-tags-name = 更新標籤
+tool-modify-tags-desc = 對一個或多個條目進行標籤的添加、刪除或替換。支持批量操作。
 
-skill-create-collection-name = 創建收藏夾
-skill-create-collection-desc = 在庫中創建新收藏夾。
+tool-create-collection-name = 創建收藏夾
+tool-create-collection-desc = 在庫中創建新收藏夾。
 
-skill-add-to-collection-name = 添加到收藏夾
-skill-add-to-collection-desc = 將一個或多個條目添加到收藏夾。支持批量操作以避免多次調用。
+tool-add-to-collection-name = 添加到收藏夾
+tool-add-to-collection-desc = 將一個或多個條目添加到收藏夾。支持批量操作以避免多次調用。
 
-skill-list-collections-name = 獲取收藏夾列表
-skill-list-collections-desc = 列出庫中的所有收藏夾。
+tool-list-collections-name = 獲取收藏夾列表
+tool-list-collections-desc = 列出庫中的所有收藏夾。
 
-skill-remove-from-collection-name = 從收藏夾移除
-skill-remove-from-collection-desc = 從一個收藏夾中移除一個或多個條目。條目本身不會從庫中刪除。支持批量操作。重要：執行前必須與用戶確認。
+tool-remove-from-collection-name = 從收藏夾移除
+tool-remove-from-collection-desc = 從一個收藏夾中移除一個或多個條目。條目本身不會從庫中刪除。支持批量操作。重要：執行前必須與用戶確認。
 
-skill-move-items-to-collection-name = 移動條目到收藏夾
-skill-move-items-to-collection-desc = 將條目添加或移動到目標收藏夾。可選擇從源收藏夾移除。條目不會被刪除。
+tool-move-items-to-collection-name = 移動條目到收藏夾
+tool-move-items-to-collection-desc = 將條目添加或移動到目標收藏夾。可選擇從源收藏夾移除。條目不會被刪除。
 
-skill-delete-collection-name = 刪除收藏夾
-skill-delete-collection-desc = 從庫中刪除收藏夾。收藏夾內的條目會被保留——僅刪除容器。重要：刪除前必須告知用戶收藏夾名稱及其包含的條目數量，並詢問"確定嗎？"
+tool-delete-collection-name = 刪除收藏夾
+tool-delete-collection-desc = 從庫中刪除收藏夾。收藏夾內的條目會被保留——僅刪除容器。重要：刪除前必須告知用戶收藏夾名稱及其包含的條目數量，並詢問"確定嗎？"
 
-skill-search-online-papers-name = 搜索學術文獻
-skill-search-online-papers-desc = 同時搜索所有學術數據庫（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。結果按 DOI 去重。返回最全面的論文集，儘可能提供 PDF/開放獲取鏈接。用於廣泛的文獻發現。
+tool-search-online-papers-name = 搜索學術文獻
+tool-search-online-papers-desc = 同時搜索所有學術數據庫（OpenAlex、Semantic Scholar、CrossRef、arXiv、bioRxiv、CORE、Europe PMC）。結果按 DOI 去重。返回最全面的論文集，儘可能提供 PDF/開放獲取鏈接。用於廣泛的文獻發現。
 
-skill-search-web-name = 搜索網頁
-skill-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索網頁。返回標題、URL 和摘要。用於一般網頁搜索、查找非學術資源或獲取最新信息。
+tool-search-web-name = 搜索網頁
+tool-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAPI/Google、Google Custom Search）搜索網頁。返回標題、URL 和摘要。用於一般網頁搜索、查找非學術資源或獲取最新信息。
 
-skill-visit-webpage-name = 訪問網頁
-skill-visit-webpage-desc = 訪問指定 URL 並提取其主要文本內容。返回頁面標題、去除模板噪聲後的正文、字數統計和章節標題。
+tool-visit-webpage-name = 訪問網頁
+tool-visit-webpage-desc = 訪問指定 URL 並提取其主要文本內容。返回頁面標題、去除模板噪聲後的正文、字數統計和章節標題。
 
-skill-import-article-name = 導入文章
-skill-import-article-desc = 將研究論文或書籍導入 Zotero 庫。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或標題（搜索 CrossRef）。支持通過標識符數組批量導入。創建具有完整元數據的新庫條目。重要：導入前必須與用戶確認。
+tool-import-article-name = 導入文章
+tool-import-article-desc = 將研究論文或書籍導入 Zotero 庫。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或標題（搜索 CrossRef）。支持通過標識符數組批量導入。創建具有完整元數據的新庫條目。重要：導入前必須與用戶確認。
 
-skill-rss-subscribe-name = 訂閱 RSS 源
-skill-rss-subscribe-desc = 訂閱新 RSS/Atom 源。新文章將自動添加到 Zotero 庫。
+tool-rss-subscribe-name = 訂閱 RSS 源
+tool-rss-subscribe-desc = 訂閱新 RSS/Atom 源。新文章將自動添加到 Zotero 庫。
 
-skill-rss-list-feeds-name = 列出 RSS 訂閱
-skill-rss-list-feeds-desc = 列出所有 RSS 訂閱，包含條目統計和最後更新信息。
+tool-rss-list-feeds-name = 列出 RSS 訂閱
+tool-rss-list-feeds-desc = 列出所有 RSS 訂閱，包含條目統計和最後更新信息。
 
-skill-rss-update-feed-name = 更新 RSS 源
-skill-rss-update-feed-desc = 手動更新特定 RSS 源以立即獲取新文章。
+tool-rss-update-feed-name = 更新 RSS 源
+tool-rss-update-feed-desc = 手動更新特定 RSS 源以立即獲取新文章。
 
-skill-rss-list-items-name = 列出 RSS 源條目
-skill-rss-list-items-desc = 列出 RSS 源的文章。可按未讀狀態過濾並限制結果數量。
+tool-rss-list-items-name = 列出 RSS 源條目
+tool-rss-list-items-desc = 列出 RSS 源的文章。可按未讀狀態過濾並限制結果數量。
 
-skill-discover-rss-feeds-name = 從 URL 發現 RSS 源
-skill-discover-rss-feeds-desc = 通過解析網頁的 <link rel='alternate'> 標籤從網頁發現 RSS/Atom 源鏈接。當你知道網站 URL 但不知道確切 feed URL 時使用此功能。
+tool-discover-rss-feeds-name = 從 URL 發現 RSS 源
+tool-discover-rss-feeds-desc = 通過解析網頁的 <link rel='alternate'> 標籤從網頁發現 RSS/Atom 源鏈接。當你知道網站 URL 但不知道確切 feed URL 時使用此功能。
 
-skill-download-and-attach-pdf-name = 查找並附加 PDF
-skill-download-and-attach-pdf-desc = 自動查找並下載庫條目的開放獲取 PDF。查詢 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果條目已有 PDF 則跳過（除非 force=true）。
+tool-download-and-attach-pdf-name = 查找並附加 PDF
+tool-download-and-attach-pdf-desc = 自動查找並下載庫條目的開放獲取 PDF。查詢 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果條目已有 PDF 則跳過（除非 force=true）。
 
-skill-download-pdf-from-url-name = 從 URL 下載 PDF
-skill-download-pdf-from-url-desc = 從已知 URL 下載 PDF 文件並將其附加到 Zotero 條目。
+tool-download-pdf-from-url-name = 從 URL 下載 PDF
+tool-download-pdf-from-url-desc = 從已知 URL 下載 PDF 文件並將其附加到 Zotero 條目。
 
-skill-attach-web-snapshot-name = 附加網頁快照
-skill-attach-web-snapshot-desc = 將網頁快照（HTML）作爲附件保存到 Zotero 條目。
+tool-attach-web-snapshot-name = 附加網頁快照
+tool-attach-web-snapshot-desc = 將網頁快照（HTML）作爲附件保存到 Zotero 條目。
 
-skill-trace-citation-chain-name = 獲取引用鏈
-skill-trace-citation-chain-desc = 追蹤論文的引用鏈：查找它引用了哪些論文以及哪些論文引用了它。使用 Semantic Scholar API。同時檢查被引用/相關論文是否已存在於 Zotero 庫中。
+tool-trace-citation-chain-name = 獲取引用鏈
+tool-trace-citation-chain-desc = 追蹤論文的引用鏈：查找它引用了哪些論文以及哪些論文引用了它。使用 Semantic Scholar API。同時檢查被引用/相關論文是否已存在於 Zotero 庫中。
 
-skill-rank-items-by-relevance-name = 按相關性排序
-skill-rank-items-by-relevance-desc = 使用嵌入相似性按與研究問題的相關性對收藏夾（或給定列表）中的條目進行排序。返回帶相關性分數的排名列表。
+tool-rank-items-by-relevance-name = 按相關性排序
+tool-rank-items-by-relevance-desc = 使用嵌入相似性按與研究問題的相關性對收藏夾（或給定列表）中的條目進行排序。返回帶相關性分數的排名列表。
 
-skill-search-annotations-name = 跨論文搜索批註
-skill-search-annotations-desc = 使用語義相似性跨論文搜索批註/高亮。即使在不同論文中也能找到相關段落。
+tool-search-annotations-name = 跨論文搜索批註
+tool-search-annotations-desc = 使用語義相似性跨論文搜索批註/高亮。即使在不同論文中也能找到相關段落。
 
-skill-draft-review-name = 起草文獻綜述
-skill-draft-review-desc = 從收藏夾中的論文生成文獻綜述草稿。提供結構化數據（論文、主題、時間線）供 AI 編寫連貫綜述。
+tool-draft-review-name = 起草文獻綜述
+tool-draft-review-desc = 從收藏夾中的論文生成文獻綜述草稿。提供結構化數據（論文、主題、時間線）供 AI 編寫連貫綜述。
 
-skill-find-research-gaps-name = 查找研究空白
-skill-find-research-gaps-desc = 分析收藏夾中的論文以識別探索不足的研究領域、方法學空白和新研究機會。
+tool-find-research-gaps-name = 查找研究空白
+tool-find-research-gaps-desc = 分析收藏夾中的論文以識別探索不足的研究領域、方法學空白和新研究機會。
 
-skill-generate-hypotheses-name = 生成研究假設
-skill-generate-hypotheses-desc = 基於收藏夾中現有文獻生成可測試的研究假設。識別空白並提出實驗建議。
+tool-generate-hypotheses-name = 生成研究假設
+tool-generate-hypotheses-desc = 基於收藏夾中現有文獻生成可測試的研究假設。識別空白並提出實驗建議。
 
-skill-find-duplicates-name = 查找重複條目
-skill-find-duplicates-desc = 基於 DOI、ISBN、標題相似度和作者匹配查找庫中可能重複的條目。返回待審查的重複候選組。
+tool-find-duplicates-name = 查找重複條目
+tool-find-duplicates-desc = 基於 DOI、ISBN、標題相似度和作者匹配查找庫中可能重複的條目。返回待審查的重複候選組。
 
-skill-merge-duplicates-name = 合併重複條目
-skill-merge-duplicates-desc = 將兩個重複條目合併爲一個。保留主條目；將次條目的附件、筆記、標籤和收藏夾遷移到主條目。次條目被永久刪除。
+tool-merge-duplicates-name = 合併重複條目
+tool-merge-duplicates-desc = 將兩個重複條目合併爲一個。保留主條目；將次條目的附件、筆記、標籤和收藏夾遷移到主條目。次條目被永久刪除。
 
-skill-merge-duplicate-sets-name = 合併重複組
-skill-merge-duplicate-sets-desc = 將整個重複組合併爲一個條目。保留 primaryItemID，將該組中其他條目的所有附件/筆記/標籤/收藏夾遷移到主條目，然後刪除它們。使用此功能替代多次調用 duplicates-merge——一次調用處理整個組。
+tool-merge-duplicate-sets-name = 合併重複組
+tool-merge-duplicate-sets-desc = 將整個重複組合併爲一個條目。保留 primaryItemID，將該組中其他條目的所有附件/筆記/標籤/收藏夾遷移到主條目，然後刪除它們。使用此功能替代多次調用 duplicates-merge——一次調用處理整個組。
 
-skill-check-item-retraction-name = 檢查條目是否被撤回
-skill-check-item-retraction-desc = 通過查詢 Retraction Watch Database 檢查特定條目是否被撤回。返回撤回狀態、原因和來源（如適用）。
+tool-check-item-retraction-name = 檢查條目是否被撤回
+tool-check-item-retraction-desc = 通過查詢 Retraction Watch Database 檢查特定條目是否被撤回。返回撤回狀態、原因和來源（如適用）。
 
-skill-scan-library-retractions-name = 掃描庫中的撤回論文
-skill-scan-library-retractions-desc = 掃描整個庫（或特定收藏夾）中的撤回論文。報告 Retraction Watch Database 中出現的所有條目。這是長時間運行的操作。
+tool-scan-library-retractions-name = 掃描庫中的撤回論文
+tool-scan-library-retractions-desc = 掃描整個庫（或特定收藏夾）中的撤回論文。報告 Retraction Watch Database 中出現的所有條目。這是長時間運行的操作。
 
-skill-update-item-field-name = 更新條目字段
-skill-update-item-field-desc = 更新條目的特定字段。
+tool-update-item-field-name = 更新條目字段
+tool-update-item-field-desc = 更新條目的特定字段。
 
-skill-link-citations-name = 連結引用
-skill-link-citations-desc = 從 PDF 提取參考文獻並自動連結文獻庫中的匹配條目。
+tool-link-citations-name = 連結引用
+tool-link-citations-desc = 從 PDF 提取參考文獻並自動連結文獻庫中的匹配條目。
 
-skill-batch-update-item-fields-name = 批量更新條目字段
-skill-batch-update-item-fields-desc = 在一次操作中更新多個條目的字段。每個更新指定 itemId、字段名和新值。所有更新在一個事務中原子執行。
+tool-batch-update-item-fields-name = 批量更新條目字段
+tool-batch-update-item-fields-desc = 在一次操作中更新多個條目的字段。每個更新指定 itemId、字段名和新值。所有更新在一個事務中原子執行。
 
-skill-export-notes-name = 導出筆記
-skill-export-notes-desc = 以各種格式導出筆記。
+tool-export-notes-name = 導出筆記
+tool-export-notes-desc = 以各種格式導出筆記。
 
-skill-export-docx-name = 導出爲 DOCX
-skill-export-docx-desc = 將 Markdown 內容轉換爲 Word 文檔 (.docx) 並保存到文件。
+tool-export-docx-name = 導出爲 DOCX
+tool-export-docx-desc = 將 Markdown 內容轉換爲 Word 文檔 (.docx) 並保存到文件。
 
-skill-explain-text-name = 解釋文本（上下文）
-skill-explain-text-desc = 在父論文上下文中解釋選中的文本。返回論文元數據和附近的批註。
+tool-explain-text-name = 解釋文本（上下文）
+tool-explain-text-desc = 在父論文上下文中解釋選中的文本。返回論文元數據和附近的批註。
 
-skill-summarize-section-name = 總結論文章節
-skill-summarize-section-desc = 通過從頁碼範圍提取文本來總結論文的特定章節。
+tool-summarize-section-name = 總結論文章節
+tool-summarize-section-desc = 通過從頁碼範圍提取文本來總結論文的特定章節。
 
-skill-analyze-paper-figures-name = 分析論文圖表
-skill-analyze-paper-figures-desc = 使用視覺 AI 提取並分析論文 PDF 中的所有圖表。返回每張圖片及其 AI 生成的描述、標籤和解讀。有助於理解方法論和結果可視化。
+tool-analyze-paper-figures-name = 分析論文圖表
+tool-analyze-paper-figures-desc = 使用視覺 AI 提取並分析論文 PDF 中的所有圖表。返回每張圖片及其 AI 生成的描述、標籤和解讀。有助於理解方法論和結果可視化。
 
-skill-extract-paper-images-name = 提取論文圖片
-skill-extract-paper-images-desc = 從論文的 PDF 附件中提取所有圖像並返回爲 base64 數據 URL。在分析圖表或需要原始圖像數據之前使用此功能。
+tool-extract-paper-images-name = 提取論文圖片
+tool-extract-paper-images-desc = 從論文的 PDF 附件中提取所有圖像並返回爲 base64 數據 URL。在分析圖表或需要原始圖像數據之前使用此功能。
 
-skill-extract-paper-keywords-name = 提取論文關鍵詞
-skill-extract-paper-keywords-desc = 從論文標題、摘要和文本中提取關鍵術語和短語。使用統計 n-gram 分析（零成本）或 AI 增強提取。
+tool-extract-paper-keywords-name = 提取論文關鍵詞
+tool-extract-paper-keywords-desc = 從論文標題、摘要和文本中提取關鍵術語和短語。使用統計 n-gram 分析（零成本）或 AI 增強提取。
 
-skill-extract-paper-references-name = 提取論文參考文獻
-skill-extract-paper-references-desc = 從論文的參考文獻部分提取參考文獻。返回作者、標題、年份、DOI（如可檢測）。
+tool-extract-paper-references-name = 提取論文參考文獻
+tool-extract-paper-references-desc = 從論文的參考文獻部分提取參考文獻。返回作者、標題、年份、DOI（如可檢測）。
 
-skill-score-paper-name = 論文質量評分
-skill-score-paper-desc = 使用啓發式指標（引用次數、時效性、期刊）或 AI 評估來評估論文的質量、影響力和相關性。
+tool-score-paper-name = 論文質量評分
+tool-score-paper-desc = 使用啓發式指標（引用次數、時效性、期刊）或 AI 評估來評估論文的質量、影響力和相關性。
 
-skill-qa-cross-papers-name = 跨論文問答
-skill-qa-cross-papers-desc = 通過語義搜索使用多篇論文回答特定問題。
+tool-qa-cross-papers-name = 跨論文問答
+tool-qa-cross-papers-desc = 通過語義搜索使用多篇論文回答特定問題。
 
-skill-compare-papers-name = 比較論文
-skill-compare-papers-desc = 在特定方面（方法、結論、發現、總體）比較兩篇論文。
+tool-compare-papers-name = 比較論文
+tool-compare-papers-desc = 在特定方面（方法、結論、發現、總體）比較兩篇論文。
 
-skill-cluster-annotations-name = 批註主題聚類
-skill-cluster-annotations-desc = 使用語義相似性將多篇論文的批註按主題分組。
+tool-cluster-annotations-name = 批註主題聚類
+tool-cluster-annotations-desc = 使用語義相似性將多篇論文的批註按主題分組。
 
-skill-synthesize-notes-name = 綜合批註筆記
-skill-synthesize-notes-desc = 從聚類批註中生成結構化筆記。
+tool-synthesize-notes-name = 綜合批註筆記
+tool-synthesize-notes-desc = 從聚類批註中生成結構化筆記。
 
-skill-task-create-name = 創建任務
-skill-task-create-desc = 創建用於跟蹤的新任務。
+tool-task-create-name = 創建任務
+tool-task-create-desc = 創建用於跟蹤的新任務。
 
-skill-task-list-name = 列出任務
-skill-task-list-desc = 列出任務，可按狀態、優先級、標籤或搜索查詢過濾。
+tool-task-list-name = 列出任務
+tool-task-list-desc = 列出任務，可按狀態、優先級、標籤或搜索查詢過濾。
 
-skill-task-get-name = 獲取任務詳情
-skill-task-get-desc = 獲取特定任務的詳細信息。
+tool-task-get-name = 獲取任務詳情
+tool-task-get-desc = 獲取特定任務的詳細信息。
 
-skill-task-update-name = 更新任務
-skill-task-update-desc = 更新任務屬性，包括狀態、優先級、標籤等。
+tool-task-update-name = 更新任務
+tool-task-update-desc = 更新任務屬性，包括狀態、優先級、標籤等。
 
-skill-task-delete-name = 刪除任務
-skill-task-delete-desc = 刪除任務。此操作不可撤銷。
+tool-task-delete-name = 刪除任務
+tool-task-delete-desc = 刪除任務。此操作不可撤銷。
 
-skill-task-stats-name = 獲取任務統計
-skill-task-stats-desc = 獲取任務統計信息，包括按狀態、優先級和截止日期的計數。
+tool-task-stats-name = 獲取任務統計
+tool-task-stats-desc = 獲取任務統計信息，包括按狀態、優先級和截止日期的計數。
 
-skill-task-search-name = 搜索任務
-skill-task-search-desc = 按標題和描述搜索任務。
+tool-task-search-name = 搜索任務
+tool-task-search-desc = 按標題和描述搜索任務。
 
-skill-read-clipboard-name = 讀取剪貼板
-skill-read-clipboard-desc = 從系統剪貼板讀取文本。
+tool-read-clipboard-name = 讀取剪貼板
+tool-read-clipboard-desc = 從系統剪貼板讀取文本。
 
-skill-translate-text-name = 翻譯文本
-skill-translate-text-desc = 使用 AI 將文本翻譯爲目標語言。支持獨立模型配置。
+tool-translate-text-name = 翻譯文本
+tool-translate-text-desc = 使用 AI 將文本翻譯爲目標語言。支持獨立模型配置。
 
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
@@ -787,16 +787,16 @@ prompt-format-review-desc = 對照期刊格式規範審查論文，生成違規�
 # ============================================================
 
 prefs-soul-not-found = Soul 未找到
-skill-shell-blocked = Shell 命令被封鎖：不在白名單或工作階段快取中
-skill-shell-error = Shell 錯誤：{ $stderr }
-skill-shell-failed = Shell 執行失敗：{ $message }
-skill-no-provider = 未設定 AI 提供者
-skill-empty-response = AI 回傳了空回應
-skill-exec-failed = Prompt 技能執行失敗：{ $message }
-prefs-no-skills-loaded = 暫無已加載的技能
+tool-shell-blocked = Shell 命令被封鎖：不在白名單或工作階段快取中
+tool-shell-error = Shell 錯誤：{ $stderr }
+tool-shell-failed = Shell 執行失敗：{ $message }
+tool-no-provider = 未設定 AI 提供者
+tool-empty-response = AI 回傳了空回應
+tool-exec-failed = Prompt 工具執行失敗：{ $message }
+prefs-no-tools-loaded = 暫無已加載的工具
 prefs-no-prompts-loaded = 暫無已加載的提示模板
-prefs-skill-tag-preset = [預設]
-prefs-skill-tag-builtin = [內置]
+prefs-tool-tag-preset = [預設]
+prefs-tool-tag-builtin = [內置]
 prefs-prompt-tag-builtin = [內置]
 prefs-prompt-tag-custom = [自定義]
 prefs-refresh-templates-failed = 刷新模板失敗：{ $error }
@@ -808,16 +808,16 @@ prefs-prompts-save-success = 模板保存成功
 prefs-prompts-save-failed = 模板保存失敗：{ $error }
 prefs-prompts-dir-required = 請先設置自定義模板目錄
 prefs-soul-import-failed = 導入失敗：無法解析 Soul 文件格式\n{ $error }
-prefs-skills-dir-required = 請先在上方設置自定義技能目錄路徑。
-prefs-skills-import-failed = 導入失敗：無法複製到技能目錄\n{ $error }
+prefs-tools-dir-required = 請先在上方設置自定義工具目錄路徑。
+prefs-tools-import-failed = 導入失敗：無法複製到工具目錄\n{ $error }
 prefs-apikey-required = 請先配置 API 密鑰。
 prefs-model-required = 請先配置模型。
 prefs-testing = 測試中...
 prefs-connection-success = 連接成功！模型可用。
 prefs-connection-failed = 連接失敗: { $error }
 prefs-select-soul-file = 選擇 Soul 文件
-prefs-select-skill-file = 選擇技能文件
-prefs-select-skills-dir = 選擇技能目錄
+prefs-select-tool-file = 選擇工具文件
+prefs-select-tools-dir = 選擇工具目錄
 prefs-select-prompt-dir = 選擇提示模板目錄
 prefs-shortcuts-reset-confirm = 確定要將所有快捷鍵重置爲默認值嗎？
 prefs-shortcut-enter = 輸入新的組合鍵（例如 'control,shift,c'）：
@@ -940,33 +940,7 @@ graph-section-header = 引文圖譜
 graph-section-tooltip = 選中文獻的引文圖譜
 
 tools-open-discovery = 領域追蹤
-tools-open-workbench = 研究設計工作台
 tools-open-semantic-search = 語義搜尋
-workbench-title = 研究設計工作台
-workbench-match-title = 方法論匹配
-workbench-match-input-placeholder = 描述你的研究問題…
-workbench-match-send = 發送
-workbench-match-loading = 正在匹配方法…
-workbench-match-empty = 請輸入研究問題以獲得方法論推薦
-workbench-candidate-confidence = 匹配置信度
-workbench-candidate-feasibility = 可行性
-workbench-candidate-blockers = 阻礙因素
-workbench-candidate-select = 選擇此方法
-workbench-candidate-selected = 已選擇
-workbench-audit-title = 設計審計
-workbench-audit-input-placeholder = 描述研究設計細節…
-workbench-audit-send = 發送
-workbench-audit-audit-button = 審計此設計
-workbench-audit-loading = 正在審計設計…
-workbench-audit-empty = 選擇方法後點擊「審計此設計」
-workbench-severity-fatal = 致命
-workbench-severity-major = 重大
-workbench-severity-minor = 次要
-workbench-severity-suggestion = 建議
-workbench-report-standard = 報告標準
-workbench-save-note = 儲存到筆記
-workbench-save-success = 已儲存到 Zotero 筆記
-workbench-save-failed = 儲存失敗
 
 discovery-title = 領域追蹤
 discovery-empty-title = 還沒有研究領域
@@ -1287,8 +1261,8 @@ tool-label-attach-pdf = 附加 PDF
 tool-label-download-pdf = 下載 PDF
 tool-label-web-snapshot = 網頁快照
 tool-label-update-field = 更新欄位
-tool-label-edit-skill = 編輯技能
-tool-label-delete-skill = 刪除技能
+tool-label-edit-tool = 編輯工具
+tool-label-delete-tool = 刪除工具
 tool-label-update-tags = 更新標籤
 tool-label-create-collection = 建立分類
 tool-label-add-collection = 加入分類
@@ -1599,7 +1573,6 @@ search-result-untitled = 無標題
 
 # Toolbar
 toolbar-tools = 工具
-toolbar-skills = 技能
 toolbar-templates = 模板
 toolbar-agent-running = 智慧體執行中...
 toolbar-agents = 智慧體
@@ -1623,13 +1596,13 @@ profile-preferences = 偏好
 profile-section-title = 用戶畫像
 profile-sources = 基於與用戶的 { $count } 次對話
 
-# Skill keys
-skill-format-citation-name = 格式化引用
-skill-format-citation-desc = 按指定引用格式格式化文獻引用
-skill-generate-bibliography-name = 生成參考文獻列表
-skill-generate-bibliography-desc = 為多個文獻條目生成格式化的參考文獻列表
-skill-record-profile-dimension-name = 更新用戶畫像
-skill-record-profile-dimension-desc = 記錄關於用戶偏好、研究興趣、情緒狀態等的觀察。
+# Tool keys
+tool-format-citation-name = 格式化引用
+tool-format-citation-desc = 按指定引用格式格式化文獻引用
+tool-generate-bibliography-name = 生成參考文獻列表
+tool-generate-bibliography-desc = 為多個文獻條目生成格式化的參考文獻列表
+tool-record-profile-dimension-name = 更新用戶畫像
+tool-record-profile-dimension-desc = 記錄關於用戶偏好、研究興趣、情緒狀態等的觀察。
 
 # Slash Menu Commands
 slash-summarize = 總結
@@ -1976,12 +1949,12 @@ reading-legend-more = 多
 leadero-brain-window =
     .title = Leadero 學術腦
 
-leadero-workbench-window =
-    .title = Leadero 研究設計工作台
 leadero-research-window =
     .title = Leadero 深度研究
 leadero-discovery-window =
     .title = Leadero 領域追蹤
+leadero-semantic-search-window =
+    .title = Leadero 語義搜索
 leadero-usage-window =
     .title = Leadero 用量統計
 leadero-chat-window =

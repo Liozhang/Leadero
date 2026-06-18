@@ -80,7 +80,7 @@ pref-mcp-status-unknown = Status: Unknown
 pref-shortcuts-reset = Reset to Default
 pref-shortcut-category-other = Other
 pref-shortcuts-edit = Edit Selected
-pref-skills-custom-dir-placeholder =
+pref-tools-custom-dir-placeholder =
     .placeholder = Leave empty to use default directory
 
 # Soul
@@ -103,17 +103,17 @@ pref-soul-fields-required = Name is required
 pref-soul-delete-failed = Failed to delete soul
 pref-soul-save-failed = Failed to save soul
 
-# Skills
-pref-tab-skills = Skills
-pref-skills-custom-dir = Custom Skills Directory
-pref-skills-browse = Browse...
-pref-skills-category-other = Other
-pref-skills-enable-all = Enable All
-pref-skills-disable-all = Disable All
-pref-skills-enabled-all = All skills enabled
-pref-skills-disabled-all = All skills disabled
-pref-skills-imported = Skill imported
-pref-skills-refreshed = Skills refreshed
+# Tools
+pref-tab-tools = Tools
+pref-tools-custom-dir = Custom Tools Directory
+pref-tools-browse = Browse...
+pref-tools-category-other = Other
+pref-tools-enable-all = Enable All
+pref-tools-disable-all = Disable All
+pref-tools-enabled-all = All tools enabled
+pref-tools-disabled-all = All tools disabled
+pref-tools-imported = Tool imported
+pref-tools-refreshed = Tools refreshed
 pref-prompts-refreshed = Prompts refreshed
 pref-prompts-dir-set = Custom directory set
 pref-shortcuts-reset-done = Shortcuts reset to defaults
@@ -122,16 +122,16 @@ pref-agent-saved = Agent saved
 pref-agent-deleted = Agent deleted
 pref-agent-cloned = Agent cloned
 pref-agent-restored = Agent restored to default
-pref-skills-import = Import Skills...
-pref-skills-refresh = Refresh List
-pref-skills-builtin = Builtin
-pref-skills-preset = Preset
-pref-skills-col-type = Type
+pref-tools-import = Import Tools...
+pref-tools-refresh = Refresh List
+pref-tools-builtin = Builtin
+pref-tools-preset = Preset
+pref-tools-col-type = Type
 pref-prompts-col-source = Source
 pref-shortcuts-col-function = Function
 pref-shortcuts-col-key = Shortcut
 pref-list-col-name = Name
-pref-skills-custom-tag = Custom
+pref-tools-custom-tag = Custom
 
 # MCP
 pref-mcp-label = MCP Server
@@ -279,7 +279,7 @@ pref-about-feature-research = Research Hub — systematic multi-phase investigat
 pref-about-feature-discovery = Discovery — related papers & entity mining
 pref-about-feature-brain = Academic Brain — knowledge graph from papers & notes
 pref-about-feature-agents = 12 specialist agents with isolated memory
-pref-about-feature-skills = 180+ skills & multi-layer citation verification
+pref-about-feature-tools = 180+ tools & multi-layer citation verification
 pref-about-link-repo = GitHub Repository
 pref-about-link-issues = Report Issues
 pref-about-link-license = License (MIT)
@@ -435,7 +435,7 @@ pref-discovery-blacklist-journals-label = Excluded Journals
 pref-category-models = Models
 pref-category-models-desc = Configure AI models, embedding, and feature assignments
 pref-category-chat = Chat & Interaction
-pref-category-chat-desc = Chat interface, translation, agents, skills, and prompt templates
+pref-category-chat-desc = Chat interface, translation, agents, tools, and prompt templates
 pref-category-search = Search & Integration
 pref-category-search-desc = Literature search, PDF analysis, and discovery settings
 
@@ -596,10 +596,10 @@ pref-code-exec-max-output = Max Output Length
 
 # ========== Agent Configuration ==========
 pref-agent-section = Agent Configuration
-pref-agent-desc = Configure agents: bind Soul personality, select available skills, set parameters. Switch between agents in the Chat window toolbar.
+pref-agent-desc = Configure agents: bind Soul personality, select available tools, set parameters. Switch between agents in the Chat window toolbar.
 pref-agent-add = + Add Agent
 pref-agent-col-soul = Soul
-pref-agent-col-skills = Skills
+pref-agent-col-tools = Tools
 pref-agent-col-type = Type
 pref-agent-name-label = Name
 pref-agent-name-placeholder =
@@ -608,7 +608,7 @@ pref-agent-soul-label = Soul Personality
 pref-agent-description-label = Description
 pref-agent-description-placeholder =
     .placeholder = Optional: brief description of this agent
-pref-agent-skills-label = Available Skills
+pref-agent-tools-label = Available Tools
 pref-agent-default-label = Default Agent
 pref-agent-default-checkbox = Set as default
 
@@ -643,7 +643,7 @@ pref-agent-name-soul-required = Please fill in the Agent name and select a Soul 
 pref-agent-delete-confirm = Are you sure you want to delete Agent "{ $name }"?
 pref-agent-section-basic = Basic Info
 pref-agent-section-soul = Soul Persona
-pref-agent-section-skills = Skills & Parameters
+pref-agent-section-tools = Tools & Parameters
 pref-agent-values-label = Values
 pref-agent-guidelines-label = Behavioral Guidelines
 pref-agent-restore-default = Restore Default

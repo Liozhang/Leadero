@@ -80,7 +80,7 @@ pref-mcp-status-unknown = 狀態：未知
 pref-shortcuts-reset = 恢復默認
 pref-shortcut-category-other = 其他
 pref-shortcuts-edit = 編輯選中
-pref-skills-custom-dir-placeholder =
+pref-tools-custom-dir-placeholder =
     .placeholder = 留空使用默認目錄
 
 # Soul
@@ -103,17 +103,17 @@ pref-soul-fields-required = 名稱為必填項
 pref-soul-delete-failed = 刪除 Soul 失敗
 pref-soul-save-failed = 儲存 Soul 失敗
 
-# Skills
-pref-tab-skills = 技能管理
-pref-skills-custom-dir = 自定義技能目錄
-pref-skills-browse = 瀏覽...
-pref-skills-category-other = 其他
-pref-skills-enable-all = 全部啓用
-pref-skills-disable-all = 全部禁用
-pref-skills-enabled-all = 已啓用全部技能
-pref-skills-disabled-all = 已禁用全部技能
-pref-skills-imported = 技能已導入
-pref-skills-refreshed = 技能列表已刷新
+# Tools
+pref-tab-tools = 工具管理
+pref-tools-custom-dir = 自定義工具目錄
+pref-tools-browse = 瀏覽...
+pref-tools-category-other = 其他
+pref-tools-enable-all = 全部啓用
+pref-tools-disable-all = 全部禁用
+pref-tools-enabled-all = 已啓用全部工具
+pref-tools-disabled-all = 已禁用全部工具
+pref-tools-imported = 工具已導入
+pref-tools-refreshed = 工具列表已刷新
 pref-prompts-refreshed = 提示詞列表已刷新
 pref-prompts-dir-set = 自定義目錄已設置
 pref-shortcuts-reset-done = 快捷鍵已恢復默認
@@ -122,16 +122,16 @@ pref-agent-saved = Agent 已儲存
 pref-agent-deleted = Agent 已刪除
 pref-agent-cloned = Agent 已克隆
 pref-agent-restored = Agent 已恢復默認
-pref-skills-import = 導入技能...
-pref-skills-refresh = 刷新列表
-pref-skills-builtin = 內置
-pref-skills-preset = 預設
-pref-skills-col-type = 類型
+pref-tools-import = 導入工具...
+pref-tools-refresh = 刷新列表
+pref-tools-builtin = 內置
+pref-tools-preset = 預設
+pref-tools-col-type = 類型
 pref-prompts-col-source = 來源
 pref-shortcuts-col-function = 功能
 pref-shortcuts-col-key = 快捷鍵
 pref-list-col-name = 名稱
-pref-skills-custom-tag = 自定義
+pref-tools-custom-tag = 自定義
 
 # MCP
 pref-mcp-label = MCP 服務器
@@ -276,7 +276,7 @@ pref-about-feature-research = Research Hub — 系統化多階段調研
 pref-about-feature-discovery = Discovery — 關聯論文與實體挖掘
 pref-about-feature-brain = 學術腦 — 從論文與筆記構建知識圖譜
 pref-about-feature-agents = 12 個專業 Agent，各自獨立記憶
-pref-about-feature-skills = 180+ 技能與多層引用驗證
+pref-about-feature-tools = 180+ 工具與多層引用驗證
 pref-about-link-repo = GitHub 倉庫
 pref-about-link-issues = 問題回報
 pref-about-link-license = 授權條款 (MIT)
@@ -417,7 +417,7 @@ pref-discovery-blacklist-journals-label = 排除期刊
 pref-category-models = 模型配置
 pref-category-models-desc = 配置 AI 模型、嵌入向量與功能分配
 pref-category-chat = 聊天與互動
-pref-category-chat-desc = 聊天介面、翻譯、助手、技能和提示模板
+pref-category-chat-desc = 聊天介面、翻譯、助手、工具和提示模板
 pref-category-search = 搜尋與整合
 pref-category-search-desc = 文獻搜索、PDF 分析和發現設置
 
@@ -578,10 +578,10 @@ pref-code-exec-max-output = 最大輸出長度
 
 # ========== Agent 配置 ==========
 pref-agent-section = Agent 配置
-pref-agent-desc = 配置智慧體：綁定 Soul 人格、選擇可用技能、設定參數。Agent 可在聊天視窗 Toolbar 中切換。
+pref-agent-desc = 配置智慧體：綁定 Soul 人格、選擇可用工具、設定參數。Agent 可在聊天視窗 Toolbar 中切換。
 pref-agent-add = + 新增 Agent
 pref-agent-col-soul = Soul
-pref-agent-col-skills = 技能
+pref-agent-col-tools = 工具
 pref-agent-col-type = 類型
 pref-agent-name-label = 名稱
 pref-agent-name-placeholder =
@@ -590,7 +590,7 @@ pref-agent-soul-label = Soul 人格
 pref-agent-description-label = 描述
 pref-agent-description-placeholder =
     .placeholder = 選填：簡要描述此 Agent 的用途
-pref-agent-skills-label = 可用技能
+pref-agent-tools-label = 可用工具
 pref-agent-default-label = 預設 Agent
 pref-agent-default-checkbox = 設為預設
 
@@ -634,7 +634,7 @@ pref-agent-name-soul-required = 請填寫 Agent 名稱並選擇 Soul 人格。
 pref-agent-delete-confirm = 確定要刪除 Agent "{ $name }" 嗎？
 pref-agent-section-basic = 基本資訊
 pref-agent-section-soul = Soul 人格
-pref-agent-section-skills = 技能與參數
+pref-agent-section-tools = 工具與參數
 pref-agent-values-label = 價值觀
 pref-agent-guidelines-label = 行為指南
 pref-agent-restore-default = 恢復預設

@@ -442,202 +442,202 @@ paper-graph-no-relations = No citation relations found for this paper
 paper-graph-retry = Retry
 
 # ============================================================
-# Skills (65 builtin) - Auto-generated i18n entries
+# Tools (65 builtin) - Auto-generated i18n entries
 # ============================================================
-skill-search-library-name = Search Library
-skill-search-library-desc = Search the Zotero library for items matching a query. Returns item titles, authors, and IDs.
+tool-search-library-name = Search Library
+tool-search-library-desc = Search the Zotero library for items matching a query. Returns item titles, authors, and IDs.
 
-skill-get-item-name = Get Item Details
-skill-get-item-desc = Get detailed information about a specific Zotero item by its ID.
+tool-get-item-name = Get Item Details
+tool-get-item-desc = Get detailed information about a specific Zotero item by its ID.
 
-skill-get-item-notes-name = Get Item Notes
-skill-get-item-notes-desc = Get all notes associated with a specific item or the entire library.
+tool-get-item-notes-name = Get Item Notes
+tool-get-item-notes-desc = Get all notes associated with a specific item or the entire library.
 
-skill-get-annotations-name = Get Annotations
-skill-get-annotations-desc = Get all annotations (highlights, notes) from a specific item's PDF.
+tool-get-annotations-name = Get Annotations
+tool-get-annotations-desc = Get all annotations (highlights, notes) from a specific item's PDF.
 
-skill-create-note-name = Create Note
-skill-create-note-desc = Create a new note in the Zotero library.
+tool-create-note-name = Create Note
+tool-create-note-desc = Create a new note in the Zotero library.
 
-skill-get-pdf-text-name = Get PDF Text
-skill-get-pdf-text-desc = Extract text content from a PDF attachment of a Zotero item.
+tool-get-pdf-text-name = Get PDF Text
+tool-get-pdf-text-desc = Extract text content from a PDF attachment of a Zotero item.
 
-skill-replace-note-content-name = Replace Note Content
-skill-replace-note-content-desc = Replace the entire content of an existing note.
+tool-replace-note-content-name = Replace Note Content
+tool-replace-note-content-desc = Replace the entire content of an existing note.
 
-skill-delete-note-name = Delete Note
-skill-delete-note-desc = Delete a note by its ID.
+tool-delete-note-name = Delete Note
+tool-delete-note-desc = Delete a note by its ID.
 
-skill-delete-item-name = Delete Item
-skill-delete-item-desc = Permanently delete one or more items from the Zotero library.
+tool-delete-item-name = Delete Item
+tool-delete-item-desc = Permanently delete one or more items from the Zotero library.
 
-skill-append-to-note-name = Append to Note
-skill-append-to-note-desc = Append content to an existing note.
+tool-append-to-note-name = Append to Note
+tool-append-to-note-desc = Append content to an existing note.
 
-skill-modify-tags-name = Update Tags
-skill-modify-tags-desc = Add, remove, or replace tags on one or more items. Supports batch operations.
+tool-modify-tags-name = Update Tags
+tool-modify-tags-desc = Add, remove, or replace tags on one or more items. Supports batch operations.
 
-skill-create-collection-name = Create Collection
-skill-create-collection-desc = Create a new collection in the library.
+tool-create-collection-name = Create Collection
+tool-create-collection-desc = Create a new collection in the library.
 
-skill-add-to-collection-name = Add to Collection
-skill-add-to-collection-desc = Add one or more items to a collection. Supports batch operations.
+tool-add-to-collection-name = Add to Collection
+tool-add-to-collection-desc = Add one or more items to a collection. Supports batch operations.
 
-skill-list-collections-name = Get Collections
-skill-list-collections-desc = List all collections in the library.
+tool-list-collections-name = Get Collections
+tool-list-collections-desc = List all collections in the library.
 
-skill-remove-from-collection-name = Remove from Collection
-skill-remove-from-collection-desc = Remove one or more items from a collection. The items themselves are not deleted.
+tool-remove-from-collection-name = Remove from Collection
+tool-remove-from-collection-desc = Remove one or more items from a collection. The items themselves are not deleted.
 
-skill-move-items-to-collection-name = Move Items to Collection
-skill-move-items-to-collection-desc = Add or move items to a target collection. Optionally remove them from a source collection.
+tool-move-items-to-collection-name = Move Items to Collection
+tool-move-items-to-collection-desc = Add or move items to a target collection. Optionally remove them from a source collection.
 
-skill-delete-collection-name = Delete Collection
-skill-delete-collection-desc = Delete a collection from the library. Items inside the collection remain in the library.
+tool-delete-collection-name = Delete Collection
+tool-delete-collection-desc = Delete a collection from the library. Items inside the collection remain in the library.
 
-skill-search-online-papers-name = Search Academic Literature
-skill-search-online-papers-desc = Search across ALL academic databases (OpenAlex, Semantic Scholar, arXiv, PubMed) for research papers.
+tool-search-online-papers-name = Search Academic Literature
+tool-search-online-papers-desc = Search across ALL academic databases (OpenAlex, Semantic Scholar, arXiv, PubMed) for research papers.
 
-skill-search-web-name = Search Web
-skill-search-web-desc = Search the web using a web search engine (DuckDuckGo, Brave, or Google via SerpAPI).
+tool-search-web-name = Search Web
+tool-search-web-desc = Search the web using a web search engine (DuckDuckGo, Brave, or Google via SerpAPI).
 
-skill-visit-webpage-name = Visit Webpage
-skill-visit-webpage-desc = Visit a URL and extract its main text content. Returns the page title, extracted body text with boilerplate removed, word count, and section headings.
+tool-visit-webpage-name = Visit Webpage
+tool-visit-webpage-desc = Visit a URL and extract its main text content. Returns the page title, extracted body text with boilerplate removed, word count, and section headings.
 
-skill-import-article-name = Import Article
-skill-import-article-desc = Import a research article or book into the Zotero library. Supports DOI, URL, and manual entry.
+tool-import-article-name = Import Article
+tool-import-article-desc = Import a research article or book into the Zotero library. Supports DOI, URL, and manual entry.
 
-skill-rss-subscribe-name = Subscribe to RSS Feed
-skill-rss-subscribe-desc = Subscribe to a new RSS/Atom feed. New articles will be automatically fetched.
+tool-rss-subscribe-name = Subscribe to RSS Feed
+tool-rss-subscribe-desc = Subscribe to a new RSS/Atom feed. New articles will be automatically fetched.
 
-skill-rss-list-feeds-name = List RSS Subscriptions
-skill-rss-list-feeds-desc = List all RSS feed subscriptions with item counts and last update times.
+tool-rss-list-feeds-name = List RSS Subscriptions
+tool-rss-list-feeds-desc = List all RSS feed subscriptions with item counts and last update times.
 
-skill-rss-update-feed-name = Update RSS Feed
-skill-rss-update-feed-desc = Manually update a specific RSS feed to fetch new articles immediately.
+tool-rss-update-feed-name = Update RSS Feed
+tool-rss-update-feed-desc = Manually update a specific RSS feed to fetch new articles immediately.
 
-skill-rss-list-items-name = List RSS Feed Items
-skill-rss-list-items-desc = List articles from RSS feeds. Can filter by unread status and limit results.
+tool-rss-list-items-name = List RSS Feed Items
+tool-rss-list-items-desc = List articles from RSS feeds. Can filter by unread status and limit results.
 
-skill-discover-rss-feeds-name = Discover RSS Feed from URL
-skill-discover-rss-feeds-desc = Discover RSS/Atom feed links from a webpage by parsing <link> tags.
+tool-discover-rss-feeds-name = Discover RSS Feed from URL
+tool-discover-rss-feeds-desc = Discover RSS/Atom feed links from a webpage by parsing <link> tags.
 
-skill-download-and-attach-pdf-name = Find and Attach PDF
-skill-download-and-attach-pdf-desc = Automatically find and download an open-access PDF for a library item from various sources.
+tool-download-and-attach-pdf-name = Find and Attach PDF
+tool-download-and-attach-pdf-desc = Automatically find and download an open-access PDF for a library item from various sources.
 
-skill-download-pdf-from-url-name = Download PDF from URL
-skill-download-pdf-from-url-desc = Download a PDF file from a known URL and attach it to a Zotero item.
+tool-download-pdf-from-url-name = Download PDF from URL
+tool-download-pdf-from-url-desc = Download a PDF file from a known URL and attach it to a Zotero item.
 
-skill-attach-web-snapshot-name = Attach Web Snapshot
-skill-attach-web-snapshot-desc = Save a web page snapshot (HTML) as an attachment to a Zotero item.
+tool-attach-web-snapshot-name = Attach Web Snapshot
+tool-attach-web-snapshot-desc = Save a web page snapshot (HTML) as an attachment to a Zotero item.
 
-skill-trace-citation-chain-name = Get Citation Chain
-skill-trace-citation-chain-desc = Trace the citation chain of a paper: find which papers it cites and which papers cite it.
+tool-trace-citation-chain-name = Get Citation Chain
+tool-trace-citation-chain-desc = Trace the citation chain of a paper: find which papers it cites and which papers cite it.
 
-skill-rank-items-by-relevance-name = Sort Items by Relevance
-skill-rank-items-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
+tool-rank-items-by-relevance-name = Sort Items by Relevance
+tool-rank-items-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
 
-skill-search-annotations-name = Search Annotations
-skill-search-annotations-desc = Search through annotations/highlights across papers using semantic or keyword search.
+tool-search-annotations-name = Search Annotations
+tool-search-annotations-desc = Search through annotations/highlights across papers using semantic or keyword search.
 
-skill-draft-review-name = Draft Literature Review
-skill-draft-review-desc = Generate a literature review draft from papers in a collection, synthesizing findings thematically.
+tool-draft-review-name = Draft Literature Review
+tool-draft-review-desc = Generate a literature review draft from papers in a collection, synthesizing findings thematically.
 
-skill-find-research-gaps-name = Find Research Gaps
-skill-find-research-gaps-desc = Analyze papers in a collection to identify under-explored research gaps and future directions.
+tool-find-research-gaps-name = Find Research Gaps
+tool-find-research-gaps-desc = Analyze papers in a collection to identify under-explored research gaps and future directions.
 
-skill-generate-hypotheses-name = Generate Research Hypotheses
-skill-generate-hypotheses-desc = Generate testable research hypotheses based on existing literature and identified gaps.
+tool-generate-hypotheses-name = Generate Research Hypotheses
+tool-generate-hypotheses-desc = Generate testable research hypotheses based on existing literature and identified gaps.
 
-skill-find-duplicates-name = Find Duplicate Items
-skill-find-duplicates-desc = Find potential duplicate items in the library based on DOI, title, or similarity.
+tool-find-duplicates-name = Find Duplicate Items
+tool-find-duplicates-desc = Find potential duplicate items in the library based on DOI, title, or similarity.
 
-skill-merge-duplicates-name = Merge Duplicate Items
-skill-merge-duplicates-desc = Merge two duplicate items into one. The primary item is kept; attachments and notes are preserved.
+tool-merge-duplicates-name = Merge Duplicate Items
+tool-merge-duplicates-desc = Merge two duplicate items into one. The primary item is kept; attachments and notes are preserved.
 
-skill-merge-duplicate-sets-name = Merge Duplicate Set
-skill-merge-duplicate-sets-desc = Merge an entire duplicate set into a single item. Keeps the best version of each field.
+tool-merge-duplicate-sets-name = Merge Duplicate Set
+tool-merge-duplicate-sets-desc = Merge an entire duplicate set into a single item. Keeps the best version of each field.
 
-skill-check-item-retraction-name = Check Item Retraction
-skill-check-item-retraction-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
+tool-check-item-retraction-name = Check Item Retraction
+tool-check-item-retraction-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
 
-skill-scan-library-retractions-name = Scan Library for Retractions
-skill-scan-library-retractions-desc = Scan the entire library (or a specific collection) for retracted papers.
+tool-scan-library-retractions-name = Scan Library for Retractions
+tool-scan-library-retractions-desc = Scan the entire library (or a specific collection) for retracted papers.
 
-skill-update-item-field-name = Update Item Field
-skill-update-item-field-desc = Update a specific field on an item (title, abstract, date, etc.).
+tool-update-item-field-name = Update Item Field
+tool-update-item-field-desc = Update a specific field on an item (title, abstract, date, etc.).
 
-skill-link-citations-name = Link Citations
-skill-link-citations-desc = Extract references from PDF and link matching items as Related.
+tool-link-citations-name = Link Citations
+tool-link-citations-desc = Extract references from PDF and link matching items as Related.
 
-skill-batch-update-item-fields-name = Batch Update Item Fields
-skill-batch-update-item-fields-desc = Update fields on multiple items in a single operation. Each item can have different updates.
+tool-batch-update-item-fields-name = Batch Update Item Fields
+tool-batch-update-item-fields-desc = Update fields on multiple items in a single operation. Each item can have different updates.
 
-skill-export-notes-name = Export Notes
-skill-export-notes-desc = Export notes in various formats (Markdown, plain text, JSON) with optional templates.
+tool-export-notes-name = Export Notes
+tool-export-notes-desc = Export notes in various formats (Markdown, plain text, JSON) with optional templates.
 
-skill-export-docx-name = Export to DOCX
-skill-export-docx-desc = Convert markdown content to a Word document (.docx) and save as an attachment.
+tool-export-docx-name = Export to DOCX
+tool-export-docx-desc = Convert markdown content to a Word document (.docx) and save as an attachment.
 
-skill-explain-text-name = Explain Text in Context
-skill-explain-text-desc = Explain selected text in the context of its parent paper. Requires the PDF to be open.
+tool-explain-text-name = Explain Text in Context
+tool-explain-text-desc = Explain selected text in the context of its parent paper. Requires the PDF to be open.
 
-skill-summarize-section-name = Summarize Paper Section
-skill-summarize-section-desc = Summarize a specific section of a paper by extracting text from the PDF.
+tool-summarize-section-name = Summarize Paper Section
+tool-summarize-section-desc = Summarize a specific section of a paper by extracting text from the PDF.
 
-skill-analyze-paper-figures-name = Analyze Paper Figures
-skill-analyze-paper-figures-desc = Extract and analyze all figures from a paper's PDF using vision AI to interpret charts.
+tool-analyze-paper-figures-name = Analyze Paper Figures
+tool-analyze-paper-figures-desc = Extract and analyze all figures from a paper's PDF using vision AI to interpret charts.
 
-skill-extract-paper-images-name = Extract Paper Images
-skill-extract-paper-images-desc = Extract all images from a paper's PDF attachment and return them for analysis.
+tool-extract-paper-images-name = Extract Paper Images
+tool-extract-paper-images-desc = Extract all images from a paper's PDF attachment and return them for analysis.
 
-skill-extract-paper-keywords-name = Extract Paper Keywords
-skill-extract-paper-keywords-desc = Extract key terms and phrases from a paper's title, abstract, and full text.
+tool-extract-paper-keywords-name = Extract Paper Keywords
+tool-extract-paper-keywords-desc = Extract key terms and phrases from a paper's title, abstract, and full text.
 
-skill-extract-paper-references-name = Extract Paper References
-skill-extract-paper-references-desc = Extract bibliography/references from a paper's reference section as structured data.
+tool-extract-paper-references-name = Extract Paper References
+tool-extract-paper-references-desc = Extract bibliography/references from a paper's reference section as structured data.
 
-skill-score-paper-name = Score Paper Quality
-skill-score-paper-desc = Evaluate a paper's quality, impact, and relevance using heuristics and AI assessment.
+tool-score-paper-name = Score Paper Quality
+tool-score-paper-desc = Evaluate a paper's quality, impact, and relevance using heuristics and AI assessment.
 
-skill-qa-cross-papers-name = Cross-Paper Q&A
-skill-qa-cross-papers-desc = Answer a question using multiple papers from a collection via RAG over all their content.
+tool-qa-cross-papers-name = Cross-Paper Q&A
+tool-qa-cross-papers-desc = Answer a question using multiple papers from a collection via RAG over all their content.
 
-skill-compare-papers-name = Compare Papers
-skill-compare-papers-desc = Compare two papers on a specific aspect (methods, conclusions, contributions) with structured output.
+tool-compare-papers-name = Compare Papers
+tool-compare-papers-desc = Compare two papers on a specific aspect (methods, conclusions, contributions) with structured output.
 
-skill-cluster-annotations-name = Cluster Annotations by Topic
-skill-cluster-annotations-desc = Group annotations from multiple papers into topic clusters using semantic similarity.
+tool-cluster-annotations-name = Cluster Annotations by Topic
+tool-cluster-annotations-desc = Group annotations from multiple papers into topic clusters using semantic similarity.
 
-skill-synthesize-notes-name = Synthesize Notes from Annotations
-skill-synthesize-notes-desc = Generate a structured note from clustered annotations in a collection.
+tool-synthesize-notes-name = Synthesize Notes from Annotations
+tool-synthesize-notes-desc = Generate a structured note from clustered annotations in a collection.
 
-skill-task-create-name = Create Task
-skill-task-create-desc = Create a new task for tracking research activities.
+tool-task-create-name = Create Task
+tool-task-create-desc = Create a new task for tracking research activities.
 
-skill-task-list-name = List Tasks
-skill-task-list-desc = List tasks with optional filtering by status, priority, tags, or search query.
+tool-task-list-name = List Tasks
+tool-task-list-desc = List tasks with optional filtering by status, priority, tags, or search query.
 
-skill-task-get-name = Get Task Details
-skill-task-get-desc = Get detailed information about a specific task.
+tool-task-get-name = Get Task Details
+tool-task-get-desc = Get detailed information about a specific task.
 
-skill-task-update-name = Update Task
-skill-task-update-desc = Update task properties including status, priority, tags, and deadline.
+tool-task-update-name = Update Task
+tool-task-update-desc = Update task properties including status, priority, tags, and deadline.
 
-skill-task-delete-name = Delete Task
-skill-task-delete-desc = Delete a task. This action cannot be undone.
+tool-task-delete-name = Delete Task
+tool-task-delete-desc = Delete a task. This action cannot be undone.
 
-skill-task-stats-name = Get Task Statistics
-skill-task-stats-desc = Get statistics about tasks including counts by status, priority, and deadline.
+tool-task-stats-name = Get Task Statistics
+tool-task-stats-desc = Get statistics about tasks including counts by status, priority, and deadline.
 
-skill-task-search-name = Search Tasks
-skill-task-search-desc = Search tasks by title and description.
+tool-task-search-name = Search Tasks
+tool-task-search-desc = Search tasks by title and description.
 
-skill-read-clipboard-name = Read Clipboard
-skill-read-clipboard-desc = Read text from the system clipboard for processing.
+tool-read-clipboard-name = Read Clipboard
+tool-read-clipboard-desc = Read text from the system clipboard for processing.
 
-skill-translate-text-name = Translate Text
-skill-translate-text-desc = Translate text to a target language using AI. Supports independent model configuration.
+tool-translate-text-name = Translate Text
+tool-translate-text-desc = Translate text to a target language using AI. Supports independent model configuration.
 
 
 # ============================================================
@@ -725,16 +725,16 @@ prompt-smart-annotation-desc = AI batch annotate key sentences, summarize highli
 # ============================================================
 
 prefs-soul-not-found = Soul not found
-skill-shell-blocked = Shell command blocked: not in whitelist or session cache
-skill-shell-error = Shell error: { $stderr }
-skill-shell-failed = Shell execution failed: { $message }
-skill-no-provider = No AI provider configured
-skill-empty-response = AI returned empty response
-skill-exec-failed = Prompt skill execution failed: { $message }
-prefs-no-skills-loaded = No skills loaded
+tool-shell-blocked = Shell command blocked: not in whitelist or session cache
+tool-shell-error = Shell error: { $stderr }
+tool-shell-failed = Shell execution failed: { $message }
+tool-no-provider = No AI provider configured
+tool-empty-response = AI returned empty response
+tool-exec-failed = Prompt tool execution failed: { $message }
+prefs-no-tools-loaded = No tools loaded
 prefs-no-prompts-loaded = No prompt templates loaded
-prefs-skill-tag-preset = [preset]
-prefs-skill-tag-builtin = [builtin]
+prefs-tool-tag-preset = [preset]
+prefs-tool-tag-builtin = [builtin]
 prefs-prompt-tag-builtin = [builtin]
 prefs-prompt-tag-custom = [custom]
 prefs-refresh-templates-failed = Failed to refresh templates: { $error }
@@ -746,16 +746,16 @@ prefs-prompts-save-success = Template saved successfully.
 prefs-prompts-save-failed = Failed to save template: { $error }
 prefs-prompts-dir-required = Please set a custom templates directory first.
 prefs-soul-import-failed = Import failed: unable to parse Soul file format\n{ $error }
-prefs-skills-dir-required = Please set a custom skills directory path above first.
-prefs-skills-import-failed = Import failed: unable to copy to skills directory\n{ $error }
+prefs-tools-dir-required = Please set a custom tools directory path above first.
+prefs-tools-import-failed = Import failed: unable to copy to tools directory\n{ $error }
 prefs-apikey-required = Please configure an API key first.
 prefs-model-required = Please configure a model first.
 prefs-testing = Testing...
 prefs-connection-success = Connected! Model is available.
 prefs-connection-failed = Connection failed: { $error }
 prefs-select-soul-file = Select Soul File
-prefs-select-skill-file = Select Skill File
-prefs-select-skills-dir = Select Skills Directory
+prefs-select-tool-file = Select Tool File
+prefs-select-tools-dir = Select Tools Directory
 prefs-select-prompt-dir = Select Prompt Templates Directory
 prefs-shortcuts-reset-confirm = Reset all shortcuts to default values?
 prefs-shortcut-enter = Enter new key combination (e.g., 'control,shift,c'):
@@ -787,12 +787,12 @@ reader-notification-citation-copied = Citation copied to clipboard
 reader-ask-about-prompt = About this text: "{ $text }", please analyze:
 
 # Profile Memory System
-skill-record-profile-dimension-name = Update User Profile
-skill-record-profile-dimension-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
-skill-format-citation-name = Format Citation
-skill-format-citation-desc = Format a citation for an item in a specific citation style
-skill-generate-bibliography-name = Generate Bibliography
-skill-generate-bibliography-desc = Generate a formatted bibliography for multiple items
+tool-record-profile-dimension-name = Update User Profile
+tool-record-profile-dimension-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
+tool-format-citation-name = Format Citation
+tool-format-citation-desc = Format a citation for an item in a specific citation style
+tool-generate-bibliography-name = Generate Bibliography
+tool-generate-bibliography-desc = Generate a formatted bibliography for multiple items
 profile-extracting = Extracting user profile...
 profile-extracted = User profile updated
 profile-empty = No profile data yet. Profile is built from conversations over time.
@@ -974,33 +974,7 @@ graph-section-header = Paper Graph
 graph-section-tooltip = Citation graph for selected item
 
 tools-open-discovery = Domain Following
-tools-open-workbench = Research Design Workbench
 tools-open-semantic-search = Semantic Search
-workbench-title = Research Design Workbench
-workbench-match-title = Methodology Matching
-workbench-match-input-placeholder = Describe your research question…
-workbench-match-send = Send
-workbench-match-loading = Matching methods…
-workbench-match-empty = Enter a research question to get methodology recommendations
-workbench-candidate-confidence = Match Confidence
-workbench-candidate-feasibility = Feasibility
-workbench-candidate-blockers = Blockers
-workbench-candidate-select = Select this method
-workbench-candidate-selected = Selected
-workbench-audit-title = Design Audit
-workbench-audit-input-placeholder = Describe research design details…
-workbench-audit-send = Send
-workbench-audit-audit-button = Audit This Design
-workbench-audit-loading = Auditing design…
-workbench-audit-empty = Select a method and click "Audit This Design"
-workbench-severity-fatal = Fatal
-workbench-severity-major = Major
-workbench-severity-minor = Minor
-workbench-severity-suggestion = Suggestion
-workbench-report-standard = Reporting Standard
-workbench-save-note = Save to Note
-workbench-save-success = Saved to Zotero note
-workbench-save-failed = Failed to save
 
 discovery-title = Domain Following
 discovery-empty-title = No research domains yet
@@ -1330,8 +1304,8 @@ tool-label-attach-pdf = Attach PDF
 tool-label-download-pdf = Download PDF
 tool-label-web-snapshot = Web Snapshot
 tool-label-update-field = Update Field
-tool-label-edit-skill = Edit Skill
-tool-label-delete-skill = Delete Skill
+tool-label-edit-tool = Edit Tool
+tool-label-delete-tool = Delete Tool
 tool-label-update-tags = Update Tags
 tool-label-create-collection = Create Collection
 tool-label-add-collection = Add to Collection
@@ -1587,14 +1561,13 @@ chat-loading = Loading...
 
 # Toolbar
 toolbar-tools = Tools
-toolbar-skills = Skills
 toolbar-templates = Templates
 toolbar-agent-running = Agent is running...
 toolbar-agents = Agents
 toolbar-agent-auto = Auto
 toolbar-agent-auto-desc = Automatically select agent based on current context
 toolbar-agent-default = Default
-toolbar-skill-disabled = Globally disabled
+toolbar-tool-disabled = Globally disabled
 
 # Tool Result Displays
 tool-result-no-output = No output
@@ -2023,12 +1996,12 @@ brain-dash-title = Academic Brain
 leadero-brain-window =
     .title = Leadero Academic Brain
 
-leadero-workbench-window =
-    .title = Leadero Research Design Workbench
 leadero-research-window =
     .title = Leadero Deep Research
 leadero-discovery-window =
     .title = Leadero Domain Following
+leadero-semantic-search-window =
+    .title = Leadero Semantic Search
 leadero-usage-window =
     .title = Leadero Usage Statistics
 leadero-chat-window =
