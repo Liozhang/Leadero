@@ -95,10 +95,10 @@ export async function renderAgentList(doc: Document) {
     levelSpan.appendChild(levelTag);
     levelSpan.style.cssText = "width: 60px; text-align: center;";
 
-    // Skills count (50px)
-    const skillSpan = doc.createElement("span");
-    skillSpan.textContent = String(agent.skills?.length || 0);
-    skillSpan.style.cssText = "width: 50px; color: var(--fill-secondary); font-size: var(--pref-font-size-small); text-align: center;";
+    // Tools count (50px)
+    const toolCountSpan = doc.createElement("span");
+    toolCountSpan.textContent = String(agent.tools?.length || 0);
+    toolCountSpan.style.cssText = "width: 50px; color: var(--fill-secondary); font-size: var(--pref-font-size-small); text-align: center;";
 
     // Default badge (40px)
     const defaultSpan = doc.createElement("span");
@@ -136,7 +136,7 @@ export async function renderAgentList(doc: Document) {
 
     wrapper.appendChild(nameSpan);
     wrapper.appendChild(levelSpan);
-    wrapper.appendChild(skillSpan);
+    wrapper.appendChild(toolCountSpan);
     wrapper.appendChild(defaultSpan);
     wrapper.appendChild(cloneSpan);
     wrapper.appendChild(deleteSpan);
@@ -156,31 +156,31 @@ export async function renderAgentList(doc: Document) {
   }
 }
 
-// ==================== Skills Checklist ====================
+// ==================== Tools Checklist ====================
 
-function populateSkillsList(doc: Document, selectedSkills?: string[]) {
-  const container = doc.getElementById("leadero-agent-skills-list");
+function populateToolsList(doc: Document, selectedTools?: string[]) {
+  const container = doc.getElementById("leadero-agent-tools-list");
   if (!container) return;
 
   while (container.firstChild) container.removeChild(container.firstChild);
 
   const tools = ToolManager.listTools();
-  const selected = new Set(selectedSkills || []);
+  const selected = new Set(selectedTools || []);
 
-  for (const skill of tools) {
-    const enabled = ToolManager.isToolEnabled(skill.id);
+  for (const tool of tools) {
+    const enabled = ToolManager.isToolEnabled(tool.id);
     const row = doc.createElement("div");
-    row.className = "skill-checkbox-row";
+    row.className = "tool-checkbox-row";
     if (!enabled) row.classList.add("disabled");
 
     const checkbox = doc.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = selected.has(skill.id);
-    checkbox.setAttribute("data-skill-id", skill.id);
+    checkbox.checked = selected.has(tool.id);
+    checkbox.setAttribute("data-tool-id", tool.id);
     checkbox.style.margin = "0";
 
     const label = doc.createElement("span");
-    label.textContent = skill.name || skill.id;
+    label.textContent = tool.name || tool.id;
     if (!enabled) {
       label.style.opacity = "0.5";
       label.style.color = "gray";
@@ -190,7 +190,7 @@ function populateSkillsList(doc: Document, selectedSkills?: string[]) {
     row.appendChild(label);
     if (!enabled) {
       const tag = doc.createElement("span");
-      tag.textContent = ` (${getString("toolbar-skill-disabled")})`;
+      tag.textContent = ` (${getString("toolbar-tool-disabled")})`;
       tag.style.cssText = "font-size: 10px; color: gray; font-style: italic;";
       row.appendChild(tag);
     }
@@ -198,19 +198,19 @@ function populateSkillsList(doc: Document, selectedSkills?: string[]) {
   }
 }
 
-function readSelectedSkills(doc: Document): string[] {
-  const container = doc.getElementById("leadero-agent-skills-list");
+function readSelectedTools(doc: Document): string[] {
+  const container = doc.getElementById("leadero-agent-tools-list");
   if (!container) return [];
 
-  const skills: string[] = [];
+  const tools: string[] = [];
   const checkboxes = container.querySelectorAll("input[type=checkbox]");
   for (const cb of checkboxes) {
     if ((cb as HTMLInputElement).checked) {
-      const id = cb.getAttribute("data-skill-id");
-      if (id) skills.push(id);
+      const id = cb.getAttribute("data-tool-id");
+      if (id) tools.push(id);
     }
   }
-  return skills;
+  return tools;
 }
 
 // ==================== Soul Editor ====================
@@ -316,7 +316,7 @@ function showAgentDetail(doc: Document, agentId?: string) {
     if (defaultCb) defaultCb.checked = false;
 
     fillSoulEditor(doc);
-    populateSkillsList(doc);
+    populateToolsList(doc);
     updateLevelBadge(doc, "custom");
     return;
   }
@@ -347,7 +347,7 @@ function showAgentDetail(doc: Document, agentId?: string) {
 
     // Fill soul editor from embedded soul
     fillSoulEditor(doc, agent.soul);
-    populateSkillsList(doc, agent.skills);
+    populateToolsList(doc, agent.tools);
 
     // Level badge
     updateLevelBadge(doc, level);
@@ -362,10 +362,10 @@ function showAgentDetail(doc: Document, agentId?: string) {
       setSoulEditorReadonly(doc, true);
       if (cloneBtn) cloneBtn.style.display = "none";
       if (restoreBtn) restoreBtn.style.display = "none";
-      // Disable skill checkboxes
-      setSkillsReadonly(doc, true);
+      // Disable tool checkboxes
+      setToolsReadonly(doc, true);
     } else if (level === "preset") {
-      // Preset: name/description disabled, soul disabled, skills/temperature editable
+      // Preset: name/description disabled, soul disabled, tools/temperature editable
       if (nameInput) setFieldState(nameInput, true);
       if (descInput) setFieldState(descInput, true);
       setSoulEditorReadonly(doc, true);
@@ -381,8 +381,8 @@ function showAgentDetail(doc: Document, agentId?: string) {
   });
 }
 
-function setSkillsReadonly(doc: Document, readonly: boolean) {
-  const container = doc.getElementById("leadero-agent-skills-list");
+function setToolsReadonly(doc: Document, readonly: boolean) {
+  const container = doc.getElementById("leadero-agent-tools-list");
   if (!container) return;
   const checkboxes = container.querySelectorAll("input[type=checkbox]");
   for (const cb of checkboxes) {
@@ -427,7 +427,7 @@ async function handleAgentConfirm(doc: Document) {
     return;
   }
 
-  const skills = readSelectedSkills(doc);
+  const tools = readSelectedTools(doc);
   const soulData = readSoulEditor(doc);
   const now = Date.now();
 
@@ -440,7 +440,7 @@ async function handleAgentConfirm(doc: Document) {
       soulId: "",
       level: "custom",
       soul: soulData,
-      skills: skills.length > 0 ? skills : undefined,
+      tools: tools.length > 0 ? tools : undefined,
       temperature: parseFloat(tempInput?.value) || 0.7,
       default: defaultCb?.checked || false,
       createdAt: now,
@@ -469,14 +469,14 @@ async function handleAgentConfirm(doc: Document) {
     // Preset agents: name and soul cannot be modified
     if (level === "preset") {
       existing.description = descInput?.value?.trim() || undefined;
-      existing.skills = skills.length > 0 ? skills : undefined;
+      existing.tools = tools.length > 0 ? tools : undefined;
       existing.temperature = parseFloat(tempInput?.value) || 0.7;
     } else {
       // Custom: all fields editable
       existing.name = name;
       existing.description = descInput?.value?.trim() || undefined;
       existing.soul = soulData;
-      existing.skills = skills.length > 0 ? skills : undefined;
+      existing.tools = tools.length > 0 ? tools : undefined;
       existing.temperature = parseFloat(tempInput?.value) || 0.7;
     }
 
@@ -537,7 +537,7 @@ async function handleCloneAgent(doc: Document, sourceAgentId: string) {
     soulId: source.soulId || "",
     level: "custom",
     soul: source.soul ? { ...source.soul } : undefined,
-    skills: source.skills ? [...source.skills] : undefined,
+    tools: source.tools ? [...source.tools] : undefined,
     temperature: source.temperature,
     default: false,
     permissions: source.permissions ? { ...source.permissions } : undefined,

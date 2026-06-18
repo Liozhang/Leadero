@@ -96,9 +96,9 @@ pref("reader.sidebar.width", 400);
 pref("vision.enabled", false);
 pref("vision.maxImageSizeKB", 5120);
 
-// Skills settings
-pref("skills.customDir", "");
-pref("skills.disabled", "[]");
+// Tools settings
+pref("tools.customDir", "");
+pref("tools.disabled", "[]");
 
 // Prompt templates settings
 pref("prompts.customDir", "");
@@ -221,3 +221,8 @@ pref("autoActions.duplicateCheck", false);
 pref("autoActions.citationResolve", false);
 pref("autoActions.delay", 3000);
 pref("autoActions.retractionTagName", "retracted");
+pref("patent.enabled", false);
+pref("apis.semanticScholar.apiKey", "");
+pref("backup.lastStatus", "");
+pref("backup.autoOnSync", false);
+pref("backup.selectedGroups", "");

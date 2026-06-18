@@ -4,50 +4,50 @@ import ToolManager from "../../core/tool/ToolManager";
 import { PREFIX, safeJsonParse, createXUL } from "./prefUtils";
 
 export function updateToolsList(doc: Document) {
-  const skillsList = doc.getElementById(`${PREFIX}-skills-list`);
-  if (!skillsList) return;
+  const toolsList = doc.getElementById(`${PREFIX}-tools-list`);
+  if (!toolsList) return;
 
-  while (skillsList.firstChild) {
-    skillsList.removeChild(skillsList.firstChild);
+  while (toolsList.firstChild) {
+    toolsList.removeChild(toolsList.firstChild);
   }
 
-  const skills = ToolManager.listTools();
-  if (skills.length === 0) {
+  const tools = ToolManager.listTools();
+  if (tools.length === 0) {
     const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
     const emptyDiv = doc.createElement("div");
     emptyDiv.className = "list-empty";
-    emptyDiv.textContent = getString("prefs-no-skills-loaded");
+    emptyDiv.textContent = getString("prefs-no-tools-loaded");
     emptyItem.appendChild(emptyDiv);
-    skillsList.appendChild(emptyItem);
+    toolsList.appendChild(emptyItem);
     return;
   }
 
-  // Migrate renamed skill IDs in skills.disabled preference (run once)
-  let disabledSkills: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
-  if (!getPrefDynamic("skills.migrationV2Done")) {
-    const skillIdMapping: Record<string, string> = {
+  // Migrate renamed tool IDs in tools.disabled preference (run once)
+  let disabledTools: string[] = safeJsonParse<string[]>((getPref("tools.disabled") as string) || "[]", []);
+  if (!getPrefDynamic("tools.migrationV2Done")) {
+    const toolIdMapping: Record<string, string> = {
       "search-items": "search-library",
       "smart-summary": "summarize-paper",
       "smart-recommend": "recommend-papers",
       "list-items-without-pdf": "list-missing-pdfs",
       "sort-by-relevance": "rank-items-by-relevance",
     };
-    const migrated = disabledSkills.map((id: string) => skillIdMapping[id] || id);
-    if (migrated.some((id, i) => id !== disabledSkills[i])) {
-      setPref("skills.disabled", JSON.stringify(migrated));
-      disabledSkills = migrated;
+    const migrated = disabledTools.map((id: string) => toolIdMapping[id] || id);
+    if (migrated.some((id, i) => id !== disabledTools[i])) {
+      setPref("tools.disabled", JSON.stringify(migrated));
+      disabledTools = migrated;
     }
-    setPrefDynamic("skills.migrationV2Done", true);
+    setPrefDynamic("tools.migrationV2Done", true);
   }
 
-  const grouped = new Map<string, typeof skills>();
-  for (const skill of skills) {
-    const cat = skill.category || getString("pref-skills-category-other");
+  const grouped = new Map<string, typeof tools>();
+  for (const tool of tools) {
+    const cat = tool.category || getString("pref-tools-category-other");
     if (!grouped.has(cat)) {
       grouped.set(cat, []);
     }
-    grouped.get(cat)!.push(skill);
+    grouped.get(cat)!.push(tool);
   }
 
   for (const [category, items] of grouped) {
@@ -58,11 +58,11 @@ export function updateToolsList(doc: Document) {
     headerDiv.style.fontWeight = "600";
     headerDiv.textContent = category;
     headerItem.appendChild(headerDiv);
-    skillsList.appendChild(headerItem);
+    toolsList.appendChild(headerItem);
 
-    for (const skill of items) {
+    for (const tool of items) {
       const item = createXUL(doc, "richlistitem");
-      (item as any).value = skill.id;
+      (item as any).value = tool.id;
 
       const wrapper = doc.createElement("div");
       wrapper.style.display = "flex";
@@ -70,22 +70,22 @@ export function updateToolsList(doc: Document) {
 
       const checkbox = doc.createElement("input");
       checkbox.type = "checkbox";
-      checkbox.checked = !disabledSkills.includes(skill.id);
+      checkbox.checked = !disabledTools.includes(tool.id);
       checkbox.style.cssText = "width: 24px; margin: 0;";
       checkbox.addEventListener("change", () => {
-        toggleTool(skill.id, checkbox.checked);
+        toggleTool(tool.id, checkbox.checked);
       });
 
       const nameSpan = doc.createElement("span");
-      nameSpan.textContent = skill.name;
+      nameSpan.textContent = tool.name;
       nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
 
       const typeSpan = doc.createElement("span");
-      if (skill.isPreset) {
-        typeSpan.textContent = getString("prefs-skill-tag-preset");
+      if (tool.isPreset) {
+        typeSpan.textContent = getString("prefs-tool-tag-preset");
         typeSpan.style.cssText = "width: 60px; color: var(--accent-blue, #2196f3); font-size: 12px; white-space: nowrap; text-align: center;";
       } else {
-        typeSpan.textContent = getString("prefs-skill-tag-builtin");
+        typeSpan.textContent = getString("prefs-tool-tag-builtin");
         typeSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";
       }
 
@@ -93,18 +93,18 @@ export function updateToolsList(doc: Document) {
       wrapper.appendChild(nameSpan);
       wrapper.appendChild(typeSpan);
       item.appendChild(wrapper);
-      skillsList.appendChild(item);
+      toolsList.appendChild(item);
     }
   }
 }
 
-export function toggleTool(skillId: string, enabled: boolean) {
-  const disabled: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
+export function toggleTool(toolId: string, enabled: boolean) {
+  const disabled: string[] = safeJsonParse<string[]>((getPref("tools.disabled") as string) || "[]", []);
   if (enabled) {
-    const idx = disabled.indexOf(skillId);
+    const idx = disabled.indexOf(toolId);
     if (idx >= 0) disabled.splice(idx, 1);
   } else {
-    if (!disabled.includes(skillId)) disabled.push(skillId);
+    if (!disabled.includes(toolId)) disabled.push(toolId);
   }
-  setPref("skills.disabled", JSON.stringify(disabled));
+  setPref("tools.disabled", JSON.stringify(disabled));
 }

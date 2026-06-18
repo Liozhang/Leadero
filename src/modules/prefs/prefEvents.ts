@@ -25,7 +25,7 @@ export function bindPrefEvents() {
   });
 }
 
-// ==================== Action Buttons: Skills, Prompts, Shortcuts ====================
+// ==================== Action Buttons: Tools, Prompts, Shortcuts ====================
 
 export function bindActionButtons() {
   const doc = addon.data.prefs?.window.document;
@@ -40,61 +40,61 @@ export function bindActionButtons() {
     }
   }
 
-  // ── Skills ──
+  // ── Tools ──
 
-  // Skills: Browse directory button
-  const browseDirBtn = doc.getElementById(`${PREFIX}-skills-browse-dir`);
+  // Tools: Browse directory button
+  const browseDirBtn = doc.getElementById(`${PREFIX}-tools-browse-dir`);
   browseDirBtn?.addEventListener("click", async () => {
     try {
       const { selectFolder } = await import("../../utils/filePicker");
-      const dirPath = await selectFolder(getString("prefs-select-skills-dir"));
+      const dirPath = await selectFolder(getString("prefs-select-tools-dir"));
       if (!dirPath) return;
 
-      const dirInput = doc.getElementById(`${PREFIX}-skills-custom-dir`) as HTMLInputElement | null;
+      const dirInput = doc.getElementById(`${PREFIX}-tools-custom-dir`) as HTMLInputElement | null;
       if (dirInput) {
         dirInput.value = dirPath as string;
-        setPref("skills.customDir", dirPath as string);
+        setPref("tools.customDir", dirPath as string);
       }
     } catch (e) {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-browse-dir-failed"));
     }
   });
 
-  // Skills: Enable all
-  const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
+  // Tools: Enable all
+  const enableAllBtn = doc.getElementById(`${PREFIX}-tools-enable-all`);
   enableAllBtn?.addEventListener("click", () => {
-    setPref("skills.disabled", "[]");
+    setPref("tools.disabled", "[]");
     updateToolsList(doc);
-    reapplyListFilter(doc, `${PREFIX}-skills-list`);
-    showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-enabled-all"), false);
+    reapplyListFilter(doc, `${PREFIX}-tools-list`);
+    showFeedback(doc, `${PREFIX}-feedback-tools`, getString("pref-tools-enabled-all"), false);
   });
 
-  // Skills: Disable all
-  const disableAllBtn = doc.getElementById(`${PREFIX}-skills-disable-all`);
+  // Tools: Disable all
+  const disableAllBtn = doc.getElementById(`${PREFIX}-tools-disable-all`);
   disableAllBtn?.addEventListener("click", () => {
     const allTools = ToolManager.listTools();
-    setPref("skills.disabled", JSON.stringify(allTools.map(s => s.id)));
+    setPref("tools.disabled", JSON.stringify(allTools.map(s => s.id)));
     updateToolsList(doc);
-    reapplyListFilter(doc, `${PREFIX}-skills-list`);
-    showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-disabled-all"), false);
+    reapplyListFilter(doc, `${PREFIX}-tools-list`);
+    showFeedback(doc, `${PREFIX}-feedback-tools`, getString("pref-tools-disabled-all"), false);
   });
 
-  // Skills: Import
-  const importSkillBtn = doc.getElementById(`${PREFIX}-skills-import`);
-  importSkillBtn?.addEventListener("click", async () => {
+  // Tools: Import
+  const importToolBtn = doc.getElementById(`${PREFIX}-tools-import`);
+  importToolBtn?.addEventListener("click", async () => {
     try {
       const { openFile } = await import("../../utils/filePicker");
       const filePath = await openFile({
-        title: getString("prefs-select-skill-file"),
+        title: getString("prefs-select-tool-file"),
         filters: [{ name: "Markdown", extensions: ["md"] }],
       });
       if (!filePath) return;
 
       const content = await Zotero.File.getContentsAsync(filePath as string);
 
-      const customDir = getPref("skills.customDir") as string;
+      const customDir = getPref("tools.customDir") as string;
       if (!customDir) {
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-dir-required"));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-tools-dir-required"));
         return;
       }
 
@@ -104,27 +104,27 @@ export function bindActionButtons() {
           destDir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
         }
         const destFile = destDir.clone();
-        const fileName = (filePath as string).split(/[/\\]/).pop() || "skill.md";
+        const fileName = (filePath as string).split(/[/\\]/).pop() || "tool.md";
         destFile.append(fileName);
         await Zotero.File.putContentsAsync(destFile, content as string);
         await ToolManager.reload();
         updateToolsList(doc);
-        showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-imported"), false);
+        showFeedback(doc, `${PREFIX}-feedback-tools`, getString("pref-tools-imported"), false);
       } catch (e) {
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-tools-import-failed", { args: { error: (e as Error).message } }));
       }
     } catch (e) {
       Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-file-picker-failed"));
     }
   });
 
-  // Skills: Refresh
-  const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
+  // Tools: Refresh
+  const refreshBtn = doc.getElementById(`${PREFIX}-tools-refresh`);
   refreshBtn?.addEventListener("click", async () => {
     await ToolManager.reload();
     updateToolsList(doc);
-    reapplyListFilter(doc, `${PREFIX}-skills-list`);
-    showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-refreshed"), false);
+    reapplyListFilter(doc, `${PREFIX}-tools-list`);
+    showFeedback(doc, `${PREFIX}-feedback-tools`, getString("pref-tools-refreshed"), false);
   });
 
   // ── Prompt Templates ──

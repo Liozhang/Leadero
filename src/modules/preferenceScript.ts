@@ -77,7 +77,7 @@ async function updatePrefsUI() {
   safeInit("providerModel", () => initProviderModelUI(doc));
   safeInit("agent", () => initAgentUI(doc));
   safeInit("shortcuts", () => updateShortcutsUI(doc));
-  safeInit("skills", () => updateToolsList(doc));
+  safeInit("tools", () => updateToolsList(doc));
   safeInit("prompts", () => updatePromptsList(doc));
   safeInit("brain", () => initBrainUI(doc));
   safeInit("embeddingConfig", () => initEmbeddingConfigUI(doc));
