@@ -21,7 +21,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
     if (!cw) return;
     await new Promise(r => setTimeout(r, 500));
     for (const id of ids.slice(0, 3)) {
-      const r = await ctx.executeSkill.summarizePaper({ itemId: id, mode: "extractive" });
+      const r = await ctx.executeTool.summarizePaper({ itemId: id, mode: "extractive" });
       await cw.addSystemMessage(
         `**${r.title}** (${r.firstCreator}, ${r.date})\n\n${r.summary}`
       );
@@ -38,7 +38,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
       const item = Zotero.Items.get(id);
       const title = item ? item.getField("title") : `Item ${id}`;
       try {
-        const r = await ctx.executeSkill.findItemBacklinks({ itemId: id });
+        const r = await ctx.executeTool.findItemBacklinks({ itemId: id });
         const count = (r as any).backlinks?.length ?? 0;
         await cw.addSystemMessage(
           `**${title}** — ${count} backlink(s) found.`
@@ -87,7 +87,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
       const item = Zotero.Items.get(id);
       const title = item ? item.getField("title") : `Item ${id}`;
       try {
-        const r = await ctx.executeSkill.formatCitation({ itemId: id });
+        const r = await ctx.executeTool.formatCitation({ itemId: id });
         await cw.addSystemMessage(
           r.citation
             ? `**${title}**\n${r.citation}`
@@ -106,7 +106,7 @@ export const chatShortcuts: Record<string, ShortcutHandler> = {
     if (!cw) return;
     await new Promise(r => setTimeout(r, 500));
     try {
-      const r = await ctx.executeSkill.generateBibliography({ itemIds: ids });
+      const r = await ctx.executeTool.generateBibliography({ itemIds: ids });
       await cw.addSystemMessage(
         r.bibliography
           ? `**Bibliography** (${ids.length} items, APA)\n\n${r.bibliography}`

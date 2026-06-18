@@ -12,7 +12,7 @@
 
 import RetractionAdapter from "./zotero/retractionAdapter";
 import DuplicateAdapter from "./zotero/duplicateAdapter";
-import { executeSkill } from "./skill/builtin/registry";
+import { executeTool } from "./tool/builtin/registry";
 
 interface AutoActionsConfig {
   retractionCheckOnNew: boolean;
@@ -161,7 +161,7 @@ class AutoActions {
     this.timers.delete(`ann-sync-${parentID}`);
 
     try {
-      await executeSkill.syncAnnotationTagsToParent({
+      await executeTool.syncAnnotationTagsToParent({
         itemIds: [parentID],
         mode: "add",
       });

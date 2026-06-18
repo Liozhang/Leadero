@@ -165,7 +165,7 @@ const handlers = {
     overall: { totalCalls: number; overallSuccessRate: number };
   }> {
     try {
-      const { default: skillMetricsManager } = await import("../../../experience/SkillMetricsManager");
+      const { default: skillMetricsManager } = await import("../../../experience/ToolMetricsManager");
       const all = await skillMetricsManager.getAllMetrics();
 
       const tools = all.map((m) => ({
@@ -217,7 +217,7 @@ const handlers = {
     failurePatterns?: Array<{ errorType: string; frequency: number }>;
   }> {
     try {
-      const { default: skillMetricsManager } = await import("../../../experience/SkillMetricsManager");
+      const { default: skillMetricsManager } = await import("../../../experience/ToolMetricsManager");
       const { default: experienceStore } = await import("../../../experience/ExperienceStore");
 
       const [metric, recentFails] = await Promise.all([
@@ -254,7 +254,7 @@ const handlers = {
     failurePatterns: Array<{ errorType: string; toolIds: string[]; frequency: number }>;
   }> {
     try {
-      const { default: skillMetricsManager } = await import("../../../experience/SkillMetricsManager");
+      const { default: skillMetricsManager } = await import("../../../experience/ToolMetricsManager");
       const { default: failurePatterns } = await import("../../../experience/FailurePatternAnalyzer");
 
       const [top, worst, patterns] = await Promise.all([

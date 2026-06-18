@@ -60,7 +60,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
 
   if (!evidence || evidence.length === 0) {
     return (
-      <div className="discovery-empty-state">
+      <div className="leadero-empty">
         {getString('discovery-no-evidence') || 'No evidence recorded yet.'}
       </div>
     );

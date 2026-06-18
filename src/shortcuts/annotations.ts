@@ -4,7 +4,7 @@ export const annotationShortcuts: Record<string, ShortcutHandler> = {
   syncAnnotationTags: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.syncAnnotationTagsToParent({ itemIds: ids, mode: "add" });
+    const result = await ctx.executeTool.syncAnnotationTagsToParent({ itemIds: ids, mode: "add" });
     const cw13 = await ctx.chatWindowManager.openChat();
     if (!cw13) return;
     await new Promise(r => setTimeout(r, 500));
@@ -20,7 +20,7 @@ export const annotationShortcuts: Record<string, ShortcutHandler> = {
   exportAnnotationsGrouped: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.exportAnnotationsGrouped({ itemIds: ids, groupBy: "color", format: "markdown" });
+    const result = await ctx.executeTool.exportAnnotationsGrouped({ itemIds: ids, groupBy: "color", format: "markdown" });
     const cw14 = await ctx.chatWindowManager.openChat();
     if (!cw14) return;
     await new Promise(r => setTimeout(r, 500));
@@ -30,7 +30,7 @@ export const annotationShortcuts: Record<string, ShortcutHandler> = {
   exportImageAnnotations: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.exportImageAnnotations({ itemIds: ids });
+    const result = await ctx.executeTool.exportImageAnnotations({ itemIds: ids });
     const cw16 = await ctx.chatWindowManager.openChat();
     if (!cw16) return;
     await new Promise(r => setTimeout(r, 500));

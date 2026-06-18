@@ -400,11 +400,11 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                     </Button>
                   </div>
                 ) : loading ? (
-                  <div className="discovery-loading-state">
+                  <div className="leadero-empty">
                     {getString('discovery-loading') || 'Loading...'}
                   </div>
                 ) : entities.length === 0 ? (
-                  <div className="discovery-empty-state">
+                  <div className="leadero-empty">
                     {getString('discovery-no-entities') || 'No entities found in this dimension.'}
                   </div>
                 ) : (

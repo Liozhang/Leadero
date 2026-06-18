@@ -396,8 +396,8 @@ export const PaperRecommendService = {
     if (!cat) return;
 
     try {
-      const { executeSkill } = await import('../skill/builtin/registry');
-      const result = await executeSkill.extractPaperReferences({ itemId, limit: 50 });
+      const { executeTool } = await import('../tool/builtin/registry');
+      const result = await executeTool.extractPaperReferences({ itemId, limit: 50 });
 
       if (result.success && result.references?.length > 0) {
         const matches = await matchReferencesInLibrary(result.references);

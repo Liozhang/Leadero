@@ -2,8 +2,8 @@ import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
 import ProfileManager from "../memory/ProfileManager";
 import { sanitizeForXml } from "../memory/MemoryManager";
-import skillManager from "../skill/SkillManager";
-import { SkillManager } from "../skill/SkillManager";
+import toolManager from "../tool/ToolManager";
+import { ToolManager } from "../tool/ToolManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { sanitizeExternalContent } from "../security/InputSanitizer";
 
@@ -120,11 +120,11 @@ class ContextBuilder {
       ? this.buildSoulPromptFromAgent(agentConfig)
       : SoulManager.buildSystemPrompt(soulId);
     const rulesContext = await MemoryManager.buildRulesContext();
-    const { summary: skillSummary, skillIds } = this.buildSkillSummary();
-    const skillContext = skillManager.toSkillContext();
+    const { summary: toolSummary, toolIds } = this.buildToolSummary();
+    const skillContext = toolManager.toWorkflowContext();
 
     // Only include security constraint when code execution tools are available
-    const shouldIncludeSecurity = skillIds.has("execute-code");
+    const shouldIncludeSecurity = toolIds.has("execute-code");
 
     const citationFormat = `## Citation Format — MANDATORY RULES
 When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
@@ -167,7 +167,7 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       citationFormat,
       TOOL_STRATEGY,
       rulesContext ? wrapUserContext("rules", rulesContext) : "",
-      skillSummary ? `## Tools\n${skillSummary}` : "",
+      toolSummary ? `## Tools\n${toolSummary}` : "",
       skillContext?.trim() ? `## Available Skills (Multi-Step Workflows)\nWhen the user's request matches a skill below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
       profileBlock,
     ].filter(s => s && s.trim());
@@ -291,26 +291,26 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
     }
   }
 
-  private buildSkillSummary(): { summary: string; skillIds: Set<string> } {
-    const skills = skillManager.getEnabledSkills();
+  private buildToolSummary(): { summary: string; toolIds: Set<string> } {
+    const tools = toolManager.getEnabledTools();
 
-    const skillIds = new Set(skills.map(s => s.id));
+    const toolIds = new Set(tools.map(s => s.id));
 
-    if (skills.length === 0) return { summary: "No tools available.", skillIds };
+    if (tools.length === 0) return { summary: "No tools available.", toolIds };
 
-    const grouped = new Map<string, typeof skills>();
-    for (const skill of skills) {
-      const cat = skill.category || "other";
+    const grouped = new Map<string, typeof tools>();
+    for (const tool of tools) {
+      const cat = tool.category || "other";
       if (!grouped.has(cat)) grouped.set(cat, []);
-      grouped.get(cat)!.push(skill);
+      grouped.get(cat)!.push(tool);
     }
 
-    const lines = [`You have ${skills.length} tools available (see tool definitions for parameters):`];
-    for (const [category, catSkills] of grouped) {
-      lines.push(`- **${category}**: ${catSkills.length} tools`);
+    const lines = [`You have ${tools.length} tools available (see tool definitions for parameters):`];
+    for (const [category, catTools] of grouped) {
+      lines.push(`- **${category}**: ${catTools.length} tools`);
     }
 
-    return { summary: lines.join("\n"), skillIds };
+    return { summary: lines.join("\n"), toolIds };
   }
 
 }

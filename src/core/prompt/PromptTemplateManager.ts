@@ -10,7 +10,7 @@
  */
 
 import type { PromptTemplate } from "../../types/promptTemplate";
-import { parseSkillMarkdown } from "../skill/SkillParser";
+import { parseToolMarkdown } from "../tool/ToolParser";
 import { getPrefDynamic } from "../../utils/prefs";
 import { getString } from "../../utils/locale";
 
@@ -76,7 +76,7 @@ class PromptTemplateManager {
           responseType: "text",
         });
         const content = response.response as string;
-        const parsed = parseSkillMarkdown(content);
+        const parsed = parseToolMarkdown(content);
         if (parsed.frontmatter.id) {
           const id = parsed.frontmatter.id;
           // Apply i18n: localized name/desc with fallback to frontmatter (Chinese)
@@ -111,7 +111,7 @@ class PromptTemplateManager {
           try {
             const filePath = file.path as string;
             const content = await Zotero.File.getContentsAsync(filePath);
-            const parsed = parseSkillMarkdown(content as string);
+            const parsed = parseToolMarkdown(content as string);
             if (parsed.frontmatter.id) {
               // Custom templates override builtin with same id
               this.templates.set(parsed.frontmatter.id, {

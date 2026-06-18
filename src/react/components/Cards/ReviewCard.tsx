@@ -79,7 +79,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
   }
 
   return (
-    <div className="review-card">
+    <div className="leadero-overlay-card">
       <div className="review-card-header">
         {getString('review-card-title')} ({articles.length})
         <button className="review-card-select-all" onClick={toggleAll} type="button">

@@ -166,7 +166,7 @@ class ConceptExtractor {
     const diag: string[] = [];
     let metadataText = '';
 
-    const { default: handlers } = await import('../skill/builtin/handlers/items');
+    const { default: handlers } = await import('../tool/builtin/handlers/items');
 
     // 1. Metadata (priority=10) — title, abstract, tags, DOI
     try {

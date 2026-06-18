@@ -1,8 +1,8 @@
 /**
- * SkillMetricsManager — Maintains the materialized leadero_skill_metrics table.
+ * ToolMetricsManager — Maintains the materialized leadero_skill_metrics table.
  *
  * Uses incremental moving-average updates after each tool call to keep
- * per-skill effectiveness stats current without scanning the full log.
+ * per-tool effectiveness stats current without scanning the full log.
  *
  * The leadero_skill_metrics table is a materialized view of leadero_experience_log,
  * providing O(1) lookups for strategy decisions in the critical path.
@@ -12,7 +12,7 @@ import type { SkillMetric, ErrorType } from "../../types/experience";
 
 const GLOBAL_SOUL_ID = "__global__";
 
-class SkillMetricsManager {
+class ToolMetricsManager {
   private initialized = false;
 
   async initialize(): Promise<void> {
@@ -285,4 +285,4 @@ class SkillMetricsManager {
   }
 }
 
-export default new SkillMetricsManager();
+export default new ToolMetricsManager();

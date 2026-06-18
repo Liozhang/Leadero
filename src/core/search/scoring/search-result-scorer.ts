@@ -4,7 +4,7 @@
  * Extracted from paper-scorer.ts for SRP.
  */
 
-import type { ScoreFactor } from "../../skill/builtin/atomic/paper-quality-scorer";
+import type { ScoreFactor } from "../../tool/builtin/atomic/paper-quality-scorer";
 
 /** Domain authority scores */
 export const DOMAIN_AUTHORITY: Record<string, number> = {

@@ -1,5 +1,5 @@
 import SoulManager from "../../core/soul/SoulManager";
-import SkillManager from "../../core/skill/SkillManager";
+import ToolManager from "../../core/tool/ToolManager";
 import * as AgentStore from "../../core/routing/AgentStore";
 import type { AgentConfig, AgentLevel, EmbeddedSoul } from "../../core/routing/types";
 import { getString } from "../../utils/locale";
@@ -164,11 +164,11 @@ function populateSkillsList(doc: Document, selectedSkills?: string[]) {
 
   while (container.firstChild) container.removeChild(container.firstChild);
 
-  const skills = SkillManager.listSkills();
+  const tools = ToolManager.listTools();
   const selected = new Set(selectedSkills || []);
 
-  for (const skill of skills) {
-    const enabled = SkillManager.isSkillEnabled(skill.id);
+  for (const skill of tools) {
+    const enabled = ToolManager.isToolEnabled(skill.id);
     const row = doc.createElement("div");
     row.className = "skill-checkbox-row";
     if (!enabled) row.classList.add("disabled");

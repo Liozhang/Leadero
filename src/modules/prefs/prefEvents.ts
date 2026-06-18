@@ -1,10 +1,10 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
-import SkillManager from "../../core/skill/SkillManager";
+import ToolManager from "../../core/tool/ToolManager";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
 import { PREFIX, safeJsonParse, reapplyListFilter, showFeedback, NULL_WIN } from "./prefUtils";
-import { updateSkillsList } from "./prefSkills";
+import { updateToolsList } from "./prefTools";
 import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
 
@@ -64,7 +64,7 @@ export function bindActionButtons() {
   const enableAllBtn = doc.getElementById(`${PREFIX}-skills-enable-all`);
   enableAllBtn?.addEventListener("click", () => {
     setPref("skills.disabled", "[]");
-    updateSkillsList(doc);
+    updateToolsList(doc);
     reapplyListFilter(doc, `${PREFIX}-skills-list`);
     showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-enabled-all"), false);
   });
@@ -72,9 +72,9 @@ export function bindActionButtons() {
   // Skills: Disable all
   const disableAllBtn = doc.getElementById(`${PREFIX}-skills-disable-all`);
   disableAllBtn?.addEventListener("click", () => {
-    const allSkills = SkillManager.listSkills();
-    setPref("skills.disabled", JSON.stringify(allSkills.map(s => s.id)));
-    updateSkillsList(doc);
+    const allTools = ToolManager.listTools();
+    setPref("skills.disabled", JSON.stringify(allTools.map(s => s.id)));
+    updateToolsList(doc);
     reapplyListFilter(doc, `${PREFIX}-skills-list`);
     showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-disabled-all"), false);
   });
@@ -107,8 +107,8 @@ export function bindActionButtons() {
         const fileName = (filePath as string).split(/[/\\]/).pop() || "skill.md";
         destFile.append(fileName);
         await Zotero.File.putContentsAsync(destFile, content as string);
-        await SkillManager.reload();
-        updateSkillsList(doc);
+        await ToolManager.reload();
+        updateToolsList(doc);
         showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-imported"), false);
       } catch (e) {
         Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-skills-import-failed", { args: { error: (e as Error).message } }));
@@ -121,8 +121,8 @@ export function bindActionButtons() {
   // Skills: Refresh
   const refreshBtn = doc.getElementById(`${PREFIX}-skills-refresh`);
   refreshBtn?.addEventListener("click", async () => {
-    await SkillManager.reload();
-    updateSkillsList(doc);
+    await ToolManager.reload();
+    updateToolsList(doc);
     reapplyListFilter(doc, `${PREFIX}-skills-list`);
     showFeedback(doc, `${PREFIX}-feedback-skills`, getString("pref-skills-refreshed"), false);
   });

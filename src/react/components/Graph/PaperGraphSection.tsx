@@ -9,6 +9,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import PaperGraph from '../Brain/PaperGraph';
+import Spinner from '../ui/Spinner';
 import type { PaperGraphData } from '../../../core/citation/CitationGraphBuilder';
 
 type Status = 'idle' | 'building' | 'done' | 'error';
@@ -66,7 +67,7 @@ export function PaperGraphSection({ itemId }: Props) {
   if (status === 'idle' || status === 'building') {
     return (
       <div className="pg-section-loading">
-        <div className="pg-section-spinner" />
+        <Spinner size={20} />
         <span>{getString('paper-graph-building' as any)}</span>
       </div>
     );

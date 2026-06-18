@@ -11,7 +11,7 @@ import tokenBudgetEstimator from './TokenBudgetEstimator';
 import costTracker from '../ai/CostTracker';
 import AIProviderRegistry from '../ai/AIProviderRegistry';
 import chatHistoryStore from '../memory/ChatHistoryStore';
-import skillManager from '../skill/SkillManager';
+import toolManager from '../tool/ToolManager';
 
 interface ContextSection {
   label: string;
@@ -48,8 +48,8 @@ export async function buildContextInfo(
   const systemChars = systemPrompt.length;
 
   // 2. Tool definitions
-  const skills = skillManager.getEnabledSkills();
-  const toolDefsJson = skills.map(s => JSON.stringify(s)).join('\n');
+  const tools = toolManager.getEnabledTools();
+  const toolDefsJson = tools.map(s => JSON.stringify(s)).join('\n');
   const toolChars = toolDefsJson.length;
 
   // 3. Conversation history (from DB)
@@ -79,7 +79,7 @@ export async function buildContextInfo(
   const sections: ContextSection[] = [
     { label: 'System Prompt', chars: systemChars, tokens: systemTokens },
     { label: `Conversation (${messageCount} msgs)`, chars: historyChars, tokens: historyTokens },
-    { label: `Tool Definitions (${skills.length})`, chars: toolChars, tokens: toolTokens },
+    { label: `Tool Definitions (${tools.length})`, chars: toolChars, tokens: toolTokens },
   ];
 
   return {

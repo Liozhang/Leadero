@@ -327,8 +327,8 @@ export function ResearchDashboard(): React.ReactElement {
           {loading ? (
             <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
           ) : filteredSessions.length === 0 ? (
-            <div className="research-dash-empty-list">
-              {getString('research-no-sessions')}
+            <div className="leadero-empty">
+              <span className="leadero-empty-desc">{getString('research-no-sessions')}</span>
             </div>
           ) : (
             filteredSessions.map(session => (

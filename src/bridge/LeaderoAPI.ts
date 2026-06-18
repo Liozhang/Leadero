@@ -251,14 +251,14 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     skill: {
       list: async () => {
-        const skillManager = (await import('../core/skill/SkillManager')).default;
-        await skillManager.initialize();
-        return skillManager.listToolbarSkills().map((s: any) => ({
+        const toolManager = (await import('../core/tool/ToolManager')).default;
+        await toolManager.initialize();
+        return toolManager.listToolbarTools().map((s: any) => ({
           id: s.id,
           name: s.name,
           description: s.description,
           category: s.category || 'custom',
-          enabled: skillManager.isSkillEnabled(s.id),
+          enabled: toolManager.isToolEnabled(s.id),
         }));
       },
     },

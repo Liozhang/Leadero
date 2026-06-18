@@ -123,15 +123,21 @@ export function registerToolsMenu(win: Window): void {
   menupopup.id = `${TOOLS_MENU_ID}-popup`;
 
   const items: ToolsMenuItemDef[] = [
+    // ── Chat ──
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
     { id: "sep-1", type: "separator" },
+    // ── Knowledge ──
     { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
-    { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
-    { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
-    { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
-    { id: "open-workbench", l10n: "tools-open-workbench", action: "openWorkbench" },
-    { id: "open-semantic-search", l10n: "tools-open-semantic-search", action: "semanticSearch" },
     { id: "sep-2", type: "separator" },
+    // ── Research & Search ──
+    { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
+    { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
+    { id: "open-semantic-search", l10n: "tools-open-semantic-search", action: "semanticSearch" },
+    { id: "sep-3", type: "separator" },
+    // ── Usage ──
+    { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
+    { id: "sep-4", type: "separator" },
+    // ── System ──
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
   ];
 

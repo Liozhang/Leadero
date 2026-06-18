@@ -2,7 +2,7 @@
  * Current Context Resolver
  *
  * Resolves the "current item" context from the user's active environment.
- * Used by sendMessage (prompt injection) and SkillManager (parameter auto-fill).
+ * Used by sendMessage (prompt injection) and ToolManager (parameter auto-fill).
  *
  * Priority: reader tab → library selection → none
  * Collection info is always resolved as a supplementary field.

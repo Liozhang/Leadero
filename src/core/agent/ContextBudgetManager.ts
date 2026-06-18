@@ -182,7 +182,7 @@ class ContextBudgetManager {
         }
 
         // Use paper structure parser to find sections
-        const { parseStructureFromMarkdown } = await import("../skill/builtin/atomic/paper-structure-parser");
+        const { parseStructureFromMarkdown } = await import("../tool/builtin/atomic/paper-structure-parser");
         const totalWords = markdown.split(/\s+/).filter(Boolean).length;
         const structure = await parseStructureFromMarkdown(itemId, markdown, Math.ceil(totalWords / 3000), sections);
 

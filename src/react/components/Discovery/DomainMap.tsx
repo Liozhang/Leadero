@@ -279,7 +279,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   // ── Loading ──
   if (loading) {
     return (
-      <div className="discovery-loading-state">
+      <div className="leadero-empty">
         {getString('discovery-loading') || 'Loading graph...'}
       </div>
     );
@@ -288,7 +288,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   // ── Empty ──
   if (!graph || graph.nodes.length === 0) {
     return (
-      <div className="discovery-empty-state">
+      <div className="leadero-empty">
         {getString('discovery-no-relations') || 'No relations discovered yet. Run mining to build the entity graph.'}
       </div>
     );

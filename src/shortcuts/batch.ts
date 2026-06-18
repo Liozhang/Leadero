@@ -5,12 +5,12 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
   batchNormalize: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.batchNormalizeMetadata({ itemIds: ids });
+    const result = await ctx.executeTool.batchNormalizeMetadata({ itemIds: ids });
     await showBatchResult("Normalize Metadata", result);
   },
 
   batchCheckAttachments: async (ctx: ShortcutContext) => {
-    const result = await ctx.executeSkill.batchCheckAttachments({ maxResults: 200 });
+    const result = await ctx.executeTool.batchCheckAttachments({ maxResults: 200 });
     const cw1 = await ctx.chatWindowManager.openChat();
     if (!cw1) return;
     await new Promise(r => setTimeout(r, 500));
@@ -31,12 +31,12 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
   batchRenameAttachments: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.batchRenameAttachments({ itemIds: ids });
+    const result = await ctx.executeTool.batchRenameAttachments({ itemIds: ids });
     await showBatchResult("Rename Attachments", result);
   },
 
   mergeDuplicates: async (ctx: ShortcutContext) => {
-    const result = await ctx.executeSkill.mergeAllDuplicates({ dryRun: true });
+    const result = await ctx.executeTool.mergeAllDuplicates({ dryRun: true });
     const cw2 = await ctx.chatWindowManager.openChat();
     if (!cw2) return;
     await new Promise(r => setTimeout(r, 500));
@@ -67,7 +67,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     );
     const selectedIndex = typeof choice?.value === "number" ? choice.value : 0;
     const selected = formats[selectedIndex];
-    const result = await ctx.executeSkill.batchFormatCreators({ itemIds: ids, format: selected.format });
+    const result = await ctx.executeTool.batchFormatCreators({ itemIds: ids, format: selected.format });
     await showBatchResult("Format Creators", result);
   },
 

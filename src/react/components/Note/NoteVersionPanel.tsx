@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString, formatRelativeTime } from '../../utils/locale';
-import { sanitizeNoteHtml } from '../../../core/skill/builtin/handlers/noteHtmlUtils';
+import { sanitizeNoteHtml } from '../../../core/tool/builtin/handlers/noteHtmlUtils';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';

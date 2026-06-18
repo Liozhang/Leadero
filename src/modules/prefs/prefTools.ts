@@ -1,9 +1,9 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
-import SkillManager from "../../core/skill/SkillManager";
+import ToolManager from "../../core/tool/ToolManager";
 import { PREFIX, safeJsonParse, createXUL } from "./prefUtils";
 
-export function updateSkillsList(doc: Document) {
+export function updateToolsList(doc: Document) {
   const skillsList = doc.getElementById(`${PREFIX}-skills-list`);
   if (!skillsList) return;
 
@@ -11,7 +11,7 @@ export function updateSkillsList(doc: Document) {
     skillsList.removeChild(skillsList.firstChild);
   }
 
-  const skills = SkillManager.listSkills();
+  const skills = ToolManager.listTools();
   if (skills.length === 0) {
     const emptyItem = createXUL(doc, "richlistitem");
     emptyItem.setAttribute("disabled", "true");
@@ -73,7 +73,7 @@ export function updateSkillsList(doc: Document) {
       checkbox.checked = !disabledSkills.includes(skill.id);
       checkbox.style.cssText = "width: 24px; margin: 0;";
       checkbox.addEventListener("change", () => {
-        toggleSkill(skill.id, checkbox.checked);
+        toggleTool(skill.id, checkbox.checked);
       });
 
       const nameSpan = doc.createElement("span");
@@ -98,7 +98,7 @@ export function updateSkillsList(doc: Document) {
   }
 }
 
-export function toggleSkill(skillId: string, enabled: boolean) {
+export function toggleTool(skillId: string, enabled: boolean) {
   const disabled: string[] = safeJsonParse<string[]>((getPref("skills.disabled") as string) || "[]", []);
   if (enabled) {
     const idx = disabled.indexOf(skillId);

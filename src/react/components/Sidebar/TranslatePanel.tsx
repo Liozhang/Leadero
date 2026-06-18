@@ -11,6 +11,7 @@ import { getString } from '../../utils/locale';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CopyIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import Spinner from '../ui/Spinner';
 
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -192,7 +193,7 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
       <div className="translate-panel-result-area">
         {status === 'loading' && (
           <div className="translate-panel-loading">
-            <div className="translate-panel-spinner" />
+            <Spinner size={20} />
             <span>{getString('translate-panel-translating')}</span>
           </div>
         )}

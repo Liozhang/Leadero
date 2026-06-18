@@ -7,7 +7,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     const results: any[] = [];
     for (const id of ids.slice(0, 20)) {
       try {
-        const r = await ctx.executeSkill.suggestTags({ itemId: id });
+        const r = await ctx.executeTool.suggestTags({ itemId: id });
         results.push(r);
       } catch (e: any) {
         results.push({ itemId: id, error: e.message });
@@ -32,7 +32,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     const results: any[] = [];
     for (const id of ids.slice(0, 5)) {
       try {
-        const r = await ctx.executeSkill.findItemBacklinks({ itemId: id, includeTransitive: false });
+        const r = await ctx.executeTool.findItemBacklinks({ itemId: id, includeTransitive: false });
         results.push(r);
       } catch (e: any) {
         results.push({ itemId: id, error: e.message });
@@ -53,7 +53,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
   },
 
   researchTrends: async (ctx: ShortcutContext) => {
-    const result = await ctx.executeSkill.researchTrends({});
+    const result = await ctx.executeTool.researchTrends({});
     const cw8 = await ctx.chatWindowManager.openChat();
     if (!cw8) return;
     await new Promise(r => setTimeout(r, 500));
@@ -76,7 +76,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
   smartRecommend: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.recommendPapers({ itemId: ids[0], strategy: "hybrid" });
+    const result = await ctx.executeTool.recommendPapers({ itemId: ids[0], strategy: "hybrid" });
     const cw9 = await ctx.chatWindowManager.openChat();
     if (!cw9) return;
     await new Promise(r => setTimeout(r, 500));
@@ -91,7 +91,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
   buildGraph: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
-    const result = await ctx.executeSkill.buildRelationshipGraph({ seedItemIds: ids, depth: 1, maxNodes: 30 });
+    const result = await ctx.executeTool.buildRelationshipGraph({ seedItemIds: ids, depth: 1, maxNodes: 30 });
     const cw11 = await ctx.chatWindowManager.openChat();
     if (!cw11) return;
     await new Promise(r => setTimeout(r, 500));
@@ -144,7 +144,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     if (!cwScore) return;
     await new Promise(r => setTimeout(r, 500));
     for (const id of ids.slice(0, 3)) {
-      const r = await ctx.executeSkill.scorePaper({ itemId: id });
+      const r = await ctx.executeTool.scorePaper({ itemId: id });
       const item = Zotero.Items.get(id);
       const title = item ? item.getField("title") : `Item ${id}`;
       if (r.error) {
@@ -181,7 +181,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
         pwm.addLines(pwId, `[${i + 1}/${itemIds.length}] ${shortTitle}...`);
 
         try {
-          const r1 = await ctx.executeSkill.resolveReferences({ itemIds: [id] });
+          const r1 = await ctx.executeTool.resolveReferences({ itemIds: [id] });
           const paper = r1.results?.[0];
           if (paper?.error) {
             pwm.addLines(pwId, `  Error: ${paper.error}`);
@@ -206,7 +206,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
       let totalExisted = 0;
 
       try {
-        const r2 = await ctx.executeSkill.linkExtractedReferences({ itemIds });
+        const r2 = await ctx.executeTool.linkExtractedReferences({ itemIds });
         totalNew = r2.totalNew || 0;
         totalExisted = r2.totalExisted || 0;
       } catch (e: any) {

@@ -3,17 +3,14 @@ import brainWindowManager from "../ui/brain/BrainWindowManager";
 import researchWindowManager from "../ui/research/ResearchWindowManager";
 import usageWindowManager from "../ui/usage/UsageWindowManager";
 import discoveryWindowManager from "../ui/discovery/DiscoveryWindowManager";
-import workbenchWindowManager from "../ui/workbench/WorkbenchWindowManager";
-
+import semanticSearchWindowManager from "../ui/semantic/SemanticSearchWindowManager";
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
     await _ctx.chatWindowManager.openChat();
   },
 
-  // Open chat window and focus input for immediate query entry.
   semanticSearch: async (_ctx: ShortcutContext) => {
-    const { default: SemanticSearchPanel } = await import('../ui/semantic/SemanticSearchPanel');
-    SemanticSearchPanel.toggle();
+    await semanticSearchWindowManager.openSearch();
   },
 
   openProfile: async (_ctx: ShortcutContext) => {
@@ -39,9 +36,5 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   openDiscoveryDashboard: async (_ctx: ShortcutContext) => {
     await discoveryWindowManager.openDiscovery();
-  },
-
-  openWorkbench: async (_ctx: ShortcutContext) => {
-    await workbenchWindowManager.openWorkbench();
   },
 };

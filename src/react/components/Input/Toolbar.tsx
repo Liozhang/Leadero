@@ -15,6 +15,7 @@ import { ChevronDownIcon, ChevronRightIcon, SettingsIcon } from '../../utils/ico
 import { ICON } from '../../utils/iconSizes';
 import { runningInIframe } from '../../utils/bridge';
 import { getString, getSoulName } from '../../utils/locale';
+import { getSoulTags } from '../../utils/soulTags';
 import { getStore } from '../../store';
 import type { SkillInfo, PromptTemplate, AgentInfo } from '../../atoms/sidebar';
 
@@ -200,7 +201,11 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
                       key={agent.id}
                       className={`toolbar-option${selectedAgentId === agent.id ? ' active' : ''}`}
                       onClick={() => handleAgentSelect(agent)}
-                      title={agent.description || agent.id}
+                      title={[
+                        agent.description || agent.id,
+                        agent.skills?.length ? `(${agent.skills.length})` : '',
+                        getSoulTags(agent.id),
+                      ].filter(Boolean).join(' ')}
                     >
                       {getSoulName(agent.soulId || agent.id, agent.name)}
                       {agent.default ? ` (${getString('toolbar-agent-default')})` : ''}

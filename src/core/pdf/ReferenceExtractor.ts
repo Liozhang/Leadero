@@ -20,7 +20,7 @@ import {
   extractReferences as textFallbackExtract,
   isReferenceEntryStart,
   isBibliographyHeader,
-} from "../skill/builtin/atomic/reference-extractor";
+} from "../tool/builtin/atomic/reference-extractor";
 
 // ─── Types ──────────────────────────────────────────────────────────
 

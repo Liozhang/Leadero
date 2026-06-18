@@ -11,7 +11,7 @@ import AgentEngine from "./agent/AgentEngine";
 import { setItemAIStatus } from "../modules/itemTree";
 import AIProviderRegistry from "./ai/AIProviderRegistry";
 import { markdownToHtml } from "../utils/markdown";
-import { extractPdfTextByPage } from "./skill/builtin/atomic/pdf-text-extractor";
+import { extractPdfTextByPage } from "./tool/builtin/atomic/pdf-text-extractor";
 import { getPref } from "../utils/prefs";
 import { escapeHtml } from "../utils/escapeHtml";
 
@@ -439,7 +439,7 @@ Respond in JSON format:
         return;
       }
 
-      const { parseItemPdfToMarkdown } = await import("./skill/builtin/atomic/mineru-pdf-parser");
+      const { parseItemPdfToMarkdown } = await import("./tool/builtin/atomic/mineru-pdf-parser");
       const result = await parseItemPdfToMarkdown(itemID);
 
       if (result.success && result.markdown) {

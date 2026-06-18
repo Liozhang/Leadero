@@ -11,7 +11,7 @@
 
 import discoveryEngine from "./DiscoveryEngine";
 import qualityMemory from "./SearchQualityFilter";
-import academicSearchHandlers from "../skill/builtin/handlers/academic-search";
+import academicSearchHandlers from "../tool/builtin/handlers/academic-search";
 import { fetchFullText } from "./scoring/web-content-fetcher";
 import { heuristicScoreSearchResult, DOMAIN_AUTHORITY } from "./scoring/search-result-scorer";
 import { fuseScores } from "./scoring/score-fusion";

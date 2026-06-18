@@ -75,7 +75,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
             ← {getString('discovery-entity-detail-back') || 'Back'}
           </button>
         </div>
-        <div className="discovery-loading-state">
+        <div className="leadero-empty">
           {getString('discovery-loading') || 'Loading...'}
         </div>
       </div>

@@ -1,7 +1,7 @@
 /**
  * ExperienceStore — CRUD for tool execution logs (experience_log table).
  *
- * Every tool call through SkillManager passes through here, building a
+ * Every tool call through ToolManager passes through here, building a
  * persistent record of what worked, what failed, and why.
  */
 

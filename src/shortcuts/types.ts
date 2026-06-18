@@ -1,12 +1,12 @@
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 import { getSelectedItemIds } from "../modules/menuManager";
-import { executeSkill } from "../core/skill/builtin/registry";
+import { executeTool } from "../core/tool/builtin/registry";
 import progressWindowManager from "../core/progress/ProgressWindowManager";
 
 export interface ShortcutContext {
   getSelectedItemIds: typeof getSelectedItemIds;
   chatWindowManager: typeof chatWindowManager;
-  executeSkill: typeof executeSkill;
+  executeTool: typeof executeTool;
   openChatAndReady: () => Promise<any>; // opens chat and waits 500ms
   progressWindowManager: typeof progressWindowManager;
 }

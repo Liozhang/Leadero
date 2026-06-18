@@ -9,7 +9,7 @@
  * Stores resolved relations via RelationManager as leadero:cites / leadero:cited-by.
  */
 
-import { extractReferences, scanFullTextSupplementary, type ExtractedReference } from "../skill/builtin/atomic/reference-extractor";
+import { extractReferences, scanFullTextSupplementary, type ExtractedReference } from "../tool/builtin/atomic/reference-extractor";
 import { analyzePdf } from "../pdf/PdfAnalyzerPipeline";
 import doiIndex from "./DOIIndex";
 import relationManager, { RelationType } from "../relations/RelationManager";

@@ -18,31 +18,6 @@ interface GlobeSpinnerProps {
   animated?: boolean;
 }
 
-const STYLE_ID = 'globe-spinner-style';
-
-function injectStyles() {
-  if (typeof document === 'undefined') return;
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = `
-    @keyframes leadero-orbit-spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes leadero-orbit-spin-reverse {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
-    @keyframes leadero-breathe {
-      0%, 100% { transform: scale(0.995); }
-      50% { transform: scale(1.005); }
-    }
-  `;
-  // XUL-safe: document.head is null in XUL documents
-  (document.head || document.documentElement).appendChild(style);
-}
-
 /** Orthographic projection: lon/lat → unit circle x/y. */
 function project(
   lon: number, lat: number, rot: number
@@ -109,8 +84,6 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   const rotRef = useRef(0);
 
   useEffect(() => {
-    injectStyles();
-
     const cx = size / 2;
     const cy = size / 2;
     const r = size * 0.35;
@@ -282,17 +255,6 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               r={r * 0.15} fill="var(--material-sidepane)" opacity={0.15}
             />
 
-            {/* Hidden message — invisible but rotates with the globe */}
-            <text
-              x={cx} y={cy}
-              textAnchor="middle" dominantBaseline="central"
-              fontSize={r * 0.12}
-              fill={stroke}
-              opacity={0}
-              aria-hidden="true"
-            >
-              SJRMDTJWS · liozh-z.ai
-            </text>
           </g>
         </g>
       </svg>

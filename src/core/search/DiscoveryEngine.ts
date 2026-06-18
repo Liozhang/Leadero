@@ -219,7 +219,7 @@ Tags: ${tags || "None"}
     const allPapers: any[] = [];
     const academicSearch = (
       await import(
-        "../skill/builtin/handlers/academic-search"
+        "../tool/builtin/handlers/academic-search"
       )
     ).default;
 
@@ -421,7 +421,7 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
 
     // Collect all discovery concepts from memory
     const { getFacts } = await import(
-      "../skill/builtin/atomic/memory-observer"
+      "../tool/builtin/atomic/memory-observer"
     );
     const facts = await getFacts();
     const conceptFacts = facts.filter((f) =>
@@ -482,7 +482,7 @@ ${topConcepts}
     if (concepts.length === 0 && queries.length === 0) return;
 
     const { rememberFact } = await import(
-      "../skill/builtin/atomic/memory-observer"
+      "../tool/builtin/atomic/memory-observer"
     );
 
     // Store each concept as a separate fact

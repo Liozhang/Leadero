@@ -1,7 +1,7 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import chatWindowManager from "../ui/chat/ChatWindowManager";
 import { getSelectedItemIds } from "../modules/menuManager";
-import { executeSkill } from "../core/skill/builtin/registry";
+import { executeTool } from "../core/tool/builtin/registry";
 import progressWindowManager from "../core/progress/ProgressWindowManager";
 import { openChatAndReady } from "./helpers";
 
@@ -28,7 +28,7 @@ export const shortcutHandlers: Record<string, ShortcutHandler> = {
 const ctx: ShortcutContext = {
   getSelectedItemIds,
   chatWindowManager,
-  executeSkill,
+  executeTool,
   openChatAndReady,
   progressWindowManager,
 };

@@ -38,7 +38,7 @@ export function ResearchResumeCard({
   }
 
   return (
-    <div className="research-card">
+    <div className="leadero-overlay-card">
       <div className="research-card-header">{getString('research-resume-title')}</div>
       <div className="research-resume-list">
         {sessions.map((s) => (

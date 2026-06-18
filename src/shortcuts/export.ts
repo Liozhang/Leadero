@@ -37,7 +37,7 @@ export const exportShortcuts: Record<string, ShortcutHandler> = {
     if (!cwEN) return;
     await new Promise(r => setTimeout(r, 500));
     try {
-      const result = await ctx.executeSkill.exportNotes({ itemId: ids[0], format: "markdown" });
+      const result = await ctx.executeTool.exportNotes({ itemId: ids[0], format: "markdown" });
       const content = (result as any).content ?? (result as any).notes ?? "";
       await cwEN.addSystemMessage(`**Export Notes**\n\n${String(content).slice(0, 3000)}${String(content).length > 3000 ? "\n\n(truncated — use AI to export full content)" : ""}`);
     } catch (e: any) {
@@ -52,7 +52,7 @@ export const exportShortcuts: Record<string, ShortcutHandler> = {
     if (!cwEB) return;
     await new Promise(r => setTimeout(r, 500));
     try {
-      const result = await ctx.executeSkill.exportBibtex({ itemIds: ids });
+      const result = await ctx.executeTool.exportBibtex({ itemIds: ids });
       const bibtex = (result as any).bibtex ?? "";
       await cwEB.addSystemMessage(`**BibTeX Export** (${ids.length} items)\n\n\`\`\`bibtex\n${bibtex.slice(0, 3000)}${bibtex.length > 3000 ? "\n... (truncated)" : ""}\n\`\`\``);
     } catch (e: any) {

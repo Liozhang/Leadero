@@ -1135,7 +1135,7 @@ class AIProviderRegistry {
   }
 
   /**
-   * Set the global active provider (for temporary switching by UI or SkillManager)
+   * Set the global active provider (for temporary switching by UI or ToolManager)
    * @param providerId provider ID, null to restore default
    */
   setActiveProvider(providerId: string | null): void {

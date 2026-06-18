@@ -2,7 +2,7 @@
  * Provider Health Checker
  *
  * Tests connectivity of API-key-required search providers when the chat window opens.
- * Results are stored in-memory (not persisted) and read synchronously by SkillManager
+ * Results are stored in-memory (not persisted) and read synchronously by ToolManager
  * when building the tool list for the AI.
  *
  * Constraints:

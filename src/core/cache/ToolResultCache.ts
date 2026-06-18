@@ -5,13 +5,13 @@
  * Session-scoped, in-memory, LRU eviction.
  *
  * Cu.Sandbox compatible: no Buffer, no crypto.subtle, no AbortController.
- * No SkillManager import (avoids circular dependency — caller passes isWrite flag).
+ * No ToolManager import (avoids circular dependency — caller passes isWrite flag).
  */
 
-import type { SkillExecutionResult } from "../../types/skill";
+import type { ToolExecutionResult } from "../../types/tool";
 
 interface CacheEntry {
-  result: SkillExecutionResult;
+  result: ToolExecutionResult;
   expireAt: number;
   size: number; // approximate bytes
 }
@@ -59,7 +59,7 @@ class ToolResultCache {
     return DEFAULT_TTL;
   }
 
-  private estimateSize(result: SkillExecutionResult): number {
+  private estimateSize(result: ToolExecutionResult): number {
     // Rough estimate: JSON.stringify the result
     try {
       return JSON.stringify(result).length * 2; // UTF-16 chars ≈ 2 bytes each
@@ -84,7 +84,7 @@ class ToolResultCache {
    * Look up a cached tool result.
    * Returns null on miss or expired entry.
    */
-  get(toolName: string, args: string): SkillExecutionResult | null {
+  get(toolName: string, args: string): ToolExecutionResult | null {
     const key = this.buildKey(toolName, args);
     const entry = this.cache.get(key);
     if (!entry) return null;
@@ -104,7 +104,7 @@ class ToolResultCache {
    * Store a tool result in cache.
    * If isWrite is true, the result is silently discarded (write ops are never cached).
    */
-  set(toolName: string, args: string, result: SkillExecutionResult, isWrite: boolean): void {
+  set(toolName: string, args: string, result: ToolExecutionResult, isWrite: boolean): void {
     const ttl = this.getTTL(toolName, isWrite);
     if (ttl === 0) return; // write ops — skip
 

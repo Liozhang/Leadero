@@ -29,6 +29,8 @@ interface PanelState {
 
 export class SemanticSearchPanel {
   private panel: any = null;
+  /** Direct reference to the panel DOM element, set by setupUI. */
+  private panelElement: any = null;
   /** Cached similarity gradient colors, resolved from Zotero CSS variables. */
   private similarityColors: string[] = [];
   private state: PanelState = {
@@ -125,11 +127,12 @@ export class SemanticSearchPanel {
       buildCancelClick: null,
     };
     this.panel = null;
+    this.panelElement = null;
 
   }
 
   private setupUI(): void {
-    if (this.panel.getElementById('leadero-semantic-search-panel')) {
+    if (this.panelElement) {
       return;
     }
 
@@ -137,6 +140,7 @@ export class SemanticSearchPanel {
     panel.id = 'leadero-semantic-search-panel';
     panel.setAttribute('style', 'padding: 10px;');
     panel.setAttribute('hidden', 'true');
+    this.panelElement = panel;
 
     const tabbox = this.panel.createElement('hbox');
     tabbox.setAttribute('style', 'margin-bottom: 10px;');
@@ -165,9 +169,12 @@ export class SemanticSearchPanel {
     const resultsSection = this.createResultsSection();
     panel.appendChild(resultsSection);
 
-    const zoteroPane = this.panel.getElementById('zotero-item-pane');
-    if (zoteroPane) {
-      zoteroPane.appendChild(panel);
+    const container = this.panel.getElementById('leadero-semantic-root')
+      || this.panel.getElementById('zotero-item-pane');
+    if (container) {
+      container.appendChild(panel);
+    } else {
+      this.panel.documentElement.appendChild(panel);
     }
 
   }
@@ -711,14 +718,16 @@ export class SemanticSearchPanel {
   }
 
   toggle(): void {
-    if (!this.panel) return;
-    const panel = this.panel.getElementById('leadero-semantic-search-panel');
-    if (!panel) return;
-    const isHidden = panel.getAttribute('hidden') === 'true';
-    panel.setAttribute('hidden', String(!isHidden));
+    if (!this.panelElement) return;
+    const isHidden = this.panelElement.getAttribute('hidden') === 'true';
+    if (isHidden) {
+      this.panelElement.removeAttribute('hidden');
+    } else {
+      this.panelElement.setAttribute('hidden', 'true');
+    }
     // When opening, refresh the model-changed warning (PdfChunkStore is
     // guaranteed initialized by now since startup already ran).
-    if (!isHidden) {
+    if (isHidden) {
       this.checkModelWarning().catch(() => {});
     }
   }

@@ -199,7 +199,7 @@ export class BrainWindowBridge {
           break;
         }
         case 'brain.generateDigest': {
-          const { default: brainHandlers } = await import('../../core/skill/builtin/handlers/brain');
+          const { default: brainHandlers } = await import('../../core/tool/builtin/handlers/brain');
           result = await brainHandlers.brainGenerateDigest({
             type: payload?.type,
             domain: payload?.domain,

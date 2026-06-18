@@ -915,7 +915,7 @@ export class ToolManager {
   ): Promise<void> {
     try {
       const { default: experienceStore } = await import("../experience/ExperienceStore");
-      const { default: skillMetricsManager } = await import("../experience/SkillMetricsManager");
+      const { default: skillMetricsManager } = await import("../experience/ToolMetricsManager");
 
       const errorType = this.classifyError(result);
       const resultData = result.data;
@@ -997,7 +997,7 @@ export class ToolManager {
    */
   async getEffectiveness(toolId: string): Promise<{ successRate: number; avgDurationMs: number; totalCalls: number } | null> {
     try {
-      const { default: skillMetricsManager } = await import("../experience/SkillMetricsManager");
+      const { default: skillMetricsManager } = await import("../experience/ToolMetricsManager");
       return await skillMetricsManager.getEffectiveness(toolId);
     } catch {
       return null;

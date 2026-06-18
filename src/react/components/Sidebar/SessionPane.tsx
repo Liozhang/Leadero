@@ -18,6 +18,7 @@ import {
 } from '../../atoms/sidebar';
 import { activeSessionIdAtom, activeSoulIdAtom, addToastAtom } from '../../atoms/chat';
 import { getString, getSoulName } from '../../utils/locale';
+import { getSoulTags } from '../../utils/soulTags';
 import { PlusIcon, DownloadIcon, ChevronDownIcon, CheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { sendToBackend } from '../../utils/bridge';
@@ -393,6 +394,18 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
                   onClick={() => handleAgentSelect(agent.soulId)}
                 >
                   <span className="soul-option-name">{getSoulName(agent.soulId || agent.id, agent.name)}</span>
+                  {(() => {
+                    const count = agent.skills?.length ?? 0;
+                    const tags = getSoulTags(agent.id);
+                    if (!count && !tags) return null;
+                    return (
+                      <span className="soul-option-tags">
+                        {count ? `(${count})` : ''}
+                        {count && tags ? ' ' : ''}
+                        {tags}
+                      </span>
+                    );
+                  })()}
                   {agent.description && (
                     <span className="soul-option-desc">{agent.description}</span>
                   )}

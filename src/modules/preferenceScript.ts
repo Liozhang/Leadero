@@ -2,7 +2,7 @@ import { config } from "../../package.json";
 import SoulManager from "../core/soul/SoulManager";
 import { initProviderModelUI } from "./prefs/prefProvider";
 import { initAgentUI } from "./prefs/prefAgent";
-import { updateSkillsList } from "./prefs/prefSkills";
+import { updateToolsList } from "./prefs/prefTools";
 import { updatePromptsList } from "./prefs/prefPrompts";
 import { updateShortcutsUI } from "./prefs/prefShortcuts";
 import { bindPrefEvents, bindActionButtons, bindListFilters, initCollapsiblePanels } from "./prefs/prefEvents";
@@ -77,7 +77,7 @@ async function updatePrefsUI() {
   safeInit("providerModel", () => initProviderModelUI(doc));
   safeInit("agent", () => initAgentUI(doc));
   safeInit("shortcuts", () => updateShortcutsUI(doc));
-  safeInit("skills", () => updateSkillsList(doc));
+  safeInit("skills", () => updateToolsList(doc));
   safeInit("prompts", () => updatePromptsList(doc));
   safeInit("brain", () => initBrainUI(doc));
   safeInit("embeddingConfig", () => initEmbeddingConfigUI(doc));

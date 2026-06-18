@@ -147,7 +147,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
 
   if (!session) {
     return (
-      <div className="discovery-loading-state">
+      <div className="leadero-empty">
         {getString('discovery-loading') || 'Loading...'}
       </div>
     );

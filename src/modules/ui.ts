@@ -12,13 +12,6 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const doc = win.document;
   const sheets: HTMLLinkElement[] = [];
 
-  const styles = doc.createElement("link");
-  styles.type = "text/css";
-  styles.rel = "stylesheet";
-  styles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/chat/react/leadero.css`;
-  doc.documentElement?.appendChild(styles);
-  sheets.push(styles);
-
   const markdownStyles = doc.createElement("link");
   markdownStyles.type = "text/css";
   markdownStyles.rel = "stylesheet";

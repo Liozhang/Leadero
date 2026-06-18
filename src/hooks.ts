@@ -32,8 +32,6 @@ import chatHistoryStore from "./core/memory/ChatHistoryStore";
 import chatWindowManager from "./ui/chat/ChatWindowManager";
 import shortcutManager, { registerDefaultShortcuts } from "./ui/shortcuts/ShortcutManager";
 
-import SemanticSearchPanel from "./ui/semantic/SemanticSearchPanel";
-
 // Additional API managers (kept - used by other modules)
 import progressWindowManager from "./core/progress/ProgressWindowManager";
 
@@ -50,7 +48,7 @@ import AIProviderRegistry from "./core/ai/AIProviderRegistry";
 import ConfigManager from "./utils/config/ConfigManager";
 import AgentEngine from "./core/agent/AgentEngine";
 import SoulManager from "./core/soul/SoulManager";
-import SkillManager from "./core/skill/SkillManager";
+import ToolManager from "./core/tool/ToolManager";
 import promptTemplateManager from "./core/prompt/PromptTemplateManager";
 import TaskManager from "./core/task/TaskManager";
 import MemoryManager from "./core/memory/MemoryManager";
@@ -84,7 +82,7 @@ async function onStartup() {
   const allServices = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
-    "SkillManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
+    "ToolManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "PipelineEngine",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
     "AgentRouter", "CronScheduler",
@@ -255,9 +253,9 @@ async function onStartup() {
   }
 
   // === Phase 2: Systems that depend on Phase 1 ===
-  const phase2Names = ["SkillManager", "PromptTemplateManager"];
+  const phase2Names = ["ToolManager", "PromptTemplateManager"];
   const phase2Results = await Promise.allSettled([
-    SkillManager.initialize(),
+    ToolManager.initialize(),
     promptTemplateManager.initialize(),
   ]);
   for (const [i, result] of phase2Results.entries()) {
@@ -463,9 +461,6 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   shortcutManager.initialize();
   registerDefaultShortcuts();
 
-  // Initialize Enhanced UI components
-  SemanticSearchPanel.initialize(win);
-
   // Initialize reading time tracker for this window
   try {
     const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
@@ -476,7 +471,6 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
-  SemanticSearchPanel.destroy();
   try {
     const readingTimeTracker = (await import("./core/reading/ReadingTimeTracker")).default;
     readingTimeTracker.destroyWindow(win);

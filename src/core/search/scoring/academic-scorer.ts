@@ -11,7 +11,7 @@
  *   4. Peer Review Status   (0-15)
  */
 
-import type { ScoreFactor } from "../../skill/builtin/atomic/paper-quality-scorer";
+import type { ScoreFactor } from "../../tool/builtin/atomic/paper-quality-scorer";
 
 // ---------------------------------------------------------------------------
 // Input / Output types

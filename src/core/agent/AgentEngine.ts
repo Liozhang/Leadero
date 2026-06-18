@@ -12,7 +12,7 @@ import ConfigManager from "../../utils/config/ConfigManager";
 import type { AIFeature } from "../../types/config";
 import RequestQueue from "../ai/RequestQueue";
 import ContextBuilder from "./ContextBuilder";
-import skillManager, { SkillManager } from "../skill/SkillManager";
+import toolManager, { ToolManager } from "../tool/ToolManager";
 import { MCPManager } from "../mcp/MCPManager";
 import SoulManager from "../soul/SoulManager";
 import MemoryManager from "../memory/MemoryManager";
@@ -314,7 +314,7 @@ class AgentEngine {
     }
 
     // Select tools — always use full tool set (agent mode)
-    const baseTools = skillManager.toAITools();
+    const baseTools = toolManager.toAITools();
     const mcpTools = MCPManager.instance?.toAITools() || [];
 
     // Apply allowedTools filter: restrict base tools but always include MCP tools
@@ -764,7 +764,7 @@ class AgentEngine {
           concurrency,
           (tc) => MCPManager.instance?.isMCPTool(tc.name)
             ? MCPManager.instance.executeToolCall(tc)
-            : skillManager.executeToolCall({
+            : toolManager.executeToolCall({
             id: tc.id,
             type: "function",
             function: { name: tc.name, arguments: tc.arguments },
@@ -1320,7 +1320,7 @@ class AgentEngine {
       for (const tc of batch) {
         if (this.cancelToken?.aborted) break;
         if (
-          SkillManager.isWriteSkill(tc.name) &&
+          ToolManager.isWriteTool(tc.name) &&
           !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
         ) {
           // Reset idle timer before waiting for user approval to prevent timeout
