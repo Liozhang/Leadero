@@ -30,7 +30,7 @@ function injectThemeVars(iframeDoc) {
     iframeDoc.head.appendChild(htmlStyle);
     if (lines.length === 0) return;
     var style = iframeDoc.createElement('style');
-    style.textContent = '.leadero-root { ' + lines.join(' ') + ' }';
+    style.textContent = ':root { ' + lines.join(' ') + ' }';
     iframeDoc.head.appendChild(style);
     var roots = iframeDoc.querySelectorAll('.leadero-root');
     for (var j = 0; j < roots.length; j++) roots[j].classList.add('theme-injected');
