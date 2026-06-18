@@ -1724,6 +1724,7 @@ research-delete-cancel = Cancel
 research-delete-success = Research deleted
 research-open-collection = Open Collection
 research-delete-session = Delete Research
+research-retry = Retry
 
 research-add-to-following = Add to Following
 research-add-to-following-pending = Adding...

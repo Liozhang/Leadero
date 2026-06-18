@@ -1688,6 +1688,7 @@ research-delete-cancel = 取消
 research-delete-success = 研究已删除
 research-open-collection = 打开文献集
 research-delete-session = 删除研究
+research-retry = 重新开始
 
 research-add-to-following = 添加到跟踪
 research-add-to-following-pending = 添加中...

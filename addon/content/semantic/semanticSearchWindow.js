@@ -47,7 +47,7 @@ async function onLoad() {
       // Show error message in the container
       var root = document.getElementById("leadero-semantic-root");
       if (root) {
-        var errorLabel = document.createElement("label");
+        var errorLabel = document.createXULElement("label");
         var msg = document.l10n
           ? document.l10n.formatValueSync("semantic-init-failed", { error: ex.message || String(ex) }) || ("Init failed: " + (ex.message || String(ex)))
           : "Init failed: " + (ex.message || String(ex));

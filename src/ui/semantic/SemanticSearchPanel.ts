@@ -136,13 +136,13 @@ export class SemanticSearchPanel {
       return;
     }
 
-    const panel = this.panel.createElement('vbox');
+    const panel = this.panel.createXULElement('vbox');
     panel.id = 'leadero-semantic-search-panel';
     panel.setAttribute('style', 'padding: 10px;');
     panel.setAttribute('hidden', 'true');
     this.panelElement = panel;
 
-    const tabbox = this.panel.createElement('hbox');
+    const tabbox = this.panel.createXULElement('hbox');
     tabbox.setAttribute('style', 'margin-bottom: 10px;');
 
     const tabs = [
@@ -152,7 +152,7 @@ export class SemanticSearchPanel {
     ];
 
     tabs.forEach(tab => {
-      const button = this.panel.createElement('button');
+      const button = this.panel.createXULElement('button');
       button.setAttribute('label', tab.label);
       button.setAttribute('data-tab', tab.id);
       const fn = () => this.switchTab(tab.id as 'search' | 'similar' | 'duplicates');
@@ -180,13 +180,13 @@ export class SemanticSearchPanel {
   }
 
   private createSearchSection(): any {
-    const vbox = this.panel.createElement('vbox');
+    const vbox = this.panel.createXULElement('vbox');
     vbox.id = 'leadero-search-section';
 
-    const hbox = this.panel.createElement('hbox');
+    const hbox = this.panel.createXULElement('hbox');
     hbox.setAttribute('align', 'center');
 
-    const input = this.panel.createElement('textbox');
+    const input = this.panel.createXULElement('textbox');
     input.id = 'leadero-semantic-search-input';
     input.setAttribute('flex', '1');
     input.setAttribute('placeholder', getString('semantic-placeholder'));
@@ -195,13 +195,13 @@ export class SemanticSearchPanel {
     };
     input.addEventListener('input', this.boundHandlers.searchInput);
 
-    const searchButton = this.panel.createElement('button');
+    const searchButton = this.panel.createXULElement('button');
     searchButton.setAttribute('data-action', 'semantic-search');
     searchButton.setAttribute('label', getString('semantic-btn-search'));
     this.boundHandlers.searchBtnClick = () => this.performSearch();
     searchButton.addEventListener('click', this.boundHandlers.searchBtnClick);
 
-    const clearButton = this.panel.createElement('button');
+    const clearButton = this.panel.createXULElement('button');
     clearButton.setAttribute('data-action', 'semantic-clear');
     clearButton.setAttribute('label', getString('semantic-btn-clear'));
     this.boundHandlers.clearBtnClick = () => this.clearResults();
@@ -212,21 +212,21 @@ export class SemanticSearchPanel {
     hbox.appendChild(clearButton);
     vbox.appendChild(hbox);
 
-    const optionsBox = this.panel.createElement('hbox');
+    const optionsBox = this.panel.createXULElement('hbox');
     optionsBox.setAttribute('align', 'center');
     optionsBox.setAttribute('style', 'margin-top: 5px;');
 
-    const thresholdLabel = this.panel.createElement('label');
+    const thresholdLabel = this.panel.createXULElement('label');
     thresholdLabel.setAttribute('value', getString('semantic-threshold-label'));
 
-    const thresholdSlider = this.panel.createElement('scale');
+    const thresholdSlider = this.panel.createXULElement('scale');
     thresholdSlider.id = 'leadero-similarity-threshold';
     thresholdSlider.setAttribute('min', '50');
     thresholdSlider.setAttribute('max', '95');
     thresholdSlider.setAttribute('value', '75');
     thresholdSlider.setAttribute('flex', '1');
 
-    const thresholdValue = this.panel.createElement('label');
+    const thresholdValue = this.panel.createXULElement('label');
     thresholdValue.id = 'leadero-threshold-value';
     thresholdValue.setAttribute('value', '0.75');
 
@@ -237,10 +237,10 @@ export class SemanticSearchPanel {
     };
     thresholdSlider.addEventListener('input', this.boundHandlers.thresholdChange);
 
-    const limitLabel = this.panel.createElement('label');
+    const limitLabel = this.panel.createXULElement('label');
     limitLabel.setAttribute('value', getString('semantic-limit-label'));
 
-    const limitInput = this.panel.createElement('textbox');
+    const limitInput = this.panel.createXULElement('textbox');
     limitInput.id = 'leadero-result-limit';
     limitInput.setAttribute('width', '60');
     limitInput.setAttribute('value', '10');
@@ -248,35 +248,35 @@ export class SemanticSearchPanel {
     optionsBox.appendChild(thresholdLabel);
     optionsBox.appendChild(thresholdSlider);
     optionsBox.appendChild(thresholdValue);
-    optionsBox.appendChild(this.panel.createElement('spacer'));
+    optionsBox.appendChild(this.panel.createXULElement('spacer'));
     optionsBox.appendChild(limitLabel);
     optionsBox.appendChild(limitInput);
     vbox.appendChild(optionsBox);
 
     // Scope toggle: fulltext checkbox (unchecked = metadata-only search)
-    const scopeBox = this.panel.createElement('hbox');
+    const scopeBox = this.panel.createXULElement('hbox');
     scopeBox.setAttribute('align', 'center');
     scopeBox.setAttribute('style', 'margin-top: 5px;');
-    const scopeCheck = this.panel.createElement('checkbox');
+    const scopeCheck = this.panel.createXULElement('checkbox');
     scopeCheck.id = 'leadero-scope-fulltext';
     scopeCheck.setAttribute('label', getString('semantic-scope-fulltext'));
     scopeBox.appendChild(scopeCheck);
     vbox.appendChild(scopeBox);
 
     // Build full-text index row: button + progress label + cancel
-    const buildBox = this.panel.createElement('hbox');
+    const buildBox = this.panel.createXULElement('hbox');
     buildBox.setAttribute('align', 'center');
     buildBox.setAttribute('style', 'margin-top: 5px;');
-    const buildBtn = this.panel.createElement('button');
+    const buildBtn = this.panel.createXULElement('button');
     buildBtn.id = 'leadero-build-index-btn';
     buildBtn.setAttribute('label', getString('semantic-build-index'));
     buildBtn.addEventListener('command', () => {
       this.buildFullTextIndex();
     });
-    const progressLabel = this.panel.createElement('label');
+    const progressLabel = this.panel.createXULElement('label');
     progressLabel.id = 'leadero-build-progress';
     progressLabel.setAttribute('hidden', 'true');
-    const cancelBtn = this.panel.createElement('button');
+    const cancelBtn = this.panel.createXULElement('button');
     cancelBtn.id = 'leadero-build-cancel-btn';
     cancelBtn.setAttribute('label', getString('semantic-build-cancel'));
     cancelBtn.setAttribute('hidden', 'true');
@@ -290,17 +290,17 @@ export class SemanticSearchPanel {
     vbox.appendChild(buildBox);
 
     // Model-changed warning (shown only when stale chunks detected)
-    const warnBox = this.panel.createElement('hbox');
+    const warnBox = this.panel.createXULElement('hbox');
     warnBox.setAttribute('align', 'center');
     warnBox.setAttribute('style', 'margin-top: 5px;');
-    const warnLabel = this.panel.createElement('label');
+    const warnLabel = this.panel.createXULElement('label');
     warnLabel.id = 'leadero-model-warning';
     warnLabel.setAttribute('hidden', 'true');
     warnLabel.setAttribute(
       'style',
       'color: var(--fill-warning); flex: 1;',
     );
-    const rebuildBtn = this.panel.createElement('button');
+    const rebuildBtn = this.panel.createXULElement('button');
     rebuildBtn.id = 'leadero-rebuild-btn';
     rebuildBtn.setAttribute('label', getString('semantic-rebuild'));
     rebuildBtn.setAttribute('hidden', 'true');
@@ -315,24 +315,24 @@ export class SemanticSearchPanel {
   }
 
   private createResultsSection(): any {
-    const vbox = this.panel.createElement('vbox');
+    const vbox = this.panel.createXULElement('vbox');
     vbox.id = 'leadero-results-section';
     vbox.setAttribute('flex', '1');
 
-    const header = this.panel.createElement('label');
+    const header = this.panel.createXULElement('label');
     header.id = 'leadero-results-header';
     header.setAttribute('value', getString('semantic-results-header-search'));
     header.setAttribute('style', 'font-weight: bold; margin-top: 10px;');
     vbox.appendChild(header);
 
-    const list = this.panel.createElement('richlistbox');
+    const list = this.panel.createXULElement('richlistbox');
     list.id = 'leadero-results-list';
     list.setAttribute('flex', '1');
     list.setAttribute('style', 'min-height: 200px;');
 
-    const emptyItem = this.panel.createElement('richlistitem');
+    const emptyItem = this.panel.createXULElement('richlistitem');
     emptyItem.setAttribute('disabled', 'true');
-    const emptyLabel = this.panel.createElement('label');
+    const emptyLabel = this.panel.createXULElement('label');
     emptyLabel.setAttribute('value', getString('semantic-empty-hint'));
     emptyLabel.setAttribute('style', 'color: var(--fill-secondary); text-align: center;');
     emptyItem.appendChild(emptyLabel);
@@ -476,17 +476,17 @@ export class SemanticSearchPanel {
       list.removeChild(list.firstChild);
     }
 
-    const scanItem = this.panel.createElement('richlistitem');
-    const scanButton = this.panel.createElement('button');
+    const scanItem = this.panel.createXULElement('richlistitem');
+    const scanButton = this.panel.createXULElement('button');
     scanButton.setAttribute('label', getString('semantic-scan-btn'));
     this.boundHandlers.scanBtnClick = () => this.scanForDuplicates();
     scanButton.addEventListener('click', this.boundHandlers.scanBtnClick);
     scanItem.appendChild(scanButton);
     list.appendChild(scanItem);
 
-    const infoItem = this.panel.createElement('richlistitem');
+    const infoItem = this.panel.createXULElement('richlistitem');
     infoItem.setAttribute('disabled', 'true');
-    const infoLabel = this.panel.createElement('label');
+    const infoLabel = this.panel.createXULElement('label');
     infoLabel.setAttribute('value', getString('semantic-scan-desc'));
     infoLabel.setAttribute('style', 'color: var(--fill-secondary);');
     infoItem.appendChild(infoLabel);
@@ -527,9 +527,9 @@ export class SemanticSearchPanel {
     }
 
     if (results.length === 0) {
-      const emptyItem = this.panel.createElement('richlistitem');
+      const emptyItem = this.panel.createXULElement('richlistitem');
       emptyItem.setAttribute('disabled', 'true');
-      const emptyLabel = this.panel.createElement('label');
+      const emptyLabel = this.panel.createXULElement('label');
       emptyLabel.setAttribute('value', getString('semantic-no-results'));
       emptyLabel.setAttribute('style', 'color: var(--fill-secondary);');
       emptyItem.appendChild(emptyLabel);
@@ -538,30 +538,30 @@ export class SemanticSearchPanel {
     }
 
     results.forEach(result => {
-      const item = this.panel.createElement('richlistitem');
+      const item = this.panel.createXULElement('richlistitem');
       item.setAttribute('data-item-id', String(result.itemID));
 
-      const vbox = this.panel.createElement('vbox');
+      const vbox = this.panel.createXULElement('vbox');
       vbox.setAttribute('flex', '1');
 
-      const titleBox = this.panel.createElement('hbox');
-      const titleLabel = this.panel.createElement('label');
+      const titleBox = this.panel.createXULElement('hbox');
+      const titleLabel = this.panel.createXULElement('label');
       titleLabel.setAttribute('value', result.title || `Item ${result.itemID}`);
       titleLabel.setAttribute('style', 'font-weight: bold;');
 
-      const similarityLabel = this.panel.createElement('label');
+      const similarityLabel = this.panel.createXULElement('label');
       const similarityPercent = (result.similarity * 100).toFixed(0);
       similarityLabel.setAttribute('value', `${similarityPercent}%`);
       similarityLabel.setAttribute('style', `color: ${this.getSimilarityColor(result.similarity)}; font-weight: bold;`);
 
       titleBox.appendChild(titleLabel);
-      titleBox.appendChild(this.panel.createElement('spacer'));
+      titleBox.appendChild(this.panel.createXULElement('spacer'));
       titleBox.appendChild(similarityLabel);
       vbox.appendChild(titleBox);
 
       // Type label (optional)
       if (result.type) {
-        const typeLabel = this.panel.createElement('label');
+        const typeLabel = this.panel.createXULElement('label');
         typeLabel.setAttribute('value', result.type);
         typeLabel.setAttribute('style', 'color: var(--fill-secondary); font-size: smaller;');
         vbox.appendChild(typeLabel);
@@ -589,9 +589,9 @@ export class SemanticSearchPanel {
     }
 
     if (results.length === 0) {
-      const emptyItem = this.panel.createElement('richlistitem');
+      const emptyItem = this.panel.createXULElement('richlistitem');
       emptyItem.setAttribute('disabled', 'true');
-      const emptyLabel = this.panel.createElement('label');
+      const emptyLabel = this.panel.createXULElement('label');
       emptyLabel.setAttribute('value', getString('semantic-no-duplicates'));
       emptyLabel.setAttribute('style', 'color: var(--accent-green); font-weight: bold;');
       emptyItem.appendChild(emptyLabel);
@@ -600,20 +600,20 @@ export class SemanticSearchPanel {
     }
 
     results.forEach(group => {
-      const item = this.panel.createElement('richlistitem');
+      const item = this.panel.createXULElement('richlistitem');
 
-      const vbox = this.panel.createElement('vbox');
+      const vbox = this.panel.createXULElement('vbox');
       vbox.setAttribute('flex', '1');
 
       const mainItem = Zotero.Items.get(group.itemID);
       const mainTitle = mainItem ? mainItem.getDisplayName() : `Item ${group.itemID}`;
 
-      const titleLabel = this.panel.createElement('label');
+      const titleLabel = this.panel.createXULElement('label');
       titleLabel.setAttribute('value', getString('semantic-duplicate-item', { args: { title: mainTitle, count: group.duplicateIDs.length } }));
       titleLabel.setAttribute('style', 'font-weight: bold; color: var(--accent-red);');
       vbox.appendChild(titleLabel);
 
-      const idsLabel = this.panel.createElement('label');
+      const idsLabel = this.panel.createXULElement('label');
       idsLabel.setAttribute('value', `IDs: ${group.itemID}, ${group.duplicateIDs.join(', ')}`);
       idsLabel.setAttribute('style', 'color: var(--fill-secondary); font-size: smaller;');
       vbox.appendChild(idsLabel);
@@ -631,8 +631,8 @@ export class SemanticSearchPanel {
       list.removeChild(list.firstChild);
     }
 
-    const progressItem = this.panel.createElement('richlistitem');
-    const progressLabel = this.panel.createElement('label');
+    const progressItem = this.panel.createXULElement('richlistitem');
+    const progressLabel = this.panel.createXULElement('label');
     progressLabel.setAttribute('value', getString('semantic-scanning', { args: { current, total, percent: ((current / total) * 100).toFixed(0) } }));
     progressLabel.setAttribute('style', 'font-weight: bold; color: var(--accent-blue);');
     progressItem.appendChild(progressLabel);
@@ -699,8 +699,8 @@ export class SemanticSearchPanel {
       list.removeChild(list.firstChild);
     }
 
-    const errorItem = this.panel.createElement('richlistitem');
-    const errorLabel = this.panel.createElement('label');
+    const errorItem = this.panel.createXULElement('richlistitem');
+    const errorLabel = this.panel.createXULElement('label');
     errorLabel.setAttribute('value', `Error: ${message}`);
     errorLabel.setAttribute('style', 'color: var(--accent-red);');
     errorItem.appendChild(errorLabel);
