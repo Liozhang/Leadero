@@ -29,7 +29,7 @@ export interface LeaderoAPI {
   agent: {
     execute(input: any): Promise<AgentOutput>;
     cancelExecution(): void;
-    listAgents(): Promise<Array<{ id: string; name: string; description?: string; soulId: string; default?: boolean; skills?: string[] }>>;
+    listAgents(): Promise<Array<{ id: string; name: string; description?: string; soulId: string; default?: boolean; tools?: string[] }>>;
     updateAgent(id: string, patch: { default?: boolean }): Promise<boolean>;
     listBindings(): Promise<Array<{ id: string; agentId: string; comment?: string; match: Record<string, string> }>>;
   };
@@ -61,7 +61,7 @@ export interface LeaderoAPI {
   model: {
     list(): Promise<Array<{ id: string; name: string; modelId: string; providerId: string }>>;
   };
-  skill: {
+  tool: {
     list(): Promise<Array<{ id: string; name: string; description: string; category: string }>>;
   };
   prompt: {

@@ -56,7 +56,7 @@ function resolveAgentConfig(ctx: BridgeContext, agentId: string): {
     const agent = agentRouter.getAgent(agentId);
     if (!agent) return undefined;
     return {
-      routedAllowedTools: agent.skills?.length ? agent.skills : undefined,
+      routedAllowedTools: agent.tools?.length ? agent.tools : undefined,
       routedAutoApprove: agent.permissions?.autoApprove,
       routedAlwaysConfirm: agent.permissions?.alwaysConfirm,
       routedSoulId: agent.soulId && agent.soulId !== ctx.getState().soulId ? agent.soulId : undefined,

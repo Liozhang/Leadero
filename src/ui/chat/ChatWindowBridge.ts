@@ -353,9 +353,9 @@ export class ChatWindowBridge {
         case 'model.list':
           result = await api.model.list();
           break;
-        // skill.*
-        case 'skill.list':
-          result = await api.skill.list();
+        // tool.*
+        case 'tool.list':
+          result = await api.tool.list();
           break;
         // prompt.*
         case 'prompt.list':
@@ -509,9 +509,9 @@ export class ChatWindowBridge {
             // === Settings (shared keys used in XUL prefs and chat UI) ===
             'settings-soul-personality', 'settings-soul-values', 'settings-soul-constraints',
             // === Toolbar ===
-            'toolbar-tools', 'toolbar-skills', 'toolbar-templates',
+            'toolbar-tools', 'toolbar-templates',
             'toolbar-agent-running', 'toolbar-default-category',
-            'toolbar-agents', 'toolbar-agent-auto', 'toolbar-agent-auto-desc', 'toolbar-agent-default', 'toolbar-skill-disabled',
+            'toolbar-agents', 'toolbar-agent-auto', 'toolbar-agent-auto-desc', 'toolbar-agent-default', 'toolbar-tool-disabled',
             'toolbar-agent-trigger-desc',
             // === Collapsible ===
             'markdown-expand-full',
@@ -651,7 +651,7 @@ export class ChatWindowBridge {
             'tool-label-delete-item', 'tool-label-append-note', 'tool-label-import-article',
             'tool-label-attach-pdf', 'tool-label-download-pdf', 'tool-label-web-snapshot',
             'tool-label-update-field', 'tool-label-generate-image',
-            'tool-label-edit-skill', 'tool-label-delete-skill',
+            'tool-label-edit-tool', 'tool-label-delete-tool',
             'tool-label-update-tags', 'tool-label-create-collection',
             'tool-label-add-collection', 'tool-label-get-collections',
             'tool-label-remove-collection', 'tool-label-move-collection',

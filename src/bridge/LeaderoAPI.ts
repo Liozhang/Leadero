@@ -249,7 +249,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }));
       },
     },
-    skill: {
+    tool: {
       list: async () => {
         const toolManager = (await import('../core/tool/ToolManager')).default;
         await toolManager.initialize();
