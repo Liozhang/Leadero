@@ -19,7 +19,7 @@ export function bindProviderFieldSave(doc: Document, elementId: string, field: k
 
     // API key must be ASCII-only — HTTP headers reject non-ASCII bytes
     if (field === "apiKey" && input.value && /[^\x20-\x7E]/.test(input.value)) {
-      input.style.borderColor = "var(--color-danger, red)";
+      input.style.borderColor = "var(--color-danger)";
       input.title = getString("pref-apikey-non-ascii-error");
     } else if (field === "apiKey") {
       input.style.borderColor = "";

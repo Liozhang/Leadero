@@ -133,10 +133,10 @@
   -ms-text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
   margin: 0;
-  font-weight: var(--base-text-weight-normal, 400);
+  font-weight: var(--base-text-weight-normal);
   color: var(--fgColor-default);
   background-color: var(--bgColor-default);
-  font-family: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji");
+  font-family: var(--fontStack-sansSerif);
   font-size: var(--zotero-font-size);
   line-height: 1.5;
   word-wrap: break-word;
@@ -196,7 +196,7 @@
 
 .markdown-body b,
 .markdown-body strong {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
 }
 
 .markdown-body dfn {
@@ -205,7 +205,7 @@
 
 .markdown-body h1 {
   margin: .67em 0;
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   padding-bottom: .3em;
   font-size: 2em;
   border-bottom: 1px solid var(--borderColor-muted);
@@ -386,7 +386,7 @@
 .markdown-body kbd {
   display: inline-block;
   padding: var(--base-size-4);
-  font: 11px var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font: 11px var(--fontStack-monospace);
   line-height: 10px;
   color: var(--fgColor-default);
   vertical-align: middle;
@@ -405,34 +405,34 @@
 .markdown-body h6 {
   margin-top: var(--base-size-24);
   margin-bottom: var(--base-size-16);
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   line-height: 1.25;
 }
 
 .markdown-body h2 {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   padding-bottom: .3em;
   font-size: 1.5em;
   border-bottom: 1px solid var(--borderColor-muted);
 }
 
 .markdown-body h3 {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   font-size: 1.25em;
 }
 
 .markdown-body h4 {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   font-size: 1em;
 }
 
 .markdown-body h5 {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   font-size: .875em;
 }
 
 .markdown-body h6 {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   font-size: .85em;
   color: var(--fgColor-muted);
 }
@@ -475,14 +475,14 @@
 .markdown-body tt,
 .markdown-body code,
 .markdown-body samp {
-  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font-family: var(--fontStack-monospace);
   font-size: 12px;
 }
 
 .markdown-body pre {
   margin-top: 0;
   margin-bottom: 0;
-  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font-family: var(--fontStack-monospace);
   font-size: 12px;
   word-wrap: normal;
 }
@@ -501,7 +501,7 @@
 }
 
 .markdown-body .mr-2 {
-  margin-right: var(--base-size-8, 8px) !important;
+  margin-right: var(--base-size-8) !important;
 }
 
 .markdown-body::before {
@@ -687,7 +687,7 @@
   margin-top: var(--base-size-16);
   font-size: 1em;
   font-style: italic;
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
 }
 
 .markdown-body dl dd {
@@ -696,7 +696,7 @@
 }
 
 .markdown-body table th {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
 }
 
 .markdown-body table th,
@@ -914,7 +914,7 @@
 }
 
 .markdown-body .csv-data th {
-  font-weight: var(--base-text-weight-semibold, 600);
+  font-weight: var(--base-text-weight-semibold);
   background: var(--bgColor-muted);
   border-top: 0;
 }
@@ -1107,7 +1107,7 @@
   font-family: "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
   font-size: 1em;
   font-style: normal !important;
-  font-weight: var(--base-text-weight-normal, 400);
+  font-weight: var(--base-text-weight-normal);
   line-height: 1;
   vertical-align: -0.075em;
 }
@@ -1135,7 +1135,7 @@
 }
 
 .markdown-body .task-list-item label {
-  font-weight: var(--base-text-weight-normal, 400);
+  font-weight: var(--base-text-weight-normal);
 }
 
 .markdown-body .task-list-item.enabled label {
@@ -1193,7 +1193,7 @@
 
 .markdown-body .markdown-alert .markdown-alert-title {
   display: flex;
-  font-weight: var(--base-text-weight-medium, 500);
+  font-weight: var(--base-text-weight-medium);
   align-items: center;
   line-height: 1;
 }

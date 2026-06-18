@@ -74,8 +74,8 @@
 
 .leadero-root .leadero-spinner-ring {
   display: block;
-  width: var(--leadero-spinner-size, 16px);
-  height: var(--leadero-spinner-size, 16px);
+  width: var(--leadero-spinner-size);
+  height: var(--leadero-spinner-size);
   border: 2px solid var(--fill-quinary);
   border-top-color: var(--accent-blue);
   border-radius: 50%;

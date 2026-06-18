@@ -83,7 +83,7 @@ export function updateToolsList(doc: Document) {
       const typeSpan = doc.createElement("span");
       if (tool.isPreset) {
         typeSpan.textContent = getString("prefs-tool-tag-preset");
-        typeSpan.style.cssText = "width: 60px; color: var(--accent-blue, #2196f3); font-size: 12px; white-space: nowrap; text-align: center;";
+        typeSpan.style.cssText = "width: 60px; color: var(--color-accent); font-size: 12px; white-space: nowrap; text-align: center;";
       } else {
         typeSpan.textContent = getString("prefs-tool-tag-builtin");
         typeSpan.style.cssText = "width: 60px; color: var(--fill-secondary); font-size: 12px; white-space: nowrap; text-align: center;";

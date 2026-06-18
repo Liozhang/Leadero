@@ -24,7 +24,7 @@ function showFeedback(doc: Document, id: string, message: string, isError: boole
   const el = doc.getElementById(id);
   if (!el) return;
   el.textContent = message;
-  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-danger, #dc3545)" : "var(--color-accent)"};`);
+  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-danger)" : "var(--color-accent)"};`);
   setTimeout(() => { el.textContent = ""; el.removeAttribute("style"); }, 3000);
 }
 
@@ -57,7 +57,7 @@ function closeModal(doc: Document, overlayId: string, onClosed?: () => void) {
   const motionOk = !doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (motionOk) {
     (overlay as any)._closing = true;
-    overlay.style.animation = "pref-modal-fadeout var(--pref-transition-fast, 0.12s) ease forwards";
+    overlay.style.animation = "pref-modal-fadeout var(--pref-transition-fast) forwards";
     const done = () => {
       overlay.style.display = "none";
       overlay.style.animation = "";

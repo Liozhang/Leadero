@@ -51,6 +51,11 @@
   /* Shadows */
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
 
+  /* Accent colors (aligned with leadero-tokens.css) */
+  --accent-green: #22c55e;
+  --accent-red: #dc2626;
+  --color-accent-text: #fff;
+
   /* Opacity */
   --opacity-disabled: 0.6;
   --opacity-secondary: 0.8;
@@ -157,11 +162,11 @@
 }
 
 .cron-job-dot--enabled {
-  background: var(--accent-green, #2e7d32);
+  background: var(--accent-green);
 }
 
 .cron-job-dot--disabled {
-  background: var(--fill-secondary, #999);
+  background: var(--fill-secondary);
 }
 
 .cron-job-name {
@@ -181,11 +186,11 @@
 }
 
 .cron-job-status--ok {
-  color: var(--accent-green, #2e7d32);
+  color: var(--accent-green);
 }
 
 .cron-job-status--error {
-  color: var(--accent-red, #c62828);
+  color: var(--accent-red);
   max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -217,7 +222,7 @@
   padding: var(--sp-1-5) var(--sp-4);
   font-size: var(--text-sm);
   background: var(--color-accent);
-  color: var(--color-accent-text, #fff);
+  color: var(--color-accent-text);
   border-color: var(--color-accent);
 }
 
@@ -226,7 +231,7 @@
 }
 
 .cron-btn--danger {
-  color: var(--accent-red, #c62828);
+  color: var(--accent-red);
 }
 
 .cron-btn--header {
@@ -369,11 +374,11 @@
 }
 
 .cron-form-feedback--success {
-  color: var(--accent-green, #2e7d32);
+  color: var(--accent-green);
 }
 
 .cron-form-feedback--error {
-  color: var(--accent-red, #c62828);
+  color: var(--accent-red);
 }
 
 /* ==================== Dark Mode Fallback ==================== */

@@ -107,6 +107,7 @@
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
   --accent-red-subtle: rgba(220, 38, 38, 0.08);
   --accent-red: #dc2626;
+  --accent-green: #22c55e;
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
   --accent-yellow-text: #92400e;
@@ -246,6 +247,7 @@
   --graph-force-height: 500px;
   --graph-force-compact-height: 280px;
   --form-dialog-width: 440px;
+  --leadero-spinner-size: 16px;
   --bar-height-sm: 6px;
   --tooltip-max-width: 260px;
   --tooltip-max-width-lg: 360px;

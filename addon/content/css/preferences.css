@@ -14,6 +14,8 @@
   --pref-radius-md: 5px;
   --pref-radius-lg: 6px;
   --pref-danger-color: var(--accent-red);
+  --color-danger: var(--accent-red);
+  --color-warning: var(--accent-yellow);
   --pref-transition-fast: 0.12s ease;
 
   /* 新增: 间距 */
