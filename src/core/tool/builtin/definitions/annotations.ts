@@ -118,7 +118,7 @@ const definitions: ToolConfig[] = [
         category: "write",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs to summarize", items: { type: "number" }, required: true },
-          { name: "groupBy", type: "string", description: "Grouping strategy", required: false, enum: ["section", "color", "chronological", "topic"], default: "section" },
+          { name: "groupBy", type: "string", description: "Grouping strategy", required: false, enum: ["section", "color", "chronological"], default: "section" },
           { name: "noteTitle", type: "string", description: "Title for the generated note", required: false },
         ],
         handler: "summarizeAnnotations",

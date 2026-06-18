@@ -2,7 +2,7 @@
  * Unit tests for annotations skill handlers.
  *
  * Covers: createAnnotation, updateAnnotation, deleteAnnotation,
- *         exportAnnotationsPlain, exportAnnotationsGrouped, summarizeHighlights,
+ *         exportAnnotationsPlain, exportAnnotationsGrouped, summarizeAnnotations,
  *         detectExternalAnnotations.
  * Uses createMockItem/createMockAnnotation from handler-mock-factory.
  */
@@ -449,15 +449,15 @@ describe("annotations handler", () => {
     });
   });
 
-  // ── summarizeHighlights ───────────────────────────────────────
+  // ── summarizeAnnotations ──────────────────────────────────────
 
-  describe("summarizeHighlights", () => {
+  describe("summarizeAnnotations", () => {
     it("should return error when no highlights found", async () => {
       const item = createMockItem({ id: 10, title: "Paper" });
       item.getAttachments = () => [];
       mockItems.set(10, item);
 
-      const result = await handlers.summarizeHighlights({
+      const result = await handlers.summarizeAnnotations({
         itemIds: [10],
       });
 
@@ -476,7 +476,7 @@ describe("annotations handler", () => {
       mockItems.set(20, att);
       mockItems.set(30, ann1);
 
-      const result = await handlers.summarizeHighlights({
+      const result = await handlers.summarizeAnnotations({
         itemIds: [10],
         groupBy: "section",
       });
@@ -498,7 +498,7 @@ describe("annotations handler", () => {
       mockItems.set(20, att);
       mockItems.set(30, ann1);
 
-      const result = await handlers.summarizeHighlights({
+      const result = await handlers.summarizeAnnotations({
         itemIds: [10],
         groupBy: "color",
       });
@@ -519,7 +519,7 @@ describe("annotations handler", () => {
       mockItems.set(20, att);
       mockItems.set(30, ann1);
 
-      const result = await handlers.summarizeHighlights({
+      const result = await handlers.summarizeAnnotations({
         itemIds: [10],
       });
 

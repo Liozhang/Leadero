@@ -952,34 +952,17 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
         }
         // ── batch-annotate-comments: capture original comments ──
         case "batch-annotate-comments": {
-          const item = await Zotero.Items.getAsync(args.itemId);
-          if (!item) return null;
-          const states: Array<{ id: number; comment: string }> = [];
-          // getAttachments() returns number[], must get item to check type
-          const attIds = item.getAttachments().filter((id: number) => {
-            const att = Zotero.Items.get(id);
-            return att && att.isPDFAttachment?.();
+          const { listAnnotationsByItem } = await import("./handlers/annotationsShared");
+          const rows = listAnnotationsByItem(args.itemId, {
+            onlyHighlights: true,
+            minLength: 10,
+            filterColor: args.filterColor,
           });
-          for (const attId of attIds) {
-            const att = Zotero.Items.get(attId);
-            if (!att) continue;
-            for (const ann of att.getAnnotations()) {
-              const annItem = Zotero.Items.get(typeof ann === "number" ? ann : ann.id);
-              if (!annItem) continue;
-              // Only highlight annotations (type=1) that handler would process
-              if ((annItem.annotationType as any) !== 1) continue;
-              const text = (annItem.annotationText || "").trim();
-              if (!text || text.length < 10) continue;
-              const color = annItem.annotationColor || "#ffd400";
-              if (args.filterColor && color !== args.filterColor) continue;
-              states.push({ id: annItem.id, comment: annItem.annotationComment || "" });
-            }
-          }
-          return states;
+          return rows.map(r => ({ id: r.id, comment: r.comment }));
         }
         // ── auto-annotate-sections: result has created annotation IDs ──
         case "auto-annotate-sections": {
-          return args.attachmentId;
+          return args.itemId;
         }
         // ── task-create: no preState needed ──
         case "task-create": { return null; }
