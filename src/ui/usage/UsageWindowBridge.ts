@@ -65,7 +65,7 @@ const USAGE_LOCALE_KEYS: string[] = [
   'usage-tab-profile', 'profile-title', 'profile-btn-refresh', 'profile-btn-extracting',
   'profile-btn-clear', 'profile-btn-extract', 'profile-btn-cancel',
   'profile-section-summary', 'profile-section-dimensions', 'profile-section-facts',
-  'profile-status-bar', 'profile-empty-desc', 'profile-empty-hint',
+  'profile-status-bar', 'profile-empty', 'profile-empty-desc', 'profile-empty-hint',
   'profile-extraction-failed', 'profile-clear-confirm', 'profile-cleared', 'profile-clear-failed',
   'profile-phase-scanning', 'profile-phase-analyzing', 'profile-phase-generating',
   'profile-dim-research-domain', 'profile-dim-reading-style',
