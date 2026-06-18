@@ -10,7 +10,7 @@
 import "mocha";
 import { expect } from "chai";
 import sinon from "sinon";
-import handlers from "../../src/core/skill/builtin/handlers/notes";
+import handlers from "../../src/core/tool/builtin/handlers/notes";
 import { createMockItem, setupHandlerTest } from "../helpers/handler-mock-factory";
 
 describe("notes handler", () => {

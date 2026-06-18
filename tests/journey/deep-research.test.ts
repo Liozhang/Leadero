@@ -19,12 +19,12 @@ describe("Journey: Deep Research", function () {
 
   let handle: any;
   let dataSet: any;
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
     handle = await setupTestEnv();
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
     dataSet = await createResearchDataSet(handle);
   });
 
@@ -86,11 +86,11 @@ describe("Journey: Deep Research", function () {
   it("should coordinate multiple tools in sequence", async () => {
     enableAIMock("agent_multi_tool");
     try {
-      const searchResult = await executeSkill.searchLibrary({ query: "attention" });
+      const searchResult = await executeTool.searchLibrary({ query: "attention" });
       expect(searchResult).to.exist;
 
       if (searchResult?.results?.length > 0) {
-        const itemResult = await executeSkill.getItem({ itemId: searchResult.results[0].id });
+        const itemResult = await executeTool.getItem({ itemId: searchResult.results[0].id });
         expect(itemResult).to.exist;
       }
     } finally {

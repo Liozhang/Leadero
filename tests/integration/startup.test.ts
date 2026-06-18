@@ -31,8 +31,8 @@ describe("Integration: Startup Smoke Test", function () {
     const aiRegistry = await import("../../src/core/ai/AIProviderRegistry");
     expect(aiRegistry.default).to.exist;
 
-    const skillRegistry = await import("../../src/core/skill/builtin/registry");
-    expect(skillRegistry.executeSkill).to.exist;
+    const skillRegistry = await import("../../src/core/tool/builtin/registry");
+    expect(skillRegistry.executeTool).to.exist;
 
     const bridgeHandlers = await import("../../src/bridge/handlers/sendMessage");
     expect(bridgeHandlers.handleSendMessage).to.exist;

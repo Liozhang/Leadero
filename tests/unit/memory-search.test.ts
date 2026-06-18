@@ -26,43 +26,43 @@ describe("memory-search", () => {
 
   describe("searchMemory", () => {
     it("should return empty array for empty keywords", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory([]);
       expect(result).to.have.length(0);
     });
 
     it("should return empty array for all-whitespace keywords", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["  ", " "]);
       expect(result).to.have.length(0);
     });
 
     it("should not crash when searching with valid keywords", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["test query"], { limit: 5 });
       expect(result).to.be.an("array");
     });
 
     it("should search profile observations path without crash", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["anything"], { limit: 10 });
       expect(result).to.be.an("array");
     });
 
     it("should respect limit parameter", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["test"], { limit: 2 });
       expect(result.length).to.be.at.most(2);
     });
 
     it("should filter by dimension when specified", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["test"], { dimension: "research_domain" });
       expect(result).to.be.an("array");
     });
 
     it("should return scored results", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["machine learning", "neural networks"], { limit: 10 });
       // Results should be sorted by score descending
       for (let i = 1; i < result.length; i++) {
@@ -71,7 +71,7 @@ describe("memory-search", () => {
     });
 
     it("should handle single keyword search", async () => {
-      const { searchMemory } = await import("../../src/core/skill/builtin/atomic/memory-search");
+      const { searchMemory } = await import("../../src/core/tool/builtin/atomic/memory-search");
       const result = await searchMemory(["algorithm"]);
       expect(result).to.be.an("array");
     });

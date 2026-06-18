@@ -15,8 +15,8 @@ import { detectFormulas } from "../../src/core/pdf/layout/FormulaDetector";
 import { detectCharts } from "../../src/core/pdf/layout/ChartDetector";
 import { detectScanPage } from "../../src/core/pdf/layout/ScanDetector";
 import { detectSections, classifyBlock } from "../../src/core/pdf/layout/SectionDetector";
-import { isDecorativeImage, encodePng } from "../../src/core/skill/builtin/atomic/pdf-image-extractor";
-import { analyzePdfStructure } from "../../src/core/skill/builtin/atomic/pdf-structure-analyzer";
+import { isDecorativeImage, encodePng } from "../../src/core/tool/builtin/atomic/pdf-image-extractor";
+import { analyzePdfStructure } from "../../src/core/tool/builtin/atomic/pdf-structure-analyzer";
 
 // ─── Helpers ─────────────────────────────────────────────────────────
 

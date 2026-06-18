@@ -25,7 +25,7 @@ describe("tasks handler", () => {
 
   // Helper: import handlers fresh
   async function getHandlers() {
-    return (await import("../../src/core/skill/builtin/handlers/tasks")).default;
+    return (await import("../../src/core/tool/builtin/handlers/tasks")).default;
   }
 
   // ── taskCreate ────────────────────────────────────────────────

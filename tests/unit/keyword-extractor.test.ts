@@ -9,7 +9,7 @@ import {
   extractKeywords,
   extractPaperKeywords,
   scoreKeywordRelevance,
-} from "../../src/core/skill/builtin/atomic/keyword-extractor";
+} from "../../src/core/tool/builtin/atomic/keyword-extractor";
 
 describe("extractKeywords", () => {
   it("should return empty array for short text (< 50 chars)", () => {

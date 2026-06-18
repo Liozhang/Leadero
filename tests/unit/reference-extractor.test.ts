@@ -9,7 +9,7 @@ import {
   extractReferences,
   hasReferencesSection,
   countReferences,
-} from "../../src/core/skill/builtin/atomic/reference-extractor";
+} from "../../src/core/tool/builtin/atomic/reference-extractor";
 
 const PAPER_WITH_REFS = `
 Introduction

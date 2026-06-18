@@ -15,12 +15,12 @@ describe("Journey: Research Workflow", function () {
 
   let handle: any;
   let dataSet: any;
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
     handle = await setupTestEnv();
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
     dataSet = await createResearchDataSet(handle);
   });
 
@@ -51,7 +51,7 @@ describe("Journey: Research Workflow", function () {
         expect(bundle.api.agent.execute.calledOnce).to.be.true;
 
         // Step 3: 生成摘要 Note
-        const noteResult = await executeSkill.storeHTML({
+        const noteResult = await executeTool.storeHTML({
           html: "<h1>摘要</h1><p>Transformer 架构基于自注意力机制。</p>",
           title: "Research Summary",
           mode: "note",
@@ -83,7 +83,7 @@ describe("Journey: Research Workflow", function () {
   it("should compare multiple papers", async () => {
     enableAIMock("chat_simple");
     try {
-      const comparison = await executeSkill.crossAnalyzePapers({
+      const comparison = await executeTool.crossAnalyzePapers({
         itemIds: [dataSet.papers[0], dataSet.papers[1]],
         aspect: "methodology",
       });

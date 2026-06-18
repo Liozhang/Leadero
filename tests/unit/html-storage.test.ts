@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { wrapNoteHtml, wrapSnapshotHtml } from "../../src/core/skill/builtin/atomic/html-storage";
+import { wrapNoteHtml, wrapSnapshotHtml } from "../../src/core/tool/builtin/atomic/html-storage";
 
 // ─── wrapNoteHtml ──────────────────────────────────────────────────
 

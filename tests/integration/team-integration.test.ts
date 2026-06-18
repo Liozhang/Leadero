@@ -44,37 +44,37 @@ describe("Team Modules", () => {
 // 3. Skill Handlers (using real Zotero APIs)
 // ============================================================
 describe("Skill Handlers", () => {
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
-    expect(executeSkill).to.exist;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
+    expect(executeTool).to.exist;
   });
 
   it("should have all 6 team skill handlers", () => {
-    expect(typeof executeSkill.explainText).to.equal("function");
-    expect(typeof executeSkill.summarizeSection).to.equal("function");
-    expect(typeof executeSkill.crossPaperQA).to.equal("function");
-    expect(typeof executeSkill.crossAnalyzePapers).to.equal("function");
-    expect(typeof executeSkill.clusterAnnotations).to.equal("function");
-    expect(typeof executeSkill.synthesizeNotes).to.equal("function");
+    expect(typeof executeTool.explainText).to.equal("function");
+    expect(typeof executeTool.summarizeSection).to.equal("function");
+    expect(typeof executeTool.crossPaperQA).to.equal("function");
+    expect(typeof executeTool.crossAnalyzePapers).to.equal("function");
+    expect(typeof executeTool.clusterAnnotations).to.equal("function");
+    expect(typeof executeTool.synthesizeNotes).to.equal("function");
   });
 
   it("existing handlers should still work", () => {
-    expect(typeof executeSkill.searchLibrary).to.equal("function");
-    expect(typeof executeSkill.getItem).to.equal("function");
-    expect(typeof executeSkill.getNotes).to.equal("function");
-    expect(typeof executeSkill.getAnnotations).to.equal("function");
-    expect(typeof executeSkill.createNote).to.equal("function");
-    expect(typeof executeSkill.updateTags).to.equal("function");
+    expect(typeof executeTool.searchLibrary).to.equal("function");
+    expect(typeof executeTool.getItem).to.equal("function");
+    expect(typeof executeTool.getNotes).to.equal("function");
+    expect(typeof executeTool.getAnnotations).to.equal("function");
+    expect(typeof executeTool.createNote).to.equal("function");
+    expect(typeof executeTool.updateTags).to.equal("function");
   });
 
   // --- Error path tests (real Zotero API errors) ---
 
   it("explainText should throw for non-existent item", async () => {
     try {
-      await executeSkill.explainText({ text: "test", itemId: 999999 });
+      await executeTool.explainText({ text: "test", itemId: 999999 });
       expect.fail("Should have thrown");
     } catch (e: any) {
       expect(e.message).to.include("not found");
@@ -83,7 +83,7 @@ describe("Skill Handlers", () => {
 
   it("crossPaperQA should throw for non-existent collection", async () => {
     try {
-      await executeSkill.crossPaperQA({ question: "test", collectionId: 999999 });
+      await executeTool.crossPaperQA({ question: "test", collectionId: 999999 });
       expect.fail("Should have thrown");
     } catch (e: any) {
       expect(e.message).to.include("not found");
@@ -91,7 +91,7 @@ describe("Skill Handlers", () => {
   });
 
   it("crossAnalyzePapers should need at least 2 papers", async () => {
-    const result = await executeSkill.crossAnalyzePapers({ itemIds: [999998, 999999] });
+    const result = await executeTool.crossAnalyzePapers({ itemIds: [999998, 999999] });
     // Non-existent items are skipped, resulting in < 2 papers
     expect(result).to.exist;
     expect(result.error || result.itemCount !== undefined).to.exist;
@@ -99,7 +99,7 @@ describe("Skill Handlers", () => {
 
   it("summarizeSection should throw for non-existent item", async () => {
     try {
-      await executeSkill.summarizeSection({ itemId: 999999, startPage: 1 });
+      await executeTool.summarizeSection({ itemId: 999999, startPage: 1 });
       expect.fail("Should have thrown");
     } catch (e: any) {
       expect(e.message).to.include("not found");
@@ -107,7 +107,7 @@ describe("Skill Handlers", () => {
   });
 
   it("clusterAnnotations should handle empty item list gracefully", async () => {
-    const result = await executeSkill.clusterAnnotations({ itemIds: [999999] });
+    const result = await executeTool.clusterAnnotations({ itemIds: [999999] });
     expect(result).to.exist;
     expect(result.totalAnnotations).to.equal(0);
     expect(result.clusters).to.deep.equal([]);
@@ -115,7 +115,7 @@ describe("Skill Handlers", () => {
 
   it("synthesizeNotes should throw for non-existent collection", async () => {
     try {
-      await executeSkill.synthesizeNotes({ collectionId: 999999 });
+      await executeTool.synthesizeNotes({ collectionId: 999999 });
       expect.fail("Should have thrown");
     } catch (e: any) {
       expect(e.message).to.include("not found");
@@ -127,13 +127,13 @@ describe("Skill Handlers", () => {
 // 4. Skill Handlers with Real Zotero Data (if available)
 // ============================================================
 describe("Skill Handlers with Real Data", () => {
-  let executeSkill: any;
+  let executeTool: any;
   let testItem: any;
   let testCollection: any;
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
 
     // Create a test item in the library
     testItem = new (Zotero as any).Item("journalArticle");
@@ -162,7 +162,7 @@ describe("Skill Handlers with Real Data", () => {
   });
 
   it("explainText should return paper context for real item", async () => {
-    const result = await executeSkill.explainText({
+    const result = await executeTool.explainText({
       text: "neural networks",
       itemId: testItem.id,
     });
@@ -172,13 +172,13 @@ describe("Skill Handlers with Real Data", () => {
   });
 
   it("getItem should return metadata for real item", async () => {
-    const result = await executeSkill.getItem({ itemId: testItem.id });
+    const result = await executeTool.getItem({ itemId: testItem.id });
     expect(result).to.exist;
     expect(result.title).to.equal("Test Paper for Integration Testing");
   });
 
   it("searchLibrary should find items by query", async () => {
-    const result = await executeSkill.searchLibrary({ query: "Integration Testing" });
+    const result = await executeTool.searchLibrary({ query: "Integration Testing" });
     expect(result).to.exist;
     expect(result.items).to.be.an("array");
     const found = result.items.some((i: any) => i.title?.includes("Integration Testing"));
@@ -186,7 +186,7 @@ describe("Skill Handlers with Real Data", () => {
   });
 
   it("crossPaperQA should handle collection with items", async () => {
-    const result = await executeSkill.crossPaperQA({
+    const result = await executeTool.crossPaperQA({
       question: "What is machine learning?",
       collectionId: testCollection.id,
     });
@@ -200,7 +200,7 @@ describe("Skill Handlers with Real Data", () => {
   });
 
   it("clusterAnnotations should work for item with no annotations", async () => {
-    const result = await executeSkill.clusterAnnotations({
+    const result = await executeTool.clusterAnnotations({
       itemIds: [testItem.id],
     });
     expect(result).to.exist;
@@ -208,7 +208,7 @@ describe("Skill Handlers with Real Data", () => {
   });
 
   it("crossAnalyzePapers should work for comparing same paper twice", async () => {
-    const result = await executeSkill.crossAnalyzePapers({
+    const result = await executeTool.crossAnalyzePapers({
       itemIds: [testItem.id, testItem.id],
       aspect: "methods",
     });
@@ -218,7 +218,7 @@ describe("Skill Handlers with Real Data", () => {
   });
 
   it("summarizeSection should handle item without PDF attachment", async () => {
-    const result = await executeSkill.summarizeSection({
+    const result = await executeTool.summarizeSection({
       itemId: testItem.id,
       startPage: 1,
     });

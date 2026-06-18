@@ -29,7 +29,7 @@ describe("memory handler", () => {
 
   // Helper: import handlers fresh
   async function getHandlers() {
-    return (await import("../../src/core/skill/builtin/handlers/memory")).default;
+    return (await import("../../src/core/tool/builtin/handlers/memory")).default;
   }
 
   // ── updateUserProfile ──────────────────────────────────────────

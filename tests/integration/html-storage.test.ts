@@ -17,7 +17,7 @@ describe("HTML Storage: Pure Functions", () => {
   let wrapSnapshotHtml: (html: string, title: string) => string;
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/atomic/html-storage");
+    const mod = await import("../../src/core/tool/builtin/atomic/html-storage");
     wrapNoteHtml = mod.wrapNoteHtml;
     wrapSnapshotHtml = mod.wrapSnapshotHtml;
   });
@@ -69,14 +69,14 @@ describe("HTML Storage: Pure Functions", () => {
 describe("HTML Storage: Handler Integration", function () {
   this.timeout(30000);
 
-  let executeSkill: any;
+  let executeTool: any;
   let testItem: any;
   let testCollection: any;
   const createdItems: number[] = [];
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
 
     testItem = new (Zotero as any).Item("journalArticle");
     testItem.setField("title", "HTML Storage Test Paper");
@@ -103,7 +103,7 @@ describe("HTML Storage: Handler Integration", function () {
   // --- storeHTML: Note mode ---
 
   it("should store HTML as a child note with parentItemId", async () => {
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html: "<h1>AI Analysis</h1><p>Key findings from the paper.</p>",
       title: "AI Analysis Note",
       mode: "note",
@@ -127,7 +127,7 @@ describe("HTML Storage: Handler Integration", function () {
   });
 
   it("should store HTML as a standalone note with collectionId", async () => {
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html: "<p>Standalone report content.</p>",
       title: "Standalone Report",
       mode: "note",
@@ -154,7 +154,7 @@ describe("HTML Storage: Handler Integration", function () {
       <table><tr><td>Metric</td><td>Value</td></tr><tr><td>Accuracy</td><td>95%</td></tr></table>
     `;
 
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html,
       title: "Research Report",
       mode: "snapshot",
@@ -182,7 +182,7 @@ describe("HTML Storage: Handler Integration", function () {
   });
 
   it("should store HTML as a standalone snapshot with collectionId", async () => {
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html: "<h2>Summary</h2><p>Generated summary content.</p>",
       title: "Summary Report",
       mode: "snapshot",
@@ -197,7 +197,7 @@ describe("HTML Storage: Handler Integration", function () {
   });
 
   it("should use custom URL when provided in snapshot mode", async () => {
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html: "<p>Custom URL test</p>",
       title: "Custom URL Report",
       mode: "snapshot",
@@ -216,7 +216,7 @@ describe("HTML Storage: Handler Integration", function () {
   // --- storeHTML: Error handling ---
 
   it("should return error for empty HTML content", async () => {
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html: "",
       title: "Empty Test",
       mode: "note",
@@ -228,7 +228,7 @@ describe("HTML Storage: Handler Integration", function () {
   });
 
   it("should default to note mode when mode is not snapshot", async () => {
-    const result = await executeSkill.storeHTML({
+    const result = await executeTool.storeHTML({
       html: "<p>Default mode test</p>",
       title: "Default Mode",
       mode: "note" as any,
@@ -247,11 +247,11 @@ describe("HTML Storage: Handler Integration", function () {
 describe("HTML Storage: Undo Support", function () {
   this.timeout(15000);
 
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
   });
 
   it("should support undo for store-html in note mode", async () => {
@@ -260,7 +260,7 @@ describe("HTML Storage: Undo Support", function () {
     await testItem.saveTx();
 
     try {
-      const result = await executeSkill.storeHTML({
+      const result = await executeTool.storeHTML({
         html: "<p>Undo me</p>",
         title: "Undo Test Note",
         mode: "note",
@@ -269,7 +269,7 @@ describe("HTML Storage: Undo Support", function () {
       expect(result.success).to.be.true;
 
       // Capture undo
-      const undo = await executeSkill.captureUndo(
+      const undo = await executeTool.captureUndo(
         "store-html",
         { mode: "note" },
         result,
@@ -302,7 +302,7 @@ describe("HTML Storage: Undo Support", function () {
     await testItem.saveTx();
 
     try {
-      const result = await executeSkill.storeHTML({
+      const result = await executeTool.storeHTML({
         html: "<p>Undo snapshot</p>",
         title: "Undo Snapshot",
         mode: "snapshot",
@@ -310,7 +310,7 @@ describe("HTML Storage: Undo Support", function () {
       });
       expect(result.success).to.be.true;
 
-      const undo = await executeSkill.captureUndo(
+      const undo = await executeTool.captureUndo(
         "store-html",
         { mode: "snapshot" },
         result,

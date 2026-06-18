@@ -25,7 +25,7 @@ describe("chat-history handler", () => {
   });
 
   async function getHandlers() {
-    return (await import("../../src/core/skill/builtin/handlers/chat-history")).default;
+    return (await import("../../src/core/tool/builtin/handlers/chat-history")).default;
   }
 
   // Helper: seed sessions and messages via DB mock

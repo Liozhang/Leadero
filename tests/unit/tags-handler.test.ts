@@ -8,7 +8,7 @@
 import "mocha";
 import { expect } from "chai";
 import sinon from "sinon";
-import handlers from "../../src/core/skill/builtin/handlers/tags";
+import handlers from "../../src/core/tool/builtin/handlers/tags";
 import { createMockItem, setupHandlerTest } from "../helpers/handler-mock-factory";
 
 describe("tags handler", () => {

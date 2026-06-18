@@ -32,7 +32,7 @@ describe("export handler", () => {
 
   // Helper: import handlers fresh
   async function getHandlers() {
-    return (await import("../../src/core/skill/builtin/handlers/export")).default;
+    return (await import("../../src/core/tool/builtin/handlers/export")).default;
   }
 
   // ── Handler structure ────────────────────────────────────────

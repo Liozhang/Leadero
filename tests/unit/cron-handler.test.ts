@@ -41,7 +41,7 @@ describe("cron handler", () => {
     sandbox = sinon.createSandbox();
 
     // Import handler and stub cronScheduler methods
-    const mod = await import("../../src/core/skill/builtin/handlers/cron");
+    const mod = await import("../../src/core/tool/builtin/handlers/cron");
     handlers = mod.default;
 
     // Stub cronScheduler — it's imported statically so we stub the singleton

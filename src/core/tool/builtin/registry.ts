@@ -38,10 +38,10 @@ import htmlStorageHandlers from "./handlers/html-storage";
 import discoveryHandlers from "./handlers/discovery";
 import semanticHandlers from "./handlers/semantic";
 
-// External skill modules (already split before this refactoring)
-import feedSkills from "./feedSkills";
-import duplicateSkills from "./duplicateSkills";
-import retractionSkills from "./retractionSkills";
+// External tool modules (already split before this refactoring)
+import feedTools from "./feedSkills";
+import duplicateTools from "./duplicateSkills";
+import retractionTools from "./retractionSkills";
 
 // Dependencies for handlers that remain in this file
 import modelRouter from "../../ai/ModelRouter";
@@ -149,15 +149,15 @@ export const executeTool = {
     name?: string;
     refreshHours?: number;
   }): Promise<any> {
-    return feedSkills["rss-subscribe"](args, null);
+    return feedTools["rss-subscribe"](args, null);
   },
 
   async rssListFeeds(_args: Record<string, never>): Promise<any> {
-    return feedSkills["rss-list-feeds"]({}, null);
+    return feedTools["rss-list-feeds"]({}, null);
   },
 
   async rssUpdateFeed(args: { feedKey: string }): Promise<any> {
-    return feedSkills["rss-update-feed"](args, null);
+    return feedTools["rss-update-feed"](args, null);
   },
 
   async rssListItems(args: {
@@ -165,11 +165,11 @@ export const executeTool = {
     maxItems?: number;
     unreadOnly?: boolean;
   }): Promise<any> {
-    return feedSkills["rss-list-items"](args, null);
+    return feedTools["rss-list-items"](args, null);
   },
 
   async rssDiscoverFromUrl(args: { url: string }): Promise<any> {
-    return feedSkills["discover-rss-feeds"](args, null);
+    return feedTools["discover-rss-feeds"](args, null);
   },
 
   async rssScoreRelevance(args: {
@@ -177,15 +177,15 @@ export const executeTool = {
     maxItems?: number;
     query?: string;
   }): Promise<any> {
-    return feedSkills["rss-score-relevance"](args, null);
+    return feedTools["rss-score-relevance"](args, null);
   },
 
   async rssReadArticle(args: { url: string }): Promise<any> {
-    return feedSkills["rss-read-article"](args, null);
+    return feedTools["rss-read-article"](args, null);
   },
 
   async duplicatesFind(args: { libraryID?: number; limit?: number }): Promise<any> {
-    return duplicateSkills["find-duplicates"](args, null);
+    return duplicateTools["find-duplicates"](args, null);
   },
 
   async duplicatesMerge(args: {
@@ -195,11 +195,11 @@ export const executeTool = {
     mergeNotes?: boolean;
     mergeTags?: boolean;
   }): Promise<any> {
-    return duplicateSkills["merge-duplicates"](args, null);
+    return duplicateTools["merge-duplicates"](args, null);
   },
 
   async duplicatesGetForItem(args: { itemID: number }): Promise<any> {
-    return (duplicateSkills as any)["duplicates-get-for-item"](args, null);
+    return (duplicateTools as any)["duplicates-get-for-item"](args, null);
   },
 
   async duplicatesMergeSet(args: {
@@ -225,7 +225,7 @@ export const executeTool = {
     const results: Array<{ secondaryItemID: number; success: boolean; error?: string }> = [];
     for (const secondaryID of secondaryItemIDs) {
       try {
-        const result = await duplicateSkills["merge-duplicates"](
+        const result = await duplicateTools["merge-duplicates"](
           { primaryItemID, secondaryItemID: secondaryID },
           null
         );
@@ -259,18 +259,18 @@ export const executeTool = {
   },
 
   async retractionsCheck(args: { itemId: number }): Promise<any> {
-    return (retractionSkills as any)["check-item-retraction"](args, null);
+    return (retractionTools as any)["check-item-retraction"](args, null);
   },
 
   async retractionsScanLibrary(args: {
     libraryID?: number;
     collectionId?: number;
   }): Promise<any> {
-    return (retractionSkills as any)["scan-library-retractions"](args, null);
+    return (retractionTools as any)["scan-library-retractions"](args, null);
   },
 
   async retractionsLookup(args: { identifier: string }): Promise<any> {
-    return retractionSkills["retractions-lookup"](args, null);
+    return retractionTools["retractions-lookup"](args, null);
   },
 
   // ── Citation Advisor (writing assistant) ────────────────────────

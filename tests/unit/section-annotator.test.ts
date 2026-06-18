@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { findKeySentences, estimateTextRects } from "../../src/core/skill/builtin/atomic/section-annotator";
+import { findKeySentences, estimateTextRects } from "../../src/core/tool/builtin/atomic/section-annotator";
 
 // ─── findKeySentences ─────────────────────────────────────────────
 

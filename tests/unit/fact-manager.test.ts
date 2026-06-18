@@ -26,7 +26,7 @@ describe("fact-manager", () => {
 
   describe("rememberFact", () => {
     it("should reject ephemeral facts with count patterns", async () => {
-      const { rememberFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const result = await rememberFact(
         "library size",
@@ -39,7 +39,7 @@ describe("fact-manager", () => {
     });
 
     it("should reject ephemeral facts with current state patterns", async () => {
-      const { rememberFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const result = await rememberFact(
         "current focus",
@@ -50,7 +50,7 @@ describe("fact-manager", () => {
     });
 
     it("should create a new fact when no existing key", async () => {
-      const { rememberFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const result = await rememberFact(
         "favorite_language",
@@ -62,7 +62,7 @@ describe("fact-manager", () => {
     });
 
     it("should silently update when content is similar", async () => {
-      const { rememberFact, getFacts } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact, getFacts } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       // Create first fact
       const r1 = await rememberFact(
@@ -82,7 +82,7 @@ describe("fact-manager", () => {
     });
 
     it("should auto-rename when content is different for same key", async () => {
-      const { rememberFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       // Create first fact
       await rememberFact(
@@ -101,7 +101,7 @@ describe("fact-manager", () => {
     });
 
     it("should handle TTL parameter", async () => {
-      const { rememberFact, getFacts } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact, getFacts } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const result = await rememberFact(
         "temp_note",
@@ -113,7 +113,7 @@ describe("fact-manager", () => {
     });
 
     it("should handle category parameter", async () => {
-      const { rememberFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const result = await rememberFact(
         "research_interest",
@@ -126,7 +126,7 @@ describe("fact-manager", () => {
     });
 
     it("should increment auto-rename counter for multiple conflicts", async () => {
-      const { rememberFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       // Create facts with same key but different content
       await rememberFact("conflict_key", "First completely different content about topic A");
@@ -146,14 +146,14 @@ describe("fact-manager", () => {
 
   describe("getFacts", () => {
     it("should return empty array when no facts", async () => {
-      const { getFacts } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { getFacts } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const facts = await getFacts();
       expect(facts).to.be.an("array");
     });
 
     it("should return created facts", async () => {
-      const { rememberFact, getFacts } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact, getFacts } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       await rememberFact("test_fact_1", "Fact content one");
       await rememberFact("test_fact_2", "Fact content two");
@@ -166,7 +166,7 @@ describe("fact-manager", () => {
     });
 
     it("should return facts with id, key, content", async () => {
-      const { rememberFact, getFacts } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact, getFacts } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       await rememberFact("structure_test", "Testing structure");
 
@@ -184,7 +184,7 @@ describe("fact-manager", () => {
 
   describe("forgetFact", () => {
     it("should delete an existing fact", async () => {
-      const { rememberFact, forgetFact, getFacts } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { rememberFact, forgetFact, getFacts } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const created = await rememberFact("delete_test", "To be deleted");
       expect(created.id).to.not.equal("");
@@ -197,14 +197,14 @@ describe("fact-manager", () => {
     });
 
     it("should return false for non-existent fact", async () => {
-      const { forgetFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { forgetFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       const result = await forgetFact("nonexistent-id-12345");
       expect(result).to.be.false;
     });
 
     it("should return false when deleting a non-fact entry", async () => {
-      const { forgetFact } = await import("../../src/core/skill/builtin/atomic/fact-manager");
+      const { forgetFact } = await import("../../src/core/tool/builtin/atomic/fact-manager");
 
       // Create a rule (different tier), not a fact
       const zotero = (globalThis as any).Zotero;

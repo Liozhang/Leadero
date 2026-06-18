@@ -13,12 +13,12 @@ describe("E2E: Reader Workflow", function () {
 
   let handle: any;
   let testPaper: number;
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
     handle = await setupTestEnv();
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
 
     testPaper = await createTestItem("journalArticle", {
       title: "Attention Is All You Need",
@@ -38,7 +38,7 @@ describe("E2E: Reader Workflow", function () {
   it("should extract annotations from item metadata", async () => {
     enableAIMock("chat_simple");
     try {
-      const result = await executeSkill.getItem({ itemId: testPaper });
+      const result = await executeTool.getItem({ itemId: testPaper });
       expect(result).to.exist;
       expect(result.title).to.include("Attention");
       expect(result.abstractNote).to.include("attention mechanisms");
@@ -81,7 +81,7 @@ describe("E2E: Reader Workflow", function () {
         </ul>
       `;
 
-      const result = await executeSkill.storeHTML({
+      const result = await executeTool.storeHTML({
         html: htmlContent,
         title: "AI Generated Summary",
         mode: "note",
@@ -113,7 +113,7 @@ describe("E2E: Reader Workflow", function () {
       });
       trackId(handle, "item", paper2);
 
-      const comparison = await executeSkill.crossAnalyzePapers({
+      const comparison = await executeTool.crossAnalyzePapers({
         itemIds: [testPaper, paper2],
         aspect: "methodology",
       });
@@ -128,7 +128,7 @@ describe("E2E: Reader Workflow", function () {
   it("should create Note with correct metadata", async () => {
     enableAIMock("chat_simple");
     try {
-      const result = await executeSkill.storeHTML({
+      const result = await executeTool.storeHTML({
         html: "<p>Metadata test note</p>",
         title: "Metadata Test",
         mode: "note",

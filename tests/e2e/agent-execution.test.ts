@@ -13,7 +13,7 @@ describe("E2E: Agent Execution", function () {
 
   let handle: any;
   let testItem: number;
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
     handle = await setupTestEnv();
@@ -22,8 +22,8 @@ describe("E2E: Agent Execution", function () {
       abstractNote: "Reinforcement learning for robotics control with deep neural networks.",
     });
     trackId(handle, "item", testItem);
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
   });
 
   after(async () => {
@@ -33,7 +33,7 @@ describe("E2E: Agent Execution", function () {
   it("should execute single tool call via Agent", async () => {
     enableAIMock("agent_single_tool");
     try {
-      const result = await executeSkill.searchLibrary({ query: "machine learning" });
+      const result = await executeTool.searchLibrary({ query: "machine learning" });
       expect(result).to.exist;
       expect(result).to.be.an("object");
     } finally {
@@ -44,11 +44,11 @@ describe("E2E: Agent Execution", function () {
   it("should chain multiple tool calls", async () => {
     enableAIMock("agent_multi_tool");
     try {
-      const searchResult = await executeSkill.searchLibrary({ query: "attention mechanism" });
+      const searchResult = await executeTool.searchLibrary({ query: "attention mechanism" });
       expect(searchResult).to.exist;
 
       if (searchResult?.results?.length > 0) {
-        const itemResult = await executeSkill.getItem({ itemId: searchResult.results[0].id });
+        const itemResult = await executeTool.getItem({ itemId: searchResult.results[0].id });
         expect(itemResult).to.exist;
       }
     } finally {
@@ -59,7 +59,7 @@ describe("E2E: Agent Execution", function () {
   it("should handle tool call failure gracefully", async () => {
     enableAIMock("agent_with_error");
     try {
-      const result = await executeSkill.searchLibrary({ query: "xyznonexistent12345" });
+      const result = await executeTool.searchLibrary({ query: "xyznonexistent12345" });
       expect(result).to.exist;
     } finally {
       disableAIMock();

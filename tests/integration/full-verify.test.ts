@@ -51,11 +51,11 @@ describe("Full Verify: Plugin State", () => {
 // 2. All Skill Handlers
 // ============================================================
 describe("Full Verify: All Skill Handlers", () => {
-  let executeSkill: any;
+  let executeTool: any;
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
   });
 
   describe("Existing handlers (pre-team)", () => {
@@ -65,7 +65,7 @@ describe("Full Verify: All Skill Handlers", () => {
     ];
     for (const name of existingSkills) {
       it(`${name} should be a function`, () => {
-        expect(typeof executeSkill[name]).to.equal("function");
+        expect(typeof executeTool[name]).to.equal("function");
       });
     }
   });
@@ -77,7 +77,7 @@ describe("Full Verify: All Skill Handlers", () => {
     ];
     for (const name of teamSkills) {
       it(`${name} should be a function`, () => {
-        expect(typeof executeSkill[name]).to.equal("function");
+        expect(typeof executeTool[name]).to.equal("function");
       });
     }
   });
@@ -89,14 +89,14 @@ describe("Full Verify: All Skill Handlers", () => {
 describe("Full Verify: Real Zotero CRUD + Skills", function () {
   this.timeout(30000);
 
-  let executeSkill: any;
+  let executeTool: any;
   let testItem: any;
   let testCollection: any;
   let testNote: any;
 
   before(async () => {
-    const mod = await import("../../src/core/skill/builtin/registry");
-    executeSkill = mod.executeSkill;
+    const mod = await import("../../src/core/tool/builtin/registry");
+    executeTool = mod.executeTool;
 
     // Create test item
     testItem = new (Zotero as any).Item("journalArticle");
@@ -146,7 +146,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: searchLibrary ---
   it("searchLibrary should find the test item", async () => {
-    const result = await executeSkill.searchLibrary({ query: "Transformer Architecture" });
+    const result = await executeTool.searchLibrary({ query: "Transformer Architecture" });
     expect(result).to.exist;
     expect(result.items).to.be.an("array");
     const found = result.items.some((i: any) => i.title?.includes("Transformer"));
@@ -155,7 +155,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: getItem ---
   it("getItem should return full metadata", async () => {
-    const result = await executeSkill.getItem({ itemId: testItem.id });
+    const result = await executeTool.getItem({ itemId: testItem.id });
     expect(result).to.exist;
     expect(result.title).to.include("Transformer");
     expect(result.abstractNote).to.include("self-attention");
@@ -165,7 +165,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: createNote ---
   it("createNote should create a Zotero note", async () => {
-    const result = await executeSkill.createNote({
+    const result = await executeTool.createNote({
       parentItemId: testItem.id,
       content: "<h1>Test Note</h1><p>This is a verification note.</p>",
     });
@@ -181,7 +181,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: getNotes ---
   it("getNotes should return the created note", async () => {
-    const result = await executeSkill.getNotes({ itemId: testItem.id });
+    const result = await executeTool.getNotes({ itemId: testItem.id });
     expect(result).to.exist;
     // getNotes returns an array of note objects
     if (Array.isArray(result)) {
@@ -193,7 +193,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: updateTags ---
   it("updateTags should add tags to item", async () => {
-    const result = await executeSkill.updateTags({
+    const result = await executeTool.updateTags({
       itemIds: [testItem.id],
       action: "add",
       tags: ["machine-learning", "transformer"],
@@ -208,7 +208,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: explainText ---
   it("explainText should return paper context", async () => {
-    const result = await executeSkill.explainText({
+    const result = await executeTool.explainText({
       text: "self-attention",
       itemId: testItem.id,
     });
@@ -220,7 +220,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: crossAnalyzePapers ---
   it("crossAnalyzePapers should compare same item twice", async () => {
-    const result = await executeSkill.crossAnalyzePapers({
+    const result = await executeTool.crossAnalyzePapers({
       itemIds: [testItem.id, testItem.id],
       aspect: "methodology",
     });
@@ -232,7 +232,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: clusterAnnotations ---
   it("clusterAnnotations should handle item with no annotations", async () => {
-    const result = await executeSkill.clusterAnnotations({ itemIds: [testItem.id] });
+    const result = await executeTool.clusterAnnotations({ itemIds: [testItem.id] });
     expect(result).to.exist;
     expect(result.totalAnnotations).to.equal(0);
     expect(result.clusters).to.deep.equal([]);
@@ -240,7 +240,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: crossPaperQA ---
   it("crossPaperQA should handle collection (may fail without embeddings)", async () => {
-    const result = await executeSkill.crossPaperQA({
+    const result = await executeTool.crossPaperQA({
       question: "What is the Transformer architecture?",
       collectionId: testCollection.id,
     });
@@ -255,7 +255,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: synthesizeNotes ---
   it("synthesizeNotes should handle collection with no annotations", async () => {
-    const result = await executeSkill.synthesizeNotes({ collectionId: testCollection.id });
+    const result = await executeTool.synthesizeNotes({ collectionId: testCollection.id });
     expect(result).to.exist;
     if (result.error) {
       expect(result.error).to.include("No annotations");
@@ -264,7 +264,7 @@ describe("Full Verify: Real Zotero CRUD + Skills", function () {
 
   // --- Skill: summarizeSection ---
   it("summarizeSection should return error for item without PDF", async () => {
-    const result = await executeSkill.summarizeSection({
+    const result = await executeTool.summarizeSection({
       itemId: testItem.id,
       startPage: 1,
     });

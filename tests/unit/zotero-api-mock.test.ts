@@ -13,7 +13,7 @@ import { expect } from "chai";
 import {
   heuristicScorePaper,
   scoreRelevance,
-} from "../../src/core/skill/builtin/atomic/paper-scorer";
+} from "../../src/core/tool/builtin/atomic/paper-scorer";
 import { DOMAIN_AUTHORITY } from "../../src/core/search/scoring/search-result-scorer";
 
 // ── Mock factory: create a Zotero item-like object ──

@@ -25,7 +25,7 @@ describe("diagnostics handler", () => {
     it("should return summary with total, ok, errors, skipped counts", async function () {
       this.timeout(30000);
 
-      const handlers = (await import("../../src/core/skill/builtin/handlers/diagnostics")).default;
+      const handlers = (await import("../../src/core/tool/builtin/handlers/diagnostics")).default;
       const result = await handlers.diagnoseTools({});
 
       expect(result).to.have.property("summary");
@@ -41,7 +41,7 @@ describe("diagnostics handler", () => {
     it("should return results array with status per tool", async function () {
       this.timeout(30000);
 
-      const handlers = (await import("../../src/core/skill/builtin/handlers/diagnostics")).default;
+      const handlers = (await import("../../src/core/tool/builtin/handlers/diagnostics")).default;
       const result = await handlers.diagnoseTools({});
 
       expect(result).to.have.property("results");
@@ -58,7 +58,7 @@ describe("diagnostics handler", () => {
     it("should skip tools in SKIP_TOOLS list", async function () {
       this.timeout(30000);
 
-      const handlers = (await import("../../src/core/skill/builtin/handlers/diagnostics")).default;
+      const handlers = (await import("../../src/core/tool/builtin/handlers/diagnostics")).default;
       const result = await handlers.diagnoseTools({});
 
       const skippedIds = result.results
@@ -74,7 +74,7 @@ describe("diagnostics handler", () => {
     it("should include failed tools with error details", async function () {
       this.timeout(30000);
 
-      const handlers = (await import("../../src/core/skill/builtin/handlers/diagnostics")).default;
+      const handlers = (await import("../../src/core/tool/builtin/handlers/diagnostics")).default;
       const result = await handlers.diagnoseTools({});
 
       expect(result).to.have.property("failed");
@@ -90,7 +90,7 @@ describe("diagnostics handler", () => {
     it("should complete within reasonable time", async function () {
       this.timeout(30000);
 
-      const handlers = (await import("../../src/core/skill/builtin/handlers/diagnostics")).default;
+      const handlers = (await import("../../src/core/tool/builtin/handlers/diagnostics")).default;
       const start = Date.now();
       await handlers.diagnoseTools({});
       const duration = Date.now() - start;
