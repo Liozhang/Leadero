@@ -24,7 +24,7 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
   } else if (result) {
     text = result.text || result.content || result.pages || '';
     title = result.title || '';
-    pageCount = result.pageCount || result.pages?.length ?? 0;
+    pageCount = result.pageCount ?? result.pages?.length ?? 0;
   }
 
   if (!text) {
