@@ -7,7 +7,7 @@
  */
 
 import type { ChatMessage } from "../../../types/chat";
-import { ChatMessageRow, rowToMessage } from "./types";
+import { ChatMessageRow, rowToMessage, generateDefaultTitle } from "./types";
 
 export async function addMessage(
   sessionId: string,
@@ -26,6 +26,21 @@ export async function addMessage(
   }
 
   await Zotero.DB.executeTransaction(async () => {
+    // Ensure session exists to avoid FK constraint failure when
+    // ensureSessionPersisted() hasn't completed yet (race condition)
+    const sessionRows = (await Zotero.DB.queryAsync(
+      "SELECT id FROM leadero_chat_sessions WHERE id = ?",
+      [sessionId],
+    )) as Array<{ id: string }>;
+    if (!sessionRows || sessionRows.length === 0) {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_chat_sessions
+         (id, soul_id, title, created_at, updated_at, message_count, pinned, context)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sessionId, soulId, generateDefaultTitle(), now, now, 0, 0, null],
+      );
+    }
+
     await Zotero.DB.queryAsync(
       `INSERT INTO leadero_chat_messages
         (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
