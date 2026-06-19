@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { ChevronDownIcon } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
 import { getString } from '../../../utils/locale';
+import { truncate } from '../../../../utils/truncate';
 
 interface ArgumentDisplayProps {
   args: Record<string, any>;
@@ -53,7 +54,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
 
   // String: show quoted, truncate long
   if (typeof value === 'string') {
-    const display = value.length > 120 ? value.slice(0, 120) + '...' : value;
+    const display = truncate(value, 120);
     return (
       <div className="tool-call-arg-row">
         <span className="tool-call-arg-key">{name}</span>

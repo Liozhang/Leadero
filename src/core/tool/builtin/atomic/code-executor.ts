@@ -9,6 +9,7 @@
 
 import CodeExecutor, { type ExecutionResult } from "../../../security/CodeExecutor";
 import { getPref } from "../../../../utils/prefs";
+import { truncate } from "../../../../utils/truncate";
 
 export interface ExecuteCodeArgs {
   language: string;
@@ -58,8 +59,7 @@ export async function executeCodeSkill(
 
 function buildDisplayCommand(language: string, code: string): string {
   const firstLine = code.split("\n")[0].trim();
-  const truncated =
-    firstLine.length > 120 ? firstLine.substring(0, 120) + "..." : firstLine;
+  const truncated = truncate(firstLine, 120);
 
   switch (language) {
     case "python":

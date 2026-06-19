@@ -8,6 +8,7 @@
  */
 
 import { getPref, setPref } from "../../utils/prefs";
+import { truncate } from "../../utils/truncate";
 
 // ── Types ────────────────────────────────────────────────
 
@@ -305,7 +306,7 @@ export class PermissionManager {
         if (args.language) parts.push(`Language: ${args.language}`);
         if (args.code) {
           const firstLine = String(args.code).split("\n")[0].trim();
-          const truncated = firstLine.length > 100 ? firstLine.substring(0, 100) + "..." : firstLine;
+          const truncated = truncate(firstLine, 100);
           parts.push(`Code: ${truncated}`);
         }
       }
@@ -441,9 +442,7 @@ export class PermissionManager {
       Ci.nsIPrompt.BUTTON_POS_2 * BUTTON_TITLE_IS_STRING;
 
     // Truncate display command for readability
-    const truncated = displayCommand.length > 500
-      ? displayCommand.substring(0, 500) + "\n..."
-      : displayCommand;
+    const truncated = truncate(displayCommand, 500, { suffix: '\n...' });
 
     const message =
       `Allow execution of the following ${language} code?\n\n` +

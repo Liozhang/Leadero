@@ -1,0 +1,371 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { getString } from '../../../utils/locale';
+import { SearchableSelect } from '../../ui/SearchableSelect';
+import Button from '../../ui/Button';
+import {
+  GridViewIconSvg, ListViewIconSvg, XIconSvg,
+} from '../../../utils/icons';
+import { ICON } from '../../../utils/iconSizes';
+import {
+  brainRequest,
+  DEFAULT_LEVEL,
+  DEFAULT_TYPE,
+  LEVEL_NAMES,
+  LEVEL_TOOLTIPS,
+} from '../shared';
+import { useTypeName } from '../hooks/useTypeName';
+
+const PAGE_SIZE = 12;
+
+/** Concepts Tab (merged Concept Browser + Content Manager): search, filter,
+ *  browse (card / table), select, hide, export, and inspect concept detail. */
+export function BrainConceptsTab(): React.ReactElement {
+  const getTypeName = useTypeName();
+  const [query, setQuery] = useState('');
+  const [domain, setDomain] = useState('');
+  const [filterItemId, setFilterItemId] = useState<number | undefined>(undefined);
+  const [filterCollectionId, setFilterCollectionId] = useState<number | undefined>(undefined);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [items, setItems] = useState<any[]>([]);
+  const [domains, setDomains] = useState<string[]>([]);
+  const [processedItems, setProcessedItems] = useState<Array<{ id: number; title: string }>>([]);
+  const [collections, setCollections] = useState<Array<{ id: number; name: string }>>([]);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
+  const [showHidden, setShowHidden] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<any>(null);
+  const [detailData, setDetailData] = useState<any>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  const search = useCallback(async (q: string, d: string, p: number, fItemId?: number, fColId?: number, hidden?: boolean) => {
+    try {
+      const filters: Record<string, any> = {};
+      if (d) filters.domain = d;
+      if (fItemId != null) filters.itemId = fItemId;
+      if (fColId != null) filters.collectionId = fColId;
+      if (hidden) filters.showHidden = true;
+      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
+        query: q,
+        filters,
+        page: p,
+        pageSize: PAGE_SIZE,
+      });
+      if (result) {
+        setItems(result.items || []);
+        setTotal(result.total || 0);
+      }
+    } catch { /* silent */ }
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const d = await brainRequest<string[]>('brain.getAllDomains');
+        if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
+      } catch { /* silent */ }
+      try {
+        const pi = await brainRequest<Array<{ id: number; title: string }>>('brain.getProcessedItems');
+        if (Array.isArray(pi)) setProcessedItems(pi);
+      } catch { /* silent */ }
+      try {
+        const c = await brainRequest<Array<{ id: number; name: string }>>('brain.getCollections');
+        if (Array.isArray(c)) setCollections(c);
+      } catch { /* silent */ }
+    })();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => { search(query, domain, page, filterItemId, filterCollectionId, showHidden); }, 300);
+    return () => clearTimeout(timer);
+  }, [query, domain, page, filterItemId, filterCollectionId, showHidden, search]);
+
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+
+  const handleToggleHidden = async (id: number, hidden: boolean) => {
+    try {
+      const res = await brainRequest<{ success: boolean }>('brain.toggleHidden', { id, hidden });
+      if (res) {
+        setItems(prev => prev.map(c => c.id === id ? { ...c, isHidden: hidden } : c));
+      }
+    } catch { /* silent */ }
+  };
+
+  const toggleSelect = (id: number) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const openDetail = async (concept: any) => {
+    setDetailTarget(concept);
+    setDetailData(null);
+    setDetailLoading(true);
+    try {
+      const result = await brainRequest<any>('brain.getConceptDetail', { id: concept.id });
+      if (result) setDetailData(result);
+    } catch { /* silent */ }
+    setDetailLoading(false);
+  };
+
+  const toggleAll = () => {
+    if (selected.size === items.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(items.map(i => i.id)));
+    }
+  };
+
+  const deleteSelected = async () => {
+    if (selected.size === 0) return;
+    try {
+      const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
+      if (res) {
+        setSelected(new Set());
+        search(query, domain, page, filterItemId, filterCollectionId, showHidden);
+      }
+    } catch { /* silent */ }
+  };
+
+  const exportSelected = async () => {
+    try {
+      const ids = selected.size > 0 ? Array.from(selected) : undefined;
+      const result = await brainRequest<any>('brain.exportKnowledge', { ids, format: 'json' });
+      if (result) {
+        const dataStr = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `brain-export-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch { /* silent */ }
+  };
+
+  return (
+    <>
+      <div className="brain-content-header">
+        <h2>{getString('brain-concepts-title')}</h2>
+        <p>{getString('brain-concepts-desc')}</p>
+      </div>
+
+      <div className="brain-search-bar">
+        <input
+          className="brain-search-input"
+          placeholder={getString('brain-search-placeholder')}
+          value={query}
+          onChange={e => { setQuery(e.target.value); setPage(1); }}
+        />
+        <select
+          className="brain-filter-select"
+          value={domain}
+          onChange={e => { setDomain(e.target.value); setPage(1); }}
+        >
+          <option value="">{getString('brain-all-domains')}</option>
+          {domains.map(d => <option key={d} value={d}>{d}</option>)}
+        </select>
+        <SearchableSelect
+          options={processedItems.map(item => ({ id: item.id, label: item.title }))}
+          value={filterItemId}
+          onChange={v => { setFilterItemId(v as number | undefined); setFilterCollectionId(undefined); setPage(1); }}
+          placeholder={getString('brain-filter-item')}
+        />
+        <SearchableSelect
+          options={collections.map(c => ({ id: c.id, label: c.name }))}
+          value={filterCollectionId}
+          onChange={v => { setFilterCollectionId(v as number | undefined); setFilterItemId(undefined); setPage(1); }}
+          placeholder={getString('brain-filter-collection')}
+        />
+        <div className="brain-view-toggle">
+          <button
+            className={`brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
+            onClick={() => setViewMode('card')}
+            title={getString('brain-view-card')}
+          >
+            <GridViewIconSvg size={ICON.sm} />
+          </button>
+          <button
+            className={`brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title={getString('brain-view-table')}
+          >
+            <ListViewIconSvg size={ICON.sm} />
+          </button>
+        </div>
+        <label className="brain-checkbox-label brain-show-hidden-toggle">
+          <input type="checkbox" checked={showHidden} onChange={e => { setShowHidden(e.target.checked); setPage(1); }} />
+          {getString('brain-show-hidden')}
+        </label>
+      </div>
+      {selected.size > 0 && (
+        <div className="brain-cm-toolbar">
+          <label className="brain-checkbox-label">
+            <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
+            {getString('brain-selected-count', { count: selected.size })}
+          </label>
+          <Button size="md" variant="outline" className="danger" onClick={deleteSelected}>
+            {getString('brain-remove-selected')}
+          </Button>
+          <Button size="md" variant="outline" onClick={exportSelected}>
+            {getString('brain-export')}
+          </Button>
+          <span className="brain-flex-1" />
+          <span className="brain-total-count">{getString('brain-total-count', { count: total })}</span>
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <div className="leadero-empty">
+          <div className="leadero-empty-title">{getString('brain-no-concepts')}</div>
+          <div className="leadero-empty-desc">{getString('brain-no-concepts-desc')}</div>
+        </div>
+      ) : viewMode === 'card' ? (
+        /* ── Card View ── */
+        <div className="brain-concept-grid">
+          {items.map(c => (
+            <div key={c.id} className={`brain-concept-card ${c.isHidden ? 'brain-concept-hidden' : ''}`} onClick={() => openDetail(c)}>
+              <div className="brain-insights-close" onClick={e => e.stopPropagation()}>
+                <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
+              </div>
+              <div className="brain-concept-header">
+                <span className="brain-concept-name">{c.concept}</span>
+                <span className={`brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>
+                  {c.level || DEFAULT_LEVEL}
+                </span>
+                {(c as any).knowledgeType && (
+                  <span className={`brain-concept-type type-${(c as any).knowledgeType}`} title={getTypeName((c as any).knowledgeType)}>
+                    {getTypeName((c as any).knowledgeType)}
+                  </span>
+                )}
+              </div>
+              {c.description && <div className="brain-concept-desc">{c.description}</div>}
+              <div className="brain-concept-meta">
+                {c.domain && <span className="brain-concept-domain">{c.domain}</span>}
+                {c.confidence != null && (
+                  <span className="brain-concept-confidence">
+                    {getString('brain-confidence')} {(c.confidence * 100).toFixed(0)}%
+                  </span>
+                )}
+                {c.sourceTitle && (
+                  <span className="brain-concept-source">{getString('brain-source')}: {c.sourceTitle}</span>
+                )}
+              </div>
+              <div className="brain-concept-actions" onClick={e => e.stopPropagation()}>
+                <Button size="md" variant="outline" onClick={() => handleToggleHidden(c.id, !c.isHidden)}>
+                  {c.isHidden ? getString('brain-unhide') : getString('brain-hide')}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* ── Table View ── */
+        <>
+          <div className="brain-cm-header">
+            <span className="cmh-check">
+              <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
+            </span>
+            <span className="cmh-name">{getString('brain-col-concept')}</span>
+            <span className="cmh-domain">{getString('brain-col-domain')}</span>
+            <span className="cmh-level">{getString('brain-col-level')}</span>
+          </div>
+          <div className="brain-cm-list">
+            {items.map(c => (
+              <div
+                key={c.id}
+                className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''} ${c.isHidden ? 'brain-concept-hidden' : ''}`}
+                onClick={() => openDetail(c)}
+              >
+                <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
+                <span className="cm-name">{c.concept}</span>
+                <span className="cm-domain">{c.domain || '—'}</span>
+                <span className="cm-level" title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>{c.level || DEFAULT_LEVEL}</span>
+                <span className={`cm-type type-${(c as any).knowledgeType || DEFAULT_TYPE}`} title={getTypeName((c as any).knowledgeType || DEFAULT_TYPE)}>{getTypeName((c as any).knowledgeType || DEFAULT_TYPE)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {totalPages > 1 && (
+        <div className="leadero-pagination">
+          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
+          <span className="leadero-pagination-info">{page} / {totalPages}</span>
+          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
+        </div>
+      )}
+
+      {/* ── Concept Detail Dialog ── */}
+      {detailTarget && (
+        <div className="leadero-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
+          <div className="leadero-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
+            <div className="brain-row-between">
+              <h3 className="brain-flex-1">{detailTarget.concept}</h3>
+              <Button variant="outline" className="brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('brain-detail-close')}><XIconSvg size={ICON.sm} /></Button>
+            </div>
+            <div className="brain-concept-stats">
+              <span className={`brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>
+                {LEVEL_NAMES(detailTarget.level || DEFAULT_LEVEL)}
+              </span>
+              {(detailTarget as any).knowledgeType && (
+                <span className={`brain-concept-type type-${(detailTarget as any).knowledgeType}`}>
+                  {getTypeName((detailTarget as any).knowledgeType)}
+                </span>
+              )}
+              {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
+              {detailTarget.confidence != null && (
+                <span className="brain-concept-confidence">
+                  {getString('brain-confidence')} {(detailTarget.confidence * 100).toFixed(0)}%
+                </span>
+              )}
+            </div>
+            {detailTarget.description && (
+              <p className="brain-detail-desc">{detailTarget.description}</p>
+            )}
+            {detailTarget.keywords?.length > 0 && (
+              <div className="brain-detail-keywords-section">
+                <span className="brain-label-secondary">
+                  {getString('brain-detail-keywords')}:
+                </span>
+                {detailTarget.keywords.map((k: string) => (
+                  <span key={k} className="brain-seed-chip brain-domain-tag">{k}</span>
+                ))}
+              </div>
+            )}
+            {detailTarget.createdAt && (
+              <div className="brain-detail-date">
+                {getString('brain-detail-created')}: {new Date(detailTarget.createdAt).toLocaleDateString()}
+              </div>
+            )}
+            {detailLoading ? (
+              <div className="brain-concept-center"><div className="leadero-spinner" /></div>
+            ) : detailData?.relations?.length > 0 ? (
+              <div>
+                <div className="brain-section-title">
+                  {getString('brain-detail-relations')} ({detailData.relations.length})
+                </div>
+                <div className="brain-relation-list">
+                  {detailData.relations.map((r: any) => (
+                    <div key={r.id} className="brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })}>
+                      <span className="brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
+                      <span className="brain-relation-name">{r.conceptName}</span>
+                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel} brain-text-2xs`}>{LEVEL_NAMES(r.conceptLevel)}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : !detailLoading && (
+              <div className="brain-detail-no-relations">
+                {getString('brain-detail-no-relations')}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

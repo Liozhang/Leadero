@@ -10,13 +10,9 @@
 import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
+import { truncate } from '../../../utils/truncate';
+import { formatDate } from '../../../utils/formatTime';
 import type { EntityEvidence } from '../../../types/discovery';
-
-function formatTime(ts: number): string {
-  if (!ts) return '';
-  const d = new Date(ts);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
 
 function evidenceTypeLabel(type: string): string {
   const map: Record<string, string> = {
@@ -81,7 +77,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
                 <div className="discovery-evidence-meta">
                   <span className="discovery-evidence-type-label">{evidenceTypeLabel(ev.evidence_type)}</span>
                   <span className="discovery-evidence-sep">·</span>
-                  <span className="discovery-evidence-time">{formatTime(ev.created_at)}</span>
+                  <span className="discovery-evidence-time">{formatDate(ev.created_at)}</span>
                 </div>
               </div>
               <span className={`discovery-evidence-conf conf-${confidenceLevel}`}>
@@ -94,7 +90,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
                 className={`discovery-evidence-excerpt${isExpanded ? ' expanded' : ''}`}
                 onClick={() => setExpandedId(isExpanded ? null : ev.id)}
               >
-                {isExpanded ? ev.excerpt : ev.excerpt.slice(0, 150) + (ev.excerpt.length > 150 ? '...' : '')}
+                {isExpanded ? ev.excerpt : truncate(ev.excerpt, 150)}
               </div>
             )}
 

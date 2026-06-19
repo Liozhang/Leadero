@@ -36,6 +36,7 @@ import { sendToBackend, onBackendEvent } from '../utils/bridge';
 import { createSession } from '../utils/sessionHelpers';
 import { getStore } from '../store';
 import { getString, friendlyErrorMessage } from '../utils/locale';
+import { truncate } from '../../utils/truncate';
 
 import type { ChatMessage, SendOptions } from '../../types/chat';
 
@@ -455,7 +456,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   function handleQuoteMessage(messageId: string) {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
-    const content = msg.content.length > 300 ? msg.content.substring(0, 300) + '...' : msg.content;
+    const content = truncate(msg.content, 300);
     getStore().set(inputTextAtom, `> ${content}\n\n`);
   }
 

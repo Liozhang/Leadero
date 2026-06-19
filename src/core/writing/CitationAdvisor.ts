@@ -12,6 +12,7 @@ import {
   assignCitationNumbers,
   aggregateBibliography,
 } from "../citation/InlineCitationFormatter";
+import { truncate } from "../../utils/truncate";
 
 export interface InlineCitationsResult {
   results: ParagraphCitation[];
@@ -264,7 +265,7 @@ class CitationAdvisor {
 
           results[i] = {
             paragraphIndex: i,
-            paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
+            paragraphPreview: truncate(para, 80),
             citations,
           };
         } catch (e) {
@@ -278,7 +279,7 @@ class CitationAdvisor {
           );
           results[i] = {
             paragraphIndex: i,
-            paragraphPreview: para.length > 80 ? para.slice(0, 80) + "..." : para,
+            paragraphPreview: truncate(para, 80),
             citations: [],
           };
         }

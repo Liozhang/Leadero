@@ -17,6 +17,7 @@ import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
+import { truncate } from "../../utils/truncate";
 import toolResultCache from "../cache/ToolResultCache";
 import providerHealthChecker from "../search/ProviderHealthChecker";
 import type { ErrorType } from "../../types/experience";
@@ -926,7 +927,7 @@ export class ToolManager {
       // Truncate input summary to avoid flooding the DB
       let inputSummary = "";
       try {
-        inputSummary = toolArgs.length > 200 ? toolArgs.slice(0, 200) + "..." : toolArgs;
+        inputSummary = truncate(toolArgs, 200);
       } catch { /* ignore */ }
 
       await experienceStore.record({
@@ -980,7 +981,7 @@ export class ToolManager {
 
     // Note content: truncate to 500 chars for diff display
     if (typeof preState === 'string') {
-      return preState.length > 500 ? preState.slice(0, 500) + '...' : preState;
+      return truncate(preState, 500);
     }
 
     // Annotation preState objects — keep as-is (small)

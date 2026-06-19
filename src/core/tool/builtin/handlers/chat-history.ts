@@ -1,12 +1,14 @@
 /** chat-history skill handlers — read-only access to chat sessions and messages. */
 
+import { truncate } from "../../../../utils/truncate";
+
 /** Extract a short snippet around the first occurrence of query in text. */
 function extractSnippet(text: string, query: string): string {
   if (!text) return "";
   const lowerText = text.toLowerCase();
   const lowerQuery = query.toLowerCase();
   const idx = lowerText.indexOf(lowerQuery);
-  if (idx === -1) return text.slice(0, 120) + (text.length > 120 ? "..." : "");
+  if (idx === -1) return truncate(text, 120);
   const start = Math.max(0, idx - 40);
   const end = Math.min(text.length, idx + query.length + 80);
   let snippet = "";

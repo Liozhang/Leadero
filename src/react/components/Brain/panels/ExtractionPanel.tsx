@@ -1,0 +1,245 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { getString } from '../../../utils/locale';
+import Button from '../../ui/Button';
+import {
+  PlayFillIconSvg, StopCircleIconSvg,
+} from '../../../utils/icons';
+import { ICON } from '../../../utils/iconSizes';
+import {
+  brainRequest,
+  type BrainStats,
+  type ExtractionMode,
+  type ExtractionProgress,
+  type ExtractionResult,
+  type ExtractionStatus,
+} from '../shared';
+
+/** Extraction control panel: pick scope, start/cancel, observe progress. */
+export function ExtractionPanel({
+  stats,
+  onRefresh,
+  status,
+  progress,
+  result,
+  onSetStatus,
+  onSetProgress,
+  onSetResult,
+}: {
+  stats: BrainStats;
+  onRefresh: () => void;
+  status: ExtractionStatus;
+  progress: ExtractionProgress;
+  result: ExtractionResult | null;
+  onSetStatus: (s: ExtractionStatus) => void;
+  onSetProgress: (p: ExtractionProgress) => void;
+  onSetResult: (r: { processed: number; failed: number; newConcepts: number } | null) => void;
+}): React.ReactElement {
+  const [mode, setMode] = useState<ExtractionMode>('all');
+  const [collections, setCollections] = useState<Array<{
+    id: number; name: string; itemCount: number; parentId: number | null;
+    unprocessed?: number;
+  }>>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [extractionError, setExtractionError] = useState('');
+  const prevStatusRef = useRef<string>(status);
+
+  const loadCollections = useCallback(async () => {
+    try {
+      const cols = await brainRequest<Array<{
+        id: number; name: string; itemCount: number; parentId: number | null;
+      }>>('brain.getCollections');
+      if (!cols) return;
+
+      // Single batch query instead of N+1 individual calls
+      const statsMap = await brainRequest<Record<number, { total: number; processed: number; unprocessed: number }>>(
+        'brain.getBatchCollectionStats', { collections: cols },
+      );
+      const enriched = cols.map(c => ({
+        ...c,
+        unprocessed: statsMap?.[c.id]?.unprocessed ?? 0,
+      }));
+      setCollections(enriched.filter(c => c.itemCount > 0));
+    } catch { /* silent */ }
+  }, []);
+
+  // Load collections on mount
+  useEffect(() => { loadCollections(); }, [loadCollections]);
+
+  // Refresh collection stats when extraction transitions to 'complete'
+  useEffect(() => {
+    if (status === 'complete' && prevStatusRef.current !== 'complete') {
+      loadCollections();
+    }
+    prevStatusRef.current = status;
+  }, [status, loadCollections]);
+
+  const toggleCollection = (id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const handleStart = async () => {
+    onSetProgress({ done: 0, total: 0 });
+    onSetResult(null);
+    setExtractionError('');
+    onSetStatus('running');
+
+    try {
+      if (mode === 'collections') {
+        if (selectedIds.size === 0) { onSetStatus('idle'); return; }
+        await brainRequest('brain.startExtraction', {
+          collectionIds: Array.from(selectedIds),
+          skipProcessed: true,
+        });
+      } else if (mode === 'unprocessed') {
+        await brainRequest('brain.startExtraction', { skipProcessed: true });
+      } else {
+        await brainRequest('brain.startExtraction', { skipProcessed: false, force: true });
+      }
+    } catch (e: any) {
+      onSetStatus('idle');
+      const msg = e?.message || '';
+      if (msg === 'brain.notEnabled') {
+        setExtractionError(getString('brain-extraction-not-enabled'));
+      } else if (msg === 'brain.alreadyExtracting') {
+        setExtractionError(getString('brain-extraction-already-running'));
+      } else if (msg === 'brain.queueBusy') {
+        setExtractionError(getString('brain-extraction-queue-busy'));
+      } else if (msg === 'brain.noAgentModel') {
+        setExtractionError(getString('brain-extraction-no-agent-model'));
+      } else {
+        setExtractionError(getString('brain-extraction-error', { message: msg || String(e) }));
+      }
+    }
+  };
+
+  const handleCancel = async () => {
+    try { await brainRequest('brain.cancelExtraction'); } catch { /* silent */ }
+  };
+
+  const unprocessedCount = stats.totalLibraryItems - stats.processedItems;
+
+  const isRunning = status === 'running';
+
+  return (
+    <div className="brain-extraction-panel">
+      {extractionError && (
+        <div className="leadero-error-banner" onClick={() => setExtractionError('')}>
+          {extractionError}
+        </div>
+      )}
+      <div className="brain-extraction-header">
+        <h3>{getString('brain-extraction-title')}</h3>
+        {isRunning ? (
+          <Button size="md" variant="outline" className="danger" onClick={handleCancel}>
+            <StopCircleIconSvg size={ICON.sm} />
+            {getString('brain-extraction-stop')}
+          </Button>
+        ) : (
+          <Button
+            size="md"
+            variant="solid"
+            onClick={handleStart}
+            disabled={mode === 'collections' && selectedIds.size === 0}
+          >
+            <PlayFillIconSvg size={ICON.sm} />
+            {getString('brain-extraction-start')}
+          </Button>
+        )}
+      </div>
+
+      <div className="brain-extraction-modes">
+        <label className={`brain-extraction-mode ${mode === 'all' ? 'active' : ''}`}>
+          <input
+            type="radio" name="extraction-mode" value="all"
+            checked={mode === 'all'} onChange={() => setMode('all')}
+            disabled={isRunning}
+          />
+          <span className="brain-radio-label">
+            {getString('brain-extraction-mode-all')}
+            <span className="brain-extraction-count">
+              {stats.processedItems}/{stats.totalLibraryItems}
+            </span>
+          </span>
+        </label>
+
+        <label className={`brain-extraction-mode ${mode === 'unprocessed' ? 'active' : ''}`}>
+          <input
+            type="radio" name="extraction-mode" value="unprocessed"
+            checked={mode === 'unprocessed'} onChange={() => setMode('unprocessed')}
+            disabled={isRunning}
+          />
+          <span className="brain-radio-label">
+            {getString('brain-extraction-mode-unprocessed')}
+            <span className="brain-extraction-count">{unprocessedCount}</span>
+          </span>
+        </label>
+
+        <label className={`brain-extraction-mode ${mode === 'collections' ? 'active' : ''}`}>
+          <input
+            type="radio" name="extraction-mode" value="collections"
+            checked={mode === 'collections'} onChange={() => setMode('collections')}
+            disabled={isRunning}
+          />
+          <span className="brain-radio-label">
+            {getString('brain-extraction-mode-collection')}
+          </span>
+        </label>
+      </div>
+
+      {mode === 'collections' && (
+        <div className="brain-extraction-collections">
+          {collections.length === 0 ? (
+            <div className="brain-extraction-empty">{getString('brain-extraction-no-items')}</div>
+          ) : (
+            collections.map(c => (
+              <label key={c.id} className={`brain-extraction-collection-item ${selectedIds.has(c.id) ? 'selected' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(c.id)}
+                  onChange={() => toggleCollection(c.id)}
+                  disabled={isRunning}
+                />
+                <span className="brain-collection-name">{c.name}</span>
+                <span className="brain-collection-stats">
+                  {c.itemCount} · {c.unprocessed ?? '?'} {getString('brain-extraction-unprocessed-count')}
+                </span>
+              </label>
+            ))
+          )}
+        </div>
+      )}
+
+      {(isRunning || status === 'complete') && (
+        <div className="brain-extraction-progress">
+          <div className="brain-extraction-progress-bar">
+            <div
+              className="brain-extraction-progress-fill"
+              style={{ width: progress.total > 0 ? `${(progress.done / progress.total) * 100}%` : '0%' }}
+            />
+          </div>
+          <div className="brain-extraction-progress-text">
+            {isRunning
+              ? `${progress.done}/${progress.total} — ${getString('brain-extraction-running')}`
+              : result
+                ? getString('brain-extraction-complete') +
+                  ` (${result.processed} ${getString('brain-extraction-processed-count')}` +
+                  (result.failed > 0 ? `, ${result.failed} ${getString('brain-extraction-failed-count')}` : '') +
+                  (result.partial ? `, ${result.partial} partial` : '') +
+                  `, ${result.newConcepts} ${getString('brain-extraction-new-concepts')})`
+                : getString('brain-extraction-complete')
+            }
+          </div>
+          {status === 'complete' && result?.failReasons && result.failReasons.length > 0 && (
+            <div className="brain-knowledge-item">
+              {result.failReasons.map((r, i) => <div key={i}>{r}</div>)}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

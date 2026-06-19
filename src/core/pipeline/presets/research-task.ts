@@ -40,6 +40,7 @@ import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHoo
 import { noteMarkdownToHtml } from '../../../utils/markdown';
 import { getString } from '../../../utils/locale';
 import { escapeHtml } from '../../../utils/escapeHtml';
+import { truncate } from '../../../utils/truncate';
 
 // ── Constants ──
 
@@ -835,7 +836,7 @@ export const researchTaskPreset: PipelinePreset = {
         const fallbackEntries = getEvidenceEntries(state);
         if (fallbackEntries.length > 0) {
           effectiveContent = fallbackEntries.slice(0, 20).map((e: any) =>
-            `• ${e.title || e.type} — ${e.excerpt ? (String(e.excerpt).slice(0, 100) + '...') : ''}`,
+            `• ${e.title || e.type} — ${e.excerpt ? truncate(String(e.excerpt), 100) : ''}`,
           ).join('\n');
         }
         // Third fallback: extract search queries from action log

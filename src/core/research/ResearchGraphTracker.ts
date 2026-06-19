@@ -7,6 +7,8 @@
  *   via setCurrentDimension(). Unassigned searches are matched by term overlap.
  */
 
+import { truncate } from '../../utils/truncate';
+
 /** A search query node */
 interface SearchNode {
   id: string;
@@ -83,7 +85,7 @@ export class ResearchGraphTracker {
       for (const query of queriesByRound[roundIdx]) {
         if (!query) continue;
         this.searchCounter++;
-        const preLabel = `Pre: ${query.length > 35 ? query.slice(0, 35) + "..." : query}`;
+        const preLabel = `Pre: ${truncate(query, 35)}`;
 
         this.state.explorationSearches.push({
           id: `PQ${this.searchCounter}`,
@@ -175,7 +177,7 @@ export class ResearchGraphTracker {
 
     this.state.explorationSearches.push({
       id: `Q${this.searchCounter}`,
-      query: query.length > 40 ? query.slice(0, 40) + "..." : query,
+      query: truncate(query, 40),
       toolName,
       success: true,
       iteration,

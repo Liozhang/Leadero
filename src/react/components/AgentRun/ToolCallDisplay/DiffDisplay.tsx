@@ -7,6 +7,7 @@
 import React from 'react';
 import { escapeHtml } from '../../../../utils/escapeHtml';
 import { getString } from '../../../utils/locale';
+import { truncate as truncateText } from '../../../../utils/truncate';
 
 interface DiffDisplayProps {
   toolName: string;
@@ -15,12 +16,11 @@ interface DiffDisplayProps {
   preState?: any;
 }
 
-/** Truncate text for compact display */
+/** Strip HTML tags then truncate for compact display. */
 function truncate(text: string, maxLen: number): string {
   if (!text) return '';
-  // Strip HTML tags for display
   const stripped = text.replace(/<[^>]+>/g, '').trim();
-  return stripped.length > maxLen ? stripped.slice(0, maxLen) + '...' : stripped;
+  return truncateText(stripped, maxLen);
 }
 
 /* ==================== replace-in-note ==================== */

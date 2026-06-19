@@ -6,6 +6,7 @@
 
 import type { BridgeContext } from './BridgeContext';
 import { getString } from '../../utils/locale';
+import { truncate } from '../../utils/truncate';
 
 /** Handle researchStart action */
 export async function handleResearchStart(ctx: BridgeContext, payload: any): Promise<void> {
@@ -49,7 +50,7 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
     }
 
     if (result?.report?.fullContent) {
-      const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+      const summary = result.report.summary || truncate(result.report.fullContent, 500);
       await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', summary);
     }
     if (result?.phaseStateLost) {
@@ -130,7 +131,7 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
     }
 
     if (result?.report?.fullContent) {
-      const summary = result.report.summary || result.report.fullContent.slice(0, 500) + '...';
+      const summary = result.report.summary || truncate(result.report.fullContent, 500);
       await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', summary);
     }
     if (result?.phaseStateLost) {

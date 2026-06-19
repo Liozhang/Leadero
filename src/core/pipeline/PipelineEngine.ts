@@ -25,6 +25,7 @@ import {
   failQueue,
 } from '../../utils/progressQueue';
 import { getString } from '../../utils/locale';
+import { truncate } from '../../utils/truncate';
 
 import type { AgentAction } from '../../types/agent';
 import type {
@@ -644,9 +645,7 @@ class PipelineEngine {
 
         if (t.name && t.result !== undefined) {
           const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
-          const truncatedResult = rawResult.length > 2000
-            ? rawResult.slice(0, 2000) + '...[truncated]'
-            : rawResult;
+          const truncatedResult = truncate(rawResult, 2000, { suffix: '...[truncated]' });
           state.actionLog.push({
             toolName: t.name,
             arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),

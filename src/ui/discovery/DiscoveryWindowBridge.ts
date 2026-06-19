@@ -140,6 +140,8 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'research-dimensions-title', 'research-sections-title',
   'research-phase-exploration', 'research-phase-deep-dive', 'research-phase-outline',
   'research-phase-writing', 'research-phase-review',
+  // Time formatting (used by DomainList formatTimeAgo)
+  'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];
 
 export class DiscoveryWindowBridge {

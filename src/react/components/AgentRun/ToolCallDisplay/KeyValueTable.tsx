@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { truncate } from '../../../../utils/truncate';
 
 interface KeyValueTableProps {
   data: Record<string, any>;
@@ -31,7 +32,7 @@ function formatValue(value: any): string {
   if (value === null || value === undefined) return '-';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') return String(value);
-  if (typeof value === 'string') return value.length > 200 ? value.slice(0, 200) + '...' : value;
+  if (typeof value === 'string') return truncate(value, 200);
   if (Array.isArray(value)) return `${value.length} items`;
   if (typeof value === 'object') return JSON.stringify(value).slice(0, 200);
   return String(value);

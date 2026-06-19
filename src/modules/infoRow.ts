@@ -5,6 +5,7 @@
  */
 
 import { getItemAIData } from "./itemTree";
+import { truncate } from "../utils/truncate";
 
 export function registerAIInfoRows(): void {
   const ItemPaneManager = (Zotero as any).ItemPaneManager;
@@ -23,7 +24,7 @@ export function registerAIInfoRows(): void {
       onGetData: ({ item }: any) => {
         const aiData = getItemAIData(item.id);
         if (aiData?.summary) {
-          return aiData.summary.substring(0, 200) + (aiData.summary.length > 200 ? "..." : "");
+          return truncate(aiData.summary, 200);
         }
         return "";
       },

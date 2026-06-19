@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
+import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { PHASE_ORDER } from './SubtaskList';
 import { XIconSvg, CheckIconSvg } from '../../utils/icons';
@@ -131,16 +132,4 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
       </div>
     </div>
   );
-}
-
-function formatTimeAgo(timestamp: number): string {
-  const diff = Date.now() - timestamp;
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-  if (minutes < 1) return getString('time-just-now');
-  if (minutes < 60) return getString('time-minutes-ago', { count: minutes });
-  if (hours < 24) return getString('time-hours-ago', { count: hours });
-  if (days < 7) return getString('time-days-ago', { count: days });
-  return new Date(timestamp).toLocaleDateString();
 }

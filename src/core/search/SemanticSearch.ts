@@ -8,6 +8,7 @@
  */
 
 import EmbeddingsManager, { type SimilarItem } from '../ai/EmbeddingsManager';
+import { truncate } from '../../utils/truncate';
 import EmbeddingStore from './EmbeddingStore';
 import PdfChunkStore from './PdfChunkStore';
 import type { IndexEntry } from './VectorIndex';
@@ -350,7 +351,7 @@ export class SemanticSearch {
             results.push({
               noteID: note.id,
               similarity,
-              preview: notePlainText.substring(0, 100) + '...',
+              preview: truncate(notePlainText, 100),
             });
           }
         }

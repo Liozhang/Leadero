@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { getString } from '../../../utils/locale';
+import { truncate } from '../../../../utils/truncate';
 
 interface NotePreviewProps {
   result: any;
@@ -15,7 +16,7 @@ export const NotePreview: React.FC<NotePreviewProps> = ({ result }) => {
   const itemId = result?.itemId || result?.parentItemID;
 
   // Truncate body for display
-  const display = body.length > 300 ? body.slice(0, 300) + '...' : body;
+  const display = truncate(body, 300);
 
   return (
     <div className="tool-result-note">

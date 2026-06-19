@@ -1,4 +1,5 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
+import { truncate } from "../utils/truncate";
 
 export const analysisShortcuts: Record<string, ShortcutHandler> = {
   suggestTags: async (ctx: ShortcutContext) => {
@@ -110,8 +111,8 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
       const src = result.nodes.find((n: any) => n.id === e.source);
       const tgt = result.nodes.find((n: any) => n.id === e.target);
       if (src && tgt) {
-        const srcLabel = src.title.length > 25 ? src.title.substring(0, 22) + "..." : src.title;
-        const tgtLabel = tgt.title.length > 25 ? tgt.title.substring(0, 22) + "..." : tgt.title;
+        const srcLabel = truncate(src.title, 22);
+        const tgtLabel = truncate(tgt.title, 22);
         const srcId = src.id.replace(/[^a-zA-Z0-9]/g, "_");
         const tgtId = tgt.id.replace(/[^a-zA-Z0-9]/g, "_");
         graphMsg += `  ${srcId}["${srcLabel}"] -->|${e.type}| ${tgtId}["${tgtLabel}"]\n`;
@@ -176,7 +177,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
         const id = itemIds[i];
         const item = Zotero.Items.get(id);
         const title = item ? (item.getField('title') || `Item ${id}`) : `Item ${id}`;
-        const shortTitle = title.length > 40 ? title.slice(0, 37) + '...' : title;
+        const shortTitle = truncate(title, 37);
 
         pwm.addLines(pwId, `[${i + 1}/${itemIds.length}] ${shortTitle}...`);
 

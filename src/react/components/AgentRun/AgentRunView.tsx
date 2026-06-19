@@ -30,6 +30,7 @@ import { thinkingExpandedAtom, toolExpandedAtom } from '../../atoms/messageUISta
 import { showSourceMessageIdAtom } from '../../atoms/chat';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString, formatRelativeTime } from '../../utils/locale';
+import { truncate } from '../../../utils/truncate';
 import { ToolCallDisplay } from './ToolCallDisplay/ToolCallDisplay';
 import { RunStatusIndicator } from './RunStatusIndicator';
 import { RunErrorDisplay } from './RunErrorDisplay';
@@ -437,7 +438,7 @@ export function TimelineView({ timeline, messageId }: TimelineViewProps) {
 function ThinkingChip({ content, index }: { content: string; index: number }) {
   const expandedMap = useAtomValue(thinkingExpandedAtom);
   const setThinkingExpanded = useSetAtom(thinkingExpandedAtom);
-  const truncated = content.length > 80 ? content.slice(0, 80) + '...' : content;
+  const truncated = truncate(content, 80);
 
   return (
     <button

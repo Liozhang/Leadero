@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { ChevronDownIcon } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
 import { getString } from '../../../utils/locale';
+import { truncate } from '../../../../utils/truncate';
 
 interface SearchResultDisplayProps {
   results: any[];
@@ -66,7 +67,7 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
       {meta && <div className="tool-result-search-meta">{meta}</div>}
       {abstract && (
         <div className="tool-result-search-abstract">
-          {abstract.length > 150 ? abstract.slice(0, 150) + '...' : abstract}
+          {truncate(abstract, 150)}
         </div>
       )}
       {doi && (

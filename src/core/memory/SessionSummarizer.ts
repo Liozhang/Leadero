@@ -9,6 +9,7 @@
 
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { z } from "zod";
+import { truncate } from "../../utils/truncate";
 
 export interface SessionSummary {
   summary: string;
@@ -150,9 +151,7 @@ async function extractStructured(transcript: string): Promise<StructuredSessionS
  */
 function heuristicSummarize(transcript: string): SessionSummary {
   const firstParagraph = transcript.split("\n\n")[0] || "";
-  const summary = firstParagraph.length > 300
-    ? firstParagraph.slice(0, 300) + "..."
-    : firstParagraph;
+  const summary = truncate(firstParagraph, 300);
 
   const words = transcript
     .toLowerCase()

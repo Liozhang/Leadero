@@ -9,6 +9,7 @@ import PermissionManager from '../../core/security/PermissionManager';
 import agentRouter from '../../core/routing/AgentRouter';
 import agentEngine from '../../core/agent/AgentEngine';
 import { getString } from '../../utils/locale';
+import { truncate } from '../../utils/truncate';
 import type { ChatMessage } from '../../types/chat';
 import type { BridgeContext } from './BridgeContext';
 
@@ -290,7 +291,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
               const abstractNote = item.getField('abstractNote') || '';
               const doi = item.getField('DOI') || '';
               const itemType = item.itemType || '';
-              const abstract = abstractNote.length > 800 ? abstractNote.slice(0, 800) + '...' : abstractNote;
+              const abstract = truncate(abstractNote, 800);
               itemParts.push(
                 `---\nAttached Item: ${title}\n` +
                 `Type: ${itemType}\n` +

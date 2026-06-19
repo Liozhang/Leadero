@@ -21,6 +21,7 @@ import type { LeaderoAPI } from './types';
 import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
 import { exportToFile, FileFilters } from '../utils/filePicker';
+import { truncate } from '../utils/truncate';
 import noteVersionStore from '../core/notes/NoteVersionStore';
 import modelRouter from '../core/ai/ModelRouter';
 
@@ -433,7 +434,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         let truncated = false;
         let processingText = text;
         if (maxChars > 0 && text.length > maxChars) {
-          processingText = text.substring(0, maxChars) + '...';
+          processingText = truncate(text, maxChars);
           truncated = true;
         }
 

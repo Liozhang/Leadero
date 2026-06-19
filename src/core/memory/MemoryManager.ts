@@ -1,6 +1,7 @@
 import type { MemoryCategory, MemoryEntry, MemoryStats } from "../../types/memory";
 import type { StructuredSessionSummary } from "./SessionSummarizer";
 import MemoryStore from "./MemoryStore";
+import { truncate } from "../../utils/truncate";
 
 const GLOBAL_SOUL_ID = "__global__";
 const RULES_SOFT_LIMIT = 30;
@@ -64,7 +65,7 @@ class MemoryManager {
   async addFact(key: string, content: string, expiresAt?: number, category?: MemoryCategory): Promise<MemoryEntry> {
     const MAX_CONTENT_LENGTH = 500;
     if (content.length > MAX_CONTENT_LENGTH) {
-      content = content.slice(0, MAX_CONTENT_LENGTH) + "...";
+      content = truncate(content, MAX_CONTENT_LENGTH);
     }
 
     const entry: MemoryEntry = {

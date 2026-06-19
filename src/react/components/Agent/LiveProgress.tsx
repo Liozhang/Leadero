@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ProgressStep } from '../../atoms/chat';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { getString } from '../../utils/locale';
+import { truncate } from '../../../utils/truncate';
 import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
 import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
@@ -117,9 +118,7 @@ export function LiveProgress({ steps }: LiveProgressProps) {
         {steps.map((step, i) => {
           if (step.type === 'thinking') {
             const isLast = i === lastStepIndex;
-            const text = step.content.length > 60
-              ? step.content.substring(0, 60) + '...'
-              : step.content;
+            const text = truncate(step.content, 60);
             return (
               <div key={i} className="live-progress-v2-step thinking">
                 <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>

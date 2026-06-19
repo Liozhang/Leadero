@@ -13,6 +13,7 @@
 
 import type { EvidenceType } from '../../types/discovery';
 import domainEntityStore from './DomainEntityStore';
+import { truncate } from '../../utils/truncate';
 
 /** Tool names whose results should be archived as evidence */
 const ARCHIVABLE_TOOLS: Record<string, EvidenceType> = {
@@ -166,7 +167,7 @@ export class DiscoveryEvidenceArchiver {
           entityId,
           evidenceType: 'webpage',
           source: args?.url || '',
-          title: title.length > 100 ? title.slice(0, 100) + '...' : title,
+          title: truncate(title, 100),
           excerpt,
           confidence,
         });

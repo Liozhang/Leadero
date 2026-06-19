@@ -9,6 +9,8 @@
  * Any step failure transparently degrades to static results.
  */
 
+import { truncate } from '../../utils/truncate';
+
 /** Counting semaphore, limits concurrent HiddenBrowser instances */
 class Semaphore {
   private queue: Array<() => void> = [];
@@ -260,7 +262,7 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
 
         // Truncate
         if (text.length > maxLength) {
-          text = text.substring(0, maxLength) + "...";
+          text = truncate(text, maxLength);
         }
 
         return { url, title, text, sections };

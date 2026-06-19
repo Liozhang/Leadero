@@ -11,18 +11,9 @@ import React from 'react';
 import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
 import { MicroscopeIcon } from '../../utils/icons';
+import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchDomain } from '../../../types/discovery';
 import Button from '../ui/Button';
-
-function formatTime(ts: number): string {
-  if (!ts) return '';
-  const d = new Date(ts);
-  const now = new Date();
-  const diff = now.getTime() - d.getTime();
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  return d.toLocaleDateString();
-}
 
 interface Props {
   domains: ResearchDomain[];
@@ -123,7 +114,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                   </div>
                 )}
                 <div className="discovery-domain-meta">
-                  {getString('discovery-updated')}: {formatTime(d.updated_at)}
+                  {getString('discovery-updated')}: {formatTimeAgo(d.updated_at)}
                 </div>
               </div>
             ))}

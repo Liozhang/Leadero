@@ -1,0 +1,142 @@
+import React, { useEffect, useState } from 'react';
+import { getString } from '../../../utils/locale';
+import Button from '../../ui/Button';
+import {
+  brainRequest,
+  DEFAULT_LEVEL,
+  type BrainStats,
+  type ExtractionProgress,
+  type ExtractionResult,
+  type ExtractionStatus,
+  type ViewType,
+} from '../shared';
+import { ExtractionPanel } from '../panels/ExtractionPanel';
+
+/** Overview tab: aggregate statistics, recent activity, and extraction entry point. */
+export function BrainOverview({
+  stats,
+  onNavigate,
+  onRefresh,
+  extractionStatus,
+  extractionProgress,
+  extractionResult,
+  onSetExtractionStatus,
+  onSetExtractionProgress,
+  onSetExtractionResult,
+}: {
+  stats: BrainStats | null;
+  onNavigate: (v: ViewType) => void;
+  onRefresh: () => void;
+  extractionStatus: ExtractionStatus;
+  extractionProgress: ExtractionProgress;
+  extractionResult: ExtractionResult | null;
+  onSetExtractionStatus: (s: ExtractionStatus) => void;
+  onSetExtractionProgress: (p: ExtractionProgress) => void;
+  onSetExtractionResult: (r: ExtractionResult | null) => void;
+}): React.ReactElement {
+  const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, byDomain: {}, byLevel: {} };
+  const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0);
+  const pct = s.totalKnowledge > 0 ? Math.round((l3plus / s.totalKnowledge) * 100) : 0;
+  const domainCount = Object.keys(s.byDomain || {}).length;
+
+  return (
+    <>
+      <div className="brain-content-header">
+        <h2>{getString('brain-overview-title')}</h2>
+        <p>{getString('brain-overview-desc')}</p>
+      </div>
+
+      <div className="brain-stats-grid">
+        <div className="leadero-stat-card primary">
+          <span className="stat-label">{getString('brain-stat-total')}</span>
+          <span className="stat-value">{s.totalKnowledge}</span>
+          <span className="stat-sub">{getString('brain-stat-recent-new', { count: s.recentNew })}</span>
+        </div>
+        <div className="leadero-stat-card">
+          <span className="stat-label">{getString('brain-stat-relations')}</span>
+          <span className="stat-value">{s.totalRelations}</span>
+          <span className="stat-sub">{getString('brain-stat-domains-count', { count: domainCount })}</span>
+        </div>
+        <div className="leadero-stat-card">
+          <span className="stat-label">{getString('brain-stat-processed')}</span>
+          <span className="stat-value">{s.processedItems}</span>
+          <span className="stat-sub">{getString('brain-stat-total-items', { count: s.totalLibraryItems })}</span>
+        </div>
+        <div className="leadero-stat-card">
+          <span className="stat-label">{getString('brain-stat-abstract')}</span>
+          <span className="stat-value">{l3plus}</span>
+          <span className="stat-sub">L3+ {pct}%</span>
+        </div>
+      </div>
+
+      <div className="brain-progress-section">
+        <div className="brain-progress-label">
+          <span>{getString('brain-progress-label')}</span>
+          <span>L3+ {pct}%</span>
+        </div>
+        <div className="brain-progress-bar">
+          <div className="brain-progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+
+      <div className="brain-activity-section">
+        <h3>{getString('brain-recent-extractions')}</h3>
+        <BrainRecentActivity />
+      </div>
+
+      <ExtractionPanel
+        stats={s}
+        onRefresh={onRefresh}
+        status={extractionStatus}
+        progress={extractionProgress}
+        result={extractionResult}
+        onSetStatus={onSetExtractionStatus}
+        onSetProgress={onSetExtractionProgress}
+        onSetResult={onSetExtractionResult}
+      />
+
+      <div className="brain-cta-area">
+        <Button size="md" variant="solid" onClick={() => onNavigate('concepts')}>
+          {getString('brain-browse-all')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** Inline list of the most recently extracted concepts. */
+function BrainRecentActivity(): React.ReactElement {
+  const [concepts, setConcepts] = useState<any[]>([]);
+  useEffect(() => {
+    (async () => {
+      try {
+        const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
+          query: '',
+          filters: {},
+          page: 1,
+          pageSize: 8,
+        });
+        if (result?.items) setConcepts(result.items);
+      } catch { /* silent */ }
+    })();
+  }, []);
+
+  if (concepts.length === 0) {
+    return <div className="leadero-empty-desc">{getString('brain-no-extractions')}</div>;
+  }
+
+  return (
+    <div className="brain-activity-list">
+      {concepts.map(c => (
+        <div key={c.id} className="brain-activity-item">
+          <div className={`brain-activity-dot level-${c.level || DEFAULT_LEVEL}`} />
+          <span className="brain-activity-concept">{c.concept}</span>
+          <span className="brain-activity-domain">{c.domain || '—'}</span>
+          <span className="brain-activity-time">
+            {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : ''}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}

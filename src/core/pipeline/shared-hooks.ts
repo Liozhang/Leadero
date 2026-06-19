@@ -20,6 +20,7 @@ import type {
   PipelineConfig, RunState, PhaseContext, PhaseHooks, SubTaskDef,
 } from './types';
 import { getString } from '../../utils/locale';
+import { truncate } from '../../utils/truncate';
 
 // ── Constants ──
 
@@ -641,5 +642,5 @@ export function buildLandscapeSummary(
   }
 
   const result = sections.join('\n');
-  return result.length > 3000 ? result.slice(0, 2997) + '...' : result;
+  return truncate(result, 3000);
 }

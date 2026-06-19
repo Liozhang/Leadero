@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { truncate } from '../../../../utils/truncate';
 
 const PREVIEW_LENGTH = 500;
 
@@ -34,7 +35,7 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
   const isTruncatable = rawText.length > PREVIEW_LENGTH;
   const display = expanded || !isTruncatable
     ? rawText
-    : rawText.slice(0, PREVIEW_LENGTH) + '...';
+    : truncate(rawText, PREVIEW_LENGTH);
 
   return (
     <div className="tool-result-pdf">
