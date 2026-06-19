@@ -118,7 +118,7 @@ export function LiveProgress({ steps }: LiveProgressProps) {
         {steps.map((step, i) => {
           if (step.type === 'thinking') {
             const isLast = i === lastStepIndex;
-            const text = truncate(step.content, 60);
+            const text = truncate(step.content, 60, { tail: true });
             return (
               <div key={i} className="live-progress-v2-step thinking">
                 <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>

@@ -11,6 +11,8 @@ export interface TruncateOptions {
   suffix?: string;
   /** Preprocess input before length check and slicing (e.g. strip HTML tags). */
   transform?: (input: string) => string;
+  /** Truncate from the end instead of the beginning. Prefix with suffix. */
+  tail?: boolean;
 }
 
 /**
@@ -28,5 +30,8 @@ export function truncate(text: string, maxLen: number, options?: TruncateOptions
   if (!text) return text;
   const processed = options?.transform ? options.transform(text) : text;
   if (processed.length <= maxLen) return text;
+  if (options?.tail) {
+    return (options?.suffix ?? '...') + processed.slice(-maxLen);
+  }
   return processed.slice(0, maxLen) + (options?.suffix ?? '...');
 }
