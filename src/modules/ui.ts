@@ -3,41 +3,44 @@ import chatWindowManager from "../ui/chat/ChatWindowManager";
 import { toggleSidebar } from "./sidebar";
 
 /** Track created stylesheet elements per window for cleanup */
-const windowStyleSheets = new WeakMap<Window, HTMLLinkElement[]>();
+const windowStyleSheets = new WeakMap<Window, Element[]>();
 
 /** Track created toolbar button elements per window for cleanup */
 const windowToolbarButtons = new WeakMap<Window, Element[]>();
 
+const HTML_NS = "http://www.w3.org/1999/xhtml";
+
 export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const doc = win.document;
-  const sheets: HTMLLinkElement[] = [];
+  const sheets: Element[] = [];
 
-  const markdownStyles = doc.createElement("link");
-  markdownStyles.type = "text/css";
-  markdownStyles.rel = "stylesheet";
-  markdownStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/markdown.css`;
+  const markdownStyles = doc.createElementNS(HTML_NS, "link");
+  markdownStyles.setAttribute("type", "text/css");
+  markdownStyles.setAttribute("rel", "stylesheet");
+  markdownStyles.setAttribute("href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/markdown.css`);
   doc.documentElement?.appendChild(markdownStyles);
   sheets.push(markdownStyles);
 
   // Item tree columns render in the XUL main window (not iframe),
   // so they need a separate CSS file without .leadero-root prefix.
-  const itemTreeStyles = doc.createElement("link");
-  itemTreeStyles.type = "text/css";
-  itemTreeStyles.rel = "stylesheet";
-  itemTreeStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-itemtree.css`;
+  const itemTreeStyles = doc.createElementNS(HTML_NS, "link");
+  itemTreeStyles.setAttribute("type", "text/css");
+  itemTreeStyles.setAttribute("rel", "stylesheet");
+  itemTreeStyles.setAttribute("href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-itemtree.css`);
   doc.documentElement?.appendChild(itemTreeStyles);
   sheets.push(itemTreeStyles);
 
   // KaTeX CSS for LaTeX formula rendering in Zotero notes
   // Loaded via <link> as a best-effort enhancement — the iframe path
   // (loadKatexStyles → XHR → <style>) is the primary loading mechanism.
-  // Silently ignore load errors to avoid spamming XML parsing errors
-  // when the chrome URL resource fails to resolve.
-  const katexStyles = doc.createElement("link");
-  katexStyles.type = "text/css";
-  katexStyles.rel = "stylesheet";
-  katexStyles.href = `chrome://${_globalThis.addon.data.config.addonRef}/content/css/katex-bundled.css`;
-  katexStyles.onerror = () => { katexStyles.remove(); };
+  const katexStyles = doc.createElementNS(HTML_NS, "link");
+  katexStyles.setAttribute("type", "text/css");
+  katexStyles.setAttribute("rel", "stylesheet");
+  katexStyles.setAttribute("href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/katex-bundled.css`);
+  katexStyles.addEventListener("error", () => katexStyles.remove());
   doc.documentElement?.appendChild(katexStyles);
   sheets.push(katexStyles);
 
