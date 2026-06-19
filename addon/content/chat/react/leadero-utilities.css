@@ -81,35 +81,6 @@
   100% { background-color: transparent; }
 }
 
-/* ==================== Dialog System ==================== */
-.leadero-root .dialog-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: auto;
-}
-
-.leadero-root .dialog-backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: var(--fill-quarternary);
-  opacity: 0.8;
-}
-
-.leadero-root .dialog-content {
-  position: relative;
-  z-index: var(--z-base);
-  max-width: 420px;
-  width: 90%;
-  border-radius: var(--radius-lg);
-  background-color: var(--material-sidepane);
-  box-shadow: var(--shadow-lg);
-  animation: leadero-fade-in 0.15s var(--ease-decelerate);
-}
-
 /* ================================================================
    MARKDOWN RENDERING — GitHub-style typography
    Container class: .leadero-markdown (used by AgentRunView)
@@ -460,9 +431,6 @@
   }
 
   /* Fix hardcoded colors that don't auto-adapt */
-  .leadero-root .dialog-backdrop {
-    background-color: rgba(0, 0, 0, 0.6);
-  }
   .leadero-root .attachment-remove {
     background-color: rgba(255, 255, 255, 0.3);
     color: var(--material-sidepane);

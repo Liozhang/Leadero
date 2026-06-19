@@ -47,7 +47,7 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 在 Soul 标签页配置系统提示词模板：
 
-- **7 个预设 Soul**：default、academic、creative、reader-copilot、synthesis-agent、digest-agent、user-memory
+- **13 个预设 Soul**：default、peer-reviewer、devils-advocate、rebuttal-strategist、writing-coach、methodology-consultant、organization-master、reader-copilot、digest-agent、synthesis-agent、lab-senior、translation-bridge、design-advisor、user-memory（其中 user-memory 为系统 Soul，不在选择器中显示）
 - **自定义 Soul**：点击 "+ Add" 创建，设置 Name、Style & Habits、Knowledge & Boundaries
 - **导入**：支持导入 `.md` 文件作为自定义 Soul
 

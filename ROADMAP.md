@@ -1,7 +1,7 @@
 # Leadero Roadmap
 
 > Leading Open Academic Agent for Zotero
-> Version: 0.5.0 | Last Updated: 2026-06-04 (文档清理) | Originally: 2026-05-03 (v2 — AI 辅助深度批判修订)
+> Version: 0.9.0 | Last Updated: 2026-06-19 (竞品批判修复) | Originally: 2026-05-03 (v2 — AI 辅助深度批判修订)
 >
 > **2026-05-26 代码审查更新**：621 个文件（含所有类型）/106K 行 TypeScript 代码；20 种灵魂预设；68 个内置技能；22 个 Prompt 模板；10 个通讯渠道；Phase 0 安全与数据完整性项目经代码审查已确认全部修复。
 

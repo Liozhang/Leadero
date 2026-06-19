@@ -67,8 +67,8 @@
   --icon-xs: 10px;    /* micro: status indicators, inline close */
   --icon-sm: 12px;    /* compact: toolbar, tool calls, search */
   --icon-base: 14px;  /* standard: buttons, cards, homepage */
-  --icon-md: 18px;    /* medium: live progress steps, inline timeline */
-  --icon-lg: 16px;    /* primary: header, main actions */
+  --icon-md: 16px;    /* medium: live progress steps, inline timeline */
+  --icon-lg: 18px;    /* primary: header, main actions */
   --icon-xl: 24px;    /* large: drop zones */
   --icon-2xl: 48px;   /* hero: empty states */
 
@@ -83,6 +83,7 @@
   --shadow-panel: -4px 0 32px rgba(0, 0, 0, 0.08);
 
   /* ── Accent colors ── */
+  --accent-blue: #2ea8e5;
   --accent-yellow: #f59e0b;
 
   /* ── Accent alpha variants (ordered by opacity) ── */

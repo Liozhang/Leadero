@@ -10,9 +10,9 @@
 
 <p align="center">
   <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-7.0%20--%209.*-CC2936" alt="Zotero" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-3DA639" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639" alt="License" /></a>
   <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/version-0.5.0-blue" alt="Version" />
+  <img src="https://img.shields.io/badge/version-0.9.0-blue" alt="Version" />
 </p>
 
 <p align="center">
@@ -161,7 +161,7 @@ Yes, for AI-powered features. However, auto-actions (duplicate detection, retrac
 Yes. Leadero lets you assign different models to Chat, Agent, Vision, Translation, Metadata, and Embedding tasks independently.
 
 **Is it free?**
-Leadero is open source under AGPL-3.0. You provide your own AI API keys -- Leadero does not bundle any AI service.
+Leadero is open source under MIT. You provide your own AI API keys -- Leadero does not bundle any AI service.
 
 **Can I define custom agents?**
 Yes. Custom Souls can be defined via Markdown + YAML configuration files. See [docs/souls.md](docs/souls.md).
@@ -197,7 +197,7 @@ Leadero is built with support from:
 
 ## License
 
-[AGPL-3.0](LICENSE)
+[MIT](LICENSE)
 
 ---
 

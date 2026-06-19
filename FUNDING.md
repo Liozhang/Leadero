@@ -27,6 +27,5 @@ We can't promise everything, but we promise to listen.
 
 ## Open Source Commitment
 
-This project is licensed under AGPL-3.0. Any derivative work MUST remain
-open source. You may fork, modify, and redistribute, but the source must
-stay open. Knowledge should flow freely.
+This project is licensed under MIT. You may fork, modify, and redistribute
+freely. Knowledge should flow freely.
