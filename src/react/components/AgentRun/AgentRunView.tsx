@@ -438,22 +438,28 @@ export function TimelineView({ timeline, messageId }: TimelineViewProps) {
 function ThinkingChip({ content, index }: { content: string; index: number }) {
   const expandedMap = useAtomValue(thinkingExpandedAtom);
   const setThinkingExpanded = useSetAtom(thinkingExpandedAtom);
+  const isExpanded = expandedMap[`thinking-${index}`] ?? false;
   const truncated = truncate(content, 80);
 
   return (
-    <button
-      className="leadero-thinking-chip"
-      type="button"
-      aria-expanded={expandedMap[`thinking-${index}`] ?? false}
-      onClick={() => setThinkingExpanded((prev) => ({
-        ...prev,
-        [`thinking-${index}`]: !(prev[`thinking-${index}`] ?? false),
-      }))}
-      title={content}
-    >
-      <span className="leadero-thinking-chip-icon"><BrainIcon size={ICON.sm} /></span>
-      <span className="leadero-thinking-chip-text">{truncated}</span>
-    </button>
+    <div className="leadero-thinking-chip-wrapper">
+      <button
+        className="leadero-thinking-chip"
+        type="button"
+        aria-expanded={isExpanded}
+        onClick={() => setThinkingExpanded((prev) => ({
+          ...prev,
+          [`thinking-${index}`]: !(prev[`thinking-${index}`] ?? false),
+        }))}
+        title={content}
+      >
+        <span className="leadero-thinking-chip-icon"><BrainIcon size={ICON.sm} /></span>
+        <span className="leadero-thinking-chip-text">{truncated}</span>
+      </button>
+      {isExpanded && (
+        <div className="leadero-thinking-chip-content">{content}</div>
+      )}
+    </div>
   );
 }
 
