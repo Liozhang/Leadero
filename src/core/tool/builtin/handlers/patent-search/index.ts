@@ -36,6 +36,8 @@ import {
   mapPqaiToPatentArticle,
   searchJpo,
   searchKipris,
+  parseKiprisXmlResponse,
+  mapKiprisToPatentArticle,
 } from "./sources";
 import {
   getPatentDetails,
@@ -73,6 +75,8 @@ export {
   mapPqaiToPatentArticle,
   searchJpo,
   searchKipris,
+  parseKiprisXmlResponse,
+  mapKiprisToPatentArticle,
 } from "./sources";
 export {
   // details
@@ -160,7 +164,9 @@ const handlers = {
     if (isEpoConfigured()) sources.push("epo-ops");
     if (getPrefDynamic("apis.lens.token")) sources.push("lens");
     if (getPrefDynamic("apis.pqai.token")) sources.push("pqai");
-    // JPO/KIPRIS stubs pending endpoint verification.
+    // KIPRIS implemented 2026-06 (KR patents via KIPRIS Plus Open API).
+    if (getPrefDynamic("apis.kipris.apiKey")) sources.push("kipris");
+    // JPO has no public REST search API; apis.jpo.apiKey is reserved.
     return sources;
   },
 
@@ -202,6 +208,8 @@ const handlers = {
   mapPqaiToPatentArticle,
   searchJpo,
   searchKipris,
+  parseKiprisXmlResponse,
+  mapKiprisToPatentArticle,
   getPatentDetails,
   getEpoPatentDetails,
   getPatentFamily,

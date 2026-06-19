@@ -60,49 +60,35 @@ export async function tracePatentCitationsLens(
   token: string,
 ): Promise<any> {
   try {
-    // Forward citations: patents that cite the queried patent number.
-    // Lens query: citation.cited_patent.publication_number matches.
     const pubNum = `${parsed.countryCode.toUpperCase()}${parsed.number}`;
-    const body = JSON.stringify({
-      query: {
-        bool: {
-          must: [
-            { term: { "citation.cited_patent.publication_number": pubNum } },
-          ],
-        },
-      },
-      size: max,
-      include: [
-        "lens_id",
-        "biblio.title",
-        "biblio.publication_date",
-        "biblio.parties.owners.name",
-        "biblio.jurisdiction",
-        "biblio.kind_code",
-      ],
-    });
-
-    const resp = await Zotero.HTTP.request(
-      "POST",
-      "https://api.lens.org/patent/search",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          ...LEADERO_HTTP_HEADERS,
-        },
-        body,
-        timeout: 30000,
-        errorDelayMax: 0,
-      } as any,
-    );
 
     let forward: PatentArticle[] = [];
-    if (resp.status < 400) {
-      const data = JSON.parse(resp.responseText ?? "");
-      forward = (data.data || [])
-        .map((p: any) => mapLensToPatentArticle(p))
-        .filter((p: any): p is PatentArticle => p !== null);
+    let backward: PatentArticle[] = [];
+    let backwardError: string | undefined;
+
+    if (direction === "forward" || direction === "both") {
+      forward = await fetchLensForwardCitations(pubNum, max, token);
+    }
+
+    if (direction === "backward" || direction === "both") {
+      try {
+        backward = await fetchLensBackwardCitations(pubNum, max, token);
+      } catch (e: any) {
+        // Best-effort: keep forward results even if backward fails.
+        backwardError = e.message;
+      }
+    }
+
+    const noteParts: string[] = [];
+    if (direction === "forward" || direction === "both") {
+      noteParts.push("Forward citations via Lens.org.");
+    }
+    if (direction === "backward" || direction === "both") {
+      noteParts.push(
+        backwardError
+          ? `Backward citations failed: ${backwardError}.`
+          : "Backward citations via Lens.org (patent's own cited_patent list).",
+      );
     }
 
     return {
@@ -110,14 +96,120 @@ export async function tracePatentCitationsLens(
       queryPatent: `${parsed.countryCode}${parsed.number}${parsed.kindCode || ""}`,
       direction,
       forwardCount: forward.length,
-      backwardCount: 0,
+      backwardCount: backward.length,
       forward,
-      backward: [],
-      note: "Forward citations via Lens.org. Backward citations (what this patent cites) require fetching the patent's own citation list — not yet wired; use EPO OPS fallback if configured.",
+      backward,
+      note: noteParts.join(" "),
     };
   } catch (e: any) {
     return { error: `Lens citation trace failed: ${e.message}` };
   }
+}
+
+/** Forward: patents that cite the queried patent. */
+async function fetchLensForwardCitations(
+  pubNum: string,
+  max: number,
+  token: string,
+): Promise<PatentArticle[]> {
+  const body = JSON.stringify({
+    query: {
+      bool: {
+        must: [
+          { term: { "citation.cited_patent.publication_number": pubNum } },
+        ],
+      },
+    },
+    size: max,
+    include: [
+      "lens_id",
+      "biblio.title",
+      "biblio.publication_date",
+      "biblio.parties.owners.name",
+      "biblio.jurisdiction",
+      "biblio.kind_code",
+    ],
+  });
+
+  const resp = await Zotero.HTTP.request(
+    "POST",
+    "https://api.lens.org/patent/search",
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        ...LEADERO_HTTP_HEADERS,
+      },
+      body,
+      timeout: 30000,
+      errorDelayMax: 0,
+    } as any,
+  );
+
+  if (resp.status >= 400) {
+    throw new Error(`Lens forward query HTTP ${resp.status}`);
+  }
+  const data = JSON.parse(resp.responseText ?? "");
+  return (data.data || [])
+    .map((p: any) => mapLensToPatentArticle(p))
+    .filter((p: any): p is PatentArticle => p !== null);
+}
+
+/** Backward: patents that this patent cites (its own cited_patent list). */
+async function fetchLensBackwardCitations(
+  pubNum: string,
+  max: number,
+  token: string,
+): Promise<PatentArticle[]> {
+  // Query the patent record itself and include its cited_patent array.
+  const body = JSON.stringify({
+    query: { term: { "biblio.publication_number": pubNum } },
+    size: 1,
+    include: ["lens_id", "biblio.title", "citation.cited_patent"],
+  });
+
+  const resp = await Zotero.HTTP.request(
+    "POST",
+    "https://api.lens.org/patent/search",
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        ...LEADERO_HTTP_HEADERS,
+      },
+      body,
+      timeout: 30000,
+      errorDelayMax: 0,
+    } as any,
+  );
+
+  if (resp.status >= 400) {
+    throw new Error(`Lens backward query HTTP ${resp.status}`);
+  }
+  const data = JSON.parse(resp.responseText ?? "");
+  const patent = (data.data || [])[0];
+  if (!patent) return [];
+
+  const cited: any[] = patent.citation?.cited_patent || [];
+  const results: PatentArticle[] = [];
+  for (const c of cited) {
+    if (results.length >= max) break;
+    const num = normalizePatentNumber(
+      `${c.jurisdiction || ""}${c.publication_number || ""}`.trim(),
+    );
+    if (!num) continue;
+    results.push({
+      title: c.title || "",
+      authors: "",
+      year: c.publication_date ? String(c.publication_date).slice(0, 4) : "",
+      abstract: "",
+      url: "",
+      source: "lens",
+      patentNumber: num,
+      country: c.jurisdiction || undefined,
+    });
+  }
+  return results;
 }
 
 export async function tracePatentCitationsEpo(

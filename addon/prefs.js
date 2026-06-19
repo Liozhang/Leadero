@@ -223,6 +223,15 @@ pref("autoActions.delay", 3000);
 pref("autoActions.retractionTagName", "retracted");
 pref("patent.enabled", false);
 pref("apis.semanticScholar.apiKey", "");
+
+// Patent search API keys
+pref("apis.uspto.apiKey", "");
+pref("apis.epo.consumerKey", "");
+pref("apis.epo.consumerSecret", "");
+pref("apis.lens.token", "");
+pref("apis.pqai.token", "");
+pref("apis.jpo.apiKey", "");
+pref("apis.kipris.apiKey", "");
 pref("backup.lastStatus", "");
 pref("backup.autoOnSync", false);
 pref("backup.selectedGroups", "");

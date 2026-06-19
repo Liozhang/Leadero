@@ -159,6 +159,13 @@ declare namespace _ZoteroTypes {
       "autoActions.retractionTagName": string;
       "patent.enabled": boolean;
       "apis.semanticScholar.apiKey": string;
+      "apis.uspto.apiKey": string;
+      "apis.epo.consumerKey": string;
+      "apis.epo.consumerSecret": string;
+      "apis.lens.token": string;
+      "apis.pqai.token": string;
+      "apis.jpo.apiKey": string;
+      "apis.kipris.apiKey": string;
       "backup.lastStatus": string;
       "backup.autoOnSync": boolean;
       "backup.selectedGroups": string;

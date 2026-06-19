@@ -33,6 +33,15 @@ export function bindApiKeyEvents(doc: Document) {
   bindApiKeyField(doc, "apis-pubmed-apiKey", "apis.pubmed.apiKey");
   bindApiKeyField(doc, "apis-github-token", "apis.github.token");
 
+  // Patent Search API keys
+  bindApiKeyField(doc, "apis-uspto-apiKey", "apis.uspto.apiKey");
+  bindApiKeyField(doc, "apis-epo-consumerKey", "apis.epo.consumerKey");
+  bindApiKeyField(doc, "apis-epo-consumerSecret", "apis.epo.consumerSecret");
+  bindApiKeyField(doc, "apis-lens-token", "apis.lens.token");
+  bindApiKeyField(doc, "apis-pqai-token", "apis.pqai.token");
+  bindApiKeyField(doc, "apis-jpo-apiKey", "apis.jpo.apiKey");
+  bindApiKeyField(doc, "apis-kipris-apiKey", "apis.kipris.apiKey");
+
   // ── TDM API Keys (clear PDF cache on change — cached headers may contain old key) ──
   {
     const clearPdfCache = () => { import("../../core/metadata/PDFCache").then(m => m.default?.clear?.()); };
