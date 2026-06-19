@@ -1,0 +1,229 @@
+import type { AIMessage } from "../../types/ai";
+import type { AgentInput, AgentMode } from "../../types/agent";
+import { truncate } from "../../utils/truncate";
+import chatHistoryStore from "../memory/ChatHistoryStore";
+import contextCompactor from "./ContextTruncator";
+import ContextBuilder from "./ContextBuilder";
+
+/**
+ * Initial message construction + context injection logic, extracted from
+ * AgentEngine.executeInternal.
+ *
+ * These helpers are pure functions of (input, soulId, mode) — they do not
+ * require access to AgentEngine state, so no `engine` parameter is needed.
+ */
+
+/**
+ * Build the initial message list:
+ *   1. Load session summary (best-effort)
+ *   2. ContextBuilder.buildMessages
+ *   3. Time-gap micro-compact when resuming after idle
+ */
+export async function buildInitialMessages(
+  input: AgentInput,
+  soulId: string,
+  mode: AgentMode,
+): Promise<{ messages: AIMessage[]; systemBlocks: any }> {
+  let sessionSummary: string | undefined;
+  if (input.context?.sessionId) {
+    try {
+      const session = await chatHistoryStore.getSession(input.context.sessionId);
+      if (session?.summary) sessionSummary = session.summary;
+    } catch {
+      // Best-effort: failure shouldn't block execution
+    }
+  }
+
+  const built = await ContextBuilder.buildMessages(
+    soulId,
+    input.conversationHistory,
+    { maxRounds: undefined, mode, customInstructions: input.customInstructions, sessionSummary },
+  );
+  let messages = built.messages;
+  const systemBlocks = built.systemBlocks;
+
+  // Time-gap micro-compact: when resuming a long conversation after idle,
+  // compress old tool results to reclaim context space
+  if (messages.length > 10 && input.context?.sessionId) {
+    try {
+      const session = await chatHistoryStore.getSession(input.context.sessionId);
+      if (session) {
+        const gap = Date.now() - session.updatedAt;
+        if (gap > 5 * 60 * 1000) {
+          contextCompactor.compact(messages, {
+            iteration: 0,
+            aggressive: gap > 30 * 60 * 1000,
+          });
+        }
+      }
+    } catch {
+      // Best-effort: failure shouldn't block execution
+    }
+  }
+
+  return { messages, systemBlocks };
+}
+
+/**
+ * Append the user message to `messages`, with context injection:
+ *   - itemId + auto-injected paper metadata, page text, section index
+ *   - selectedText
+ *   - collectionId / researchCollectionId / selectedItems
+ *   - items-in-context manifest (extracted from earlier tool results)
+ */
+export async function appendUserMessageWithContext(
+  input: AgentInput,
+  messages: AIMessage[],
+): Promise<void> {
+  let userContent = input.message;
+
+  userContent = await injectItemsManifest(messages, userContent);
+
+  if (input.context) {
+    userContent = await injectContextParts(input, userContent);
+  }
+
+  messages.push({
+    role: "user",
+    content: userContent,
+    ...(input.images?.length ? { images: input.images } : {}),
+  });
+}
+
+/**
+ * Build manifest of items seen via tools in earlier conversation rounds.
+ * Appends `<items-in-context>` block to `userContent` if any items were seen.
+ */
+async function injectItemsManifest(messages: AIMessage[], userContent: string): Promise<string> {
+  const seenItemIds = new Set<number>();
+  for (const m of messages) {
+    if (m.role !== "tool") continue;
+    const text = m.content || "";
+    // Extract [[itemId:N]] patterns
+    const pattern = /\[\[itemId:(\d+)\]\]/g;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const id = parseInt(match[1], 10);
+      if (!isNaN(id)) seenItemIds.add(id);
+    }
+    // Extract "id":N JSON patterns
+    const jsonIdPattern = /"id"\s*:\s*(\d+)/g;
+    while ((match = jsonIdPattern.exec(text)) !== null) {
+      const id = parseInt(match[1], 10);
+      if (!isNaN(id)) seenItemIds.add(id);
+    }
+  }
+
+  if (seenItemIds.size === 0) return userContent;
+
+  const manifestLines = [`\n\n<items-in-context>`];
+  manifestLines.push(`Items already retrieved this session (use these IDs for citations):`);
+  let addedCount = 0;
+  for (const id of seenItemIds) {
+    if (addedCount >= 15) break; // Budget limit
+    try {
+      const item = Zotero.Items.get(id);
+      if (item) {
+        const title = item.getField('title');
+        const creator = item.getField('firstCreator');
+        const year = (item.getField('date') || '').match(/\d{4}/)?.[0] || '';
+        manifestLines.push(`- [[itemId:${id}]] ${creator} (${year}) "${title}"`);
+        addedCount++;
+      }
+    } catch { /* item may not be loaded */ }
+  }
+  manifestLines.push(`</items-in-context>`);
+  if (addedCount > 0) {
+    userContent += manifestLines.join("\n");
+  }
+  return userContent;
+}
+
+/**
+ * Inject context parts (itemId metadata, page text, section tree,
+ * selectedText, collectionId, etc.) into `userContent`.
+ */
+async function injectContextParts(input: AgentInput, userContent: string): Promise<string> {
+  const contextParts: string[] = [];
+  if (input.context!.itemId) {
+    contextParts.push(`Current item ID: ${input.context!.itemId}`);
+
+    // Auto-inject paper metadata when itemId is present (e.g. Reader Copilot)
+    try {
+      const item = await Zotero.Items.getAsync(input.context!.itemId);
+      if (item) {
+        const title = item.getField("title");
+        const abstract = item.getField("abstractNote");
+        const creatorsArr = item.getCreators?.() ?? [];
+        const creators = creatorsArr.length > 0
+          ? creatorsArr.map((c: any) => {
+              const last = c.lastName || "";
+              const first = c.firstName || "";
+              return first ? `${last}, ${first}` : last;
+            }).join("; ")
+          : "";
+        const journal = item.getField("publicationTitle");
+        const year = item.getField("date");
+        const doi = item.getField("DOI");
+        const numPages = item.getField("numPages");
+
+        if (title) contextParts.push(`Paper: ${title}`);
+        if (creators) contextParts.push(`Authors: ${creators}`);
+        if (abstract) contextParts.push(`Abstract: ${abstract}`);
+        const extras: string[] = [];
+        if (journal) extras.push(journal);
+        if (year) extras.push(year);
+        if (doi) extras.push(`DOI: ${doi}`);
+        if (numPages) extras.push(`${numPages} pages`);
+        if (extras.length > 0) contextParts.push(extras.join(", "));
+      }
+    } catch { /* item lookup may fail */ }
+
+    // Auto-inject current page text if PDF reader is active
+    try {
+      const { getCurrentPageText } = await import("../pdf/PageExtractor");
+      const pageCtx = await getCurrentPageText();
+      if (pageCtx && pageCtx.itemId === input.context!.itemId) {
+        contextParts.push(
+          `Current page (${pageCtx.pageNumber}): ${pageCtx.text}`,
+        );
+      }
+    } catch { /* page extraction may fail */ }
+
+    // Auto-inject section structure index from cached SectionTree
+    try {
+      const { default: sectionTreeCache } = await import("../pdf/SectionTreeCache");
+      const tree = sectionTreeCache.get(input.context!.itemId);
+      if (tree && tree.sections.length > 0) {
+        const { buildSectionIndex } = await import("../pdf/SectionTreeBuilder");
+        const index = buildSectionIndex(tree);
+        // Truncate to 1500 chars to cover more sections
+        const truncated = truncate(index, 1500, { suffix: '\n...' });
+        const wordInfo = tree.totalPages > 0 ? ` (${tree.totalPages} pages, ${tree.sections.reduce((s, n) => s + n.charCount, 0)} chars total)` : "";
+        contextParts.push(`Paper sections${wordInfo}, use read-section to get full text instantly:\n${truncated}`);
+      }
+    } catch { /* section tree not available */ }
+  }
+  if (input.context!.selectedText) {
+    contextParts.push(
+      `Selected text: "${input.context!.selectedText}"`,
+    );
+  }
+  if (input.context!.collectionId) {
+    contextParts.push(
+      `Current collection ID: ${input.context!.collectionId}`,
+    );
+  }
+  if (input.context!.researchCollectionId) {
+    contextParts.push(
+      `Research collection ID: ${input.context!.researchCollectionId} (IMPORTANT: all import-article, download-and-attach-pdf, and attach-web-snapshot calls MUST include collectionId: ${input.context!.researchCollectionId})`,
+    );
+  }
+  if (input.context!.selectedItems?.length) {
+    contextParts.push(`Selected item IDs: [${input.context!.selectedItems.join(", ")}]`);
+  }
+  if (contextParts.length > 0) {
+    userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
+  }
+  return userContent;
+}

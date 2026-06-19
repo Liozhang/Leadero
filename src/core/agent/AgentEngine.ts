@@ -6,30 +6,23 @@ import type {
   AgentMode,
 } from "../../types/agent";
 import type { AIMessage, AIResponse, AITool, IAIProvider } from "../../types/ai";
-import type { CompactBoundary } from "../../types/compact";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { AIFeature } from "../../types/config";
 import RequestQueue from "../ai/RequestQueue";
-import ContextBuilder from "./ContextBuilder";
-import toolManager, { ToolManager } from "../tool/ToolManager";
+import toolManager from "../tool/ToolManager";
 import { MCPManager } from "../mcp/MCPManager";
 import SoulManager from "../soul/SoulManager";
-import MemoryManager from "../memory/MemoryManager";
 import { getPref } from "../../utils/prefs";
 
 import agentSessionManager from "./AgentSessionManager";
 import contextCompactor from "./ContextTruncator";
-import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
-import { generateResearchSummary } from "./ConversationCompactor";
+import { buildCompactBoundary, applyRoundBudget } from "./ContextTruncator";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
-import modelRouter from "../ai/ModelRouter";
 import costTracker from "../ai/CostTracker";
-import permissionManager, { PermissionManager } from "../security/PermissionManager";
+import permissionManager from "../security/PermissionManager";
 
-import progressTracker from "../progress/ProgressTracker";
 import { getString } from "../../utils/locale";
-import appStateManager from "../state/AppStateManager";
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import { agentEvents } from "./AgentEventBus";
 import { CitationVerifier } from "../verification/CitationVerifier";
@@ -39,30 +32,18 @@ import { MetadataVerifier } from "../verification/MetadataVerifier";
 import { AgentApprovalManager } from "./AgentApprovalManager";
 import { AgentStateMachine } from "./AgentStateMachine";
 import { isRecoverableError, isContextOverflowError, extractErrorMessage, getRetryDelay } from "./agentErrors";
-import { buildCompactBoundary, applyRoundBudget } from "./ContextTruncator";
 
-// ── Tool result truncation ─────────────────────────────
-
-const TOOL_RESULT_LIMIT = 8000;
-const HIGH_VALUE_TOOL_LIMIT = 12000;
-const ROUND_TOOL_BUDGET = 30000;
-
-export function truncateToolResult(result: string, toolName: string): string {
-  const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
-  if (result.length <= limit) return result;
-  const head = Math.floor(limit * 0.6);
-  const tail = limit - head;
-  return (
-    result.slice(0, head) +
-    `\n\n... [truncated: ${result.length} chars total, showing first ${head} and last ${tail}] ...\n\n` +
-    result.slice(-tail)
-  );
-}
+// Extracted sub-modules
+import { buildInitialMessages, appendUserMessageWithContext } from "./initialContextBuilder";
+import { runToolCallsConcurrently, ROUND_TOOL_BUDGET } from "./toolExecutor";
+import { emergencyCompact, recoverPaperReferences, summarizeConversation } from "./errorRecovery";
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
   private static readonly MAX_EMERGENCY_COMPACTS = 2;
   private static readonly MAX_SUMMARIZE_FAILURES = 3;
+  private static readonly MAX_ERROR_INJECTIONS = 2;
+  private static readonly MAX_500_RETRIES = 1;
 
   // ── Extracted sub-modules ──────────────────────────────
   private readonly stateMachine = new AgentStateMachine();
@@ -83,9 +64,27 @@ class AgentEngine {
   private _contextWarningSent = false;
   private consecutiveErrorInjections = 0;
   private http500RetryCount = 0;
-  private static readonly MAX_ERROR_INJECTIONS = 2;
-  private static readonly MAX_500_RETRIES = 1;
   private claimVerifier: ClaimSourceVerifier | null = null;
+  private pendingSessionReflection = false;
+  /** Tracks session IDs whose summary was persisted by compaction this execution. */
+  private compactionPersistedSummary = new Set<string>();
+
+  // ── Accessors for extracted modules (internal use only) ───────
+
+  /** Used by toolExecutor to check cancellation state without exposing cancelToken. */
+  isCancelled(): boolean {
+    return !!this.cancelToken?.aborted;
+  }
+
+  /** Used by toolExecutor to access the approval callback without exposing the field. */
+  getApprovalUICallback(): ((skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">) | undefined {
+    return this.currentApprovalUICallback;
+  }
+
+  /** Used by errorRecovery.emergencyCompact to access current iteration. */
+  getIteration(): number {
+    return this.stateMachine.getIteration();
+  }
 
   // ── Public API delegates ───────
 
@@ -327,181 +326,11 @@ class AgentEngine {
       tools = [...baseTools, ...mcpTools];
     }
 
-    // Build messages with context
-    // Load session summary for context restoration (if session exists)
-    let sessionSummary: string | undefined;
-    if (input.context?.sessionId) {
-      try {
-        const session = await chatHistoryStore.getSession(input.context.sessionId);
-        if (session?.summary) sessionSummary = session.summary;
-      } catch {
-        // Best-effort: failure shouldn't block execution
-      }
-    }
+    // Build messages with context — delegated to initialContextBuilder
+    const { messages: builtMessages, systemBlocks } = await buildInitialMessages(input, soulId, mode);
+    let messages = builtMessages;
 
-    const built = await ContextBuilder.buildMessages(
-      soulId,
-      input.conversationHistory,
-      { maxRounds: undefined, mode, customInstructions: input.customInstructions, sessionSummary },
-    );
-    let messages = built.messages;
-    const systemBlocks = built.systemBlocks;
-
-    // Time-gap micro-compact: when resuming a long conversation after idle,
-    // compress old tool results to reclaim context space
-    if (messages.length > 10 && input.context?.sessionId) {
-      try {
-        const session = await chatHistoryStore.getSession(input.context.sessionId);
-        if (session) {
-          const gap = Date.now() - session.updatedAt;
-          if (gap > 5 * 60 * 1000) {
-            contextCompactor.compact(messages, {
-              iteration: 0,
-              aggressive: gap > 30 * 60 * 1000,
-            });
-          }
-        }
-      } catch {
-        // Best-effort: failure shouldn't block execution
-      }
-    }
-
-    let userContent = input.message;
-
-    // Build manifest of items seen via tools in earlier conversation rounds
-    {
-      const seenItemIds = new Set<number>();
-      for (const m of messages) {
-        if (m.role !== "tool") continue;
-        const text = m.content || "";
-        // Extract [[itemId:N]] patterns
-        const pattern = /\[\[itemId:(\d+)\]\]/g;
-        let match: RegExpExecArray | null;
-        while ((match = pattern.exec(text)) !== null) {
-          const id = parseInt(match[1], 10);
-          if (!isNaN(id)) seenItemIds.add(id);
-        }
-        // Extract "id":N JSON patterns
-        const jsonIdPattern = /"id"\s*:\s*(\d+)/g;
-        while ((match = jsonIdPattern.exec(text)) !== null) {
-          const id = parseInt(match[1], 10);
-          if (!isNaN(id)) seenItemIds.add(id);
-        }
-      }
-
-      if (seenItemIds.size > 0) {
-        const manifestLines = [`\n\n<items-in-context>`];
-        manifestLines.push(`Items already retrieved this session (use these IDs for citations):`);
-        let addedCount = 0;
-        for (const id of seenItemIds) {
-          if (addedCount >= 15) break; // Budget limit
-          try {
-            const item = Zotero.Items.get(id);
-            if (item) {
-              const title = item.getField('title');
-              const creator = item.getField('firstCreator');
-              const year = (item.getField('date') || '').match(/\d{4}/)?.[0] || '';
-              manifestLines.push(`- [[itemId:${id}]] ${creator} (${year}) "${title}"`);
-              addedCount++;
-            }
-          } catch { /* item may not be loaded */ }
-        }
-        manifestLines.push(`</items-in-context>`);
-        if (addedCount > 0) {
-          userContent += manifestLines.join("\n");
-        }
-      }
-    }
-
-    if (input.context) {
-      const contextParts: string[] = [];
-      if (input.context.itemId) {
-        contextParts.push(`Current item ID: ${input.context.itemId}`);
-
-        // Auto-inject paper metadata when itemId is present (e.g. Reader Copilot)
-        try {
-          const item = await Zotero.Items.getAsync(input.context.itemId);
-          if (item) {
-            const title = item.getField("title");
-            const abstract = item.getField("abstractNote");
-            const creatorsArr = item.getCreators?.() ?? [];
-            const creators = creatorsArr.length > 0
-              ? creatorsArr.map((c: any) => {
-                  const last = c.lastName || "";
-                  const first = c.firstName || "";
-                  return first ? `${last}, ${first}` : last;
-                }).join("; ")
-              : "";
-            const journal = item.getField("publicationTitle");
-            const year = item.getField("date");
-            const doi = item.getField("DOI");
-            const numPages = item.getField("numPages");
-
-            if (title) contextParts.push(`Paper: ${title}`);
-            if (creators) contextParts.push(`Authors: ${creators}`);
-            if (abstract) contextParts.push(`Abstract: ${abstract}`);
-            const extras: string[] = [];
-            if (journal) extras.push(journal);
-            if (year) extras.push(year);
-            if (doi) extras.push(`DOI: ${doi}`);
-            if (numPages) extras.push(`${numPages} pages`);
-            if (extras.length > 0) contextParts.push(extras.join(", "));
-          }
-        } catch { /* item lookup may fail */ }
-
-        // Auto-inject current page text if PDF reader is active
-        try {
-          const { getCurrentPageText } = await import("../pdf/PageExtractor");
-          const pageCtx = await getCurrentPageText();
-          if (pageCtx && pageCtx.itemId === input.context.itemId) {
-            contextParts.push(
-              `Current page (${pageCtx.pageNumber}): ${pageCtx.text}`,
-            );
-          }
-        } catch { /* page extraction may fail */ }
-
-        // Auto-inject section structure index from cached SectionTree
-        try {
-          const { default: sectionTreeCache } = await import("../pdf/SectionTreeCache");
-          const tree = sectionTreeCache.get(input.context.itemId);
-          if (tree && tree.sections.length > 0) {
-            const { buildSectionIndex } = await import("../pdf/SectionTreeBuilder");
-            const index = buildSectionIndex(tree);
-            // Truncate to 1500 chars to cover more sections
-            const truncated = index.length > 1500 ? index.slice(0, 1500) + "\n..." : index;
-            const wordInfo = tree.totalPages > 0 ? ` (${tree.totalPages} pages, ${tree.sections.reduce((s, n) => s + n.charCount, 0)} chars total)` : "";
-            contextParts.push(`Paper sections${wordInfo}, use read-section to get full text instantly:\n${truncated}`);
-          }
-        } catch { /* section tree not available */ }
-      }
-      if (input.context.selectedText) {
-        contextParts.push(
-          `Selected text: "${input.context.selectedText}"`,
-        );
-      }
-      if (input.context.collectionId) {
-        contextParts.push(
-          `Current collection ID: ${input.context.collectionId}`,
-        );
-      }
-      if (input.context.researchCollectionId) {
-        contextParts.push(
-          `Research collection ID: ${input.context.researchCollectionId} (IMPORTANT: all import-article, download-and-attach-pdf, and attach-web-snapshot calls MUST include collectionId: ${input.context.researchCollectionId})`,
-        );
-      }
-      if (input.context.selectedItems?.length) {
-        contextParts.push(`Selected item IDs: [${input.context.selectedItems.join(", ")}]`);
-      }
-      if (contextParts.length > 0) {
-        userContent += `\n\n[Context: ${contextParts.join("; ")}]`;
-      }
-    }
-
-    messages.push({
-      role: "user",
-      content: userContent,
-      ...(input.images?.length ? { images: input.images } : {}),
-    });
+    await appendUserMessageWithContext(input, messages);
 
     // Both chat and agent mode use the same multi-step tool loop.
     // Runs until AI naturally finishes, user cancels, idle timeout, or hard limit.
@@ -640,7 +469,7 @@ class AgentEngine {
               status: "executing",
               lastError: `Context overflow — compressing (attempt ${this.emergencyCompactCount}/${AgentEngine.MAX_EMERGENCY_COMPACTS})`,
             });
-            const compacted = await this.emergencyCompact(messages, input.message);
+            const compacted = await emergencyCompact(this, messages, input.message);
             if (compacted) {
               messages = compacted;
               continue;
@@ -755,7 +584,8 @@ class AgentEngine {
         const completedTools: Array<{ name: string; arguments: any; success: boolean; result: string }> = [];
         const totalToolCount = response.toolCalls.length;
 
-        const toolResults = await this.runToolCallsConcurrently(
+        const toolResults = await runToolCallsConcurrently(
+          this,
           response.toolCalls.map(tc => ({
             id: tc.id,
             name: tc.function.name,
@@ -884,7 +714,7 @@ class AgentEngine {
             if (history.length > keepRecentCount) {
               const oldMessages = history.slice(0, -keepRecentCount);
               const recentMessages = history.slice(-keepRecentCount);
-              const summary = await this.summarizeConversation(input.message, oldMessages);
+              const summary = await summarizeConversation(input.message, oldMessages);
               if (summary) {
                 this.summarizeFailCount = 0;
 
@@ -907,7 +737,7 @@ class AgentEngine {
                 ];
 
                 // Post-compact: recover paper references that were in truncated messages
-                await this.recoverPaperReferences(messages, summary);
+                await recoverPaperReferences(messages, summary);
 
                 // Persist summary to session for context restoration on next load
                 if (input.context?.sessionId) {
@@ -1074,10 +904,6 @@ class AgentEngine {
     }
   }
 
-  private pendingSessionReflection = false;
-  /** Tracks session IDs whose summary was persisted by compaction this execution. */
-  private compactionPersistedSummary = new Set<string>();
-
   /**
    * Trigger post-session cleanup — fire-and-forget, must not block the response.
    * Probabilistic cleanup of old experience_log entries (~1/20 sessions).
@@ -1113,7 +939,7 @@ class AgentEngine {
             const session = await chatHistoryStore.getSession(sessionId);
             // Only generate if no summary exists yet
             if (session && !session.summary) {
-              const summary = await this.summarizeConversation(
+              const summary = await summarizeConversation(
                 dialogMsgs[0]?.content || "",
                 dialogMsgs,
               );
@@ -1131,137 +957,6 @@ class AgentEngine {
         this.pendingSessionReflection = false;
       }
     })();
-  }
-
-  /**
-   * Emergency compact: aggressively compress history when API reports context overflow.
-   * Falls back to hard truncation (keep only recent messages) if AI summarization fails.
-   */
-  private async emergencyCompact(messages: AIMessage[], question: string): Promise<AIMessage[] | null> {
-    const KEEP_RECENT = 6; // 3 rounds (user+assistant pairs)
-    if (messages.length <= KEEP_RECENT + 1) return null; // nothing to compress
-
-    const systemMsg = messages[0];
-    const history = messages.slice(1);
-    const oldMessages = history.slice(0, -KEEP_RECENT);
-    const recentMessages = history.slice(-KEEP_RECENT);
-
-    // Try AI summarization first
-    const summary = await this.summarizeConversation(question, oldMessages);
-    if (summary) {
-      // F2: Build compact boundary for emergency compress
-      const boundaryMeta = buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
-
-      const compacted = [
-        systemMsg,
-        {
-          role: "user" as const,
-          content: [
-            `Question: ${question}`,
-            "[Earlier conversation was compressed due to context limit]",
-            `Compressed Summary: ${summary}`,
-            boundaryMeta.boundaryText,
-          ].join("\n"),
-          _compactBoundary: boundaryMeta.metadata,
-        },
-        ...recentMessages,
-      ];
-      // Also run aggressive score-based truncation on remaining messages
-      contextCompactor.compact(compacted, { aggressive: true });
-      return compacted;
-    }
-
-    // F2: Build compact boundary for hard truncation fallback
-    const fallbackBoundary = buildCompactBoundary(oldMessages, "emergency_compress", this.stateMachine.getIteration());
-
-    // Fallback: hard truncation — keep only recent messages (better than failing)
-    const fallback = [
-      systemMsg,
-      {
-        role: "user" as const,
-        content: `[Context overflow — earlier conversation was discarded. Only the most recent messages are preserved.]\n${fallbackBoundary.boundaryText}\nQuestion: ${question}`,
-        _compactBoundary: fallbackBoundary.metadata,
-      },
-      ...recentMessages,
-    ];
-    contextCompactor.compact(fallback, { aggressive: true });
-    return fallback;
-  }
-
-  /**
-   * After compaction, recover paper references (Zotero items) that were in
-   * the truncated messages by extracting [[itemId:N]] patterns from the summary
-   * and injecting lightweight metadata references.
-   */
-  private async recoverPaperReferences(messages: AIMessage[], summary: string): Promise<void> {
-    const ids: number[] = [];
-    const idSet = new Set<number>();
-
-    // F2: First check _compactBoundary.keyItems (reliable, structured metadata)
-    for (const m of messages) {
-      if (m._compactBoundary?.keyItems) {
-        for (const id of m._compactBoundary.keyItems) {
-          if (!idSet.has(id)) {
-            idSet.add(id);
-            ids.push(id);
-          }
-        }
-      }
-    }
-
-    // Then fall back to scanning summary text for [[itemId:N]] patterns
-    const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
-    let match: RegExpExecArray | null;
-    while ((match = itemIdPattern.exec(summary)) !== null) {
-      const id = parseInt(match[1], 10);
-      if (!isNaN(id) && !idSet.has(id)) {
-        idSet.add(id);
-        ids.push(id);
-      }
-    }
-
-    if (ids.length === 0) return;
-
-    // Also check for "Zotero Items:" line in summary (from structured compact)
-    const zoteroLineMatch = summary.match(/Zotero Items:\s*([\d,\s]+)/);
-    if (zoteroLineMatch) {
-      for (const part of zoteroLineMatch[1].split(",")) {
-        const id = parseInt(part.trim(), 10);
-        if (!isNaN(id) && !idSet.has(id)) {
-          idSet.add(id);
-          ids.push(id);
-        }
-      }
-    }
-
-    if (ids.length === 0) return;
-
-    // Check which items are already referenced in remaining messages
-    const remainingText = messages.map(m => typeof m.content === "string" ? m.content : "").join(" ");
-    const newIds = ids.filter(id => !remainingText.includes(`[[itemId:${id}]]`));
-    if (newIds.length === 0) return;
-
-    // Resolve metadata for up to 5 items (budget: 500 tokens ≈ 1500 chars each)
-    const METADATA_BUDGET = 500;
-    const refs: string[] = [];
-    for (const itemId of newIds.slice(0, 5)) {
-      try {
-        const contextBudgetManager = (await import("./ContextBudgetManager")).default;
-        const ctx = await contextBudgetManager.resolveItemContext(itemId, METADATA_BUDGET);
-        const info = [ctx.title];
-        if (ctx.metadata) info.push(ctx.metadata.slice(0, 200));
-        refs.push(`  - [[itemId:${itemId}]] ${info.join(" | ")}`);
-      } catch {
-        // Item may have been deleted — skip silently
-      }
-    }
-
-    if (refs.length > 0) {
-      messages.splice(2, 0, {
-        role: "user" as const,
-        content: `[Paper references from earlier conversation (metadata only, full text was in truncated messages):\n${refs.join("\n")}]`,
-      });
-    }
   }
 
   /**
@@ -1286,183 +981,6 @@ class AgentEngine {
     } catch {
       return content;
     }
-  }
-
-  /**
-   * Splits toolCalls into batches of `concurrency` size, runs each batch in parallel.
-   * Write tools requiring approval are approved sequentially within a batch
-   * to avoid approval card race conditions.
-   *
-   * When `onToolComplete` is provided, it is called after each individual tool
-   * finishes (success or failure), enabling real-time progress updates instead
-   * of waiting for the entire batch to complete.
-   */
-  private async runToolCallsConcurrently(
-    toolCalls: Array<{ id: string; name: string; arguments: string }>,
-    concurrency: number,
-    execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any }>,
-    onToolComplete?: (completedIndex: number, result: { name: string; success: boolean; result: string; arguments: any }) => void,
-    onIdleReset?: () => void,
-  ): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }>> {
-    const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }> = [];
-
-    for (let i = 0; i < toolCalls.length; i += concurrency) {
-      if (this.cancelToken?.aborted) break;
-
-      const batch = toolCalls.slice(i, i + concurrency);
-
-      // Pre-approve write tools sequentially (avoids approval card being overwritten)
-      // Track which tools were blocked (not approved) separately from cancelled.
-      // Blocked tools get a rejection error result but do NOT cancel the entire
-      // execution — the agent can read the rejection and try an alternative approach.
-      const approvedIds = new Set<string>();
-      const blockedIds = new Set<string>();
-      for (const tc of batch) {
-        if (this.cancelToken?.aborted) break;
-        if (
-          ToolManager.isWriteTool(tc.name) &&
-          !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
-        ) {
-          // Reset idle timer before waiting for user approval to prevent timeout
-          onIdleReset?.();
-          const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, this.currentApprovalUICallback);
-          if (!approved) {
-            blockedIds.add(tc.id);
-            continue;
-          }
-        }
-        approvedIds.add(tc.id);
-      }
-
-      const batchResults = await Promise.all(
-        batch.map(async (tc, batchIdx) => {
-          const globalIdx = i + batchIdx;
-
-          // Tool was blocked by user — return rejection as tool result so the
-          // agent can see it and choose an alternative approach.
-          if (blockedIds.has(tc.id)) {
-            const blockedResult = {
-              id: tc.id,
-              name: tc.name,
-              arguments: {},
-              result: `[permission_denied] User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
-              success: false,
-            };
-            let parsedArgs;
-            try { parsedArgs = JSON.parse(tc.arguments); } catch { parsedArgs = { raw: tc.arguments }; }
-            onToolComplete?.(globalIdx, {
-              name: tc.name,
-              success: false,
-              result: blockedResult.result,
-              arguments: parsedArgs,
-            });
-            return blockedResult;
-          }
-
-          if (this.cancelToken?.aborted && !approvedIds.has(tc.id)) {
-            const cancelledResult = {
-              id: tc.id,
-              name: tc.name,
-              arguments: {},
-              result: "[permission_denied] Cancelled: previous operation was blocked by user",
-              success: false,
-            };
-            onToolComplete?.(globalIdx, {
-              name: tc.name,
-              success: false,
-              result: cancelledResult.result,
-              arguments: {},
-            });
-            return cancelledResult;
-          }
-
-          const progressId = progressTracker.start({
-            type: "tool",
-            name: tc.name,
-            message: getString("agent-executing", { args: { name: tc.name } }),
-          });
-
-          try {
-            const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
-            let timeoutId: ReturnType<typeof setTimeout>;
-            const result = await Promise.race([
-              execute(tc),
-              new Promise<never>((_, reject) => {
-                timeoutId = setTimeout(() => reject(new Error(`Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS);
-              }),
-            ]);
-            clearTimeout(timeoutId!);
-            progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
-
-            let parsedArgs;
-            try {
-              parsedArgs = JSON.parse(tc.arguments);
-            } catch {
-              parsedArgs = { raw: tc.arguments };
-            }
-
-            const toolResult = {
-              id: tc.id,
-              name: tc.name,
-              arguments: parsedArgs,
-              result: result.success
-                ? truncateToolResult(
-                    typeof result.data === "string" ? result.data : JSON.stringify(result.data),
-                    tc.name,
-                  )
-                : truncateToolResult(
-                    result.error || `Tool "${tc.name}" failed with no error message`,
-                    tc.name,
-                  ),
-              success: result.success,
-              _preState: result._preState,
-            };
-
-            onToolComplete?.(globalIdx, {
-              name: tc.name,
-              success: result.success,
-              result: toolResult.result,
-              arguments: parsedArgs,
-            });
-
-            return toolResult;
-          } catch (e: any) {
-            progressTracker.fail(progressId, String(e));
-            const errorResult = {
-              id: tc.id,
-              name: tc.name,
-              arguments: {},
-              result: `[execution_failed] Error: ${extractErrorMessage(e)}`,
-              success: false,
-            };
-            onToolComplete?.(globalIdx, {
-              name: tc.name,
-              success: false,
-              result: errorResult.result,
-              arguments: {},
-            });
-            return errorResult;
-          }
-        }),
-      );
-
-      results.push(...batchResults);
-    }
-
-    return results;
-  }
-
-  /**
-   * Compress conversation history into structured summary.
-   * Works across all providers (not just Tongyi).
-   * Returns empty string on failure (graceful degradation).
-   */
-  private async summarizeConversation(_question: string, history: AIMessage[]): Promise<string> {
-    const messages = history.slice(-25).map(m => ({
-      role: m.role,
-      content: m.content || "",
-    }));
-    return generateResearchSummary(messages);
   }
 }
 

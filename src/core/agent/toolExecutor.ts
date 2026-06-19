@@ -1,0 +1,198 @@
+import type { AgentEngine } from "./AgentEngine";
+import progressTracker from "../progress/ProgressTracker";
+import permissionManager, { PermissionManager } from "../security/PermissionManager";
+import { ToolManager } from "../tool/ToolManager";
+import { getString } from "../../utils/locale";
+import { extractErrorMessage } from "./agentErrors";
+import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
+
+// ── Tool result truncation ─────────────────────────────
+
+const TOOL_RESULT_LIMIT = 8000;
+const HIGH_VALUE_TOOL_LIMIT = 12000;
+const ROUND_TOOL_BUDGET = 30000;
+
+/**
+ * Truncate a tool result string to fit within the configured budget.
+ * High-value tools get a larger limit (HIGH_VALUE_TOOLS).
+ * Output keeps the first 60% and last 40% with a notice in between.
+ */
+function truncateToolResult(result: string, toolName: string): string {
+  const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
+  if (result.length <= limit) return result;
+  const head = Math.floor(limit * 0.6);
+  const tail = limit - head;
+  return (
+    result.slice(0, head) +
+    `\n\n... [truncated: ${result.length} chars total, showing first ${head} and last ${tail}] ...\n\n` +
+    result.slice(-tail)
+  );
+}
+
+/**
+ * Splits toolCalls into batches of `concurrency` size, runs each batch in parallel.
+ * Write tools requiring approval are approved sequentially within a batch
+ * to avoid approval card race conditions.
+ *
+ * When `onToolComplete` is provided, it is called after each individual tool
+ * finishes (success or failure), enabling real-time progress updates instead
+ * of waiting for the entire batch to complete.
+ */
+export async function runToolCallsConcurrently(
+  engine: AgentEngine,
+  toolCalls: Array<{ id: string; name: string; arguments: string }>,
+  concurrency: number,
+  execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any }>,
+  onToolComplete?: (completedIndex: number, result: { name: string; success: boolean; result: string; arguments: any }) => void,
+  onIdleReset?: () => void,
+): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }>> {
+  const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }> = [];
+
+  for (let i = 0; i < toolCalls.length; i += concurrency) {
+    if (engine.isCancelled()) break;
+
+    const batch = toolCalls.slice(i, i + concurrency);
+
+    // Pre-approve write tools sequentially (avoids approval card being overwritten)
+    // Track which tools were blocked (not approved) separately from cancelled.
+    // Blocked tools get a rejection error result but do NOT cancel the entire
+    // execution — the agent can read the rejection and try an alternative approach.
+    const approvedIds = new Set<string>();
+    const blockedIds = new Set<string>();
+    for (const tc of batch) {
+      if (engine.isCancelled()) break;
+      if (
+        ToolManager.isWriteTool(tc.name) &&
+        !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
+      ) {
+        // Reset idle timer before waiting for user approval to prevent timeout
+        onIdleReset?.();
+        const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, engine.getApprovalUICallback());
+        if (!approved) {
+          blockedIds.add(tc.id);
+          continue;
+        }
+      }
+      approvedIds.add(tc.id);
+    }
+
+    const batchResults = await Promise.all(
+      batch.map(async (tc, batchIdx) => {
+        const globalIdx = i + batchIdx;
+
+        // Tool was blocked by user — return rejection as tool result so the
+        // agent can see it and choose an alternative approach.
+        if (blockedIds.has(tc.id)) {
+          const blockedResult = {
+            id: tc.id,
+            name: tc.name,
+            arguments: {},
+            result: `[permission_denied] User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
+            success: false,
+          };
+          let parsedArgs;
+          try { parsedArgs = JSON.parse(tc.arguments); } catch { parsedArgs = { raw: tc.arguments }; }
+          onToolComplete?.(globalIdx, {
+            name: tc.name,
+            success: false,
+            result: blockedResult.result,
+            arguments: parsedArgs,
+          });
+          return blockedResult;
+        }
+
+        if (engine.isCancelled() && !approvedIds.has(tc.id)) {
+          const cancelledResult = {
+            id: tc.id,
+            name: tc.name,
+            arguments: {},
+            result: "[permission_denied] Cancelled: previous operation was blocked by user",
+            success: false,
+          };
+          onToolComplete?.(globalIdx, {
+            name: tc.name,
+            success: false,
+            result: cancelledResult.result,
+            arguments: {},
+          });
+          return cancelledResult;
+        }
+
+        const progressId = progressTracker.start({
+          type: "tool",
+          name: tc.name,
+          message: getString("agent-executing", { args: { name: tc.name } }),
+        });
+
+        try {
+          const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
+          let timeoutId: ReturnType<typeof setTimeout>;
+          const result = await Promise.race([
+            execute(tc),
+            new Promise<never>((_, reject) => {
+              timeoutId = setTimeout(() => reject(new Error(`Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS);
+            }),
+          ]);
+          clearTimeout(timeoutId!);
+          progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
+
+          let parsedArgs;
+          try {
+            parsedArgs = JSON.parse(tc.arguments);
+          } catch {
+            parsedArgs = { raw: tc.arguments };
+          }
+
+          const toolResult = {
+            id: tc.id,
+            name: tc.name,
+            arguments: parsedArgs,
+            result: result.success
+              ? truncateToolResult(
+                  typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+                  tc.name,
+                )
+              : truncateToolResult(
+                  result.error || `Tool "${tc.name}" failed with no error message`,
+                  tc.name,
+                ),
+            success: result.success,
+            _preState: result._preState,
+          };
+
+          onToolComplete?.(globalIdx, {
+            name: tc.name,
+            success: result.success,
+            result: toolResult.result,
+            arguments: parsedArgs,
+          });
+
+          return toolResult;
+        } catch (e: any) {
+          progressTracker.fail(progressId, String(e));
+          const errorResult = {
+            id: tc.id,
+            name: tc.name,
+            arguments: {},
+            result: `[execution_failed] Error: ${extractErrorMessage(e)}`,
+            success: false,
+          };
+          onToolComplete?.(globalIdx, {
+            name: tc.name,
+            success: false,
+            result: errorResult.result,
+            arguments: {},
+          });
+          return errorResult;
+        }
+      }),
+    );
+
+    results.push(...batchResults);
+  }
+
+  return results;
+}
+
+/** Round tool result budget threshold. Re-exported so callers can compare. */
+export { ROUND_TOOL_BUDGET };
