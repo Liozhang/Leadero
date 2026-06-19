@@ -8,7 +8,7 @@
  * gradient masks. No front/back splitting → zero flickering.
  */
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { CONTINENTS } from '../../data/continents';
 import { getString } from '../../utils/locale';
 
@@ -17,6 +17,21 @@ interface GlobeSpinnerProps {
   className?: string;
   animated?: boolean;
 }
+
+/**
+ * Precomputed rotation frames. FRAME_COUNT discrete rotations are baked once
+ * per unique `size`; the rAF loop only advances an index and calls setAttribute.
+ *
+ * Sampling resolution: 72 frames × 5° = one full 360° loop. At 60 fps this
+ * yields a 1.2 s rotation, which reads as a smooth spin for a loading indicator.
+ * (The original code did 0.3°/frame → 20 s/turn, which felt sluggish; bumping
+ * the speed here is intentional.)
+ *
+ * Memory cost: 72 × (continent path ~10 KB + longitude path ~50 KB) ≈ 4 MB
+ * peak, freed when the component unmounts. Acceptable for a transient loader.
+ */
+const FRAME_COUNT = 72;        // 0°, 5°, 10°, ..., 355°
+const FRAME_STEP_DEG = 5;      // 360 / 72 — adjacent cached frames differ by 5°
 
 /** Orthographic projection: lon/lat → unit circle x/y. */
 function project(
@@ -73,6 +88,25 @@ function buildLongitudePath(
   return d;
 }
 
+/** Precompute FRAME_COUNT discrete rotation frames for the given globe geometry.
+ *  Returns { continentPaths, longitudePaths } arrays of length FRAME_COUNT.
+ *  Expensive trig runs only once per (size); rAF afterwards is pure setAttribute. */
+function precomputeFrames(cx: number, cy: number, r: number): {
+  continentPaths: string[];
+  longitudePaths: string[];
+} {
+  const continentPaths: string[] = new Array(FRAME_COUNT);
+  const longitudePaths: string[] = new Array(FRAME_COUNT);
+  for (let i = 0; i < FRAME_COUNT; i++) {
+    // Original code used rot and decremented; sign/offset don't matter because
+    // the loop is periodic. We just sample distinct rotations across the period.
+    const rot = i * FRAME_STEP_DEG;
+    continentPaths[i] = buildContinentPath(cx, cy, r, rot);
+    longitudePaths[i] = buildLongitudePath(cx, cy, r, rot);
+  }
+  return { continentPaths, longitudePaths };
+}
+
 export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   size = 200,
   className = '',
@@ -81,38 +115,39 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   const pathRef = useRef<SVGPathElement>(null);
   const lonPathRef = useRef<SVGPathElement>(null);
   const frameRef = useRef<number>(0);
-  const rotRef = useRef(0);
+  // Current cached-frame index in [0, FRAME_COUNT). rAF only mutates this int.
+  const idxRef = useRef(0);
 
-  useEffect(() => {
+  // Precompute all path strings once per unique `size`. Trig runs here only.
+  const { continentPaths, longitudePaths } = useMemo(() => {
     const cx = size / 2;
     const cy = size / 2;
     const r = size * 0.35;
+    return precomputeFrames(cx, cy, r);
+  }, [size]);
 
-    // Draw initial frame (always)
-    const d = buildContinentPath(cx, cy, r, rotRef.current);
-    const lon = buildLongitudePath(cx, cy, r, rotRef.current);
-    const el = pathRef.current;
-    if (el) el.setAttribute('d', d);
-    const lel = lonPathRef.current;
-    if (lel) lel.setAttribute('d', lon);
+  useEffect(() => {
+    const applyFrame = (idx: number) => {
+      const el = pathRef.current;
+      if (el) el.setAttribute('d', continentPaths[idx]);
+      const lel = lonPathRef.current;
+      if (lel) lel.setAttribute('d', longitudePaths[idx]);
+    };
+
+    applyFrame(idxRef.current);
 
     if (!animated) return; // Static mode — just draw once
 
     function draw() {
-      const d = buildContinentPath(cx, cy, r, rotRef.current);
-      const lon = buildLongitudePath(cx, cy, r, rotRef.current);
-      const el = pathRef.current;
-      if (el) el.setAttribute('d', d);
-      const lel = lonPathRef.current;
-      if (lel) lel.setAttribute('d', lon);
-      rotRef.current -= 0.3;
-      if (rotRef.current < 0) rotRef.current += 360;
+      // One cached frame per rAF tick — no trig, no path building.
+      idxRef.current = (idxRef.current + 1) % FRAME_COUNT;
+      applyFrame(idxRef.current);
       frameRef.current = requestAnimationFrame(draw);
     }
 
     draw();
     return () => cancelAnimationFrame(frameRef.current);
-  }, [size, animated]);
+  }, [continentPaths, longitudePaths, animated]);
 
   const cx = size / 2;
   const cy = size / 2;

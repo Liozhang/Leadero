@@ -573,7 +573,9 @@ async function reloadMessages(
         severity: 'error' as const,
         duration: 5000,
       }]);
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] useProgressEvents: show reload error toast failed: ' + e);
+    }
     // Clear pending placeholder on failure to avoid stale display
     store.set(pendingAssistantAtom, null);
   }

@@ -100,7 +100,8 @@ const handlers = {
             });
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug('[Leadero] synthesis: getAnnotations for item ' + itemId + ' failed: ' + e);
       }
     }
 

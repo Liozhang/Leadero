@@ -168,7 +168,9 @@ export function unregisterReaderSections(): void {
   for (const paneID of registeredPaneIDs) {
     try {
       Zotero.ItemPaneManager.unregisterSection(paneID);
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] readerSections: unregister section ' + paneID + ' failed: ' + e);
+    }
   }
   registeredPaneIDs.length = 0;
 }

@@ -71,7 +71,9 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
         if (!cancelled && list.length > 0) {
           getStore().set(toolsAtom, list);
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] Toolbar: load tools failed: ' + e);
+      }
     }
     load();
     return () => { cancelled = true; };
@@ -98,7 +100,9 @@ export function Toolbar({ onSendMessage }: ToolbarProps) {
         if (!cancelled && list.length > 0) {
           getStore().set(promptTemplatesAtom, list);
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] Toolbar: load prompt templates failed: ' + e);
+      }
     }
     load();
     return () => { cancelled = true; };

@@ -41,7 +41,9 @@ function getPageLabel(reader: any, pageIndex: number): string {
   try {
     const labels = reader._internalReader?._pageLabels;
     if (labels && labels[pageIndex + 1]) return String(labels[pageIndex + 1]);
-  } catch {}
+  } catch (e) {
+    Zotero.debug('[Leadero] useReaderTextSelection: getPageLabel failed: ' + e);
+  }
   return String(pageIndex + 1);
 }
 
@@ -116,7 +118,9 @@ export function useReaderTextSelection(enabled?: boolean): void {
                 window.dispatchEvent(new CustomEvent('leadero:quoteSelected', {
                   detail: quote,
                 }));
-              } catch {}
+              } catch (e) {
+                Zotero.debug('[Leadero] useReaderTextSelection: dispatch quote failed: ' + e);
+              }
             }, 300);
           };
 
@@ -160,7 +164,9 @@ export function useReaderTextSelection(enabled?: boolean): void {
       generationRef.current++;
       if (debounceRef.current) { clearTimeout(debounceRef.current); debounceRef.current = null; }
       if (cleanupRef.current) { cleanupRef.current(); cleanupRef.current = null; }
-      if (observerId) { try { (Zotero as any).Notifier.unregisterObserver(observerId); } catch {} }
+      if (observerId) { try { (Zotero as any).Notifier.unregisterObserver(observerId); } catch (e) {
+        Zotero.debug('[Leadero] useReaderTextSelection: unregister Notifier observer failed: ' + e);
+      } }
     };
   }, [enabled]);
 }

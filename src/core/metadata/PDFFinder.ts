@@ -62,7 +62,8 @@ export async function verifyPdfUrl(url: string): Promise<boolean> {
     if (resp.status === 200 || resp.status === 206) {
       return ct.includes("application/pdf") || ct.includes("application/octet-stream");
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug('[Leadero] PDFFinder: HEAD check PDF URL failed: ' + e);
   }
 
   return false;

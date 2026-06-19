@@ -201,8 +201,8 @@ class TokenUsageStore {
       isEstimated: Boolean(params.isEstimated),
       sessionId: params.sessionId,
       soulId: params.soulId,
-      itemId: params.itemId != null ? Number(params.itemId) || null : undefined,
-      collectionId: params.collectionId != null ? Number(params.collectionId) || null : undefined,
+      itemId: params.itemId != null ? Number(params.itemId) || undefined : undefined,
+      collectionId: params.collectionId != null ? Number(params.collectionId) || undefined : undefined,
       createdAt: Date.now(),
     });
 

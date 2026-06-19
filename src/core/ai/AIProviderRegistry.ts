@@ -1162,7 +1162,9 @@ class AIProviderRegistry {
         if (typeof (provider as any).destroy === "function") {
           (provider as any).destroy();
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] AIProviderRegistry: invalidateProvider destroy failed: ' + e);
+      }
       this.providers.delete(cacheKey);
     }
 
@@ -1188,7 +1190,9 @@ class AIProviderRegistry {
         if (typeof (provider as any).destroy === "function") {
           (provider as any).destroy();
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] AIProviderRegistry: clearAll destroy failed: ' + e);
+      }
     }
     this.providers.clear();
     this.activeProviderId = null;

@@ -47,9 +47,9 @@ export function buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
 
 /** Resolve agent config for a given agent ID. Used for auto-routing. */
 function resolveAgentConfig(ctx: BridgeContext, agentId: string): {
-  routedAllowedTools: string[];
-  routedAutoApprove: string[];
-  routedAlwaysConfirm: string[];
+  routedAllowedTools: string[] | undefined;
+  routedAutoApprove: string[] | undefined;
+  routedAlwaysConfirm: string[] | undefined;
   routedSoulId: string | undefined;
   routedTemperature: number | undefined;
 } | undefined {

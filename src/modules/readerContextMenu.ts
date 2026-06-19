@@ -115,7 +115,9 @@ function showNotification(message: string): void {
     pw.addDescription(message);
     pw.show();
     pw.startCloseTimer(3000);
-  } catch {}
+  } catch (e) {
+    Zotero.debug('[Leadero] readerContextMenu: showNotification failed: ' + e);
+  }
 }
 
 export default {

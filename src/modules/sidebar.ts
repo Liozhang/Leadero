@@ -254,7 +254,9 @@ function togglePane(
             zoteroPane.itemPane.collapsed = false;
           }
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] sidebar: save library itemPane collapsed state failed: ' + e);
+      }
     } else {
       // Expand context pane if collapsed (default in reader view)
       try {
@@ -263,7 +265,9 @@ function togglePane(
           state.reader.savedCollapsed = true;
           ctxPane.togglePane();
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] sidebar: expand context pane failed: ' + e);
+      }
 
       // Set initial width from saved prefs so sidebar opens at consistent size
       const contextPaneEl = win.document.getElementById('zotero-context-pane') as HTMLElement | null;
@@ -360,7 +364,9 @@ function restoreCollapsedState(win: Window, savedCollapsed: boolean | null): voi
   if (savedCollapsed !== null) {
     try {
       (win as any).ZoteroPane.itemPane.collapsed = savedCollapsed;
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] sidebar: restore ZoteroPane itemPane collapsed state failed: ' + e);
+    }
   }
 }
 

@@ -330,17 +330,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
         s.addCondition('itemType', 'isNot', 'attachment');
         s.addCondition('itemType', 'isNot', 'note');
         const ids = await s.search();
-        return ids.slice(0, maxResults).map((id: number) => {
+        const results: Array<{ id: number; title: string; firstCreator: string; date: string; itemType: string }> = [];
+        for (const id of ids.slice(0, maxResults)) {
           const item = Zotero.Items.get(id);
-          if (!item) return null;
-          return {
+          if (!item) continue;
+          results.push({
             id: item.id,
             title: item.getField('title') || '',
             firstCreator: item.getField('firstCreator') || '',
             date: item.getField('date') || '',
             itemType: item.itemType || '',
-          };
-        }).filter(Boolean);
+          });
+        }
+        return results;
       },
     },
     prefs: {

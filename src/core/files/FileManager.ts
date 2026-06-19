@@ -145,6 +145,7 @@ class FileManager {
   exists(filePath: string): boolean {
     try {
       const file = this.pathToFile(filePath);
+      if (!file) return false;
       return file.exists();
     } catch (e) {
       return false;
@@ -154,6 +155,7 @@ class FileManager {
   async delete(filePath: string): Promise<boolean> {
     try {
       const file = this.pathToFile(filePath);
+      if (!file) return false;
 
       if (!file.exists()) {
         return false;
@@ -207,6 +209,12 @@ class FileManager {
   async getFileStats(filePath: string): Promise<FileStats> {
     try {
       const file = this.pathToFile(filePath);
+      if (!file) {
+        return {
+          path: filePath,
+          exists: false,
+        };
+      }
 
       return {
         path: filePath,
@@ -227,6 +235,7 @@ class FileManager {
   async createDirectory(dirPath: string): Promise<boolean> {
     try {
       const dir = this.pathToFile(dirPath);
+      if (!dir) return false;
 
       if (dir.exists()) {
         return dir.isDirectory();
@@ -581,6 +590,7 @@ class FileManager {
 
     try {
       const dir = this.pathToFile(directory);
+      if (!dir) return results;
 
       if (!dir.exists() || !dir.isDirectory()) {
         return results;

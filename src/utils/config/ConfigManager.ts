@@ -40,7 +40,8 @@ class ConfigManagerClass {
       this.environmentVars = (typeof process !== 'undefined' && process.env)
         ? { ...process.env } as Record<string, string>
         : {} as Record<string, string>;
-    } catch {
+    } catch (e) {
+      Zotero.debug('[Leadero] ConfigManager: loadEnvironmentVars failed: ' + e);
     }
   }
 
@@ -53,7 +54,8 @@ class ConfigManagerClass {
         this.loadFromPrefs();
         this.migrateFeaturePrefs();
         this.prefsLoaded = true;
-      } catch {
+      } catch (e) {
+        Zotero.debug('[Leadero] ConfigManager: ensurePrefsLoaded failed: ' + e);
       }
     }
   }

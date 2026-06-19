@@ -577,13 +577,15 @@ export function buildLandscapeSummary(
 ): string {
   const sections: string[] = [];
 
-  if (metadata.discoveredQueries?.length > 0) {
-    sections.push(`**Discovered search directions:** ${metadata.discoveredQueries.slice(0, 8).join('; ')}`);
+  const discoveredQueries = metadata.discoveredQueries;
+  if (discoveredQueries && discoveredQueries.length > 0) {
+    sections.push(`**Discovered search directions:** ${discoveredQueries.slice(0, 8).join('; ')}`);
   }
 
-  if (metadata.decomposedEvents?.length > 0) {
+  const decomposedEvents = metadata.decomposedEvents;
+  if (decomposedEvents && decomposedEvents.length > 0) {
     sections.push('**Sub-events from review articles:**');
-    for (const event of metadata.decomposedEvents.slice(0, 5)) {
+    for (const event of decomposedEvents.slice(0, 5)) {
       sections.push(`- ${event.title}${event.queries?.length ? ` → ${event.queries.slice(0, 2).join(', ')}` : ''}`);
     }
   }

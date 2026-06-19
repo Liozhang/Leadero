@@ -3,7 +3,7 @@
   "include": ["src", "typings"],
   "exclude": ["build", "addon", "src/react"],
   "compilerOptions": {
-    "strictNullChecks": false,
+    "strictNullChecks": true,
     "skipLibCheck": true
   }
 }

@@ -21,6 +21,7 @@ import { buildCompactBoundary, applyRoundBudget } from "./ContextTruncator";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import costTracker from "../ai/CostTracker";
 import permissionManager from "../security/PermissionManager";
+import { sanitizeExternalContent } from "../security/InputSanitizer";
 
 import { getString } from "../../utils/locale";
 import chatHistoryStore from "../memory/ChatHistoryStore";
@@ -651,9 +652,17 @@ class AgentEngine {
           }
 
           // Add tool result to conversation
+          // Sanitize string results to defend against prompt injection from
+          // external sources (PDFs, web pages, search results, etc.).
+          // Non-string results (e.g. JSON objects) are left as-is to preserve
+          // structure; stringifiable payloads are sanitized at the consumer side.
+          const toolResultContent =
+            typeof r.result === "string"
+              ? sanitizeExternalContent(r.result)
+              : r.result;
           messages.push({
             role: "tool",
-            content: r.result,
+            content: toolResultContent,
             toolCallId: r.id,
             name: r.name,
           });

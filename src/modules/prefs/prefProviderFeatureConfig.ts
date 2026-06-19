@@ -201,7 +201,7 @@ export function populateFeatureConfigGrid(doc: Document) {
                     await PdfChunkStore.deleteChunksByModel(oldModel);
                   } catch { /* chunk cleanup best-effort */ }
                   Services.prompt.alert(
-                    null,
+                    null as unknown as mozIDOMWindowProxy,
                     getString("pref-embedding-local-reindex-title"),
                     getString("pref-embedding-local-reindex-msg"),
                   );

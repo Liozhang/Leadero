@@ -513,7 +513,7 @@ export const researchTaskPreset: PipelinePreset = {
             researchGraphTracker.setDimensions(dims);
           }
           // Flush evidence accumulated during exploration (Orchestrator parity).
-          try { await state.evidenceStore.flush(); } catch { /* non-blocking */ }
+          try { await state.evidenceStore.flush(); } catch (e) { Zotero.debug('[Leadero] research-task: Phase 1 evidence flush failed: ' + e); /* non-blocking */ }
           // Tag accumulated evidence with phase label (Orchestrator parity).
           try { state.evidenceStore.setPhaseLabel('Phase 1: Exploration'); } catch { /* non-blocking */ }
         },
@@ -814,7 +814,7 @@ export const researchTaskPreset: PipelinePreset = {
     const config = state.config;
 
     // Phase 5 completion sequence — flush evidence before reading final entries.
-    try { await state.evidenceStore.flush(); } catch { /* non-blocking */ }
+    try { await state.evidenceStore.flush(); } catch (e) { Zotero.debug('[Leadero] research-task: Phase 5 evidence flush failed: ' + e); /* non-blocking */ }
 
     // Read raw review content for verification.
     const rawContent = typeof reviewContent === 'string' ? reviewContent : String(reviewContent || '');

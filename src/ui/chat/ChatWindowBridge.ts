@@ -707,7 +707,9 @@ export class ChatWindowBridge {
           if (this.iframeWin) {
             try {
               this.iframeWin.postMessage({ type: 'leadero-toast', payload: replaceUndefined(payload) }, '*');
-            } catch {}
+            } catch (e) {
+              Zotero.debug('[Leadero] ChatWindowBridge: forward toast to iframe failed: ' + e);
+            }
           }
           result = { success: true };
           break;

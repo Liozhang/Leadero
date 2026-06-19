@@ -464,7 +464,7 @@ function mergeColumn(lines: RefLine[], modeX: number, indentThreshold: number): 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const prevLine = i > 0 ? lines[i - 1] : null;
-    const isPageBreak = prevLine && line.pageNumber !== prevLine.pageNumber;
+    const isPageBreak = !!prevLine && line.pageNumber !== prevLine.pageNumber;
 
     if (isNewEntry(line, prevLine, modeX, indentThreshold, isPageBreak)) {
       if (current) {

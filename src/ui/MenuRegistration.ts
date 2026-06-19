@@ -120,5 +120,7 @@ function showNotification(message: string): void {
     pw.addDescription(message);
     pw.show();
     pw.startCloseTimer(4000);
-  } catch {}
+  } catch (e) {
+    Zotero.debug('[Leadero] MenuRegistration: showNotification failed: ' + e);
+  }
 }

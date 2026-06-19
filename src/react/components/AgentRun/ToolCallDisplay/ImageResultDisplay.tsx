@@ -65,7 +65,9 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
   useEffect(() => {
     let data = result;
     if (typeof data === 'string' && data.trim().startsWith('{')) {
-      try { data = JSON.parse(data); } catch {}
+      try { data = JSON.parse(data); } catch (e) {
+        Zotero.debug('[Leadero] ImageResultDisplay: parse result JSON failed: ' + e);
+      }
     }
 
     // SVG content from tool result
@@ -102,7 +104,9 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
           await api.image.openInSystem(image.base64 || image.url || '', ext);
         }
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] ImageResultDisplay: openInSystem failed: ' + e);
+    }
   }, [image]);
 
   const handleSave = useCallback(async () => {
@@ -123,7 +127,9 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
           await api.image.saveToFile(image.base64 || '', `leadero-image.${ext}`);
         }
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] ImageResultDisplay: saveToFile failed: ' + e);
+    }
   }, [image]);
 
   if (loading) {

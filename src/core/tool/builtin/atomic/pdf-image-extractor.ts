@@ -231,7 +231,9 @@ function normalizeFilters(filter: any): string[] {
       const arr = filter.asArray();
       const names: string[] = [];
       for (const entry of arr) {
-        try { names.push(entry.decodeText()); } catch {}
+        try { names.push(entry.decodeText()); } catch (e) {
+          Zotero.debug('[Leadero] pdf-image-extractor: decode filter entry failed: ' + e);
+        }
       }
       return names;
     }
@@ -271,12 +273,16 @@ function resolveColorSpace(dict: any): string {
                 const n = iccStream?.lookup?.(asPDFName("N"))?.numberValue;
                 if (n === 1) return "DeviceGray";
                 if (n === 4) return "DeviceCMYK";
-              } catch {}
+              } catch (e) {
+                Zotero.debug('[Leadero] pdf-image-extractor: inspect ICCBased N field failed: ' + e);
+              }
             }
             return "DeviceRGB"; // default ICCBased = RGB
           }
           return baseName;
-        } catch {}
+        } catch (e) {
+          Zotero.debug('[Leadero] pdf-image-extractor: resolve ColorSpace array failed: ' + e);
+        }
       }
       return "DeviceRGB";
     }

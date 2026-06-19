@@ -225,7 +225,8 @@ export async function pickImage(
             validPaths.push(path);
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug('[Leadero] filePicker: stat file ' + path + ' failed: ' + e);
       }
     }
 

@@ -87,6 +87,7 @@ export function updateProgress(
       }
     }
   } catch (e) {
+    Zotero.debug('[Leadero] progressQueue: updateQueueProgress failed: ' + e);
   }
 }
 
@@ -113,6 +114,7 @@ export function completeQueue(queueId: string, message?: string): void {
       cleanupQueue(queueId);
     }, 3000);
   } catch (e) {
+    Zotero.debug('[Leadero] progressQueue: completeQueue failed: ' + e);
   }
 }
 
@@ -134,6 +136,7 @@ export function failQueue(queueId: string, errorMessage?: string): void {
       cleanupQueue(queueId);
     }, 5000);
   } catch (e) {
+    Zotero.debug('[Leadero] progressQueue: failQueue failed: ' + e);
   }
 }
 
@@ -150,6 +153,7 @@ export function cleanupQueue(queueId: string): void {
       entry.queue.remove();
     }
   } catch (e) {
+    Zotero.debug('[Leadero] progressQueue: cleanupQueue failed: ' + e);
   }
 
   activeQueues.delete(queueId);

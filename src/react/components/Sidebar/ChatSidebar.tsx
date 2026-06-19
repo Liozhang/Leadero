@@ -22,7 +22,6 @@ import { createSession } from '../../utils/sessionHelpers';
 import { ChatPane } from './ChatPane';
 import { SessionPane } from './SessionPane';
 import { PaperRecommendPanel } from '../CrossLink/PaperRecommendPanel';
-import { DialogContainer } from '../ui/DialogContainer';
 import { ToastContainer } from '../Toast/ToastContainer';
 
 export interface ChatSidebarProps {
@@ -65,7 +64,9 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
             return;
           }
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] ChatSidebar: detectReaderItem failed: ' + e);
+      }
       store.set(readerItemAtom, null);
     }
 
@@ -107,7 +108,9 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
         store.set(sidebarChatSessionIdAtom, id);
         sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
       } catch (e) {
-        try { (window as any).Zotero?.debug("[Leadero] initReaderSession failed: " + e); } catch {}
+        try { (window as any).Zotero?.debug("[Leadero] initReaderSession failed: " + e); } catch (e2) {
+          // Zotero global unavailable — no debug sink, swallow silently
+        }
       }
     }
 
@@ -161,7 +164,6 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
     return (
       <>
         <ChatPane sessionId={sessionId!} soulId={soulId!} isWindow />
-        <DialogContainer />
         <ToastContainer />
       </>
     );
@@ -172,7 +174,6 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
     return (
       <>
         <PaperRecommendPanel onClose={() => setSidebarView('chat')} />
-        <DialogContainer />
         <ToastContainer />
       </>
     );
@@ -190,7 +191,6 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
       ) : (
         <SessionPane location={location} />
       )}
-      <DialogContainer />
       <ToastContainer />
     </>
   );

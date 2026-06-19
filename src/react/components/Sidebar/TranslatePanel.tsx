@@ -28,7 +28,9 @@ function getPdfSelectionText(): string {
         }
       }
     }
-  } catch {}
+  } catch (e) {
+    Zotero.debug('[Leadero] TranslatePanel: get reader selection failed: ' + e);
+  }
   return '';
 }
 
@@ -112,7 +114,9 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
       await navigator.clipboard.writeText(result);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] TranslatePanel: copy result to clipboard failed: ' + e);
+    }
   }, [result]);
 
   const handleRetry = useCallback(() => {

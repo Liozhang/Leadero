@@ -213,7 +213,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       try {
         const modelForChat = await api.config.getModelForFeature('chat');
         if (!modelForChat) setNoChatModel(true);
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] useSessionManager: check chat model config failed: ' + e);
+      }
     }
     check();
   }, [api]);
@@ -236,7 +238,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
           modelName: model?.name || modelId,
           totalTokens: costData?.total || 0,
         });
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] useSessionManager: update status bar failed: ' + e);
+      }
     }
     update();
   }, [activeSession, messages.length, api, setStatusBar]);

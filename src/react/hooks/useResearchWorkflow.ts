@@ -67,7 +67,9 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
         store.set(activeSessionIdAtom, session.id);
         store.set(sidebarChatSessionIdAtom, session.id);
         sendToBackend('loadSession', { sessionId: session.id, soulId: session.soulId || 'default' });
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] useResearchWorkflow: auto-navigate to latest session failed: ' + e);
+      }
     })();
 
     return () => { cancelled = true; };

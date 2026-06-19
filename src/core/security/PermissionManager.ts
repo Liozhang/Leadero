@@ -305,9 +305,11 @@ export class PermissionManager {
       if (skillId === "execute-code") {
         if (args.language) parts.push(`Language: ${args.language}`);
         if (args.code) {
-          const firstLine = String(args.code).split("\n")[0].trim();
-          const truncated = truncate(firstLine, 100);
-          parts.push(`Code: ${truncated}`);
+          // Show more of the payload (up to 500 chars) and preserve newlines
+          // so users can meaningfully review multi-line scripts before approval.
+          const codeText = String(args.code).trim();
+          const truncated = truncate(codeText, 500, { suffix: '\n... [truncated]' });
+          parts.push(`Code:\n${truncated}`);
         }
       }
 
@@ -333,10 +335,18 @@ export class PermissionManager {
     const description = PermissionManager.TOOL_DESCRIPTIONS[skillId] || skillId;
     const argsSummary = this.summarizeArgs(skillId, argsJson);
 
+    // Security warning for code execution — surfaces the elevated-risk nature
+    // of the operation so users make an informed decision.
+    const securityWarning = skillId === "execute-code"
+      ? `\n\n⚠ WARNING: This code will run with your operating system permissions. ` +
+        `It can access, modify, or delete your files. Only approve if you understand ` +
+        `what the code does and trust the agent.\n`
+      : "";
+
     const message =
       `The AI agent wants to perform a write operation:\n\n` +
       `${description}\n\n` +
-      `Details:\n${argsSummary}\n\n` +
+      `Details:\n${argsSummary}${securityWarning}\n\n` +
       `Block = deny this operation (the agent will be notified and can try an alternative)\n` +
       `Allow Once = run this one time\n` +
       `Allow for Session = allow "${skillId}" for the rest of this conversation`;
@@ -447,6 +457,9 @@ export class PermissionManager {
     const message =
       `Allow execution of the following ${language} code?\n\n` +
       `${truncated}\n\n` +
+      `⚠ WARNING: This code will run with your operating system permissions. ` +
+      `It can access, modify, or delete your files. Only approve if you understand ` +
+      `what the code does and trust the source.\n\n` +
       `Block = permanently deny this execution\n` +
       `Allow Once = run this one time\n` +
       `Allow for Session = allow all ${language} in this conversation`;

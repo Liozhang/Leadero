@@ -94,14 +94,18 @@ function MermaidBlockIframe({ code }: { code: string }) {
           {showCode ? getString('mermaid-btn-diagram') : getString('mermaid-btn-code')}
         </button>
         <button className="mermaid-action-btn" onClick={async () => {
-          try { await navigator.clipboard.writeText(code); setCopied('code'); setTimeout(() => setCopied(null), 1500); } catch {}
+          try { await navigator.clipboard.writeText(code); setCopied('code'); setTimeout(() => setCopied(null), 1500); } catch (e) {
+            Zotero.debug('[Leadero] MermaidBlock: copy code to clipboard failed: ' + e);
+          }
         }}>
           {mermaidToolbarLabel(copied, 'code', getString('mermaid-btn-copy-code'))}
         </button>
         {!showCode && (
           <button className="mermaid-action-btn" onClick={async () => {
             if (!svgRef.current) return;
-            try { await navigator.clipboard.writeText(svgRef.current); setCopied('svg'); setTimeout(() => setCopied(null), 1500); } catch {}
+            try { await navigator.clipboard.writeText(svgRef.current); setCopied('svg'); setTimeout(() => setCopied(null), 1500); } catch (e) {
+              Zotero.debug('[Leadero] MermaidBlock: copy svg to clipboard failed: ' + e);
+            }
           }}>
             {mermaidToolbarLabel(copied, 'svg', getString('mermaid-btn-copy-svg'))}
           </button>
@@ -177,7 +181,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
           const h = parseFloat(svg.getAttribute('height')) || 200;
           iframe.style.height = Math.ceil(h * zoomRef.current + 24) + 'px';
         }
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] MermaidBlock: onLoad adjust iframe height failed: ' + e);
+      }
     };
     iframe.addEventListener('load', onLoad);
     return () => iframe.removeEventListener('load', onLoad);
@@ -230,7 +236,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         const h = parseFloat(svg.getAttribute('height')) || 200;
         iframe.style.height = Math.ceil(h * zoom + 24) + 'px';
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] MermaidBlock: zoom update transform failed: ' + e);
+    }
   }, [zoom]);
 
   const handleCopyCode = async () => {
@@ -243,7 +251,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         (Zotero as any).Utilities?.copyToClipboard?.(code);
         setCopied('code');
         setTimeout(() => setCopied(null), 1500);
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] MermaidBlock: copy code fallback failed: ' + e);
+      }
     }
   };
 
@@ -258,7 +268,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         (Zotero as any).Utilities?.copyToClipboard?.(svgRef.current);
         setCopied('svg');
         setTimeout(() => setCopied(null), 1500);
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] MermaidBlock: copy svg fallback failed: ' + e);
+      }
     }
   };
 
@@ -277,7 +289,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         });
         return;
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] MermaidBlock: FilePicker save svg failed: ' + e);
+    }
 
     // Fallback: download via iframe blob URL
     const iframe = iframeRef.current;
@@ -295,7 +309,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         setTimeout(() => URL.revokeObjectURL(url), 100);
         setCopied('download');
         setTimeout(() => setCopied(null), 1500);
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] MermaidBlock: blob URL download fallback failed: ' + e);
+      }
     }
   };
 

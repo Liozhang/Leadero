@@ -560,7 +560,7 @@ const citations = {
 
           // Resolve DOI if missing
           if (!doi && ref.title) {
-            doi = await crossrefTitleToDoi(ref.title);
+            doi = (await crossrefTitleToDoi(ref.title)) ?? undefined;
             if (doi) {
               matchMethod = "crossref-title";
               // Track resolved DOI to prevent duplicate creation later
@@ -573,7 +573,7 @@ const citations = {
               }
               seenDois.add(normResolved);
             } else {
-              doi = await s2TitleToDoi(ref.title, ref.year);
+              doi = (await s2TitleToDoi(ref.title, ref.year)) ?? undefined;
               if (doi) {
                 matchMethod = "s2-title";
                 const normResolved = normalizeDOI(doi);

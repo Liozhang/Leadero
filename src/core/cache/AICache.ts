@@ -199,7 +199,9 @@ class AICacheManager {
     // Migrate: clear old pref data if present
     try {
       Zotero.Prefs.clear("extensions.zotero.leadero.aiCache");
-    } catch (_) {}
+    } catch (_) {
+      Zotero.debug('[Leadero] AICache: clear old pref data failed: ' + _);
+    }
   }
 
   async getOrCompute<T>(
@@ -285,7 +287,9 @@ class AICacheManager {
         await IOUtils.writeUTF8(this.cacheFilePath, oldData);
         Zotero.Prefs.clear("extensions.zotero.leadero.aiCache");
       }
-    } catch (_) {}
+    } catch (_) {
+      Zotero.debug('[Leadero] AICache: migrateFromPrefs failed: ' + _);
+    }
   }
 
   private async loadFromStorage(): Promise<void> {

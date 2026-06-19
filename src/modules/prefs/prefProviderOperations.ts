@@ -453,7 +453,7 @@ async function handleEditModelSave(doc: Document) {
       }
     }
   } catch (saveErr: any) {
-    Services.prompt.alert(null, "Leadero", `${getString("pref-model-save-failed")} ${saveErr?.message || String(saveErr)}`);
+    Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", `${getString("pref-model-save-failed")} ${saveErr?.message || String(saveErr)}`);
   }
 
   // Close detail panel after successful test and save

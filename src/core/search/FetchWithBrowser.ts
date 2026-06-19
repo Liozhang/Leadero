@@ -160,7 +160,7 @@ function findBestContent(doc: Document): Element {
       bestEl = el;
     }
   }
-  return bestEl || doc.body || doc.documentElement;
+  return bestEl || doc.body || doc.documentElement || doc.createElement('div');
 }
 
 /** fetchWithBrowser return result */

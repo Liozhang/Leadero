@@ -500,6 +500,7 @@ const handlers = {
       const tempDiv = doc.createElement("div");
       tempDiv.innerHTML = citationHtml;
       for (const node of Array.from(tempDiv.childNodes)) {
+        if (!node) continue;
         match.headingNode.after(node);
       }
     } else {
@@ -507,6 +508,7 @@ const handlers = {
       const tempDiv = doc.createElement("div");
       tempDiv.innerHTML = `<p>${citationHtml}</p>`;
       for (const node of Array.from(tempDiv.childNodes)) {
+        if (!node) continue;
         contentRoot.appendChild(node);
       }
     }
@@ -557,8 +559,10 @@ const handlers = {
         wrapper.setAttribute("data-schema-version", "2");
         wrapper.setAttribute("data-citation-items", encodedItems);
         wrapper.innerHTML = contentRoot.innerHTML;
-        doc.body.appendChild(wrapper);
-        doc.body.removeChild(contentRoot as Element);
+        const body = doc.body;
+        if (!body) return { success: false, error: 'Document has no body element' };
+        body.appendChild(wrapper);
+        body.removeChild(contentRoot as Element);
       }
     }
 

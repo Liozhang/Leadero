@@ -4,6 +4,7 @@ import { truncate } from "../../utils/truncate";
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import contextCompactor from "./ContextTruncator";
 import ContextBuilder from "./ContextBuilder";
+import { sanitizeExternalContent } from "../security/InputSanitizer";
 
 /**
  * Initial message construction + context injection logic, extracted from
@@ -75,7 +76,9 @@ export async function appendUserMessageWithContext(
   input: AgentInput,
   messages: AIMessage[],
 ): Promise<void> {
-  let userContent = input.message;
+  // Sanitize user-supplied message to defend against prompt injection.
+  // (User content may include copy-pasted text from external sources.)
+  let userContent = sanitizeExternalContent(input.message);
 
   userContent = await injectItemsManifest(messages, userContent);
 
@@ -184,8 +187,10 @@ async function injectContextParts(input: AgentInput, userContent: string): Promi
       const { getCurrentPageText } = await import("../pdf/PageExtractor");
       const pageCtx = await getCurrentPageText();
       if (pageCtx && pageCtx.itemId === input.context!.itemId) {
+        // PDF text is external content — sanitize before injecting into prompt
+        const sanitizedPageText = sanitizeExternalContent(pageCtx.text);
         contextParts.push(
-          `Current page (${pageCtx.pageNumber}): ${pageCtx.text}`,
+          `Current page (${pageCtx.pageNumber}): ${sanitizedPageText}`,
         );
       }
     } catch { /* page extraction may fail */ }

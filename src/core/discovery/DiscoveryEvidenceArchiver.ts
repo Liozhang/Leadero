@@ -93,7 +93,7 @@ export class DiscoveryEvidenceArchiver {
         evidenceType: record.evidenceType,
         source: record.source,
         title: record.title,
-        excerpt: record.excerpt,
+        excerpt: record.excerpt ?? undefined,
         confidence: record.confidence,
         parentItemId: record.parentItemId,
         miningRunId: this.miningRunId,

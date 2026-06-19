@@ -54,7 +54,7 @@ function closeModal(doc: Document, overlayId: string, onClosed?: () => void) {
   const overlay = doc.getElementById(overlayId) as HTMLElement | null;
   if (!overlay || overlay.style.display === "none") return;
   if ((overlay as any)._closing) return; // reentry guard
-  const motionOk = !doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionOk = !doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)")?.matches;
   if (motionOk) {
     (overlay as any)._closing = true;
     overlay.style.animation = "pref-modal-fadeout var(--pref-transition-fast) forwards";

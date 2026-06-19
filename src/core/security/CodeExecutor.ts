@@ -546,7 +546,9 @@ Promise.resolve(__result__).then(function(v) {
 
         const cleanup = () => {
           if (batPath) {
-            try { this.cleanupTempFile(batPath); } catch {}
+            try { this.cleanupTempFile(batPath); } catch (e) {
+              Zotero.debug('[Leadero] CodeExecutor: cleanup temp bat file failed: ' + e);
+            }
             batPath = null;
           }
         };
@@ -586,7 +588,9 @@ Promise.resolve(__result__).then(function(v) {
                 // "process-failed" — process could not be launched
                 cleanup();
                 let stderr = "";
-                try { stderr = this.readOutputFile(stderrPath); } catch {}
+                try { stderr = this.readOutputFile(stderrPath); } catch (e) {
+                  Zotero.debug('[Leadero] CodeExecutor: read stderr output file failed: ' + e);
+                }
                 if (!stderr) stderr = "Process failed to launch.";
                 resolve({
                   success: false,

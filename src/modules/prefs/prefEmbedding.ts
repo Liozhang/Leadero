@@ -143,7 +143,7 @@ function handleEmbeddingProviderSelect(doc: Document) {
       serverUrl.value = preset.baseUrl;
       setPrefDynamic("embedding.server.url", preset.baseUrl);
     }
-    if (serverModel) {
+    if (serverModel && preset) {
       serverModel.value = preset.recommendedModels[0] || "";
       setPrefDynamic("embedding.server.model", serverModel.value);
     }
@@ -226,7 +226,7 @@ export function initEmbeddingConfigUI(doc: Document) {
             await PdfChunkStore.deleteChunksByModel(oldModel);
           } catch { /* chunk cleanup best-effort */ }
           Services.prompt.alert(
-            null,
+            null as unknown as mozIDOMWindowProxy,
             getString("pref-embedding-local-reindex-title"),
             getString("pref-embedding-local-reindex-msg"),
           );

@@ -47,7 +47,9 @@ async function parsePaperStructureImpl(args: {
           if (result.stats) totalPages = result.stats.pageCount;
         }
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] pdf handler: native conversion failed: ' + e);
+    }
   }
 
   // Plain text fallback

@@ -301,7 +301,8 @@ class CitationNetwork {
         const ids = await s.search();
         related.push(...ids.slice(0, 5));
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug('[Leadero] CitationNetwork: tag-based related search failed: ' + e);
     }
 
     return [...new Set(related)];

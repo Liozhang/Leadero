@@ -72,21 +72,27 @@ function createToast() {
         const { getStore } = require('../store');
         const { addToastAtom } = require('../atoms/chat');
         getStore().set(addToastAtom, { message, severity: options?.severity, duration: options?.duration });
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] useLeaderoAPI: toast.show failed: ' + e);
+      }
     },
     success: (message: string) => {
       try {
         const { getStore } = require('../store');
         const { addToastAtom } = require('../atoms/chat');
         getStore().set(addToastAtom, { message, severity: 'success' });
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] useLeaderoAPI: toast.success failed: ' + e);
+      }
     },
     error: (message: string) => {
       try {
         const { getStore } = require('../store');
         const { addToastAtom } = require('../atoms/chat');
         getStore().set(addToastAtom, { message, severity: 'error' });
-      } catch {}
+      } catch (e) {
+        Zotero.debug('[Leadero] useLeaderoAPI: toast.error failed: ' + e);
+      }
     },
   };
 }

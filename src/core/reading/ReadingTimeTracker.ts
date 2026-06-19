@@ -208,7 +208,7 @@ class ReadingTimeTracker {
 
       const parentId = attachment.parentItemID;
       // Use parent if available, otherwise the attachment itself (standalone PDF)
-      const itemId = parentId !== false ? parentId : attachmentId;
+      const itemId = typeof parentId === 'number' ? parentId : attachmentId;
 
       const now = Date.now();
       this.windowSessions.set(win, {

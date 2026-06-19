@@ -184,9 +184,10 @@ function buildFlatSections(blocks: ClassifiedBlock[]): SectionNode[] {
       startNewSection(cb);
     } else if (cb.role === "body") {
       if (current) {
-        current.text += (current.text ? "\n" : "") + cb.block.text.trim();
-        current.charCount = current.text.length;
-        current.endPage = cb.pageNumber;
+        const cur = current as SectionNode;
+        cur.text += (cur.text ? "\n" : "") + cb.block.text.trim();
+        cur.charCount = cur.text.length;
+        cur.endPage = cb.pageNumber;
       }
       // Body blocks before any heading are front-matter (handled later)
     }

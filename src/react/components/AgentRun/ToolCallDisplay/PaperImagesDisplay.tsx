@@ -65,7 +65,9 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }
           await api.image.openInSystem(img.dataUrl, ext);
         }
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] PaperImagesDisplay: openInSystem failed: ' + e);
+    }
   }, []);
 
   const handleSave = useCallback(async (img: PaperImage) => {
@@ -84,7 +86,9 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }
           await api.image.saveToFile(raw, filename);
         }
       }
-    } catch {}
+    } catch (e) {
+      Zotero.debug('[Leadero] PaperImagesDisplay: saveToFile failed: ' + e);
+    }
   }, []);
 
   const formatSize = (bytes?: number) => {

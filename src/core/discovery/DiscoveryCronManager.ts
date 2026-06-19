@@ -178,7 +178,9 @@ export class DiscoveryCronManager {
             await domainEntityStore.updateDomainStatus(domainId, 'active');
             Zotero.debug(`[Leadero] Reset stale mining status for ${domainId}`);
           }
-        } catch {}
+        } catch (e) {
+          Zotero.debug('[Leadero] DiscoveryCronManager: safety-net reset mining status failed: ' + e);
+        }
       }, 15 * 60_000);
     }
   }
