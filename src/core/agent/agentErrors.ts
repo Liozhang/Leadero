@@ -4,6 +4,8 @@
  * Pure functions extracted from AgentEngine — no instance state dependency.
  */
 
+import { truncate } from '../../utils/truncate';
+
 /**
  * Build a structured HTTP error with status code and optional response metadata.
  * Used by StreamingFetch and ZoteroFetch to propagate HTTP context to the
@@ -95,7 +97,7 @@ export function extractErrorMessage(e: any): string {
   const responseBody = (e as any).responseBody;
   if (responseBody && typeof responseBody === "string") {
     // Truncate large responses to avoid flooding the chat
-    const truncated = responseBody.length > 500 ? responseBody.slice(0, 500) + "..." : responseBody;
+    const truncated = truncate(responseBody, 500);
     return `${base}\n${truncated}`;
   }
   // Error cause might have additional details
