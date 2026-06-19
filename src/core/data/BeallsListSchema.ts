@@ -1,16 +1,17 @@
 /**
  * BeallsListSchema — Database schema for Beall's List predatory journal data.
  *
- * Creates two tables:
+ * Creates three tables:
  *   - leadero_bealls_journals: standalone predatory journals + hijacked journals
  *   - leadero_bealls_publishers: predatory publishers
+ *   - leadero_bealls_metrics: misleading metrics organizations
  *
  * Data sourced from stop-predatory-journals/stop-predatory-journals.github.io
  *
  * @module core/data/BeallsListSchema
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const PREF_KEY = "beallsList.schemaVersion";
 
 class BeallsListSchema {
@@ -63,6 +64,22 @@ class BeallsListSchema {
           await Zotero.DB.queryAsync(`
             CREATE INDEX IF NOT EXISTS idx_bealls_publishers_name
             ON leadero_bealls_publishers(publisher_name)
+          `);
+        }
+
+        if (currentVersion < 2) {
+          await Zotero.DB.queryAsync(`
+            CREATE TABLE IF NOT EXISTS leadero_bealls_metrics (
+              id                INTEGER PRIMARY KEY AUTOINCREMENT,
+              metric_name       TEXT,
+              metric_url        TEXT,
+              UNIQUE(metric_name)
+            )
+          `);
+
+          await Zotero.DB.queryAsync(`
+            CREATE INDEX IF NOT EXISTS idx_bealls_metrics_name
+            ON leadero_bealls_metrics(metric_name)
           `);
         }
       });

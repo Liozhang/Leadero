@@ -12,8 +12,6 @@
 
 import { queryPlain } from "./queryPlain";
 
-const BATCH_SIZE = 900;
-
 // --- Types ---
 
 export type MatchLayer = "url" | "exact" | "abbr" | "keyword";
@@ -32,6 +30,12 @@ export interface BeallsPublisherRecord {
   publisher_url: string | null;
 }
 
+export interface BeallsMetricRecord {
+  id: number;
+  metric_name: string | null;
+  metric_url: string | null;
+}
+
 export interface BeallsCheckResult {
   isPredatory: boolean;
   /** Best match layer found */
@@ -42,6 +46,8 @@ export interface BeallsCheckResult {
   journals: Array<BeallsJournalRecord & { layer: MatchLayer }>;
   /** Publisher-level matches */
   publishers: Array<BeallsPublisherRecord & { layer: MatchLayer }>;
+  /** Misleading metrics organization matches */
+  metrics: Array<BeallsMetricRecord & { layer: MatchLayer }>;
 }
 
 // --- Normalization helpers ---
@@ -106,6 +112,13 @@ interface PublisherEntry {
   domain: string | null;
 }
 
+interface MetricEntry {
+  id: number;
+  name: string | null;
+  url: string | null;
+  domain: string | null;
+}
+
 class BeallsListStore {
   private initialized = false;
 
@@ -117,6 +130,9 @@ class BeallsListStore {
 
   private publisherByDomain = new Map<string, PublisherEntry>();
   private publisherByName = new Map<string, PublisherEntry>();
+
+  private metricByDomain = new Map<string, MetricEntry>();
+  private metricByName = new Map<string, MetricEntry>();
 
   private indexLoaded = false;
 
@@ -177,6 +193,21 @@ class BeallsListStore {
         if (entry.name) this.publisherByName.set(entry.name, entry);
         if (entry.domain) this.publisherByDomain.set(entry.domain, entry);
       }
+
+      // Load misleading metrics organizations
+      const mRows = await queryPlain(
+        `SELECT id, metric_name, metric_url FROM leadero_bealls_metrics`
+      );
+      for (const row of (mRows || [])) {
+        const entry: MetricEntry = {
+          id: row.id,
+          name: (row.metric_name as string) || null,
+          url: (row.metric_url as string) || null,
+          domain: extractDomain(row.metric_url),
+        };
+        if (entry.name) this.metricByName.set(entry.name, entry);
+        if (entry.domain) this.metricByDomain.set(entry.domain, entry);
+      }
     } catch {
       this.indexLoaded = false;
     }
@@ -202,13 +233,24 @@ class BeallsListStore {
     };
   }
 
+  private toMetricRecord(entry: MetricEntry, layer: MatchLayer): BeallsMetricRecord & { layer: MatchLayer } {
+    return {
+      id: entry.id,
+      metric_name: entry.name,
+      metric_url: entry.url,
+      layer,
+    };
+  }
+
   // --- L1: URL domain match ---
 
-  private matchByDomain(itemDomain: string): { entry: JournalEntry | PublisherEntry; type: "journal" | "publisher" } | null {
+  private matchByDomain(itemDomain: string): { entry: JournalEntry | PublisherEntry | MetricEntry; type: "journal" | "publisher" | "metric" } | null {
     const journal = this.journalByDomain.get(itemDomain);
     if (journal) return { entry: journal, type: "journal" };
     const publisher = this.publisherByDomain.get(itemDomain);
     if (publisher) return { entry: publisher, type: "publisher" };
+    const metric = this.metricByDomain.get(itemDomain);
+    if (metric) return { entry: metric, type: "metric" };
     return null;
   }
 
@@ -282,6 +324,7 @@ class BeallsListStore {
       confidence: 0,
       journals: [],
       publishers: [],
+      metrics: [],
     };
 
     await this.ensureIndex();
@@ -297,8 +340,10 @@ class BeallsListStore {
           result.confidence = 1.0;
           if (hit.type === "journal") {
             result.journals.push(this.toJournalRecord(hit.entry as JournalEntry, "url"));
-          } else {
+          } else if (hit.type === "publisher") {
             result.publishers.push(this.toPublisherRecord(hit.entry as PublisherEntry, "url"));
+          } else {
+            result.metrics.push(this.toMetricRecord(hit.entry as MetricEntry, "url"));
           }
           return result;
         }
@@ -324,6 +369,22 @@ class BeallsListStore {
         result.bestLayer = "exact";
         result.confidence = 1.0;
         result.publishers.push(this.toPublisherRecord(pMatch, "exact"));
+      }
+    }
+
+    // Also check misleading metrics organization exact match
+    // (publicationTitle or publisherName may itself be a misleading metrics provider)
+    if (!result.isPredatory) {
+      const candidates = [publicationTitle, publisherName].filter(Boolean) as string[];
+      for (const candidate of candidates) {
+        const mMatch = this.metricByName.get(normalizeJournalName(candidate));
+        if (mMatch) {
+          result.isPredatory = true;
+          result.bestLayer = "exact";
+          result.confidence = 1.0;
+          result.metrics.push(this.toMetricRecord(mMatch, "exact"));
+          break;
+        }
       }
     }
 
@@ -374,6 +435,7 @@ class BeallsListStore {
   async getStats(): Promise<{
     journals: number;
     publishers: number;
+    metrics: number;
     withDomain: number;
     withAbbr: number;
   }> {
@@ -381,7 +443,8 @@ class BeallsListStore {
     return {
       journals: this.allJournals.length,
       publishers: this.publisherByName.size,
-      withDomain: this.journalByDomain.size + this.publisherByDomain.size,
+      metrics: this.metricByName.size,
+      withDomain: this.journalByDomain.size + this.publisherByDomain.size + this.metricByDomain.size,
       withAbbr: this.journalByAbbr.size,
     };
   }
@@ -393,9 +456,11 @@ class BeallsListStore {
     standalone: (string | null)[][];
     publishers: (string | null)[][];
     hijacked: (string | null)[][];
-  }): Promise<{ journals: number; publishers: number }> {
+    misleading: (string | null)[][];
+  }): Promise<{ journals: number; publishers: number; metrics: number }> {
     let journalCount = 0;
     let publisherCount = 0;
+    let metricCount = 0;
 
     await Zotero.DB.executeTransaction(async () => {
       // Import standalone journals: [name, url, abbr]
@@ -436,29 +501,43 @@ class BeallsListStore {
           publisherCount++;
         } catch { /* skip */ }
       }
+
+      // Import misleading metrics: [name, url]
+      for (const row of data.misleading) {
+        try {
+          await Zotero.DB.queryAsync(
+            `INSERT OR IGNORE INTO leadero_bealls_metrics (metric_name, metric_url)
+             VALUES (?, ?)`,
+            [row[0] ?? null, row[1] ?? null],
+          );
+          metricCount++;
+        } catch { /* skip */ }
+      }
     });
 
     // Invalidate memory index so it reloads on next query
     this.indexLoaded = false;
 
-    return { journals: journalCount, publishers: publisherCount };
+    return { journals: journalCount, publishers: publisherCount, metrics: metricCount };
   }
 
   /**
    * Get DB row counts.
    */
-  async getCounts(): Promise<{ journals: number; publishers: number }> {
+  async getCounts(): Promise<{ journals: number; publishers: number; metrics: number }> {
     try {
-      const [jRows, pRows] = await Promise.all([
+      const [jRows, pRows, mRows] = await Promise.all([
         queryPlain(`SELECT COUNT(*) AS cnt FROM leadero_bealls_journals`),
         queryPlain(`SELECT COUNT(*) AS cnt FROM leadero_bealls_publishers`),
+        queryPlain(`SELECT COUNT(*) AS cnt FROM leadero_bealls_metrics`),
       ]);
       return {
         journals: jRows?.[0]?.cnt ?? 0,
         publishers: pRows?.[0]?.cnt ?? 0,
+        metrics: mRows?.[0]?.cnt ?? 0,
       };
     } catch {
-      return { journals: 0, publishers: 0 };
+      return { journals: 0, publishers: 0, metrics: 0 };
     }
   }
 }

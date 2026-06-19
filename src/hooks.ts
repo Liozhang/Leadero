@@ -103,6 +103,7 @@ async function onStartup() {
     "PendingRefStore", "JCRSchema", "JCRStore",
     "ItemMetricsSchema", "CASSSchema", "CASSStore",
     "WarningListSchema", "WarningListStore",
+    "BeallsListSchema",
   ];
   const brainSchema = (await import("./core/brain/schema")).default;
   const academicBrainStore = (await import("./core/brain/AcademicBrainStore")).default;
@@ -118,6 +119,7 @@ async function onStartup() {
   const cassStore = (await import("./core/data/CASSStore")).default;
   const warningListSchema = (await import("./core/data/WarningListSchema")).default;
   const warningListStore = (await import("./core/data/WarningListStore")).default;
+  const beallsListSchema = (await import("./core/data/BeallsListSchema")).default;
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -150,6 +152,7 @@ async function onStartup() {
     cassStore.initialize(),
     warningListSchema.initialize(),
     warningListStore.initialize(),
+    beallsListSchema.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
@@ -194,6 +197,29 @@ async function onStartup() {
         Zotero.debug(`[Leadero] Warning data imported: ${imported} records`);
       }
     } catch (e) { Zotero.debug("[Leadero] Warning data import failed: " + e); }
+
+    // 4. Beall's list data (predatory journals/publishers/misleading metrics)
+    try {
+      const beallsStore = (await import("./core/data/BeallsListStore")).default;
+      const counts = await beallsStore.getCounts();
+      if (counts.journals === 0 && counts.publishers === 0 && counts.metrics === 0) {
+        const {
+          BEALLS_STANDALONE_JOURNALS,
+          BEALLS_PUBLISHERS,
+          BEALLS_HIJACKED_JOURNALS,
+          BEALLS_MISLEADING_METRICS,
+        } = await import("./core/data/bealls-data");
+        const imported = await beallsStore.importData({
+          standalone: BEALLS_STANDALONE_JOURNALS,
+          publishers: BEALLS_PUBLISHERS,
+          hijacked: BEALLS_HIJACKED_JOURNALS,
+          misleading: BEALLS_MISLEADING_METRICS,
+        });
+        Zotero.debug(
+          `[Leadero] Bealls data imported: ${imported.journals} journals, ${imported.publishers} publishers, ${imported.metrics} misleading metrics`,
+        );
+      }
+    } catch (e) { Zotero.debug("[Leadero] Bealls data import failed: " + e); }
   })();
 
   // 1.0.1 Background: detect stale facts (fire-and-forget)
