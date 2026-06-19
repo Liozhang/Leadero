@@ -64,7 +64,6 @@
     "zod": "^3.22.4"
   },
   "devDependencies": {
-    "@tailwindcss/forms": "^0.5.11",
     "@types/chai": "^5.2.2",
     "@types/d3-force": "^3.0.10",
     "@types/katex": "^0.16.8",
@@ -74,7 +73,6 @@
     "@zotero-plugin/eslint-config": "^0.6.7",
     "better-sqlite3": "^12.10.0",
     "chai": "^5.2.1",
-    "css-loader": "^7.1.4",
     "cssnano": "^8.0.2",
     "esbuild-loader": "^4.4.3",
     "eslint": "^9.31.0",
@@ -82,8 +80,6 @@
     "postcss": "^8.5.15",
     "prettier": "^3.6.2",
     "sinon": "^21.0.3",
-    "style-loader": "^4.0.0",
-    "tailwindcss": "^4.2.2",
     "topojson-client": "^3.1.0",
     "tsx": "^4.21.0",
     "typescript": "^5.8.3",
