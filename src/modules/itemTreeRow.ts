@@ -68,9 +68,6 @@ export function registerCustomRow(): void {
                 <div class="row-action-btn" data-action="refresh" title="${getString("itemtree-re-analyze")}">
                   ${getIcon("refresh")}
                 </div>
-                <div class="row-action-btn" data-action="view-details" title="${getString("itemtree-view-details")}">
-                  ${getIcon("eye")}
-                </div>
               </div>
             ` : ""}
 
@@ -245,11 +242,6 @@ export function registerCustomRow(): void {
               <div class="row-action-btn" data-action="find-related" title="${getString("itemtree-find-related")}">
                 ${getIcon("search")}
               </div>
-              ${hasRelated ? `
-                <div class="row-action-btn" data-action="show-all-related" title="${getString("itemtree-show-all")}">
-                  ${getIcon("list")}
-                </div>
-              ` : ""}
             </div>
           </div>
         `;
@@ -291,9 +283,6 @@ async function handleRowAction(action: string | null, itemID: number): Promise<v
     case "analyze":
       await triggerAnalysis(itemID);
       break;
-    case "view-details":
-      showAnalysisDetails(itemID);
-      break;
     default:
   }
 }
@@ -319,9 +308,6 @@ async function handleRelatedAction(action: string | null, itemID: number): Promi
   switch (action) {
     case "find-related":
       await findRelatedItems(itemID);
-      break;
-    case "show-all-related":
-      showAllRelatedItems(itemID);
       break;
   }
 }
@@ -353,10 +339,6 @@ async function copySummary(itemID: number): Promise<void> {
   } catch (e) {
     Zotero.debug("[Leadero] Copy summary error: " + e);
   }
-}
-
-function showAnalysisDetails(_itemID: number): void {
-  // noop - was placeholder for future dialog
 }
 
 function openPDF(itemID: number): void {
@@ -399,10 +381,6 @@ async function findRelatedItems(itemID: number): Promise<void> {
   } catch (e) {
     Zotero.debug("[Leadero] Find related items error: " + e);
   }
-}
-
-function showAllRelatedItems(_itemID: number): void {
-  // noop - was placeholder for future navigation
 }
 
 function getReadingProgress(itemID: number): {
@@ -455,10 +433,8 @@ function getIcon(name: string): string {
     bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12z"/></svg>`,
     copy: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="5" y="5" rx="2" ry="2"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4"/></svg>`,
     refresh: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 1 9 9 9.75 9.75 0 0 1-6.74 2.74L21 16"/><path d="M16 16h5v-5"/></svg>`,
-    eye: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
     alert: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
     search: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
-    list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
     "book-open": `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
     "external-link": `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
     plus: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
