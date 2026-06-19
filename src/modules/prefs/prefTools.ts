@@ -24,7 +24,7 @@ export function updateToolsList(doc: Document) {
   }
 
   // Migrate renamed tool IDs in tools.disabled preference (run once)
-  let disabledTools: string[] = safeJsonParse<string[]>((getPref("tools.disabled") as string) || "[]", []);
+  let disabledTools: string[] = safeJsonParse<string[]>((getPref("tools.disabled") as string | null) ?? "[]", []);
   if (!getPrefDynamic("tools.migrationV2Done")) {
     const toolIdMapping: Record<string, string> = {
       "search-items": "search-library",
@@ -99,7 +99,7 @@ export function updateToolsList(doc: Document) {
 }
 
 export function toggleTool(toolId: string, enabled: boolean) {
-  const disabled: string[] = safeJsonParse<string[]>((getPref("tools.disabled") as string) || "[]", []);
+  const disabled: string[] = safeJsonParse<string[]>((getPref("tools.disabled") as string | null) ?? "[]", []);
   if (enabled) {
     const idx = disabled.indexOf(toolId);
     if (idx >= 0) disabled.splice(idx, 1);

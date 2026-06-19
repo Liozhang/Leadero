@@ -115,7 +115,7 @@ export function registerCustomRow(): void {
         return {
           status: aiData?.status || "pending",
           hasSummary: !!(aiData?.summary),
-          confidence: (aiData as any)?.confidence || 0,
+          confidence: (aiData as any)?.confidence ?? 0,
           keywordCount: aiData?.keywords?.length ?? 0,
         };
       },
@@ -135,8 +135,8 @@ export function registerCustomRow(): void {
         }
 
         // Then by confidence (descending)
-        const confA = (dataA as any)?.confidence || 0;
-        const confB = (dataB as any)?.confidence || 0;
+        const confA = (dataA as any)?.confidence ?? 0;
+        const confB = (dataB as any)?.confidence ?? 0;
         return confB - confA;
       },
     });

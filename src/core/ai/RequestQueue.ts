@@ -1,4 +1,6 @@
 
+import { isRateLimitError } from '../agent/agentErrors';
+
 interface QueueItem {
   id: string;
   execute: () => Promise<any>;
@@ -73,7 +75,7 @@ class RequestQueue {
         if (msg.includes("context_length_exceeded") || /max[_ ]?token/.test(msg) || msg.includes("token limit")) throw error;
 
         // Only retry 429 rate-limit errors with backoff
-        const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
+        const isRateLimit = isRateLimitError(msg);
         if (!isRateLimit) throw error;
 
         const delay = 5000 * Math.pow(2, item.retries - 1);

@@ -16,7 +16,7 @@ function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
 function bindMenulist(doc: Document, elementId: string, prefKey: string, defaultValue: string) {
   const el = doc.getElementById(`${PREFIX}-${elementId}`) as any;
   if (!el) return;
-  el.value = (getPref(prefKey as any) as string) || defaultValue;
+  el.value = (getPref(prefKey as any) as string | null) ?? defaultValue;
   el.addEventListener("command", () => setPref(prefKey as any, el.value));
 }
 
@@ -72,7 +72,7 @@ export function bindPdfParserAndDiscoveryEvents(doc: Document) {
 
     const mineruUrl = doc.getElementById(`${PREFIX}-mineru-server-url`) as HTMLInputElement | null;
     if (mineruUrl) {
-      mineruUrl.value = (getPref("pdfParser.mineru.serverUrl") as string) || "http://127.0.0.1:8000";
+      mineruUrl.value = (getPref("pdfParser.mineru.serverUrl") as string | null) ?? "http://127.0.0.1:8000";
       mineruUrl.addEventListener("input", () => setPref("pdfParser.mineru.serverUrl", mineruUrl.value));
     }
 
@@ -101,7 +101,7 @@ export function bindPdfParserAndDiscoveryEvents(doc: Document) {
 
     const mineruTimeout = doc.getElementById(`${PREFIX}-mineru-timeout`) as HTMLInputElement | null;
     if (mineruTimeout) {
-      mineruTimeout.value = String((getPref("pdfParser.mineru.timeout") as number) || 300);
+      mineruTimeout.value = String((getPref("pdfParser.mineru.timeout") as number | null) ?? 300);
       mineruTimeout.addEventListener("input", () => setPref("pdfParser.mineru.timeout", Number(mineruTimeout.value) || 300));
     }
 

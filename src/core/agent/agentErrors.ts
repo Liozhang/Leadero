@@ -29,6 +29,14 @@ export function buildHttpError(
 }
 
 /**
+ * Detect rate-limit errors by message content.
+ * Shared by isRecoverableError, getRetryDelay, and RequestQueue.
+ */
+export function isRateLimitError(msg: string): boolean {
+  return msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
+}
+
+/**
  * Classify whether an error is recoverable (worth retrying).
  * Client/configuration/context errors are never retried.
  */
@@ -51,7 +59,7 @@ export function isRecoverableError(e: any): boolean {
   ) return false;
 
   // Rate limit — recoverable
-  if (msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制")) return true;
+  if (isRateLimitError(msg)) return true;
 
   // Network errors — recoverable
   if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("fetch failed")) return true;
@@ -123,7 +131,7 @@ export function getRetryDelay(e: any, attempt: number): number {
   }
 
   const msg = (e.message || "").toLowerCase();
-  const isRateLimit = msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
+  const isRateLimit = isRateLimitError(msg);
   const baseDelay = isRateLimit ? 5000 : 2000;
   const maxDelay = 60000;
   const delay = Math.min(maxDelay, baseDelay * Math.pow(2, attempt - 1));
