@@ -311,17 +311,11 @@ async function computeMd5(filePath: string): Promise<string> {
 }
 
 // ─── Format Helper ────────────────────────────────────────────────────
+// Re-exported from utils for backward compatibility (prefBackup.ts imports
+// formatBytes/formatTime from this module).
 
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function formatTime(timestamp: number): string {
-  const d = new Date(timestamp);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
+export { formatBytes } from "../../utils/format";
+export { formatTimestamp as formatTime } from "../../utils/formatTime";
 
 // ─── Main Backup Manager ─────────────────────────────────────────────
 

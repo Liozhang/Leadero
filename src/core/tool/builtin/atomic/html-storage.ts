@@ -8,6 +8,8 @@
  * Architecture: Atomic Capability → Used by handler layer
  */
 
+import { escapeHtml } from "../../../../utils/escapeHtml";
+
 /**
  * Wrap HTML content in Zotero note format.
  * Zotero notes expect content wrapped in `<div class="zotero-note znv1">`.
@@ -28,12 +30,4 @@ export function wrapSnapshotHtml(html: string, title: string): string {
 ${html}
 </body>
 </html>`;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
