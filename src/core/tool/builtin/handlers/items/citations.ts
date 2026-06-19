@@ -1,10 +1,7 @@
-/** items tool handlers. */
+/** Citation/reference handlers: resolve, link, analyze, import missing. */
 
-import pdfFinder from "../../../metadata/PDFFinder";
-import modelRouter from "../../../ai/ModelRouter";
-import { getPdfFullText } from "../../../pdf/PdfTextProvider";
-import progressWindowManager from "../../../progress/ProgressWindowManager";
-import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
+import progressWindowManager from "../../../../progress/ProgressWindowManager";
+import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
 
 function normalizeDOI(doi: string): string {
   return doi.replace(/^https?:\/\/doi\.org\//i, "").trim().toLowerCase();
@@ -79,7 +76,7 @@ async function crossrefTitleToDoi(title: string): Promise<string | null> {
  */
 async function s2TitleToDoi(title: string, year?: string): Promise<string | null> {
   try {
-    const { getPref } = await import("../../../../utils/prefs");
+    const { getPref } = await import("../../../../../utils/prefs");
     const ssKey = getPref("apis.semanticScholar.apiKey") as string;
     let url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(title)}&limit=1&fields=externalIds`;
     if (year) url += `&year=${encodeURIComponent(year)}`;
@@ -113,431 +110,9 @@ function sleep(ms: number): Promise<void> {
   return new Promise(r => setTimeout(r, ms));
 }
 
-const handlers = {
+// ── Handlers ─────────────────────────────────────────────────
 
-  async searchLibrary(args: { query: string; maxResults?: number }): Promise<any> {
-    const maxResults = args.maxResults || 10;
-    const s = new Zotero.Search();
-    s.addCondition("quicksearch-titleCreatorYear", "contains", args.query);
-    s.addCondition("itemType", "isNot", "attachment");
-    const ids = await s.search();
-
-    const items = ids
-      .slice(0, maxResults)
-      .map((id) => {
-        const item = Zotero.Items.get(id);
-        if (!item || item.isNote() || item.isAttachment()) return null;
-        return {
-          id: item.id,
-          title: item.getField("title"),
-          firstCreator: item.getField("firstCreator"),
-          date: item.getField("date"),
-          itemType: item.itemType,
-        };
-      })
-      .filter(Boolean);
-
-    return {
-      total: ids.length,
-      returned: items.length,
-      items,
-    };
-  },
-
-  /**
-   * List all non-deleted item IDs in the library (excluding notes and attachments).
-   * Returns IDs in batches of 500 for large libraries.
-   * Use this when you need to enumerate items before a bulk operation like deleteItem.
-   */
-  async listAllItems(args: { libraryID?: number; itemType?: string }): Promise<any> {
-    const libraryID = args.libraryID ?? 0;
-    const itemTypeFilter = args.itemType;
-    const BATCH = 500;
-    let offset = 0;
-    const allIds: number[] = [];
-
-    while (true) {
-      let sql = `
-        SELECT i.itemID FROM items i
-        WHERE i.libraryID = ?
-          AND i.deleted = 0
-          AND i.itemTypeID NOT IN (1, 14)
-      `;
-      const params: any[] = [libraryID];
-      if (itemTypeFilter) {
-        sql += ` AND i.itemTypeID = (SELECT it.itemTypeID FROM itemTypes it WHERE it.typeName = ?)`;
-        params.push(itemTypeFilter);
-      }
-      sql += ` ORDER BY i.dateAdded DESC LIMIT ? OFFSET ?`;
-      params.push(BATCH, offset);
-
-      const rows = await Zotero.DB.queryAsync(sql, params) as Array<{ itemID: number }>;
-      if (rows.length === 0) break;
-      allIds.push(...rows.map((r) => r.itemID));
-      if (rows.length < BATCH) break;
-      offset += BATCH;
-    }
-
-    return {
-      total: allIds.length,
-      itemIds: allIds,
-      libraryID,
-    };
-  },
-
-  async deleteItem(args: { itemIds: number[] }): Promise<any> {
-    const results: any[] = [];
-    for (const itemId of args.itemIds) {
-      try {
-        await Zotero.DB.executeTransaction(async () => {
-          const item = await Zotero.Items.getAsync(itemId);
-          if (!item) {
-            throw new Error("Item not found");
-          }
-          const title = item.getField("title") || `Item ${itemId}`;
-          item.deleted = true;
-          await item.save();
-          results.push({ itemId, title, success: true, deleted: true });
-        });
-      } catch (e: any) {
-        results.push({ itemId, success: false, error: e.message });
-      }
-    }
-    return {
-      total: args.itemIds.length,
-      succeeded: results.filter((r) => r.success).length,
-      failed: results.filter((r) => !r.success).length,
-      results,
-    };
-  },
-
-  async listMissingPdfs(args: {
-    collectionId?: number;
-    fromYear?: number;
-    toYear?: number;
-    itemType?: string;
-    maxResults?: number;
-  }): Promise<any> {
-    const maxResults = args.maxResults || 50;
-    let itemIds: number[] = [];
-
-    if (args.collectionId) {
-      const collection = await Zotero.Collections.getAsync(args.collectionId);
-      if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
-      itemIds = collection.getChildItems()
-        .map((item: any) => item.id || item)
-        .filter((id: number) => {
-          const item = Zotero.Items.get(id);
-          return item && !item.isNote() && !item.isAttachment();
-        });
-    } else {
-      const s = new Zotero.Search();
-      s.addCondition("itemType", "isNot", "attachment");
-      s.addCondition("itemType", "isNot", "note");
-      if (args.itemType) {
-        s.addCondition("itemType", "is", args.itemType);
-      }
-      itemIds = await s.search();
-    }
-
-    const results: any[] = [];
-    for (const id of itemIds) {
-      if (results.length >= maxResults) break;
-      if (pdfFinder.itemHasPDF(id)) continue;
-      const item = Zotero.Items.get(id);
-      if (!item || item.isNote() || item.isAttachment()) continue;
-      const dateStr = item.getField("date") || "";
-      const yearMatch = dateStr.match(/\b(19|20)\d{2}\b/);
-      const year = yearMatch ? parseInt(yearMatch[0]) : null;
-      if (args.fromYear && (year === null || year < args.fromYear)) continue;
-      if (args.toYear && (year === null || year > args.toYear)) continue;
-      results.push({
-        id: item.id,
-        title: item.getField("title"),
-        firstCreator: item.getField("firstCreator"),
-        date: dateStr,
-        year,
-        itemType: item.itemType,
-        doi: (item.getField("DOI") || "").replace(/^https?:\/\/doi\.org\//, ""),
-      });
-    }
-
-    return {
-      total: results.length,
-      scanned: itemIds.length,
-      items: results,
-    };
-  },
-
-  async getItem(args: { itemId: number }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-    const result: any = {
-      id: item.id,
-      title: item.getField("title"),
-      abstractNote: item.getField("abstractNote"),
-      firstCreator: item.getField("firstCreator"),
-      date: item.getField("date"),
-      DOI: item.getField("DOI"),
-      url: item.getField("url"),
-      itemType: item.itemType,
-      tags: item.getTags().map((t) => t.tag),
-      collections: item.getCollections(),
-    };
-    // Include related items (dc:relation) if any
-    const relatedKeys = item.relatedItems || [];
-    if (relatedKeys.length > 0) {
-      result.relatedItems = relatedKeys.slice(0, 20).map((key: string) => {
-        const relItem = Zotero.Items.getByLibraryAndKey(item.libraryID, key);
-        if (!relItem) return { key };
-        return {
-          id: relItem.id,
-          key,
-          title: relItem.getField("title") || "",
-          firstCreator: relItem.getField("firstCreator") || "",
-        };
-      });
-    }
-    return result;
-  },
-
-  async getItemNotes(args: { itemId?: number }): Promise<any> {
-    let notes: Zotero.Item[];
-    if (args.itemId) {
-      const item = await Zotero.Items.getAsync(args.itemId);
-      if (!item) throw new Error(`Item ${args.itemId} not found`);
-      notes = Zotero.Items.get(item.getNotes());
-    } else {
-      const s = new Zotero.Search();
-      s.addCondition("itemType", "is", "note");
-      const ids = await s.search();
-      notes = Zotero.Items.get(ids.slice(0, 50));
-    }
-    return notes.filter(Boolean).map((note) => ({
-      id: note.id,
-      note: note.getNote(),
-      dateAdded: note.dateAdded,
-      dateModified: note.dateModified,
-      tags: note.getTags().map((t) => t.tag),
-      parentItem: note.parentItemID,
-    }));
-  },
-
-  async getAnnotations(args: { itemId: number }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) throw new Error(`Item ${args.itemId} not found`);
-
-    // Determine PDF attachment IDs to search for annotations.
-    // Reader context passes the PDF attachment ID directly;
-    // Library context passes the parent item ID.
-    let attachmentIds: number[];
-    if (item.isPDFAttachment?.()) {
-      // Item is already a PDF attachment — use it directly
-      attachmentIds = [item.id];
-    } else {
-      // Item is a parent library item — find its PDF attachments
-      attachmentIds = item.getAttachments().filter((id) => {
-        const att = Zotero.Items.get(id);
-        return att && att.isPDFAttachment();
-      });
-    }
-
-    const annotations: any[] = [];
-    for (const attId of attachmentIds) {
-      const att = Zotero.Items.get(attId);
-      if (!att) continue;
-      // Use direct API instead of Zotero.Search for efficiency
-      const annotItems = att.getAnnotations();
-      for (const annotation of annotItems) {
-        if (!annotation) continue;
-        annotations.push({
-          id: annotation.id,
-          type: annotation.annotationType,
-          text: annotation.annotationText || "",
-          comment: annotation.annotationComment || "",
-          color: annotation.annotationColor,
-          pageLabel: annotation.annotationPageLabel,
-          tags: annotation.getTags().map((t) => t.tag),
-        });
-      }
-    }
-    return { total: annotations.length, annotations };
-  },
-
-  async getPdfText(
-    args: { itemId: number; maxPages?: number; goal?: string },
-  ): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) throw new Error(`Item ${args.itemId} not found`);
-
-    const doi = (item.getField("DOI") || "").replace(/^https?:\/\/doi\.org\//, "");
-    const sourceId = doi || `Zotero-${args.itemId}`;
-
-    const attachmentIds = item.getAttachments().filter((id) => {
-      const att = Zotero.Items.get(id);
-      return att && att.isPDFAttachment();
-    });
-
-    if (attachmentIds.length === 0) {
-      return { error: "No PDF attachment found for this item" };
-    }
-
-    const att = Zotero.Items.get(attachmentIds[0]);
-    if (!att || !att.getFilePath()) {
-      return { error: "PDF file not accessible" };
-    }
-
-    try {
-      const maxPages = Math.max(1, Math.min(50, args.maxPages || 20));
-      const result = await getPdfFullText(att.id, maxPages);
-
-      if (!result || !result.text) {
-        return { error: "Full-text content not available. Try re-indexing the PDF." };
-      }
-
-      const rawText = result.text;
-      const MAX_CHARS = 30000;
-
-      // Truncate if needed, with clear indication to the consumer
-      let text = rawText;
-      let truncationNote = "";
-      if (rawText.length > MAX_CHARS) {
-        text = rawText.slice(0, MAX_CHARS);
-        truncationNote = `[text truncated: showing ${MAX_CHARS.toLocaleString()} of ${rawText.length.toLocaleString()} characters]\n\n`;
-      }
-
-      const provider = modelRouter.resolve("extract.pdf-evidence");
-      if (provider && rawText.length > 3000) {
-        try {
-          const { z } = await import("zod");
-          const extracted = await provider.generateObject!(
-            {
-              messages: [{
-                role: "user" as const,
-                content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${text}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
-              }],
-            },
-            z.object({
-              evidence: z.string().describe("Key evidence extracted from the document"),
-              summary: z.string().describe("Concise summary of the document's relevant content"),
-            }),
-          );
-
-          return {
-            text: `${truncationNote}Source: ${sourceId}\n\nEvidence in document:\n${extracted.object.evidence}\n\nSummary:\n${extracted.object.summary}`,
-            source: "extracted",
-            totalChars: rawText.length,
-            truncated: rawText.length > MAX_CHARS,
-          };
-        } catch {
-          // Fall through to plain text return
-        }
-      }
-
-      return {
-        text: `${truncationNote}Source: ${sourceId}\n\n${text}`,
-        source: result.source,
-        totalChars: rawText.length,
-        truncated: rawText.length > MAX_CHARS,
-      };
-    } catch (e: any) {
-      return { error: `Failed to extract text: ${e.message}` };
-    }
-  },
-
-  async parsePdfToMarkdown(
-    args: { itemId: number; startPage?: number; endPage?: number },
-  ): Promise<any> {
-    // Try MinerU first (if enabled and configured)
-    const { parseItemPdfToMarkdown } = await import("../atomic/mineru-pdf-parser");
-    const mineruResult = await parseItemPdfToMarkdown(args.itemId, {
-      startPage: args.startPage,
-      endPage: args.endPage,
-    });
-
-    if (mineruResult.success) {
-      return {
-        markdown: mineruResult.markdown,
-        imageCount: Object.keys(mineruResult.images).length,
-        source: "mineru",
-        taskId: mineruResult.taskId,
-      };
-    }
-
-    // Fallback to native PDF → Markdown converter
-    try {
-      const { getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
-      const { convertPdfToMarkdown } = await import("../../../pdf/PdfMarkdownConverter");
-      const { default: AICache, CacheKeys } = await import("../../../cache/AICache");
-
-      const attID = getFirstPdfAttachment(args.itemId);
-      if (!attID) {
-        return { error: "No PDF attachment found" };
-      }
-
-      const maxPages = args.endPage
-        ? args.endPage - (args.startPage || 1) + 1
-        : undefined;
-
-      const result = await convertPdfToMarkdown(attID, { maxPages });
-      if (result.success && result.markdown) {
-        // Slice to the requested page range if startPage > 1
-        // Native converter starts from page 1, so trim front pages.
-        let markdown = result.markdown;
-        if (args.startPage && args.startPage > 1) {
-          // Split by page markers: pages[0]=preamble, pages[1]=page1, pages[N]=pageN
-          const pages = markdown.split(/\n---\n### Page \d+\n/);
-          const startIdx = Math.min(args.startPage, pages.length);
-          const endIdx = args.endPage ? Math.min(args.endPage + 1, pages.length) : pages.length;
-          markdown = pages.slice(startIdx, endIdx).join('\n');
-        }
-        // Cache the result
-        await AICache.set(CacheKeys.nativeMarkdown(args.itemId), markdown);
-        return {
-          markdown: result.markdown,
-          source: "native",
-          stats: result.stats,
-        };
-      }
-
-      return { error: result.error || "Native conversion failed" };
-    } catch (e: any) {
-      return { error: e.message || "PDF to Markdown conversion failed" };
-    }
-  },
-
-  async updateItemField(args: {
-    itemId: number;
-    field: string;
-    value: string;
-  }): Promise<any> {
-    const item = await Zotero.Items.getAsync(args.itemId);
-    if (!item) {
-      throw new Error(`Item ${args.itemId} not found`);
-    }
-
-    const validFields = [
-      "title", "abstractNote", "DOI", "url", "accessDate", "date",
-      "publicationTitle", "journalAbbreviation", "volume", "issue",
-      "pages", "series", "seriesTitle", "place", "publisher",
-    ];
-
-    if (!validFields.includes(args.field)) {
-      throw new Error(`Invalid field: ${args.field}`);
-    }
-
-    item.setField(args.field, args.value);
-    await item.saveTx();
-
-    return {
-      id: item.id,
-      field: args.field,
-      value: args.value,
-      success: true,
-    };
-  },
+const citations = {
 
   /**
    * Resolve references: parse PDF → extract citations → DOI match → create leadero:cites relations.
@@ -549,11 +124,11 @@ const handlers = {
     force?: boolean;
     autoLink?: boolean;
   }): Promise<any> {
-    const { default: doiIndex } = await import("../../../citation/DOIIndex");
-    const { default: resolver } = await import("../../../citation/CitationResolver");
-    const relMgr = (await import("../../../relations/RelationManager")).default;
-    const { RelationType } = await import("../../../relations/RelationManager");
-    const { default: referenceExtractor } = await import("../../../citation/ReferenceExtractor");
+    const { default: doiIndex } = await import("../../../../citation/DOIIndex");
+    const { default: resolver } = await import("../../../../citation/CitationResolver");
+    const relMgr = (await import("../../../../relations/RelationManager")).default;
+    const { RelationType } = await import("../../../../relations/RelationManager");
+    const { default: referenceExtractor } = await import("../../../../citation/ReferenceExtractor");
 
     if (!doiIndex.isBuilt()) {
       await doiIndex.build();
@@ -632,7 +207,7 @@ const handlers = {
   async linkExtractedReferences(args: {
     itemIds: number[];
   }): Promise<any> {
-    const { default: referenceExtractor } = await import("../../../citation/ReferenceExtractor");
+    const { default: referenceExtractor } = await import("../../../../citation/ReferenceExtractor");
 
     // Bridge leadero:cites → dc:relation (Zotero native Related)
     // ReferenceExtractor reads existing leadero:cites relations and adds dc:relation if missing
@@ -682,7 +257,7 @@ const handlers = {
       throw new Error("Either itemId or collectionId is required");
     }
 
-    const { default: citationResolver } = await import("../../../citation/CitationResolver");
+    const { default: citationResolver } = await import("../../../../citation/CitationResolver");
 
     const allResults: any[] = [];
     let totalReferences = 0;
@@ -936,7 +511,7 @@ const handlers = {
       }
     }
 
-    const MetadataExtractor = (await import("../../../metadata/MetadataExtractor")).default;
+    const MetadataExtractor = (await import("../../../../metadata/MetadataExtractor")).default;
 
     // Pre-load library DOIs for re-check (analyze→import time gap)
     const allDoisInRefs = uniqueRefs.filter((r) => r.doi).map((r) => normalizeDOI(r.doi!));
@@ -1092,54 +667,6 @@ const handlers = {
     };
   },
 
-  /**
-   * Read a specific section from the cached paper structure tree.
-   * Instant memory lookup — no PDF extraction involved.
-   */
-  async readSection(args: {
-    itemId: number;
-    sectionHeading: string;
-  }): Promise<any> {
-    try {
-      const { default: sectionTreeCache } = await import("../../../pdf/SectionTreeCache");
-      const { findSectionByHeading, listAllHeadings } = await import("../../../pdf/SectionTreeBuilder");
-
-      const tree = sectionTreeCache.get(args.itemId);
-      if (!tree) {
-        return { success: false, error: "Paper structure not loaded. The paper may not have been parsed yet, or there is no PDF attachment." };
-      }
-
-      const section = findSectionByHeading(tree, args.sectionHeading);
-      if (!section) {
-        // List available headings for the AI to retry
-        const available = listAllHeadings(tree.sections);
-        return {
-          success: false,
-          error: `Section "${args.sectionHeading}" not found. Available sections:\n${available}`,
-        };
-      }
-
-      return {
-        success: true,
-        headingText: section.headingText,
-        level: section.level,
-        startPage: section.startPage,
-        endPage: section.endPage,
-        charCount: section.charCount,
-        text: section.text,
-        children: section.children.map(c => ({
-          headingText: c.headingText,
-          level: c.level,
-          startPage: c.startPage,
-          endPage: c.endPage,
-          charCount: c.charCount,
-        })),
-      };
-    } catch (e: any) {
-      return { success: false, error: `Failed to read section: ${e.message}` };
-    }
-  },
-
 };
 
-export default handlers;
+export default citations;

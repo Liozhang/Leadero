@@ -3,6 +3,7 @@
 import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../../search/EmbeddingStore";
 import itemsHandlers from "./items";
+import { truncate } from "../../../../utils/truncate";
 
 const handlers = {
   async crossPaperQA(args: { question: string; collectionId: number; topK?: number }): Promise<any> {
@@ -183,7 +184,7 @@ const handlers = {
 
       // Simple label: first 50 chars of most central annotation
       const label = clusterAnns.length > 0
-        ? clusterAnns[0].text.slice(0, 80) + (clusterAnns[0].text.length > 80 ? "..." : "")
+        ? truncate(clusterAnns[0].text, 80)
         : `Cluster ${idx + 1}`;
 
       return {
@@ -517,7 +518,7 @@ function clusterAnnotationsKeywordFallback(
     });
 
     const label = clusterAnns.length > 0
-      ? clusterAnns[0].text.slice(0, 80) + (clusterAnns[0].text.length > 80 ? "..." : "")
+      ? truncate(clusterAnns[0].text, 80)
       : `Cluster ${idx + 1}`;
 
     return {

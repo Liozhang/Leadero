@@ -6,6 +6,7 @@ import modelRouter from "../../../ai/ModelRouter";
 import { executeTool } from "../registry";
 import ConfigManager from "../../../../utils/config/ConfigManager";
 import { ClipboardManager } from "../../../utils/ClipboardManager";
+import { truncate } from "../../../../utils/truncate";
 
 const handlers = {
   async clipboardRead(args: { format?: "plain" | "html" }): Promise<any> {
@@ -39,7 +40,7 @@ const handlers = {
         success: true,
         text: text,
         length: text.length,
-        preview: text.substring(0, 100) + (text.length > 100 ? "..." : ""),
+        preview: truncate(text, 100),
       };
     } catch (error: any) {
       if (error.message === "clipboard-permission-denied") {
@@ -85,7 +86,7 @@ const handlers = {
     let truncated = false;
     let processingText = text;
     if (maxChars > 0 && text.length > maxChars) {
-      processingText = text.substring(0, maxChars) + "...[truncated]";
+      processingText = truncate(text, maxChars, { suffix: '...[truncated]' });
       truncated = true;
     }
 
