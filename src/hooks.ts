@@ -164,36 +164,40 @@ async function onStartup() {
 
   // 1.0.0 Background: import journal quality data sequentially (fire-and-forget)
   // Serialized to avoid SQLite write lock contention between three large imports.
+  // Data is externalized as JSON under addon/data/ (see scripts/export-data-json.cjs)
+  // to keep it out of the main leadero.js bundle. Loaded lazily on first import.
   (async () => {
+    const { loadDataFile } = await import("./core/data/DataLoader");
+
     // 1. JCR data
     try {
       const jcrStore = (await import("./core/data/JCRStore")).default;
-      const { JCR_IMPORT_YEAR, JCR_IMPORT_DATA } = await import("./core/data/jcr-data");
+      const jcr = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("jcr-2024.json");
       const latestYear = await jcrStore.getLatestYear();
-      if (latestYear !== JCR_IMPORT_YEAR) {
-        const count = await jcrStore.importData(JCR_IMPORT_DATA);
-        Zotero.debug(`[Leadero] JCR data imported: ${count} records (year ${JCR_IMPORT_YEAR})`);
+      if (latestYear !== jcr.year) {
+        const count = await jcrStore.importData(jcr.data);
+        Zotero.debug(`[Leadero] JCR data imported: ${count} records (year ${jcr.year})`);
       }
     } catch (e) { Zotero.debug("[Leadero] JCR data import failed: " + e); }
 
     // 2. CASS quartile data
     try {
       const cassStore = (await import("./core/data/CASSStore")).default;
-      const { CASS_IMPORT_YEAR, CASS_IMPORT_DATA } = await import("./core/data/cass-data");
+      const cass = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("cass-2025.json");
       const latestYear = await cassStore.getLatestYear();
-      if (latestYear !== CASS_IMPORT_YEAR) {
-        const count = await cassStore.importData(CASS_IMPORT_DATA);
-        Zotero.debug(`[Leadero] CASS data imported: ${count} records (year ${CASS_IMPORT_YEAR})`);
+      if (latestYear !== cass.year) {
+        const count = await cassStore.importData(cass.data);
+        Zotero.debug(`[Leadero] CASS data imported: ${count} records (year ${cass.year})`);
       }
     } catch (e) { Zotero.debug("[Leadero] CASS data import failed: " + e); }
 
     // 3. Warning list data
     try {
       const warningStore = (await import("./core/data/WarningListStore")).default;
-      const { WARNING_IMPORT_DATA } = await import("./core/data/warning-data");
+      const warning = await loadDataFile<{ data: (string | number | null)[][] }>("warning.json");
       const count = await warningStore.getCount();
       if (count === 0) {
-        const imported = await warningStore.importData(WARNING_IMPORT_DATA);
+        const imported = await warningStore.importData(warning.data);
         Zotero.debug(`[Leadero] Warning data imported: ${imported} records`);
       }
     } catch (e) { Zotero.debug("[Leadero] Warning data import failed: " + e); }
@@ -203,17 +207,17 @@ async function onStartup() {
       const beallsStore = (await import("./core/data/BeallsListStore")).default;
       const counts = await beallsStore.getCounts();
       if (counts.journals === 0 && counts.publishers === 0 && counts.metrics === 0) {
-        const {
-          BEALLS_STANDALONE_JOURNALS,
-          BEALLS_PUBLISHERS,
-          BEALLS_HIJACKED_JOURNALS,
-          BEALLS_MISLEADING_METRICS,
-        } = await import("./core/data/bealls-data");
+        const bealls = await loadDataFile<{
+          standalone: (string | null)[][];
+          publishers: (string | null)[][];
+          hijacked: (string | null)[][];
+          misleading: (string | null)[][];
+        }>("bealls.json");
         const imported = await beallsStore.importData({
-          standalone: BEALLS_STANDALONE_JOURNALS,
-          publishers: BEALLS_PUBLISHERS,
-          hijacked: BEALLS_HIJACKED_JOURNALS,
-          misleading: BEALLS_MISLEADING_METRICS,
+          standalone: bealls.standalone,
+          publishers: bealls.publishers,
+          hijacked: bealls.hijacked,
+          misleading: bealls.misleading,
         });
         Zotero.debug(
           `[Leadero] Bealls data imported: ${imported.journals} journals, ${imported.publishers} publishers, ${imported.metrics} misleading metrics`,
@@ -664,10 +668,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "clearChatHistory":
       try {
         await chatHistoryStore.clearAllHistory();
-        Services.prompt.alert(null, "Leadero", getString("pref-chat-clear-history-success"));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-chat-clear-history-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] clearChatHistory failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", getString("pref-chat-clear-history-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-chat-clear-history-failed", { args: { error: String(e) } }));
       }
       break;
 
@@ -685,7 +689,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           await Zotero.File.putContentsAsync(output, exported);
         }
       } catch (e) {
-        Services.prompt.alert(null, "Leadero", getString("pref-chat-export-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-chat-export-failed", { args: { error: String(e) } }));
       }
       break;
 
@@ -711,7 +715,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         await brainWindowManager.openBrain();
       } catch (e) {
         Zotero.debug(`[Leadero] openBrainDashboard failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", getString("pref-brain-dashboard-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-dashboard-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -738,7 +742,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         }
       } catch (e) {
         Zotero.debug(`[Leadero] brainExportKnowledge failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", getString("pref-brain-export-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-export-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -746,7 +750,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "brainClearKnowledge": {
       try {
         const confirmed = Services.prompt.confirm(
-          null,
+          null as unknown as mozIDOMWindowProxy,
           "Leadero",
           getString("pref-brain-clear-confirm"),
         );
@@ -754,10 +758,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
         const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
         await brainStore.clearAll();
-        Services.prompt.alert(null, "Leadero", getString("pref-brain-clear-success"));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-clear-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] brainClearKnowledge failed: ${e}`);
-        Services.prompt.alert(null, "Leadero", getString("pref-brain-clear-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-clear-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -766,7 +770,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       try {
         // First confirmation: explain consequences
         const confirmed = Services.prompt.confirm(
-          null,
+          null as unknown as mozIDOMWindowProxy,
           "Leadero",
           getString("pref-reset-all-confirm"),
         );
@@ -775,7 +779,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         // Second confirmation: require typing RESET
         const input = { value: "" };
         const ok = Services.prompt.prompt(
-          null,
+          null as unknown as mozIDOMWindowProxy,
           "Leadero",
           getString("pref-reset-all-prompt"),
           input,
@@ -836,7 +840,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           feedbackEl.textContent = successMsg;
           feedbackEl.className = "connection-message success";
         }
-        Services.prompt.alert(null, "Leadero", successMsg);
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", successMsg);
         const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
         await updateBackupStatusDisplay(prefWindow!.document);
       } catch (e) {
@@ -846,7 +850,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
           feedbackEl.className = "connection-message error";
         } else {
-          Services.prompt.alert(null, "Leadero", String(e));
+          Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", String(e));
         }
       }
       break;
@@ -878,7 +882,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         }
 
         const confirmed = Services.prompt.confirm(
-          null,
+          null as unknown as mozIDOMWindowProxy,
           "Leadero",
           getString("pref-webdav-backup-restore-confirm"),
         );
@@ -902,7 +906,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
           feedbackEl.className = "connection-message success";
         }
-        Services.prompt.alert(null, "Leadero", getString("pref-webdav-backup-restore-success", { args: { count: String(groups.length) } }));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-webdav-backup-restore-success", { args: { count: String(groups.length) } }));
       } catch (e) {
         if (feedbackEl) {
           feedbackEl.textContent = getString("pref-webdav-backup-restore-failed", {
@@ -910,7 +914,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
           feedbackEl.className = "connection-message error";
         } else {
-          Services.prompt.alert(null, "Leadero", String(e));
+          Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", String(e));
         }
       }
       break;
@@ -919,7 +923,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "backupDelete": {
       try {
         const confirmed = Services.prompt.confirm(
-          null,
+          null as unknown as mozIDOMWindowProxy,
           "Leadero",
           getString("pref-webdav-backup-delete-confirm"),
         );
@@ -935,11 +939,11 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           feedbackEl.textContent = getString("pref-webdav-backup-never");
           feedbackEl.className = "connection-message";
         }
-        Services.prompt.alert(null, "Leadero", getString("pref-webdav-backup-delete-success"));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-webdav-backup-delete-success"));
         const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
         await updateBackupStatusDisplay(prefWindow!.document);
       } catch (e) {
-        Services.prompt.alert(null, "Leadero", String(e));
+        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", String(e));
       }
       break;
     }
