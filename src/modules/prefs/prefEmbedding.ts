@@ -216,6 +216,10 @@ export function initEmbeddingConfigUI(doc: Document) {
     } catch { /* best-effort */ }
 
     if (newMode !== prevMode) {
+      if (messageEl) {
+        messageEl.textContent = getString("pref-embedding-local-reindex-msg");
+        messageEl.className = "connection-message";
+      }
       void (async () => {
         try {
           const { default: EmbeddingsManager } = await import("../../core/ai/EmbeddingsManager");
@@ -225,11 +229,10 @@ export function initEmbeddingConfigUI(doc: Document) {
             await PdfChunkStore.initialize();
             await PdfChunkStore.deleteChunksByModel(oldModel);
           } catch { /* chunk cleanup best-effort */ }
-          Services.prompt.alert(
-            null as unknown as mozIDOMWindowProxy,
-            getString("pref-embedding-local-reindex-title"),
-            getString("pref-embedding-local-reindex-msg"),
-          );
+          if (messageEl) {
+            messageEl.textContent = getString("pref-embedding-local-reindex-done");
+            messageEl.className = "connection-message success";
+          }
         } catch { /* best-effort */ }
       })();
     }

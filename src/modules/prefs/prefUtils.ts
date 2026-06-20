@@ -22,7 +22,10 @@ function createXUL(doc: Document, tag: string) { return (doc as any).createXULEl
 
 function showFeedback(doc: Document, id: string, message: string, isError: boolean) {
   const el = doc.getElementById(id);
-  if (!el) return;
+  if (!el) {
+    Zotero.debug(`[Leadero Prefs] showFeedback: element "${id}" not found in document`);
+    return;
+  }
   el.textContent = message;
   el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-danger)" : "var(--color-accent)"};`);
   setTimeout(() => { el.textContent = ""; el.removeAttribute("style"); }, 3000);

@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import ConfigManager from "../../utils/config/ConfigManager";
-import { createXUL } from "./prefUtils";
+import { createXUL, NULL_WIN } from "./prefUtils";
 import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS, EMBEDDING_LOCAL_PREFIX, EMBEDDING_SERVER_PREFIX, EMBEDDING_SERVER_MODES } from "./prefProviderConstants";
 import type { FeatureKey } from "./prefProviderConstants";
 
@@ -201,7 +201,7 @@ export function populateFeatureConfigGrid(doc: Document) {
                     await PdfChunkStore.deleteChunksByModel(oldModel);
                   } catch { /* chunk cleanup best-effort */ }
                   Services.prompt.alert(
-                    null as unknown as mozIDOMWindowProxy,
+                    NULL_WIN,
                     getString("pref-embedding-local-reindex-title"),
                     getString("pref-embedding-local-reindex-msg"),
                   );

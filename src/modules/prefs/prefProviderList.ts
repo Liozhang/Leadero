@@ -129,7 +129,7 @@ function handleDeleteModel(doc: Document, modelId: string) {
   const confirmed = Services.prompt.confirm(
     NULL_WIN,
     "Leadero",
-    getString("pref-model-delete-confirm"),
+    getString("pref-model-delete-confirm", { args: { name: model.name || model.modelId } }),
   );
   if (!confirmed) return;
 
