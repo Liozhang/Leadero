@@ -151,6 +151,7 @@ export class PermissionManager {
    * Used by AgentEngine before executing write skills.
    *
    * Flow:
+   * 0. Bypass mode (user-configured global override)
    * 1. ALWAYS_CONFIRM enforcement (global + agent) — bypasses session cache
    * 2. Session cache (exact match)
    * 3. Code execution whitelist
@@ -169,11 +170,14 @@ export class PermissionManager {
     uiCallback?: (skillId: string, argsSummary: string) => Promise<PermissionDecision>,
   ): Promise<boolean> {
     // 0. Bypass mode — user-configured, skips all subsequent checks
-    if (getPref("security.bypassMode" as any) === true) {
-      const whitelistRaw = (getPref("security.bypassWhitelist" as any) as string | null) ?? "[]";
-      let parsed: string[];
-      try { parsed = JSON.parse(whitelistRaw); } catch { parsed = []; }
-      if (parsed.length === 0 || parsed.includes(skillId)) {
+    if (getPref("security.bypassMode") === true) {
+      const whitelistRaw = getPref("security.bypassWhitelist") ?? "[]";
+      let parsed: string[] | undefined;
+      try { parsed = JSON.parse(whitelistRaw); } catch {
+        // Corrupted whitelist — skip bypass, continue to normal decision chain
+      }
+      if (parsed?.length === 0 || parsed?.includes(skillId)) {
+        Zotero.debug(`[Leadero Security] bypass active for tool: ${skillId}`);
         return true;
       }
       // bypass ON but tool not in whitelist → fall through to normal decision chain
@@ -207,7 +211,7 @@ export class PermissionManager {
     }
 
     // 4. Global rule-based auto-approve for read operations
-    const autoApprove = getPref("security.autoApproveReadOps" as any) !== false;
+    const autoApprove = getPref("security.autoApproveReadOps") !== false;
     if (autoApprove !== false) {
       const isAutoApproved = PermissionManager.AUTO_APPROVE_PATTERNS.some(
         (re) => re.test(skillId),
