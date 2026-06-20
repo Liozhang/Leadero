@@ -267,6 +267,11 @@ export function ResearchDashboard(): React.ReactElement {
 
   const handleRetry = async () => {
     if (!selectedSession) return;
+    // Clear stale progress data from the previous failed run
+    setProgress({
+      version: 0, phaseEvents: [], latestDetail: '', stage: '',
+      dimensions: [], sections: [], toolCallCount: 0, warnings: [],
+    });
     try {
       await researchRequest('research.resume', { sessionId: selectedSession.sessionId });
       setView('active');
@@ -291,7 +296,10 @@ export function ResearchDashboard(): React.ReactElement {
   const handleExport = () => {
     const report = selectedSession?.report;
     const content = report?.fullContent || report?.summary || '';
-    if (!content) return;
+    if (!content) {
+      notify('error', getString('research-export-empty'));
+      return;
+    }
     try {
       const blob = new Blob([content], { type: 'text/markdown' });
       const url = URL.createObjectURL(blob);
@@ -300,7 +308,10 @@ export function ResearchDashboard(): React.ReactElement {
       a.download = `research-${selectedSession?.sessionId || Date.now()}.md`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch { /* silent */ }
+      notify('success', getString('research-export-success'));
+    } catch {
+      notify('error', getString('research-export-failed'));
+    }
   };
 
   /* ── Render ── */

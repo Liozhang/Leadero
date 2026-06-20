@@ -20,18 +20,18 @@ interface GlobeSpinnerProps {
 
 /**
  * Precomputed rotation frames. FRAME_COUNT discrete rotations are baked once
- * per unique `size`; the rAF loop only advances an index and calls setAttribute.
+ * per unique `size`; the rAF loop interpolates an index from elapsed time and
+ * calls setAttribute.
  *
- * Sampling resolution: 72 frames × 5° = one full 360° loop. At 60 fps this
- * yields a 1.2 s rotation, which reads as a smooth spin for a loading indicator.
- * (The original code did 0.3°/frame → 20 s/turn, which felt sluggish; bumping
- * the speed here is intentional.)
+ * Timing: rotation uses performance.now() so speed is independent of monitor
+ * refresh rate. 72 frames × 5° = one full 360° loop, completed in ROTATION_PERIOD_MS.
  *
  * Memory cost: 72 × (continent path ~10 KB + longitude path ~50 KB) ≈ 4 MB
  * peak, freed when the component unmounts. Acceptable for a transient loader.
  */
 const FRAME_COUNT = 72;        // 0°, 5°, 10°, ..., 355°
 const FRAME_STEP_DEG = 5;      // 360 / 72 — adjacent cached frames differ by 5°
+const ROTATION_PERIOD_MS = 8000; // 8 seconds per full rotation, consistent across refresh rates
 
 /** Orthographic projection: lon/lat → unit circle x/y. */
 function project(
@@ -138,14 +138,16 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
 
     if (!animated) return; // Static mode — just draw once
 
-    function draw() {
-      // One cached frame per rAF tick — no trig, no path building.
-      idxRef.current = (idxRef.current + 1) % FRAME_COUNT;
+    // Time-based animation: speed is independent of monitor refresh rate.
+    const startTime = performance.now();
+    function draw(now: number) {
+      const elapsed = now - startTime;
+      idxRef.current = Math.floor((elapsed / ROTATION_PERIOD_MS) * FRAME_COUNT) % FRAME_COUNT;
       applyFrame(idxRef.current);
       frameRef.current = requestAnimationFrame(draw);
     }
 
-    draw();
+    frameRef.current = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frameRef.current);
   }, [continentPaths, longitudePaths, animated]);
 

@@ -7,7 +7,7 @@
  * @module react/components/Discovery/DomainList
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
 import { MicroscopeIcon } from '../../utils/icons';
@@ -25,6 +25,19 @@ interface Props {
 }
 
 export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh, onDeleteDomain }) => {
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  const handleDeleteClick = (e: React.MouseEvent, domainId: string) => {
+    e.stopPropagation();
+    if (pendingDeleteId === domainId) {
+      setPendingDeleteId(null);
+      onDeleteDomain?.(domainId);
+    } else {
+      setPendingDeleteId(domainId);
+      setTimeout(() => setPendingDeleteId(null), 3000);
+    }
+  };
+
   return (
     <div className="discovery-dashboard" data-window="">
       <div className="discovery-header">
@@ -92,16 +105,9 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                     <StatusBadge status={d.status} />
                     {onDeleteDomain && (
                       <button
-                        className="discovery-card-delete-btn"
-                        title={getString('discovery-delete-domain')}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const confirmed = window.confirm(
-                            (getString('discovery-delete-domain-confirm'))
-                          );
-                          if (!confirmed) return;
-                          onDeleteDomain(d.id);
-                        }}
+                        className={`discovery-card-delete-btn${pendingDeleteId === d.id ? ' confirming' : ''}`}
+                        title={pendingDeleteId === d.id ? getString('discovery-delete-domain-confirm-again') : getString('discovery-delete-domain')}
+                        onClick={(e) => handleDeleteClick(e, d.id)}
                       >
                         ×
                       </button>

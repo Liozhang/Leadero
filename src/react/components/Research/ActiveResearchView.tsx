@@ -163,6 +163,11 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           )}
         </div>
       </div>
+
+      {/* Hint about window close behavior */}
+      <div className="research-dash-close-hint">
+        {getString('research-close-hint')}
+      </div>
     </div>
   );
 }

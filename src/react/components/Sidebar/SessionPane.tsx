@@ -66,6 +66,8 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   // Loading & async operation states
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingBatchDelete, setPendingBatchDelete] = useState(false);
   const [pinningId, setPinningId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [switchingSoul, setSwitchingSoul] = useState(false);
@@ -137,7 +139,13 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
   }
 
   async function handleDeleteSession(id: string) {
-    if (!window.confirm(getString('chat-sidebar-delete-confirm'))) return;
+    if (pendingDeleteId === id) {
+      setPendingDeleteId(null);
+    } else {
+      setPendingDeleteId(id);
+      setTimeout(() => setPendingDeleteId(null), 3000);
+      return;
+    }
 
     const sessionToRemove = sessions.find((s) => s.id === id);
     // Optimistic removal
@@ -301,10 +309,12 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
 
-    const confirmed = window.confirm(
-      getString('session-batch-delete-confirm', { count: ids.length }),
-    );
-    if (!confirmed) return;
+    if (!pendingBatchDelete) {
+      setPendingBatchDelete(true);
+      setTimeout(() => setPendingBatchDelete(false), 3000);
+      return;
+    }
+    setPendingBatchDelete(false);
 
     abortBatchRef.current = false;
     setBatchProgress({ current: 0, total: ids.length });

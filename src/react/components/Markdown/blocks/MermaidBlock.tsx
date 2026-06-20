@@ -248,7 +248,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
       setTimeout(() => setCopied(null), 1500);
     } catch {
       try {
-        (Zotero as any).Utilities?.copyToClipboard?.(code);
+        (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(code);
         setCopied('code');
         setTimeout(() => setCopied(null), 1500);
       } catch (e) {
@@ -265,7 +265,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
       setTimeout(() => setCopied(null), 1500);
     } catch {
       try {
-        (Zotero as any).Utilities?.copyToClipboard?.(svgRef.current);
+        (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(svgRef.current);
         setCopied('svg');
         setTimeout(() => setCopied(null), 1500);
       } catch (e) {

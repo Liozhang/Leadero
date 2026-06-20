@@ -519,7 +519,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   }
 
   async function handleDeleteSession(id: string) {
-    if (!window.confirm(getString('chat-sidebar-delete-confirm'))) return;
+    // Confirmation handled by caller (SessionPane / inline confirm)
     try {
       await api.chat.deleteSession(id);
       setSessions((prev) => prev.filter((s) => s.id !== id));

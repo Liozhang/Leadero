@@ -24,6 +24,7 @@ import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
 import { StatusBadge } from '../ui/StatusBadge';
 import Button from '../ui/Button';
+import { ConfirmButton } from '../ui/ConfirmButton';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
@@ -167,36 +168,38 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   }, [editEntity, fetchEntities, fetchDomain]);
 
   const handleDeleteEntity = useCallback(async (entity: DomainEntity) => {
-    const confirmed = window.confirm(
-      (getString('discovery-delete-confirm'))
-        .replace('{name}', entity.name),
-    );
-    if (!confirmed) return;
-    await discRequest('discovery.deleteEntity', { entityId: entity.id });
-    // Always refresh — discRequest may return null for success-only responses
-    fetchEntities();
-    fetchDomain();
-  }, [fetchEntities, fetchDomain]);
-
-  const handleDeleteDomain = useCallback(async () => {
-    setHeaderMenuOpen(false);
-    setDomainError(null);
-    const confirmed = window.confirm(
-      (getString('discovery-delete-domain-confirm'))
-        .replace('{name}', domain?.name || ''),
-    );
-    if (!confirmed) return;
     try {
-      await discRequest('discovery.deleteDomain', { id: domainId });
-      // Navigate back to list — do NOT call onDeleteDomain(domainId) here,
-      // because onDeleteDomain is DiscoveryDashboard.handleDeleteDomain which
-      // sends a second deleteDomain request, causing double deletion.
-      onBack();
+      await discRequest('discovery.deleteEntity', { entityId: entity.id });
+      fetchEntities();
+      fetchDomain();
     } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-delete-domain-error'));
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
       setDomainError(msg);
     }
-  }, [domainId, domain?.name, onBack]);
+  }, [fetchEntities, fetchDomain]);
+
+  const [pendingDeleteEntityId, setPendingDeleteEntityId] = useState<number | null>(null);
+  const handleDeleteEntityClick = useCallback((entity: DomainEntity) => {
+    if (pendingDeleteEntityId === entity.id) {
+      setPendingDeleteEntityId(null);
+      handleDeleteEntity(entity);
+    } else {
+      setPendingDeleteEntityId(entity.id);
+      setTimeout(() => setPendingDeleteEntityId(null), 3000);
+    }
+  }, [pendingDeleteEntityId, handleDeleteEntity]);
+
+  const [pendingDeleteDomain, setPendingDeleteDomain] = useState(false);
+  const handleDeleteDomainClick = useCallback(() => {
+    setHeaderMenuOpen(false);
+    if (pendingDeleteDomain) {
+      setPendingDeleteDomain(false);
+      handleDeleteDomain();
+    } else {
+      setPendingDeleteDomain(true);
+      setTimeout(() => setPendingDeleteDomain(false), 3000);
+    }
+  }, [pendingDeleteDomain, handleDeleteDomain]);
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 
@@ -218,12 +221,12 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       });
     }
     items.push({
-      label: getString('discovery-delete-domain'),
-      onClick: handleDeleteDomain,
+      label: pendingDeleteDomain ? getString('discovery-delete-domain-confirm-again') : getString('discovery-delete-domain'),
+      onClick: handleDeleteDomainClick,
       danger: true,
     });
     return items;
-  }, [domain, domainId, fetchDomain, handleDeleteDomain]);
+  }, [domain, domainId, fetchDomain, handleDeleteDomainClick, pendingDeleteDomain]);
 
   const totalEntityCount = useMemo(
     () => Object.values(entityCounts).reduce((a, b) => a + b, 0),
@@ -414,7 +417,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                         key={e.id}
                         entity={e}
                         onEdit={setEditEntity}
-                        onDelete={handleDeleteEntity}
+                        onDelete={handleDeleteEntityClick}
                         onViewDetail={(ent) => setSelectedEntityId(ent.id)}
                       />
                     ))}

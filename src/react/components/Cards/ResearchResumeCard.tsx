@@ -8,6 +8,7 @@ import { formatRelativeTime } from '../../utils/locale';
 import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import Button from '../ui/Button';
+import { ConfirmButton } from '../ui/ConfirmButton';
 
 export interface PausedSession {
   sessionId: string;
@@ -32,11 +33,6 @@ export function ResearchResumeCard({
 }: ResearchResumeCardProps) {
   if (sessions.length === 0) return null;
 
-  function handleDiscard(sessionId: string) {
-    if (!window.confirm(getString('research-delete-confirm'))) return;
-    onDiscard(sessionId);
-  }
-
   return (
     <div className="leadero-overlay-card">
       <div className="research-card-header">{getString('research-resume-title')}</div>
@@ -60,14 +56,17 @@ export function ResearchResumeCard({
               >
                 {getString('research-resume')}
               </Button>
-              <Button
+              <ConfirmButton
                 variant="outline"
                 size="md"
                 icon={<TrashIcon size={ICON.base} />}
-                onClick={() => handleDiscard(s.sessionId)}
+                confirmMessage={getString('research-delete-confirm')}
+                confirmLabel={getString('research-discard')}
+                cancelLabel={getString('research-delete-cancel')}
+                onConfirm={() => onDiscard(s.sessionId)}
               >
                 {getString('research-discard')}
-              </Button>
+              </ConfirmButton>
             </div>
           </div>
         ))}

@@ -226,7 +226,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
       setTimeout(() => setCopied(null), 1500);
     } catch {
       try {
-        (Zotero as any).Utilities?.copyToClipboard?.(text);
+        (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(text);
         setCopied(key);
         setTimeout(() => setCopied(null), 1500);
       } catch (e) {
