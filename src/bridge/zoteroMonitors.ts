@@ -40,8 +40,7 @@ function monitorSelection({ notify, getSessionId, addCleanup }: ZoteroMonitorDep
 
     const notifySelection = () => {
       try {
-        const selected = zp.getSelectedItems();
-        if (!selected?.length) return;
+        const selected = zp.getSelectedItems() ?? [];
         const items = selected.map((item: any) => ({
           id: item.id,
           title: item.getDisplayTitle(),

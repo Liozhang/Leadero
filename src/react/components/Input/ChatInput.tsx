@@ -104,6 +104,8 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
       pendingImageCount.current = 0;
       setImagesLoading(false);
       setFiles([]);
+      dismissedItemIdsRef.current.clear();
+      zoteroSelBufferRef.current = [];
       prevSessionRef.current = sessionId;
     }
   }, [sessionId]);
@@ -112,12 +114,22 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
   const pendingImageCount = useRef(0);
   const [imagesLoading, setImagesLoading] = useState(false);
 
-  // Auto-sync: merge Zotero selection changes into zoteroItems (dedup by id)
+  // Auto-sync: Zotero selection replaces zoteroItems (empty → clear)
   // Uses a ref buffer to avoid losing selections from rapid updates
   const zoteroSelection = useAtomValue(zoteroSelectionAtom);
   const zoteroSelBufferRef = useRef<ZoteroItemAttachment[]>([]);
+  // Track items the user explicitly dismissed (clicked X) — user intent takes priority over selection sync
+  const dismissedItemIdsRef = useRef<Set<number>>(new Set());
   useEffect(() => {
-    if (zoteroSelection.length === 0) return;
+    // Clear the atom so the same selection doesn't re-trigger
+    setZoteroSelection([]);
+    if (zoteroSelection.length === 0) {
+      // Empty selection: flush buffer + clear stale items + reset dismissed
+      zoteroSelBufferRef.current = [];
+      dismissedItemIdsRef.current.clear();
+      setZoteroItems([]);
+      return;
+    }
     const newItems = zoteroSelection.map((s) => ({
       id: s.id,
       title: s.title,
@@ -126,19 +138,20 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
       itemType: s.itemType,
     }));
     zoteroSelBufferRef.current.push(...newItems);
-    // Clear the atom so the same selection doesn't re-trigger
-    setZoteroSelection([]);
   }, [zoteroSelection, setZoteroSelection]);
 
-  // Flush buffered zotero selections into state (batched)
+  // Flush buffered zotero selections into state (batched, replace by id)
   useEffect(() => {
     const buffer = zoteroSelBufferRef.current;
     if (buffer.length === 0) return;
     zoteroSelBufferRef.current = [];
+    const dismissed = dismissedItemIdsRef.current;
     setZoteroItems((prev) => {
-      const existingIds = new Set(prev.map((i) => i.id));
-      const unique = buffer.filter((s) => !existingIds.has(s.id));
-      return unique.length > 0 ? [...prev, ...unique] : prev;
+      const incomingIds = new Set(buffer.map((s) => s.id));
+      // Remove items no longer in selection, add new ones
+      const kept = prev.filter((i) => incomingIds.has(i.id));
+      const newOnes = buffer.filter((s) => !kept.some((k) => k.id === s.id) && !dismissed.has(s.id));
+      return newOnes.length > 0 ? [...kept, ...newOnes] : kept;
     });
   });
 
@@ -458,6 +471,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
   }
 
   function removeItem(id: number) {
+    dismissedItemIdsRef.current.add(id);
     setZoteroItems((prev) => prev.filter((item) => item.id !== id));
   }
 
