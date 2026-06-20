@@ -433,6 +433,7 @@ export class ChatWindowBridge {
             // === Chat Input ===
             'chat-input-placeholder', 'chat-input-placeholder-reader', 'chat-input-steer-placeholder', 'chat-input-attach-file',
             'chat-input-attach-zotero-item', 'chat-input-clear', 'chat-input-send',
+            'bypass-mode-label', 'bypass-mode-tooltip',
             // === Item Picker ===
             'item-picker-title', 'item-picker-search-placeholder', 'item-picker-attach',
             'item-picker-cancel', 'item-picker-no-results', 'item-picker-loading',

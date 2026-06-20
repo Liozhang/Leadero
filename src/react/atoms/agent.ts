@@ -7,6 +7,13 @@ import { atom } from 'jotai';
 /** Derived execution state: idle → thinking → executing → approving → error */
 export const executionStateAtom = atom<'idle' | 'thinking' | 'executing' | 'approving' | 'error'>('idle');
 
+/**
+ * Bypass mode active flag — set on execution_start by reading
+ * security.bypassMode pref, cleared on execution_end.
+ * Drives the warning chip near the chat input.
+ */
+export const bypassModeActiveAtom = atom<boolean>(false);
+
 /** Approval card state (Promise-based modal) */
 export type ApprovalDecision = 'block' | 'allow_once' | 'allow_session';
 

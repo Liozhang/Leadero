@@ -20,8 +20,9 @@ import {
   isStreamingAtom,
   pendingAssistantAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom, undoStateAtom } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom, undoStateAtom, bypassModeActiveAtom } from '../atoms/agent';
 import type { ToolBadge, StatusBarInfo } from '../atoms/agent';
+import { prefsGetDynamic } from '../utils/prefsHelpers';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
 import type { ResearchProgressSummary } from '../atoms/research';
@@ -66,6 +67,11 @@ export function useProgressEvents(sessionId: string) {
         if (currentResearch?.phase === 'paused') {
           store.set(researchStateAtom, { ...currentResearch, phase: 'executing' as const });
         }
+        // Read bypass mode state — drives the warning chip near chat input.
+        // Best-effort: failure leaves the chip hidden, not a crash.
+        prefsGetDynamic('security.bypassMode').then((val) => {
+          store.set(bypassModeActiveAtom, val === true);
+        }).catch(() => {});
         break;
 
       case 'iteration': {
@@ -197,6 +203,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(statusBarAtom, (prev: StatusBarInfo) => ({ ...prev, contextWarning: undefined }));
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(bypassModeActiveAtom, false);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);
         // Set pending placeholder if we have content to bridge the gap
@@ -236,6 +243,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(bypassModeActiveAtom, false);
         store.set(streamingContentAtom, '');
         store.set(isStreamingAtom, false);
         if (errStreaming || errSteps.length > 0) {

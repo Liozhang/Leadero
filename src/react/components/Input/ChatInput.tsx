@@ -6,7 +6,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
 import { isExecutingAtom, activeSessionIdAtom, inputTextAtom, zoteroSelectionAtom, zoteroCollectionAtom, addToastAtom, hasSeenSlashHintAtom, type ZoteroCollectionContext } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
-import { undoStateAtom } from '../../atoms/agent';
+import { undoStateAtom, bypassModeActiveAtom } from '../../atoms/agent';
 import { selectedPromptIdAtom, promptTemplatesAtom } from '../../atoms/sidebar';
 import { useAutoResize } from '../../hooks/useAutoResize';
 import { useInputHistory } from '../../hooks/useInputHistory';
@@ -55,6 +55,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
   const undoState = useAtomValue(undoStateAtom);
+  const bypassActive = useAtomValue(bypassModeActiveAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setZoteroSelection = useSetAtom(zoteroSelectionAtom);
   const addToast = useSetAtom(addToastAtom);
@@ -579,6 +580,18 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
             <span className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
               <CloseIcon size={ICON.xs} />
             </span>
+          </div>
+        </div>
+      )}
+      {/* Bypass mode warning chip — shown while agent runs with confirmations skipped */}
+      {bypassActive && (
+        <div className="attachment-preview-area">
+          <div
+            className="attachment-chip bypass-chip"
+            title={getString('bypass-mode-tooltip')}
+          >
+            <span className="bypass-chip-dot" aria-hidden="true" />
+            <span className="bypass-chip-label">{getString('bypass-mode-label')}</span>
           </div>
         </div>
       )}

@@ -394,6 +394,26 @@
   max-width: min(280px, 100%);
 }
 .leadero-root .prompt-chip-icon { color: var(--accent-purple); flex-shrink: 0; display: flex; align-items: center; }
+
+/* Bypass-mode warning chip — amber, book-like restraint (no gradient) */
+.leadero-root .attachment-chip.bypass-chip {
+  background-color: var(--accent-yellow-bg);
+  border: 1px solid var(--accent-yellow-bg);
+  border-left: 2px solid var(--accent-yellow);
+  animation: leadero-attachment-in var(--transition-fast) var(--ease-decelerate);
+}
+.leadero-root .bypass-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-yellow);
+  flex-shrink: 0;
+}
+.leadero-root .bypass-chip-label {
+  font-size: var(--text-xs);
+  color: var(--accent-yellow-text);
+  white-space: nowrap;
+}
 .leadero-root .prompt-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-primary); }
 
 @keyframes leadero-attachment-in {
