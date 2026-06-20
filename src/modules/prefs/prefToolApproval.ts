@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref } from "../../utils/prefs";
 import ToolManager from "../../core/tool/ToolManager";
-import { PREFIX, safeJsonParse, createXUL, reapplyListFilter } from "./prefUtils";
+import { PREFIX, safeJsonParse, createXUL } from "./prefUtils";
 
 /**
  * Initialize Tool Approval preference UI:
@@ -15,6 +15,7 @@ export function initToolApprovalUI(doc: Document) {
   const radioAll = doc.getElementById(`${PREFIX}-bypass-mode-all`) as HTMLInputElement | null;
   const radioWhitelist = doc.getElementById(`${PREFIX}-bypass-mode-whitelist`) as HTMLInputElement | null;
   const filterInput = doc.getElementById(`${PREFIX}-bypass-filter`) as HTMLInputElement | null;
+  const warningContainer = doc.getElementById(`${PREFIX}-bypass-warning-container`) as HTMLElement | null;
 
   if (!bypassCheckbox || !optionsDiv) return;
 
@@ -37,6 +38,9 @@ export function initToolApprovalUI(doc: Document) {
     optionsDiv.style.opacity = enabled ? "1" : "0.5";
     optionsDiv.style.pointerEvents = enabled ? "auto" : "none";
     if (filterInput) filterInput.disabled = !enabled;
+    if (warningContainer) {
+      warningContainer.style.display = enabled ? "" : "none";
+    }
   };
   bypassCheckbox.addEventListener("change", updateOptionsState);
   updateOptionsState();
@@ -56,13 +60,6 @@ export function initToolApprovalUI(doc: Document) {
 
   if (radioAll) radioAll.addEventListener("change", handleRadioChange);
   if (radioWhitelist) radioWhitelist.addEventListener("change", handleRadioChange);
-
-  // Filter handler
-  if (filterInput) {
-    filterInput.addEventListener("input", () => {
-      reapplyListFilter(doc, `${PREFIX}-bypass-whitelist-list`);
-    });
-  }
 }
 
 function updateBypassWhitelistList(doc: Document) {
