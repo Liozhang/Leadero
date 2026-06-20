@@ -65,6 +65,9 @@ class AgentEngine {
   private _contextWarningSent = false;
   private consecutiveErrorInjections = 0;
   private http500RetryCount = 0;
+  /** Last known real promptTokens from API response, for accurate context trigger. */
+  private _lastPromptTokens = 0;
+  private _lastTotalChars = 0;
   private claimVerifier: ClaimSourceVerifier | null = null;
   private pendingSessionReflection = false;
   /** Tracks session IDs whose summary was persisted by compaction this execution. */
@@ -181,6 +184,8 @@ class AgentEngine {
     this._contextWarningSent = false;
     this.consecutiveErrorInjections = 0;
     this.http500RetryCount = 0;
+    this._lastPromptTokens = 0;
+    this._lastTotalChars = 0;
 
     // Idle timeout: reset after each progress step (AI response or tool execution)
     // Only triggers if no progress is made for the configured duration
@@ -489,6 +494,19 @@ class AgentEngine {
           isContextOverflow: isContextOverflowError(e),
         });
 
+        // Non-recoverable errors (config, auth, client) should not be injected — terminate immediately
+        if (!isRecoverableError(e) && !isContextOverflowError(e)) {
+          return {
+            content: `Error: ${extractErrorMessage(e)}`,
+            actions,
+            thinkingSteps,
+            iterations: currentIteration,
+            soulId,
+            modelId,
+            usage: totalUsage,
+          };
+        }
+
         // Instead of terminating, inject the error into the conversation so the AI
         // can decide what to do (retry, adjust approach, or summarize). Terminate
         // only after too many consecutive error injections.
@@ -543,6 +561,8 @@ class AgentEngine {
             }
           }
           tokenBudgetEstimator.calibrate(totalChars, response.usage.promptTokens);
+          this._lastPromptTokens = response.usage.promptTokens;
+          this._lastTotalChars = totalChars;
         }
       }
 
@@ -699,10 +719,20 @@ class AgentEngine {
               }
             }
           }
-          const estimatedTokens = tokenBudgetEstimator.estimate(totalChars);
-          const contextLimit = provider.getContextWindow?.() ?? (getPref("ai.model.maxContext") as number) ?? 128000;
+          let estimatedTokens: number;
+          if (this._lastPromptTokens > 0) {
+            // Use real API token count + estimate for new chars since last calibration
+            const newChars = totalChars - this._lastTotalChars;
+            estimatedTokens = this._lastPromptTokens + tokenBudgetEstimator.estimate(Math.max(0, newChars));
+          } else {
+            estimatedTokens = tokenBudgetEstimator.estimate(totalChars);
+          }
+          const rawContextLimit = provider.getContextWindow?.() ?? (getPref("ai.model.maxContext") as number) ?? 128000;
+          // Reserve space for summary output so compaction request itself doesn't overflow
+          const SUMMARY_OUTPUT_RESERVE = Math.min(rawContextLimit * 0.15, 20000);
+          const contextLimit = rawContextLimit - SUMMARY_OUTPUT_RESERVE;
 
-          // Warn at 75% context usage — give user time to /compact manually
+          // Warn at 75% of effective context — give user time to /compact manually
           const usageRatio = estimatedTokens / contextLimit;
           if (usageRatio >= 0.75 && usageRatio < 0.85 && !this._contextWarningSent) {
             this._contextWarningSent = true;
@@ -712,7 +742,7 @@ class AgentEngine {
             });
           }
 
-          // Compress at 85% context limit (auto-trigger) or when manually requested
+          // Compress at 85% of effective context (auto-trigger) or when manually requested
           const shouldCompress = estimatedTokens >= contextLimit * 0.85
             || input.forceCompress;
           if (shouldCompress && this.summarizeFailCount < AgentEngine.MAX_SUMMARIZE_FAILURES) {
@@ -746,7 +776,18 @@ class AgentEngine {
                 ];
 
                 // Post-compact: recover paper references that were in truncated messages
-                await recoverPaperReferences(messages, summary);
+                // Recalculate remaining budget from compressed messages (all token units)
+                let compressedChars = 0;
+                for (const m of messages) {
+                  compressedChars += (m.content || "").length;
+                  if ((m as any).toolCalls) {
+                    for (const tc of (m as any).toolCalls) {
+                      compressedChars += (tc.function?.arguments || "").length;
+                    }
+                  }
+                }
+                const remainingAfterCompact = contextLimit - tokenBudgetEstimator.estimate(compressedChars);
+                await recoverPaperReferences(messages, summary, Math.max(0, remainingAfterCompact));
 
                 // Persist summary to session for context restoration on next load
                 if (input.context?.sessionId) {
@@ -766,7 +807,7 @@ class AgentEngine {
             }
           }
 
-          // Force answer: at 95% context limit, force synthesis without tools
+          // Force answer: at 95% of effective context, force synthesis without tools
           if (this.cancelToken?.aborted) break;
           if (estimatedTokens >= contextLimit * 0.95) {
             if (input.disableForceSynthesis) {
@@ -788,17 +829,35 @@ class AgentEngine {
                 "provide your final comprehensive answer. Do not call any more tools.",
             });
 
-            const finalResponse = await RequestQueue.enqueue(() =>
-              provider.execute({
-                messages,
-                tools: undefined, // no tools — force synthesis
-                temperature: input.agentTemperature ?? getPref("ai.temperature"),
-                onStream: input.onStream,
-                feature: input.feature || "agent",
-                itemId: input.context?.itemId,
-                collectionId: input.context?.collectionId,
-              }),
-            );
+            let finalResponse: any;
+            try {
+              finalResponse = await RequestQueue.enqueue(() =>
+                provider.execute({
+                  messages,
+                  tools: undefined, // no tools — force synthesis
+                  temperature: input.agentTemperature ?? getPref("ai.temperature"),
+                  onStream: input.onStream,
+                  feature: input.feature || "agent",
+                  itemId: input.context?.itemId,
+                  collectionId: input.context?.collectionId,
+                }),
+              );
+            } catch (synthErr: any) {
+              // Force-synthesis API call failed — return partial results rather than crashing
+              const recentAssistantMsgs = messages.filter(m => m.role === "assistant" && m.content).slice(-3);
+              const fallbackContent = recentAssistantMsgs.length > 0
+                ? recentAssistantMsgs.map(m => (m.content as string)).join("\n\n")
+                : `Error: context limit reached and final synthesis failed — ${extractErrorMessage(synthErr)}`;
+              this.updateState({ status: "idle" });
+              return {
+                content: fallbackContent,
+                actions,
+                iterations: currentIteration,
+                soulId,
+                modelId,
+                usage: totalUsage,
+              };
+            }
 
             const finalContent = finalResponse.content || "";
 

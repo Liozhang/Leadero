@@ -92,6 +92,7 @@ export async function summarizeConversation(
 export async function recoverPaperReferences(
   messages: AIMessage[],
   summary: string,
+  contextLimitRemaining: number = 1500,
 ): Promise<void> {
   const ids: number[] = [];
   const idSet = new Set<number>();
@@ -140,13 +141,15 @@ export async function recoverPaperReferences(
   const newIds = ids.filter(id => !remainingText.includes(`[[itemId:${id}]]`));
   if (newIds.length === 0) return;
 
-  // Resolve metadata for up to 5 items (budget: 500 tokens ≈ 1500 chars each)
-  const METADATA_BUDGET = 500;
+  // Dynamic budget: limit by remaining context space (max ~300 tokens per item)
+  const METADATA_TOKENS_PER_ITEM = 300;
+  const maxItems = Math.max(1, Math.floor(contextLimitRemaining / METADATA_TOKENS_PER_ITEM));
+  const cappedIds = newIds.slice(0, Math.min(maxItems, 10));
   const refs: string[] = [];
-  for (const itemId of newIds.slice(0, 5)) {
+  for (const itemId of cappedIds) {
     try {
       const contextBudgetManager = (await import("./ContextBudgetManager")).default;
-      const ctx = await contextBudgetManager.resolveItemContext(itemId, METADATA_BUDGET);
+      const ctx = await contextBudgetManager.resolveItemContext(itemId, METADATA_TOKENS_PER_ITEM);
       const info = [ctx.title];
       if (ctx.metadata) info.push(ctx.metadata.slice(0, 200));
       refs.push(`  - [[itemId:${itemId}]] ${info.join(" | ")}`);
@@ -156,9 +159,16 @@ export async function recoverPaperReferences(
   }
 
   if (refs.length > 0) {
-    messages.splice(2, 0, {
-      role: "user" as const,
-      content: `[Paper references from earlier conversation (metadata only, full text was in truncated messages):\n${refs.join("\n")}]`,
-    });
+    // Merge into existing user message (messages[1]) rather than splicing a new one
+    // to preserve conversation structure: system → user(question+refs) → assistant...
+    const refBlock = `\n\n[Paper references from earlier conversation (metadata only, full text was in truncated messages):\n${refs.join("\n")}]`;
+    if (messages.length > 1 && typeof messages[1].content === "string") {
+      messages[1].content += refBlock;
+    } else {
+      messages.splice(1, 0, {
+        role: "user" as const,
+        content: refBlock.slice(2),
+      });
+    }
   }
 }

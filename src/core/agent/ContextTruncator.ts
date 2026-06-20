@@ -13,15 +13,19 @@
 
 import type { AIMessage } from "../../types/ai";
 import type { CompactBoundary } from "../../types/compact";
+import tokenBudgetEstimator from "./TokenBudgetEstimator";
 
-const TRIGGER_THRESHOLD = 80000; // chars (~27K tokens)
+const TRIGGER_THRESHOLD = 120000; // chars (~40K tokens)
 const KEEP_RECENT = 5;
 const PREVIEW_LENGTH = 500;
 
 // Aggressive mode thresholds for emergency compact
-const AGGRESSIVE_TRIGGER = 40000;
+const AGGRESSIVE_TRIGGER = 60000;
 const AGGRESSIVE_KEEP = 3;
 const AGGRESSIVE_PREVIEW = 200;
+
+/** Max age (in tool-message positions from the most recent) before non-high-value results are fully cleared. */
+const CLEAR_AGE_THRESHOLD = 10;
 
 /** Tools whose results are typically high-value and should be preserved. */
 export const HIGH_VALUE_TOOLS = new Set([
@@ -29,12 +33,15 @@ export const HIGH_VALUE_TOOLS = new Set([
   "read-paper", "explain-text", "summarize-section",
   "qa-cross-papers", "synthesize-notes",
   "get-pdf-text", "analyze-image",
+  "get-annotations", "get-paper-notes",
 ]);
 
 /** Tools whose results are typically low-value and safe to truncate early. */
 const LOW_VALUE_TOOLS = new Set([
   "list-collections", "get-item-count", "get-all-tags",
   "get-recent-summaries", "get-user-memory", "search-user-memory",
+  "list-tags", "get-item-metadata", "list-tools",
+  "get-collection-tree", "get-progress",
 ]);
 
 interface CompactOptions {
@@ -102,6 +109,8 @@ class ContextTruncator {
     const options: CompactOptions = typeof arg2 === "function" ? { onCompact: arg2 } : (arg2 || {});
 
     const aggressive = options.aggressive || false;
+    // Use char-based thresholds as before (compatible with existing callers)
+    // but the trigger check uses token estimation when contextWindow is provided
     const threshold = aggressive ? AGGRESSIVE_TRIGGER : TRIGGER_THRESHOLD;
     const keepRecent = aggressive ? AGGRESSIVE_KEEP : KEEP_RECENT;
     const previewLength = aggressive ? AGGRESSIVE_PREVIEW : PREVIEW_LENGTH;
@@ -129,7 +138,44 @@ class ContextTruncator {
     // Not enough tool messages to truncate
     if (scored.length <= keepRecent) return;
 
-    // Compute scores
+    // ── Phase 1: Full clear of aged non-high-value results ──
+    // Results older than CLEAR_AGE_THRESHOLD positions from the end are fully replaced
+    // with a short placeholder (saves ~99% of their chars). This is cheaper than truncation
+    // and avoids accumulating low-value previews in long sessions.
+    const clearBoundary = scored.length - CLEAR_AGE_THRESHOLD;
+    if (clearBoundary > 0) {
+      for (let i = 0; i < clearBoundary; i++) {
+        const item = scored[i];
+        const toolName = (messages[item.index] as any).name || "";
+        if (item.alreadyTruncated) continue;
+        if (HIGH_VALUE_TOOLS.has(toolName)) continue;
+
+        const saved = item.content.length;
+
+        // Preserve [[itemId:N]] references in the placeholder
+        const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
+        const lostItemIds: number[] = [];
+        let idMatch: RegExpExecArray | null;
+        itemIdPattern.lastIndex = 0;
+        while ((idMatch = itemIdPattern.exec(item.content)) !== null) {
+          const id = parseInt(idMatch[1], 10);
+          if (!isNaN(id)) lostItemIds.push(id);
+        }
+        const placeholder = lostItemIds.length > 0
+          ? `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars. References: ${lostItemIds.map(id => `[[itemId:${id}]]`).join(", ")}]`
+          : `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars]`;
+
+        messages[item.index] = {
+          ...messages[item.index],
+          content: placeholder,
+        };
+        totalToolChars -= saved;
+        item.content = messages[item.index].content;
+        item.alreadyTruncated = true;
+      }
+    }
+
+    // ── Phase 2: Score-based truncation for remaining ──
     for (let i = 0; i < scored.length; i++) {
       scored[i].score = scoreToolResult(messages[scored[i].index], i, scored.length);
     }
@@ -163,6 +209,31 @@ class ContextTruncator {
         const lastMatch = refMatches[refMatches.length - 1];
         const absPos = previewLength - 30 + lastMatch.index;
         cutLen = absPos + lastMatch[0].length;
+      }
+
+      // Scan full content for itemId references that will be lost after truncation
+      const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
+      const lostItemIds: number[] = [];
+      const keptText = item.content.slice(0, cutLen);
+      let idMatch: RegExpExecArray | null;
+      itemIdPattern.lastIndex = 0;
+      while ((idMatch = itemIdPattern.exec(item.content)) !== null) {
+        const id = parseInt(idMatch[1], 10);
+        if (!isNaN(id) && !keptText.includes(`[[itemId:${id}]]`)) {
+          lostItemIds.push(id);
+        }
+      }
+      if (lostItemIds.length > 0) {
+        // Append lost itemIds to the truncation notice so they survive
+        const idRef = lostItemIds.map(id => `[[itemId:${id}]]`).join(", ");
+        const truncatedTail = truncationNotice(item.content.length);
+        messages[item.index] = {
+          ...messages[item.index],
+          content: item.content.slice(0, cutLen) + truncatedTail + `\nLost references: ${idRef}`,
+        };
+        savedChars += item.content.length - cutLen;
+        truncatedCount++;
+        continue;
       }
 
       const savings = item.content.length - cutLen;

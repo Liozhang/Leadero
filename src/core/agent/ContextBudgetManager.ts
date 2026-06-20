@@ -14,6 +14,7 @@
  */
 
 import { getPref } from "../../utils/prefs";
+import tokenBudgetEstimator from "./TokenBudgetEstimator";
 
 interface BudgetAllocation {
   systemPrompt: number;
@@ -33,7 +34,10 @@ interface ResolvedItemContext {
 
 const SYSTEM_PROMPT_RESERVE = 3000;
 const OUTPUT_RESERVE = 4096;
-const CHARS_PER_TOKEN = 3; // Conservative: 1 token ≈ 3 chars
+/** Use centralized token estimation — removes hardcoded CHARS_PER_TOKEN inconsistency. */
+function charsToTokens(chars: number): number {
+  return tokenBudgetEstimator.estimate(chars);
+}
 
 class ContextBudgetManager {
   /**
@@ -83,10 +87,15 @@ class ContextBudgetManager {
       metadata = [creators, year, journal].filter(Boolean).join(" · ");
 
       abstractText = item.getField("abstract") || "";
-      budgetUsed += Math.ceil(abstractText.length / CHARS_PER_TOKEN);
+      // Truncate abstract to budget limit
+      const abstractBudget = (getPref("context.budget.abstractTokens") as number) || 500;
+      const abstractMaxChars = abstractBudget * tokenBudgetEstimator.getCharsPerToken();
+      if (abstractText.length > abstractMaxChars) {
+        abstractText = abstractText.substring(0, abstractMaxChars) + "\n[...abstract truncated...]";
+      }
+      budgetUsed += charsToTokens(abstractText.length);
 
       // Remaining budget for full text excerpt
-      const abstractBudget = (getPref("context.budget.abstractTokens") as number) || 500;
       const fulltextBudget = Math.max(
         0,
         budgetTokens - Math.min(budgetUsed, abstractBudget),
@@ -95,9 +104,9 @@ class ContextBudgetManager {
       if (fulltextBudget > 100) {
         const fulltextContent = await this.getItemFullText(itemId);
         if (fulltextContent) {
-          const maxChars = fulltextBudget * CHARS_PER_TOKEN;
+          const maxChars = fulltextBudget * tokenBudgetEstimator.getCharsPerToken();
           excerpt = this.smartTruncate(fulltextContent, maxChars);
-          budgetUsed += Math.ceil(excerpt.length / CHARS_PER_TOKEN);
+          budgetUsed += charsToTokens(excerpt.length);
         }
       }
     } catch {

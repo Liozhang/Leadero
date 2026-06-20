@@ -8,9 +8,9 @@ import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
 
 // ── Tool result truncation ─────────────────────────────
 
-const TOOL_RESULT_LIMIT = 8000;
-const HIGH_VALUE_TOOL_LIMIT = 12000;
-const ROUND_TOOL_BUDGET = 30000;
+const TOOL_RESULT_LIMIT = 12000;
+const HIGH_VALUE_TOOL_LIMIT = 20000;
+const ROUND_TOOL_BUDGET = 50000;
 
 /**
  * Truncate a tool result string to fit within the configured budget.
