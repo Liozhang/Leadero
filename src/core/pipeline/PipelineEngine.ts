@@ -27,6 +27,15 @@ import {
 import { getString } from '../../utils/locale';
 import { truncate } from '../../utils/truncate';
 
+/** Map backend phase IDs to frontend display names (matches PHASE_ORDER in SubtaskList.tsx) */
+const PHASE_DISPLAY_NAMES: Record<string, string> = {
+  exploration: 'exploration',
+  investigation: 'deep-dive',
+  outline: 'outline',
+  'section-writing': 'writing',
+  review: 'review',
+};
+
 import type { AgentAction } from '../../types/agent';
 import type {
   PipelinePreset,
@@ -461,7 +470,7 @@ class PipelineEngine {
             stage: 'waiting_user',
             type: 'detail',
             detail: `Waiting for confirmation before ${phase.label}`,
-            phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+            phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
             sessionId: state.sessionId,
           });
           completeQueue(state.queueId, 'Paused — awaiting confirmation');
@@ -506,7 +515,7 @@ class PipelineEngine {
             state.report(
               `${phase.label} improvement round ${loopIter}`,
               loopIter,
-              { phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length } },
+              { phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length } },
             );
 
             const ctx: PhaseContext = {
@@ -546,6 +555,23 @@ class PipelineEngine {
           const subTasks = phaseResult.subTasks.slice(0, maxSub);
           // startSub > 0 means we're resuming mid-subtask (only relevant when i === startPhase)
           const resumeFromSub = (i === startPhase && startSub > 0) ? startSub : 0;
+
+          // Send sub-task labels (dimensions/sections) to frontend for progress display
+          const subTaskLabels = subTasks.map(st => st.label);
+          const subTaskKey = phase.id === 'investigation' ? 'dimensions'
+            : phase.id === 'section-writing' ? 'sections' : null;
+          if (subTaskKey && subTaskLabels.length > 0) {
+            state.onProgress?.({
+              pipelineType: definition.type,
+              stage: 'executing',
+              type: 'detail',
+              detail: '',
+              [subTaskKey]: subTaskLabels,
+              phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+              sessionId: state.sessionId,
+            });
+          }
+
           await this.runSubTasks(agent, phase, phaseHooks, subTasks, state, i, resumeFromSub);
         }
 
@@ -565,7 +591,7 @@ class PipelineEngine {
                 type: 'detail',
                 detail: `Quality gate: ${gateWarnings.length} warning(s)`,
                 warnings: gateWarnings,
-                phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+                phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
                 sessionId: state.sessionId,
               });
             }
@@ -583,7 +609,7 @@ class PipelineEngine {
             stage: 'waiting_user',
             type: 'detail',
             detail: `Completed ${phase.label} — waiting for confirmation`,
-            phase: { id: phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+            phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
             sessionId: state.sessionId,
           });
           completeQueue(state.queueId, 'Paused — awaiting confirmation');
@@ -1121,6 +1147,7 @@ class PipelineEngine {
       detail: detailStr,
       phase: {
         id: phase.id,
+        name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
         label: phase.label,
         index: index + 1,
         total,

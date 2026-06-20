@@ -345,6 +345,7 @@ export interface PipelineProgressEvent {
   statusCode?: string;
   phase?: {
     id: string;
+    name?: string;
     label: string;
     index: number;
     total: number;
@@ -356,6 +357,9 @@ export interface PipelineProgressEvent {
   toolCallCount?: number;
   /** Quality gate warnings — surfaced to UI as soft notifications */
   warnings?: string[];
+  /** Dimension/section labels for frontend subtask list display */
+  dimensions?: string[];
+  sections?: string[];
 }
 
 // ── Pipeline Result ──
