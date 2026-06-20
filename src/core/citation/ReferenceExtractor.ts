@@ -83,7 +83,7 @@ class ReferenceExtractor {
         }
       } catch (e: any) {
         // Log but don't abort the batch
-        Zotero.log(`ReferenceExtractor: failed for item ${itemId}: ${e.message}`);
+        Zotero.logError(new Error(`ReferenceExtractor: failed for item ${itemId}: ${e?.message ?? e}`));
       }
     }
 

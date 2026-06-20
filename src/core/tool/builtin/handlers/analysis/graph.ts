@@ -82,8 +82,8 @@ const handlers = {
     types?: string[];
     maxNodes?: number;
   }): Promise<any> {
-    const maxNodes = args.maxNodes || 50;
-    const depth = args.depth || 1;
+    const maxNodes = args.maxNodes ?? 50;
+    const depth = args.depth ?? 1;
     const types = args.types || ["relation", "author-cooccurrence", "tag-cooccurrence", "publication", "publisher"];
     const seeds = args.seedItemIds || [];
 

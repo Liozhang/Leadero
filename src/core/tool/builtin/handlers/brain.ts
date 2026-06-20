@@ -259,8 +259,8 @@ const handlers = {
       const { default: relationBuilder } = await import("../../../brain/RelationBuilder");
       const graph = await relationBuilder.expandNetwork(
         args.seedConcepts,
-        args.depth || 2,
-        args.maxNodes || 30,
+        args.depth ?? 2,
+        args.maxNodes ?? 30,
       );
 
       return {
