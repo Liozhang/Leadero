@@ -201,6 +201,7 @@ pref-embedding-local-failed = Download failed. Check your network or try a diffe
 pref-embedding-local-delete-success = Model deleted. Re-download when needed.
 pref-embedding-local-reindex-title = Re-index required
 pref-embedding-local-reindex-msg = Embedding source changed. The current library index uses a different model and is incompatible. Re-index now? (Recommended)
+pref-embedding-local-reindex-done = Old model chunks cleared. Ready to re-index.
 
 # Advanced
 pref-enable-debug-label = Enable debug logging
@@ -264,6 +265,7 @@ pref-webdav-backup-conflict = Remote backup exists ({ $date }). Continue to over
 pref-webdav-backup-restore-confirm = Restore will overwrite all local Leadero data. This action cannot be undone. Continue?
 pref-webdav-backup-delete-confirm = Are you sure you want to delete all remote Leadero backup files?
 pref-webdav-backup-delete-success = Remote backup deleted successfully.
+pref-webdav-backup-delete-failed = Delete failed: { $error }
 pref-webdav-backup-last-time = Last backup: { $date } ({ $size })
 pref-webdav-backup-never = Never backed up
 pref-webdav-backup-emb-status = Embeddings: { $status }
@@ -287,6 +289,7 @@ pref-about-copyright = Copyright 2025 liozh. Released under MIT License.
 
 # Chat History Actions
 pref-chat-clear-history = Clear Chat History
+pref-chat-clear-confirm = Are you sure you want to clear all chat history? This action cannot be undone.
 pref-chat-clear-history-success = Chat history cleared successfully.
 pref-chat-export-history = Export Chat History
 pref-chat-export-failed = Export failed: { $error }
@@ -396,7 +399,7 @@ pref-model-testing = Testing...
 pref-model-fields-required = Provider and model ID are required
 pref-model-added-success = Model added successfully
 pref-model-saved = Settings saved
-pref-model-delete-confirm = Are you sure you want to delete this model?
+pref-model-delete-confirm = Are you sure you want to delete model "{ $name }"?
 pref-model-deleted-success = Model deleted successfully
 pref-model-save-failed = Failed to save model settings:
 pref-model-advanced-section = AI Advanced Settings

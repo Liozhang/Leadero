@@ -1081,8 +1081,9 @@ discovery-mining-phase-synthesis = 综合分析
 discovery-pause = 暂停
 discovery-resume = 恢复
 discovery-delete-domain = 删除领域
-discovery-delete-confirm = 确认删除
-discovery-delete-domain-confirm = 确定要删除此研究领域吗？此操作不可撤销。
+discovery-delete-confirm = 删除"{ $name }"？
+discovery-delete-domain-confirm = 确定要删除研究领域"{ $name }"吗？此操作不可撤销。
+discovery-delete-domain-confirm-again = 再次点击确认删除
 
 discovery-search-placeholder = 搜索实体...
 
@@ -1681,7 +1682,9 @@ research-report-date = 完成于 { $date }
 research-report-confidence = 置信度 { $confidence }%
 research-report-copy = 复制
 research-report-export = 导出 Markdown
-research-report-empty = 暂无报告内容
+research-export-success = 报告已导出
+research-export-empty = 无可导出内容
+research-export-failed = 导出失败
 research-bibliography-empty = 暂无参考文献
 research-report-tab-report = 报告
 research-report-tab-bibliography = 参考文献
@@ -1691,6 +1694,7 @@ research-delete-success = 研究已删除
 research-open-collection = 打开文献集
 research-delete-session = 删除研究
 research-retry = 重新开始
+research-close-hint = 关闭窗口将暂停调研，下次打开可从断点继续
 
 research-warnings-title = { $count } 个警告
 

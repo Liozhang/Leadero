@@ -201,6 +201,7 @@ pref-embedding-local-failed = 下载失败。请检查网络或尝试其他镜�
 pref-embedding-local-delete-success = 模型已删除。需要时可重新下载。
 pref-embedding-local-reindex-title = 需要重建索引
 pref-embedding-local-reindex-msg = Embedding 来源已更改。当前文库索引使用不同的模型，两者不兼容。立即重建索引？（推荐）
+pref-embedding-local-reindex-done = 旧模型分块已清除，可以重新索引。
 
 # 高级
 pref-enable-debug-label = 启用调试日志
@@ -264,6 +265,7 @@ pref-webdav-backup-conflict = 远程存在备份（{ $date }），继续上传�
 pref-webdav-backup-restore-confirm = 恢复将覆盖本地所有 Leadero 数据。建议先备份当前数据。此操作不可撤销，是否继续？
 pref-webdav-backup-delete-confirm = 确定要删除远程的所有 Leadero 备份文件吗？
 pref-webdav-backup-delete-success = 远程备份已删除。
+pref-webdav-backup-delete-failed = 删除失败：{ $error }
 pref-webdav-backup-last-time = 上次备份：{ $date }（{ $size }）
 pref-webdav-backup-never = 从未备份
 pref-webdav-backup-emb-status = Embeddings：{ $status }
@@ -287,6 +289,7 @@ pref-about-copyright = Copyright 2025 liozh. Released under MIT License.
 
 # 聊天历史操作
 pref-chat-clear-history = 清除聊天历史
+pref-chat-clear-confirm = 确定要清空所有聊天记录吗？此操作无法撤销。
 pref-chat-clear-history-success = 聊天历史已清除。
 pref-chat-export-history = 导出聊天历史
 pref-chat-export-failed = 导出失败：{ $error }
@@ -397,7 +400,7 @@ pref-model-testing = 测试中...
 pref-model-fields-required = 供应商和模型 ID 为必填项
 pref-model-added-success = 模型添加成功
 pref-model-saved = 设置已保存
-pref-model-delete-confirm = 确定要删除此模型吗？
+pref-model-delete-confirm = 确定要删除模型"{ $name }"吗？
 pref-model-deleted-success = 模型已成功删除
 pref-model-save-failed = 保存模型设置失败：
 pref-model-advanced-section = AI 高级设置

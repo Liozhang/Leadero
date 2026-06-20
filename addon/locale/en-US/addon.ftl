@@ -1094,8 +1094,9 @@ discovery-mining-phase-synthesis = Synthesis
 discovery-pause = Pause
 discovery-resume = Resume
 discovery-delete-domain = Delete Domain
-discovery-delete-confirm = Confirm Delete
-discovery-delete-domain-confirm = Are you sure you want to delete this research domain? This action cannot be undone.
+discovery-delete-confirm = Delete "{ $name }"?
+discovery-delete-domain-confirm = Delete research domain "{ $name }"? This action cannot be undone.
+discovery-delete-domain-confirm-again = Click again to confirm delete
 
 discovery-search-placeholder = Search entities...
 
@@ -1717,7 +1718,9 @@ research-report-date = Completed on { $date }
 research-report-confidence = Confidence { $confidence }%
 research-report-copy = Copy
 research-report-export = Export Markdown
-research-report-empty = No report content yet
+research-export-success = Report exported
+research-export-empty = No content to export
+research-export-failed = Export failed
 research-bibliography-empty = No bibliography entries yet
 research-report-tab-report = Report
 research-report-tab-bibliography = Bibliography
@@ -1727,6 +1730,7 @@ research-delete-success = Research deleted
 research-open-collection = Open Collection
 research-delete-session = Delete Research
 research-retry = Retry
+research-close-hint = Closing the window will pause the research. You can resume from where it left off.
 
 research-warnings-title = { $count ->
     [one] 1 warning
