@@ -178,8 +178,8 @@ export class BrainWindowBridge {
           const { default: relationBuilder } = await import('../../core/brain/RelationBuilder');
           result = await relationBuilder.expandNetwork(
             payload?.seedConcepts || [],
-            payload?.depth || 2,
-            payload?.maxNodes || 30,
+            payload?.depth ?? 2,
+            payload?.maxNodes ?? 30,
           );
           break;
         }
