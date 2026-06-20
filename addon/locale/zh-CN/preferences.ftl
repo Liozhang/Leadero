@@ -594,6 +594,15 @@ pref-code-exec-enabled-label = 启用代码执行
 pref-code-exec-timeout = 执行超时（毫秒）
 pref-code-exec-max-output = 最大输出长度
 
+# ========== 工具审批 ==========
+pref-tool-approval-title = 工具审批
+pref-tool-approval-desc = 配置工具调用的确认行为。启用跳过模式后，所选工具将无需用户确认即可执行。
+pref-tool-approval-bypass-label = 跳过工具审批
+pref-tool-approval-bypass-warning = 警告：启用后所选工具将跳过所有确认对话框。
+pref-tool-approval-mode-all = 跳过全部
+pref-tool-approval-mode-whitelist = 自定义白名单
+pref-tool-approval-whitelist-desc = 选择在跳过模式下哪些工具无需确认即可执行。
+
 # ========== Agent 配置 ==========
 pref-agent-section = Agent 配置
 pref-agent-desc = 配置智能体：绑定 Soul 人格、选择可用工具、设置参数。Agent 可在聊天窗口 Toolbar 中切换。

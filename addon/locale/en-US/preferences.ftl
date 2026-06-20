@@ -594,6 +594,15 @@ pref-code-exec-enabled-label = Enable code execution
 pref-code-exec-timeout = Execution Timeout (ms)
 pref-code-exec-max-output = Max Output Length
 
+# ========== Tool Approval ==========
+pref-tool-approval-title = Tool Approval
+pref-tool-approval-desc = Configure tool call confirmation behavior. When bypass is enabled, selected tools will execute without requiring user confirmation.
+pref-tool-approval-bypass-label = Bypass Tool Approval
+pref-tool-approval-bypass-warning = Warning: enabling this will skip all confirmation dialogs for the selected tools.
+pref-tool-approval-mode-all = Bypass All
+pref-tool-approval-mode-whitelist = Custom Whitelist
+pref-tool-approval-whitelist-desc = Select which tools should bypass confirmation when Bypass Mode is active.
+
 # ========== Agent Configuration ==========
 pref-agent-section = Agent Configuration
 pref-agent-desc = Configure agents: bind Soul personality, select available tools, set parameters. Switch between agents in the Chat window toolbar.
