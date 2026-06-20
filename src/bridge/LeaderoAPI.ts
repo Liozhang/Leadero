@@ -510,7 +510,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       getNetwork: async (seedConcepts: string[], depth?: number, maxNodes?: number) => {
         const { default: relationBuilder } = await import('../core/brain/RelationBuilder');
-        return relationBuilder.expandNetwork(seedConcepts, depth || 2, maxNodes || 30);
+        return relationBuilder.expandNetwork(seedConcepts, depth ?? 2, maxNodes ?? 30);
       },
       exportKnowledge: async (ids?: number[], format?: string) => {
         const { default: store } = await import('../core/brain/AcademicBrainStore');

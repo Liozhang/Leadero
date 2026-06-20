@@ -60,10 +60,12 @@ export async function handleExportChat(ctx: BridgeContext, payload: any): Promis
     const activeSid = sid || ctx.getState().sessionId;
     const msgs: ChatMessage[] = await api.chat.getMessages(activeSid);
     const md = msgs.map((m: ChatMessage) => `[${m.role}] ${m.content}`).join('\n\n');
+    let copied = false;
     try {
-      (Zotero as any).Utilities?.copyToClipboard?.(md);
+      (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(md);
+      copied = true;
     } catch (e) { Zotero.debug("[Leadero] clipboard copy failed: " + e); }
-    await ctx.addSystemMessage('Chat exported to clipboard');
+    await ctx.addSystemMessage(copied ? 'Chat exported to clipboard' : 'Export failed: clipboard unavailable');
   } catch (err: any) {
     ctx.notify('progress', {
       type: 'error',
