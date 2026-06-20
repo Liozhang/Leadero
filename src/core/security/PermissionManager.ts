@@ -168,6 +168,17 @@ export class PermissionManager {
     argsJson: string,
     uiCallback?: (skillId: string, argsSummary: string) => Promise<PermissionDecision>,
   ): Promise<boolean> {
+    // 0. Bypass mode — user-configured, skips all subsequent checks
+    if (getPref("security.bypassMode" as any) === true) {
+      const whitelistRaw = (getPref("security.bypassWhitelist" as any) as string | null) ?? "[]";
+      let parsed: string[];
+      try { parsed = JSON.parse(whitelistRaw); } catch { parsed = []; }
+      if (parsed.length === 0 || parsed.includes(skillId)) {
+        return true;
+      }
+      // bypass ON but tool not in whitelist → fall through to normal decision chain
+    }
+
     const cacheKey = `tool:${skillId}`;
 
     // 1. ALWAYS_CONFIRM enforcement — these bypass session cache
