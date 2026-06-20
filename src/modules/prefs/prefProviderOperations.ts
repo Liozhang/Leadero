@@ -432,9 +432,9 @@ async function handleEditModelSave(doc: Document) {
       // Update display name to reflect the new modelId
       model.name = `${provider?.name || model.providerId}/${newModelId}`;
     }
-    model.temperature = parseFloat(tempInput?.value) || 0.7;
-    model.contextWindow = parseInt(ctxInput?.value || "128000") || 128000;
-    const maxOut = parseInt(maxOutInput?.value || "");
+    model.temperature = parseFloat(tempInput?.value) ?? 0.7;
+    model.contextWindow = parseInt(ctxInput?.value ?? "128000") || 128000;
+    const maxOut = parseInt(maxOutInput?.value ?? "");
     model.maxOutputTokens = isNaN(maxOut) ? undefined : maxOut;
     model.thinkingEnabled = !!thinkingCb?.checked;
     model.supportsVision = (doc.getElementById("leadero-feature-vision") as any)?.checked || false;
@@ -453,7 +453,7 @@ async function handleEditModelSave(doc: Document) {
       }
     }
   } catch (saveErr: any) {
-    Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", `${getString("pref-model-save-failed")} ${saveErr?.message || String(saveErr)}`);
+    Services.prompt.alert(NULL_WIN, "Leadero", `${getString("pref-model-save-failed")} ${saveErr?.message || String(saveErr)}`);
   }
 
   // Close detail panel after successful test and save
@@ -555,9 +555,9 @@ async function handleAddModel(doc: Document) {
     name: `${provider?.name || providerId}/${modelId}`,
     modelId,
     providerId,
-    temperature: parseFloat(tempInput?.value) || 0.7,
-    contextWindow: parseInt(maxTokensInput?.value || "128000") || 128000,
-    maxOutputTokens: parseInt((doc.getElementById("leadero-model-maxoutput") as HTMLInputElement)?.value || "") || undefined,
+    temperature: parseFloat(tempInput?.value) ?? 0.7,
+    contextWindow: parseInt(maxTokensInput?.value ?? "128000") || 128000,
+    maxOutputTokens: parseInt((doc.getElementById("leadero-model-maxoutput") as HTMLInputElement)?.value ?? "") || undefined,
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",
     capabilities: ALL_FEATURES.filter(f => (doc.getElementById(`leadero-feature-${f}`) as any)?.checked),

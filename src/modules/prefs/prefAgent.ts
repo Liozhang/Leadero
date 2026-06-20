@@ -441,7 +441,7 @@ async function handleAgentConfirm(doc: Document) {
       level: "custom",
       soul: soulData,
       tools: tools.length > 0 ? tools : undefined,
-      temperature: parseFloat(tempInput?.value) || 0.7,
+      temperature: parseFloat(tempInput?.value) ?? 0.7,
       default: defaultCb?.checked || false,
       createdAt: now,
       updatedAt: now,
@@ -470,14 +470,14 @@ async function handleAgentConfirm(doc: Document) {
     if (level === "preset") {
       existing.description = descInput?.value?.trim() || undefined;
       existing.tools = tools.length > 0 ? tools : undefined;
-      existing.temperature = parseFloat(tempInput?.value) || 0.7;
+      existing.temperature = parseFloat(tempInput?.value) ?? 0.7;
     } else {
       // Custom: all fields editable
       existing.name = name;
       existing.description = descInput?.value?.trim() || undefined;
       existing.soul = soulData;
       existing.tools = tools.length > 0 ? tools : undefined;
-      existing.temperature = parseFloat(tempInput?.value) || 0.7;
+      existing.temperature = parseFloat(tempInput?.value) ?? 0.7;
     }
 
     existing.updatedAt = now;
