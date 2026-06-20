@@ -598,10 +598,11 @@ pref-code-exec-max-output = Max Output Length
 pref-tool-approval-title = Tool Approval
 pref-tool-approval-desc = Configure tool call confirmation behavior. When bypass is enabled, selected tools will execute without requiring user confirmation.
 pref-tool-approval-bypass-label = Bypass Tool Approval
-pref-tool-approval-bypass-warning = Warning: enabling this will skip all confirmation dialogs for the selected tools.
+pref-tool-approval-bypass-warning = Warning: AI Agent will be able to delete items, clear sessions, modify notes, and execute all selected tools without asking for your confirmation.
 pref-tool-approval-mode-all = Bypass All
 pref-tool-approval-mode-whitelist = Custom Whitelist
 pref-tool-approval-whitelist-desc = Select which tools should bypass confirmation when Bypass Mode is active.
+pref-tool-approval-enable-confirm = Enabling Bypass Mode will allow AI to execute all selected tools without your confirmation, including destructive operations like deleting items, clearing sessions, and modifying data. Are you sure?
 
 # ========== Agent Configuration ==========
 pref-agent-section = Agent Configuration

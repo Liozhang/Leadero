@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref } from "../../utils/prefs";
 import ToolManager from "../../core/tool/ToolManager";
-import { PREFIX, safeJsonParse, createXUL } from "./prefUtils";
+import { PREFIX, NULL_WIN, safeJsonParse, createXUL } from "./prefUtils";
 
 /**
  * Initialize Tool Approval preference UI:
@@ -42,7 +42,29 @@ export function initToolApprovalUI(doc: Document) {
       warningContainer.style.display = enabled ? "" : "none";
     }
   };
-  bypassCheckbox.addEventListener("change", updateOptionsState);
+  bypassCheckbox.addEventListener("change", () => {
+    if (bypassCheckbox.checked) {
+      // Enabling Bypass Mode is a destructive action — require explicit confirm
+      const confirmed = Services.prompt.confirm(
+        NULL_WIN,
+        "Leadero",
+        getString("pref-tool-approval-enable-confirm" as any),
+      );
+      if (!confirmed) {
+        bypassCheckbox.checked = false;
+        return;
+      }
+      // First-time enable with empty whitelist: default to safe "Custom Whitelist"
+      // (empty list = nothing bypassed). User must explicitly opt into "Bypass All".
+      if (currentWhitelist.length === 0 && radioWhitelist) {
+        radioWhitelist.checked = true;
+        if (radioAll) radioAll.checked = false;
+        setPref("security.bypassWhitelist", "[]");
+        updateBypassWhitelistList(doc);
+      }
+    }
+    updateOptionsState();
+  });
   updateOptionsState();
 
   // Radio button handlers
@@ -51,9 +73,9 @@ export function initToolApprovalUI(doc: Document) {
       setPref("security.bypassWhitelist", "[]");
       updateBypassWhitelistList(doc);
     } else if (radioWhitelist?.checked) {
-      // Initialize with all write tools pre-selected
-      const allTools = ToolManager.listTools().map(t => t.id);
-      setPref("security.bypassWhitelist", JSON.stringify(allTools));
+      // Start with empty whitelist — user must actively select tools to bypass.
+      // (Empty list under "Custom Whitelist" = nothing bypassed, safe default.)
+      setPref("security.bypassWhitelist", "[]");
       updateBypassWhitelistList(doc);
     }
   };

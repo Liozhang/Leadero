@@ -598,10 +598,11 @@ pref-code-exec-max-output = 最大输出长度
 pref-tool-approval-title = 工具审批
 pref-tool-approval-desc = 配置工具调用的确认行为。启用跳过模式后，所选工具将无需用户确认即可执行。
 pref-tool-approval-bypass-label = 跳过工具审批
-pref-tool-approval-bypass-warning = 警告：启用后所选工具将跳过所有确认对话框。
+pref-tool-approval-bypass-warning = 警告：启用后 AI Agent 可不经确认删除条目、清空会话、修改笔记，并执行所选的所有工具。
 pref-tool-approval-mode-all = 跳过全部
 pref-tool-approval-mode-whitelist = 自定义白名单
 pref-tool-approval-whitelist-desc = 选择在跳过模式下哪些工具无需确认即可执行。
+pref-tool-approval-enable-confirm = 启用跳过模式后，AI 将无需确认即可执行所选工具，包括删除条目、清空会话、修改数据等破坏性操作。确定要启用吗？
 
 # ========== Agent 配置 ==========
 pref-agent-section = Agent 配置
