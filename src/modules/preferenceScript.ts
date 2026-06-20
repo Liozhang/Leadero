@@ -10,6 +10,7 @@ import { initEmbeddingConfigUI } from "./prefs/prefEmbedding";
 import { bindPdfParserAndDiscoveryEvents } from "./prefs/prefPdfParser";
 import { bindApiKeyEvents } from "./prefs/prefApiKeys";
 import { getString } from "../utils/locale";
+import { initToolApprovalUI } from "./prefs/prefToolApproval";
 
 const P = `zotero-prefpane-${config.addonRef}`;
 
@@ -81,6 +82,7 @@ async function updatePrefsUI() {
   safeInit("prompts", () => updatePromptsList(doc));
   safeInit("brain", () => initBrainUI(doc));
   safeInit("embeddingConfig", () => initEmbeddingConfigUI(doc));
+  safeInit("toolApproval", () => initToolApprovalUI(doc));
 
   // Cascading disable: parent toggle off → children disabled
   safeInit("toggle-pdfAnalysis", () => initToggleGating(doc, `${P}-pdfAnalysis-enabled`, [
