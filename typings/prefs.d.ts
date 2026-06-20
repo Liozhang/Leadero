@@ -93,6 +93,8 @@ declare namespace _ZoteroTypes {
       "security.codeExec.whitelist": string;
       "security.codeExec.maxOutputLength": number;
       "security.autoApproveReadOps": boolean;
+      "security.bypassMode": boolean;
+      "security.bypassWhitelist": string;
       "pdfParser.mineru.enabled": boolean;
       "pdfParser.mineru.serverUrl": string;
       "pdfParser.mineru.apiKey": string;

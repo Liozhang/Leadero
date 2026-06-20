@@ -138,6 +138,10 @@ pref("security.codeExec.whitelist", "[]");
 pref("security.codeExec.maxOutputLength", 100000);
 pref("security.autoApproveReadOps", true);
 
+// Tool Approval Bypass
+pref("security.bypassMode", false);
+pref("security.bypassWhitelist", "[]");
+
 // MinerU PDF Parser Settings
 pref("pdfParser.mineru.enabled", false);
 pref("pdfParser.mineru.serverUrl", "");
