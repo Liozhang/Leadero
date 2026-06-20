@@ -41,84 +41,92 @@ class ChatHistoryStore {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion = Zotero.Prefs.get(
-      "extensions.zotero.leadero.chatSchemaVersion",
-      true,
-    ) as number || 0;
-    if (currentVersion < ChatHistoryStore.SCHEMA_VERSION) {
-      // Migration: v1 → v2 — add summary column
-      if (currentVersion < 2) {
-        try {
-          const columns = (await Zotero.DB.queryAsync(
+    try {
+      await Zotero.DB.executeTransaction(async () => {
+        // Schema-version tracking table (shared across stores by name key)
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`,
+        );
+
+        const versionRows = await Zotero.DB.queryAsync(
+          "SELECT version FROM leadero_schema_versions WHERE name = ?",
+          ["chatHistory"],
+        );
+        const currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+
+        // CREATE TABLE IF NOT EXISTS keeps the full column set; for tables
+        // created by older plugin versions the missing columns are added below.
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_chat_sessions (
+            id TEXT PRIMARY KEY,
+            soul_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            message_count INTEGER DEFAULT 0,
+            pinned INTEGER DEFAULT 0,
+            context TEXT,
+            summary TEXT
+          )
+        `);
+
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_chat_messages (
+            id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL REFERENCES leadero_chat_sessions(id) ON DELETE CASCADE,
+            soul_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            metadata TEXT,
+            timestamp INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+          )
+        `);
+
+        // Migration: v1 → v2 — add summary column
+        if (currentVersion < 2) {
+          const cols = await Zotero.DB.queryAsync(
             "PRAGMA table_info(leadero_chat_sessions)",
-          )) as Array<{ name: string }>;
-          const hasSummary = columns.some((c) => c.name === "summary");
-          if (!hasSummary) {
+          );
+          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          if (!colNames.has("summary")) {
             await Zotero.DB.queryAsync(
               "ALTER TABLE leadero_chat_sessions ADD COLUMN summary TEXT",
             );
           }
-        } catch {
-          // Column may already exist from a prior partial migration
         }
-      }
+
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_chat_messages_session
+          ON leadero_chat_messages (session_id, timestamp)
+        `);
+
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_chat_sessions_soul
+          ON leadero_chat_sessions (soul_id, updated_at DESC)
+        `);
+
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_chat_messages_soul
+          ON leadero_chat_messages (soul_id, timestamp)
+        `);
+
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_chat_sessions_pinned
+          ON leadero_chat_sessions (pinned DESC, updated_at DESC)
+        `);
+
+        await Zotero.DB.queryAsync(
+          "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+          ["chatHistory", ChatHistoryStore.SCHEMA_VERSION],
+        );
+      });
+
+      this.initialized = true;
+    } catch (e) {
+      Zotero.debug("[Leadero] ChatHistoryStore initialize error: " + e);
+      throw e;
     }
-
-    await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS leadero_chat_sessions (
-          id TEXT PRIMARY KEY,
-          soul_id TEXT NOT NULL,
-          title TEXT NOT NULL,
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL,
-          message_count INTEGER DEFAULT 0,
-          pinned INTEGER DEFAULT 0,
-          context TEXT,
-          summary TEXT
-        )
-      `);
-
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS leadero_chat_messages (
-          id TEXT PRIMARY KEY,
-          session_id TEXT NOT NULL REFERENCES leadero_chat_sessions(id) ON DELETE CASCADE,
-          soul_id TEXT NOT NULL,
-          role TEXT NOT NULL,
-          content TEXT NOT NULL,
-          metadata TEXT,
-          timestamp INTEGER NOT NULL,
-          created_at INTEGER NOT NULL
-        )
-      `);
-
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_chat_messages_session
-        ON leadero_chat_messages (session_id, timestamp)
-      `);
-
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_chat_sessions_soul
-        ON leadero_chat_sessions (soul_id, updated_at DESC)
-      `);
-
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_chat_messages_soul
-        ON leadero_chat_messages (soul_id, timestamp)
-      `);
-
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_chat_sessions_pinned
-        ON leadero_chat_sessions (pinned DESC, updated_at DESC)
-      `);
-    });
-
-    this.initialized = true;
-    Zotero.Prefs.set(
-      "extensions.zotero.leadero.chatSchemaVersion",
-      ChatHistoryStore.SCHEMA_VERSION,
-      true,
-    );
   }
 
   // ==================== Session Operations ====================

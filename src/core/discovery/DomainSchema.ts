@@ -11,16 +11,12 @@
  */
 
 const SCHEMA_VERSION = 3;
-const PREF_KEY = "discovery.schemaVersion";
 
 class DomainSchema {
   private initialized = false;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
-
-    const currentVersion =
-      (Zotero.Prefs.get(PREF_KEY, true) as number) || 0;
 
     try {
       await Zotero.DB.executeTransaction(async () => {
@@ -118,6 +114,15 @@ class DomainSchema {
           ON leadero_domain_activities(domain_id, timestamp)
         `);
 
+        // Read schema version from DB (fallback to 0 if never migrated)
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+        );
+        const versionRows = await Zotero.DB.queryAsync(
+          "SELECT version FROM leadero_schema_versions WHERE name = ?", ["domain"]
+        );
+        const currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+
         // ── v2: leadero_entity_evidence + leadero_mining_runs + domain columns ──
         if (currentVersion < 2) {
           await Zotero.DB.queryAsync(`
@@ -169,15 +174,25 @@ class DomainSchema {
             )
           `);
 
-          await Zotero.DB.queryAsync(`
-            ALTER TABLE leadero_domains ADD COLUMN last_mining_run_id TEXT
-          `);
-          await Zotero.DB.queryAsync(`
-            ALTER TABLE leadero_domains ADD COLUMN last_mining_at INTEGER
-          `);
+          // PRAGMA check before ALTER to avoid "duplicate column" errors on
+          // partially-migrated databases
+          const cols = await Zotero.DB.queryAsync(
+            "PRAGMA table_info(leadero_domains)"
+          );
+          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          if (!colNames.has("last_mining_run_id")) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_domains ADD COLUMN last_mining_run_id TEXT"
+            );
+          }
+          if (!colNames.has("last_mining_at")) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_domains ADD COLUMN last_mining_at INTEGER"
+            );
+          }
 
           // Invalidate column cache so queryPlain() picks up new columns
-          const { invalidateTableColumnsCache } = await import('../discovery/DomainEntityStore');
+          const { invalidateTableColumnsCache } = await import('./DomainEntityStore');
           invalidateTableColumnsCache('leadero_domains');
         }
 
@@ -191,12 +206,18 @@ class DomainSchema {
             )
           `);
         }
+
+        // Persist schema version in DB (transactional with schema changes)
+        await Zotero.DB.queryAsync(
+          "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+          ["domain", SCHEMA_VERSION]
+        );
       });
 
-      Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);
       this.initialized = true;
     } catch (e) {
       Zotero.debug("[Leadero] DomainSchema initialize error: " + e);
+      throw e;
     }
   }
 }

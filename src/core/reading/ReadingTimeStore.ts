@@ -9,7 +9,6 @@
  */
 
 const SCHEMA_VERSION = 1;
-const SCHEMA_PREF_KEY = "extensions.zotero.leadero.readingTimeSchemaVersion";
 
 /** Flush every N records */
 const FLUSH_THRESHOLD = 30;
@@ -83,10 +82,19 @@ class ReadingTimeStore {
   }
 
   private async _doInitialize(): Promise<void> {
-    const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+    await Zotero.DB.executeTransaction(async () => {
+      // Ensure versions table exists
+      await Zotero.DB.queryAsync(
+        `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+      );
 
-    if (currentVersion < SCHEMA_VERSION) {
-      await Zotero.DB.executeTransaction(async () => {
+      // Read current schema version from DB
+      const rows = await Zotero.DB.queryAsync(
+        "SELECT version FROM leadero_schema_versions WHERE name = ?", ["readingTime"]
+      );
+      const currentVersion = (rows as any[])?.[0]?.version ?? 0;
+
+      if (currentVersion < SCHEMA_VERSION) {
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_reading_time (
             id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,10 +111,13 @@ class ReadingTimeStore {
         await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_rt_collection ON leadero_reading_time(collection_id)");
         await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_rt_recorded ON leadero_reading_time(recorded_at)");
         await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_rt_started ON leadero_reading_time(started_at)");
-      });
 
-      Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
-    }
+        await Zotero.DB.queryAsync(
+          "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+          ["readingTime", SCHEMA_VERSION]
+        );
+      }
+    });
 
     await this.cleanup(DEFAULT_RETENTION_DAYS);
 

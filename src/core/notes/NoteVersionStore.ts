@@ -2,8 +2,8 @@
  * NoteVersionStore — Persist note content snapshots before AI modifications.
  *
  * Stores pre-modification versions of Zotero notes so users can restore
- * previous content. Follows the project's schema migration pattern
- * (SCHEMA_VERSION pref + PRAGMA table_info for upgrades).
+ * previous content. Schema version is tracked inside `leadero_schema_versions`
+ * (name = "noteVersions") so migrations are transactional with schema changes.
  *
  * Singleton export at bottom of file.
  */
@@ -20,7 +20,7 @@ export interface NoteVersion {
 
 const TABLE = "leadero_note_versions";
 const SCHEMA_VERSION = 1;
-const SCHEMA_PREF_KEY = "extensions.zotero.leadero.noteVersionsSchemaVersion";
+const SCHEMA_VERSION_NAME = "noteVersions";
 const DEFAULT_MAX_VERSIONS = 20;
 
 class NoteVersionStore {
@@ -29,30 +29,50 @@ class NoteVersionStore {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion =
-      (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+    try {
+      await Zotero.DB.executeTransaction(async () => {
+        // 先创建 versions 表（保证后续 SELECT 不报错）
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+        );
 
-    await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync(`
-        CREATE TABLE IF NOT EXISTS ${TABLE} (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          note_id INTEGER NOT NULL,
-          content TEXT NOT NULL,
-          source TEXT DEFAULT 'ai',
-          tool_name TEXT,
-          session_id TEXT,
-          created_at INTEGER NOT NULL
-        )
-      `);
+        // 读取版本号（此时表一定存在）
+        const rows = await Zotero.DB.queryAsync(
+          "SELECT version FROM leadero_schema_versions WHERE name = ?",
+          [SCHEMA_VERSION_NAME],
+        );
+        const currentVersion = (rows as any[])?.[0]?.version ?? 0;
 
-      await Zotero.DB.queryAsync(`
-        CREATE INDEX IF NOT EXISTS idx_note_versions_note
-        ON ${TABLE} (note_id, created_at DESC)
-      `);
-    });
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS ${TABLE} (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            note_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            source TEXT DEFAULT 'ai',
+            tool_name TEXT,
+            session_id TEXT,
+            created_at INTEGER NOT NULL
+          )
+        `);
 
-    Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
-    this.initialized = true;
+        await Zotero.DB.queryAsync(`
+          CREATE INDEX IF NOT EXISTS idx_note_versions_note
+          ON ${TABLE} (note_id, created_at DESC)
+        `);
+
+        // 写版本号
+        if (currentVersion < SCHEMA_VERSION) {
+          await Zotero.DB.queryAsync(
+            "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+            [SCHEMA_VERSION_NAME, SCHEMA_VERSION],
+          );
+        }
+      });
+      this.initialized = true;
+    } catch (e) {
+      Zotero.debug("[Leadero] NoteVersionStore initialize error: " + e);
+      throw e;
+    }
   }
 
   /**

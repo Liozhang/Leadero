@@ -4,13 +4,21 @@ import type { AgentConfig, RouteBinding } from "./types";
 const AGENTS_TABLE = "leadero_agents";
 const ROUTES_TABLE = "leadero_routes";
 const SCHEMA_VERSION = 3;
-const SCHEMA_PREF_KEY = "extensions.zotero.leadero.agentsSchemaVersion";
 
 export async function initialize(): Promise<void> {
-  const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+  await Zotero.DB.executeTransaction(async () => {
+    // Ensure versions table exists
+    await Zotero.DB.queryAsync(
+      `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+    );
 
-  if (currentVersion < SCHEMA_VERSION) {
-    await Zotero.DB.executeTransaction(async () => {
+    // Read current schema version from DB
+    const rows = await Zotero.DB.queryAsync(
+      "SELECT version FROM leadero_schema_versions WHERE name = ?", ["agent"]
+    );
+    const currentVersion = (rows as any[])?.[0]?.version ?? 0;
+
+    if (currentVersion < SCHEMA_VERSION) {
       await Zotero.DB.queryAsync(
         `CREATE TABLE IF NOT EXISTS ${AGENTS_TABLE} (
           id TEXT PRIMARY KEY,
@@ -33,10 +41,13 @@ export async function initialize(): Promise<void> {
         await Zotero.DB.queryAsync(`DELETE FROM ${AGENTS_TABLE}`);
         await Zotero.DB.queryAsync(`DELETE FROM ${ROUTES_TABLE}`);
       }
-    });
 
-    Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
-  }
+      await Zotero.DB.queryAsync(
+        "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+        ["agent", SCHEMA_VERSION]
+      );
+    }
+  });
 }
 
 // ==================== Agent CRUD ====================

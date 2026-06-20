@@ -76,14 +76,7 @@ class ReadingProgressManager {
 
     for (const migration of migrations) {
       if (!existingColumns.has(migration.column)) {
-        try {
-          await (Zotero as any).DB.queryAsync(migration.sql);
-        } catch (e: any) {
-          // "duplicate column name" means another process already added it
-          if (!String(e?.message || "").includes("duplicate column")) {
-            throw e;
-          }
-        }
+        await (Zotero as any).DB.queryAsync(migration.sql);
       }
     }
 

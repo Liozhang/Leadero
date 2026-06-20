@@ -10,7 +10,6 @@ import type { ExperienceEntry, ExperienceQuery, ErrorType } from "../../types/ex
 const GLOBAL_SOUL_ID = "__global__";
 
 const SCHEMA_VERSION = 2;
-const SCHEMA_PREF_KEY = "extensions.zotero.leadero.experienceSchemaVersion";
 
 class ExperienceStore {
   private initialized = false;
@@ -27,7 +26,16 @@ class ExperienceStore {
   }
 
   private async _doInitialize(): Promise<void> {
-    const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+    let currentVersion = 0;
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        "SELECT version FROM leadero_schema_versions WHERE name = ?",
+        ["experience"]
+      );
+      currentVersion = (rows as any[])?.[0]?.version ?? 0;
+    } catch {
+      // Table may not exist on first install
+    }
 
     if (currentVersion < SCHEMA_VERSION) {
       await Zotero.DB.executeTransaction(async () => {
@@ -140,14 +148,25 @@ class ExperienceStore {
           CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
           ON leadero_session_strategies (soul_id, strategy_key)
         `);
-      });
 
-      Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+        );
+        await Zotero.DB.queryAsync(
+          "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+          ["experience", SCHEMA_VERSION]
+        );
+      });
     }
 
     // Verify critical tables exist even if schema version is current
     // (handles DB reset without pref reset)
-    await this.ensureTablesExist();
+    try {
+      await this.ensureTablesExist();
+    } catch (e) {
+      Zotero.debug("[Leadero] ExperienceStore initialize error: " + e);
+      throw e;
+    }
   }
 
   /** Ensure all required tables exist, creating them if missing. */

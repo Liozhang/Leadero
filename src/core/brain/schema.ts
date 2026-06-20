@@ -4,11 +4,15 @@
  * Creates and migrates three tables: knowledge, relations, processing_log.
  * Follows the same pattern as EmbeddingStore.initialize().
  *
+ * Schema version is persisted in leadero_schema_versions (per-module row "brain"),
+ * replacing the older Prefs-based key. Column migrations use PRAGMA table_info
+ * checks inside the version gate so missing columns are added idempotently
+ * without try/catch swallowing errors.
+ *
  * @module core/brain/schema
  */
 
 const SCHEMA_VERSION = 5;
-const PREF_KEY = "brain.schemaVersion";
 
 class BrainSchema {
   private initialized = false;
@@ -16,8 +20,21 @@ class BrainSchema {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion =
-      (Zotero.Prefs.get(PREF_KEY, true) as number) || 0;
+    // Read current schema version from DB (not Prefs). The versions table is
+    // created lazily inside the transaction below, so on a fresh install the
+    // SELECT returns no rows and currentVersion falls back to 0.
+    let currentVersion = 0;
+    try {
+      const versionRows = await Zotero.DB.queryAsync(
+        "SELECT version FROM leadero_schema_versions WHERE name = ?",
+        ["brain"]
+      );
+      currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+    } catch {
+      // Table may not exist yet on first run; treat as v0 and let the
+      // transaction below create it.
+      currentVersion = 0;
+    }
 
     try {
       await Zotero.DB.executeTransaction(async () => {
@@ -98,50 +115,51 @@ class BrainSchema {
           )
         `);
 
-        // v1 -> v2: add source_item_ids to knowledge table
-        if (currentVersion < 2) {
-          try {
-            await Zotero.DB.queryAsync(
-              "ALTER TABLE leadero_academic_knowledge ADD COLUMN source_item_ids TEXT"
-            );
-          } catch { /* column may already exist */ }
+        // Versioned migration: only run PRAGMA + ALTER when the stored
+        // version is behind, so steady-state startups skip this block.
+        if (currentVersion < SCHEMA_VERSION) {
+          const cols = await Zotero.DB.queryAsync(
+            "PRAGMA table_info(leadero_academic_knowledge)"
+          );
+          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+
+          const migrations: Array<[string, string]> = [
+            ["source_item_ids", "TEXT"],
+            ["is_hidden", "INTEGER NOT NULL DEFAULT 0"],
+            ["knowledge_type", "TEXT NOT NULL DEFAULT 'method'"],
+            ["last_verified_at", "INTEGER"],
+          ];
+          for (const [col, type] of migrations) {
+            if (!colNames.has(col)) {
+              await Zotero.DB.queryAsync(
+                `ALTER TABLE leadero_academic_knowledge ADD COLUMN ${col} ${type}`
+              );
+            }
+          }
+
+          // knowledge_type index (CREATE INDEX IF NOT EXISTS is idempotent)
+          await Zotero.DB.queryAsync(
+            "CREATE INDEX IF NOT EXISTS idx_brain_knowledge_type ON leadero_academic_knowledge(knowledge_type)"
+          );
         }
 
-        // v2 -> v3: add is_hidden flag to knowledge table
-        if (currentVersion < 3) {
-          try {
-            await Zotero.DB.queryAsync(
-              "ALTER TABLE leadero_academic_knowledge ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0"
-            );
-          } catch { /* column may already exist */ }
-        }
-
-        // v3 -> v4: add knowledge_type column + index (two-dimensional classification)
-        if (currentVersion < 4) {
-          try {
-            await Zotero.DB.queryAsync(
-              "ALTER TABLE leadero_academic_knowledge ADD COLUMN knowledge_type TEXT NOT NULL DEFAULT 'method'"
-            );
-            await Zotero.DB.queryAsync(
-              "CREATE INDEX IF NOT EXISTS idx_brain_knowledge_type ON leadero_academic_knowledge(knowledge_type)"
-            );
-          } catch { /* column may already exist */ }
-        }
-
-        // v4 -> v5: add last_verified_at column for temporal decay
-        if (currentVersion < 5) {
-          try {
-            await Zotero.DB.queryAsync(
-              "ALTER TABLE leadero_academic_knowledge ADD COLUMN last_verified_at INTEGER"
-            );
-          } catch { /* column may already exist */ }
-        }
+        // Persist schema version in DB.
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (
+            name TEXT PRIMARY KEY,
+            version INTEGER NOT NULL
+          )`
+        );
+        await Zotero.DB.queryAsync(
+          "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+          ["brain", SCHEMA_VERSION]
+        );
       });
 
-      Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);
       this.initialized = true;
     } catch (e) {
       Zotero.debug("[Leadero] BrainSchema initialize error: " + e);
+      throw e;
     }
   }
 }

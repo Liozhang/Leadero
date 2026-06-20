@@ -7,10 +7,10 @@ import VersionedStore from "../utils/VersionedStore";
  */
 class MemoryStore extends VersionedStore {
   private static readonly SCHEMA_VERSION = 3;
-  private static readonly PREF_KEY = "extensions.zotero.leadero.memorySchemaVersion";
+  private static readonly SCHEMA_NAME = "memory";
 
   protected SCHEMA_VERSION = MemoryStore.SCHEMA_VERSION;
-  protected SCHEMA_PREF_KEY = MemoryStore.PREF_KEY;
+  protected SCHEMA_NAME = MemoryStore.SCHEMA_NAME;
 
   async initialize(): Promise<void> {
     await this.ensureSchema();

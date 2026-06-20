@@ -9,7 +9,6 @@
  */
 
 const SCHEMA_VERSION = 4;
-const SCHEMA_PREF_KEY = "extensions.zotero.leadero.tokenUsageSchemaVersion";
 
 /** Flush every N records */
 const FLUSH_THRESHOLD = 30;
@@ -93,73 +92,74 @@ class TokenUsageStore {
     try {
       await this.initPromise;
     } catch (e) {
+      Zotero.debug("[Leadero] TokenUsageStore initialize error: " + e);
       this.initPromise = null;
       throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
   }
 
   private async _doInitialize(): Promise<void> {
-    const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
+    await Zotero.DB.executeTransaction(async () => {
+      // Create table if it doesn't exist (fresh install)
+      await Zotero.DB.queryAsync(`
+        CREATE TABLE IF NOT EXISTS leadero_token_usage (
+          id                INTEGER PRIMARY KEY AUTOINCREMENT,
+          feature           TEXT NOT NULL,
+          model_id          TEXT NOT NULL,
+          prompt_tokens     INTEGER NOT NULL DEFAULT 0,
+          completion_tokens INTEGER NOT NULL DEFAULT 0,
+          total_tokens      INTEGER NOT NULL DEFAULT 0,
+          cache_read_tokens INTEGER DEFAULT 0,
+          cache_write_tokens INTEGER DEFAULT 0,
+          reasoning_tokens  INTEGER DEFAULT 0,
+          is_estimated      INTEGER DEFAULT 0,
+          session_id        TEXT,
+          soul_id           TEXT,
+          item_id           INTEGER,
+          collection_id     INTEGER,
+          created_at        INTEGER NOT NULL
+        )
+      `);
 
-    if (currentVersion < SCHEMA_VERSION) {
-      // Note: SQLite DDL is auto-committed and cannot truly rollback,
-      // but wrapping in executeTransaction ensures atomicity of the
-      // version update and consistent retry behavior on crash.
-      await Zotero.DB.executeTransaction(async () => {
-        // Create table if it doesn't exist (fresh install)
-        await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS leadero_token_usage (
-            id                INTEGER PRIMARY KEY AUTOINCREMENT,
-            feature           TEXT NOT NULL,
-            model_id          TEXT NOT NULL,
-            prompt_tokens     INTEGER NOT NULL DEFAULT 0,
-            completion_tokens INTEGER NOT NULL DEFAULT 0,
-            total_tokens      INTEGER NOT NULL DEFAULT 0,
-            cache_read_tokens INTEGER DEFAULT 0,
-            cache_write_tokens INTEGER DEFAULT 0,
-            reasoning_tokens  INTEGER DEFAULT 0,
-            is_estimated      INTEGER DEFAULT 0,
-            session_id        TEXT,
-            soul_id           TEXT,
-            item_id           INTEGER,
-            collection_id     INTEGER,
-            created_at        INTEGER NOT NULL
-          )
-        `);
+      // Incremental migration — add columns that may be missing in older versions
+      const migrationColumns: Array<{ col: string; def: string }> = [
+        { col: "cache_read_tokens", def: "INTEGER DEFAULT 0" },
+        { col: "cache_write_tokens", def: "INTEGER DEFAULT 0" },
+        { col: "reasoning_tokens", def: "INTEGER DEFAULT 0" },
+        { col: "is_estimated", def: "INTEGER DEFAULT 0" },
+        { col: "session_id", def: "TEXT" },
+        { col: "soul_id", def: "TEXT" },
+        { col: "item_id", def: "INTEGER" },
+        { col: "collection_id", def: "INTEGER" },
+      ];
 
-        // Incremental migration — add columns that may be missing in older versions
-        const migrationColumns: Array<{ col: string; def: string }> = [
-          { col: "cache_read_tokens", def: "INTEGER DEFAULT 0" },
-          { col: "cache_write_tokens", def: "INTEGER DEFAULT 0" },
-          { col: "reasoning_tokens", def: "INTEGER DEFAULT 0" },
-          { col: "is_estimated", def: "INTEGER DEFAULT 0" },
-          { col: "session_id", def: "TEXT" },
-          { col: "soul_id", def: "TEXT" },
-          { col: "item_id", def: "INTEGER" },
-          { col: "collection_id", def: "INTEGER" },
-        ];
-
-        for (const { col, def } of migrationColumns) {
-          try {
-            await Zotero.DB.queryAsync(
-              `ALTER TABLE leadero_token_usage ADD COLUMN ${col} ${def}`
-            );
-          } catch {
-            // Column already exists — expected for existing installations
-          }
+      const cols = await Zotero.DB.queryAsync("PRAGMA table_info(leadero_token_usage)");
+      const colNames = new Set((cols as any[]).map((c: any) => c.name));
+      for (const { col, def } of migrationColumns) {
+        if (!colNames.has(col)) {
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_token_usage ADD COLUMN ${col} ${def}`
+          );
         }
+      }
 
-        // Ensure all indexes exist
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_date ON leadero_token_usage(created_at)");
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_feature ON leadero_token_usage(feature)");
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)");
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_soul ON leadero_token_usage(soul_id)");
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_item ON leadero_token_usage(item_id)");
-        await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_collection ON leadero_token_usage(collection_id)");
-      });
+      // Ensure all indexes exist
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_date ON leadero_token_usage(created_at)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_feature ON leadero_token_usage(feature)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_model ON leadero_token_usage(model_id)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_soul ON leadero_token_usage(soul_id)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_item ON leadero_token_usage(item_id)");
+      await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_tu_collection ON leadero_token_usage(collection_id)");
 
-      Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
-    }
+      // Persist schema version in DB (replaces Prefs-based tracking)
+      await Zotero.DB.queryAsync(
+        `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+      );
+      await Zotero.DB.queryAsync(
+        "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+        ["tokenUsage", SCHEMA_VERSION]
+      );
+    });
 
     await this.cleanup(DEFAULT_RETENTION_DAYS);
 

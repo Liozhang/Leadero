@@ -3,15 +3,14 @@
  *
  * Subclasses provide:
  *   SCHEMA_VERSION — target version number
- *   SCHEMA_PREF_KEY — Zotero.Prefs key for persisting current version
+ *   SCHEMA_NAME — unique name identifier in leadero_schema_versions table
  *   createSchema() — CREATE TABLE / CREATE INDEX statements
  *   migrate(fromVersion)? — optional version-specific migration steps
  *
  * The base class handles:
- *   - Reading current version from Zotero.Prefs
- *   - Wrapping DDL in executeTransaction
+ *   - Reading current version from SQLite (leadero_schema_versions table)
+ *   - Wrapping DDL + version write in executeTransaction (atomic)
  *   - Running migrations when stored version < SCHEMA_VERSION
- *   - Persisting the new version after success
  *   - Idempotent initialization (safe to call multiple times)
  *   - Throwing on failure rather than silently catching
  */
@@ -20,8 +19,8 @@ abstract class VersionedStore {
   /** Target schema version — override in subclass */
   protected abstract SCHEMA_VERSION: number;
 
-  /** Zotero.Prefs key for persisting current version — override in subclass */
-  protected abstract SCHEMA_PREF_KEY: string;
+  /** Unique schema name for the leadero_schema_versions table — override in subclass */
+  protected abstract SCHEMA_NAME: string;
 
   private initialized = false;
   private initPromise: Promise<void> | null = null;
@@ -44,17 +43,38 @@ abstract class VersionedStore {
   }
 
   private async _doEnsureSchema(): Promise<void> {
-    const currentVersion = (Zotero.Prefs.get(this.SCHEMA_PREF_KEY, true) as number) || 0;
+    let currentVersion = 0;
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        "SELECT version FROM leadero_schema_versions WHERE name = ?",
+        [this.SCHEMA_NAME]
+      );
+      currentVersion = (rows as any[])?.[0]?.version ?? 0;
+    } catch {
+      // Table may not exist on first install
+    }
 
     if (currentVersion < this.SCHEMA_VERSION) {
       await Zotero.DB.executeTransaction(async () => {
+        // Ensure version tracking table exists
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (
+            name TEXT PRIMARY KEY,
+            version INTEGER NOT NULL
+          )`
+        );
+
         await this.createSchema();
         if (this.migrate) {
           await this.migrate(currentVersion);
         }
-      });
 
-      Zotero.Prefs.set(this.SCHEMA_PREF_KEY, this.SCHEMA_VERSION, true);
+        // Write version inside transaction — atomic with schema changes
+        await Zotero.DB.queryAsync(
+          "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+          [this.SCHEMA_NAME, this.SCHEMA_VERSION]
+        );
+      });
     }
 
     this.initialized = true;

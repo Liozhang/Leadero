@@ -32,40 +32,28 @@ class AgentSessionStore {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion = (Zotero.Prefs.get(
-      "extensions.zotero.leadero.agentSchemaVersion",
-      true
-    ) as number) || 0;
+    // 版本号从 DB 读取
+    await Zotero.DB.queryAsync(
+      `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+    );
+    const versionRows = (await Zotero.DB.queryAsync(
+      "SELECT version FROM leadero_schema_versions WHERE name = ?",
+      ["agentSession"]
+    )) as any[];
+    const currentVersion = versionRows?.[0]?.version ?? 0;
 
     if (currentVersion < SCHEMA_VERSION) {
       await this.createTables();
-    }
-
-    // 补充缺失列前先确保表存在（防止 DB 重置但版本号未同步的情况）
-    const tableExists = (await Zotero.DB.queryAsync(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'"
-    )) as any[];
-    if (tableExists.length === 0) {
-      await this.createTables();
     } else {
-      const columns = (await Zotero.DB.queryAsync(
-        "PRAGMA table_info(leadero_agent_sessions)"
+      // 表已存在但仍检查列完整性（防止 DB 部分迁移的情况）
+      const tableExists = (await Zotero.DB.queryAsync(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'"
       )) as any[];
-      const columnNames = new Set(columns.map((c: any) => c.name));
-      if (!columnNames.has("updated_at")) {
-        await Zotero.DB.executeTransaction(async () => {
-          await Zotero.DB.queryAsync(
-            "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
-          );
-        });
+      if (tableExists.length === 0) {
+        await this.createTables();
       }
     }
 
-    Zotero.Prefs.set(
-      "extensions.zotero.leadero.agentSchemaVersion",
-      SCHEMA_VERSION,
-      true
-    );
     this.initialized = true;
   }
 
@@ -189,6 +177,23 @@ class AgentSessionStore {
         WHERE status IN ('completed', 'failed', 'timeout')
         GROUP BY leader_session_id, name
       `);
+
+      // PRAGMA + ALTER 合并到同一事务，保证旧表迁移到最新 schema
+      const cols = await Zotero.DB.queryAsync(
+        "PRAGMA table_info(leadero_agent_sessions)"
+      );
+      const colNames = new Set((cols as any[]).map((c: any) => c.name));
+      if (!colNames.has("updated_at")) {
+        await Zotero.DB.queryAsync(
+          "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
+        );
+      }
+
+      // 版本号写入 DB
+      await Zotero.DB.queryAsync(
+        "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+        ["agentSession", SCHEMA_VERSION]
+      );
     });
   }
 

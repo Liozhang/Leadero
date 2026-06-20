@@ -7,7 +7,7 @@
 
 const LINKS_TABLE = "leadero_note_links";
 const SCHEMA_VERSION = 1;
-const SCHEMA_PREF_KEY = "extensions.zotero.leadero.noteLinksSchemaVersion";
+const SCHEMA_VERSION_NAME = "noteLinks";
 
 export interface NoteLink {
   fromNoteId: number;
@@ -25,10 +25,20 @@ class NoteLinker {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion = (Zotero.Prefs.get(SCHEMA_PREF_KEY, true) as number) || 0;
-
-    if (currentVersion < SCHEMA_VERSION) {
+    try {
       await Zotero.DB.executeTransaction(async () => {
+        // 先创建 versions 表（保证后续 SELECT 不报错）
+        await Zotero.DB.queryAsync(
+          `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+        );
+
+        // 读取版本号（此时表一定存在）
+        const rows = await Zotero.DB.queryAsync(
+          "SELECT version FROM leadero_schema_versions WHERE name = ?",
+          [SCHEMA_VERSION_NAME],
+        );
+        const currentVersion = (rows as any[])?.[0]?.version ?? 0;
+
         await Zotero.DB.queryAsync(
           "CREATE TABLE IF NOT EXISTS " + LINKS_TABLE + " (" +
             "from_note_id INTEGER NOT NULL," +
@@ -40,12 +50,21 @@ class NoteLinker {
             "created_at INTEGER NOT NULL," +
             "PRIMARY KEY (from_note_id, to_note_id))"
         );
+
+        // 写版本号
+        if (currentVersion < SCHEMA_VERSION) {
+          await Zotero.DB.queryAsync(
+            "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
+            [SCHEMA_VERSION_NAME, SCHEMA_VERSION],
+          );
+        }
       });
 
-      Zotero.Prefs.set(SCHEMA_PREF_KEY, SCHEMA_VERSION, true);
+      this.initialized = true;
+    } catch (e) {
+      Zotero.debug("[Leadero] NoteLinker initialize error: " + e);
+      throw e;
     }
-
-    this.initialized = true;
   }
 
   async findRelatedNotes(
