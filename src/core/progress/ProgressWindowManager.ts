@@ -19,6 +19,7 @@ export interface ProgressWindowOptions {
 
 class ProgressWindowManager {
   private activeWindows: Map<number, Zotero.ProgressWindow> = new Map();
+  private itemProgress: Map<number, any> = new Map();
   private nextID = 1;
 
   create(options: ProgressWindowOptions = {}): number {
@@ -76,12 +77,16 @@ class ProgressWindowManager {
     const win = this.activeWindows.get(windowID);
     if (!win) return;
 
-    // Zotero ProgressWindow uses 0-100 scale
-    // Note: setProgress might not be available, use alternative approach
+    const pct = Math.max(0, Math.min(100, Math.round(percent)));
     try {
-      (win as any).setProgress(percent);
+      let ip = this.itemProgress.get(windowID);
+      if (!ip) {
+        ip = new (win as any).ItemProgress(undefined, 'Progress');
+        this.itemProgress.set(windowID, ip);
+      }
+      ip.setProgress(pct);
     } catch (e) {
-      // Ignore if setProgress not available
+      Zotero.debug('[Leadero] ProgressWindowManager.setProgress failed: ' + e);
     }
   }
 
@@ -106,14 +111,16 @@ class ProgressWindowManager {
     if (win) {
       win.close();
       this.activeWindows.delete(windowID);
+      this.itemProgress.delete(windowID);
     }
   }
 
   closeAll(): void {
-    for (const [id, win] of this.activeWindows) {
+    for (const [, win] of this.activeWindows) {
       win.close();
     }
     this.activeWindows.clear();
+    this.itemProgress.clear();
   }
 
   async createForOperation(

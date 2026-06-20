@@ -1,6 +1,6 @@
 import { config } from "../package.json";
 import { getString, initLocale } from "./utils/locale";
-import { showFeedback, PREFIX } from "./modules/prefs/prefUtils";
+import { showFeedback, PREFIX, NULL_WIN } from "./modules/prefs/prefUtils";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerNotifier, registerPrefs, unregisterNotifierObserver } from "./modules/basic";
 import mcpClient from "./core/mcp/MCPClient";
@@ -667,11 +667,18 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "clearChatHistory":
       try {
+        const confirmed = Services.prompt.confirm(
+          NULL_WIN,
+          "Leadero",
+          getString("pref-chat-clear-confirm"),
+        );
+        if (!confirmed) break;
+
         await chatHistoryStore.clearAllHistory();
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-chat-clear-history-success"));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-chat-clear-history-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] clearChatHistory failed: ${e}`);
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-chat-clear-history-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-chat-clear-history-failed", { args: { error: String(e) } }));
       }
       break;
 
@@ -689,7 +696,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           await Zotero.File.putContentsAsync(output, exported);
         }
       } catch (e) {
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-chat-export-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-chat-export-failed", { args: { error: String(e) } }));
       }
       break;
 
@@ -715,7 +722,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         await brainWindowManager.openBrain();
       } catch (e) {
         Zotero.debug(`[Leadero] openBrainDashboard failed: ${e}`);
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-dashboard-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-brain-dashboard-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -742,7 +749,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         }
       } catch (e) {
         Zotero.debug(`[Leadero] brainExportKnowledge failed: ${e}`);
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-export-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-brain-export-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -750,7 +757,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "brainClearKnowledge": {
       try {
         const confirmed = Services.prompt.confirm(
-          null as unknown as mozIDOMWindowProxy,
+          NULL_WIN,
           "Leadero",
           getString("pref-brain-clear-confirm"),
         );
@@ -758,10 +765,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
         const { default: brainStore } = await import("./core/brain/AcademicBrainStore");
         await brainStore.clearAll();
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-clear-success"));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-brain-clear-success"));
       } catch (e) {
         Zotero.debug(`[Leadero] brainClearKnowledge failed: ${e}`);
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-brain-clear-failed", { args: { error: String(e) } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-brain-clear-failed", { args: { error: String(e) } }));
       }
       break;
     }
@@ -770,7 +777,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       try {
         // First confirmation: explain consequences
         const confirmed = Services.prompt.confirm(
-          null as unknown as mozIDOMWindowProxy,
+          NULL_WIN,
           "Leadero",
           getString("pref-reset-all-confirm"),
         );
@@ -779,7 +786,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         // Second confirmation: require typing RESET
         const input = { value: "" };
         const ok = Services.prompt.prompt(
-          null as unknown as mozIDOMWindowProxy,
+          NULL_WIN,
           "Leadero",
           getString("pref-reset-all-prompt"),
           input,
@@ -840,7 +847,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           feedbackEl.textContent = successMsg;
           feedbackEl.className = "connection-message success";
         }
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", successMsg);
+        Services.prompt.alert(NULL_WIN, "Leadero", successMsg);
         const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
         await updateBackupStatusDisplay(prefWindow!.document);
       } catch (e) {
@@ -850,7 +857,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
           feedbackEl.className = "connection-message error";
         } else {
-          Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", String(e));
+          Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-webdav-backup-failed", { args: { error: String(e) } }));
         }
       }
       break;
@@ -882,7 +889,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         }
 
         const confirmed = Services.prompt.confirm(
-          null as unknown as mozIDOMWindowProxy,
+          NULL_WIN,
           "Leadero",
           getString("pref-webdav-backup-restore-confirm"),
         );
@@ -906,7 +913,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
           feedbackEl.className = "connection-message success";
         }
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-webdav-backup-restore-success", { args: { count: String(groups.length) } }));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-webdav-backup-restore-success", { args: { count: String(groups.length) } }));
       } catch (e) {
         if (feedbackEl) {
           feedbackEl.textContent = getString("pref-webdav-backup-restore-failed", {
@@ -914,7 +921,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
           feedbackEl.className = "connection-message error";
         } else {
-          Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", String(e));
+          Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-webdav-backup-restore-failed", { args: { error: String(e) } }));
         }
       }
       break;
@@ -923,7 +930,7 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     case "backupDelete": {
       try {
         const confirmed = Services.prompt.confirm(
-          null as unknown as mozIDOMWindowProxy,
+          NULL_WIN,
           "Leadero",
           getString("pref-webdav-backup-delete-confirm"),
         );
@@ -939,11 +946,11 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           feedbackEl.textContent = getString("pref-webdav-backup-never");
           feedbackEl.className = "connection-message";
         }
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", getString("pref-webdav-backup-delete-success"));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-webdav-backup-delete-success"));
         const { updateBackupStatusDisplay } = await import("./modules/prefs/prefBackup");
         await updateBackupStatusDisplay(prefWindow!.document);
       } catch (e) {
-        Services.prompt.alert(null as unknown as mozIDOMWindowProxy, "Leadero", String(e));
+        Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-webdav-backup-delete-failed", { args: { error: String(e) } }));
       }
       break;
     }
