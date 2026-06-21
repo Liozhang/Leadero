@@ -1965,5 +1965,5 @@ leadero-semantic-search-window =
 leadero-usage-window =
     .title = Leadero 用量統計
 leadero-chat-window =
-    .title = Leadero
+    .title = Leadero 對話
 

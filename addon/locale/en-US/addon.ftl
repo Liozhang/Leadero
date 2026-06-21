@@ -2022,4 +2022,4 @@ leadero-semantic-search-window =
 leadero-usage-window =
     .title = Leadero Usage Statistics
 leadero-chat-window =
-    .title = Leadero
+    .title = Leadero Chat
