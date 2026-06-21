@@ -1951,7 +1951,8 @@ discovery-delete-domain-error = 删除领域失败
 
 research-copy-success = 已复制到剪贴板
 research-copy-failed = 复制到剪贴板失败
-reading-sessions = { $count } 次阅读
+reading-sessions-one = 次阅读
+reading-sessions-other = 次阅读
 usage-tokens-label = { $count } 个 token
 usage-calls-label = { $count } 次调用
 prefs-no-souls = -- 暂无 Soul --

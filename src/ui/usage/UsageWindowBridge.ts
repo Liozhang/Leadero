@@ -60,7 +60,7 @@ const USAGE_LOCALE_KEYS: string[] = [
   'reading-time-hours', 'reading-time-minutes-only',
   'reading-empty-tab', 'reading-legend-less', 'reading-legend-more',
   // Tooltip labels
-  'usage-tokens-label', 'usage-calls-label', 'reading-sessions',
+  'usage-tokens-label', 'usage-calls-label', 'reading-sessions-one', 'reading-sessions-other',
   // Profile tab
   'usage-tab-profile', 'profile-title', 'profile-btn-refresh', 'profile-btn-extracting',
   'profile-btn-clear', 'profile-btn-extract', 'profile-btn-cancel',

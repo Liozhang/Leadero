@@ -1068,7 +1068,8 @@ discovery-mining-start-failed = 知識挖掘未能自動啟動，可手動重試
 
 research-copy-success = 已複製到剪貼簿
 research-copy-failed = 複製到剪貼簿失敗
-reading-sessions = { $count } 次閱讀
+reading-sessions-one = 次閱讀
+reading-sessions-other = 次閱讀
 usage-tokens-label = { $count } 個 token
 usage-calls-label = { $count } 次呼叫
 prefs-no-souls = -- 暫無 Soul --

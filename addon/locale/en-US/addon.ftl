@@ -1990,10 +1990,8 @@ discovery-delete-domain-error = Failed to delete domain
 
 research-copy-success = Copied to clipboard
 research-copy-failed = Failed to copy to clipboard
-reading-sessions = { $count ->
-  [one] session
-  *[other] sessions
-}
+reading-sessions-one = session
+reading-sessions-other = sessions
 usage-tokens-label = { $count ->
   [one] token
   *[other] tokens

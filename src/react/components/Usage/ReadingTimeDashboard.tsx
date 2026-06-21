@@ -1,25 +1,17 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { getString } from '../../utils/locale';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
 import Button from '../ui/Button';
-import { HEATMAP_COLORS, HEATMAP_CELL_PX } from './chartConstants';
+import { HEATMAP_COLORS } from './chartConstants';
+import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
+import type { ReadingTimeStats, ReadingHeatmapDay } from '../../../core/reading/ReadingTimeStore';
 
 type ReadingRangeType = '7d' | '30d' | 'all';
 type ReadingBreakdownView = 'item' | 'collection';
 
-interface ReadingTimeStats {
-  totalMinutes: number;
-  todayMinutes: number;
-  totalSessions: number;
-  byItem: Array<{ itemId: number; minutes: number; sessions: number }>;
-  byCollection: Array<{ collectionId: number; minutes: number; sessions: number }>;
-}
-
-interface ReadingHeatmapDay {
-  date: string;
-  totalMinutes: number;
-  sessions: number;
-}
+type ReadingBreakdownRow =
+  | { itemId: number; minutes: number; sessions: number }
+  | { collectionId: number; minutes: number; sessions: number };
 
 const DAY_KEYS = ['', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', ''];
 const MONTH_KEYS = ['usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr', 'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug', 'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec'];
@@ -95,7 +87,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
     setHeatmap([]);
     setError(null);
     try {
-      let payload: any = undefined;
+      let payload: { from?: number } | undefined = undefined;
       if (range === '7d') payload = { from: Date.now() - 7 * 86400000 };
       else if (range === '30d') payload = { from: Date.now() - 30 * 86400000 };
 
@@ -106,8 +98,8 @@ export function ReadingTimeDashboard(): React.ReactElement {
       if (thisId !== fetchIdRef.current) return;
       if (s) setStats(s);
       if (h) setHeatmap(h);
-    } catch (e: any) {
-      setError(e.message || 'Unknown error');
+    } catch (e: unknown) {
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
     }
     setLoading(false);
   }, [range]);
@@ -138,7 +130,16 @@ export function ReadingTimeDashboard(): React.ReactElement {
             <h2>{getString('usage-tab-reading')}</h2>
           </div>
 
-          <ReadingHeatmap data={heatmap} color={colorObj.color} onColorChange={changeColor} activeColorId={heatmapColor} dayLabels={dayLabels} monthLabels={monthLabels} />
+          <Heatmap
+            data={useMemo<HeatmapDatum[]>(() => heatmap.map(d => ({ date: d.date, value: d.totalMinutes, count: d.sessions })), [heatmap])}
+            formatValue={formatReadingTime}
+            color={colorObj.color}
+            onColorChange={changeColor}
+            activeColorId={heatmapColor}
+            dayLabels={dayLabels}
+            monthLabels={monthLabels}
+            labels={{ titleKey: 'reading-heatmap-title', unitLabelKey: '', countLabelKey: 'reading-sessions-other' }}
+          />
 
           <div className="usage-global-range">
             {(['7d', '30d', 'all'] as ReadingRangeType[]).map(r => (
@@ -200,130 +201,6 @@ const ReadingStatsCards = React.memo(function ReadingStatsCards({ stats, streak 
   );
 });
 
-/* ── Heatmap ── */
-const ReadingHeatmap = React.memo(function ReadingHeatmap({ data, color, onColorChange, activeColorId, dayLabels, monthLabels }: {
-  data: ReadingHeatmapDay[]; color: string; onColorChange: (id: string) => void; activeColorId: string; dayLabels: string[]; monthLabels: string[];
-}): React.ReactElement {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const todayDow = today.getDay();
-  const endDate = new Date(today);
-  const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
-
-  const dayMap = new Map<string, { totalMinutes: number; sessions: number }>();
-  for (const d of data) {
-    dayMap.set(d.date, { totalMinutes: d.totalMinutes, sessions: d.sessions });
-  }
-
-  let maxMinutes = 0;
-  for (const d of data) {
-    if (d.totalMinutes > maxMinutes) maxMinutes = d.totalMinutes;
-  }
-
-  const getLevel = (minutes: number): number => {
-    if (minutes === 0 || maxMinutes === 0) return 0;
-    const ratio = minutes / maxMinutes;
-    if (ratio <= 0.25) return 1;
-    if (ratio <= 0.5) return 2;
-    if (ratio <= 0.75) return 3;
-    return 4;
-  };
-
-  const cells: Array<{ date: string; level: number; minutes: number; sessions: number }> = [];
-  const current = new Date(startDate);
-  while (current <= endDate) {
-    const y = current.getFullYear();
-    const m = String(current.getMonth() + 1).padStart(2, '0');
-    const d = String(current.getDate()).padStart(2, '0');
-    const dateStr = `${y}-${m}-${d}`;
-    const entry = dayMap.get(dateStr);
-    cells.push({
-      date: dateStr,
-      level: entry ? getLevel(entry.totalMinutes) : 0,
-      minutes: entry?.totalMinutes || 0,
-      sessions: entry?.sessions || 0,
-    });
-    current.setDate(current.getDate() + 1);
-  }
-
-  const monthPositions: Array<{ label: string; col: number }> = [];
-  let lastMonth = -1;
-  for (let i = 0; i < cells.length; i += 7) {
-    const cellDate = new Date(cells[i].date);
-    const month = cellDate.getMonth();
-    if (month !== lastMonth) {
-      monthPositions.push({ label: monthLabels[month], col: Math.floor(i / 7) });
-      lastMonth = month;
-    }
-  }
-
-  const totalMinutesSum = cells.reduce((s, c) => s + c.minutes, 0);
-  const activeDays = cells.filter(c => c.minutes > 0).length;
-  const heatmapAriaLabel = `${getString('reading-heatmap-title')}: ${formatReadingTime(totalMinutesSum)}, ${activeDays} ${getString('reading-sessions')}`;
-
-  return (
-    <div className="usage-heatmap-section">
-      <div className="usage-heatmap-header">
-        <span>{getString('reading-heatmap-title')}</span>
-        <div className="usage-color-picker" role="radiogroup" aria-label={getString('reading-heatmap-title')}>
-          {HEATMAP_COLORS.map(c => (
-            <button
-              key={c.id}
-              className={`usage-color-dot ${activeColorId === c.id ? 'active' : ''}`}
-              style={{ background: c.color }}
-              onClick={() => onColorChange(c.id)}
-              title={getString(c.labelKey)}
-              aria-label={getString(c.labelKey)}
-              role="radio"
-              aria-checked={activeColorId === c.id}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="usage-heatmap">
-        <div className="usage-heatmap-months">
-          {monthPositions.map((m, i) => (
-            <span key={i} style={{ position: 'absolute', left: m.col * HEATMAP_CELL_PX }}>
-              {m.label}
-            </span>
-          ))}
-        </div>
-        <div className="usage-heatmap-body">
-          <div className="usage-heatmap-labels">
-            {dayLabels.map((label, i) => <span key={i}>{label}</span>)}
-          </div>
-          <div className="usage-heatmap-grid" role="img" aria-label={heatmapAriaLabel}>
-            {cells.map((cell, i) => (
-              <div
-                key={i}
-                className="usage-heatmap-cell"
-                data-level={cell.level}
-                title={`${cell.date}: ${formatReadingTime(cell.minutes)}${cell.sessions > 0 ? ` (${cell.sessions} ${getString('reading-sessions')})` : ''}`}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="usage-heatmap-legend">
-          <span>{getString('usage-legend-less')}</span>
-          {[0, 1, 2, 3, 4].map(level => (
-            <div
-              key={level}
-              className="usage-heatmap-legend-cell"
-              style={{
-                background: level === 0 ? 'var(--fill-quinary)' : color,
-                opacity: level === 0 ? 1 : level * 0.25 || 0.25,
-              }}
-            />
-          ))}
-          <span>{getString('usage-legend-more')}</span>
-        </div>
-      </div>
-    </div>
-  );
-});
-
 /* ── Breakdown ── */
 const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onViewChange, itemNames, collectionNames }: {
   stats: ReadingTimeStats; view: ReadingBreakdownView; onViewChange: (v: ReadingBreakdownView) => void;
@@ -334,12 +211,12 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
     { id: 'collection', labelKey: 'reading-by-collection' },
   ];
 
-  const rows = view === 'item' ? stats.byItem : stats.byCollection;
+  const rows: ReadingBreakdownRow[] = view === 'item' ? stats.byItem : stats.byCollection;
   const hasRows = rows && rows.length > 0;
 
   const maxMinutes = useMemo(() => {
     if (!hasRows) return 0;
-    return Math.max(...rows.map((r: any) => r.minutes || 0));
+    return Math.max(...rows.map((r: ReadingBreakdownRow) => r.minutes || 0));
   }, [rows, hasRows]);
 
   return (
@@ -362,7 +239,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
 
       {hasRows ? (
         <div className="usage-bar-rows">
-          {rows.map((row: any, i: number) => {
+          {rows.map((row: ReadingBreakdownRow, i: number) => {
             const label = view === 'item'
               ? (itemNames[row.itemId] || `#${row.itemId}`)
               : (collectionNames[row.collectionId] || `#${row.collectionId}`);
