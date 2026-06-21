@@ -132,6 +132,7 @@ export function registerToolsMenu(win: Window): void {
     // ── Research & Search ──
     { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
     { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
+    { id: "open-tracking", l10n: "tools-open-tracking", action: "openTrackingDashboard" },
     { id: "open-semantic-search", l10n: "tools-open-semantic-search", action: "semanticSearch" },
     { id: "sep-3", type: "separator" },
     // ── Usage ──

@@ -1,0 +1,503 @@
+/**
+ * TrackingDashboard — Page Monitor styles.
+ *
+ * Design language: book-like, paper-textured, no gradients, no glassmorphism.
+ * Mirrors DiscoveryDashboard layout conventions (header, content-area, cards).
+ * Surfaces use solid fills + subtle 1px borders; emphasis comes from typography
+ * and color (not shadows or blur).
+ */
+
+/* ─── Shell ─── */
+.tracking-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 16px 24px 24px;
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
+  font-family: var(--zotero-font-family, Georgia, "Times New Roman", serif);
+  font-size: var(--zotero-font-size, 13px);
+  line-height: 1.55;
+  box-sizing: border-box;
+}
+.tracking-dashboard *,
+.tracking-dashboard *::before,
+.tracking-dashboard *::after { box-sizing: border-box; }
+
+/* ─── Header ─── */
+.tracking-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.tracking-header-title {
+  flex: 1 1 auto;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.45em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tracking-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* ─── Content area ─── */
+.tracking-content-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ─── Target card list ─── */
+.tracking-target-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tracking-target-card {
+  background: var(--color-background, #fff);
+  border: 1px solid var(--fill-quinary);
+  border-left: 3px solid var(--fill-tertiary);
+  border-radius: 3px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.tracking-target-card:hover,
+.tracking-target-card:focus-visible {
+  border-left-color: var(--accent-blue, #2563eb);
+  background: var(--material-mix-quinary, #f8f8f8);
+  outline: none;
+}
+
+.tracking-target-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tracking-target-name {
+  flex: 1 1 auto;
+  font-weight: 600;
+  font-size: 1.05em;
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tracking-target-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.tracking-target-url {
+  font-family: var(--zotero-font-family-mono, ui-monospace, Menlo, monospace);
+  font-size: 0.88em;
+  color: var(--fill-secondary);
+  margin: 2px 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+}
+
+.tracking-target-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.85em;
+  color: var(--fill-secondary);
+}
+.tracking-target-meta > span {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ─── Status badge ─── */
+.tracking-status-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 2px;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+.tracking-status-badge.active {
+  color: var(--accent-green, #16a34a);
+}
+.tracking-status-badge.paused {
+  color: var(--fill-secondary);
+}
+.tracking-status-badge.error {
+  color: var(--accent-red, #dc2626);
+}
+.tracking-status-badge.checking {
+  color: var(--accent-blue, #2563eb);
+}
+
+/* ─── Card action buttons ─── */
+.tracking-card-action-btn,
+.tracking-card-delete-btn {
+  background: transparent;
+  border: 1px solid var(--fill-quinary);
+  border-radius: 2px;
+  padding: 2px 8px;
+  font-size: 0.9em;
+  line-height: 1.2;
+  color: var(--fill-secondary);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.tracking-card-action-btn:hover,
+.tracking-card-delete-btn:hover {
+  background: var(--material-mix-quinary, #f0f0f0);
+  color: var(--fill-primary);
+}
+.tracking-card-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.tracking-card-delete-btn.confirming {
+  color: var(--accent-red, #dc2626);
+  border-color: var(--accent-red, #dc2626);
+  font-weight: 600;
+}
+
+/* ─── Unread banner ─── */
+.tracking-unread-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 24px;
+  background: var(--material-mix-quarternary, #fff7e6);
+  border-bottom: 1px solid var(--fill-quinary);
+  font-size: 0.92em;
+}
+.tracking-unread-text {
+  color: var(--fill-primary);
+  font-weight: 500;
+}
+
+/* ─── Add target form ─── */
+.tracking-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  padding: 24px 0;
+}
+
+.tracking-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.tracking-field-label {
+  font-weight: 600;
+  font-size: 0.95em;
+  color: var(--fill-primary);
+}
+.tracking-required {
+  color: var(--accent-red, #dc2626);
+}
+
+.tracking-input {
+  padding: 8px 10px;
+  border: 1px solid var(--fill-quinary);
+  border-radius: 2px;
+  background: var(--color-background, #fff);
+  color: var(--fill-primary);
+  font-family: inherit;
+  font-size: 1em;
+  line-height: 1.4;
+  transition: border-color 120ms ease;
+}
+.tracking-input:focus {
+  outline: none;
+  border-color: var(--accent-blue, #2563eb);
+}
+
+/* Frequency radio group */
+.tracking-frequency-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+.tracking-freq-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--fill-quinary);
+  border-radius: 2px;
+  background: var(--color-background, #fff);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.tracking-freq-option.selected {
+  border-color: var(--accent-blue, #2563eb);
+  background: var(--material-mix-quinary, #f3f7ff);
+}
+.tracking-freq-option input[type="radio"] {
+  margin: 0;
+}
+.tracking-freq-label {
+  font-weight: 600;
+  font-size: 0.95em;
+  color: var(--fill-primary);
+}
+.tracking-freq-hint {
+  font-size: 0.82em;
+  color: var(--fill-secondary);
+}
+
+.tracking-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--fill-quinary);
+}
+
+/* ─── Detail view ─── */
+.tracking-detail-error {
+  margin-bottom: 12px;
+}
+
+.tracking-overview,
+.tracking-changes-section {
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  background: var(--color-background, #fff);
+  border: 1px solid var(--fill-quinary);
+  border-radius: 3px;
+}
+
+.tracking-section-title {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1em;
+  font-weight: 600;
+  color: var(--fill-primary);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.tracking-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.tracking-overview-grid dt {
+  font-weight: 600;
+  font-size: 0.9em;
+  color: var(--fill-secondary);
+}
+.tracking-overview-grid dd {
+  margin: 0;
+  color: var(--fill-primary);
+  word-break: break-all;
+}
+
+.tracking-url-link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--accent-blue, #2563eb);
+  text-decoration: underline dotted;
+  font-family: var(--zotero-font-family-mono, ui-monospace, Menlo, monospace);
+  font-size: 0.95em;
+  word-break: break-all;
+}
+.tracking-url-link:hover {
+  text-decoration: underline;
+}
+
+/* ─── Change timeline ─── */
+.tracking-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 4px;
+}
+.tracking-timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--fill-quinary);
+}
+
+.tracking-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-left: 6px;
+}
+.tracking-timeline-item.unread {
+  background: var(--material-mix-quarternary, #fffbeb);
+  border-radius: 2px;
+}
+
+.tracking-timeline-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--fill-secondary);
+  border: 1px solid var(--fill-tertiary);
+  position: relative;
+  z-index: 1;
+}
+.tracking-timeline-dot.major { background: var(--accent-red, #dc2626); border-color: var(--accent-red, #dc2626); }
+.tracking-timeline-dot.minor { background: var(--accent-blue, #2563eb); border-color: var(--accent-blue, #2563eb); }
+.tracking-timeline-dot.trivial { background: var(--fill-tertiary); border-color: var(--fill-tertiary); }
+
+.tracking-timeline-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tracking-timeline-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tracking-timeline-type-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 2px;
+  font-size: 0.74em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fill-secondary);
+  border: 1px solid var(--fill-quinary);
+  background: var(--color-background, #fff);
+}
+.tracking-unread-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-blue, #2563eb);
+}
+
+.tracking-timeline-desc {
+  font-size: 0.94em;
+  color: var(--fill-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tracking-timeline-stats {
+  display: flex;
+  gap: 14px;
+  font-family: var(--zotero-font-family-mono, ui-monospace, Menlo, monospace);
+  font-size: 0.85em;
+}
+.tracking-stat-added { color: var(--accent-green, #16a34a); }
+.tracking-stat-removed { color: var(--accent-red, #dc2626); }
+
+.tracking-timeline-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.tracking-timeline-time {
+  font-size: 0.8em;
+  color: var(--fill-tertiary);
+}
+
+.tracking-load-more {
+  display: block;
+  margin: 16px auto 0;
+}
+
+/* ─── Empty / error states (shared utility classes) ─── */
+.leadero-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--fill-secondary);
+}
+.leadero-empty-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15em;
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+.leadero-empty-desc {
+  font-size: 0.92em;
+  max-width: 380px;
+}
+.leadero-error-banner {
+  padding: 8px 12px;
+  border: 1px solid var(--accent-red, #dc2626);
+  border-radius: 2px;
+  color: var(--accent-red, #dc2626);
+  background: var(--color-background, #fff);
+  font-size: 0.92em;
+}
+
+.leadero-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--fill-quinary);
+  border-top-color: var(--accent-blue, #2563eb);
+  border-radius: 50%;
+  animation: leadero-spin 700ms linear infinite;
+}
+@keyframes leadero-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracking-target-card,
+  .tracking-card-action-btn,
+  .tracking-card-delete-btn,
+  .tracking-input,
+  .tracking-freq-option,
+  .tracking-url-link {
+    transition: none;
+  }
+  .leadero-spinner { animation-duration: 2.5s; }
+}

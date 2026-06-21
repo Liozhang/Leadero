@@ -13,6 +13,7 @@ import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
+import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { loadKatexStyles } from './utils/loadKatexStyles';
 
@@ -39,6 +40,7 @@ import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-g
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
 import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
+import trackingDashboardCss from './components/Tracking/TrackingDashboard.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 
@@ -59,6 +61,7 @@ try {
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
     leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    trackingDashboardCss,
     markdownCss, githubCss,
   );
 } catch { /* non-critical */ }
@@ -256,6 +259,31 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
             <Provider store={store}>
               <ErrorBoundary fallbackMessage="Discovery failed to render">
                 <DiscoveryDashboard />
+              </ErrorBoundary>
+            </Provider>
+          );
+        });
+        return;
+      }
+      // Tracking Dashboard init
+      if (e.data?.type === 'leadero-tracking-init') {
+        cleanup();
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
+          root.render(
+            <Provider store={store}>
+              <ErrorBoundary fallbackMessage="Page Monitor failed to render">
+                <TrackingDashboard />
+              </ErrorBoundary>
+            </Provider>
+          );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <ErrorBoundary fallbackMessage="Page Monitor failed to render">
+                <TrackingDashboard />
               </ErrorBoundary>
             </Provider>
           );
