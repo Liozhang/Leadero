@@ -64,10 +64,6 @@ declare namespace _ZoteroTypes {
       "autoScan.createNote": boolean;
       "advanced.debugLog": boolean;
       "advanced.timeout": number;
-      "chat.window.defaultX": number;
-      "chat.window.defaultY": number;
-      "chat.window.defaultWidth": number;
-      "chat.window.defaultHeight": number;
       "reader.sidebar.width": number;
       "vision.enabled": boolean;
       "vision.maxImageSizeKB": number;

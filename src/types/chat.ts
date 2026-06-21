@@ -136,27 +136,6 @@ export interface ChatSession {
   summary?: string;
 }
 
-export interface ChatWindowState {
-  /** Unique window ID */
-  windowId: string;
-
-  /** Currently active session ID */
-  sessionId: string;
-
-  /** Associated soul ID */
-  soulId?: string;
-
-  bounds: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
-
-  /** Window state */
-  state: "normal" | "minimized" | "maximized";
-}
-
 /**
  * Chat history statistics
  */
@@ -226,9 +205,6 @@ export interface ChatWindowOptions {
 
   /** Session context */
   context?: ChatSessionContext;
-
-  /** Whether to show sidebar */
-  showSidebar?: boolean;
 
   /** Initial prompt to populate input (optional) */
   initialPrompt?: string;

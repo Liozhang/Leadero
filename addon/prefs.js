@@ -83,12 +83,6 @@ pref("autoScan.createNote", false);
 pref("advanced.debugLog", false);
 pref("advanced.timeout", 300000);
 
-// Chat window position settings
-pref("chat.window.defaultX", 100);
-pref("chat.window.defaultY", 100);
-pref("chat.window.defaultWidth", 800);
-pref("chat.window.defaultHeight", 600);
-
 // Reader sidebar settings
 pref("reader.sidebar.width", 400);
 

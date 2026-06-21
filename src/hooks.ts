@@ -517,8 +517,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
 }
 
 async function onShutdown(): Promise<void> {
-  // Save chat window states and close all windows
-  chatWindowManager.saveWindowState();
+  // Close all chat windows
   chatWindowManager.closeAll();
   shortcutManager.destroy();
 

@@ -12,8 +12,7 @@ declare const Components: {
   interfaces: any;
 };
 
-import { getPref, setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
-import type { ChatWindowState, ChatWindowOptions } from "../../types/chat";
+import type { ChatWindowOptions } from "../../types/chat";
 import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import appStateManager from "../../core/state/AppStateManager";
 import { ChatWindowBridge } from "./ChatWindowBridge";
@@ -23,7 +22,6 @@ class ManagedChatWindow {
   nativeWindow: Window | null = null;
   sessionId: string;
   soulId: string;
-  state: ChatWindowState;
   chatWindow: ChatWindowBridge | null = null;
   /** Context to pass when session is lazily created in DB. */
   pendingContext?: Record<string, any>;
@@ -34,18 +32,6 @@ class ManagedChatWindow {
     this.id = id;
     this.sessionId = sessionId;
     this.soulId = soulId;
-    this.state = {
-      windowId: id,
-      sessionId,
-      soulId,
-      bounds: {
-        x: (getPref("chat.window.defaultX") as number) ?? 100,
-        y: (getPref("chat.window.defaultY") as number) ?? 100,
-        width: (getPref("chat.window.defaultWidth") as number) ?? 800,
-        height: (getPref("chat.window.defaultHeight") as number) ?? 600,
-      },
-      state: "normal",
-    };
   }
 
   destroy(): void {
@@ -211,53 +197,6 @@ class ChatWindowManager {
     }
   }
 
-  saveWindowState(): void {
-    const states: ChatWindowState[] = [];
-
-    for (const window of this.windows.values()) {
-      states.push(window.state);
-    }
-
-    setPrefDynamic("chat.windowStates", JSON.stringify(states));
-
-    if (this.activeWindowId) {
-      setPrefDynamic("chat.activeWindow", this.activeWindowId);
-    }
-
-  }
-
-  async restoreWindowState(): Promise<void> {
-    const statesJson = getPrefDynamic("chat.windowStates") as string;
-    if (!statesJson) return;
-
-    try {
-      const states: ChatWindowState[] = JSON.parse(statesJson);
-      const activeWindowId = getPrefDynamic("chat.activeWindow") as string;
-
-
-      // Restore windows (but don't auto-open them, just save the states)
-      for (const state of states) {
-        const managedWindow = new ManagedChatWindow(state.windowId, state.sessionId, state.soulId || "default");
-        managedWindow.state = state;
-        this.windows.set(state.windowId, managedWindow);
-      }
-
-      this.activeWindowId = activeWindowId || null;
-
-    } catch (e) {
-      Zotero.debug("[Leadero] Window state restore error: " + e);
-    }
-  }
-
-  getAllWindowStates(): ChatWindowState[] {
-    const states: ChatWindowState[] = [];
-    for (const window of this.windows.values()) {
-      if (!window.nativeWindow) continue; // Skip restored-but-not-opened ghosts
-      states.push(window.state);
-    }
-    return states;
-  }
-
   closeAll(): void {
     for (const windowId of this.windows.keys()) {
       this.closeChat(windowId);
@@ -304,17 +243,6 @@ class ChatWindowManager {
     chatWin.addEventListener("beforeunload", () => {
       this.closeChat(managedWindow.id);
     });
-  }
-
-  onWindowClose(windowId: string): void {
-    this.closeChat(windowId);
-  }
-
-  onWindowMove(windowId: string, bounds: { x: number; y: number; width: number; height: number }): void {
-    const managedWindow = this.windows.get(windowId);
-    if (managedWindow) {
-      managedWindow.state.bounds = bounds;
-    }
   }
 }
 
