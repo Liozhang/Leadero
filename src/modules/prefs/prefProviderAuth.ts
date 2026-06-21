@@ -66,58 +66,97 @@ export function updateAuthSectionVisibility(doc: Document, authMode: AuthMode) {
   }
 }
 
-// ---------- Copilot login / logout ----------
+// ---------- Generic OAuth login / logout (Copilot & Codex share ~90% logic) ----------
 
-export async function handleCopilotLogin(doc: Document) {
-  copilotLoginCancelled.value = false;
+/** Discriminated device-flow payload — Copilot uses device_code, Codex uses device_auth_id+user_code. */
+type DevicePollArgs =
+  | { deviceCode: string; interval: number; expiresIn: number; cancelled: { value: boolean } }
+  | { deviceAuthId: string; userCode: string; interval: number; expiresIn: number; cancelled: { value: boolean } };
+
+interface OAuthLoginConfig {
+  /** Auth module with the same surface as CopilotAuth / CodexAuth. */
+  authModule: {
+    startDeviceFlow(): Promise<any>;
+    pollDeviceAuth(args: DevicePollArgs): Promise<any>;
+  };
+  /** Window title for prompts (e.g. "GitHub Copilot"). */
+  windowTitle: string;
+  /** Ref-cancellation flag shared with pollDeviceAuth. */
+  cancelled: { value: boolean };
+  /** Build the poll args from the device flow response + cancelled flag. */
+  buildPollArgs: (device: any, cancelled: { value: boolean }) => DevicePollArgs;
+  /** After poll succeeds, finalize tokens (e.g. store token + fetch JWT, or just fetch access token). */
+  finalizeAuth: (pollResult: any) => Promise<void>;
+  /** AuthMode for re-rendering the UI after success. */
+  authMode: AuthMode;
+  /** i18n key prefix without the leading "pref-", e.g. "copilot" or "codex". */
+  i18nPrefix: "copilot" | "codex";
+}
+
+/** Generic device-flow OAuth login. Used by both Copilot and Codex. */
+async function handleOAuthLogin(doc: Document, cfg: OAuthLoginConfig) {
+  cfg.cancelled.value = false;
   const statusEl = doc.getElementById("leadero-auth-status") as HTMLElement | null;
+  const p = cfg.i18nPrefix;
 
   try {
-    if (statusEl) statusEl.textContent = getString("pref-copilot-starting");
-    const device = await CopilotAuth.startDeviceFlow();
+    if (statusEl) statusEl.textContent = getString(`pref-${p}-starting`);
+    const device = await cfg.authModule.startDeviceFlow();
 
     // Open authorization URL in default browser
     try {
       Zotero.launchURL(device.verification_uri);
     } catch (_) {
       // Browser launch failed — show URL for manual copy
-      Services.prompt.alert(NULL_WIN, "GitHub Copilot",
+      Services.prompt.alert(NULL_WIN, cfg.windowTitle,
         getString("pref-browser-open-failed", { args: { url: device.verification_uri } }));
     }
 
     const ok = Services.prompt.confirm(
-      NULL_WIN, "GitHub Copilot",
-      getString("pref-copilot-device-code", { args: {
-        code: device.user_code,
-      }}),
+      NULL_WIN, cfg.windowTitle,
+      getString(`pref-${p}-device-code`, { args: { code: device.user_code } }),
     );
     if (!ok) {
-      copilotLoginCancelled.value = true;
-      if (statusEl) statusEl.textContent = getString("pref-copilot-not-logged-in");
+      cfg.cancelled.value = true;
+      if (statusEl) statusEl.textContent = getString(`pref-${p}-not-logged-in`);
       return;
     }
 
-    if (statusEl) statusEl.textContent = getString("pref-copilot-polling");
-    const githubToken = await CopilotAuth.pollDeviceAuth({
-      deviceCode: device.device_code,
-      interval: device.interval,
-      expiresIn: device.expires_in,
-      cancelled: copilotLoginCancelled,
-    });
-
-    CopilotAuth.setStoredGithubToken(githubToken);
-
-    // Verify: fetch JWT
-    await CopilotAuth.getValidJwt();
+    if (statusEl) statusEl.textContent = getString(`pref-${p}-polling`);
+    const pollResult = await cfg.authModule.pollDeviceAuth(cfg.buildPollArgs(device, cfg.cancelled));
+    await cfg.finalizeAuth(pollResult);
 
     // Update UI
-    updateAuthSectionVisibility(doc, "copilot_auth");
+    updateAuthSectionVisibility(doc, cfg.authMode);
   } catch (e: any) {
     const msg = e.message || String(e);
     if (statusEl) statusEl.textContent = msg;
-    Services.prompt.alert(NULL_WIN, "GitHub Copilot",
-      getString("pref-copilot-login-failed", { args: { error: msg } }));
+    Services.prompt.alert(NULL_WIN, cfg.windowTitle,
+      getString(`pref-${p}-login-failed`, { args: { error: msg } }));
   }
+}
+
+// ---------- Copilot login / logout ----------
+
+export async function handleCopilotLogin(doc: Document) {
+  await handleOAuthLogin(doc, {
+    authModule: CopilotAuth,
+    windowTitle: "GitHub Copilot",
+    cancelled: copilotLoginCancelled,
+    buildPollArgs: (device, cancelled) => ({
+      deviceCode: device.device_code,
+      interval: device.interval,
+      expiresIn: device.expires_in,
+      cancelled,
+    }),
+    finalizeAuth: async (githubToken) => {
+      CopilotAuth.setStoredGithubToken(githubToken);
+      // Verify: fetch JWT
+      await CopilotAuth.getValidJwt();
+    },
+    authMode: "copilot_auth",
+    i18nPrefix: "copilot",
+  });
 }
 
 export function handleCopilotLogout(doc: Document) {
@@ -132,51 +171,24 @@ export function handleCopilotLogout(doc: Document) {
 // ---------- Codex login / logout ----------
 
 export async function handleCodexLogin(doc: Document) {
-  codexLoginCancelled.value = false;
-  const statusEl = doc.getElementById("leadero-auth-status") as HTMLElement | null;
-
-  try {
-    if (statusEl) statusEl.textContent = getString("pref-codex-starting");
-    const device = await CodexAuth.startDeviceFlow();
-
-    // Open authorization URL in default browser
-    try {
-      Zotero.launchURL(device.verification_uri);
-    } catch (_) {
-      Services.prompt.alert(NULL_WIN, "Codex (ChatGPT)",
-        getString("pref-browser-open-failed", { args: { url: device.verification_uri } }));
-    }
-
-    const ok = Services.prompt.confirm(
-      NULL_WIN, "Codex (ChatGPT)",
-      getString("pref-codex-device-code", { args: {
-        code: device.user_code,
-      }}),
-    );
-    if (!ok) {
-      codexLoginCancelled.value = true;
-      if (statusEl) statusEl.textContent = getString("pref-codex-not-logged-in");
-      return;
-    }
-
-    if (statusEl) statusEl.textContent = getString("pref-codex-polling");
-    await CodexAuth.pollDeviceAuth({
+  await handleOAuthLogin(doc, {
+    authModule: CodexAuth,
+    windowTitle: "Codex (ChatGPT)",
+    cancelled: codexLoginCancelled,
+    buildPollArgs: (device, cancelled) => ({
       deviceAuthId: device.device_auth_id,
       userCode: device.user_code,
       interval: device.interval,
       expiresIn: device.expires_in,
-      cancelled: codexLoginCancelled,
-    });
-
-    // Verify: get access token
-    await CodexAuth.getValidAccessToken();
-    updateAuthSectionVisibility(doc, "codex_auth");
-  } catch (e: any) {
-    const msg = e.message || String(e);
-    if (statusEl) statusEl.textContent = msg;
-    Services.prompt.alert(NULL_WIN, "Codex (ChatGPT)",
-      getString("pref-codex-login-failed", { args: { error: msg } }));
-  }
+      cancelled,
+    }),
+    finalizeAuth: async () => {
+      // Verify: get access token
+      await CodexAuth.getValidAccessToken();
+    },
+    authMode: "codex_auth",
+    i18nPrefix: "codex",
+  });
 }
 
 export function handleCodexLogout(doc: Document) {

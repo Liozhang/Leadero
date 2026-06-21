@@ -2,7 +2,7 @@ import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { ProviderConfig, ModelConfig, AdapterType } from "../../types/provider";
 import { generateProviderId, generateModelId, PRESET_PROVIDERS } from "../../types/provider";
-import { clearTestStatus, createXUL, showConnectionResultGeneric, NULL_WIN } from "./prefUtils";
+import { clearTestStatus, createXUL, showConnectionResultGeneric, migrateFeatureAssignments, NULL_WIN } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { updateAuthSectionVisibility } from "./prefProviderAuth";
@@ -14,7 +14,7 @@ import { renderUnifiedModelList } from "./prefProviderList";
 // ==================== Provider Fields ====================
 
 /** Load provider fields into the unified form's editable inputs */
-function loadProviderFields(doc: Document, providerId: string) {
+export function loadProviderFields(doc: Document, providerId: string) {
   // Try ConfigManager first (configured provider), then fall back to PRESET_PROVIDERS
   const provider = ConfigManager.getProvider(providerId);
   const preset = PRESET_PROVIDERS.find(p => p.id === providerId);
@@ -421,12 +421,7 @@ async function handleEditModelSave(doc: Document) {
       const newModelId = modelIdInput.value.trim();
       // Update feature assignments if modelId changed (feature map uses modelId as key)
       if (newModelId !== model.modelId) {
-        for (const feature of ALL_FEATURES) {
-          const assigned = ConfigManager.getModelForFeature(feature as any);
-          if (assigned === model.modelId) {
-            ConfigManager.setModelForFeature(feature as any, newModelId);
-          }
-        }
+        migrateFeatureAssignments(model.modelId, newModelId);
       }
       model.modelId = newModelId;
       // Update display name to reflect the new modelId
@@ -677,8 +672,3 @@ async function handleAddProviderPersist(doc: Document) {
     feedbackEl.className = "connection-message success";
   }
 }
-
-// ==================== Exports for external consumers ====================
-
-/** Re-exported for prefProviderFieldSave.ts which needs to refresh after field save */
-export { loadProviderFields };

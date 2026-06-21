@@ -10,7 +10,9 @@ import { renderUnifiedModelList } from "./prefProviderList";
 
 function alertError(message: string): never {
   Services.prompt.alert(NULL_WIN, "Leadero", message);
-  throw new Error(message);
+  const err = new Error(message) as Error & { _alerted: boolean };
+  err._alerted = true;
+  throw err;
 }
 
 // ==================== Connection Testing ====================
@@ -85,7 +87,12 @@ export async function testProviderConnection(doc: Document) {
     ConfigManager.updateProvider(provider);
     renderUnifiedModelList(doc);
   } catch (error: any) {
-    alertError(`${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
+    // Outer catch: only alert, do NOT re-throw via alertError
+    // (alertError already alerted if it was the source of the throw)
+    if (!error?._alerted) {
+      Services.prompt.alert(NULL_WIN, "Leadero",
+        `${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
+    }
   }
 }
 

@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { ProviderConfig, ModelConfig, AdapterType } from "../../types/provider";
-import { ALL_FEATURES } from "./prefProviderConstants";
+import { migrateFeatureAssignments } from "./prefUtils";
 import { providerModelState } from "./prefProviderState";
 import { renderUnifiedModelList } from "./prefProviderList";
 
@@ -92,13 +92,7 @@ export function bindModelFieldSave(doc: Document) {
       }
       // If modelId is about to change, migrate feature assignments first
       if (key === "modelId" && typeof rawValue === "string" && rawValue !== (model as any).modelId) {
-        const oldModelId = (model as any).modelId;
-        for (const feature of ALL_FEATURES) {
-          const assigned = ConfigManager.getModelForFeature(feature as any);
-          if (assigned === oldModelId) {
-            ConfigManager.setModelForFeature(feature as any, rawValue);
-          }
-        }
+        migrateFeatureAssignments((model as any).modelId, rawValue);
       }
       (model as any)[key] = rawValue;
       ConfigManager.updateModel(model);
