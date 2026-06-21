@@ -24,7 +24,6 @@ import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
 import { StatusBadge } from '../ui/StatusBadge';
 import Button from '../ui/Button';
-import { ConfirmButton } from '../ui/ConfirmButton';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
@@ -194,12 +193,12 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     setHeaderMenuOpen(false);
     if (pendingDeleteDomain) {
       setPendingDeleteDomain(false);
-      handleDeleteDomain();
+      onDeleteDomain?.(domainId);
     } else {
       setPendingDeleteDomain(true);
       setTimeout(() => setPendingDeleteDomain(false), 3000);
     }
-  }, [pendingDeleteDomain, handleDeleteDomain]);
+  }, [pendingDeleteDomain, onDeleteDomain, domainId]);
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 
