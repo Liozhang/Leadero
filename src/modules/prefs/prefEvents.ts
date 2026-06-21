@@ -7,6 +7,7 @@ import { PREFIX, safeJsonParse, reapplyListFilter, showFeedback, NULL_WIN } from
 import { updateToolsList } from "./prefTools";
 import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
+import { API_KEY_FIELDS } from "./prefApiKeys";
 
 // ==================== Event Binding ====================
 
@@ -250,24 +251,12 @@ export function bindListFilters(doc: Document) {
 // ==================== Collapsible Panels ====================
 
 function updateApiGroupCounts(doc: Document) {
-  const counts: Record<string, { total: number; configured: number }> = {
-    "web-search": { total: 10, configured: 0 },
-    "academic": { total: 6, configured: 0 },
-    "tdm": { total: 2, configured: 0 },
-    "patent": { total: 7, configured: 0 },
-  };
-
-  const webSearchFields = ["search-web-serpapi", "search-web-serper", "search-web-brave", "search-web-tavily", "search-web-google", "search-web-google-cx", "search-web-perplexity", "search-web-exa", "search-web-bing", "search-web-searxng"];
-  const academicFields = ["apis-core-apiKey", "apis-semanticscholar-apiKey", "apis-openalex-apiKey", "apis-dimensions-apiKey", "apis-pubmed-apiKey", "apis-github-token"];
-  const tdmFields = ["apis-elsevier-apiKey", "apis-wiley-tdmToken"];
-  const patentFields = ["apis-uspto-apiKey", "apis-epo-consumerKey", "apis-epo-consumerSecret", "apis-lens-token", "apis-pqai-token", "apis-jpo-apiKey", "apis-kipris-apiKey"];
-
-  const fieldMap: Record<string, string[]> = {
-    "web-search": webSearchFields,
-    "academic": academicFields,
-    "tdm": tdmFields,
-    "patent": patentFields,
-  };
+  const counts: Record<string, { total: number; configured: number }> = {};
+  const fieldMap: Record<string, string[]> = {};
+  for (const group of API_KEY_FIELDS) {
+    counts[group.groupId] = { total: group.fieldIds.length, configured: 0 };
+    fieldMap[group.groupId] = group.fieldIds;
+  }
 
   for (const [groupId, fields] of Object.entries(fieldMap)) {
     let configured = 0;
@@ -314,7 +303,7 @@ export function initCollapsiblePanels(doc: Document) {
         }
       }
     }
-  } catch { /* ignore */ }
+  } catch (e) { Zotero.debug("leadero: [prefs] restore API group collapsed state failed: " + (e ?? "")); }
 
   // Restore section collapsed states (e.g. feature-assignment)
   try {
@@ -333,7 +322,7 @@ export function initCollapsiblePanels(doc: Document) {
         }
       }
     }
-  } catch { /* ignore */ }
+  } catch (e) { Zotero.debug("leadero: [prefs] restore section collapsed state failed: " + (e ?? "")); }
 
   // Unified toggle handler: category, api-group, section
   doc.querySelectorAll("[data-action='toggle-category'], [data-action='toggle-api-group'], [data-action='toggle-section']").forEach((header: Element) => {
@@ -385,7 +374,7 @@ export function initCollapsiblePanels(doc: Document) {
           const prefs = JSON.parse(getPrefDynamic("ui.collapsedApiGroups") as string || "{}");
           prefs[groupId!] = collapsed;
           setPrefDynamic("ui.collapsedApiGroups", JSON.stringify(prefs));
-        } catch { /* ignore */ }
+        } catch (e) { Zotero.debug("leadero: [prefs] persist API group collapsed state failed: " + (e ?? "")); }
       } else if (action === "toggle-section") {
         const content = header.nextElementSibling;
         const chevron = header.querySelector(".pref-section-chevron");
@@ -408,7 +397,7 @@ export function initCollapsiblePanels(doc: Document) {
             const prefs = JSON.parse(getPrefDynamic("ui.collapsedSections") as string || "{}");
             prefs[sectionName] = isCollapsed;
             setPrefDynamic("ui.collapsedSections", JSON.stringify(prefs));
-          } catch { /* ignore */ }
+          } catch (e) { Zotero.debug("leadero: [prefs] persist section collapsed state failed: " + (e ?? "")); }
         }
       }
     };

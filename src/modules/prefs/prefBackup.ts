@@ -84,8 +84,8 @@ function getLastStatusFromPref(): BackupStatus {
   try {
     const raw = getPref("backup.lastStatus") as string;
     if (raw) return JSON.parse(raw) as BackupStatus;
-  } catch {
-    // ignore
+  } catch (e) {
+    Zotero.debug("leadero: [backup] parse backup.lastStatus pref failed: " + (e ?? ""));
   }
   return {
     lastTime: null,

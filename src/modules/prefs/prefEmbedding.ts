@@ -86,7 +86,7 @@ export async function refreshEmbeddingStatus(doc: Document) {
           : getString("pref-embedding-local-status-missing");
         statusEl.className = downloaded ? "connection-status success" : "connection-status";
       }
-    } catch { /* ignore */ }
+    } catch (e) { Zotero.debug("leadero: [embedding] check local model download status failed: " + (e ?? "")); }
   } else {
     if (downloadBtn) (downloadBtn as HTMLElement).style.display = "none";
     if (deleteBtn) (deleteBtn as HTMLElement).style.display = "none";
@@ -209,11 +209,11 @@ export function initEmbeddingConfigUI(doc: Document) {
     try {
       const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
       populateFeatureConfigGrid(doc);
-    } catch { /* best-effort */ }
+    } catch (e) { Zotero.debug("leadero: [embedding] refresh feature config grid on mode change failed: " + (e ?? "")); }
     try {
       const { renderUnifiedModelList } = require("./prefProviderList");
       renderUnifiedModelList(doc);
-    } catch { /* best-effort */ }
+    } catch (e) { Zotero.debug("leadero: [embedding] refresh unified model list on mode change failed: " + (e ?? "")); }
 
     if (newMode !== prevMode) {
       if (messageEl) {
@@ -228,12 +228,12 @@ export function initEmbeddingConfigUI(doc: Document) {
             const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
             await PdfChunkStore.initialize();
             await PdfChunkStore.deleteChunksByModel(oldModel);
-          } catch { /* chunk cleanup best-effort */ }
+          } catch (e) { Zotero.debug("leadero: [embedding] delete chunks by old model failed: " + (e ?? "")); }
           if (messageEl) {
             messageEl.textContent = getString("pref-embedding-local-reindex-done");
             messageEl.className = "connection-message success";
           }
-        } catch { /* best-effort */ }
+        } catch (e) { Zotero.debug("leadero: [embedding] reindex on mode change failed: " + (e ?? "")); }
       })();
     }
   });
@@ -278,7 +278,7 @@ export function initEmbeddingConfigUI(doc: Document) {
     try {
       const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
       populateFeatureConfigGrid(doc);
-    } catch { /* best-effort */ }
+    } catch (e) { Zotero.debug("leadero: [embedding] refresh feature config grid after download failed: " + (e ?? "")); }
   });
 
   // Delete button
@@ -304,7 +304,7 @@ export function initEmbeddingConfigUI(doc: Document) {
     try {
       const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
       populateFeatureConfigGrid(doc);
-    } catch { /* best-effort */ }
+    } catch (e) { Zotero.debug("leadero: [embedding] refresh feature config grid after delete failed: " + (e ?? "")); }
   });
 
   // Initial status refresh

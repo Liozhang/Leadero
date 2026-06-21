@@ -1,6 +1,6 @@
 import { getString } from "../../utils/locale";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
-import { PREFIX, createXUL, NULL_WIN } from "./prefUtils";
+import { PREFIX, createXUL, NULL_WIN, showFeedback } from "./prefUtils";
 
 // ==================== Module-level state for modal ====================
 
@@ -170,11 +170,11 @@ export async function handlePromptSave(doc: Document) {
       const id = `custom-${Date.now()}`;
       await promptTemplateManager.saveCustomTemplate({ id, name, description, category, content });
       savedId = id;
-      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success"));
+      showFeedback(doc, `${PREFIX}-feedback-prompts`, getString("prefs-prompts-save-success"), false);
     } else if (promptFormEditingId) {
       await promptTemplateManager.updateCustomTemplate(promptFormEditingId, { name, description, category, content });
       savedId = promptFormEditingId;
-      Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-success"));
+      showFeedback(doc, `${PREFIX}-feedback-prompts`, getString("prefs-prompts-save-success"), false);
     }
   } catch (err: any) {
     Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-prompts-save-failed", { args: { error: err.message } }));
