@@ -37,6 +37,8 @@ export interface UserModelResult {
   chunkCount: number;
 }
 
+export type ProfileExtractResult = UserModelResult | { aborted: true };
+
 export interface MemoryEntry {
   id: string;
   soulId: string;

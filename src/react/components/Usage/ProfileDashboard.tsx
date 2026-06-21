@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { getString } from '../../utils/locale';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { DIMENSION_LABELS } from '../../../types/memory';
-import type { DimensionData, UserModelResult } from '../../../types/memory';
+import type { DimensionData, UserModelResult, ProfileExtractResult } from '../../../types/memory';
 import Button from '../ui/Button';
 import { usageRequest } from './usageRequest';
 
@@ -27,13 +27,15 @@ export function ProfileDashboard(): React.ReactElement {
   const [errorMsg, setErrorMsg] = useState('');
   const [phaseLabel, setPhaseLabel] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const extractingRef = useRef(false);
 
   useEffect(() => {
     usageRequest<UserModelResult>('profile.getModel').then(m => {
       if (m) { setModel(m); setPhase('idle'); }
       else { setPhase('idle'); }
-    }).catch((e: any) => {
-      setErrorMsg(e?.message || 'Unknown error');
+    }).catch((e: unknown) => {
+      setErrorMsg(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
       setPhase('error');
     });
   }, []);
@@ -55,22 +57,25 @@ export function ProfileDashboard(): React.ReactElement {
   }, []);
 
   const handleExtract = useCallback(async () => {
+    if (extractingRef.current) return;
+    extractingRef.current = true;
     setPhase('extracting');
     setErrorMsg('');
     setFeedback('');
     setPhaseLabel(getString('profile-phase-scanning'));
     try {
-      const result = await usageRequest<UserModelResult>('profile.extract', undefined, 60000);
-      if (result && !(result as any).aborted) {
+      const result = await usageRequest<ProfileExtractResult>('profile.extract', undefined, 60000);
+      if (result && !('aborted' in result)) {
         setModel(result);
-        setPhase('idle');
         setFeedback(getString('profile-extracted'));
         setTimeout(() => setFeedback(''), 3000);
       }
-      else { setPhase('idle'); }
-    } catch (e: any) {
-      setErrorMsg(e.message || 'Unknown error');
+      setPhase('idle');
+    } catch (e: unknown) {
+      setErrorMsg(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
       setPhase('error');
+    } finally {
+      extractingRef.current = false;
     }
   }, []);
 
@@ -79,14 +84,21 @@ export function ProfileDashboard(): React.ReactElement {
     setPhase('idle');
   }, []);
 
-  const handleClear = useCallback(async () => {
-    if (!confirm(getString('profile-clear-confirm'))) return;
+  const handleClear = useCallback(() => {
+    setClearConfirmOpen(true);
+  }, []);
+
+  const handleClearConfirm = useCallback(async () => {
+    setClearConfirmOpen(false);
+    setFeedback('');
     try {
       await usageRequest('profile.clear');
-      alert(getString('profile-cleared'));
       setModel(null);
-    } catch (e: any) {
-      alert(getString('profile-clear-failed') + (e.message ? ': ' + e.message : ''));
+      setFeedback(getString('profile-cleared'));
+      setTimeout(() => setFeedback(''), 3000);
+    } catch (e: unknown) {
+      setErrorMsg(getString('profile-clear-failed', { args: { error: e instanceof Error ? e.message : String(e) } }));
+      setPhase('error');
     }
   }, []);
 
@@ -133,6 +145,17 @@ export function ProfileDashboard(): React.ReactElement {
             {getString('profile-extraction-failed', { args: { error: errorMsg } })}
           </div>
           <Button size="md" variant="outline" onClick={handleExtract}>{getString('usage-retry')}</Button>
+        </div>
+      )}
+
+      {/* Clear confirm dialog */}
+      {clearConfirmOpen && (
+        <div className="profile-error-card profile-confirm-card" role="alertdialog">
+          <div className="profile-error-text">{getString('profile-clear-confirm')}</div>
+          <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+            <Button size="md" variant="outline" onClick={handleClearConfirm}>{getString('profile-btn-clear')}</Button>
+            <Button size="md" variant="outline" onClick={() => setClearConfirmOpen(false)}>{getString('profile-btn-cancel')}</Button>
+          </div>
         </div>
       )}
 
