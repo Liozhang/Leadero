@@ -3,15 +3,7 @@ import { getString } from '../../utils/locale';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult } from '../../../types/memory';
 import Button from '../ui/Button';
-
-async function usageRequest<T = any>(method: string, payload?: any): Promise<T | null> {
-  const b = (window as any).__bridge;
-  if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload, 60000);
-  if (res?.success && res.data != null) return res.data;
-  if (res?.error) throw new Error(res.error);
-  return null;
-}
+import { usageRequest } from './usageRequest';
 
 /* ── Constants ── */
 
@@ -40,7 +32,10 @@ export function ProfileDashboard(): React.ReactElement {
     usageRequest<UserModelResult>('profile.getModel').then(m => {
       if (m) { setModel(m); setPhase('idle'); }
       else { setPhase('idle'); }
-    }).catch(() => setPhase('idle'));
+    }).catch((e: any) => {
+      setErrorMsg(e?.message || 'Unknown error');
+      setPhase('error');
+    });
   }, []);
 
   useEffect(() => {
@@ -65,7 +60,7 @@ export function ProfileDashboard(): React.ReactElement {
     setFeedback('');
     setPhaseLabel(getString('profile-phase-scanning'));
     try {
-      const result = await usageRequest<UserModelResult>('profile.extract');
+      const result = await usageRequest<UserModelResult>('profile.extract', undefined, 60000);
       if (result && !(result as any).aborted) {
         setModel(result);
         setPhase('idle');
@@ -202,7 +197,7 @@ export function ProfileDashboard(): React.ReactElement {
 
 /* ── Radar Chart (React SVG) ── */
 
-function RadarChart({ dimensions, hasData }: { dimensions: Record<string, DimensionData>; hasData: boolean }) {
+const RadarChart = React.memo(function RadarChart({ dimensions, hasData }: { dimensions: Record<string, DimensionData>; hasData: boolean }) {
   const dims = Object.keys(dimensions);
   const n = dims.length;
   const step = (2 * Math.PI) / n;
@@ -218,7 +213,7 @@ function RadarChart({ dimensions, hasData }: { dimensions: Record<string, Dimens
 
   const dataPoints = dims.map((dimId, i) => {
     const a = i * step - Math.PI / 2;
-    const score = Math.max(0, Math.min(5, dimensions[dimId].score || 0));
+    const score = Math.max(0, Math.min(5, dimensions[dimId].score ?? 0));
     const r = (score / 5) * RADAR_MAX_R;
     return { cx: RADAR_CX + r * Math.cos(a), cy: RADAR_CY + r * Math.sin(a) };
   });
@@ -240,7 +235,7 @@ function RadarChart({ dimensions, hasData }: { dimensions: Record<string, Dimens
   });
 
   const radarAriaLabel = hasData
-    ? dims.map(dimId => `${getString(DIMENSION_LABELS[dimId] || dimId)}: ${Math.max(0, Math.min(5, dimensions[dimId].score || 0))}/5`).join(', ')
+    ? dims.map(dimId => `${getString(DIMENSION_LABELS[dimId] || dimId)}: ${Math.max(0, Math.min(5, dimensions[dimId].score ?? 0))}/5`).join(', ')
     : getString('profile-section-dimensions');
 
   return (
@@ -269,7 +264,7 @@ function RadarChart({ dimensions, hasData }: { dimensions: Record<string, Dimens
       ))}
     </svg>
   );
-}
+});
 
 /* ── Section Wrapper ── */
 
@@ -284,8 +279,8 @@ function ProfileSection({ title, children }: { title: string; children: React.Re
 
 /* ── Dimension Item ── */
 
-function DimensionItem({ dimId, data }: { dimId: string; data: DimensionData }) {
-  const score = Math.max(0, Math.min(5, data.score || 0));
+const DimensionItem = React.memo(function DimensionItem({ dimId, data }: { dimId: string; data: DimensionData }) {
+  const score = Math.max(0, Math.min(5, data.score ?? 0));
   return (
     <div className="profile-dimension">
       <div className="profile-dim-header">
@@ -300,4 +295,4 @@ function DimensionItem({ dimId, data }: { dimId: string; data: DimensionData }) 
       {data.summary && <div className="profile-dim-summary">{data.summary}</div>}
     </div>
   );
-}
+});

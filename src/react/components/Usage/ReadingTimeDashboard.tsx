@@ -2,18 +2,10 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getString } from '../../utils/locale';
 import Button from '../ui/Button';
 import { HEATMAP_COLORS, HEATMAP_CELL_PX } from './chartConstants';
+import { usageRequest } from './usageRequest';
 
 type ReadingRangeType = '7d' | '30d' | 'all';
 type ReadingBreakdownView = 'item' | 'collection';
-
-async function usageRequest<T = any>(method: string, payload?: any): Promise<T | null> {
-  const b = (window as any).__bridge;
-  if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload, 10000);
-  if (res?.success && res.data != null) return res.data;
-  if (res?.error) throw new Error(res.error);
-  return null;
-}
 
 interface ReadingTimeStats {
   totalMinutes: number;
@@ -385,7 +377,15 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
                     {' \u00b7 '}{formatReadingTime(row.minutes ?? 0)}
                   </span>
                 </div>
-                <div className="usage-bar-track" style={{ width: `${barWidthPct}%` }}>
+                <div
+                  className="usage-bar-track"
+                  style={{ width: `${barWidthPct}%` }}
+                  role="progressbar"
+                  aria-valuenow={Math.round(barWidthPct)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`${label}: ${formatReadingTime(row.minutes ?? 0)}`}
+                >
                   <div
                     className="reading-bar-segment reading-bar-segment-full"
                   />
