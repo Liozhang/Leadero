@@ -270,8 +270,8 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   const legendTypes = new Map<string, string>();
   if (graph) {
     for (const n of graph.nodes) {
-      if (!legendTypes.has(n.entityType)) {
-        legendTypes.set(n.entityType, getEntityTypeLabel(n.entityType));
+      if (!legendTypes.has(n.type)) {
+        legendTypes.set(n.type, getEntityTypeLabel(n.type));
       }
     }
   }
