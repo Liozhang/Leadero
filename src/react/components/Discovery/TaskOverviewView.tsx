@@ -157,6 +157,15 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
   const isCompleted = session.status === 'completed' || session.status === 'failed';
   const isPaused = session.status === 'paused';
 
+  async function onResume() {
+    try {
+      await discRequest('discovery.resumeTask', { domainId, sessionId });
+      fetchSession(); // Refresh — orchestrator will send progress events
+    } catch {
+      fetchSession(); // Refresh to show updated state
+    }
+  }
+
   return (
     <div className="task-overview">
       {/* Task header */}
@@ -192,17 +201,6 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
       )}
     </div>
   );
-
-  // ── Helpers ──
-
-  async function onResume() {
-    try {
-      await discRequest('discovery.resumeTask', { domainId, sessionId });
-      fetchSession(); // Refresh — orchestrator will send progress events
-    } catch {
-      fetchSession(); // Refresh to show updated state
-    }
-  }
 };
 
 // ── Progress View (from ActiveResearchView) ──
