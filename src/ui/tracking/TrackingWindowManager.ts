@@ -1,0 +1,83 @@
+/**
+ * TrackingWindowManager — Singleton manager for the Page Monitor window.
+ *
+ * Follows DiscoveryWindowManager pattern. Owns one XUL window + bridge instance.
+ *
+ * @module ui/tracking/TrackingWindowManager
+ */
+
+import { TrackingWindowBridge } from './TrackingWindowBridge';
+
+class TrackingWindowManager {
+  private trackingWin: Window | null = null;
+  private bridge: TrackingWindowBridge | null = null;
+
+  async openTracking(): Promise<void> {
+    // If window exists, focus it — unless previous init failed
+    if (this.trackingWin && !(this.trackingWin as any).closed) {
+      if ((this.trackingWin as any)._initFailed) {
+        try { this.trackingWin.close(); } catch { /* ignore */ }
+        this.trackingWin = null;
+        this.bridge = null;
+      } else {
+        try {
+          this.trackingWin.focus();
+          return;
+        } catch {
+          // focus failed — close stale window before reopening
+          try { this.trackingWin.close(); } catch { /* ignore */ }
+          this.trackingWin = null;
+          this.bridge = null;
+        }
+      }
+    }
+
+    // Get main Zotero window
+    const wm = Components.classes[
+      '@mozilla.org/appshell/window-mediator;1'
+    ].getService(Components.interfaces.nsIWindowMediator);
+    const mainWindow = wm.getMostRecentWindow('navigator:browser');
+    if (!mainWindow) return;
+
+    // Create bridge
+    this.bridge = new TrackingWindowBridge();
+
+    // Open XUL window
+    const trackingWin = mainWindow.openDialog(
+      'chrome://leadero/content/tracking/trackingWindow.xhtml',
+      'leadero-tracking-window',
+      'chrome,resizable,centerscreen,dialog=false,width=1000,height=700',
+    );
+
+    if (!trackingWin) return;
+
+    this.trackingWin = trackingWin;
+
+    // Initialize bridge synchronously (same pattern as DiscoveryWindowManager)
+    this.bridge.initialize(trackingWin);
+
+    // Clean up on window close
+    trackingWin.addEventListener(
+      'unload',
+      () => {
+        this.trackingWin = null;
+        this.bridge = null;
+      },
+      { once: true },
+    );
+  }
+
+  closeTracking(): void {
+    if (this.trackingWin && !(this.trackingWin as any).closed) {
+      try {
+        this.trackingWin.close();
+      } catch {
+        // Ignore
+      }
+    }
+    this.trackingWin = null;
+    this.bridge = null;
+  }
+}
+
+export default new TrackingWindowManager();
