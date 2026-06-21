@@ -172,18 +172,28 @@ export class PermissionManager {
     argsJson: string,
     uiCallback?: (skillId: string, argsSummary: string) => Promise<PermissionDecision>,
   ): Promise<boolean> {
-    // 0. Bypass mode — user-configured, skips all subsequent checks
+    // 0. Bypass mode — user-configured, skips all subsequent checks.
+    // Semantics is driven by security.bypassModeKind:
+    //   - "all":       bypass every tool (whitelist is irrelevant, kept empty)
+    //   - "whitelist": bypass only tools listed in security.bypassWhitelist
+    // An empty whitelist under "whitelist" mode means NOTHING is bypassed
+    // (it must NOT silently upgrade to "bypass all" — that would be a security drift).
     if (getPref("security.bypassMode") === true) {
+      const kind = getPref("security.bypassModeKind") === "all" ? "all" : "whitelist";
+      if (kind === "all") {
+        Zotero.debug(`[Leadero Security] bypass active (mode=all) for tool: ${skillId}`);
+        return true;
+      }
       const whitelistRaw = getPref("security.bypassWhitelist") ?? "[]";
       let parsed: string[] | undefined;
       try { parsed = JSON.parse(whitelistRaw); } catch {
         // Corrupted whitelist — skip bypass, continue to normal decision chain
       }
-      if (parsed?.length === 0 || parsed?.includes(skillId)) {
-        Zotero.debug(`[Leadero Security] bypass active for tool: ${skillId}`);
+      if (parsed?.includes(skillId)) {
+        Zotero.debug(`[Leadero Security] bypass active (mode=whitelist) for tool: ${skillId}`);
         return true;
       }
-      // bypass ON but tool not in whitelist → fall through to normal decision chain
+      // bypass ON but kind=whitelist and tool not listed → fall through to normal decision chain
     }
 
     const cacheKey = `tool:${skillId}`;

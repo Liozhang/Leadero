@@ -95,6 +95,7 @@ declare namespace _ZoteroTypes {
       "security.autoApproveReadOps": boolean;
       "security.bypassMode": boolean;
       "security.bypassWhitelist": string;
+      "security.bypassModeKind": string;
       "pdfParser.mineru.enabled": boolean;
       "pdfParser.mineru.serverUrl": string;
       "pdfParser.mineru.apiKey": string;

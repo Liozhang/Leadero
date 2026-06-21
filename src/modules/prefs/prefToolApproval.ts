@@ -1,7 +1,19 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref } from "../../utils/prefs";
 import ToolManager from "../../core/tool/ToolManager";
-import { PREFIX, NULL_WIN, safeJsonParse, createXUL } from "./prefUtils";
+import { PREFIX, NULL_WIN, safeJsonParse, createXUL, renderGroupedList } from "./prefUtils";
+
+/** Persistent bypass mode kind: "all" = skip every tool, "whitelist" = only skip listed tools. */
+type BypassModeKind = "all" | "whitelist";
+
+function getBypassModeKind(): BypassModeKind {
+  const raw = getPref("security.bypassModeKind") as string | null;
+  return raw === "all" ? "all" : "whitelist";
+}
+
+function setBypassModeKind(kind: BypassModeKind): void {
+  setPref("security.bypassModeKind", kind);
+}
 
 /**
  * Initialize Tool Approval preference UI:
@@ -19,15 +31,11 @@ export function initToolApprovalUI(doc: Document) {
 
   if (!bypassCheckbox || !optionsDiv) return;
 
-  // Read current whitelist to determine radio state
-  const currentWhitelist: string[] = safeJsonParse<string[]>(
-    (getPref("security.bypassWhitelist") as string | null) ?? "[]", [],
-  );
-
-  // Initialize radio state
-  const isWhitelistMode = currentWhitelist.length > 0;
-  if (radioAll) radioAll.checked = !isWhitelistMode;
-  if (radioWhitelist) radioWhitelist.checked = isWhitelistMode;
+  // Radio state is driven by the explicit bypassModeKind preference — NOT the whitelist length.
+  // (Empty whitelist under "Custom Whitelist" must NOT silently become "Bypass All".)
+  const kind = getBypassModeKind();
+  if (radioAll) radioAll.checked = kind === "all";
+  if (radioWhitelist) radioWhitelist.checked = kind === "whitelist";
 
   // Render whitelist list
   updateBypassWhitelistList(doc);
@@ -54,9 +62,9 @@ export function initToolApprovalUI(doc: Document) {
         bypassCheckbox.checked = false;
         return;
       }
-      // First-time enable with empty whitelist: default to safe "Custom Whitelist"
-      // (empty list = nothing bypassed). User must explicitly opt into "Bypass All".
-      if (currentWhitelist.length === 0 && radioWhitelist) {
+      // First-time enable: default to safe "Custom Whitelist" with empty list
+      // (nothing bypassed). User must explicitly opt into "Bypass All".
+      if (getBypassModeKind() === "whitelist" && radioWhitelist) {
         radioWhitelist.checked = true;
         if (radioAll) radioAll.checked = false;
         setPref("security.bypassWhitelist", "[]");
@@ -67,15 +75,16 @@ export function initToolApprovalUI(doc: Document) {
   });
   updateOptionsState();
 
-  // Radio button handlers
+  // Radio button handlers — persist the explicit mode kind.
   const handleRadioChange = () => {
     if (radioAll?.checked) {
+      setBypassModeKind("all");
+      // "Bypass All" never needs a per-tool list; keep it empty to avoid stale entries.
       setPref("security.bypassWhitelist", "[]");
       updateBypassWhitelistList(doc);
     } else if (radioWhitelist?.checked) {
-      // Start with empty whitelist — user must actively select tools to bypass.
-      // (Empty list under "Custom Whitelist" = nothing bypassed, safe default.)
-      setPref("security.bypassWhitelist", "[]");
+      setBypassModeKind("whitelist");
+      // Keep current whitelist contents so user can edit incrementally; only reset on first enable.
       updateBypassWhitelistList(doc);
     }
   };
@@ -110,36 +119,13 @@ function updateBypassWhitelistList(doc: Document) {
     return;
   }
 
-  // Group by category (same pattern as prefTools.ts)
-  const grouped = new Map<string, typeof tools>();
-  for (const tool of tools) {
-    const cat = tool.category || getString("pref-tools-category-other");
-    if (!grouped.has(cat)) {
-      grouped.set(cat, []);
-    }
-    grouped.get(cat)!.push(tool);
-  }
-
-  for (const [category, items] of grouped) {
-    // Category header
-    const headerItem = createXUL(doc, "richlistitem");
-    headerItem.setAttribute("disabled", "true");
-    const headerDiv = doc.createElement("div");
-    headerDiv.className = "list-empty";
-    headerDiv.style.fontWeight = "600";
-    headerDiv.textContent = category;
-    headerItem.appendChild(headerDiv);
-    listEl.appendChild(headerItem);
-
-    // Tool items
-    for (const tool of items) {
-      const item = createXUL(doc, "richlistitem");
-      (item as any).value = tool.id;
-
-      const wrapper = doc.createElement("div");
-      wrapper.style.display = "flex";
-      wrapper.style.alignItems = "center";
-
+  renderGroupedList(
+    doc,
+    listEl,
+    tools,
+    (tool) => tool.category || getString("pref-tools-category-other"),
+    (category) => category,
+    (tool, wrapper) => {
       const checkbox = doc.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = whitelistSet.has(tool.id);
@@ -150,14 +136,12 @@ function updateBypassWhitelistList(doc: Document) {
 
       const nameSpan = doc.createElement("span");
       nameSpan.textContent = tool.name;
-      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+      nameSpan.className = "pref-list-name";
 
       wrapper.appendChild(checkbox);
       wrapper.appendChild(nameSpan);
-      item.appendChild(wrapper);
-      listEl.appendChild(item);
-    }
-  }
+    },
+  );
 }
 
 function toggleBypassWhitelistTool(toolId: string, checked: boolean) {

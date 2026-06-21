@@ -205,6 +205,25 @@ richlistitem[selected] > div .list-row-delete:active {
   color: var(--fill-secondary);
   font-size: var(--pref-font-size-small);
 }
+/* Group header row inside a richlistbox */
+.list-group-header {
+  text-align: start;
+  font-weight: 600;
+}
+/* Shared content cells inside grouped list rows */
+.pref-list-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pref-list-key {
+  width: 120px;
+  font-family: var(--pref-font-mono, monospace);
+  font-size: var(--pref-font-size-small);
+  white-space: nowrap;
+  text-align: center;
+}
 
 /* ========== Collapsible Categories ========== */
 .pref-category {

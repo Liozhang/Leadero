@@ -1,7 +1,7 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import ToolManager from "../../core/tool/ToolManager";
-import { PREFIX, safeJsonParse, createXUL } from "./prefUtils";
+import { PREFIX, safeJsonParse, createXUL, renderGroupedList } from "./prefUtils";
 
 export function updateToolsList(doc: Document) {
   const toolsList = doc.getElementById(`${PREFIX}-tools-list`);
@@ -41,33 +41,13 @@ export function updateToolsList(doc: Document) {
     setPrefDynamic("tools.migrationV2Done", true);
   }
 
-  const grouped = new Map<string, typeof tools>();
-  for (const tool of tools) {
-    const cat = tool.category || getString("pref-tools-category-other");
-    if (!grouped.has(cat)) {
-      grouped.set(cat, []);
-    }
-    grouped.get(cat)!.push(tool);
-  }
-
-  for (const [category, items] of grouped) {
-    const headerItem = createXUL(doc, "richlistitem");
-    headerItem.setAttribute("disabled", "true");
-    const headerDiv = doc.createElement("div");
-    headerDiv.className = "list-empty";
-    headerDiv.style.fontWeight = "600";
-    headerDiv.textContent = category;
-    headerItem.appendChild(headerDiv);
-    toolsList.appendChild(headerItem);
-
-    for (const tool of items) {
-      const item = createXUL(doc, "richlistitem");
-      (item as any).value = tool.id;
-
-      const wrapper = doc.createElement("div");
-      wrapper.style.display = "flex";
-      wrapper.style.alignItems = "center";
-
+  renderGroupedList(
+    doc,
+    toolsList,
+    tools,
+    (tool) => tool.category || getString("pref-tools-category-other"),
+    (category) => category,
+    (tool, wrapper) => {
       const checkbox = doc.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = !disabledTools.includes(tool.id);
@@ -78,7 +58,7 @@ export function updateToolsList(doc: Document) {
 
       const nameSpan = doc.createElement("span");
       nameSpan.textContent = tool.name;
-      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+      nameSpan.className = "pref-list-name";
 
       const typeSpan = doc.createElement("span");
       if (tool.isPreset) {
@@ -92,10 +72,8 @@ export function updateToolsList(doc: Document) {
       wrapper.appendChild(checkbox);
       wrapper.appendChild(nameSpan);
       wrapper.appendChild(typeSpan);
-      item.appendChild(wrapper);
-      toolsList.appendChild(item);
-    }
-  }
+    },
+  );
 }
 
 export function toggleTool(toolId: string, enabled: boolean) {

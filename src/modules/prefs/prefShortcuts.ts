@@ -1,6 +1,6 @@
 import { getString } from "../../utils/locale";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
-import { PREFIX, createXUL } from "./prefUtils";
+import { PREFIX, createXUL, renderGroupedList } from "./prefUtils";
 
 export function updateShortcutsUI(doc: Document) {
   const shortcutsList = doc.getElementById(`${PREFIX}-shortcuts-list`);
@@ -12,49 +12,31 @@ export function updateShortcutsUI(doc: Document) {
 
   const shortcuts = shortcutManager.getAllShortcuts();
 
-  const grouped = new Map<string, typeof shortcuts>();
-  for (const shortcut of shortcuts) {
-    const category = shortcut.category || getString("pref-shortcut-category-other");
-    if (!grouped.has(category)) {
-      grouped.set(category, []);
-    }
-    grouped.get(category)!.push(shortcut);
-  }
-
-  for (const [category, items] of grouped) {
-    const headerItem = createXUL(doc, "richlistitem");
-    headerItem.setAttribute("disabled", "true");
-    const headerDiv = doc.createElement("div");
-    headerDiv.className = "list-empty";
-    headerDiv.style.fontWeight = "600";
-    headerDiv.textContent = category;
-    headerItem.appendChild(headerDiv);
-    shortcutsList.appendChild(headerItem);
-
-    for (const shortcut of items) {
-      const item = createXUL(doc, "richlistitem");
-      (item as any).value = shortcut.id;
-
-      const wrapper = doc.createElement("div");
-      wrapper.style.display = "flex";
-      wrapper.style.alignItems = "center";
-
+  renderGroupedList(
+    doc,
+    shortcutsList,
+    shortcuts,
+    (shortcut) => shortcut.category || getString("pref-shortcut-category-other"),
+    (category) => category,
+    (shortcut, wrapper) => {
       const nameSpan = doc.createElement("span");
       nameSpan.textContent = shortcut.name;
-      nameSpan.style.cssText = "flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+      nameSpan.className = "pref-list-name";
 
       const keySpan = doc.createElement("span");
       keySpan.textContent = formatShortcutKey(shortcut.currentKey);
-      keySpan.style.cssText = "width: 120px; font-family: monospace; font-size: 12px; white-space: nowrap; text-align: center;";
+      keySpan.className = "pref-list-key";
 
       wrapper.appendChild(nameSpan);
       wrapper.appendChild(keySpan);
-      item.appendChild(wrapper);
-      shortcutsList.appendChild(item);
-    }
-  }
+    },
+  );
 }
 
+/**
+ * Format a key combination string (e.g. "control,shift,c") into a human-readable label.
+ * Modifier names are resolved via i18n keys so the display matches the active locale.
+ */
 export function formatShortcutKey(keyCombo: string): string {
   return keyCombo
     .split(",")
@@ -63,13 +45,13 @@ export function formatShortcutKey(keyCombo: string): string {
       switch (key) {
         case "control":
         case "ctrl":
-          return "Ctrl";
+          return getString("pref-shortcut-key-ctrl");
         case "meta":
-          return "Cmd";
+          return getString("pref-shortcut-key-cmd");
         case "shift":
-          return "Shift";
+          return getString("pref-shortcut-key-shift");
         case "alt":
-          return "Alt";
+          return getString("pref-shortcut-key-alt");
         default:
           return key.charAt(0).toUpperCase() + key.slice(1);
       }

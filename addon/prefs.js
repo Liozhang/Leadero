@@ -141,6 +141,9 @@ pref("security.autoApproveReadOps", true);
 // Tool Approval Bypass
 pref("security.bypassMode", false);
 pref("security.bypassWhitelist", "[]");
+// Bypass mode kind: "all" (skip approval for every tool) or "whitelist" (only skip listed tools).
+// Stored separately from bypassWhitelist so an empty whitelist is unambiguous.
+pref("security.bypassModeKind", "whitelist");
 
 // MinerU PDF Parser Settings
 pref("pdfParser.mineru.enabled", false);
