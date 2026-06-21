@@ -189,4 +189,4 @@ const Heatmap = React.memo(function Heatmap({
   );
 });
 
-export default Heatmap;
+export { Heatmap };
