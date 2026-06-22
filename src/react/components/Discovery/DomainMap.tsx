@@ -63,11 +63,10 @@ function trunc(s: string, n: number): string {
   return s.length > n ? s.slice(0, n - 2) + '..' : s;
 }
 
-let _relationLabels: Record<string, string> | undefined;
-
 function getRelationLabels(): Record<string, string> {
-  if (_relationLabels) return _relationLabels;
-  _relationLabels = {
+  // Rebuild on every call: getString() caches internally, and module-level cache
+  // would freeze stale values if iframe locale isn't loaded yet on first call.
+  return {
     works_at: getString('discovery-relation-works_at'),
     publishes_in: getString('discovery-relation-publishes_in'),
     uses_technology: getString('discovery-relation-uses_technology'),
@@ -78,7 +77,6 @@ function getRelationLabels(): Record<string, string> {
     presented_at: getString('discovery-relation-presented_at'),
     affiliated_with: getString('discovery-relation-affiliated_with'),
   };
-  return _relationLabels;
 }
 
 // ── Component ──

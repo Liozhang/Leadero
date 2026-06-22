@@ -11,6 +11,11 @@
 
 import relationManager from "../relations/RelationManager";
 
+// ── Constants ──────────────────────────────────────────────────────
+
+/** Maximum number of nodes in a single BFS graph to bound runtime & memory. */
+const MAX_GRAPH_NODES = 150;
+
 // ── Types ──────────────────────────────────────────────────────────
 
 export interface PaperNode {
@@ -94,6 +99,8 @@ class CitationGraphBuilder {
     let qi = 0;
 
     while (qi < queue.length) {
+      if (nodeMap.size >= MAX_GRAPH_NODES) break;
+
       const { itemId, d } = queue[qi++];
 
       if (!nodeMap.has(itemId)) {
@@ -155,6 +162,8 @@ class CitationGraphBuilder {
       let qi = 0;
 
       while (qi < queue.length) {
+        if (nodeMap.size >= MAX_GRAPH_NODES) break;
+
         const { itemId, d } = queue[qi++];
 
         if (!nodeMap.has(itemId)) {

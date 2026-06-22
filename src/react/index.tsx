@@ -130,7 +130,7 @@ export function renderTranslatePanel(
   container: HTMLElement,
   props: { itemId?: number },
 ): void {
-  mountElement(container, <TranslatePanel />, 'createRoot-translate');
+  mountElement(container, <TranslatePanel itemId={props.itemId} />, 'createRoot-translate');
 }
 
 /**

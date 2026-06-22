@@ -18,8 +18,6 @@ import { registerCollectionMenu, unregisterCollectionMenu } from "./ui/MenuRegis
 import { registerSidebar, unregisterSidebar } from "./modules/sidebar";
 import { registerReaderSections, unregisterReaderSections } from "./modules/readerSections";
 import { registerItemTreeColumns } from "./modules/itemTree";
-import { registerAIInfoRows } from "./modules/infoRow";
-import { registerCustomRow } from "./modules/itemTreeRow";
 import noteTemplate from "./modules/noteTemplate";
 import { registerReaderContextMenu } from "./modules/readerContextMenu";
 import AICache from "./core/cache/AICache";
@@ -415,8 +413,6 @@ async function onStartup() {
   registerNotifier();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerItemTreeColumns();
-  registerAIInfoRows();
-  registerCustomRow();
 
   // Initialize item metrics tracker (auto-fetch JCR data for new items)
   // Tracker always runs for background scoring; column visibility is controlled by pref
@@ -467,6 +463,9 @@ async function onStartup() {
 async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
   win.MozXULElement.insertFTLIfNeeded(
     `${_globalThis.addon.data.config.addonRef}-mainWindow.ftl`,
+  );
+  win.MozXULElement.insertFTLIfNeeded(
+    `${_globalThis.addon.data.config.addonRef}-addon.ftl`,
   );
 
   registerStyleSheet(win);

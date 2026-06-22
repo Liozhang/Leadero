@@ -140,6 +140,9 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'research-dimensions-title', 'research-sections-title',
   'research-phase-exploration', 'research-phase-deep-dive', 'research-phase-outline',
   'research-phase-writing', 'research-phase-review',
+  // Research Project (Domain Discovery mining) — 4-phase pipeline labels
+  'research-project-phase-exploration', 'research-project-phase-investigation',
+  'research-project-phase-relation-building', 'research-project-phase-domain-synthesis',
   // Time formatting (used by DomainList formatTimeAgo)
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];

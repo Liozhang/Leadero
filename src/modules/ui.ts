@@ -32,17 +32,13 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   doc.documentElement?.appendChild(itemTreeStyles);
   sheets.push(itemTreeStyles);
 
-  // KaTeX CSS for LaTeX formula rendering in Zotero notes
-  // Loaded via <link> as a best-effort enhancement — the iframe path
-  // (loadKatexStyles → XHR → <style>) is the primary loading mechanism.
-  const katexStyles = doc.createElementNS(HTML_NS, "link");
-  katexStyles.setAttribute("type", "text/css");
-  katexStyles.setAttribute("rel", "stylesheet");
-  katexStyles.setAttribute("href",
-    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/katex-bundled.css`);
-  katexStyles.addEventListener("error", () => katexStyles.remove());
-  doc.documentElement?.appendChild(katexStyles);
-  sheets.push(katexStyles);
+  // KaTeX CSS is NOT registered in the XUL main window — it triggers
+  // "XML Parsing Error: not well-formed" because Gecko parses chrome://
+  // stylesheets referenced from XUL documents as XML, and the large base64
+  // data URIs (60+ embedded woff2 fonts) break XML well-formedness.
+  // The iframe path (loadKatexStyles → XHR → <style> injection) is the
+  // sole loading mechanism and works correctly because HTML documents
+  // parse CSS as plain text.
 
   windowStyleSheets.set(win, sheets);
 }

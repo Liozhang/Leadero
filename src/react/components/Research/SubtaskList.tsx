@@ -17,6 +17,18 @@ export const PHASE_LABELS: Record<string, string> = {
   review: 'research-phase-review',
 };
 
+// Research Project (Domain Discovery mining) uses a distinct 4-phase pipeline:
+// exploration → investigation → relation-building → domain-synthesis.
+// See src/core/pipeline/presets/research-project.ts.
+export const PROJECT_PHASE_ORDER = ['exploration', 'investigation', 'relation-building', 'domain-synthesis'];
+
+export const PROJECT_PHASE_LABELS: Record<string, string> = {
+  exploration: 'research-project-phase-exploration',
+  investigation: 'research-project-phase-investigation',
+  'relation-building': 'research-project-phase-relation-building',
+  'domain-synthesis': 'research-project-phase-domain-synthesis',
+};
+
 export function SubtaskList({ title, items, subIndex }: {
   title: string;
   items: string[];

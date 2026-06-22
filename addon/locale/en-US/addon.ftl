@@ -287,32 +287,15 @@ itemtree-status-label = AI Status
 itemtree-keywords-label = AI Keywords
 itemtree-analyzing = AI analyzing...
 itemtree-analysis-failed = Analysis failed
-itemtree-copy-summary = Copy Summary
 itemtree-re-analyze = Re-analyze
 itemtree-view-details = View Details
-itemtree-analyze-btn = Analyze
-itemtree-open-pdf = Open PDF
-itemtree-add-note = Add Note
-itemtree-find-related = Find Related
 itemtree-show-all = Show All
-itemtree-status-pending = Pending
 itemtree-status-analyzed = Analyzed
-itemtree-status-unknown = Unknown
-itemtree-reading-progress = Reading Progress
-itemtree-reading-stats = { $annotations } annotation{ $annotations ->
-    [one]
-    *[other] s
-}, { $notes } note{ $notes ->
-    [one]
-    *[other] s
-}
 itemtree-related-items = Related Items
 itemtree-items-count = { $count ->
     [one] item
     *[other] items
 }
-itemtree-more = more
-itemtree-no-related = No related items
 itemtree-jif-label = Impact Factor
 itemtree-quartile-label = Quartile
 itemtree-cass-quartile-label = CAS Quartile
@@ -942,15 +925,6 @@ diff-annotations-deleted = - { $count } Annotation(s) Deleted
 diff-annotation-updated = Annotation updated
 diff-no-changes = No field changes detected
 
-# Note Edit Section
-note-edit-section-head = AI Edit
-note-edit-section-sidenav-tooltip = Edit note with AI
-note-edit-btn = Edit with AI
-note-edit-instruction-placeholder = e.g., Make it more concise, Improve grammar...
-note-edit-generating = AI is rewriting...
-note-edit-accept = Accept Changes
-note-edit-reject = Reject
-note-edit-no-text = No text to edit
 note-version-title = Note Versions
 note-version-empty = No saved versions
 note-version-restore = Restore
@@ -1503,6 +1477,11 @@ research-phase-deep-dive = Deep Dive
 research-phase-outline = Outline
 research-phase-writing = Writing
 research-phase-review = Review
+# Research Project (Domain Discovery mining) — 4-phase pipeline
+research-project-phase-exploration = Scoping
+research-project-phase-investigation = Investigation
+research-project-phase-relation-building = Relation Building
+research-project-phase-domain-synthesis = Synthesis
 research-cancel = Cancel Research
 research-phase-label = Phase { $index }/{ $total }: { $name }
 research-dimension-label = — Dimension { $index }/{ $total }

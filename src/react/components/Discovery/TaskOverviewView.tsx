@@ -14,7 +14,7 @@ import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import Button from '../ui/Button';
-import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
+import { SubtaskList, PHASE_ORDER, PHASE_LABELS, PROJECT_PHASE_ORDER, PROJECT_PHASE_LABELS } from '../Research/SubtaskList';
 
 // ── Types ──
 
@@ -49,11 +49,17 @@ interface Props {
   domainId: string;
   sessionId: string;
   onCancel: () => void;
+  /**
+   * When true, use the Research Project (Domain Discovery mining) 4-phase
+   * pipeline labels instead of the default Research 5-phase labels.
+   * See src/core/pipeline/presets/research-project.ts.
+   */
+  isMining?: boolean;
 }
 
 // ── Component ──
 
-export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCancel }) => {
+export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCancel, isMining }) => {
 
   const handleCancel = useCallback(async () => {
     try {
@@ -172,7 +178,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
       <div className="task-header">
         <div className="task-question">{session.question}</div>
         <div className="task-meta">
-          <StatusBadge
+          <TaskStatusBadge
             status={session.status}
             label={getString(`research-status-${session.status}`) || session.status}
           />
@@ -192,7 +198,13 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
 
       {/* Active: progress view */}
       {isActive && (
-        <TaskProgressView progress={progress} isPaused={isPaused} onCancel={handleCancel} onResume={onResume} />
+        <TaskProgressView
+          progress={progress}
+          isPaused={isPaused}
+          onCancel={handleCancel}
+          onResume={onResume}
+          isMining={isMining}
+        />
       )}
 
       {/* Completed: report + bibliography */}
@@ -210,6 +222,7 @@ function TaskProgressView({
   isPaused,
   onCancel,
   onResume,
+  isMining,
 }: {
   progress: {
     version: number;
@@ -223,8 +236,14 @@ function TaskProgressView({
   isPaused: boolean;
   onCancel: () => void;
   onResume: () => void;
+  isMining?: boolean;
 }) {
   const { phaseEvents, latestDetail, dimensions, sections, toolCallCount } = progress;
+
+  // Mining uses the 4-phase Research Project pipeline; default uses the 5-phase
+  // Research task pipeline. See src/core/pipeline/presets/research-project.ts.
+  const phaseOrder = isMining ? PROJECT_PHASE_ORDER : PHASE_ORDER;
+  const phaseLabels = isMining ? PROJECT_PHASE_LABELS : PHASE_LABELS;
 
   const latestPhase = phaseEvents.length > 0 ? phaseEvents[phaseEvents.length - 1]!.phase : null;
   const completedNames = new Set<string>();
@@ -236,7 +255,7 @@ function TaskProgressView({
     }
   }
 
-  const phaseSegments = PHASE_ORDER.map(name => ({
+  const phaseSegments = phaseOrder.map(name => ({
     name,
     isCompleted: completedNames.has(name),
     isActive: latestPhase?.name === name,
@@ -244,6 +263,12 @@ function TaskProgressView({
 
   const subIndex = latestPhase?.subIndex;
   const activePhaseName = latestPhase?.name;
+
+  // Map active phase to the subtask list trigger.
+  // - Default Research: dimensions on 'deep-dive', sections on 'writing'
+  // - Mining Project: dimensions on 'investigation', sections on 'domain-synthesis'
+  const dimensionsPhase = isMining ? 'investigation' : 'deep-dive';
+  const sectionsPhase = isMining ? 'domain-synthesis' : 'writing';
 
   return (
     <div className="task-progress">
@@ -256,7 +281,7 @@ function TaskProgressView({
             )}
             <div
               className={`research-phase-step${seg.isCompleted ? ' completed' : ''}${seg.isActive ? ' active' : ''}`}
-              title={getString(PHASE_LABELS[seg.name] || seg.name)}
+              title={getString(phaseLabels[seg.name] || seg.name)}
             >
               <span className="research-phase-dot">
                 {seg.isCompleted ? (
@@ -265,7 +290,7 @@ function TaskProgressView({
                   <span className="research-phase-spinner" />
                 ) : null}
               </span>
-              <span className="research-phase-label">{getString(PHASE_LABELS[seg.name] || seg.name)}</span>
+              <span className="research-phase-label">{getString(phaseLabels[seg.name] || seg.name)}</span>
             </div>
           </React.Fragment>
         ))}
@@ -279,10 +304,10 @@ function TaskProgressView({
       )}
 
       {/* Sub-task lists */}
-      {activePhaseName === 'deep-dive' && dimensions.length > 0 && (
+      {activePhaseName === dimensionsPhase && dimensions.length > 0 && (
         <SubtaskList title={getString('research-dimensions-title')} items={dimensions} subIndex={subIndex} />
       )}
-      {activePhaseName === 'writing' && sections.length > 0 && (
+      {activePhaseName === sectionsPhase && sections.length > 0 && (
         <SubtaskList title={getString('research-sections-title')} items={sections} subIndex={subIndex} />
       )}
 
@@ -402,9 +427,9 @@ function renderBibliographyTab(report: TaskSession['report'], onOpenItem: (itemI
   );
 }
 
-// ── Import StatusBadge (same pattern as Discovery) ──
+// ── Task-local StatusBadge (uses research-dash-status-badge class) ──
 
-function StatusBadge({ status, label }: { status: string; label: string }) {
+function TaskStatusBadge({ status, label }: { status: string; label: string }) {
   const cls = status === 'completed' ? 'completed'
     : status === 'failed' ? 'failed'
     : status === 'mining' || status === 'executing' ? 'mining'

@@ -375,6 +375,16 @@ export function setItemAIStatus(
     lastAnalyzed: Date.now(),
   });
 
+  // LRU: 超过 5000 条时按 lastAnalyzed 升序删 10%（最老的先删）
+  if (itemAIData.size > 5000) {
+    const entries = [...itemAIData.entries()]
+      .sort((a, b) => (a[1].lastAnalyzed ?? 0) - (b[1].lastAnalyzed ?? 0));
+    const deleteCount = Math.ceil(entries.length * 0.1);
+    for (let i = 0; i < deleteCount; i++) {
+      itemAIData.delete(entries[i][0]);
+    }
+  }
+
   triggerTreeRefresh();
 }
 

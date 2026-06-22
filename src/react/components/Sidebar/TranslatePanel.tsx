@@ -45,10 +45,10 @@ function getPref(key: string): boolean {
 }
 
 interface TranslatePanelProps {
-  onClose?: () => void;
+  itemId?: number;
 }
 
-export function TranslatePanel({ onClose }: TranslatePanelProps) {
+export function TranslatePanel({ itemId }: TranslatePanelProps) {
   const api = useLeaderoAPI();
   const [sourceText, setSourceText] = useState<string>('');
   const [status, setStatus] = useState<TranslateStatus>('idle');
@@ -152,12 +152,8 @@ export function TranslatePanel({ onClose }: TranslatePanelProps) {
     }
   }, []);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') onClose?.();
-  }, [onClose]);
-
   return (
-    <div className="translate-panel" onKeyDown={handleKeyDown} tabIndex={-1}>
+    <div className="translate-panel" tabIndex={-1}>
       {/* Block 1: Source text */}
       <div className="translate-panel-source">
         <div className="translate-panel-source-header">

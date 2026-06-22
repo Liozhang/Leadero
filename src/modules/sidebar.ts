@@ -10,6 +10,7 @@
 import { buildLeaderoAPI } from '../bridge/LeaderoAPI';
 import { createSidebarBridge } from '../bridge/SidebarBridge';
 import chatWindowManager from '../ui/chat/ChatWindowManager';
+import { pollUntilReady } from '../utils/pollUntilReady';
 import { getPrefDynamic, setPrefDynamic } from '../utils/prefs';
 
 // Library sidebar (item pane)
@@ -27,6 +28,7 @@ const sidebarState = new Map<Window, {
   library: { isVisible: boolean; savedCollapsed: boolean | null };
   reader: { isVisible: boolean; savedCollapsed: boolean | null; savedWidth: number | null };
   readerObserver?: MutationObserver;
+  mountAbort?: () => void;
 }>();
 
 type SidebarLocation = 'library' | 'reader';
@@ -84,7 +86,12 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
         if (st) delete st.readerObserver;
       }
     });
-    observer.observe(doc, { childList: true, subtree: true });
+    const zoteroPane = doc.getElementById('zotero-pane');
+    if (zoteroPane) {
+      observer.observe(zoteroPane, { childList: true, subtree: true });
+    } else if (doc.body) {
+      observer.observe(doc.body, { childList: true, subtree: true });
+    }
     // Auto-disconnect after 30s to avoid permanent listening
     setTimeout(() => {
       observer.disconnect();
@@ -155,8 +162,14 @@ export function unregisterSidebar(win: Window): void {
   }
   // Disconnect reader observer if still listening
   state?.readerObserver?.disconnect();
+  // Cancel any pending React mount poll
+  state?.mountAbort?.();
 
   for (const el of elements) {
+    if (el instanceof HTMLElement) {
+      const root = el.querySelector('#leadero-react-root') as HTMLElement | null;
+      if (root) (win as any).LeaderoReact?.unmountFromElement?.(root);
+    }
     el.remove();
   }
   registeredElements.delete(win);
@@ -168,15 +181,13 @@ const savedDisplayValues = new Map<string, Map<string, string>>();
 
 /** Known Zotero-native child IDs in #zotero-item-pane (never touch other plugins) */
 const NATIVE_ITEM_PANE_CHILDREN = new Set([
-  'zotero-view-item',
   'zotero-item-pane-content',
-  'zotero-view-item-note-wrapper',
+  'zotero-view-item-sidenav',
 ]);
 
 /** Known Zotero-native child IDs in #zotero-context-pane */
 const NATIVE_CONTEXT_PANE_CHILDREN = new Set([
   'zotero-context-pane-inner',
-  'zotero-context-pane-content',
   'zotero-context-pane-sidenav',
 ]);
 
@@ -370,14 +381,24 @@ function restoreCollapsedState(win: Window, savedCollapsed: boolean | null): voi
   }
 }
 
-/** Mount React into a container with the given location */
-function mountReact(win: Window, container: HTMLElement, location: SidebarLocation): void {
-  // Expose API once (shared by both mounts)
+/**
+ * Ensure leaderoAPI is initialized on the window (idempotent).
+ * Shared by sidebar mount and reader section registration so that
+ * reader sections work even when the chat sidebar was never mounted.
+ */
+export function ensureLeaderoAPI(win: Window): void {
   if (!(win as any).leaderoAPI) {
     (win as any).leaderoAPI = buildLeaderoAPI();
   }
+}
+
+/** Mount React into a container with the given location */
+function mountReact(win: Window, container: HTMLElement, location: SidebarLocation): void {
+  // Expose API once (shared by both mounts)
+  ensureLeaderoAPI(win);
 
   const tryMount = (): boolean => {
+    if (!container.isConnected) return true; // container detached — stop polling
     const LeaderoReact = (win as any).LeaderoReact;
     if (LeaderoReact && typeof LeaderoReact.renderChatSidebar === 'function') {
       LeaderoReact.renderChatSidebar(container, location);
@@ -386,13 +407,14 @@ function mountReact(win: Window, container: HTMLElement, location: SidebarLocati
     return false;
   };
 
-  if (!tryMount()) {
-    let attempts = 0;
-    const poll = setInterval(() => {
-      if (tryMount() || attempts > 50) {
-        clearInterval(poll);
-      }
-      attempts++;
-    }, 200);
-  }
+  // Cancel any previously pending mount poll for this window before starting a new one.
+  const state = sidebarState.get(win);
+  state?.mountAbort?.();
+
+  const abort = pollUntilReady(tryMount, () => {
+    // Mount succeeded — clear the abort slot so unregister won't call a stale no-op.
+    const st = sidebarState.get(win);
+    if (st && st.mountAbort === abort) st.mountAbort = undefined;
+  });
+  if (state) state.mountAbort = abort;
 }

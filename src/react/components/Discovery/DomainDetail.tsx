@@ -55,6 +55,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
   const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
   const [entityError, setEntityError] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
+  const [cancellingMining, setCancellingMining] = useState(false);
   const [miningConfigOpen, setMiningConfigOpen] = useState(false);
   const [activeTaskSession, setActiveTaskSession] = useState<any>(null);
   const PAGE_SIZE = 20;
@@ -200,6 +201,21 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     }
   }, [pendingDeleteDomain, onDeleteDomain, domainId]);
 
+  const handleCancelMining = useCallback(async () => {
+    if (cancellingMining) return;
+    setCancellingMining(true);
+    setDomainError(null);
+    try {
+      await discRequest('discovery.cancelMining', { domainId });
+      await fetchDomain();
+    } catch (e: any) {
+      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
+      setDomainError(msg);
+    } finally {
+      setCancellingMining(false);
+    }
+  }, [cancellingMining, domainId, fetchDomain]);
+
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 
   // Hooks must be called before any conditional return (Rules of Hooks).
@@ -310,6 +326,18 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
             >
               {getString('discovery-start-research')}
             </Button>
+            {domain.status === 'mining' && (
+              <Button
+                size="md"
+                variant="outline"
+                className="discovery-header-cancel-mining-btn"
+                loading={cancellingMining}
+                disabled={cancellingMining}
+                onClick={handleCancelMining}
+              >
+                {getString('discovery-cancel-mining')}
+              </Button>
+            )}
             {onDeleteDomain && (
               <div className="discovery-header-actions">
                 <button
@@ -351,6 +379,11 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   domainId={domainId}
                   sessionId={activeTaskSession.sessionId}
                   onCancel={() => setActiveTaskSession(null)}
+                  // Mining sessions use the 4-phase research-project pipeline
+                  // (sessionId starts with 'research-project-'); deep-research
+                  // sessions use the 5-phase research-task pipeline.
+                  isMining={typeof activeTaskSession.sessionId === 'string'
+                    && activeTaskSession.sessionId.startsWith('research-project-')}
                 />
               ) : (
                 <>

@@ -7,8 +7,13 @@
 
 import { getLocaleID } from '../utils/locale';
 import { getPref } from '../utils/prefs';
+import { pollUntilReady } from '../utils/pollUntilReady';
+import { ensureLeaderoAPI } from './sidebar';
 
 const registeredPaneIDs: string[] = [];
+
+/** Track pending polls per body element so onDestroy can abort them. */
+const pendingPolls = new WeakMap<HTMLElement, () => void>();
 
 // Use Zotero built-in accent colors to match native pane icon style
 const SECTION_COLORS: Record<string, string> = {
@@ -49,6 +54,10 @@ function applyBrandColor(win: Window, body: HTMLElement, paneID: string): void {
 }
 
 export function registerReaderSections(win: Window): void {
+  // Ensure leaderoAPI is available for reader sections even if the chat
+  // sidebar was never mounted (e.g. user only uses Paper Graph).
+  ensureLeaderoAPI(win);
+
   const mgr = Zotero.ItemPaneManager;
   const pluginID = _globalThis.addon.data.config.addonID;
 
@@ -73,6 +82,8 @@ export function registerReaderSections(win: Window): void {
         waitForReactAndMount(win, body, item.id);
       },
       onDestroy: ({ body }) => {
+        pendingPolls.get(body)?.();
+        pendingPolls.delete(body);
         (win as any).LeaderoReact?.unmountFromElement?.(body);
       },
     });
@@ -91,14 +102,16 @@ export function registerReaderSections(win: Window): void {
       l10nID: getLocaleID('graph-section-tooltip'),
       icon: 'chrome://leadero/content/icons/citation-graph-20.svg',
     },
-    onItemChange: ({ tabType, setEnabled }) => {
-      setEnabled(tabType === 'library');
+    onItemChange: ({ item, tabType, setEnabled }) => {
+      setEnabled(tabType === 'library' && item.isRegularItem());
     },
     onRender: ({ body, item }) => {
       applyBrandColor(win, body, 'leadero-paper-graph');
       waitForReactAndMountGraph(win, body, item.id);
     },
     onDestroy: ({ body }) => {
+      pendingPolls.get(body)?.();
+      pendingPolls.delete(body);
       (win as any).LeaderoReact?.unmountFromElement?.(body);
     },
   });
@@ -114,29 +127,23 @@ function waitForReactAndMountGraph(
   itemId: number,
 ): void {
   const tryMount = (): boolean => {
+    if (!body.isConnected) return true; // body detached — stop polling
     const React = (win as any).LeaderoReact;
-    if (!React) return false;
-    if (typeof React.renderPaperGraphSection === 'function') {
+    if (React && typeof React.renderPaperGraphSection === 'function') {
       React.renderPaperGraphSection(body, { itemId });
       return true;
     }
     return false;
   };
-
-  if (!tryMount()) {
-    let attempts = 0;
-    const poll = setInterval(() => {
-      if (tryMount() || attempts > 50) {
-        clearInterval(poll);
-      }
-      attempts++;
-    }, 200);
-  }
+  const abort = pollUntilReady(tryMount, () => {
+    pendingPolls.delete(body);
+  });
+  pendingPolls.set(body, abort);
 }
 
 /**
  * Poll for React bundle readiness before mounting Translate (max ~10s).
- * Mirrors the pattern in sidebar.ts:333-356.
+ * Mirrors the pattern in sidebar.ts.
  */
 function waitForReactAndMount(
   win: Window,
@@ -144,24 +151,18 @@ function waitForReactAndMount(
   itemId: number,
 ): void {
   const tryMount = (): boolean => {
+    if (!body.isConnected) return true; // body detached — stop polling
     const React = (win as any).LeaderoReact;
-    if (!React) return false;
-    if (typeof React.renderTranslatePanel === 'function') {
+    if (React && typeof React.renderTranslatePanel === 'function') {
       React.renderTranslatePanel(body, { itemId });
       return true;
     }
     return false;
   };
-
-  if (!tryMount()) {
-    let attempts = 0;
-    const poll = setInterval(() => {
-      if (tryMount() || attempts > 50) {
-        clearInterval(poll);
-      }
-      attempts++;
-    }, 200);
-  }
+  const abort = pollUntilReady(tryMount, () => {
+    pendingPolls.delete(body);
+  });
+  pendingPolls.set(body, abort);
 }
 
 export function unregisterReaderSections(): void {

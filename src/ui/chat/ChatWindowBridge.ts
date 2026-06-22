@@ -597,9 +597,6 @@ export class ChatWindowBridge {
             'diff-chars-count', 'diff-chars-delta', 'diff-insert-position',
             'diff-new-annotation', 'diff-annotation-deleted', 'diff-annotations-deleted',
             'diff-annotation-updated', 'diff-no-changes',
-            // === Note Edit ===
-            'note-edit-btn', 'note-edit-instruction-placeholder', 'note-edit-generating',
-            'note-edit-accept', 'note-edit-reject', 'note-edit-no-text',
             // === Note Versions ===
             'note-version-title', 'note-version-empty', 'note-version-restore',
             'note-version-restoring', 'note-version-restored', 'note-version-restore-failed',
