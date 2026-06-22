@@ -1,0 +1,248 @@
+/* ── Semantic Search Dashboard ── */
+
+.leadero-root .semantic-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  height: 100%;
+}
+
+/* Tab bar */
+.leadero-root .semantic-tabs {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.leadero-root .semantic-tabs .semantic-tab.active {
+  font-weight: 600;
+}
+
+/* ── Search Section ── */
+.leadero-root .semantic-search-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.leadero-root .semantic-search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.leadero-root .semantic-search-input {
+  flex: 1;
+}
+
+.leadero-root .semantic-options-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.leadero-root .semantic-threshold-slider {
+  flex: 1;
+  min-width: 100px;
+  max-width: 250px;
+}
+
+.leadero-root .semantic-threshold-value {
+  font-size: 12px;
+  color: var(--fill-secondary);
+  min-width: 32px;
+}
+
+.leadero-root .semantic-options-spacer {
+  margin-left: 12px;
+}
+
+.leadero-root .semantic-limit-input {
+  width: 60px;
+}
+
+.leadero-root .semantic-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.leadero-root .semantic-scope-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--fill-secondary);
+  cursor: pointer;
+}
+
+.leadero-root .semantic-scope-label input {
+  margin: 0;
+}
+
+.leadero-root .semantic-section-select {
+  width: auto;
+  min-width: 120px;
+}
+
+/* Build index row */
+.leadero-root .semantic-build-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.leadero-root .semantic-build-progress {
+  font-size: 12px;
+  color: var(--accent-blue);
+}
+
+.leadero-root .semantic-build-result {
+  background: var(--fill-quinary);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+
+.leadero-root .semantic-build-result pre {
+  margin: 0;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Model stale warning */
+.leadero-root .semantic-model-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--fill-quinary);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--fill-warning);
+}
+
+.leadero-root .semantic-model-warning span {
+  flex: 1;
+}
+
+/* ── Results ── */
+.leadero-root .semantic-results-header {
+  font-weight: 600;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.leadero-root .semantic-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.leadero-root .semantic-result-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--fill-quinary);
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease;
+}
+
+.leadero-root .semantic-result-item:hover {
+  border-color: var(--accent-blue);
+}
+
+.leadero-root .semantic-result-title {
+  flex: 1;
+  font-weight: 500;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .semantic-result-type {
+  font-size: 11px;
+  color: var(--fill-secondary);
+  flex-shrink: 0;
+}
+
+.leadero-root .semantic-result-similarity {
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.leadero-root .semantic-empty {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+/* ── Similar Section ── */
+.leadero-root .semantic-similar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Duplicates Section ── */
+.leadero-root .semantic-duplicates-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.leadero-root .semantic-scan-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--accent-blue);
+}
+
+.leadero-root .semantic-duplicate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.leadero-root .semantic-duplicate-count {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.leadero-root .semantic-duplicate-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--fill-quinary);
+  border-radius: 6px;
+}
+
+.leadero-root .semantic-duplicate-main {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--accent-red);
+}
+
+.leadero-root .semantic-duplicate-ids {
+  font-size: 11px;
+  color: var(--fill-secondary);
+}

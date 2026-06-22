@@ -1,17 +1,16 @@
 /**
  * SemanticSearchWindowManager — Singleton manager for the Semantic Search window.
  *
- * Opens a standalone XUL window and injects a SemanticSearchPanel instance.
- * The window script (semanticSearchWindow.js) handles initialization.
+ * Opens a standalone XUL window with React iframe and SemanticWindowBridge.
  *
  * @module ui/semantic/SemanticSearchWindowManager
  */
 
-import { SemanticSearchPanel } from './SemanticSearchPanel';
+import { SemanticWindowBridge } from './SemanticWindowBridge';
 
 class SemanticSearchWindowManager {
   private searchWin: Window | null = null;
-  private panelInstance: SemanticSearchPanel | null = null;
+  private bridgeInstance: SemanticWindowBridge | null = null;
 
   async openSearch(): Promise<void> {
     // If window exists, focus it — unless previous init failed
@@ -19,7 +18,7 @@ class SemanticSearchWindowManager {
       if ((this.searchWin as any)._initFailed) {
         try { this.searchWin.close(); } catch { /* ignore */ }
         this.searchWin = null;
-        this.panelInstance = null;
+        this.bridgeInstance = null;
       } else {
         try {
           this.searchWin.focus();
@@ -27,7 +26,7 @@ class SemanticSearchWindowManager {
         } catch {
           try { this.searchWin.close(); } catch { /* ignore */ }
           this.searchWin = null;
-          this.panelInstance = null;
+          this.bridgeInstance = null;
         }
       }
     }
@@ -38,6 +37,10 @@ class SemanticSearchWindowManager {
     ].getService(Components.interfaces.nsIWindowMediator);
     const mainWindow = wm.getMostRecentWindow('navigator:browser');
     if (!mainWindow) return;
+
+    // Create bridge instance and expose to window script
+    const bridge = new SemanticWindowBridge();
+    this.bridgeInstance = bridge;
 
     // Open XUL window
     const searchWin = mainWindow.openDialog(
@@ -50,20 +53,17 @@ class SemanticSearchWindowManager {
 
     this.searchWin = searchWin;
 
-    // Create a new SemanticSearchPanel instance and expose it to the window
-    // script before the load event fires (openDialog returns synchronously
-    // after window creation, before scripts execute).
-    const panel = new SemanticSearchPanel();
-    this.panelInstance = panel;
-    (searchWin as any).__semanticPanel = panel;
+    // Bridge attaches to window — script calls bridge.initialize() / setIframeWindow()
+    bridge.initialize(searchWin);
+    (searchWin as any).__semanticBridge = bridge;
 
-    // Clean up on window close — call destroy() to remove all listeners
+    // Clean up on window close
     searchWin.addEventListener(
       'unload',
       () => {
-        this.panelInstance?.destroy();
+        this.bridgeInstance?.destroy();
         this.searchWin = null;
-        this.panelInstance = null;
+        this.bridgeInstance = null;
       },
       { once: true },
     );
@@ -77,9 +77,9 @@ class SemanticSearchWindowManager {
         // Ignore
       }
     }
-    this.panelInstance?.destroy();
+    this.bridgeInstance?.destroy();
     this.searchWin = null;
-    this.panelInstance = null;
+    this.bridgeInstance = null;
   }
 }
 

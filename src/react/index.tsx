@@ -14,6 +14,7 @@ import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
+import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { loadKatexStyles } from './utils/loadKatexStyles';
 
@@ -41,6 +42,7 @@ import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
 import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
 import trackingDashboardCss from './components/Tracking/TrackingDashboard.css';
+import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 
@@ -61,7 +63,7 @@ try {
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
     leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
-    trackingDashboardCss,
+    trackingDashboardCss, semanticDashboardCss,
     markdownCss, githubCss,
   );
 } catch { /* non-critical */ }
@@ -182,16 +184,21 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
-        initLocaleCache().then(() => {
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
           root.render(
             <Provider store={store}>
-              <BrainDashboard />
+              <ErrorBoundary fallbackMessage="Brain failed to render">
+                <BrainDashboard />
+              </ErrorBoundary>
             </Provider>
           );
         }).catch(() => {
           root.render(
             <Provider store={store}>
-              <BrainDashboard />
+              <ErrorBoundary fallbackMessage="Brain failed to render">
+                <BrainDashboard />
+              </ErrorBoundary>
             </Provider>
           );
         });
@@ -207,13 +214,17 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         Promise.race([initLocaleCache(), localeTimeout]).then(() => {
           root.render(
             <Provider store={store}>
-              <UsageDashboard initialTab={e.data.initialTab} />
+              <ErrorBoundary fallbackMessage="Usage failed to render">
+                <UsageDashboard initialTab={e.data.initialTab} />
+              </ErrorBoundary>
             </Provider>
           );
         }).catch(() => {
           root.render(
             <Provider store={store}>
-              <UsageDashboard initialTab={e.data.initialTab} />
+              <ErrorBoundary fallbackMessage="Usage failed to render">
+                <UsageDashboard initialTab={e.data.initialTab} />
+              </ErrorBoundary>
             </Provider>
           );
         });
@@ -224,16 +235,21 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         cleanup();
         const bridge = new PostMessageBridge();
         (window as any).__bridge = bridge;
-        initLocaleCache().then(() => {
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
           root.render(
             <Provider store={store}>
-              <ResearchDashboard />
+              <ErrorBoundary fallbackMessage="Research failed to render">
+                <ResearchDashboard />
+              </ErrorBoundary>
             </Provider>
           );
         }).catch(() => {
           root.render(
             <Provider store={store}>
-              <ResearchDashboard />
+              <ErrorBoundary fallbackMessage="Research failed to render">
+                <ResearchDashboard />
+              </ErrorBoundary>
             </Provider>
           );
         });
@@ -290,6 +306,31 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         });
         return;
       }
+      // Semantic Search init
+      if (e.data?.type === 'leadero-semantic-init') {
+        cleanup();
+        const bridge = new PostMessageBridge();
+        (window as any).__bridge = bridge;
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
+          root.render(
+            <Provider store={store}>
+              <ErrorBoundary fallbackMessage="Semantic Search failed to render">
+                <SemanticDashboard />
+              </ErrorBoundary>
+            </Provider>
+          );
+        }).catch(() => {
+          root.render(
+            <Provider store={store}>
+              <ErrorBoundary fallbackMessage="Semantic Search failed to render">
+                <SemanticDashboard />
+              </ErrorBoundary>
+            </Provider>
+          );
+        });
+        return;
+      }
       // Chat init
       if (e.data?.type === 'leadero-init') {
         cleanup();
@@ -297,17 +338,22 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         (window as any).__bridge = bridge;
         (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
         // Await locale cache before rendering ChatPane to avoid raw i18n key flash
-        initLocaleCache().then(() => {
+        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
           root.render(
             <Provider store={store}>
-              <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+              <ErrorBoundary fallbackMessage="Chat failed to render">
+                <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+              </ErrorBoundary>
             </Provider>
           );
         }).catch(() => {
           // Render even if locale cache fails — strings fall back to raw keys
           root.render(
             <Provider store={store}>
-              <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+              <ErrorBoundary fallbackMessage="Chat failed to render">
+                <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
+              </ErrorBoundary>
             </Provider>
           );
         });
