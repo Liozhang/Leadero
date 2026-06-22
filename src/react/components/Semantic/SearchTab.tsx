@@ -11,6 +11,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import Button from '../ui/Button';
+import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
 import { ModelInfo, SearchResult, SECTION_OPTIONS, getSimilarityColor } from './types';
 
@@ -90,7 +91,6 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           onKeyDown={e => {
             if (e.key === 'Enter' && !isSearching) onSearchSubmit();
           }}
-          autoFocus
         />
         <Button
           variant="solid"
@@ -158,14 +158,16 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
 
       {/* Build index controls */}
       <div className="semantic-build-row">
-        <Button
+        <ConfirmButton
           variant="outline"
           size="md"
-          disabled={isBuilding}
-          onClick={onBuildIndex}
+          confirmMessage={getString('semantic-build-confirm')}
+          confirmLabel={getString('semantic-build-confirm-label')}
+          cancelLabel={getString('semantic-build-cancel-confirm')}
+          onConfirm={onBuildIndex}
         >
           {getString('semantic-build-index')}
-        </Button>
+        </ConfirmButton>
         {buildProgress && (
           <span className="semantic-build-progress">
             {getString('semantic-building', { args: buildProgress })}
@@ -186,9 +188,16 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
       {modelInfo?.hasStaleChunks && (
         <div className="semantic-model-warning">
           <span>{getString('semantic-model-changed-warning')}</span>
-          <Button variant="outline" size="md" onClick={onRebuildIndex}>
+          <ConfirmButton
+            variant="outline"
+            size="md"
+            confirmMessage={getString('semantic-build-confirm')}
+            confirmLabel={getString('semantic-rebuild-confirm-label')}
+            cancelLabel={getString('semantic-build-cancel-confirm')}
+            onConfirm={onRebuildIndex}
+          >
             {getString('semantic-rebuild')}
-          </Button>
+          </ConfirmButton>
         </div>
       )}
 
@@ -220,7 +229,15 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
             <div
               key={r.itemID}
               className="semantic-result-item"
+              role="button"
+              tabIndex={0}
               onClick={() => onOpenItem(r.itemID)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpenItem(r.itemID);
+                }
+              }}
             >
               <span className="semantic-result-title">{r.title || `Item ${r.itemID}`}</span>
               {r.type && <span className="semantic-result-type">{r.type}</span>}

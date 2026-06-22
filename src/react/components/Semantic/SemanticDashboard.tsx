@@ -11,7 +11,7 @@
  * @module react/components/Semantic/SemanticDashboard
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
@@ -50,9 +50,25 @@ export function SemanticDashboard(): React.ReactElement {
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<{ current: number; total: number } | null>(null);
   const [duplicateResults, setDuplicateResults] = useState<DuplicateGroup[]>([]);
+  const [hasScanned, setHasScanned] = useState(false);
 
   // Model info
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
+
+  // Race-condition guards for search / findSimilar (BUG-2)
+  const searchRequestId = useRef(0);
+  const similarRequestId = useRef(0);
+
+  // Progress watchdog timestamps (BUG-4)
+  const buildProgressAt = useRef<number>(Date.now());
+  const scanProgressAt = useRef<number>(Date.now());
+
+  // Refresh model info callback (DATA-1)
+  const refreshModelInfo = useCallback(() => {
+    semanticRequest<ModelInfo>('semantic.getModelInfo')
+      .then(info => { if (info) setModelInfo(info); })
+      .catch(() => {});
+  }, []);
 
   // Listen for fire-and-forget notifications
   useEffect(() => {
@@ -61,6 +77,7 @@ export function SemanticDashboard(): React.ReactElement {
 
     const unsubProgress = bridge.on('semantic.buildProgress', (p: { current: number; total: number }) => {
       setBuildProgress(p);
+      buildProgressAt.current = Date.now();
     });
     const unsubComplete = bridge.on('semantic.buildComplete', (r: {
       processed: number; skipped: number; errors: number; failedList?: string;
@@ -70,6 +87,8 @@ export function SemanticDashboard(): React.ReactElement {
       setBuildResult(getString('semantic-build-done', {
         args: { processed: r.processed, skipped: r.skipped, errors: r.errors },
       }) + (r.failedList ? `\n\nFailed items:\n${r.failedList}` : ''));
+      // DATA-1: refresh model info to pick up new chunks / dimension changes
+      refreshModelInfo();
     });
     const unsubBuildError = bridge.on('semantic.buildError', (r: { error: string }) => {
       setIsBuilding(false);
@@ -79,16 +98,19 @@ export function SemanticDashboard(): React.ReactElement {
 
     const unsubScanProgress = bridge.on('semantic.scanProgress', (p: { current: number; total: number }) => {
       setScanProgress(p);
+      scanProgressAt.current = Date.now();
     });
     const unsubScanComplete = bridge.on('semantic.scanComplete', (r: { results: DuplicateGroup[] }) => {
       setIsScanning(false);
       setScanProgress(null);
       setDuplicateResults(r.results);
+      setHasScanned(true);
     });
     const unsubScanError = bridge.on('semantic.scanError', (r: { error: string }) => {
       setIsScanning(false);
       setScanProgress(null);
       setError(getString('semantic-scan-failed', { args: { error: r.error } }));
+      setHasScanned(true);
     });
 
     return () => {
@@ -99,18 +121,39 @@ export function SemanticDashboard(): React.ReactElement {
       unsubScanComplete();
       unsubScanError();
     };
-  }, []);
+  }, [refreshModelInfo]);
+
+  // BUG-4: watchdog — if build/scan stalls for >5 min, force-clear loading flags
+  useEffect(() => {
+    const WATCHDOG_INTERVAL_MS = 30_000;
+    const STALE_THRESHOLD_MS = 5 * 60_000;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      if (isBuilding && now - buildProgressAt.current > STALE_THRESHOLD_MS) {
+        setIsBuilding(false);
+        setBuildProgress(null);
+        setError(getString('semantic-build-failed', { args: { error: 'watchdog timeout' } }));
+      }
+      if (isScanning && now - scanProgressAt.current > STALE_THRESHOLD_MS) {
+        setIsScanning(false);
+        setScanProgress(null);
+        setError(getString('semantic-scan-failed', { args: { error: 'watchdog timeout' } }));
+      }
+    }, WATCHDOG_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [isBuilding, isScanning]);
 
   // Load model info on mount
   useEffect(() => {
-    semanticRequest<ModelInfo>('semantic.getModelInfo')
-      .then(info => { if (info) setModelInfo(info); })
-      .catch(() => {});
-  }, []);
+    refreshModelInfo();
+  }, [refreshModelInfo]);
 
   const handleSearch = useCallback(async () => {
     const trimmed = searchQuery.trim();
     if (!trimmed) return;
+
+    // BUG-2: race guard — only the latest request may commit results
+    const myId = ++searchRequestId.current;
 
     setIsSearching(true);
     setError(null);
@@ -123,18 +166,22 @@ export function SemanticDashboard(): React.ReactElement {
         fulltext: useFullText,
         sectionCategory: useFullText ? sectionCategory : undefined,
       }, 30000);
+      if (myId !== searchRequestId.current) return;
       if (results) {
         setSearchResults(results);
         setResultsHeader(getString('semantic-results-count', { args: { count: results.length } }));
       }
     } catch (e: unknown) {
+      if (myId !== searchRequestId.current) return;
       setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
     } finally {
-      setIsSearching(false);
+      if (myId === searchRequestId.current) setIsSearching(false);
     }
   }, [searchQuery, threshold, limit, useFullText, sectionCategory]);
 
   const handleClear = useCallback(() => {
+    searchRequestId.current++;
+    setIsSearching(false);
     setSearchQuery('');
     setSearchResults([]);
     setResultsHeader('');
@@ -142,17 +189,25 @@ export function SemanticDashboard(): React.ReactElement {
   }, []);
 
   const handleFindSimilar = useCallback(async () => {
+    // BUG-2: race guard
+    const myId = ++similarRequestId.current;
+
     setError(null);
     setSearchResults([]);
+    setIsSearching(true);
     setResultsHeader(getString('semantic-results-header-similar'));
     try {
       const results = await semanticRequest<SearchResult[]>('semantic.findSimilar', {
         threshold: 0.80,
         limit: 10,
       }, 30000);
+      if (myId !== similarRequestId.current) return;
       if (results) setSearchResults(results);
     } catch (e: unknown) {
+      if (myId !== similarRequestId.current) return;
       setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+    } finally {
+      if (myId === similarRequestId.current) setIsSearching(false);
     }
   }, []);
 
@@ -161,6 +216,8 @@ export function SemanticDashboard(): React.ReactElement {
     setError(null);
     setDuplicateResults([]);
     setScanProgress(null);
+    setHasScanned(false);
+    scanProgressAt.current = Date.now();
 
     try {
       await semanticRequest('semantic.scanDuplicates', { threshold: 0.90 });
@@ -175,6 +232,7 @@ export function SemanticDashboard(): React.ReactElement {
     setBuildProgress(null);
     setBuildResult(null);
     setError(null);
+    buildProgressAt.current = Date.now();
 
     try {
       await semanticRequest('semantic.buildIndex');
@@ -193,6 +251,7 @@ export function SemanticDashboard(): React.ReactElement {
     setBuildProgress(null);
     setBuildResult(null);
     setError(null);
+    buildProgressAt.current = Date.now();
 
     try {
       await semanticRequest('semantic.rebuildIndex');
@@ -275,7 +334,9 @@ export function SemanticDashboard(): React.ReactElement {
           duplicateResults={duplicateResults}
           isScanning={isScanning}
           scanProgress={scanProgress}
+          hasScanned={hasScanned}
           onScanStart={handleScanDuplicates}
+          onOpenItem={handleOpenItem}
         />
       )}
     </div>

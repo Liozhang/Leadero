@@ -16,20 +16,24 @@ interface DuplicatesTabProps {
   duplicateResults: DuplicateGroup[];
   isScanning: boolean;
   scanProgress: { current: number; total: number } | null;
+  hasScanned: boolean;
   onScanStart: () => void;
+  onOpenItem: (itemID: number) => void;
 }
 
 export function DuplicatesTab({
   duplicateResults,
   isScanning,
   scanProgress,
+  hasScanned,
   onScanStart,
+  onOpenItem,
 }: DuplicatesTabProps): React.ReactElement {
   return (
     <div className="semantic-duplicates-section">
       <div className="semantic-results-header">{getString('semantic-results-header-duplicates')}</div>
 
-      {!isScanning && duplicateResults.length === 0 && !scanProgress && (
+      {!isScanning && duplicateResults.length === 0 && !hasScanned && !scanProgress && (
         <>
           <div className="semantic-empty">
             <div className="leadero-empty-desc">{getString('semantic-scan-desc')}</div>
@@ -48,14 +52,16 @@ export function DuplicatesTab({
               args: {
                 current: scanProgress.current,
                 total: scanProgress.total,
-                percent: ((scanProgress.current / scanProgress.total) * 100).toFixed(0),
+                percent: scanProgress.total > 0
+                  ? ((scanProgress.current / scanProgress.total) * 100).toFixed(0)
+                  : '0',
               },
             })}
           </span>
         </div>
       )}
 
-      {!isScanning && duplicateResults.length === 0 && scanProgress && (
+      {!isScanning && duplicateResults.length === 0 && hasScanned && (
         <div className="semantic-empty">
           <div className="leadero-empty-desc">{getString('semantic-no-duplicates')}</div>
         </div>
@@ -70,11 +76,34 @@ export function DuplicatesTab({
             <div key={group.itemID} className="semantic-duplicate-group">
               <span className="semantic-duplicate-main">
                 {getString('semantic-duplicate-item', {
-                  args: { title: `Item ${group.itemID}`, count: group.duplicateIDs.length },
+                  args: { title: group.title, count: group.duplicateIDs.length },
                 })}
+                <span className="semantic-duplicate-confidence">
+                  {(group.confidence * 100).toFixed(0)}%
+                </span>
               </span>
               <span className="semantic-duplicate-ids">
-                IDs: {group.itemID}, {group.duplicateIDs.join(', ')}
+                <Button
+                  variant="ghost"
+                  size="compact"
+                  className="semantic-duplicate-id-btn"
+                  onClick={() => onOpenItem(group.itemID)}
+                >
+                  #{group.itemID}
+                </Button>
+                {group.duplicateIDs.map((dupID, idx) => (
+                  <React.Fragment key={dupID}>
+                    {idx > 0 && <span className="semantic-duplicate-id-sep">,</span>}
+                    <Button
+                      variant="ghost"
+                      size="compact"
+                      className="semantic-duplicate-id-btn"
+                      onClick={() => onOpenItem(dupID)}
+                    >
+                      #{dupID}
+                    </Button>
+                  </React.Fragment>
+                ))}
               </span>
             </div>
           ))}

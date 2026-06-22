@@ -42,7 +42,7 @@ export function SimilarTab({
         <EmptyState icon={<div className="leadero-spinner" />} />
       ) : results.length === 0 ? (
         <div className="semantic-empty">
-          <div className="leadero-empty-desc">{getString('semantic-empty-hint')}</div>
+          <div className="leadero-empty-desc">{getString('semantic-no-item-selected')}</div>
         </div>
       ) : (
         <div className="semantic-results-list">
@@ -50,7 +50,15 @@ export function SimilarTab({
             <div
               key={r.itemID}
               className="semantic-result-item"
+              role="button"
+              tabIndex={0}
               onClick={() => onOpenItem(r.itemID)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpenItem(r.itemID);
+                }
+              }}
             >
               <span className="semantic-result-title">{r.title || `Item ${r.itemID}`}</span>
               {r.type && <span className="semantic-result-type">{r.type}</span>}

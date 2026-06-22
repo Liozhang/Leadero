@@ -23,6 +23,8 @@ const SEMANTIC_LOCALE_KEYS: string[] = [
   'semantic-threshold-label', 'semantic-limit-label',
   'semantic-scope-fulltext', 'semantic-scope-metadata',
   'semantic-build-index', 'semantic-build-cancel', 'semantic-build-confirm',
+  'semantic-build-confirm-label', 'semantic-build-cancel-confirm',
+  'semantic-rebuild-confirm-label',
   'semantic-building', 'semantic-build-done', 'semantic-build-failed',
   'semantic-rebuild', 'semantic-model-changed-warning',
   // Results
@@ -115,9 +117,9 @@ export class SemanticWindowBridge {
           let itemID = payload?.itemID;
           if (!itemID) {
             const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-            if (!zoteroPane) { error = 'semantic.no-active-pane'; break; }
+            if (!zoteroPane) { error = 'semantic-no-active-pane'; break; }
             const selected = zoteroPane.getSelectedItems();
-            if (!selected || selected.length === 0) { error = 'semantic.no-item-selected'; break; }
+            if (!selected || selected.length === 0) { error = 'semantic-no-item-selected'; break; }
             itemID = selected[0].id;
           }
           const { default: SS } = await import('../../core/search/SemanticSearch');
