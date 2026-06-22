@@ -76,6 +76,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
   });
   const dayLabels = useMemo(() => DAY_KEYS.map(k => k ? getString(k) : ''), []);
   const monthLabels = useMemo(() => MONTH_KEYS.map(k => getString(k)), []);
+  const heatmapData = useMemo<HeatmapDatum[]>(() => heatmap.map(d => ({ date: d.date, value: d.totalTokens, count: d.count })), [heatmap]);
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
   const [range, setRange] = useState<RangeType>('30d');
@@ -215,7 +216,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           </div>
 
           <Heatmap
-            data={useMemo<HeatmapDatum[]>(() => heatmap.map(d => ({ date: d.date, value: d.totalTokens, count: d.count })), [heatmap])}
+            data={heatmapData}
             formatValue={v => v.toLocaleString()}
             color={colorObj.color}
             onColorChange={changeColor}
