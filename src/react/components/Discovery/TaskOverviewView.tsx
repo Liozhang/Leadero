@@ -61,12 +61,17 @@ interface Props {
 // ── Component ──
 
 export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCancel, isMining }) => {
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const handleCancel = useCallback(async () => {
+    setCancelError(null);
     try {
       await discRequest('discovery.cancelTask', { domainId, sessionId });
-    } catch { /* best effort */ }
-    onCancel();
+      onCancel();
+    } catch (e: any) {
+      // Cancel failed — surface error locally without unmounting the view
+      setCancelError(typeof e?.message === 'string' ? e.message : String(e?.message || e));
+    }
   }, [domainId, sessionId, onCancel]);
   const [session, setSession] = useState<TaskSession | null>(null);
   const [progress, setProgress] = useState<{
@@ -172,11 +177,11 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
   }
 
   return (
-    <div className="task-overview">
+    <div className="research-dash-task-overview">
       {/* Task header */}
-      <div className="task-header">
-        <div className="task-question">{session.question}</div>
-        <div className="task-meta">
+      <div className="research-dash-task-header">
+        <div className="research-dash-task-question">{session.question}</div>
+        <div className="research-dash-task-meta">
           <TaskStatusBadge
             status={session.status}
             label={getString(`research-status-${session.status}`) || session.status}
@@ -194,6 +199,14 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
           )}
         </div>
       </div>
+
+      {/* Cancel error banner (kept local; does not unmount the view) */}
+      {cancelError && (
+        <div className="discovery-error-banner">
+          <span>{cancelError}</span>
+          <button onClick={() => setCancelError(null)} className="discovery-error-banner-close" title={getString('discovery-error-close')}>x</button>
+        </div>
+      )}
 
       {/* Active: progress view */}
       {isActive && (
@@ -270,7 +283,7 @@ function TaskProgressView({
   const sectionsPhase = isMining ? 'domain-synthesis' : 'writing';
 
   return (
-    <div className="task-progress">
+    <div className="research-dash-task-progress">
       {/* Phase bar */}
       <div className="research-phase-bar">
         {phaseSegments.map((seg, i) => (

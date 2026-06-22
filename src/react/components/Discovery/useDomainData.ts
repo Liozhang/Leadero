@@ -30,10 +30,14 @@ export function useDomainData(
   const [miningError, setMiningError] = useState<string | null>(null);
 
   const fetchDomain = useCallback(async () => {
-    const state = await discRequest<any>('discovery.getDomainState', { domainId });
-    if (state) {
-      setDomain(state.domain);
-      setEntityCounts(state.entityCounts || {});
+    try {
+      const state = await discRequest<any>('discovery.getDomainState', { domainId });
+      if (state) {
+        setDomain(state.domain);
+        setEntityCounts(state.entityCounts || {});
+      }
+    } catch (e: any) {
+      setEntityError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-entities-load-error')));
     }
   }, [domainId]);
 

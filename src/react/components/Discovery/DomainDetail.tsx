@@ -15,7 +15,7 @@
  * @module react/components/Discovery/DomainDetail
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { EntityCard } from './EntityCard';
@@ -65,13 +65,8 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     fetchEntities,
     totalEntityCount,
     miningError,
+    setMiningError,
   } = useDomainData(domainId, activeTab, page);
-
-  // Surface mining failures (reported via discovery.miningError) through the
-  // existing domainError banner. Cleared together with domainError.
-  useEffect(() => {
-    if (miningError) setDomainError(miningError);
-  }, [miningError]);
 
   const {
     cancellingMining,
@@ -240,6 +235,12 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
               <button onClick={() => setDomainError(null)} className="discovery-error-banner-close" title={getString('discovery-error-close')}>x</button>
             </div>
           )}
+          {miningError && (
+            <div className="discovery-error-banner">
+              <span>{miningError}</span>
+              <button onClick={() => setMiningError(null)} className="discovery-error-banner-close" title={getString('discovery-error-close')}>x</button>
+            </div>
+          )}
 
           {/* Content */}
           <div className="discovery-content-area">
@@ -354,7 +355,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
       {/* Entity Detail View */}
       {selectedEntityId && (
-        <div className="discovery-detail-content discovery-detail-content-scroll">
+        <div className="discovery-detail-content discovery-entity-detail-overlay">
           <EntityDetailView
             entityId={selectedEntityId}
             domainId={domainId}

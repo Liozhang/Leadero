@@ -59,6 +59,7 @@ export const MiningConfigModal: React.FC<Props> = ({
   useEffect(() => { setCfg(parseDomainConfig(domainConfig)); }, [domainConfig]);
   const [configSaving, setConfigSaving] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
+  const [manualMining, setManualMining] = useState(false);
   const isMining = domainStatus === 'mining';
 
   const handleConfigChange = useCallback(async (field: 'miningMode' | 'followFrequency', value: string) => {
@@ -86,8 +87,9 @@ export const MiningConfigModal: React.FC<Props> = ({
         config: JSON.stringify(updated),
       });
 
-      // Optimistic local update — don't wait for parent to re-fetch
-      setCfg({ ...parseDomainConfig(domainConfig), [field]: value });
+      // Optimistic local update — use the fully-computed `updated` object
+      // (includes cronEnabled/cronSchedule side effects from followFrequency)
+      setCfg(updated);
       onConfigChanged();
     } catch (e: any) {
       const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
@@ -169,10 +171,19 @@ export const MiningConfigModal: React.FC<Props> = ({
               size="md"
               variant="solid"
               className="discovery-mining-action"
-              onClick={() => {
-                discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode })
-                  .then(() => onConfigChanged())
-                  .catch((e: any) => setConfigError(e?.message || String(e)));
+              loading={manualMining}
+              disabled={manualMining || configSaving}
+              onClick={async () => {
+                setManualMining(true);
+                setConfigError(null);
+                try {
+                  await discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode });
+                  onConfigChanged();
+                } catch (e: any) {
+                  setConfigError(e?.message || String(e));
+                } finally {
+                  setManualMining(false);
+                }
               }}
             >
               {getString('discovery-manual-mine-btn')}

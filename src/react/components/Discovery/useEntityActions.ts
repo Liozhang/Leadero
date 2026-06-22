@@ -1,5 +1,5 @@
 /** Extracted from DomainDetail.tsx */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { discRequest } from '../../utils/discoveryBridge';
 import type { DomainEntity, EntityType } from '../../../types/discovery';
 
@@ -31,6 +31,17 @@ export function useEntityActions(
   const [cancellingMining, setCancellingMining] = useState(false);
   const [pendingDeleteEntityId, setPendingDeleteEntityId] = useState<number | null>(null);
   const [pendingDeleteDomain, setPendingDeleteDomain] = useState(false);
+
+  // Two-step confirm timers — cleared on unmount so no setState fires
+  // against an unmounted component (React warning / no-op).
+  const entityConfirmTimerRef = useRef<number | null>(null);
+  const domainConfirmTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (entityConfirmTimerRef.current !== null) clearTimeout(entityConfirmTimerRef.current);
+      if (domainConfirmTimerRef.current !== null) clearTimeout(domainConfirmTimerRef.current);
+    };
+  }, []);
 
   const handleSaveEntity = useCallback(async (data: SaveEntityInput): Promise<boolean> => {
     if (editEntity) {
@@ -75,22 +86,36 @@ export function useEntityActions(
 
   const handleDeleteEntityClick = useCallback((entity: DomainEntity) => {
     if (pendingDeleteEntityId === entity.id) {
+      if (entityConfirmTimerRef.current !== null) {
+        clearTimeout(entityConfirmTimerRef.current);
+        entityConfirmTimerRef.current = null;
+      }
       setPendingDeleteEntityId(null);
       handleDeleteEntity(entity);
     } else {
       setPendingDeleteEntityId(entity.id);
-      setTimeout(() => setPendingDeleteEntityId(null), 3000);
+      entityConfirmTimerRef.current = window.setTimeout(() => {
+        entityConfirmTimerRef.current = null;
+        setPendingDeleteEntityId(null);
+      }, 3000);
     }
   }, [pendingDeleteEntityId, handleDeleteEntity]);
 
   const handleDeleteDomainClick = useCallback(() => {
     setHeaderMenuOpen(false);
     if (pendingDeleteDomain) {
+      if (domainConfirmTimerRef.current !== null) {
+        clearTimeout(domainConfirmTimerRef.current);
+        domainConfirmTimerRef.current = null;
+      }
       setPendingDeleteDomain(false);
       onDeleteDomain?.(domainId);
     } else {
       setPendingDeleteDomain(true);
-      setTimeout(() => setPendingDeleteDomain(false), 3000);
+      domainConfirmTimerRef.current = window.setTimeout(() => {
+        domainConfirmTimerRef.current = null;
+        setPendingDeleteDomain(false);
+      }, 3000);
     }
   }, [pendingDeleteDomain, onDeleteDomain, domainId, setHeaderMenuOpen]);
 

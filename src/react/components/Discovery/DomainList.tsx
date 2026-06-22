@@ -7,7 +7,7 @@
  * @module react/components/Discovery/DomainList
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
 import { MicroscopeIcon } from '../../utils/icons';
@@ -27,15 +27,31 @@ interface Props {
 
 export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh, onDeleteDomain }) => {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const confirmTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current !== null) {
+        clearTimeout(confirmTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleDeleteClick = (e: React.MouseEvent, domainId: string) => {
     e.stopPropagation();
     if (pendingDeleteId === domainId) {
+      if (confirmTimerRef.current !== null) {
+        clearTimeout(confirmTimerRef.current);
+        confirmTimerRef.current = null;
+      }
       setPendingDeleteId(null);
       onDeleteDomain?.(domainId);
     } else {
       setPendingDeleteId(domainId);
-      setTimeout(() => setPendingDeleteId(null), 3000);
+      confirmTimerRef.current = window.setTimeout(() => {
+        confirmTimerRef.current = null;
+        setPendingDeleteId(null);
+      }, 3000);
     }
   };
 

@@ -44,12 +44,13 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
         { domainId, page, pageSize: maxItems },
       );
       if (result) {
+        const cumulativeLen = (page === 1 ? 0 : activities.length) + result.items.length;
         setActivities(prev => page === 1 ? result.items : [...prev, ...result.items]);
-        setHasMore(result.items.length === maxItems);
+        setHasMore(cumulativeLen < result.total);
       }
     } catch { /* ignore */ }
     setLoading(false);
-  }, [domainId, page, maxItems]);
+  }, [domainId, page, maxItems, activities.length]);
 
   useEffect(() => { fetchActivities(); }, [fetchActivities]);
 

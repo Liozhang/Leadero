@@ -7,7 +7,7 @@
  * @module react/components/Discovery/EntityDetailView
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { discRequest } from '../../utils/discoveryBridge';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
@@ -42,6 +42,31 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
   const [researchStatus, setResearchStatus] = useState<'idle' | 'starting' | 'error'>('idle');
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [miningConfigOpen, setMiningConfigOpen] = useState(false);
+  // 30s timeout guard: ensures researchStatus cannot get stuck on 'starting'
+  // if discRequest neither resolves nor rejects (e.g. bridge silently drops).
+  const researchTimeoutRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (researchTimeoutRef.current !== null) {
+        clearTimeout(researchTimeoutRef.current);
+      }
+    };
+  }, []);
+  const setResearchStarting = useCallback(() => {
+    setResearchStatus('starting');
+    if (researchTimeoutRef.current !== null) clearTimeout(researchTimeoutRef.current);
+    researchTimeoutRef.current = window.setTimeout(() => {
+      researchTimeoutRef.current = null;
+      // Use functional update so we don't capture stale state
+      setResearchStatus(prev => prev === 'starting' ? 'error' : prev);
+    }, 30000);
+  }, []);
+  const clearResearchTimeout = useCallback(() => {
+    if (researchTimeoutRef.current !== null) {
+      clearTimeout(researchTimeoutRef.current);
+      researchTimeoutRef.current = null;
+    }
+  }, []);
 
   const fetchDetail = useCallback(async () => {
     setLoading(true);
@@ -166,7 +191,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
           className="discovery-action-btn deep-research-btn"
           disabled={researchStatus === 'starting'}
           onClick={async () => {
-            setResearchStatus('starting');
+            setResearchStarting();
             try {
               const res = await discRequest<{ started: boolean; sessionId: string; rejected?: boolean }>('discovery.startDeepResearch', {
                 entityName: entity.name,
@@ -175,15 +200,19 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
                 question: `Deep investigation: ${entity.name} (${entity.entity_type})`,
               });
               if (res?.rejected) {
+                clearResearchTimeout();
                 setResearchStatus('error');
                 return;
               }
               if (res?.started && res.sessionId && onResearchStarted) {
+                clearResearchTimeout();
                 onResearchStarted(res.sessionId);
                 return;
               }
+              clearResearchTimeout();
               setResearchStatus('idle');
             } catch {
+              clearResearchTimeout();
               setResearchStatus('error');
             }
           }}
