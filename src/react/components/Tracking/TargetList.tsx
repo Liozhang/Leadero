@@ -13,6 +13,7 @@ import { getString } from '../../utils/locale';
 import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import type { TrackingTarget } from '../../../types/tracking';
 
 interface Props {
@@ -105,24 +106,16 @@ export const TargetList: React.FC<Props> = ({
 
       <div className="tracking-content-area">
         {loading ? (
-          <div className="leadero-empty">
-            <div className="leadero-spinner" />
-            <div className="leadero-empty-title">
-              {getString('tracking-loading')}
-            </div>
-          </div>
+          <EmptyState icon={<div className="leadero-spinner" />} title={getString('tracking-loading')} />
         ) : targets.length === 0 ? (
-          <div className="leadero-empty">
-            <div className="leadero-empty-title">
-              {getString('tracking-empty-title')}
-            </div>
-            <div className="leadero-empty-desc">
-              {getString('tracking-empty-desc')}
-            </div>
+          <EmptyState
+            title={getString('tracking-empty-title')}
+            desc={getString('tracking-empty-desc')}
+          >
             <Button variant="solid" size="md" onClick={onCreateClick}>
               {getString('tracking-create-first')}
             </Button>
-          </div>
+          </EmptyState>
         ) : (
           <div className="tracking-target-list">
             {targets.map((t) => {

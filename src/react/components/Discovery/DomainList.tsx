@@ -14,6 +14,7 @@ import { MicroscopeIcon } from '../../utils/icons';
 import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchDomain } from '../../../types/discovery';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 
 interface Props {
   domains: ResearchDomain[];
@@ -65,21 +66,13 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
 
       <div className="discovery-content-area">
         {loading ? (
-          <div className="leadero-empty">
-            <div className="leadero-spinner" />
-            <div className="leadero-empty-title">
-              {getString('discovery-loading')}
-            </div>
-          </div>
+          <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
         ) : domains.length === 0 ? (
-          <div className="leadero-empty">
-            <MicroscopeIcon size={32} className="leadero-empty-icon" />
-            <div className="leadero-empty-title">
-              {getString('discovery-empty-title')}
-            </div>
-            <div className="leadero-empty-desc">
-              {getString('discovery-empty-desc')}
-            </div>
+          <EmptyState
+            icon={<MicroscopeIcon size={32} />}
+            title={getString('discovery-empty-title')}
+            desc={getString('discovery-empty-desc')}
+          >
             <Button
               variant="solid"
               size="md"
@@ -87,7 +80,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             >
               {getString('discovery-create-first')}
             </Button>
-          </div>
+          </EmptyState>
         ) : (
           <div className="discovery-domain-list">
             {domains.map((d) => (

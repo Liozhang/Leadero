@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
@@ -118,13 +119,14 @@ export function ReadingTimeDashboard(): React.ReactElement {
   return (
     <div style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {loading ? (
-        <div className="leadero-empty"><div className="leadero-spinner" /></div>
+        <EmptyState icon={<div className="leadero-spinner" />} />
       ) : error ? (
-        <div className="leadero-empty">
-          <div className="leadero-empty-title">{getString('reading-load-error')}</div>
-          <div className="leadero-empty-desc">{error}</div>
+        <EmptyState
+          title={getString('reading-load-error')}
+          desc={error}
+        >
           <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('reading-retry')}</Button>
-        </div>
+        </EmptyState>
       ) : stats != null ? (
         <>
           <div className="usage-content-header">
@@ -167,10 +169,10 @@ export function ReadingTimeDashboard(): React.ReactElement {
           />
         </>
       ) : (
-        <div className="leadero-empty">
-          <div className="leadero-empty-title">{getString('reading-no-data')}</div>
-          <div className="leadero-empty-desc">{getString('reading-no-data-desc')}</div>
-        </div>
+        <EmptyState
+          title={getString('reading-no-data')}
+          desc={getString('reading-no-data-desc')}
+        />
       )}
     </div>
   );

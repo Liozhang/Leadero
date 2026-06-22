@@ -15,6 +15,8 @@ import { getString } from '../../utils/locale';
 import type { ResearchDomain } from '../../../types/discovery';
 import { discRequest } from '../../utils/discoveryBridge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
 
 export const DiscoveryDashboard: React.FC = () => {
   const [view, setView] = useState<'list' | 'create' | 'detail'>('list');
@@ -113,14 +115,12 @@ export const DiscoveryDashboard: React.FC = () => {
             {getString('discovery-title')}
           </div>
         </div>
-        <div className="leadero-empty">
-          <div className="leadero-error-banner">
-            {error}
-          </div>
+        <EmptyState>
+          <ErrorBanner message={error} />
           <Button variant="outline" size="md" onClick={fetchDomains}>
             {getString('discovery-refresh')}
           </Button>
-        </div>
+        </EmptyState>
       </div>
     );
   }

@@ -13,6 +13,8 @@ import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
 import { ChangeTimeline } from './ChangeTimeline';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
 import type { TrackingTarget } from '../../../types/tracking';
 
 interface Props {
@@ -101,10 +103,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             ← {getString('tracking-back')}
           </Button>
         </div>
-        <div className="leadero-empty">
-          <div className="leadero-spinner" />
-          <div className="leadero-empty-title">{getString('tracking-loading')}</div>
-        </div>
+        <EmptyState icon={<div className="leadero-spinner" />} title={getString('tracking-loading')} />
       </div>
     );
   }
@@ -117,12 +116,12 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             ← {getString('tracking-back')}
           </Button>
         </div>
-        <div className="leadero-empty">
-          <div className="leadero-error-banner">{error}</div>
+        <EmptyState>
+          <ErrorBanner message={error} />
           <Button variant="outline" size="md" onClick={fetchTarget}>
             {getString('tracking-refresh')}
           </Button>
-        </div>
+        </EmptyState>
       </div>
     );
   }
@@ -172,7 +171,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       </div>
 
       {error && (
-        <div className="leadero-error-banner tracking-detail-error">{error}</div>
+        <ErrorBanner message={error} className="tracking-detail-error" />
       )}
 
       {/* ── Overview section ── */}

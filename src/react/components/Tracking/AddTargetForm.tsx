@@ -11,6 +11,7 @@
 import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
 import Button from '../ui/Button';
+import ErrorBanner from '../ui/ErrorBanner';
 
 type Frequency = 'manual' | 'hourly' | 'daily' | 'weekly';
 
@@ -77,7 +78,7 @@ export const AddTargetForm: React.FC<Props> = ({ onAdd, onCancel }) => {
 
       <form className="tracking-add-form" onSubmit={handleSubmit}>
         {error && (
-          <div className="leadero-error-banner">{error}</div>
+          <ErrorBanner message={error} />
         )}
 
         <label className="tracking-field">

@@ -11,6 +11,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import type { DomainActivity } from '../../../types/discovery';
 
 function getActivityTypeLabels(): Record<string, string> {
@@ -54,22 +55,13 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
   if (loading && activities.length === 0) {
     return (
-      <div className="leadero-empty">
-        <div className="leadero-spinner" />
-        <div className="leadero-empty-title">
-          {getString('discovery-loading')}
-        </div>
-      </div>
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
     );
   }
 
   if (activities.length === 0) {
     return (
-      <div className="leadero-empty">
-        <div className="leadero-empty-title">
-          {getString('discovery-no-activity')}
-        </div>
-      </div>
+      <EmptyState title={getString('discovery-no-activity')} />
     );
   }
 

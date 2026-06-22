@@ -15,6 +15,8 @@ import { AddTargetForm } from './AddTargetForm';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
 import type { TrackingTarget } from '../../../types/tracking';
 import './TrackingDashboard.css';
 
@@ -112,14 +114,12 @@ export const TrackingDashboard: React.FC = () => {
             {getString('tracking-title')}
           </div>
         </div>
-        <div className="leadero-empty">
-          <div className="leadero-error-banner">
-            {error}
-          </div>
+        <EmptyState>
+          <ErrorBanner message={error} />
           <Button variant="outline" size="md" onClick={fetchTargets}>
             {getString('tracking-refresh')}
           </Button>
-        </div>
+        </EmptyState>
       </div>
     );
   }

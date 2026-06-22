@@ -9,6 +9,7 @@ import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
 import Button from '../ui/Button';
+import TagInput from '../ui/TagInput';
 
 interface NewResearchFormProps {
   onStart: (config: ResearchConfig) => void;
@@ -26,7 +27,6 @@ interface NewResearchFormProps {
 export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearchFormProps): React.ReactElement {
   const [topicName, setTopicName] = useState(initialValues?.topicName || '');
   const [question, setQuestion] = useState('');
-  const [keywordInput, setKeywordInput] = useState('');
   const [keywords, setKeywords] = useState<string[]>(initialValues?.keywords || []);
   const [field, setField] = useState(initialValues?.field || '');
   const [scope, setScope] = useState('');
@@ -42,18 +42,6 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
         if (Array.isArray(cols)) setCollections(cols);
       } catch { /* silent */ }
     })();
-  }, []);
-
-  const handleAddKeyword = useCallback(() => {
-    const kw = keywordInput.trim();
-    if (kw && !keywords.some(k => k.toLowerCase() === kw.toLowerCase())) {
-      setKeywords(prev => [...prev, kw]);
-    }
-    setKeywordInput('');
-  }, [keywordInput, keywords]);
-
-  const handleRemoveKeyword = useCallback((kw: string) => {
-    setKeywords(prev => prev.filter(k => k !== kw));
   }, []);
 
   const handleStart = useCallback(async () => {
@@ -115,36 +103,13 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
 
       {/* Keywords */}
       <div className="research-dash-form-group">
-        <label className="leadero-form-label research-dash-form-label">{getString('research-form-keywords')}</label>
-        <div className="research-dash-form-tags">
-          {keywords.map(kw => (
-            <span key={kw} className="research-dash-form-tag">
-              {kw}
-              <button
-                type="button"
-                className="research-dash-form-tag-remove"
-                onClick={() => handleRemoveKeyword(kw)}
-              >
-                &times;
-              </button>
-            </span>
-          ))}
-          <input
-            className="leadero-form-input research-dash-form-tag-input"
-            type="text"
-            placeholder={getString('research-form-keywords-placeholder')}
-            value={keywordInput}
-            onChange={e => setKeywordInput(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleAddKeyword();
-              } else if (e.key === 'Backspace' && !keywordInput && keywords.length > 0) {
-                handleRemoveKeyword(keywords[keywords.length - 1]);
-              }
-            }}
-          />
-        </div>
+        <TagInput
+          values={keywords}
+          onAdd={kw => setKeywords(prev => [...prev, kw])}
+          onRemove={kw => setKeywords(prev => prev.filter(k => k !== kw))}
+          placeholder={getString('research-form-keywords-placeholder')}
+          label={<span className="research-dash-form-label">{getString('research-form-keywords')}</span>}
+        />
       </div>
 
       {/* Field */}

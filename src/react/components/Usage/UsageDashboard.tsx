@@ -3,6 +3,7 @@ import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { ReadingTimeDashboard } from './ReadingTimeDashboard';
 import { ProfileDashboard } from './ProfileDashboard';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS, SUMMARY_PALETTE } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
@@ -201,13 +202,14 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
       ) : dashboardTab === 'reading' ? (
         <ReadingTimeDashboard />
       ) : loading ? (
-        <div className="leadero-empty"><div className="leadero-spinner" /></div>
+        <EmptyState icon={<div className="leadero-spinner" />} />
       ) : error ? (
-        <div className="leadero-empty">
-          <div className="leadero-empty-title">{getString('usage-load-error')}</div>
-          <div className="leadero-empty-desc">{error}</div>
+        <EmptyState
+          title={getString('usage-load-error')}
+          desc={error}
+        >
           <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('usage-retry')}</Button>
-        </div>
+        </EmptyState>
       ) : stats != null ? (
         <>
           <div className="usage-content-header">
@@ -344,10 +346,10 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           )}
         </>
       ) : (
-        <div className="leadero-empty">
-          <div className="leadero-empty-title">{getString('usage-no-data')}</div>
-          <div className="leadero-empty-desc">{getString('usage-no-data-desc')}</div>
-        </div>
+        <EmptyState
+          title={getString('usage-no-data')}
+          desc={getString('usage-no-data-desc')}
+        />
       )}
     </div>
   );

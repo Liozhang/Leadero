@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import Button from '../../ui/Button';
+import ErrorBanner from '../../ui/ErrorBanner';
 import {
   PlayFillIconSvg, StopCircleIconSvg,
 } from '../../../utils/icons';
@@ -127,9 +128,7 @@ export function ExtractionPanel({
   return (
     <div className="brain-extraction-panel">
       {extractionError && (
-        <div className="leadero-error-banner" onClick={() => setExtractionError('')}>
-          {extractionError}
-        </div>
+        <ErrorBanner message={extractionError} onDismiss={() => setExtractionError('')} />
       )}
       <div className="brain-extraction-header">
         <h3>{getString('brain-extraction-title')}</h3>

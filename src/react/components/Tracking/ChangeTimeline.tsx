@@ -12,6 +12,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import type { TrackingEvent } from '../../../types/tracking';
 
 interface Props {
@@ -57,22 +58,13 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
   if (loading && events.length === 0) {
     return (
-      <div className="leadero-empty">
-        <div className="leadero-spinner" />
-        <div className="leadero-empty-title">
-          {getString('tracking-loading')}
-        </div>
-      </div>
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('tracking-loading')} />
     );
   }
 
   if (events.length === 0) {
     return (
-      <div className="leadero-empty">
-        <div className="leadero-empty-title">
-          {getString('tracking-no-changes')}
-        </div>
-      </div>
+      <EmptyState title={getString('tracking-no-changes')} />
     );
   }
 
