@@ -1,61 +1,61 @@
 /* ========== Local Tokens (aligned with Zotero) ========== */
 :root {
-  --pref-font-size-base: 13px;
-  --pref-font-size-small: 12px;
-  --pref-space-min: 4px;
-  --pref-space-xs: 8px;
-  --pref-space-sm: 12px;
-  --pref-space-10: 10px;
-  --pref-space-md: 16px;
-  --pref-space-lg: 24px;
-  --pref-space-xl: 32px;
-  --pref-radius-sm: 3px;
-  --pref-radius-base: 4px;
-  --pref-radius-md: 5px;
-  --pref-radius-lg: 6px;
-  --pref-danger-color: var(--accent-red);
-  --color-danger: var(--accent-red);
-  --color-warning: var(--accent-yellow);
-  --pref-transition-fast: 0.12s ease;
+  --pref-font-size-base: 13px;      /* ≈ --text-base (13px) */
+  --pref-font-size-small: 12px;     /* ≈ --text-xs (12px) */
+  --pref-space-min: 4px;            /* ≈ --space-1 (4px) */
+  --pref-space-xs: 8px;             /* ≈ --space-2 (8px) */
+  --pref-space-sm: 12px;            /* ≈ --space-3 (12px) */
+  --pref-space-10: 10px;            /* ≈ --space-2-5 (10px) */
+  --pref-space-md: 16px;            /* ≈ --space-4 (16px) */
+  --pref-space-lg: 24px;            /* ≈ --space-6 (24px) */
+  --pref-space-xl: 32px;            /* ≈ --space-8 (32px) */
+  --pref-radius-sm: 3px;            /* ≈ --radius-xs (3px) — 命名错位 */
+  --pref-radius-base: 4px;          /* ≈ --radius-sm (4px) — 命名错位 */
+  --pref-radius-md: 5px;            /* 无精确对应 (--radius-md=6px) */
+  --pref-radius-lg: 6px;            /* ≈ --radius-md (6px) — 命名错位 */
+  --pref-danger-color: var(--accent-red);   /* 主 token 映射 */
+  --color-danger: var(--accent-red);         /* 主 token 映射 */
+  --color-warning: var(--accent-yellow);     /* 主 token 映射 */
+  --pref-transition-fast: 0.12s ease;        /* ≈ --transition-fast (0.12s) */
 
   /* 新增: 间距 */
-  --pref-space-2xs: 2px;
-  --pref-space-3xs: 1px;
+  --pref-space-2xs: 2px;            /* 无主 token 对应 */
+  --pref-space-3xs: 1px;            /* 无主 token 对应 */
 
   /* 新增: 字号 */
-  --pref-font-size-xs: 11px;
-  --pref-font-size-md: 14px;
-  --pref-font-size-lg: 15px;
-  --pref-font-size-16: 16px;
-  --pref-font-size-xl: 17px;
-  --pref-font-size-2xl: 18px;
+  --pref-font-size-xs: 11px;        /* 无主 token 对应 */
+  --pref-font-size-md: 14px;        /* 无主 token 对应 */
+  --pref-font-size-lg: 15px;        /* 无主 token 对应 */
+  --pref-font-size-16: 16px;        /* 无主 token 对应 */
+  --pref-font-size-xl: 17px;        /* 无主 token 对应 */
+  --pref-font-size-2xl: 18px;       /* 无主 token 对应 */
 
   /* 新增: 尺寸 */
-  --pref-size-icon: 20px;
-  --pref-size-icon-lg: 22px;
-  --pref-height-row: 28px;
-  --pref-height-header: 22px;
+  --pref-size-icon: 20px;           /* 无主 token 对应 */
+  --pref-size-icon-lg: 22px;        /* 无主 token 对应 */
+  --pref-height-row: 28px;          /* 无主 token 对应 */
+  --pref-height-header: 22px;       /* 无主 token 对应 */
 
   /* 新增: 边框 */
-  --pref-border-color: var(--fill-quinary);
-  --pref-border-color-subtle: var(--fill-quarternary);
+  --pref-border-color: var(--fill-quinary);          /* 主 token 映射 */
+  --pref-border-color-subtle: var(--fill-quarternary); /* 主 token 映射 */
 
   /* 新增: 宽度约束 */
-  --pref-modal-width: 560px;
-  --pref-label-max-width: 630px;
-  --pref-number-width: 80px;
-  --pref-number-width-md: 100px;
-  --pref-number-width-lg: 120px;
+  --pref-modal-width: 560px;        /* 无主 token 对应 */
+  --pref-label-max-width: 630px;    /* 无主 token 对应 */
+  --pref-number-width: 80px;        /* 无主 token 对应 */
+  --pref-number-width-md: 100px;    /* 无主 token 对应 */
+  --pref-number-width-lg: 120px;    /* 无主 token 对应 */
 
   /* 新增: 圆角 */
-  --pref-radius-pill: 50%;
+  --pref-radius-pill: 50%;          /* 无主 token 对应 */
 
   /* 新增: 禁用态 */
-  --pref-disabled-opacity: 0.75;
-  --pref-hover-opacity: 0.8;
+  --pref-disabled-opacity: 0.75;    /* 无主 token 对应 */
+  --pref-hover-opacity: 0.8;        /* 无主 token 对应 */
 
   /* 新增: 缩进 */
-  --pref-indent: 2em;
+  --pref-indent: 2em;               /* 无主 token 对应 */
 }
 
 /* Dark mode token overrides — color-mix percentages need to scale with background luminance.

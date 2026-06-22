@@ -81,12 +81,12 @@ export const AddTargetForm: React.FC<Props> = ({ onAdd, onCancel }) => {
         )}
 
         <label className="tracking-field">
-          <span className="tracking-field-label">
+          <span className="leadero-form-label">
             {getString('tracking-url')} <span className="tracking-required">*</span>
           </span>
           <input
             type="url"
-            className="tracking-input"
+            className="leadero-form-input"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={getString('tracking-url-placeholder')}
@@ -97,12 +97,12 @@ export const AddTargetForm: React.FC<Props> = ({ onAdd, onCancel }) => {
         </label>
 
         <label className="tracking-field">
-          <span className="tracking-field-label">
+          <span className="leadero-form-label">
             {getString('tracking-name')}
           </span>
           <input
             type="text"
-            className="tracking-input"
+            className="leadero-form-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={getString('tracking-name-placeholder')}
@@ -111,7 +111,7 @@ export const AddTargetForm: React.FC<Props> = ({ onAdd, onCancel }) => {
         </label>
 
         <fieldset className="tracking-field">
-          <legend className="tracking-field-label">
+          <legend className="leadero-form-label">
             {getString('tracking-frequency')}
           </legend>
           <div className="tracking-frequency-options">

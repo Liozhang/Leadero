@@ -397,3 +397,12 @@
   cursor: pointer;
   font-size: var(--text-base);
 }
+
+/* ── Section Title (shared across dashboards) ── */
+.leadero-root .leadero-section-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--fill-primary);
+  letter-spacing: 0.01em;
+  margin: 0 0 var(--space-2) 0;
+}

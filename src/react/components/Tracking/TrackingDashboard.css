@@ -7,7 +7,7 @@
  */
 
 /* ─── Shell ─── */
-.tracking-dashboard {
+.leadero-root .tracking-dashboard {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -20,12 +20,12 @@
   line-height: var(--leading-normal);
   box-sizing: border-box;
 }
-.tracking-dashboard *,
-.tracking-dashboard *::before,
-.tracking-dashboard *::after { box-sizing: border-box; }
+.leadero-root .tracking-dashboard *,
+.leadero-root .tracking-dashboard *::before,
+.leadero-root .tracking-dashboard *::after { box-sizing: border-box; }
 
 /* ─── Header ─── */
-.tracking-header {
+.leadero-root .tracking-header {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -33,7 +33,7 @@
   margin-bottom: var(--space-4);
   border-bottom: 1px solid var(--fill-quinary);
 }
-.tracking-header-title {
+.leadero-root .tracking-header-title {
   flex: 1 1 auto;
   font-size: var(--text-lg);
   font-weight: 600;
@@ -43,7 +43,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tracking-header-actions {
+.leadero-root .tracking-header-actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -51,7 +51,7 @@
 }
 
 /* ─── Content area ─── */
-.tracking-content-area {
+.leadero-root .tracking-content-area {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -59,35 +59,35 @@
 }
 
 /* ─── Target card list ─── */
-.tracking-target-list {
+.leadero-root .tracking-target-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
-.tracking-target-card {
+.leadero-root .tracking-target-card {
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-left: 3px solid var(--fill-tertiary);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) 14px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-3-5);
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast);
 }
-.tracking-target-card:hover,
-.tracking-target-card:focus-visible {
+.leadero-root .tracking-target-card:hover,
+.leadero-root .tracking-target-card:focus-visible {
   border-left-color: var(--accent-blue);
   background: var(--fill-quinary);
   outline: none;
 }
 
-.tracking-target-card-header {
+.leadero-root .tracking-target-card-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-0-5);
 }
-.tracking-target-name {
+.leadero-root .tracking-target-name {
   flex: 1 1 auto;
   font-weight: 600;
   font-size: var(--text-sm);
@@ -96,14 +96,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tracking-target-card-actions {
+.leadero-root .tracking-target-card-actions {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
   flex: 0 0 auto;
 }
 
-.tracking-target-url {
+.leadero-root .tracking-target-url {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
@@ -114,20 +114,20 @@
   direction: ltr;
 }
 
-.tracking-target-meta {
+.leadero-root .tracking-target-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) 14px;
+  gap: var(--space-1) var(--space-3-5);
   font-size: var(--text-xs);
   color: var(--fill-secondary);
 }
-.tracking-target-meta > span {
+.leadero-root .tracking-target-meta > span {
   display: inline-flex;
   align-items: center;
 }
 
 /* ─── Status badge ─── */
-.tracking-status-badge {
+.leadero-root .tracking-status-badge {
   display: inline-block;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-xs);
@@ -137,22 +137,22 @@
   text-transform: uppercase;
   border: 1px solid currentColor;
 }
-.tracking-status-badge.active {
+.leadero-root .tracking-status-badge.active {
   color: var(--accent-green);
 }
-.tracking-status-badge.paused {
+.leadero-root .tracking-status-badge.paused {
   color: var(--fill-secondary);
 }
-.tracking-status-badge.error {
+.leadero-root .tracking-status-badge.error {
   color: var(--accent-red);
 }
-.tracking-status-badge.checking {
+.leadero-root .tracking-status-badge.checking {
   color: var(--accent-blue);
 }
 
 /* ─── Card action buttons ─── */
-.tracking-card-action-btn,
-.tracking-card-delete-btn {
+.leadero-root .tracking-card-action-btn,
+.leadero-root .tracking-card-delete-btn {
   background: transparent;
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-xs);
@@ -163,23 +163,23 @@
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
-.tracking-card-action-btn:hover,
-.tracking-card-delete-btn:hover {
+.leadero-root .tracking-card-action-btn:hover,
+.leadero-root .tracking-card-delete-btn:hover {
   background: var(--fill-quinary);
   color: var(--fill-primary);
 }
-.tracking-card-action-btn:disabled {
+.leadero-root .tracking-card-action-btn:disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
-.tracking-card-delete-btn.confirming {
+.leadero-root .tracking-card-delete-btn.confirming {
   color: var(--accent-red);
   border-color: var(--accent-red);
   font-weight: 600;
 }
 
 /* ─── Unread banner ─── */
-.tracking-unread-banner {
+.leadero-root .tracking-unread-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -189,13 +189,13 @@
   border-bottom: 1px solid var(--fill-quinary);
   font-size: var(--text-sm);
 }
-.tracking-unread-text {
+.leadero-root .tracking-unread-text {
   color: var(--fill-primary);
   font-weight: 500;
 }
 
 /* ─── Add target form ─── */
-.tracking-add-form {
+.leadero-root .tracking-add-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -203,7 +203,7 @@
   padding: var(--space-6) 0;
 }
 
-.tracking-field {
+.leadero-root .tracking-field {
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
@@ -211,68 +211,47 @@
   padding: 0;
   margin: 0;
 }
-.tracking-field-label {
-  font-weight: 600;
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
-}
-.tracking-required {
+.leadero-root .tracking-required {
   color: var(--accent-red);
 }
 
-.tracking-input {
-  padding: var(--space-2) 10px;
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-xs);
-  background: var(--material-sidepane);
-  color: var(--fill-primary);
-  font-family: inherit;
-  font-size: var(--text-base);
-  line-height: 1.4;
-  transition: border-color var(--transition-fast);
-}
-.tracking-input:focus {
-  outline: none;
-  border-color: var(--accent-blue);
-}
-
 /* Frequency radio group */
-.tracking-frequency-options {
+.leadero-root .tracking-frequency-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--space-2);
   padding: 0;
   margin: 0;
 }
-.tracking-freq-option {
+.leadero-root .tracking-freq-option {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-2-5);
   border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-md);
   background: var(--material-sidepane);
   cursor: pointer;
   transition: border-color var(--transition-fast), background var(--transition-fast);
 }
-.tracking-freq-option.selected {
+.leadero-root .tracking-freq-option.selected {
   border-color: var(--accent-blue);
   background: var(--fill-quinary);
 }
-.tracking-freq-option input[type="radio"] {
+.leadero-root .tracking-freq-option input[type="radio"] {
   margin: 0;
 }
-.tracking-freq-label {
+.leadero-root .tracking-freq-label {
   font-weight: 600;
   font-size: var(--text-sm);
   color: var(--fill-primary);
 }
-.tracking-freq-hint {
+.leadero-root .tracking-freq-hint {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
-.tracking-form-actions {
+.leadero-root .tracking-form-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
@@ -281,21 +260,21 @@
 }
 
 /* ─── Detail view ─── */
-.tracking-detail-error {
+.leadero-root .tracking-detail-error {
   margin-bottom: var(--space-3);
 }
 
-.tracking-overview,
-.tracking-changes-section {
+.leadero-root .tracking-overview,
+.leadero-root .tracking-changes-section {
   margin-bottom: var(--space-6);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
 }
 
-.tracking-section-title {
-  margin: 0 0 10px;
+.leadero-root .tracking-section-title {
+  margin: 0 0 var(--space-2-5);
   padding-bottom: var(--space-1-5);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -303,24 +282,24 @@
   border-bottom: 1px solid var(--fill-quinary);
 }
 
-.tracking-overview-grid {
+.leadero-root .tracking-overview-grid {
   display: grid;
   grid-template-columns: minmax(120px, max-content) 1fr;
   gap: var(--space-1-5) var(--space-4);
   margin: 0;
 }
-.tracking-overview-grid dt {
+.leadero-root .tracking-overview-grid dt {
   font-weight: 600;
   font-size: var(--text-xs);
   color: var(--fill-secondary);
 }
-.tracking-overview-grid dd {
+.leadero-root .tracking-overview-grid dd {
   margin: 0;
   color: var(--fill-primary);
   word-break: break-all;
 }
 
-.tracking-url-link {
+.leadero-root .tracking-url-link {
   background: none;
   border: none;
   padding: 0;
@@ -332,19 +311,19 @@
   font-size: var(--text-sm);
   word-break: break-all;
 }
-.tracking-url-link:hover {
+.leadero-root .tracking-url-link:hover {
   text-decoration: underline;
 }
 
 /* ─── Change timeline ─── */
-.tracking-timeline {
+.leadero-root .tracking-timeline {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3-5);
   padding-left: var(--space-1);
 }
-.tracking-timeline::before {
+.leadero-root .tracking-timeline::before {
   content: "";
   position: absolute;
   left: 7px;
@@ -354,18 +333,18 @@
   background: var(--fill-quinary);
 }
 
-.tracking-timeline-item {
+.leadero-root .tracking-timeline-item {
   position: relative;
   display: flex;
   gap: var(--space-3-5);
   padding-left: var(--space-1-5);
 }
-.tracking-timeline-item.unread {
+.leadero-root .tracking-timeline-item.unread {
   background: var(--accent-yellow-bg);
   border-radius: var(--radius-xs);
 }
 
-.tracking-timeline-dot {
+.leadero-root .tracking-timeline-dot {
   flex: 0 0 auto;
   width: 9px;
   height: 9px;
@@ -376,11 +355,11 @@
   position: relative;
   z-index: 1;
 }
-.tracking-timeline-dot.major { background: var(--accent-red); border-color: var(--accent-red); }
-.tracking-timeline-dot.minor { background: var(--accent-blue); border-color: var(--accent-blue); }
-.tracking-timeline-dot.trivial { background: var(--fill-tertiary); border-color: var(--fill-tertiary); }
+.leadero-root .tracking-timeline-dot.major { background: var(--accent-red); border-color: var(--accent-red); }
+.leadero-root .tracking-timeline-dot.minor { background: var(--accent-blue); border-color: var(--accent-blue); }
+.leadero-root .tracking-timeline-dot.trivial { background: var(--fill-tertiary); border-color: var(--fill-tertiary); }
 
-.tracking-timeline-content {
+.leadero-root .tracking-timeline-content {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
@@ -388,47 +367,47 @@
   gap: var(--space-1);
 }
 
-.tracking-timeline-title {
+.leadero-root .tracking-timeline-title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-.tracking-unread-dot {
+.leadero-root .tracking-unread-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--accent-blue);
 }
 
-.tracking-timeline-desc {
+.leadero-root .tracking-timeline-desc {
   font-size: var(--text-sm);
   color: var(--fill-primary);
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.tracking-timeline-stats {
+.leadero-root .tracking-timeline-stats {
   display: flex;
   gap: var(--space-3-5);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
-.tracking-stat-added { color: var(--accent-green); }
-.tracking-stat-removed { color: var(--accent-red); }
+.leadero-root .tracking-stat-added { color: var(--accent-green); }
+.leadero-root .tracking-stat-removed { color: var(--accent-red); }
 
-.tracking-timeline-footer {
+.leadero-root .tracking-timeline-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   margin-top: var(--space-0-5);
 }
-.tracking-timeline-time {
+.leadero-root .tracking-timeline-time {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
 }
 
-.tracking-load-more {
+.leadero-root .tracking-load-more {
   display: block;
   margin: var(--space-4) auto 0;
 }
@@ -437,12 +416,11 @@
    add margin override for tracking detail use via .tracking-detail-error in TSX) ─── */
 
 @media (prefers-reduced-motion: reduce) {
-  .tracking-target-card,
-  .tracking-card-action-btn,
-  .tracking-card-delete-btn,
-  .tracking-input,
-  .tracking-freq-option,
-  .tracking-url-link {
+  .leadero-root .tracking-target-card,
+  .leadero-root .tracking-card-action-btn,
+  .leadero-root .tracking-card-delete-btn,
+  .leadero-root .tracking-freq-option,
+  .leadero-root .tracking-url-link {
     transition: none;
   }
 }
