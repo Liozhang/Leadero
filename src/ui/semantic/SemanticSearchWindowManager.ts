@@ -8,7 +8,7 @@
 
 import { SemanticWindowBridge } from './SemanticWindowBridge';
 
-class SemanticSearchWindowManager {
+class SemanticWindowManager {
   private searchWin: Window | null = null;
   private bridgeInstance: SemanticWindowBridge | null = null;
 
@@ -83,4 +83,4 @@ class SemanticSearchWindowManager {
   }
 }
 
-export default new SemanticSearchWindowManager();
+export default new SemanticWindowManager();

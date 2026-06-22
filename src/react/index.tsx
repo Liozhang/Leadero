@@ -41,7 +41,7 @@ import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-g
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
 import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
-import trackingDashboardCss from './components/Tracking/TrackingDashboard.css';
+import trackingDashboardCss from '../../addon/content/chat/react/leadero-tracking.css';
 import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
@@ -67,6 +67,41 @@ try {
     markdownCss, githubCss,
   );
 } catch { /* non-critical */ }
+
+/**
+ * Generic helper for mounting dashboard panels inside iframe init branches.
+ * Avoids duplicating cleanup / bridge / locale-cache / render boilerplate
+ * across every dashboard type.
+ */
+function mountDashboard(
+  root: Root,
+  store: ReturnType<typeof getStore>,
+  cleanup: () => void,
+  message: MessageEvent,
+  messageType: string,
+  element: React.ReactNode,
+  fallbackMessage: string,
+  extraSetup?: (bridge: PostMessageBridge) => void,
+): void {
+  if (message.data?.type !== messageType) return;
+  cleanup();
+  const bridge = new PostMessageBridge();
+  (window as any).__bridge = bridge;
+  if (extraSetup) extraSetup(bridge);
+  const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+  const wrapped = (
+    <Provider store={store}>
+      <ErrorBoundary fallbackMessage={fallbackMessage}>
+        {element}
+      </ErrorBoundary>
+    </Provider>
+  );
+  Promise.race([initLocaleCache(), localeTimeout]).then(() => {
+    root.render(wrapped);
+  }).catch(() => {
+    root.render(wrapped);
+  });
+}
 
 let roots = new Map<HTMLElement, Root>();
 
@@ -120,7 +155,7 @@ export function renderChatSidebar(
   container: HTMLElement,
   location: 'library' | 'reader',
 ): void {
-  mountElement(container, <ChatSidebar location={location} />, 'createRoot-sidebar');
+  mountElement(container, <ErrorBoundary fallbackMessage="Sidebar failed to render"><ChatSidebar location={location} /></ErrorBoundary>, 'createRoot-sidebar');
 }
 
 export { unmountFromElement };
@@ -181,182 +216,49 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
 
       // Brain Dashboard init
       if (e.data?.type === 'leadero-brain-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Brain failed to render">
-                <BrainDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Brain failed to render">
-                <BrainDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-brain-init',
+          <BrainDashboard />, 'Brain failed to render');
         return;
       }
       // Usage Dashboard init
       if (e.data?.type === 'leadero-usage-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        // Timeout protection: render even if locale cache fails to load
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Usage failed to render">
-                <UsageDashboard initialTab={e.data.initialTab} />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Usage failed to render">
-                <UsageDashboard initialTab={e.data.initialTab} />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-usage-init',
+          <UsageDashboard initialTab={e.data.initialTab} />, 'Usage failed to render');
         return;
       }
       // Research Dashboard init
       if (e.data?.type === 'leadero-research-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Research failed to render">
-                <ResearchDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Research failed to render">
-                <ResearchDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-research-init',
+          <ResearchDashboard />, 'Research failed to render');
         return;
       }
       // Discovery Dashboard init
       if (e.data?.type === 'leadero-discovery-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        // Timeout protection: render even if locale cache fails to load
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Discovery failed to render">
-                <DiscoveryDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Discovery failed to render">
-                <DiscoveryDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-discovery-init',
+          <DiscoveryDashboard />, 'Discovery failed to render');
         return;
       }
       // Tracking Dashboard init
       if (e.data?.type === 'leadero-tracking-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Page Monitor failed to render">
-                <TrackingDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Page Monitor failed to render">
-                <TrackingDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-tracking-init',
+          <TrackingDashboard />, 'Page Monitor failed to render');
         return;
       }
       // Semantic Search init
       if (e.data?.type === 'leadero-semantic-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Semantic Search failed to render">
-                <SemanticDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Semantic Search failed to render">
-                <SemanticDashboard />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-semantic-init',
+          <SemanticDashboard />, 'Semantic Search failed to render');
         return;
       }
       // Chat init
       if (e.data?.type === 'leadero-init') {
-        cleanup();
-        const bridge = new PostMessageBridge();
-        (window as any).__bridge = bridge;
-        (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
-        // Await locale cache before rendering ChatPane to avoid raw i18n key flash
-        const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-        Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Chat failed to render">
-                <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
-              </ErrorBoundary>
-            </Provider>
-          );
-        }).catch(() => {
-          // Render even if locale cache fails — strings fall back to raw keys
-          root.render(
-            <Provider store={store}>
-              <ErrorBoundary fallbackMessage="Chat failed to render">
-                <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />
-              </ErrorBoundary>
-            </Provider>
-          );
-        });
+        mountDashboard(root, store, cleanup, e, 'leadero-init',
+          <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />,
+          'Chat failed to render',
+          () => {
+            (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
+          });
+        return;
       }
     };
     function cleanup() {

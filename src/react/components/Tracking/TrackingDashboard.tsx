@@ -18,7 +18,6 @@ import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import type { TrackingTarget } from '../../../types/tracking';
-import './TrackingDashboard.css';
 
 export const TrackingDashboard: React.FC = () => {
   const [view, setView] = useState<'list' | 'detail' | 'add'>('list');

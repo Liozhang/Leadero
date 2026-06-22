@@ -123,6 +123,12 @@ export class UsageWindowBridge {
           this.sendResponse(data.id, null, e.message || String(e), source);
         });
       }, 0);
+    } else if (type === 'leadero-notify') {
+      const payload = restoreUndefined(data.payload);
+      setTimeout(() => {
+        try { this.handleNotify(data.event, payload); }
+        catch (e) { Zotero.debug('[Leadero] Usage bridge handleNotify error: ' + e); }
+      }, 0);
     }
   }
 
@@ -275,6 +281,10 @@ export class UsageWindowBridge {
     } catch {
       // Window may have closed
     }
+  }
+
+  private handleNotify(_event: string, _payload: any): void {
+    // Fire-and-forget notifications from Usage Dashboard
   }
 
   destroy(): void {
