@@ -19,6 +19,8 @@ export interface SearchResult {
 export interface DuplicateGroup {
   itemID: number;
   duplicateIDs: number[];
+  title: string;
+  confidence: number;
 }
 
 export interface ModelInfo {
@@ -29,11 +31,11 @@ export interface ModelInfo {
 
 /** Similarity color thresholds matching the old XUL panel */
 export function getSimilarityColor(similarity: number): string {
-  if (similarity >= 0.9) return 'var(--accent-green, #39bf68)';
-  if (similarity >= 0.8) return 'var(--accent-teal, #59adc4)';
-  if (similarity >= 0.7) return 'var(--accent-yellow, #faa700)';
-  if (similarity >= 0.6) return 'var(--accent-orange, #ff794c)';
-  return 'var(--accent-red, #db2c3a)';
+  if (similarity >= 0.9) return 'var(--accent-green)';
+  if (similarity >= 0.8) return 'var(--accent-teal)';
+  if (similarity >= 0.7) return 'var(--accent-yellow)';
+  if (similarity >= 0.6) return 'var(--accent-orange)';
+  return 'var(--accent-red)';
 }
 
 export const TAB_OPTIONS: { id: TabId; labelKey: string }[] = [

@@ -95,6 +95,8 @@
   --accent-primary: var(--accent-blue);
   --fill-danger: var(--accent-red);
   --color-error: var(--accent-red);
+  --color-danger: var(--accent-red);
+  --fill-warning: var(--accent-yellow-text);
   --border-primary: var(--fill-quarternary);
 
   /* ── Accent alpha variants (ordered by opacity) ── */
@@ -252,6 +254,7 @@
   --accent-blue-active: #1f87c0;
   --accent-orange: #d29922;
   --accent-orange-bg: rgba(210, 153, 34, 0.10);
+  --accent-teal: #59adc4;
   --accent-purple: #8b5cf6;
   --accent-purple-bg: rgba(139, 92, 246, 0.06);
 
