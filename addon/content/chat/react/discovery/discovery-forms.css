@@ -18,6 +18,7 @@
   max-height: 80vh;
   display: flex;
   flex-direction: column;
+  padding: 0;
 }
 
 /* ── Dialog header ── */

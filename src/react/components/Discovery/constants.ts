@@ -61,13 +61,6 @@ export function getStatusLabel(status: string): string {
   return key ? getString(key) : status;
 }
 
-export const STATUS_CLASSES: Record<string, string> = {
-  draft: 'leadero-discovery-status-draft',
-  mining: 'leadero-discovery-status-mining',
-  active: 'leadero-discovery-status-active',
-  paused: 'leadero-discovery-status-paused',
-  archived: 'leadero-discovery-status-archived',
-};
 
 // ── Node graph colors ─────────────────────────────────────────
 

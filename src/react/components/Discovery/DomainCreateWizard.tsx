@@ -117,7 +117,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           >
             ←
           </button>
-          <div className="leadero-header-title">
+          <div className="discovery-header-title">
             {getString('discovery-create-title')}
           </div>
           <div className="discovery-wizard-spacer" />
@@ -214,7 +214,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
           >
             ←
           </button>
-          <div className="leadero-header-title">
+          <div className="discovery-header-title">
             {getString('discovery-review-title')}
           </div>
           <div className="discovery-wizard-spacer" />
@@ -345,7 +345,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
   return (
     <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
       <div className="leadero-header">
-        <div className="leadero-header-title">
+        <div className="discovery-header-title">
           {getString('discovery-mining-title')}
         </div>
       </div>

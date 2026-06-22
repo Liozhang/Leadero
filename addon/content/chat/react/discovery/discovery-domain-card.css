@@ -82,6 +82,14 @@
   color: var(--accent-red);
 }
 
+.leadero-root .discovery-card-delete-btn.confirming {
+  opacity: 1;
+  color: var(--accent-red);
+  background: var(--accent-red-bg);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
 /* ══════════════════════════════════════════════════════════════
    Status Badge
    ══════════════════════════════════════════════════════════════ */

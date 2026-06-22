@@ -157,3 +157,11 @@
 .leadero-root .discovery-detail-content-scroll {
   overflow: auto;
 }
+
+.leadero-root .discovery-entity-detail-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--material-sidepane);
+  z-index: var(--z-overlay);
+  overflow-y: auto;
+}
