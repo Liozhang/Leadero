@@ -52,7 +52,7 @@ const definitions: ToolConfig[] = [
           {
             name: "conditions",
             type: "array",
-            description: "Additional Zotero search conditions (e.g., [{condition:'date', operator:'is', value:'2024'}]). Operators: is, isNot, contains, doesNotContain, beginsWith, lessThan, greaterThan. Conditions: date, itemType, tag, collection, etc.",
+            description: "Additional Zotero search conditions. Each entry: {condition, operator, value}. All conditions are AND-joined by default — add {condition:'joinMode', operator:'all', value:'all'} BEFORE conditions to OR them. Valid operators: is, isNot, contains, doesNotContain, beginsWith, isBefore, isAfter, isInTheLast, isLessThan, isGreaterThan. Examples: [{condition:'year', operator:'is', value:'2024'}], [{condition:'itemType', operator:'is', value:'journalArticle'}], [{condition:'tag', operator:'contains', value:'machine-learning'}], [{condition:'dateAdded', operator:'isAfter', value:'2024-01-01'}], [{condition:'dateAdded', operator:'isInTheLast', value:'30 days'}]",
             items: {
               type: "object",
               properties: {

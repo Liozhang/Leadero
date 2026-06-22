@@ -284,43 +284,37 @@ const handlers = {
   },
 
   /**
-   * Save a processed image back as a Zotero annotation cache image.
-   * Uses Zotero.Annotations.saveCacheImage to persist the modified image.
-   * The annotation must be image or ink type. The blob replaces the existing cache image.
+   * Save a base64 image as a Zotero child note.
+   * Embeds the image as a data URI in note HTML. No dependency on PDF annotation cache.
    */
-  async saveAnnotationAnalysisImage(args: {
-    annotationId: number;
+  async saveImageAsNote(args: {
+    parentItemId: number;
     imageDataBase64: string;
     imageType?: string;
+    noteTitle?: string;
+    comment?: string;
   }): Promise<any> {
     try {
-      const ann = Zotero.Items.get(args.annotationId);
-      if (!ann) return { success: false, error: `Annotation ${args.annotationId} not found` };
-
-      const typeNum = getAnnotationTypeNumber(ann);
-      if (typeNum !== 3 && typeNum !== 4) {
-        return { success: false, error: `Annotation type ${typeNum} is not image or ink` };
+      const parent = Zotero.Items.get(args.parentItemId);
+      if (!parent) return { success: false, error: `Parent item ${args.parentItemId} not found` };
+      if (parent.isAttachment() || parent.isNote()) {
+        return { success: false, error: "Parent must be a regular item, not attachment or note" };
       }
 
-      // Decode base64 to Uint8Array, then to Blob
-      const binaryStr = atob(args.imageDataBase64);
-      const bytes = new Uint8Array(binaryStr.length);
-      for (let i = 0; i < binaryStr.length; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
-      }
+      const title = args.noteTitle
+        || `Image Note - ${(parent.getField("title") || "").substring(0, 50)}`;
       const mime = args.imageType || "image/png";
-      const blob = new Blob([bytes], { type: mime });
 
-      const saveFn = (Zotero as any).Annotations?.saveCacheImage;
-      if (!saveFn) {
-        return { success: false, error: "Zotero.Annotations.saveCacheImage not available" };
-      }
+      const note = new Zotero.Item("note");
+      note.parentID = args.parentItemId;
+      note.setNote(
+        `<h1>${title}</h1>` +
+        `<img src="data:${mime};base64,${args.imageDataBase64}" />` +
+        (args.comment ? `<p>${args.comment}</p>` : ""),
+      );
+      await note.saveTx();
 
-      const key = ann.key;
-      const libraryID = ann.libraryID;
-      await saveFn({ libraryID, key }, blob);
-
-      return { success: true, annotationId: args.annotationId };
+      return { success: true, noteId: note.id, parentItemId: args.parentItemId };
     } catch (e: any) {
       return { success: false, error: e.message };
     }

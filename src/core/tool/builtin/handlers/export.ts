@@ -106,6 +106,18 @@ const handlers = {
     }
   },
 
+  async exportCitations(args: { itemIds: number[]; style?: string; format?: "text" | "html" | "rtf" }): Promise<any> {
+    try {
+      const CiteManager = (await import("../../../citation/CiteManager")).default;
+      if (args.itemIds.length === 0) return { success: false, error: "No valid item IDs" };
+      const citations = await CiteManager.exportCitations(args.itemIds, args.style || "apa", args.format || "text");
+      if (!citations) return { success: false, error: "Export produced empty result" };
+      return { success: true, citations, format: args.format || "text" };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Citation export failed" };
+    }
+  },
+
   async exportBibtex(args: { itemIds: number[] | string }): Promise<{ success: boolean; bibtex?: string; error?: string }> {
     try {
       const ids: number[] = typeof args.itemIds === "string"

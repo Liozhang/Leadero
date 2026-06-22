@@ -113,16 +113,6 @@ class PipelineEngine {
       };
     }
 
-    // Block pipeline start while Zotero sync is in progress
-    if ((Zotero as any).Sync?.Runner?.syncInProgress) {
-      return {
-        sessionId: '',
-        pipelineType: preset.definition.type,
-        data: { error: 'sync_in_progress' },
-        completedAt: Date.now(),
-      };
-    }
-
     const sessionId = preassignedSessionId || this.generateSessionId(preset.definition.type);
     this.cancelTokens.set(sessionId, { aborted: false });
 
@@ -265,15 +255,6 @@ class PipelineEngine {
       };
     }
 
-    // Block pipeline resume while Zotero sync is in progress
-    if ((Zotero as any).Sync?.Runner?.syncInProgress) {
-      return {
-        sessionId,
-        pipelineType: '',
-        data: { error: 'sync_in_progress' },
-        completedAt: Date.now(),
-      };
-    }
     this.running = true;
     this.cancelTokens.set(sessionId, { aborted: false });
 

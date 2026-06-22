@@ -577,6 +577,41 @@ const definitions: ToolConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "export-citations",
+        name: "Export Citations",
+        description:
+          "Export formatted citations/bibliography for one or more items using Zotero's CSL engine. Supports multiple styles (apa, mla, chicago, ieee, vancouver, harvard1, gb7714-2015, etc.) and output formats (text, html, rtf). Returns formatted citation string. Use formatCitation for single-item citation; use this for multi-item bibliography export.",
+        category: "write",
+        parameters: [
+          {
+            name: "itemIds",
+            type: "array",
+            description: "Array of Zotero item IDs to export citations for",
+            items: { type: "number" },
+            required: true,
+          },
+          {
+            name: "style",
+            type: "string",
+            description: "Citation style ID (e.g., 'apa', 'mla', 'chicago', 'ieee', 'vancouver', 'harvard1', 'gb7714-2015'). Default: 'apa'.",
+            required: false,
+            default: "apa",
+          },
+          {
+            name: "format",
+            type: "string",
+            description: "Output format: 'text' (default), 'html', 'rtf'",
+            required: false,
+            default: "text",
+            enum: ["text", "html", "rtf"],
+          },
+        ],
+        handler: "exportCitations",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

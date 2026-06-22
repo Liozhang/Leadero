@@ -38,7 +38,9 @@ class FeedAdapterClass {
       await new Promise(r => (globalThis as any).setTimeout(r, 100));
     }
 
-    // Timeout — proceed anyway, individual calls will handle missing Feeds
+    throw new Error(
+      "Zotero.Feeds not ready after 5s — schema loaded but Feeds cache missing. Try restarting Zotero.",
+    );
   }
 
   private async ensureReady(): Promise<void> {
