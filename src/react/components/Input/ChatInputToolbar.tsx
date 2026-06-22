@@ -4,8 +4,8 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import {
   isExecutingAtom,
   activeSessionIdAtom,
-  undoStateAtom,
 } from '../../atoms/chat';
+import { undoStateAtom } from '../../atoms/agent';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
