@@ -391,8 +391,8 @@
 .leadero-root .error-boundary-retry {
   padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-primary);
-  background: var(--fill-primary);
+  border: 1px solid var(--accent-blue);
+  background: var(--accent-blue);
   color: var(--text-on-accent);
   cursor: pointer;
   font-size: var(--text-base);

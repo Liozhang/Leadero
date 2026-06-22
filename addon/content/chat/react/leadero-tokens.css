@@ -86,8 +86,16 @@
   --accent-blue: #2ea8e5;
   --accent-yellow: #f59e0b;
 
+  /* ── Line-height ── */
+  --leading-normal: 1.5;
+
   /* ── Alias: legacy name → current token ── */
   --color-background: var(--fill-primary);
+  --bg-primary: var(--material-sidepane);
+  --accent-primary: var(--accent-blue);
+  --fill-danger: var(--accent-red);
+  --color-error: var(--accent-red);
+  --border-primary: var(--fill-quarternary);
 
   /* ── Accent alpha variants (ordered by opacity) ── */
   /* Ultra-light: backgrounds for large areas */

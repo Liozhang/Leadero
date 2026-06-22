@@ -2,9 +2,8 @@
  * TrackingDashboard — Page Monitor styles.
  *
  * Design language: book-like, paper-textured, no gradients, no glassmorphism.
- * Mirrors DiscoveryDashboard layout conventions (header, content-area, cards).
- * Surfaces use solid fills + subtle 1px borders; emphasis comes from typography
- * and color (not shadows or blur).
+ * Aligned with main design system tokens (leadero-tokens.css).
+ * Uses Zotero native CSS variables for automatic theme adaptation.
  */
 
 /* ─── Shell ─── */
@@ -13,12 +12,12 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: 16px 24px 24px;
+  padding: var(--space-4) var(--space-6) var(--space-6);
   background: var(--material-sidepane);
   color: var(--fill-primary);
-  font-family: var(--zotero-font-family, Georgia, "Times New Roman", serif);
-  font-size: var(--zotero-font-size, 13px);
-  line-height: 1.55;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   box-sizing: border-box;
 }
 .tracking-dashboard *,
@@ -29,15 +28,14 @@
 .tracking-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   border-bottom: 1px solid var(--fill-quinary);
 }
 .tracking-header-title {
   flex: 1 1 auto;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.45em;
+  font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--fill-primary);
@@ -48,7 +46,7 @@
 .tracking-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex: 0 0 auto;
 }
 
@@ -57,7 +55,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: var(--space-1);
 }
 
 /* ─── Target card list ─── */
@@ -68,13 +66,13 @@
 }
 
 .tracking-target-card {
-  background: var(--fill-primary);
+  background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-left: 3px solid var(--fill-tertiary);
-  border-radius: 3px;
-  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) 14px;
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 .tracking-target-card:hover,
 .tracking-target-card:focus-visible {
@@ -86,13 +84,13 @@
 .tracking-target-card-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-0-5);
 }
 .tracking-target-name {
   flex: 1 1 auto;
   font-weight: 600;
-  font-size: 1.05em;
+  font-size: var(--text-sm);
   color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -101,15 +99,15 @@
 .tracking-target-card-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   flex: 0 0 auto;
 }
 
 .tracking-target-url {
-  font-family: var(--zotero-font-family-mono, ui-monospace, Menlo, monospace);
-  font-size: 0.88em;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   color: var(--fill-secondary);
-  margin: 2px 0 6px;
+  margin: var(--space-0-5) 0 var(--space-1-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -119,8 +117,8 @@
 .tracking-target-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 0.85em;
+  gap: var(--space-1) 14px;
+  font-size: var(--text-xs);
   color: var(--fill-secondary);
 }
 .tracking-target-meta > span {
@@ -131,9 +129,9 @@
 /* ─── Status badge ─── */
 .tracking-status-badge {
   display: inline-block;
-  padding: 1px 8px;
-  border-radius: 2px;
-  font-size: 0.78em;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -157,13 +155,13 @@
 .tracking-card-delete-btn {
   background: transparent;
   border: 1px solid var(--fill-quinary);
-  border-radius: 2px;
-  padding: 2px 8px;
-  font-size: 0.9em;
+  border-radius: var(--radius-xs);
+  padding: var(--space-0-5) var(--space-2);
+  font-size: var(--text-xs);
   line-height: 1.2;
   color: var(--fill-secondary);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 .tracking-card-action-btn:hover,
 .tracking-card-delete-btn:hover {
@@ -171,7 +169,7 @@
   color: var(--fill-primary);
 }
 .tracking-card-action-btn:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 .tracking-card-delete-btn.confirming {
@@ -185,11 +183,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 24px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-6);
   background: var(--accent-yellow-bg);
   border-bottom: 1px solid var(--fill-quinary);
-  font-size: 0.92em;
+  font-size: var(--text-sm);
 }
 .tracking-unread-text {
   color: var(--fill-primary);
@@ -200,22 +198,22 @@
 .tracking-add-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: 560px;
-  padding: 24px 0;
+  padding: var(--space-6) 0;
 }
 
 .tracking-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
   border: none;
   padding: 0;
   margin: 0;
 }
 .tracking-field-label {
   font-weight: 600;
-  font-size: 0.95em;
+  font-size: var(--text-sm);
   color: var(--fill-primary);
 }
 .tracking-required {
@@ -223,15 +221,15 @@
 }
 
 .tracking-input {
-  padding: 8px 10px;
+  padding: var(--space-2) 10px;
   border: 1px solid var(--fill-quinary);
-  border-radius: 2px;
-  background: var(--fill-primary);
+  border-radius: var(--radius-xs);
+  background: var(--material-sidepane);
   color: var(--fill-primary);
   font-family: inherit;
-  font-size: 1em;
+  font-size: var(--text-base);
   line-height: 1.4;
-  transition: border-color 120ms ease;
+  transition: border-color var(--transition-fast);
 }
 .tracking-input:focus {
   outline: none;
@@ -242,20 +240,20 @@
 .tracking-frequency-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
   padding: 0;
   margin: 0;
 }
 .tracking-freq-option {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
+  gap: var(--space-0-5);
+  padding: var(--space-2) 10px;
   border: 1px solid var(--fill-quinary);
-  border-radius: 2px;
-  background: var(--fill-primary);
+  border-radius: var(--radius-xs);
+  background: var(--material-sidepane);
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 .tracking-freq-option.selected {
   border-color: var(--accent-blue);
@@ -266,41 +264,40 @@
 }
 .tracking-freq-label {
   font-weight: 600;
-  font-size: 0.95em;
+  font-size: var(--text-sm);
   color: var(--fill-primary);
 }
 .tracking-freq-hint {
-  font-size: 0.82em;
+  font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
 .tracking-form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding-top: 8px;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--fill-quinary);
 }
 
 /* ─── Detail view ─── */
 .tracking-detail-error {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .tracking-overview,
 .tracking-changes-section {
-  margin-bottom: 24px;
-  padding: 14px 16px;
-  background: var(--fill-primary);
+  margin-bottom: var(--space-6);
+  padding: 14px var(--space-4);
+  background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .tracking-section-title {
   margin: 0 0 10px;
-  padding-bottom: 6px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.1em;
+  padding-bottom: var(--space-1-5);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--fill-primary);
   border-bottom: 1px solid var(--fill-quinary);
@@ -309,12 +306,12 @@
 .tracking-overview-grid {
   display: grid;
   grid-template-columns: minmax(120px, max-content) 1fr;
-  gap: 6px 16px;
+  gap: var(--space-1-5) var(--space-4);
   margin: 0;
 }
 .tracking-overview-grid dt {
   font-weight: 600;
-  font-size: 0.9em;
+  font-size: var(--text-xs);
   color: var(--fill-secondary);
 }
 .tracking-overview-grid dd {
@@ -331,8 +328,8 @@
   cursor: pointer;
   color: var(--accent-blue);
   text-decoration: underline dotted;
-  font-family: var(--zotero-font-family-mono, ui-monospace, Menlo, monospace);
-  font-size: 0.95em;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   word-break: break-all;
 }
 .tracking-url-link:hover {
@@ -344,8 +341,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-left: 4px;
+  gap: var(--space-3-5);
+  padding-left: var(--space-1);
 }
 .tracking-timeline::before {
   content: "";
@@ -360,12 +357,12 @@
 .tracking-timeline-item {
   position: relative;
   display: flex;
-  gap: 14px;
-  padding-left: 6px;
+  gap: var(--space-3-5);
+  padding-left: var(--space-1-5);
 }
 .tracking-timeline-item.unread {
   background: var(--accent-yellow-bg);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .tracking-timeline-dot {
@@ -388,25 +385,25 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .tracking-timeline-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .tracking-timeline-type-badge {
   display: inline-block;
-  padding: 1px 7px;
-  border-radius: 2px;
-  font-size: 0.74em;
+  padding: var(--space-0-5) 7px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-3xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--fill-secondary);
   border: 1px solid var(--fill-quinary);
-  background: var(--fill-primary);
+  background: var(--material-sidepane);
 }
 .tracking-unread-dot {
   width: 6px;
@@ -416,7 +413,7 @@
 }
 
 .tracking-timeline-desc {
-  font-size: 0.94em;
+  font-size: var(--text-sm);
   color: var(--fill-primary);
   white-space: pre-wrap;
   word-break: break-word;
@@ -424,9 +421,9 @@
 
 .tracking-timeline-stats {
   display: flex;
-  gap: 14px;
-  font-family: var(--zotero-font-family-mono, ui-monospace, Menlo, monospace);
-  font-size: 0.85em;
+  gap: var(--space-3-5);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 .tracking-stat-added { color: var(--accent-green); }
 .tracking-stat-removed { color: var(--accent-red); }
@@ -435,59 +432,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 2px;
+  gap: var(--space-2);
+  margin-top: var(--space-0-5);
 }
 .tracking-timeline-time {
-  font-size: 0.8em;
+  font-size: var(--text-2xs);
   color: var(--fill-tertiary);
 }
 
 .tracking-load-more {
   display: block;
-  margin: 16px auto 0;
+  margin: var(--space-4) auto 0;
 }
 
-/* ─── Empty / error states (shared utility classes) ─── */
-.leadero-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 48px 24px;
-  text-align: center;
-  color: var(--fill-secondary);
-}
-.leadero-empty-title {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.15em;
-  font-weight: 600;
-  color: var(--fill-primary);
-}
-.leadero-empty-desc {
-  font-size: 0.92em;
-  max-width: 380px;
-}
+/* ─── Error state (local, not in shared.css) ─── */
 .leadero-error-banner {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--accent-red);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   color: var(--accent-red);
-  background: var(--fill-primary);
-  font-size: 0.92em;
-}
-
-.leadero-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--fill-quinary);
-  border-top-color: var(--accent-blue);
-  border-radius: 50%;
-  animation: leadero-spin 700ms linear infinite;
-}
-@keyframes leadero-spin {
-  to { transform: rotate(360deg); }
+  background: var(--material-sidepane);
+  font-size: var(--text-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -499,5 +464,4 @@
   .tracking-url-link {
     transition: none;
   }
-  .leadero-spinner { animation-duration: 2.5s; }
 }
