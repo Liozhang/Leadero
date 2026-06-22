@@ -283,6 +283,49 @@ const handlers = {
     return { total: items.length, items };
   },
 
+  /**
+   * Save a processed image back as a Zotero annotation cache image.
+   * Uses Zotero.Annotations.saveCacheImage to persist the modified image.
+   * The annotation must be image or ink type. The blob replaces the existing cache image.
+   */
+  async saveAnnotationAnalysisImage(args: {
+    annotationId: number;
+    imageDataBase64: string;
+    imageType?: string;
+  }): Promise<any> {
+    try {
+      const ann = Zotero.Items.get(args.annotationId);
+      if (!ann) return { success: false, error: `Annotation ${args.annotationId} not found` };
+
+      const typeNum = getAnnotationTypeNumber(ann);
+      if (typeNum !== 3 && typeNum !== 4) {
+        return { success: false, error: `Annotation type ${typeNum} is not image or ink` };
+      }
+
+      // Decode base64 to Uint8Array, then to Blob
+      const binaryStr = atob(args.imageDataBase64);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+      const mime = args.imageType || "image/png";
+      const blob = new Blob([bytes], { type: mime });
+
+      const saveFn = (Zotero as any).Annotations?.saveCacheImage;
+      if (!saveFn) {
+        return { success: false, error: "Zotero.Annotations.saveCacheImage not available" };
+      }
+
+      const key = ann.key;
+      const libraryID = ann.libraryID;
+      await saveFn({ libraryID, key }, blob);
+
+      return { success: true, annotationId: args.annotationId };
+    } catch (e: any) {
+      return { success: false, error: e.message };
+    }
+  },
+
 };
 
 export default handlers;

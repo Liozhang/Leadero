@@ -36,10 +36,11 @@ const delay = (ms: number) => new Promise((r) => (globalThis as any).setTimeout(
 export async function verifyPdfUrl(url: string): Promise<boolean> {
   const headers: Record<string, string> = {
     "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
-    Range: "bytes=0-0",
+    Range: "bytes=0-4",
     ...LEADERO_HTTP_HEADERS,
   };
 
+  // Phase 1: HEAD check — validate Content-Type header
   try {
     const resp = await Zotero.HTTP.request("HEAD", url, {
       timeout: 10000,
@@ -47,23 +48,39 @@ export async function verifyPdfUrl(url: string): Promise<boolean> {
     } as any);
     const ct = resp.getResponseHeader?.("content-type") || "";
     if (resp.status === 200 || resp.status === 206) {
-      return ct.includes("application/pdf") || ct.includes("application/octet-stream");
+      if (ct.includes("application/pdf")) return true;
+      // application/octet-stream alone is too permissive — proceed to magic check
+      if (ct.includes("application/octet-stream")) {
+        // Fall through to GET magic number check below
+      }
     }
   } catch {
-    // HEAD failed, try GET with Range as fallback
+    // HEAD failed, try GET as fallback
   }
 
+  // Phase 2: GET with Range — validate magic number %PDF-
   try {
     const resp = await Zotero.HTTP.request("GET", url, {
       timeout: 15000,
       headers,
+      responseType: "arraybuffer",
     } as any);
     const ct = resp.getResponseHeader?.("content-type") || "";
+
     if (resp.status === 200 || resp.status === 206) {
-      return ct.includes("application/pdf") || ct.includes("application/octet-stream");
+      // Content-Type is sufficient
+      if (ct.includes("application/pdf")) return true;
+
+      // Magic number check: %PDF-
+      const raw = resp.response;
+      if (raw instanceof ArrayBuffer) {
+        const bytes = new Uint8Array(raw.slice(0, 5));
+        const magic = String.fromCharCode(...bytes);
+        if (magic.startsWith("%PDF-")) return true;
+      }
     }
   } catch (e) {
-    Zotero.debug('[Leadero] PDFFinder: HEAD check PDF URL failed: ' + e);
+    Zotero.debug('[Leadero] PDFFinder: PDF URL verification failed: ' + e);
   }
 
   return false;

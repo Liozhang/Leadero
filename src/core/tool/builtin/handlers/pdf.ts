@@ -105,11 +105,29 @@ const handlers = {
       if (result.headers && Object.keys(result.headers).length > 0) {
         attachment = await downloadWithHeaders(result.url, result.headers, itemId);
       } else {
-        attachment = await (Zotero as any).Attachments.importFromURL({
-          url: result.url,
-          parentItemID: itemId,
-          contentType: "application/pdf",
-        });
+        // Prefer Zotero native addFileFromURLs for OA downloads
+        // (handles captcha, MIME check, file naming automatically)
+        const Attachments = (Zotero as any).Attachments;
+        if (Attachments.addFileFromURLs) {
+          try {
+            attachment = await Attachments.addFileFromURLs(
+              item,
+              [{ url: result.url }],
+              { shouldDisplayCaptcha: false },
+            );
+          } catch {
+            // addFileFromURLs throws on network error / unsupported MIME —
+            // fall through to importFromURL as fallback
+          }
+        }
+        // Fallback to importFromURL if addFileFromURLs not available or failed
+        if (!attachment) {
+          attachment = await Attachments.importFromURL({
+            url: result.url,
+            parentItemID: itemId,
+            contentType: "application/pdf",
+          });
+        }
       }
 
       return {

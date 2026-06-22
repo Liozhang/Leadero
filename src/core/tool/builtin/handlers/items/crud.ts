@@ -4,11 +4,29 @@ import pdfFinder from "../../../../metadata/PDFFinder";
 
 const crud = {
 
-  async searchLibrary(args: { query: string; maxResults?: number }): Promise<any> {
+  async searchLibrary(args: {
+    query: string;
+    maxResults?: number;
+    conditions?: Array<{ condition: string; operator: string; value: string }>;
+  }): Promise<any> {
     const maxResults = args.maxResults || 10;
     const s = new Zotero.Search();
     s.addCondition("quicksearch-titleCreatorYear", "contains", args.query);
     s.addCondition("itemType", "isNot", "attachment");
+
+    // Apply optional additional conditions with safe error handling
+    // (addCondition validates internally and throws on unknown conditions)
+    if (args.conditions) {
+      for (const c of args.conditions) {
+        try {
+          s.addCondition(c.condition, c.operator, c.value);
+        } catch {
+          // Skip invalid conditions silently — prevents unknown condition
+          // from aborting the entire search
+        }
+      }
+    }
+
     const ids = await s.search();
 
     const items = ids
@@ -230,8 +248,13 @@ const crud = {
       "pages", "series", "seriesTitle", "place", "publisher",
     ];
 
-    if (!validFields.includes(args.field)) {
-      throw new Error(`Invalid field: ${args.field}`);
+    // Use Zotero native validation when available, fallback to whitelist
+    const fieldValid = (Zotero as any).ItemFields
+      ? (Zotero as any).ItemFields.isValidForType(args.field, item.itemTypeID)
+      : validFields.includes(args.field);
+
+    if (!fieldValid) {
+      throw new Error(`Invalid field '${args.field}' for item type ${item.itemType}`);
     }
 
     item.setField(args.field, args.value);

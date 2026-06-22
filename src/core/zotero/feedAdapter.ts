@@ -29,34 +29,16 @@ class FeedAdapterClass {
       return;
     }
 
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        Zotero.Notifier.unregisterObserver(observer, null, "FeedAdapter");
-        reject(new Error("Feeds initialization timeout"));
-      }, 10000);
+    // Wait for schema initialization (Zotero.Feeds loads after schema)
+    await (Zotero as AnyZotero).Schema?.schemaUpdatePromise;
 
-      const observer = (event: string, type: string, _ids: (string | number)[], _extraData: { [key: string]: any }) => {
-        if (event === "schemaUpdate" && (Zotero as AnyZotero).Feeds?._cache) {
-          clearTimeout(timeout);
-          Zotero.Notifier.unregisterObserver(observer, null, "FeedAdapter");
-          resolve();
-        }
-      };
+    // Retry loop: Feeds cache may lag slightly after schema promise resolves
+    for (let i = 0; i < 50; i++) {
+      if ((Zotero as AnyZotero).Feeds?._cache) return;
+      await new Promise(r => (globalThis as any).setTimeout(r, 100));
+    }
 
-      Zotero.Notifier.registerObserver(observer, ["schemaUpdate"], "FeedAdapter");
-
-      // Poll as fallback
-      const poll = setInterval(() => {
-        if ((Zotero as AnyZotero).Feeds?._cache) {
-          clearInterval(poll);
-          clearTimeout(timeout);
-          Zotero.Notifier.unregisterObserver(observer, null, "FeedAdapter");
-          resolve();
-        }
-      }, 100);
-
-      poll.unref?.();
-    });
+    // Timeout — proceed anyway, individual calls will handle missing Feeds
   }
 
   private async ensureReady(): Promise<void> {

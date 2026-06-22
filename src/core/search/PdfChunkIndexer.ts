@@ -288,6 +288,30 @@ class PdfChunkIndexerClass {
       `[Leadero] PdfChunkIndexer: full library build — ${candidateIds.length} candidates out of ${allIds.length} items`,
     );
 
+    // Fast skip: if Zotero's full-text index hasn't changed since last build
+    // and there are many candidates (>50), skip the entire rebuild
+    if (candidateIds.length > 50) {
+      try {
+        const currentVersion = await (Zotero as any).FullText?.getLibraryVersion(Zotero.Libraries.userLibraryID);
+        if (currentVersion !== undefined && currentVersion !== null) {
+          const { getPrefDynamic } = await import('../../utils/prefs');
+          const lastVersion = getPrefDynamic('pdfIndexer.lastFullTextVersion') as number | null;
+          if (lastVersion === currentVersion) {
+            Zotero.debug(
+              `[Leadero] PdfChunkIndexer: skipping — fullTextVersion unchanged (${currentVersion})`,
+            );
+            onProgress?.({ current: candidateIds.length, total: candidateIds.length, phase: 'done' });
+            return { processed: 0, skipped: candidateIds.length, errors: 0, skippedDetails: [] };
+          }
+          // Store version for next time
+          const { setPrefDynamic } = await import('../../utils/prefs');
+          await setPrefDynamic('pdfIndexer.lastFullTextVersion', currentVersion);
+        }
+      } catch {
+        // Non-critical — proceed with full build if version check fails
+      }
+    }
+
     return this.buildIndexBatch(candidateIds, onProgress, shouldCancel);
   }
 }

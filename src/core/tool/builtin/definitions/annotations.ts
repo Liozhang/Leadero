@@ -265,6 +265,38 @@ const definitions: ToolConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "save-annotation-analysis-image",
+        name: "Save Analysis Image to Annotation",
+        description:
+          "Save a processed image (e.g., from AI analysis or annotation) back as a Zotero annotation cache image. Replaces the existing cache image for the target annotation. The annotation must be image or ink type. Provide the image as base64-encoded data. Common use cases: saving enhanced/enlarged annotation images, AI-generated annotations on figures, or redacted image regions.",
+        category: "annotation",
+        parameters: [
+          {
+            name: "annotationId",
+            type: "number",
+            description: "Image or ink annotation item ID to update",
+            required: true,
+          },
+          {
+            name: "imageDataBase64",
+            type: "string",
+            description: "Base64-encoded image data (PNG or JPEG)",
+            required: true,
+          },
+          {
+            name: "imageType",
+            type: "string",
+            description: "MIME type of the image (default: image/png)",
+            required: false,
+            enum: ["image/png", "image/jpeg"],
+          },
+        ],
+        handler: "saveAnnotationAnalysisImage",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

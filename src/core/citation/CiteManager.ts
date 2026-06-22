@@ -57,6 +57,9 @@ class CiteManager {
 
   private stylesCache: CitationStyle[] | null = null;
 
+  /** Timestamp when stylesCache was populated — used for 5-minute TTL */
+  private stylesCacheTimestamp = 0;
+
   /**
    * Generate a single citation for an item using Zotero's CSL engine
    * @param itemID - The item ID
@@ -186,8 +189,8 @@ class CiteManager {
    */
   async getAvailableStyles(): Promise<CitationStyle[]> {
     try {
-      // Return cached styles if available
-      if (this.stylesCache) {
+      // Return cached styles if available and not expired (5-minute TTL)
+      if (this.stylesCache && (Date.now() - this.stylesCacheTimestamp) < 5 * 60 * 1000) {
         return this.stylesCache;
       }
 
@@ -202,6 +205,7 @@ class CiteManager {
           category: s.category,
           fields: s.field || undefined,
         }));
+        this.stylesCacheTimestamp = Date.now();
 
         return this.stylesCache || [];
       }
@@ -214,6 +218,7 @@ class CiteManager {
         { id: "vancouver", name: "Vancouver", title: "Vancouver Style" },
         { id: "ieee", name: "IEEE", title: "IEEE Citation Style" },
       ];
+      this.stylesCacheTimestamp = Date.now();
 
       return this.stylesCache;
     } catch (e) {
@@ -429,23 +434,25 @@ class CiteManager {
         return "";
       }
 
-      // Use Zotero's QuickCopy for different formats
-      const QuickCopy = (Zotero as any).QuickCopy;
-      if (QuickCopy && QuickCopy.getContentFromItems) {
-        const result = await QuickCopy.getContentFromItems(items, style, format);
-        if (result && result.length > 0) {
-          return result.map((r: any) => r[1]).join("\n\n");
-        }
+      const Styles = (Zotero as any).Styles;
+      if (!Styles) return await this.makeBibliography(itemIDs, style);
+
+      const zStyle = Styles.get(style);
+      if (!zStyle) return await this.makeBibliography(itemIDs, style);
+
+      const locale = Zotero.locale || 'en-US';
+      const cslFormat = format === 'html' ? 'html' : format === 'rtf' ? 'rtf' : 'text';
+      const cslEngine = zStyle.getCiteProc(locale, cslFormat, { cache: true });
+
+      try {
+        return Zotero.Cite.makeFormattedBibliographyOrCitationList(
+          cslEngine, items, cslFormat
+        );
+      } finally {
+        cslEngine.free();
       }
-
-      const bibliography = await this.makeBibliography(itemIDs, style);
-
-      if (format === "html") {
-        return `<div class="citations">\n${bibliography.split("\n\n").map(c => `  <p>${c}</p>`).join("\n")}\n</div>`;
-      }
-
-      return bibliography;
     } catch (e) {
+      Zotero.debug(`[Leadero] CiteManager exportCitations failed: ${e}`);
       return "";
     }
   }

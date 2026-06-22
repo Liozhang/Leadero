@@ -49,6 +49,20 @@ const definitions: ToolConfig[] = [
             minimum: 1,
             maximum: 50,
           },
+          {
+            name: "conditions",
+            type: "array",
+            description: "Additional Zotero search conditions (e.g., [{condition:'date', operator:'is', value:'2024'}]). Operators: is, isNot, contains, doesNotContain, beginsWith, lessThan, greaterThan. Conditions: date, itemType, tag, collection, etc.",
+            items: {
+              type: "object",
+              properties: {
+                condition: { type: "string" },
+                operator: { type: "string" },
+                value: { type: "string" },
+              },
+            },
+            required: false,
+          },
         ],
         handler: "searchLibrary",
         isPreset: true,
