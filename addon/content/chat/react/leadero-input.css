@@ -572,9 +572,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(46, 168, 229, 0.04); /* intentionally lighter than --accent-blue-bg */
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: var(--accent-blue-faint); /* intentionally lighter than --accent-blue-bg */
   border: 2px dashed var(--accent-blue);
   border-radius: var(--radius-lg);
   opacity: 0;

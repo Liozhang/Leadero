@@ -1,0 +1,159 @@
+/*
+ * Discovery Detail View — Sidebar Navigation + Two-column layout.
+ */
+
+/* ── Two-column layout ── */
+.leadero-root .discovery-detail-layout {
+  display: flex;
+  height: 100%;
+}
+
+/* ── Sidebar ── */
+.leadero-root .discovery-detail-nav {
+  width: var(--dash-nav-width);
+  min-width: var(--dash-nav-min-width);
+  background: var(--fill-senary);
+  border-right: 1px solid var(--fill-quinary);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2-5);
+  gap: var(--space-0-5);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* ── Back button + domain name (sidebar top) ── */
+.leadero-root .discovery-nav-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--fill-primary);
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--fill-quinary);
+  margin-bottom: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--transition-fast);
+}
+
+.leadero-root .discovery-nav-back:hover {
+  color: var(--accent-blue);
+}
+
+/* ── Overview nav item ── */
+.leadero-root .discovery-nav-overview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  min-height: 30px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--fill-secondary);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.leadero-root .discovery-nav-overview:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+
+.leadero-root .discovery-nav-overview.active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+/* ── Group label ── */
+.leadero-root .discovery-nav-group-label {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--fill-tertiary);
+  padding: var(--space-2) var(--space-2) var(--space-0-5);
+}
+
+/* ── Entity nav item ── */
+.leadero-root .discovery-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  min-height: 28px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.leadero-root .discovery-nav-item:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+
+.leadero-root .discovery-nav-item.active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+/* ── Color dot ── */
+.leadero-root .discovery-nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+/* ── Count badge ── */
+.leadero-root .discovery-nav-count {
+  margin-left: auto;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.leadero-root .discovery-nav-item.active .discovery-nav-count {
+  color: var(--accent-blue);
+}
+
+/* ── Footer stats ── */
+.leadero-root .discovery-nav-footer {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  border-top: 1px solid var(--fill-quinary);
+  padding: var(--space-2) var(--space-1);
+  margin-top: auto;
+}
+
+/* ── Right content area ── */
+.leadero-root .discovery-detail-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.leadero-root .discovery-detail-content-scroll {
+  overflow: auto;
+}

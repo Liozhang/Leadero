@@ -1,0 +1,95 @@
+/*
+ * Discovery — Context Menu, Warning/Error Banners, Error State.
+ */
+
+/* ══════════════════════════════════════════════════════════════
+   Context Menu
+   ══════════════════════════════════════════════════════════════ */
+.leadero-root .discovery-context-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+
+.leadero-root .discovery-context-menu {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1);
+  min-width: var(--context-menu-min-width);
+  overflow: hidden;
+}
+
+.leadero-root .discovery-context-item {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3-5);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--fill-primary);
+  text-align: left;
+  transition: background-color var(--transition-fast);
+}
+
+.leadero-root .discovery-context-item:hover {
+  background: var(--fill-senary);
+}
+
+.leadero-root .discovery-context-item.danger {
+  color: var(--accent-red);
+}
+
+.leadero-root .discovery-context-item.danger:hover {
+  background: var(--accent-red-bg);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Warning / Error Banners (inline)
+   ══════════════════════════════════════════════════════════════ */
+.leadero-root .discovery-warning-banner {
+  padding: var(--space-2) var(--space-3-5);
+  background: var(--discovery-warning-bg);
+  color: var(--discovery-warning-text);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .discovery-error-banner {
+  padding: var(--space-2) var(--space-3-5);
+  background: var(--discovery-error-bg);
+  color: var(--discovery-error-text);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--fill-quinary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.leadero-root .discovery-error-banner-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--accent-red);
+  font-size: var(--text-base);
+  padding: 0 var(--space-1);
+  line-height: 1;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Error State (page-level placeholder with Retry)
+   ══════════════════════════════════════════════════════════════ */
+.leadero-root .discovery-error-state {
+  text-align: center;
+  padding: var(--space-8);
+}
+
+.leadero-root .discovery-error-text {
+  color: var(--accent-red);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-2-5);
+}

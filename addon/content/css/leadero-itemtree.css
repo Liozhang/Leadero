@@ -9,39 +9,52 @@
  * pattern as preferences.css --pref-danger-color.
  */
 
+:root {
+  /* ── Quartile semantic colors (light) ── */
+  --quartile-jcr-q1: #2e7d32;
+  --quartile-jcr-q2: #1565c0;
+  --quartile-jcr-q3: #e65100;
+  --quartile-jcr-q4: #c62828;
+  --quartile-cass-1: #c0392b;
+  --quartile-cass-2: #e67e22;
+  --quartile-cass-3: #27ae60;
+  --quartile-cass-4: #7f8c8d;
+  --quartile-cass-top: #f39c12;
+}
+
 /* ── JCR Quartile Colors ── */
 .leadero-quartile-cell[data-quartile="Q1"] {
-  color: #2e7d32;
+  color: var(--quartile-jcr-q1);
   font-weight: 600;
 }
 .leadero-quartile-cell[data-quartile="Q2"] {
-  color: #1565c0;
+  color: var(--quartile-jcr-q2);
 }
 .leadero-quartile-cell[data-quartile="Q3"] {
-  color: #e65100;
+  color: var(--quartile-jcr-q3);
 }
 .leadero-quartile-cell[data-quartile="Q4"] {
-  color: #c62828;
+  color: var(--quartile-jcr-q4);
 }
 
 /* ── CASS Quartile Colors ── */
 .leadero-cass-cell[data-cass-quartile="1"] {
-  color: #c0392b;
+  color: var(--quartile-cass-1);
   font-weight: 600;
 }
 .leadero-cass-cell[data-cass-quartile="2"] {
-  color: #e67e22;
+  color: var(--quartile-cass-2);
 }
 .leadero-cass-cell[data-cass-quartile="3"] {
-  color: #27ae60;
+  color: var(--quartile-cass-3);
 }
 .leadero-cass-cell[data-cass-quartile="4"] {
-  color: #7f8c8d;
+  color: var(--quartile-cass-4);
 }
 .leadero-cass-top::after {
   content: "T";
   font-size: 9px;
-  color: #f39c12;
+  color: var(--quartile-cass-top);
   margin-left: 2px;
   vertical-align: super;
 }
@@ -66,32 +79,16 @@
 
 /* ── Dark Mode ── */
 @media (prefers-color-scheme: dark) {
-  .leadero-quartile-cell[data-quartile="Q1"] {
-    color: #66bb6a;
-  }
-  .leadero-quartile-cell[data-quartile="Q2"] {
-    color: #42a5f5;
-  }
-  .leadero-quartile-cell[data-quartile="Q3"] {
-    color: #ffa726;
-  }
-  .leadero-quartile-cell[data-quartile="Q4"] {
-    color: #ef5350;
-  }
-  .leadero-cass-cell[data-cass-quartile="1"] {
-    color: #ef5350;
-  }
-  .leadero-cass-cell[data-cass-quartile="2"] {
-    color: #ffa726;
-  }
-  .leadero-cass-cell[data-cass-quartile="3"] {
-    color: #66bb6a;
-  }
-  .leadero-cass-cell[data-cass-quartile="4"] {
-    color: #b0bec5;
-  }
-  .leadero-cass-top::after {
-    color: #ffb74d;
+  :root {
+    --quartile-jcr-q1: #66bb6a;
+    --quartile-jcr-q2: #42a5f5;
+    --quartile-jcr-q3: #ffa726;
+    --quartile-jcr-q4: #ef5350;
+    --quartile-cass-1: #ef5350;
+    --quartile-cass-2: #ffa726;
+    --quartile-cass-3: #66bb6a;
+    --quartile-cass-4: #b0bec5;
+    --quartile-cass-top: #ffb74d;
   }
   .leadero-has-warning {
     color: var(--accent-red);

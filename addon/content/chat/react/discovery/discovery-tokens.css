@@ -1,0 +1,29 @@
+/*
+ * Discovery-specific CSS tokens.
+ * Scoped to .leadero-root.
+ */
+
+.leadero-root {
+  /* Discovery status colors */
+  --discovery-active-bg: var(--accent-green-bg);
+  --discovery-active-text: var(--accent-green);
+  --discovery-mining-bg: var(--accent-yellow-bg);
+  --discovery-mining-text: var(--accent-yellow);
+  --discovery-draft-text: var(--fill-tertiary);
+  --discovery-paused-text: var(--accent-yellow);
+  --discovery-archived-text: var(--fill-tertiary);
+  --discovery-error-bg: var(--accent-red-bg);
+  --discovery-error-text: var(--accent-red);
+  --discovery-warning-bg: var(--accent-yellow-bg);
+  --discovery-warning-text: var(--accent-yellow-text);
+
+  /* Confidence color scale */
+  --discovery-confidence-high: var(--accent-green);
+  --discovery-confidence-medium: var(--accent-yellow);
+  --discovery-confidence-low: var(--accent-red);
+
+  /* Graph dimensions */
+  --discovery-graph-height: 420px;
+  --discovery-graph-min-height: 340px;
+  --discovery-graph-max-height: 55vh;
+}

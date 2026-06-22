@@ -9,11 +9,13 @@
  * show task execution progress (phases, sub-tasks). When completed, it shows
  * the research report with bibliography.
  *
+ * Data loading + bridge subscriptions live in useDomainData; entity CRUD and
+ * mining control live in useEntityActions. This file owns layout + JSX.
+ *
  * @module react/components/Discovery/DomainDetail
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { PostMessageBridge } from '../../bridge/PostMessageBridge';
+import React, { useState, useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { EntityCard } from './EntityCard';
@@ -27,12 +29,10 @@ import Button from '../ui/Button';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
-import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/discovery';
+import type { DomainEntity, EntityType } from '../../../types/discovery';
 import { TaskOverviewView } from './TaskOverviewView';
-
-// This runs inside the iframe. __bridge is set by index.tsx on the iframe window
-// when the 'leadero-discovery-init' message is received (not __discoveryBridge which is on the XUL parent).
-const bridge = (): PostMessageBridge => (window as any).__bridge;
+import { useDomainData, PAGE_SIZE } from './useDomainData';
+import { useEntityActions } from './useEntityActions';
 
 interface Props {
   domainId: string;
@@ -42,179 +42,47 @@ interface Props {
 }
 
 export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain, miningWarning }) => {
-  const [domain, setDomain] = useState<ResearchDomain | null>(null);
   const [activeTab, setActiveTab] = useState<EntityType | 'overview'>('overview');
-  const [entities, setEntities] = useState<DomainEntity[]>([]);
-  const [entityCounts, setEntityCounts] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [totalEntities, setTotalEntities] = useState(0);
   const [showAddForm, setShowAddForm] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [editEntity, setEditEntity] = useState<DomainEntity | null>(null);
   const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
-  const [entityError, setEntityError] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
-  const [cancellingMining, setCancellingMining] = useState(false);
   const [miningConfigOpen, setMiningConfigOpen] = useState(false);
-  const [activeTaskSession, setActiveTaskSession] = useState<any>(null);
-  const PAGE_SIZE = 20;
 
-  const fetchDomain = useCallback(async () => {
-    const state = await discRequest<any>('discovery.getDomainState', { domainId });
-    if (state) {
-      setDomain(state.domain);
-      setEntityCounts(state.entityCounts || {});
-    }
-  }, [domainId]);
+  const {
+    domain,
+    entities,
+    entityCounts,
+    loading,
+    totalEntities,
+    entityError,
+    activeTaskSession,
+    setActiveTaskSession,
+    fetchDomain,
+    fetchEntities,
+    totalEntityCount,
+  } = useDomainData(domainId, activeTab, page);
 
-  const fetchEntities = useCallback(async () => {
-    if (activeTab === 'overview') return;
-    setLoading(true);
-    setEntityError(null);
-    try {
-      const result = await discRequest<{ items: DomainEntity[]; total: number }>(
-        'discovery.getEntities',
-        { domainId, entityType: activeTab, page, pageSize: PAGE_SIZE, sortBy: 'confidence' },
-      );
-      if (result) {
-        setEntities(result.items);
-        setTotalEntities(result.total);
-      }
-    } catch (e: any) {
-      setEntityError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('discovery-entities-load-error')));
-    }
-    setLoading(false);
-  }, [domainId, activeTab, page]);
-
-  useEffect(() => { fetchDomain(); }, [fetchDomain]);
-  useEffect(() => { fetchEntities(); }, [fetchEntities]);
-
-  // Clear activeTaskSession when switching domains
-  useEffect(() => { setActiveTaskSession(null); }, [domainId]);
-
-  // Listen for mining progress notifications
-  useEffect(() => {
-    const b = bridge();
-    if (!b) return;
-    const unsub = b.on('discovery.miningProgress', (payload: any) => {
-      if (payload?.domainId === domainId) {
-        fetchDomain();
-        if (activeTab !== 'overview') fetchEntities();
-      }
-    });
-    const unsub2 = b.on('discovery.miningComplete', (payload: any) => {
-      if (payload?.domainId === domainId) {
-        fetchDomain();
-        if (activeTab !== 'overview') fetchEntities();
-      }
-    });
-    return () => { unsub(); unsub2(); };
-  }, [domainId, activeTab, fetchDomain, fetchEntities]);
-
-  // Listen for task progress — auto-set activeTaskSession when a task starts
-  useEffect(() => {
-    const b = bridge();
-    if (!b) return;
-    const unsub = b.on('discovery.taskProgress', (payload: any) => {
-      if (payload?.domainId === domainId && payload?.sessionId) {
-        setActiveTaskSession(prev => {
-          if (prev?.sessionId === payload.sessionId) return prev;
-          return { sessionId: payload.sessionId, domainId };
-        });
-        // Clear on completion or error
-        if (payload.stage === 'done' || payload.stage === 'error') {
-          // Don't clear immediately — let user see the completed report
-        }
-      }
-    });
-    return () => { unsub(); };
-  }, [domainId]);
-
-  const handleSaveEntity = useCallback(async (data: {
-    domainId: string;
-    entityType: EntityType;
-    name: string;
-    description: string;
-    metadata: Record<string, any>;
-  }) => {
-    if (editEntity) {
-      // Edit mode — call updateEntity (W5)
-      const ok = await discRequest<any>('discovery.updateEntity', {
-        entityId: editEntity.id,
-        patch: {
-          name: data.name,
-          description: data.description,
-          metadata: JSON.stringify(data.metadata),
-        },
-      });
-      if (ok) {
-        setEditEntity(null);
-        fetchEntities();
-        fetchDomain();
-        return true;
-      }
-      return false;
-    }
-    // Add mode
-    const result = await discRequest<any>('discovery.addEntity', data);
-    if (result) {
-      setShowAddForm(false);
-      fetchEntities();
-      fetchDomain();
-      return true;
-    }
-    return false;
-  }, [editEntity, fetchEntities, fetchDomain]);
-
-  const handleDeleteEntity = useCallback(async (entity: DomainEntity) => {
-    try {
-      await discRequest('discovery.deleteEntity', { entityId: entity.id });
-      fetchEntities();
-      fetchDomain();
-    } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
-      setDomainError(msg);
-    }
-  }, [fetchEntities, fetchDomain]);
-
-  const [pendingDeleteEntityId, setPendingDeleteEntityId] = useState<number | null>(null);
-  const handleDeleteEntityClick = useCallback((entity: DomainEntity) => {
-    if (pendingDeleteEntityId === entity.id) {
-      setPendingDeleteEntityId(null);
-      handleDeleteEntity(entity);
-    } else {
-      setPendingDeleteEntityId(entity.id);
-      setTimeout(() => setPendingDeleteEntityId(null), 3000);
-    }
-  }, [pendingDeleteEntityId, handleDeleteEntity]);
-
-  const [pendingDeleteDomain, setPendingDeleteDomain] = useState(false);
-  const handleDeleteDomainClick = useCallback(() => {
-    setHeaderMenuOpen(false);
-    if (pendingDeleteDomain) {
-      setPendingDeleteDomain(false);
-      onDeleteDomain?.(domainId);
-    } else {
-      setPendingDeleteDomain(true);
-      setTimeout(() => setPendingDeleteDomain(false), 3000);
-    }
-  }, [pendingDeleteDomain, onDeleteDomain, domainId]);
-
-  const handleCancelMining = useCallback(async () => {
-    if (cancellingMining) return;
-    setCancellingMining(true);
-    setDomainError(null);
-    try {
-      await discRequest('discovery.cancelMining', { domainId });
-      await fetchDomain();
-    } catch (e: any) {
-      const msg = typeof e?.message === 'string' ? e.message : String(e?.message || e);
-      setDomainError(msg);
-    } finally {
-      setCancellingMining(false);
-    }
-  }, [cancellingMining, domainId, fetchDomain]);
+  const {
+    cancellingMining,
+    pendingDeleteDomain,
+    handleSaveEntity,
+    handleDeleteEntityClick,
+    handleDeleteDomainClick,
+    handleCancelMining,
+  } = useEntityActions(
+    domainId,
+    editEntity,
+    fetchEntities,
+    fetchDomain,
+    setEditEntity,
+    setShowAddForm,
+    setHeaderMenuOpen,
+    setDomainError,
+    onDeleteDomain,
+  );
 
   const totalPages = Math.ceil(totalEntities / PAGE_SIZE);
 
@@ -242,11 +110,6 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     });
     return items;
   }, [domain, domainId, fetchDomain, handleDeleteDomainClick, pendingDeleteDomain]);
-
-  const totalEntityCount = useMemo(
-    () => Object.values(entityCounts).reduce((a, b) => a + b, 0),
-    [entityCounts],
-  );
 
   if (!domain) {
     return (

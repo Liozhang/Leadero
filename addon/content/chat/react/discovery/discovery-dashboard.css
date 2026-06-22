@@ -1,0 +1,129 @@
+/*
+ * Discovery Dashboard — Main container, Header, Content area helpers.
+ */
+
+/* ── Main container ── */
+.leadero-root .discovery-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
+  overflow: hidden;
+}
+
+/* ── Header ── */
+.leadero-root .discovery-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  flex-shrink: 0;
+  background: var(--material-sidepane);
+}
+
+.leadero-root .discovery-header-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--fill-primary);
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.leadero-root .discovery-header-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  position: relative;
+}
+
+.leadero-root .discovery-header-actions .discovery-back-btn {
+  padding: var(--space-1) var(--space-1-5);
+  font-size: var(--text-base);
+}
+
+.leadero-root .discovery-header-research-btn {
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
+}
+
+.leadero-root .discovery-header-cancel-mining-btn {
+  font-size: var(--text-xs);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* ── Content area helpers ── */
+.leadero-root .discovery-entity-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-2-5);
+}
+
+.leadero-root .discovery-entity-count {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .discovery-content-area {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-3);
+}
+
+/* ── Section heading ── */
+.leadero-root .discovery-section-heading {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--fill-primary);
+  margin-bottom: var(--space-2);
+}
+
+/* ── Back button ── */
+.leadero-root .discovery-back-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  color: var(--fill-secondary);
+  font-size: var(--text-xl);
+  line-height: 1;
+  transition: color var(--transition-fast);
+}
+
+.leadero-root .discovery-back-btn:hover {
+  color: var(--fill-primary);
+}
+
+/* ── Section block ── */
+.leadero-root .discovery-section-block {
+  margin-bottom: var(--space-4);
+}
+
+/* ── Entity toolbar actions ── */
+.leadero-root .discovery-entity-toolbar-actions {
+  display: flex;
+  gap: var(--space-1-5);
+}
+
+/* ── Task overview back ── */
+.leadero-root .discovery-task-back {
+  margin-left: var(--space-2);
+}
+
+/* ── Activity load-more button ── */
+.leadero-root .discovery-activity-load-more {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.leadero-root .discovery-error-banner-offset {
+  margin-top: var(--space-2);
+}

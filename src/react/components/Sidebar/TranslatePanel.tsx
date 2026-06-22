@@ -135,8 +135,7 @@ export function TranslatePanel({ itemId }: TranslatePanelProps) {
         setError(null);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [doTranslate]);
 
   const handleLangBlur = useCallback(() => {
     const trimmed = targetLang.trim();
