@@ -72,6 +72,29 @@ export function onBackendEvent(
 }
 
 /**
+ * Shared bridge request — unwraps { success, data?, error? } envelope.
+ * Returns data on success, null when no bridge / no data, throws on error.
+ */
+export async function bridgeRequest<T = any>(method: string, payload?: any, timeoutMs?: number): Promise<T | null> {
+  const bridge = getBridge();
+  if (!bridge) return null;
+  const res = await bridge.request<{ success?: boolean; data?: T; error?: string }>(method, payload, timeoutMs);
+  if (res?.error) throw new Error(res.error);
+  if (res?.success && res.data != null) return res.data;
+  return null;
+}
+
+/**
+ * Fire-and-forget bridge notification — no return value needed.
+ * Does not throw on error.
+ */
+export async function bridgeNotify(method: string, payload?: any, timeoutMs?: number): Promise<void> {
+  try {
+    await bridgeRequest(method, payload, timeoutMs);
+  } catch { /* fire-and-forget */ }
+}
+
+/**
  * Check if running in iframe mode.
  */
 export function runningInIframe(): boolean {

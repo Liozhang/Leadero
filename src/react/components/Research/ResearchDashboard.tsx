@@ -25,6 +25,7 @@ import { CompletedResearchView } from './CompletedResearchView';
 
 import { researchRequest } from './researchRequest';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 
 const bridge = (): any => (window as any).__bridge;
 
@@ -359,9 +360,7 @@ export function ResearchDashboard(): React.ReactElement {
           {loading ? (
             <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
           ) : filteredSessions.length === 0 ? (
-            <div className="leadero-empty">
-              <span className="leadero-empty-desc">{getString('research-no-sessions')}</span>
-            </div>
+            <EmptyState desc={getString('research-no-sessions')} />
           ) : (
             filteredSessions.map(session => (
               <TaskCard

@@ -1,8 +1,6 @@
-export async function usageRequest<T = any>(method: string, payload?: any, timeout = 10000): Promise<T | null> {
-  const b = (window as any).__bridge;
-  if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload, timeout);
-  if (res?.success && res.data != null) return res.data;
-  if (res?.error) throw new Error(res.error);
-  return null;
+import { bridgeRequest } from '../../utils/bridge';
+
+/** Usage-specific bridge request with default 10 s timeout. */
+export async function usageRequest<T = any>(method: string, payload?: any, timeoutMs?: number): Promise<T | null> {
+  return bridgeRequest<T>(method, payload, timeoutMs ?? 10000);
 }

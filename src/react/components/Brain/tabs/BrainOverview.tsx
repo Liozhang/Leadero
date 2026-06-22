@@ -11,6 +11,7 @@ import {
   type ViewType,
 } from '../shared';
 import { ExtractionPanel } from '../panels/ExtractionPanel';
+import EmptyState from '../../ui/EmptyState';
 
 /** Overview tab: aggregate statistics, recent activity, and extraction entry point. */
 export function BrainOverview({
@@ -122,7 +123,7 @@ function BrainRecentActivity(): React.ReactElement {
   }, []);
 
   if (concepts.length === 0) {
-    return <div className="leadero-empty-desc">{getString('brain-no-extractions')}</div>;
+    return <EmptyState desc={getString('brain-no-extractions')} />;
   }
 
   return (

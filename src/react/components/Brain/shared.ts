@@ -66,13 +66,4 @@ export const LEVEL_TOOLTIPS: Record<string, string> = {
 /** Resolve the PostMessageBridge instance attached to window. */
 export const bridge = (): PostMessageBridge => (window as any).__bridge;
 
-/** Unwrap bridge response: { success, data } → data, or null on failure.
- *  Throws with error string if bridge returns an explicit error. */
-export async function brainRequest<T = any>(method: string, payload?: any): Promise<T | null> {
-  const b = (window as any).__bridge;
-  if (!b) return null;
-  const res = await b.request<{ success?: boolean; data?: T; error?: string }>(method, payload);
-  if (res?.success && res.data != null) return res.data;
-  if (res?.error) throw new Error(res.error);
-  return null;
-}
+export { bridgeRequest as brainRequest } from '../../utils/bridge';

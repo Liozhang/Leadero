@@ -13,6 +13,7 @@ import {
   type InsightMode,
 } from '../shared';
 import { useTypeName } from '../hooks/useTypeName';
+import EmptyState from '../../ui/EmptyState';
 
 const DIGEST_PAGE_SIZE = 50;
 
@@ -301,15 +302,9 @@ export function BrainInsightsTab(): React.ReactElement {
           {graphData ? (
             <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
           ) : netError ? (
-            <div className="leadero-empty">
-              <div className="leadero-empty-title">{getString('brain-network-empty-title')}</div>
-              <div className="leadero-empty-desc">{getString('brain-network-error')}</div>
-            </div>
+            <EmptyState title={getString('brain-network-empty-title')} desc={getString('brain-network-error')} />
           ) : (
-            <div className="leadero-empty">
-              <div className="leadero-empty-title">{getString('brain-network-empty-title')}</div>
-              <div className="leadero-empty-desc">{getString('brain-network-empty-desc')}</div>
-            </div>
+            <EmptyState title={getString('brain-network-empty-title')} desc={getString('brain-network-empty-desc')} />
           )}
         </>
       )}
@@ -384,10 +379,7 @@ export function BrainInsightsTab(): React.ReactElement {
               )}
             </>
           ) : (
-            <div className="leadero-empty">
-              <div className="leadero-empty-title">{getString('brain-digest-empty-title')}</div>
-              <div className="leadero-empty-desc">{getString('brain-digest-empty-desc')}</div>
-            </div>
+            <EmptyState title={getString('brain-digest-empty-title')} desc={getString('brain-digest-empty-desc')} />
           )}
         </>
       )}

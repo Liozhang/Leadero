@@ -14,6 +14,7 @@ import {
   LEVEL_TOOLTIPS,
 } from '../shared';
 import { useTypeName } from '../hooks/useTypeName';
+import EmptyState from '../../ui/EmptyState';
 
 const PAGE_SIZE = 12;
 
@@ -219,10 +220,7 @@ export function BrainConceptsTab(): React.ReactElement {
       )}
 
       {items.length === 0 ? (
-        <div className="leadero-empty">
-          <div className="leadero-empty-title">{getString('brain-no-concepts')}</div>
-          <div className="leadero-empty-desc">{getString('brain-no-concepts-desc')}</div>
-        </div>
+        <EmptyState title={getString('brain-no-concepts')} desc={getString('brain-no-concepts-desc')} />
       ) : viewMode === 'card' ? (
         /* ── Card View ── */
         <div className="brain-concept-grid">

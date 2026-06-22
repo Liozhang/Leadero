@@ -13,6 +13,7 @@ import {
 import { BrainOverview } from './tabs/BrainOverview';
 import { BrainConceptsTab } from './tabs/BrainConceptsTab';
 import { BrainInsightsTab } from './tabs/BrainInsightsTab';
+import EmptyState from '../ui/EmptyState';
 
 /** Brain Dashboard: navigation shell + view switcher.
  *
@@ -84,10 +85,9 @@ export function BrainDashboard(): React.ReactElement {
 
       <main className="brain-content">
         {loading ? (
-          <div className="leadero-empty">
-            <div className="leadero-spinner" />
+          <EmptyState icon={<div className="leadero-spinner" />}>
             <div className="brain-loading-text">{getString('brain-loading')}</div>
-          </div>
+          </EmptyState>
         ) : (
           <>
             {view === 'overview' && (
