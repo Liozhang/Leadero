@@ -1,7 +1,7 @@
 // ==================== Embedding Configuration ====================
 
 import { getString } from "../../utils/locale";
-import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { getPref, setPref, getPrefDynamic, setPrefDynamic, clearPref } from "../../utils/prefs";
 import { PREFIX, NULL_WIN } from "./prefUtils";
 import { EMBEDDING_SERVER_MODES } from "./prefProviderConstants";
 
@@ -139,6 +139,7 @@ function handleEmbeddingProviderSelect(doc: Document) {
     const serverUrl = doc.getElementById(`${PREFIX}-embedding-server-url`) as HTMLInputElement | null;
     const serverModel = doc.getElementById(`${PREFIX}-embedding-server-model`) as HTMLInputElement | null;
 
+    setPrefDynamic("embedding.server.presetId", presetId);
     if (preset && serverUrl) {
       serverUrl.value = preset.baseUrl;
       setPrefDynamic("embedding.server.url", preset.baseUrl);
@@ -159,10 +160,9 @@ export function syncEmbeddingConfigUI(doc: Document) {
   modeMenulist.value = mode;
 
   // Sync provider preset selection
-  const serverUrl = (getPrefDynamic("embedding.server.url") as string) || "";
-  const preset = EMBEDDING_PROVIDER_PRESETS.find(p => p.baseUrl === serverUrl);
+  const presetId = (getPrefDynamic("embedding.server.presetId") as string) || "";
   const providerSelect = doc.getElementById("leadero-embedding-provider-select") as any;
-  if (providerSelect) providerSelect.value = preset ? preset.id : "";
+  if (providerSelect) providerSelect.value = presetId;
 
   void refreshEmbeddingStatus(doc);
 }
@@ -192,11 +192,10 @@ export function initEmbeddingConfigUI(doc: Document) {
   if (serverModel) serverModel.value = (getPrefDynamic("embedding.server.model") as string) || "";
   if (serverApiKey) serverApiKey.value = (getPrefDynamic("embedding.server.apiKey") as string) || "";
 
-  // Sync provider preset to current URL
+  // Sync provider preset selection
   const providerSelect = doc.getElementById("leadero-embedding-provider-select") as any;
-  const currentUrl = (getPrefDynamic("embedding.server.url") as string) || "";
-  const currentPreset = EMBEDDING_PROVIDER_PRESETS.find(p => p.baseUrl === currentUrl);
-  if (providerSelect) providerSelect.value = currentPreset ? currentPreset.id : "";
+  const savedPresetId = (getPrefDynamic("embedding.server.presetId") as string) || "";
+  if (providerSelect) providerSelect.value = savedPresetId;
 
   // Mode change
   modeMenulist.addEventListener("command", () => {
@@ -245,7 +244,12 @@ export function initEmbeddingConfigUI(doc: Document) {
   });
 
   // Server config bindings
-  serverUrl?.addEventListener("input", () => setPrefDynamic("embedding.server.url", serverUrl.value));
+  serverUrl?.addEventListener("input", () => {
+    setPrefDynamic("embedding.server.url", serverUrl.value);
+    // User manually changed URL → clear preset selection
+    // Note: programmatic serverUrl.value = ... (preset select) does NOT fire input event, no race
+    clearPref("embedding.server.presetId");
+  });
   serverModel?.addEventListener("input", () => setPrefDynamic("embedding.server.model", serverModel.value));
   serverApiKey?.addEventListener("input", () => setPrefDynamic("embedding.server.apiKey", serverApiKey.value));
 
