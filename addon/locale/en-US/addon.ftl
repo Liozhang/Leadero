@@ -789,7 +789,7 @@ profile-comprehension = Comprehension Level
 profile-ideas = Research Ideas
 profile-sources = Based on { $count } conversations
 profile-cleared = User profile cleared
-profile-clear-failed = Failed to clear profile
+profile-clear-failed = Failed to clear profile: { $error }
 profile-clear-confirm = Clear all learned user profile data?
 profile-no-new-insights = No new insights found in this session.
 

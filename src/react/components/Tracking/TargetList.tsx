@@ -26,24 +26,10 @@ interface Props {
 }
 
 /** Get localized status label without module-top getString. */
-function getStatusLabel(status: string): string {
-  switch (status) {
-    case 'active': return getString('tracking-status-active');
-    case 'paused': return getString('tracking-status-paused');
-    case 'error': return getString('tracking-status-error');
-    case 'checking': return getString('tracking-status-checking');
-    default: return status;
-  }
-}
-
-/** Parse frequency out of target.config JSON (best-effort). */
-function parseFrequency(config: string | null | undefined): string {
-  try {
-    const c = JSON.parse(config || '{}');
-    return c?.frequency ?? 'manual';
-  } catch {
-    return 'manual';
-  }
+function getStatusLabel(enabled: boolean): string {
+  return enabled
+    ? getString('tracking-status-active')
+    : getString('tracking-status-paused');
 }
 
 export const TargetList: React.FC<Props> = ({
@@ -67,8 +53,8 @@ export const TargetList: React.FC<Props> = ({
     e.stopPropagation();
     setTogglingId(target.id);
     try {
-      // `?? false` — paused → enabled=true, active → enabled=false
-      const enabled = target.status === 'paused';
+      // Toggle current enabled state
+      const enabled = !target.enabled;
       await trackRequest('tracking.toggleTarget', { id: target.id, enabled });
       onRefresh();
     } catch { /* best-effort; refresh will reset visual state */ }
@@ -119,8 +105,9 @@ export const TargetList: React.FC<Props> = ({
         ) : (
           <div className="tracking-target-list">
             {targets.map((t) => {
-              const isPaused = t.status === 'paused';
-              const changeCount = typeof t.change_count === 'number' ? t.change_count : 0;
+              const isPaused = !t.enabled;
+              const changeCount = t.changeCount ?? 0;
+              const statusClass = t.enabled ? 'active' : 'paused';
               return (
                 <div
                   key={t.id}
@@ -140,8 +127,8 @@ export const TargetList: React.FC<Props> = ({
                       {t.name || t.url}
                     </span>
                     <div className="tracking-target-card-actions">
-                      <span className={`tracking-status-badge ${t.status || 'active'}`}>
-                        {getStatusLabel(t.status || 'active')}
+                      <span className={`tracking-status-badge ${statusClass}`}>
+                        {getStatusLabel(t.enabled)}
                       </span>
                       <button
                         className="tracking-card-action-btn"
@@ -178,14 +165,14 @@ export const TargetList: React.FC<Props> = ({
                   )}
                   <div className="tracking-target-meta">
                     <span>
-                      {getString('tracking-frequency-label')}: {getString(`tracking-frequency-${parseFrequency(t.config)}`) || parseFrequency(t.config)}
+                      {getString('tracking-frequency-label')}: {getString(`tracking-frequency-${t.frequency ?? 'manual'}`) || t.frequency}
                     </span>
                     <span>
                       {getString('tracking-changes-count')}: {changeCount}
                     </span>
                     <span>
                       {getString('tracking-last-checked')}:
-                      {' '}{t.last_checked_at ? formatTimeAgo(t.last_checked_at) : getString('tracking-never-checked')}
+                      {' '}{t.lastChecked ? formatTimeAgo(t.lastChecked) : getString('tracking-never-checked')}
                     </span>
                   </div>
                 </div>

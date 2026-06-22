@@ -23,14 +23,11 @@ interface Props {
   onDeleteTarget?: (targetId: string) => void;
 }
 
-/** Parse frequency out of target.config JSON (best-effort). */
-function parseFrequency(config: string | null | undefined): string {
-  try {
-    const c = JSON.parse(config || '{}');
-    return c?.frequency ?? 'manual';
-  } catch {
-    return 'manual';
-  }
+/** Get localized status label without module-top getString. */
+function getStatusLabel(enabled: boolean): string {
+  return enabled
+    ? getString('tracking-status-active')
+    : getString('tracking-status-paused');
 }
 
 export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget }) => {
@@ -38,6 +35,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(false);
 
   const fetchTarget = useCallback(async () => {
     setError(null);
@@ -64,7 +62,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     if (!target) return;
     setToggling(true);
     try {
-      const enabled = target.status === 'paused';
+      const enabled = !target.enabled;
       await trackRequest('tracking.toggleTarget', { id: target.id, enabled });
       await fetchTarget();
     } catch (e: any) {
@@ -72,6 +70,17 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     }
     setToggling(false);
   }, [target, fetchTarget]);
+
+  const handleDeleteClick = useCallback(() => {
+    if (!target) return;
+    if (pendingDelete) {
+      setPendingDelete(false);
+      onDeleteTarget?.(target.id);
+    } else {
+      setPendingDelete(true);
+      setTimeout(() => setPendingDelete(false), 3000);
+    }
+  }, [target, pendingDelete, onDeleteTarget]);
 
   const handleCheckNow = useCallback(async () => {
     if (!target) return;
@@ -128,9 +137,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
 
   if (!target) return null;
 
-  const isPaused = target.status === 'paused';
-  const frequency = parseFrequency(target.config);
-  const changeCount = typeof target.change_count === 'number' ? target.change_count : 0;
+  const isPaused = !target.enabled;
+  const statusClass = target.enabled ? 'active' : 'paused';
+  const changeCount = target.changeCount ?? 0;
 
   return (
     <div className="tracking-dashboard tracking-detail" data-window="">
@@ -162,9 +171,15 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             <Button
               variant="ghost"
               size="compact"
-              onClick={() => onDeleteTarget(target.id)}
+              className={pendingDelete ? 'confirming' : ''}
+              title={pendingDelete
+                ? getString('tracking-delete-target-confirm')
+                : getString('tracking-delete-target')}
+              onClick={handleDeleteClick}
             >
-              {getString('tracking-delete-target')}
+              {pendingDelete
+                ? getString('tracking-delete-target-confirm')
+                : getString('tracking-delete-target')}
             </Button>
           )}
         </div>
@@ -194,31 +209,27 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
 
           <dt>
             {getString(
-              target.status === 'paused'
+              isPaused
                 ? 'tracking-status-paused'
-                : target.status === 'error'
-                  ? 'tracking-status-error'
-                  : target.status === 'checking'
-                    ? 'tracking-status-checking'
-                    : 'tracking-status-active',
+                : 'tracking-status-active',
             )}
           </dt>
           <dd>
-            <span className={`tracking-status-badge ${target.status || 'active'}`}>
-              {target.status || 'active'}
+            <span className={`tracking-status-badge ${statusClass}`}>
+              {getStatusLabel(target.enabled)}
             </span>
           </dd>
 
           <dt>{getString('tracking-frequency-label')}</dt>
-          <dd>{getString(`tracking-frequency-${frequency}`) || frequency}</dd>
+          <dd>{getString(`tracking-frequency-${target.frequency ?? 'manual'}`) || target.frequency}</dd>
 
           <dt>{getString('tracking-changes-count')}</dt>
           <dd>{changeCount}</dd>
 
           <dt>{getString('tracking-last-checked')}</dt>
           <dd>
-            {target.last_checked_at
-              ? formatTimeAgo(target.last_checked_at)
+            {target.lastChecked
+              ? formatTimeAgo(target.lastChecked)
               : getString('tracking-never-checked')}
           </dd>
         </dl>

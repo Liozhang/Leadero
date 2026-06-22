@@ -292,6 +292,13 @@ export class DiscoveryWindowBridge {
                   } else if (event.stage === 'error') {
                     this.sendNotifyToIframe('discovery.miningError', { domainId, error: event.detail });
                     this.miningSessionIds.delete(domainId);
+                    // Roll back domain status so UI doesn't stay stuck on 'mining'
+                    (async () => {
+                      try {
+                        const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
+                        await domainEntityStore.updateDomainStatus(domainId, 'active');
+                      } catch { /* best effort */ }
+                    })();
                   }
                 },
                 sessionId,

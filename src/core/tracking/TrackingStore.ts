@@ -238,19 +238,21 @@ export async function deleteTarget(id: string): Promise<boolean> {
 export async function listEvents(
   trackId?: string,
   limit = 100,
+  offset = 0,
 ): Promise<ChangeEvent[]> {
   await initialize();
   const cap = Math.max(1, Math.min(limit, 500));
+  const safeOffset = Math.max(0, offset);
   const rows = trackId
     ? ((await Zotero.DB.queryAsync(
         `SELECT data FROM ${EVENTS_TABLE} ` +
-          `WHERE track_id = ? ORDER BY detected_at DESC LIMIT ?`,
-        [trackId, cap],
+          `WHERE track_id = ? ORDER BY detected_at DESC LIMIT ? OFFSET ?`,
+        [trackId, cap, safeOffset],
       )) as Array<{ data: string }> | undefined)
     : ((await Zotero.DB.queryAsync(
         `SELECT data FROM ${EVENTS_TABLE} ` +
-          `ORDER BY detected_at DESC LIMIT ?`,
-        [cap],
+          `ORDER BY detected_at DESC LIMIT ? OFFSET ?`,
+        [cap, safeOffset],
       )) as Array<{ data: string }> | undefined);
 
   if (!rows || rows.length === 0) return [];
@@ -263,6 +265,19 @@ export async function listEvents(
     }
   }
   return out;
+}
+
+export async function countEvents(trackId?: string): Promise<number> {
+  await initialize();
+  const rows = trackId
+    ? ((await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS n FROM ${EVENTS_TABLE} WHERE track_id = ?`,
+        [trackId],
+      )) as Array<{ n: number }> | undefined)
+    : ((await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS n FROM ${EVENTS_TABLE}`,
+      )) as Array<{ n: number }> | undefined);
+  return rows?.[0]?.n ?? 0;
 }
 
 export async function addEvent(event: ChangeEvent): Promise<void> {

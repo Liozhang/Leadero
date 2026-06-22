@@ -24,7 +24,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
   const [events, setEvents] = useState<TrackingEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
 
   const fetchEvents = useCallback(async () => {
@@ -36,7 +36,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
       );
       if (result) {
         setEvents((prev) => page === 1 ? result.items : [...prev, ...result.items]);
-        setHasMore(result.items.length === maxItems);
+        setTotal(result.total ?? 0);
       }
     } catch { /* ignore */ }
     setLoading(false);
@@ -114,7 +114,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
         })}
       </div>
 
-      {hasMore && (
+      {events.length < total && (
         <Button
           size="md"
           variant="outline"

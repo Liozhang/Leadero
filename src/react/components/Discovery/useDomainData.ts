@@ -27,6 +27,7 @@ export function useDomainData(
   const [totalEntities, setTotalEntities] = useState(0);
   const [entityError, setEntityError] = useState<string | null>(null);
   const [activeTaskSession, setActiveTaskSession] = useState<any>(null);
+  const [miningError, setMiningError] = useState<string | null>(null);
 
   const fetchDomain = useCallback(async () => {
     const state = await discRequest<any>('discovery.getDomainState', { domainId });
@@ -77,7 +78,18 @@ export function useDomainData(
         if (activeTab !== 'overview') fetchEntities();
       }
     });
-    return () => { unsub(); unsub2(); };
+    const unsub3 = b.on('discovery.miningError', (payload: any) => {
+      if (payload?.domainId === domainId) {
+        // Bridge rolls back domain status to 'active'; refresh state so UI
+        // doesn't stay stuck on 'mining'. Surface the error message, too.
+        setMiningError(typeof payload?.error === 'string' && payload.error
+          ? payload.error
+          : getString('discovery-mining-start-failed'));
+        fetchDomain();
+        if (activeTab !== 'overview') fetchEntities();
+      }
+    });
+    return () => { unsub(); unsub2(); unsub3(); };
   }, [domainId, activeTab, fetchDomain, fetchEntities]);
 
   // Listen for task progress — auto-set activeTaskSession when a task starts
@@ -118,5 +130,7 @@ export function useDomainData(
     fetchDomain,
     fetchEntities,
     totalEntityCount,
+    miningError,
+    setMiningError,
   };
 }

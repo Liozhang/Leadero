@@ -155,10 +155,15 @@ export class TrackingWindowBridge {
         // === Events ===
         case 'tracking.getEvents': {
           if (!payload?.targetId) { error = 'getEvents: missing targetId'; break; }
-          const { listEvents } = await import('../../core/tracking/TrackingStore');
-          const limit = payload?.limit ?? 50;
-          const list = await listEvents(payload.targetId, limit);
-          result = { items: list, total: list.length };
+          const { listEvents, countEvents } = await import('../../core/tracking/TrackingStore');
+          const pageSize = Math.max(1, payload?.pageSize ?? payload?.limit ?? 50);
+          const page = Math.max(1, payload?.page ?? 1);
+          const offset = (page - 1) * pageSize;
+          const [list, total] = await Promise.all([
+            listEvents(payload.targetId, pageSize, offset),
+            countEvents(payload.targetId),
+          ]);
+          result = { items: list, total };
           break;
         }
         case 'tracking.markEventRead': {

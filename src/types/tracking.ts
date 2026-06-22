@@ -8,21 +8,29 @@
  * @module types/tracking
  */
 
-/** A tracked webpage. */
+import type { TrackingFrequency } from '../core/tracking/types';
+
+/** A tracked webpage. Mirrors backend `TrackingTarget`. */
 export interface TrackingTarget {
   id: string;
   url: string;
-  name?: string | null;
-  /** JSON blob: { frequency, cronSchedule, cronEnabled }. See FREQ_TO_CRON. */
-  config?: string | null;
-  status: 'active' | 'paused' | 'error' | 'checking';
-  /** Hash of the last-seen content (for diff). */
-  last_hash?: string | null;
-  /** Count of change events recorded for this target. */
-  change_count?: number;
-  last_checked_at?: number | null;
-  created_at?: number;
-  updated_at?: number;
+  name: string;
+  /** Optional CSS selector for targeted content comparison (whole page if omitted). */
+  selector?: string;
+  /** Cron expression (5-field) controlling the registered CronJob. */
+  schedule: string;
+  /** Human-readable frequency hint for UI grouping. */
+  frequency: TrackingFrequency;
+  /** md5 hash of last observed content (empty until first successful check). */
+  lastHash: string;
+  /** Timestamp (ms) of last check, or 0 if never checked. */
+  lastChecked: number;
+  /** Number of detected changes since target creation. */
+  changeCount: number;
+  /** Whether the target is active (true) or paused (false). */
+  enabled: boolean;
+  createdAt: number;
+  updatedAt: number;
 }
 
 /**

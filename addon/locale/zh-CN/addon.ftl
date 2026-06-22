@@ -782,7 +782,7 @@ profile-comprehension = 理解水平
 profile-ideas = 研究想法
 profile-sources = 基于与用户的 { $count } 次对话
 profile-cleared = 用户画像已清除
-profile-clear-failed = 清除用户模型失败
+profile-clear-failed = 清除用户模型失败：{ $error }
 profile-clear-confirm = 确定清除所有已学习的用户画像数据？
 profile-no-new-insights = 本次会话未发现新的用户特征。
 

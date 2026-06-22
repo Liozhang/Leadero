@@ -63,6 +63,9 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-add-to-following-success', 'research-following-open-hint',
   'research-merge-into-domain', 'research-merge-into-domain-pending',
   'research-merge-into-domain-success',
+  // Copy & export feedback
+  'copy-success', 'copy-failed',
+  'research-export-empty', 'research-export-success', 'research-export-failed',
   // Shared time keys (used in TaskCard)
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
   // Shared UI components
@@ -105,6 +108,11 @@ export class ResearchWindowBridge {
   private iframeWindow: Window | null = null;
   private destroyed = false;
   private activeResearchSessionId: string | null = null;
+  // Throttling for high-frequency research_progress events (detail/iteration).
+  // Phase events are sent immediately; non-phase events are coalesced at 200ms
+  // to prevent iframe postMessage flooding + excessive React re-renders.
+  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingProgressEvent: any = null;
 
   initialize(win: Window): void {
     this.win = win;
@@ -450,9 +458,36 @@ export class ResearchWindowBridge {
 
   /**
    * Push a notification to the Research iframe via postMessage.
+   *
+   * High-frequency research_progress events (detail/iteration) are throttled
+   * at 200ms to prevent iframe postMessage flooding + excessive React
+   * re-renders. Phase events (type === 'phase') and all non-progress events
+   * (error/paused/completed/etc.) are sent immediately to keep UI state
+   * consistent.
    */
   private sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
+
+    const isThrottleable = event === 'research.progress'
+      && payload?.type !== 'phase';
+
+    if (isThrottleable) {
+      this.pendingProgressEvent = payload;
+      if (!this.progressThrottleTimer) {
+        this.progressThrottleTimer = setTimeout(() => {
+          this.progressThrottleTimer = null;
+          const ev = this.pendingProgressEvent;
+          this.pendingProgressEvent = null;
+          if (ev) this.dispatchNotify('research.progress', ev);
+        }, 200);
+      }
+      return;
+    }
+
+    this.dispatchNotify(event, payload);
+  }
+
+  private dispatchNotify(event: string, payload: any): void {
     try {
       const target = this.iframeWindow;
       if (!target || (target as any).closed) return;
@@ -467,6 +502,11 @@ export class ResearchWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
+    if (this.progressThrottleTimer) {
+      clearTimeout(this.progressThrottleTimer);
+      this.progressThrottleTimer = null;
+    }
+    this.pendingProgressEvent = null;
     this.win = null;
     this.iframeWindow = null;
   }

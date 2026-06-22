@@ -15,7 +15,7 @@
  * @module react/components/Discovery/DomainDetail
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { EntityCard } from './EntityCard';
@@ -64,7 +64,14 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     fetchDomain,
     fetchEntities,
     totalEntityCount,
+    miningError,
   } = useDomainData(domainId, activeTab, page);
+
+  // Surface mining failures (reported via discovery.miningError) through the
+  // existing domainError banner. Cleared together with domainError.
+  useEffect(() => {
+    if (miningError) setDomainError(miningError);
+  }, [miningError]);
 
   const {
     cancellingMining,
