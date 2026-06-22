@@ -18,6 +18,7 @@ export function loadKatexStyles(): Promise<void> {
   loading = new Promise<void>((resolve) => {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', KATEX_CSS_URL, true);
+    xhr.overrideMimeType('text/css');
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         const target = document.head || document.documentElement;
