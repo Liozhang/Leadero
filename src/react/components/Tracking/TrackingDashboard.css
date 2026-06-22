@@ -393,18 +393,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-.tracking-timeline-type-badge {
-  display: inline-block;
-  padding: var(--space-0-5) 7px;
-  border-radius: var(--radius-xs);
-  font-size: var(--text-3xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fill-secondary);
-  border: 1px solid var(--fill-quinary);
-  background: var(--material-sidepane);
-}
 .tracking-unread-dot {
   width: 6px;
   height: 6px;
@@ -445,15 +433,8 @@
   margin: var(--space-4) auto 0;
 }
 
-/* ─── Error state (local, not in shared.css) ─── */
-.leadero-error-banner {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--accent-red);
-  border-radius: var(--radius-xs);
-  color: var(--accent-red);
-  background: var(--material-sidepane);
-  font-size: var(--text-sm);
-}
+/* ─── Error state override (shared.css defines .leadero-root .leadero-error-banner;
+   add margin override for tracking detail use via .tracking-detail-error in TSX) ─── */
 
 @media (prefers-reduced-motion: reduce) {
   .tracking-target-card,
