@@ -717,51 +717,6 @@ checkbox {
   flex-shrink: 0;
 }
 
-/* ========== Modal Tabs (pure HTML) ========== */
-.pref-modal-tabs {
-  display: flex;
-  border-bottom: 1px solid var(--fill-quinary);
-  margin: 0 calc(-1 * var(--pref-space-md)) var(--pref-space-sm);
-  padding: 0 var(--pref-space-md);
-  gap: 0;
-}
-
-.pref-modal-tab {
-  -moz-appearance: none;
-  appearance: none;
-  padding: var(--pref-space-1-5) var(--pref-space-md);
-  border: 1px solid transparent;
-  border-bottom: none;
-  border-radius: var(--pref-radius-base) var(--pref-radius-base) 0 0;
-  background: transparent;
-  color: var(--fill-secondary);
-  font-size: var(--pref-font-size-small);
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
-  margin-bottom: -1px;
-}
-
-.pref-modal-tab:hover {
-  color: var(--fill-primary);
-  background: var(--fill-quinary);
-}
-
-.pref-modal-tab.active {
-  color: var(--fill-primary);
-  background: var(--material-background);
-  border-color: var(--fill-quinary);
-  border-bottom-color: var(--material-background);
-  font-weight: 500;
-}
-
-#leadero-model-tabpanels .pref-modal-tabpanel {
-  display: none;
-}
-
-#leadero-model-tabpanels .pref-modal-tabpanel.active {
-  display: block;
-}
-
 /* ========== Agent Level Badge ========== */
 .agent-level-badge {
   font-size: var(--pref-font-size-small);

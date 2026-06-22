@@ -6,7 +6,7 @@ import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
 import { populateFeatureConfigGrid, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
-import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave, bindModalTabs } from "./prefProviderOperations";
+import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave } from "./prefProviderOperations";
 import { bindProviderFieldSave, bindProviderAdapterSave, bindModelFieldSave } from "./prefProviderFieldSave";
 
 // ==================== Init ====================
@@ -15,7 +15,6 @@ export function initProviderModelUI(doc: Document) {
   try { renderUnifiedModelList(doc); } catch (e) { logError("renderUnifiedModelList", e); }
   try { populatePresetProviderSelect(doc); } catch (e) { logError("populatePresetProviderSelect", e); }
   try { populateFeatureConfigGrid(doc); } catch (e) { logError("populateFeatureConfigGrid", e); }
-  try { bindModalTabs(doc); } catch (e) { logError("bindModalTabs", e); }
   bindUnifiedEvents(doc);
 }
 

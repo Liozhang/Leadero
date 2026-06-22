@@ -172,6 +172,7 @@ pref-auto-actions-delay = Action delay (ms)
 
 # Semantic
 pref-tab-semantic = Semantic
+pref-tab-security = Security
 pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model

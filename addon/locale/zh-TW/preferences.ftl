@@ -172,6 +172,7 @@ pref-auto-actions-delay = 操作延遲 (ms)
 
 # 語義搜索
 pref-tab-semantic = 語義搜索
+pref-tab-security = 安全設置
 pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
 # 本地 Embedding 模型
