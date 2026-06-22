@@ -164,12 +164,27 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       .force('charge', forceManyBody().strength(CHARGE))
       .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
       .force('collide', forceCollide<SimNode>().radius(d => nodeRadius(d.confidence) + 4))
-      .alphaDecay(0.02)
-      .on('tick', () => setTick(t => t + 1));
+      .alphaDecay(0.02);
+
+    // RAF throttle: avoid multiple setTick calls per frame
+    const pendingTick = useRef(false);
+    const rafRef = useRef<number | null>(null);
+    const scheduleRender = () => {
+      if (pendingTick.current) return;
+      pendingTick.current = true;
+      rafRef.current = requestAnimationFrame(() => {
+        pendingTick.current = false;
+        setTick(t => t + 1);
+      });
+    };
+    sim.on('tick', scheduleRender);
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => { sim.stop(); };
+    return () => {
+      sim.stop();
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
   }, [graph]);
 
   // ── Wheel zoom (non-passive) ──
