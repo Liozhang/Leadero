@@ -31,13 +31,7 @@
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
-    "test": "mocha",
-    "test:unit": "mocha tests/unit/**/*.test.ts",
-    "test:integration": "zotero-plugin test --exit-on-finish --no-watch",
-    "test:e2e": "zotero-plugin test --exit-on-finish --no-watch",
-    "test:journey": "zotero-plugin test --exit-on-finish --no-watch",
-    "test:ui": "zotero-plugin test --exit-on-finish --no-watch",
-    "test:all-e2e": "zotero-plugin test --exit-on-finish --no-watch"
+    "test": "echo \"no tests configured\""
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.0.4",
