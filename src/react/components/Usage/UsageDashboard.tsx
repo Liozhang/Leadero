@@ -77,9 +77,9 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
   });
   const dayLabels = useMemo(() => DAY_KEYS.map(k => k ? getString(k) : ''), []);
   const monthLabels = useMemo(() => MONTH_KEYS.map(k => getString(k)), []);
-  const heatmapData = useMemo<HeatmapDatum[]>(() => heatmap.map(d => ({ date: d.date, value: d.totalTokens, count: d.count })), [heatmap]);
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
+  const heatmapData = useMemo<HeatmapDatum[]>(() => heatmap.map(d => ({ date: d.date, value: d.totalTokens, count: d.count })), [heatmap]);
   const [range, setRange] = useState<RangeType>('30d');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -268,7 +268,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           </div>
 
           {!currentRows || currentRows.length === 0 ? (
-            <div className="leadero-empty usage-empty-compact"><div className="leadero-empty-desc">{getString('usage-empty-tab')}</div></div>
+            <EmptyState className="usage-empty-compact" desc={getString('usage-empty-tab')} />
           ) : (
             <>
               {/* Summary proportion bar */}

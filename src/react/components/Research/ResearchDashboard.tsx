@@ -1,7 +1,7 @@
 /**
  * ResearchDashboard — Root component for Deep Research standalone window.
  *
- * Two-column layout: nav panel (280px) + content panel (flex:1).
+ * Two-column layout: nav panel (220px) + content panel (flex:1).
  * Nav: header + "+" button, filter tabs, task list.
  * Content: switches between EmptyResearchState / NewResearchForm / ActiveResearchView / CompletedResearchView.
  *

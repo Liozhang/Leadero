@@ -12,6 +12,7 @@ import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { truncate } from '../../../utils/truncate';
 import { formatDate } from '../../../utils/formatTime';
+import EmptyState from '../ui/EmptyState';
 import type { EntityEvidence } from '../../../types/discovery';
 
 function evidenceTypeLabel(type: string): string {
@@ -56,9 +57,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
 
   if (!evidence || evidence.length === 0) {
     return (
-      <div className="leadero-empty">
-        {getString('discovery-no-evidence') || 'No evidence recorded yet.'}
-      </div>
+      <EmptyState desc={getString('discovery-no-evidence') || 'No evidence recorded yet.'} />
     );
   }
 

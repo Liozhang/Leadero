@@ -275,9 +275,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
           })}
         </div>
       ) : (
-        <div className="leadero-empty usage-empty-compact">
-          <div className="leadero-empty-desc">{getString('reading-no-data')}</div>
-        </div>
+        <EmptyState className="usage-empty-compact" desc={getString('reading-no-data')} />
       )}
     </div>
   );

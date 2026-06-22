@@ -3,6 +3,7 @@ import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult, ProfileExtractResult } from '../../../types/memory';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import { usageRequest } from './usageRequest';
 
 /* ── Constants ── */
@@ -103,7 +104,7 @@ export function ProfileDashboard(): React.ReactElement {
   }, []);
 
   if (phase === 'loading') {
-    return <div className="leadero-empty"><div className="leadero-spinner" /></div>;
+    return <EmptyState icon={<div className="leadero-spinner" />} />;
   }
 
   const dimensions = model?.dimensions || EMPTY_DIMS;
@@ -208,9 +209,7 @@ export function ProfileDashboard(): React.ReactElement {
               ))}
             </div>
           ) : (
-            <div className="leadero-empty usage-empty-compact">
-              <div className="leadero-empty-desc">{getString('profile-empty-hint')}</div>
-            </div>
+            <EmptyState className="usage-empty-compact" desc={getString('profile-empty-hint')} />
           )}
         </ProfileSection>
       </div>

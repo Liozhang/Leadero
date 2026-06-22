@@ -26,6 +26,7 @@ import { DomainMap } from './DomainMap';
 import { ActivityFeed } from './ActivityFeed';
 import { StatusBadge } from '../ui/StatusBadge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import { ContextMenu } from '../ui/ContextMenu';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import { getStatusLabel, getEntityTypeLabel, NAV_GROUPS, getEntityColor } from './constants';
@@ -298,13 +299,9 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                     </Button>
                   </div>
                 ) : loading ? (
-                  <div className="leadero-empty">
-                    {getString('discovery-loading')}
-                  </div>
+                  <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
                 ) : entities.length === 0 ? (
-                  <div className="leadero-empty">
-                    {getString('discovery-no-entities')}
-                  </div>
+                  <EmptyState desc={getString('discovery-no-entities')} />
                 ) : (
                   <>
                     {entities.map((e) => (

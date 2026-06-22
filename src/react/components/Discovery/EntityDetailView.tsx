@@ -14,6 +14,7 @@ import { getEntityTypeLabel } from './constants';
 import { EvidenceList } from './EvidenceList';
 import { MiningConfigModal } from './MiningConfigModal';
 import { ContextMenu } from '../ui/ContextMenu';
+import EmptyState from '../ui/EmptyState';
 import type { ContextMenuItem } from '../ui/ContextMenu';
 import type { DomainEntity, EntityRelation, EntityEvidence } from '../../../types/discovery';
 
@@ -75,9 +76,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
             ← {getString('discovery-entity-detail-back')}
           </button>
         </div>
-        <div className="leadero-empty">
-          {getString('discovery-loading')}
-        </div>
+        <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
       </div>
     );
   }

@@ -14,6 +14,7 @@ import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS, PROJECT_PHASE_ORDER, PROJECT_PHASE_LABELS } from '../Research/SubtaskList';
 
 // ── Types ──
@@ -153,9 +154,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
 
   if (!session) {
     return (
-      <div className="leadero-empty">
-        {getString('discovery-loading')}
-      </div>
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
     );
   }
 

@@ -22,6 +22,7 @@ import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-fo
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import { getEntityColor, getEntityTypeLabel } from './constants';
+import EmptyState from '../ui/EmptyState';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
 import type { EntityGraph, EntityType, RelationType } from '../../../types/discovery';
 
@@ -277,18 +278,14 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   // ── Loading ──
   if (loading) {
     return (
-      <div className="leadero-empty">
-        {getString('discovery-loading')}
-      </div>
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
     );
   }
 
   // ── Empty ──
   if (!graph || graph.nodes.length === 0) {
     return (
-      <div className="leadero-empty">
-        {getString('discovery-no-relations')}
-      </div>
+      <EmptyState desc={getString('discovery-no-relations')} />
     );
   }
 
