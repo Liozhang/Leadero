@@ -7,6 +7,7 @@
  */
 
 import type { DimensionProposal, ResolvedValidationStandards } from './types';
+import { queryPlain as queryPlainShared } from '../data/queryPlain';
 
 // ── Default 7 dimensions (cover all academic disciplines) ──
 
@@ -205,30 +206,19 @@ class DimensionRegistry {
 }
 
 /**
- * Lightweight queryPlain matching DomainEntityStore's pattern.
- * Returns array of plain objects from Zotero.DB.
+ * Typed wrapper around the shared queryPlain (src/core/data/queryPlain).
+ *
+ * Delegates column-name resolution to the canonical implementation which
+ * parses the SELECT clause / uses PRAGMA table_info. Previously this file
+ * had a local copy that used the row value as the key
+ * (`obj[String(row.getResultByIndex(i))] = row.getResultByIndex(i)`),
+ * which produced objects keyed by the value itself — broken for any
+ * non-string column and semantically wrong for all columns.
  */
 async function queryPlain<T = Record<string, any>>(
   sql: string, params?: any[],
 ): Promise<T[]> {
-  const rows: T[] = [];
-  await Zotero.DB.queryAsync(sql, params, {
-    onRow: (row: any) => {
-      const obj: Record<string, any> = {};
-      try {
-        for (let i = 0; i < row.numEntries; i++) {
-          try {
-            obj[String(row.getResultByIndex(i))] = row.getResultByIndex(i);
-          } catch { /* skip unreadable columns */ }
-        }
-      } catch {
-        // If numEntries fails, fall back to single-column result
-        try { obj['value'] = row.getResultByIndex(0); } catch { /* skip */ }
-      }
-      rows.push(obj as T);
-    },
-  });
-  return rows;
+  return queryPlainShared(sql, params) as Promise<T[]>;
 }
 
 export default new DimensionRegistry();

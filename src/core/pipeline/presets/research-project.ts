@@ -105,32 +105,54 @@ Use discover-get-domain-state to review the full domain state, then:
   parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
 
   onPhaseComplete: async (_output, state) => {
-    // Complete mining run
+    const miningRunId = state.mutable._miningRunId as string;
+    if (!miningRunId) return;
+
+    const stats = state.mutable._miningStats || { entitiesFound: 0 };
+    const domainId = state.mutable._domainId as string;
+
+    // Step 1: Complete mining run
     try {
-      const miningRunId = state.mutable._miningRunId as string;
-      if (miningRunId) {
-        const stats = state.mutable._miningStats || { entitiesFound: 0 };
-        const adapter = state.mutable._evidence as any;
-        const evidenceCount = adapter?.getEvidenceCount?.() || 0;
-        await domainEntityStore.completeMiningRun(miningRunId, {
-          entitiesFound: stats.entitiesFound || 0,
-          evidenceAdded: evidenceCount,
-        });
+      const adapter = state.mutable._evidence as any;
+      const evidenceCount = adapter?.getEvidenceCount?.() || 0;
+      await domainEntityStore.completeMiningRun(miningRunId, {
+        entitiesFound: stats.entitiesFound || 0,
+        evidenceAdded: evidenceCount,
+      });
+    } catch (e) {
+      Zotero.debug(`[Leadero] research-project onPhaseComplete: completeMiningRun failed: ${e}`);
+    }
 
-        // Update domain with mining run reference
-        const domainId = state.mutable._domainId as string;
-        if (domainId) {
-          await domainEntityStore.updateDomain(domainId, {
-            last_mining_run_id: miningRunId,
-            last_mining_at: Date.now(),
-          } as any);
-          await domainEntityStore.updateDomainStatus(domainId, 'active');
+    if (!domainId) return;
 
-          // Sync to Brain (unified — both initial and incremental)
-          await syncToBrain(domainId, stats.entitiesFound || 0);
-        }
+    // Step 2: Update domain with mining run reference
+    try {
+      await domainEntityStore.updateDomain(domainId, {
+        last_mining_run_id: miningRunId,
+        last_mining_at: Date.now(),
+      });
+    } catch (e) {
+      Zotero.debug(`[Leadero] research-project onPhaseComplete: updateDomain failed: ${e}`);
+    }
+
+    // Step 3: Update domain status (retry once on failure)
+    try {
+      await domainEntityStore.updateDomainStatus(domainId, 'active');
+    } catch (e) {
+      Zotero.debug(`[Leadero] research-project onPhaseComplete: updateDomainStatus failed (retry): ${e}`);
+      try {
+        await domainEntityStore.updateDomainStatus(domainId, 'active');
+      } catch (e2) {
+        Zotero.debug(`[Leadero] research-project onPhaseComplete: updateDomainStatus retry failed: ${e2}`);
       }
-    } catch { /* non-blocking */ }
+    }
+
+    // Step 4: Sync to Brain (non-blocking)
+    try {
+      await syncToBrain(domainId, stats.entitiesFound || 0);
+    } catch (e) {
+      Zotero.debug(`[Leadero] research-project onPhaseComplete: syncToBrain failed: ${e}`);
+    }
   },
 };
 
@@ -241,7 +263,15 @@ export const researchProjectPreset: PipelinePreset = {
     };
 
     try {
-      // Start mining
+      // H3: capture previousStatus BEFORE startMining flips to 'mining'
+      // so any later rollback can restore the correct user-facing status
+      // instead of hardcoding 'active'.
+      const prior = await domainEntityStore.getDomain(domainId);
+      if (prior) {
+        initialState._previousStatus = prior.status;
+      }
+
+      // Start mining (F2: validates transition via DomainManager.transitionStatus)
       const domain = await domainManager.startMining(domainId);
       initialState._domainName = domain?.name || '';
 
@@ -275,10 +305,31 @@ export const researchProjectPreset: PipelinePreset = {
       // EvidenceAdapter
       initialState._adapterConfig = { domainId, miningRunId };
     } catch (e: any) {
-      // If mining start fails, restore domain status
+      // H1: close any 'running' MiningRun for this domain.
+      // H3: restore previousStatus instead of hardcoding 'active'.
       try {
-        await domainEntityStore.updateDomainStatus(domainId, 'active');
-      } catch { /* best effort */ }
+        const runs = await domainEntityStore.getMiningRuns(domainId);
+        for (const run of runs) {
+          if (run.status === 'running') {
+            await domainEntityStore.completeMiningRun(run.id, { error: e?.message || 'setup_failed' });
+          }
+        }
+      } catch (cleanupErr) {
+        Zotero.debug(`[Leadero] research-project beforePipeline: cleanup miningRun failed: ${cleanupErr}`);
+      }
+      try {
+        const prev = initialState._previousStatus as import('../../../types/discovery').DomainStatus | undefined;
+        if (prev) {
+          await domainManager.transitionStatus(domainId, prev);
+        } else {
+          await domainEntityStore.updateDomainStatus(domainId, 'active');
+        }
+      } catch (rollbackErr) {
+        Zotero.debug(`[Leadero] research-project beforePipeline: rollback status failed: ${rollbackErr}`);
+      }
+      // M3: re-throw so PipelineEngine enters its catch path instead of
+      // continuing with a half-initialized initialState.
+      throw e;
     }
 
     return {
@@ -287,18 +338,46 @@ export const researchProjectPreset: PipelinePreset = {
     };
   },
 
-  onResume: (state) => {
+  afterInit: async (state: RunState) => {
+    // Build EvidenceAdapter on first run (onResume handles resume).
+    // beforePipeline runs before RunState exists, so adapter construction
+    // is deferred to here. await init() so the archiver is ready before
+    // Phase 1 tool results arrive (M8).
+    const cfg = state.mutable._adapterConfig;
+    if (cfg) {
+      try {
+        const adapter = new ProjectEvidenceAdapter(cfg.domainId, cfg.miningRunId);
+        await adapter.init();
+        state.mutable._evidence = adapter;
+      } catch (e) {
+        Zotero.debug(`[Leadero] research-project afterInit: adapter init failed: ${e}`);
+      }
+    }
+  },
+
+  onResume: async (state) => {
     if (!state.mutable.learnings) state.mutable.learnings = [];
     if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
     if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
     if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
 
-    // Rebuild evidence adapter
-    const cfg = state.mutable._adapterConfig;
-    if (cfg) {
-      try {
-        state.mutable._evidence = new ProjectEvidenceAdapter(cfg.domainId, cfg.miningRunId);
-      } catch { /* non-blocking */ }
+    // Rebuild evidence adapter and await its init so archive() is ready
+    // before any tool result arrives. Without the await, the archiver may
+    // still be null (dynamic import in flight) and evidence is dropped.
+    // F7: guard against duplicate instantiation. _evidence is not JSON-
+    // serializable so checkpoint restore leaves it undefined; the guard
+    // protects against future code paths that re-enter onResume.
+    if (!state.mutable._evidence) {
+      const cfg = state.mutable._adapterConfig;
+      if (cfg) {
+        try {
+          const adapter = new ProjectEvidenceAdapter(cfg.domainId, cfg.miningRunId);
+          await adapter.init();
+          state.mutable._evidence = adapter;
+        } catch (e) {
+          Zotero.debug(`[Leadero] research-project onResume: adapter init failed: ${e}`);
+        }
+      }
     }
   },
 
@@ -484,26 +563,52 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
       parseOutput: (content: string) => ({ output: content }),
 
       onPhaseComplete: async (_output, state) => {
-        try {
-          const miningRunId = state.mutable._miningRunId as string;
-          if (miningRunId) {
-            const stats = state.mutable._miningStats || { entitiesFound: 0 };
-            await domainEntityStore.completeMiningRun(miningRunId, {
-              entitiesFound: stats.entitiesFound || 0,
-              evidenceAdded: 0,
-            });
+        const miningRunId = state.mutable._miningRunId as string;
+        if (!miningRunId) return;
 
-            const domainId = state.mutable._domainId as string;
-            if (domainId) {
-              await domainEntityStore.updateDomain(domainId, {
-                last_mining_run_id: miningRunId,
-                last_mining_at: Date.now(),
-              } as any);
-              await domainEntityStore.updateDomainStatus(domainId, 'active');
-              await syncToBrain(domainId, stats.entitiesFound || 0);
-            }
+        const stats = state.mutable._miningStats || { entitiesFound: 0 };
+        const domainId = state.mutable._domainId as string;
+
+        // Step 1: Complete mining run
+        try {
+          await domainEntityStore.completeMiningRun(miningRunId, {
+            entitiesFound: stats.entitiesFound || 0,
+            evidenceAdded: 0,
+          });
+        } catch (e) {
+          Zotero.debug(`[Leadero] incremental onPhaseComplete: completeMiningRun failed: ${e}`);
+        }
+
+        if (!domainId) return;
+
+        // Step 2: Update domain with mining run reference
+        try {
+          await domainEntityStore.updateDomain(domainId, {
+            last_mining_run_id: miningRunId,
+            last_mining_at: Date.now(),
+          });
+        } catch (e) {
+          Zotero.debug(`[Leadero] incremental onPhaseComplete: updateDomain failed: ${e}`);
+        }
+
+        // Step 3: Update domain status (retry once on failure)
+        try {
+          await domainEntityStore.updateDomainStatus(domainId, 'active');
+        } catch (e) {
+          Zotero.debug(`[Leadero] incremental onPhaseComplete: updateDomainStatus failed (retry): ${e}`);
+          try {
+            await domainEntityStore.updateDomainStatus(domainId, 'active');
+          } catch (e2) {
+            Zotero.debug(`[Leadero] incremental onPhaseComplete: updateDomainStatus retry failed: ${e2}`);
           }
-        } catch { /* non-blocking */ }
+        }
+
+        // Step 4: Sync to Brain (non-blocking)
+        try {
+          await syncToBrain(domainId, stats.entitiesFound || 0);
+        } catch (e) {
+          Zotero.debug(`[Leadero] incremental onPhaseComplete: syncToBrain failed: ${e}`);
+        }
       },
     },
   },
@@ -521,6 +626,12 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
     };
 
     try {
+      // H3: capture previousStatus BEFORE startMining flips to 'mining'.
+      const prior = await domainEntityStore.getDomain(domainId);
+      if (prior) {
+        initialState._previousStatus = prior.status;
+      }
+
       const domain = await domainManager.startMining(domainId);
       initialState._domainName = domain?.name || '';
 
@@ -546,23 +657,70 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
 
       // EvidenceAdapter
       initialState._adapterConfig = { domainId, miningRunId };
-    } catch {
-      try { await domainEntityStore.updateDomainStatus(domainId, 'active'); } catch { /* best effort */ }
+    } catch (e: any) {
+      // H1: close any 'running' MiningRun. H3: restore previousStatus.
+      try {
+        const runs = await domainEntityStore.getMiningRuns(domainId);
+        for (const run of runs) {
+          if (run.status === 'running') {
+            await domainEntityStore.completeMiningRun(run.id, { error: e?.message || 'setup_failed' });
+          }
+        }
+      } catch (cleanupErr) {
+        Zotero.debug(`[Leadero] incremental-project beforePipeline: cleanup miningRun failed: ${cleanupErr}`);
+      }
+      try {
+        const prev = initialState._previousStatus as import('../../../types/discovery').DomainStatus | undefined;
+        if (prev) {
+          await domainManager.transitionStatus(domainId, prev);
+        } else {
+          await domainEntityStore.updateDomainStatus(domainId, 'active');
+        }
+      } catch (rollbackErr) {
+        Zotero.debug(`[Leadero] incremental-project beforePipeline: rollback status failed: ${rollbackErr}`);
+      }
+      // M3: re-throw so PipelineEngine enters its catch path instead of
+      // continuing with a half-initialized initialState.
+      throw e;
     }
 
     return { initialState };
   },
 
-  onResume: (state) => {
+  afterInit: async (state: RunState) => {
+    // Build EvidenceAdapter on first run (onResume handles resume).
+    // await init() so the archiver is ready before Phase 1 tool results
+    // arrive (M8).
+    const cfg = state.mutable._adapterConfig;
+    if (cfg) {
+      try {
+        const adapter = new ProjectEvidenceAdapter(cfg.domainId, cfg.miningRunId);
+        await adapter.init();
+        state.mutable._evidence = adapter;
+      } catch (e) {
+        Zotero.debug(`[Leadero] incremental-project afterInit: adapter init failed: ${e}`);
+      }
+    }
+  },
+
+  onResume: async (state) => {
     if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
     if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
     if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
 
-    const cfg = state.mutable._adapterConfig;
-    if (cfg) {
-      try {
-        state.mutable._evidence = new ProjectEvidenceAdapter(cfg.domainId, cfg.miningRunId);
-      } catch { /* non-blocking */ }
+    // F7: guard against duplicate instantiation — if afterInit already
+    // created the adapter (e.g. resume path), skip rebuilding.
+    if (!state.mutable._evidence) {
+      const cfg = state.mutable._adapterConfig;
+      if (cfg) {
+        try {
+          const adapter = new ProjectEvidenceAdapter(cfg.domainId, cfg.miningRunId);
+          await adapter.init();
+          state.mutable._evidence = adapter;
+        } catch (e) {
+          Zotero.debug(`[Leadero] incremental-project onResume: adapter init failed: ${e}`);
+        }
+      }
     }
   },
 

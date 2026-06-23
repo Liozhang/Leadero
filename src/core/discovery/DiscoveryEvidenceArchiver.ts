@@ -86,7 +86,10 @@ export class DiscoveryEvidenceArchiver {
     for (const record of records) {
       if (relatedEntityIds.length === 0 && !record.entityId) continue;
 
-      // Save asynchronously (fire-and-forget, tracked via pendingSaves)
+      // Save asynchronously (fire-and-forget, tracked via pendingSaves).
+      // Each save removes itself from pendingSaves on settle, so the array
+      // only ever holds genuinely pending saves. flush() still uses
+      // Promise.allSettled, which is a no-op for already-settled promises.
       const save = domainEntityStore.addEvidence({
         entityId: record.entityId,
         domainId: this.domainId,
@@ -101,16 +104,15 @@ export class DiscoveryEvidenceArchiver {
         this.evidenceAdded++;
       }).catch(() => {
         // Don't propagate — evidence archival is best-effort
+      }).finally(() => {
+        // Remove this save from the pending list once settled.
+        // Avoids the broken prune heuristic that previously kept every
+        // entry (filter predicate was `... || true`, always truthy).
+        const idx = this.pendingSaves.indexOf(save);
+        if (idx >= 0) this.pendingSaves.splice(idx, 1);
       });
 
       this.pendingSaves.push(save);
-    }
-
-    // Prune completed saves periodically
-    if (this.pendingSaves.length > 20) {
-      this.pendingSaves = this.pendingSaves.filter(
-        p => p.toString() !== '[object Promise]' || true,
-      );
     }
   }
 

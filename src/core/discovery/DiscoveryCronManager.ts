@@ -22,9 +22,35 @@ async function getScheduler(): Promise<any> {
 
 const CRON_JOB_MARKER = '__discovery_domain__';
 
+/**
+ * Max mining duration before the cron manager forcibly resets a stuck
+ * 'mining' status (H4). Normal project mining can take 30+ minutes, so
+ * the threshold must be generous — 2 hours covers large domains while
+ * still recovering from genuine hangs (deadlocked processes, crashed
+ * pipelines that never restored the status).
+ */
+const STALE_MINING_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+interface PendingJobEntry {
+  domainId: string;
+  /** Wall-clock time at which mining was last triggered for this domain. */
+  triggeredAt: number;
+  /** Wall-clock time at which mining actually started (domain status flipped to 'mining'). */
+  miningStartedAt?: number;
+}
+
 export class DiscoveryCronManager {
   private static tickTimer: number | null = null;
-  private static pendingJobs = new Map<string, { domainId: string; lastRunAt: number }>();
+  /**
+   * In-flight job tracking (H5). Keyed by domainId — once a tick has
+   * decided to trigger mining for a domain, the entry stays until the
+   * next tick observes the domain is no longer 'mining'. This prevents
+   * back-to-back 60s ticks from each firing a new pipeline for the same
+   * overdue job (CronScheduler's nextRunAt is only updated after the
+   * job fires, leaving a window where our tick + scheduler tick both
+   * see the job as due).
+   */
+  private static pendingJobs = new Map<string, PendingJobEntry>();
 
   /**
    * Enable cron tracking for a domain.
@@ -142,9 +168,54 @@ export class DiscoveryCronManager {
       const domainId = markerMatch?.[1];
       if (!domainId) continue;
 
-      // Check not already mining
+      const now = Date.now();
+      const pending = DiscoveryCronManager.pendingJobs.get(domainId);
+
       const domain = await domainEntityStore.getDomain(domainId);
-      if (!domain || domain.status === 'mining') continue;
+      if (!domain) {
+        // Domain vanished — drop any in-flight tracking for it.
+        DiscoveryCronManager.pendingJobs.delete(domainId);
+        continue;
+      }
+
+      // ── Stale-mining recovery (H4) ──
+      // If the domain is still 'mining', never re-trigger. Instead, check
+      // whether mining has exceeded the stale threshold; if so, reset the
+      // status so a future tick can pick the domain up again.
+      if (domain.status === 'mining') {
+        // Ensure we have a pending entry with a miningStartedAt baseline
+        // so future ticks can measure elapsed time.
+        if (!pending) {
+          DiscoveryCronManager.pendingJobs.set(domainId, {
+            domainId,
+            triggeredAt: now,
+            miningStartedAt: now,
+          });
+        } else if (pending.miningStartedAt == null) {
+          pending.miningStartedAt = now;
+        }
+        const entry = DiscoveryCronManager.pendingJobs.get(domainId)!;
+        const elapsed = now - (entry.miningStartedAt ?? entry.triggeredAt);
+        if (elapsed > STALE_MINING_MS) {
+          try {
+            await domainEntityStore.updateDomainStatus(domainId, 'active');
+            Zotero.debug(`[Leadero] Reset stale mining status for ${domainId} (exceeded ${STALE_MINING_MS}ms)`);
+            DiscoveryCronManager.pendingJobs.delete(domainId);
+          } catch (e) {
+            Zotero.debug('[Leadero] DiscoveryCronManager: stale reset failed: ' + e);
+          }
+        }
+        continue;
+      }
+
+      // ── Dedup (H5) ──
+      // If we already triggered mining for this domain recently and it
+      // hasn't transitioned out of 'mining' yet (handled above), skip.
+      // This guards against the CronScheduler's 60s tick and our own 60s
+      // tick both observing the overdue job within the same window.
+      if (pending && now - pending.triggeredAt < STALE_MINING_MS) {
+        continue;
+      }
 
       // PipelineEngine singleton mutual exclusion — skip if busy
       let pipelineEngine: any = null;
@@ -157,6 +228,14 @@ export class DiscoveryCronManager {
         continue;
       }
 
+      // Mark as triggered BEFORE firing — closes the dedup window so the
+      // next 60s tick (ours or the scheduler's) won't re-enter.
+      DiscoveryCronManager.pendingJobs.set(domainId, {
+        domainId,
+        triggeredAt: now,
+        miningStartedAt: now,
+      });
+
       // Run incremental mining via PipelineEngine (fire-and-forget)
       try {
         const domainConfig = JSON.parse(domain.config || '{}');
@@ -167,30 +246,29 @@ export class DiscoveryCronManager {
         pipelineEngine.startPipeline(incrementalProjectPreset, {
           question: `Incremental mining: ${domain.name}`,
           params: { domainId, miningMode },
-        } as any, undefined, sessionId).catch(() => {});
-      } catch { /* non-blocking */ }
-
-      // Safety net: if pipeline fails fast, domain may remain 'mining'
-      setTimeout(async () => {
-        try {
-          const d = await domainEntityStore.getDomain(domainId);
-          if (d?.status === 'mining') {
-            await domainEntityStore.updateDomainStatus(domainId, 'active');
-            Zotero.debug(`[Leadero] Reset stale mining status for ${domainId}`);
+        } as any, undefined, sessionId).catch((e: any) => {
+          Zotero.debug(`[Leadero] cron mining pipeline failed for ${domainId}: ${e}`);
+          // Pipeline failed to even start — clear the pending entry so the
+          // next tick can retry instead of waiting out STALE_MINING_MS.
+          const entry = DiscoveryCronManager.pendingJobs.get(domainId);
+          if (entry && entry.triggeredAt === now) {
+            DiscoveryCronManager.pendingJobs.delete(domainId);
           }
-        } catch (e) {
-          Zotero.debug('[Leadero] DiscoveryCronManager: safety-net reset mining status failed: ' + e);
-        }
-      }, 15 * 60_000);
+        });
+      } catch (e) {
+        Zotero.debug(`[Leadero] cron mining trigger failed for ${domainId}: ${e}`);
+        DiscoveryCronManager.pendingJobs.delete(domainId);
+      }
     }
   }
 
-  /** Stop tick loop (for cleanup). */
+  /** Stop tick loop and clear in-flight tracking (for cleanup). */
   static destroy(): void {
     if (DiscoveryCronManager.tickTimer !== null) {
       clearInterval(DiscoveryCronManager.tickTimer as unknown as number);
       DiscoveryCronManager.tickTimer = null;
     }
+    DiscoveryCronManager.pendingJobs.clear();
   }
 }
 

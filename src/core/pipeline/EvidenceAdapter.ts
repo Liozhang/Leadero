@@ -95,28 +95,47 @@ export class TaskEvidenceAdapter implements EvidenceAdapter {
 /** Project mode — wraps DiscoveryEvidenceArchiver (SQLite) */
 export class ProjectEvidenceAdapter implements EvidenceAdapter {
   private archiver: any;
+  /**
+   * Promise that resolves when the underlying DiscoveryEvidenceArchiver
+   * has been dynamically imported and constructed. Callers MUST
+   * `await adapter.init()` before invoking archive() — otherwise archiver
+   * may still be null (the dynamic import has not yet settled) and archive
+   * calls will be silently dropped.
+   *
+   * Mirrors TaskEvidenceAdapter.initPromise.
+   */
+  private initPromise: Promise<void>;
 
   constructor(domainId: string, miningRunId: string) {
     this.archiver = null;
-    this._init(domainId, miningRunId);
+    // Fire-and-forget start, but tracked so callers can synchronize.
+    this.initPromise = this._init(domainId, miningRunId);
   }
 
-  private async _init(domainId: string, miningRunId: string) {
+  private async _init(domainId: string, miningRunId: string): Promise<void> {
     try {
       const { default: DiscoveryEvidenceArchiver } = await import('../discovery/DiscoveryEvidenceArchiver');
       this.archiver = new DiscoveryEvidenceArchiver(domainId, miningRunId);
-    } catch { /* non-blocking */ }
+    } catch { /* non-blocking — archive() will no-op */ }
+  }
+
+  /**
+   * Resolve the underlying archiver. Callers (preset afterInit / onResume)
+   * must await this before relying on archive(). Mirrors TaskEvidenceAdapter.init.
+   */
+  async init(): Promise<void> {
+    await this.initPromise;
   }
 
   archive(toolName: string, args: any, result: any, success: boolean, opts?: { entityIds?: number[] }): void {
     if (!this.archiver?.archiveIfNeeded) return;
-    const entityIds = opts?.entityIds || [];
+    const entityIds = opts?.entityIds ?? [];
     if (entityIds.length === 0) return; // Project mode requires entityIds
     this.archiver.archiveIfNeeded(toolName, args, result, success, entityIds);
   }
 
   flush(): Promise<void> {
-    return this.archiver?.flush?.() || Promise.resolve();
+    return this.archiver?.flush?.() ?? Promise.resolve();
   }
 
   getManifestSummary(): string {

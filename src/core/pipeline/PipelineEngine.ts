@@ -587,19 +587,37 @@ class PipelineEngine {
         // P2-A: Quality gate (soft — collect warnings only)
         if (phase.qualityGate) {
           try {
-            const gateWarnings = phase.qualityGate(state, i, 0) || [];
-            if (gateWarnings.length > 0) {
-              if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
-              state.mutable._qualityWarnings.push(...gateWarnings);
-              state.onProgress?.({
-                pipelineType: definition.type,
-                stage: 'executing',
-                type: 'detail',
-                detail: `Quality gate: ${gateWarnings.length} warning(s)`,
-                warnings: gateWarnings,
-                phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
-                sessionId: state.sessionId,
-              });
+            // ── Dedup across resume (H7) ──
+            // On resume, phases re-run from the checkpoint. Without this
+            // guard, qualityGate warnings for already-evaluated phases get
+            // pushed into _qualityWarnings a second time, inflating the
+            // final report and double-counting soft warnings.
+            // _qualityGateLoggedPhases tracks which phase indices have
+            // already contributed their warnings. Array (not Set) because
+            // state.mutable must be JSON-serializable for checkpoints.
+            if (!Array.isArray(state.mutable._qualityGateLoggedPhases)) {
+              state.mutable._qualityGateLoggedPhases = [];
+            }
+            const alreadyLogged = state.mutable._qualityGateLoggedPhases.includes(i);
+
+            if (!alreadyLogged) {
+              state.mutable._qualityGateLoggedPhases.push(i);
+              const gateWarnings = phase.qualityGate(state, i, 0) || [];
+              if (gateWarnings.length > 0) {
+                if (!Array.isArray(state.mutable._qualityWarnings)) {
+                  state.mutable._qualityWarnings = [];
+                }
+                state.mutable._qualityWarnings.push(...gateWarnings);
+                state.onProgress?.({
+                  pipelineType: definition.type,
+                  stage: 'executing',
+                  type: 'detail',
+                  detail: `Quality gate: ${gateWarnings.length} warning(s)`,
+                  warnings: gateWarnings,
+                  phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+                  sessionId: state.sessionId,
+                });
+              }
             }
           } catch { /* quality gate must be non-blocking */ }
         }
