@@ -375,7 +375,6 @@ pref-provider-select-required = 请先从列表中选择一个供应商
 pref-provider-add-confirm = 确认添加
 pref-provider-save = 保存
 pref-provider-cancel = 取消
-pref-provider-testing = 测试中...
 pref-provider-fields-required = 名称和 Base URL 为必填项
 pref-provider-added-success = 供应商添加成功
 pref-provider-saved = 设置已保存
@@ -723,10 +722,6 @@ pref-api-key-pubmed-placeholder =
     .placeholder = 提高速率: 3→10 req/sec
 pref-api-key-github-placeholder =
     .placeholder = 提高速率: 10→30 req/min
-
-# ── Provider 连通性测试 ──
-pref-provider-test-all = 测试所有连接
-pref-provider-test-single = 测试
 
 # ========== 出版商 TDM API ==========
 pref-api-group-count-configured = 已配置 { $configured }/{ $total }

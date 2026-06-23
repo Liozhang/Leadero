@@ -374,7 +374,6 @@ pref-provider-select-required = Please select a provider from the list first
 pref-provider-add-confirm = Confirm Add
 pref-provider-save = Save
 pref-provider-cancel = Cancel
-pref-provider-testing = Testing...
 pref-provider-fields-required = Name and Base URL are required
 pref-provider-added-success = Provider added successfully
 pref-provider-saved = Settings saved
@@ -723,10 +722,6 @@ pref-api-key-pubmed-placeholder =
     .placeholder = Increase rate: 3→10 req/sec
 pref-api-key-github-placeholder =
     .placeholder = Increase rate: 10→30 req/min
-
-# ── Provider connectivity tests ──
-pref-provider-test-all = Test All Connections
-pref-provider-test-single = Test
 
 # ========== Publisher TDM APIs ==========
 pref-api-group-count-configured = { $configured }/{ $total } configured

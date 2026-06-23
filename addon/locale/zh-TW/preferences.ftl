@@ -353,7 +353,6 @@ pref-provider-select-required = 請先從列表中選擇一個供應商
 pref-provider-add-confirm = 確認添加
 pref-provider-save = 保存
 pref-provider-cancel = 取消
-pref-provider-testing = 測試中...
 pref-provider-fields-required = 名稱和 Base URL 為必填項
 pref-provider-added-success = 供應商添加成功
 pref-provider-saved = 設置已保存
@@ -722,7 +721,3 @@ pref-api-key-elsevier-placeholder =
 pref-api-key-wiley = Wiley TDM 客戶端令牌
 pref-api-key-wiley-placeholder =
     .placeholder = https://onlinelibrary.wiley.com/tdm（透過 TDM 表單申請）
-
-# ── Provider 連線測試 ──
-pref-provider-test-all = 測試所有連線
-pref-provider-test-single = 測試
