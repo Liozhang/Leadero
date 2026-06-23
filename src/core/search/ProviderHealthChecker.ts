@@ -355,61 +355,40 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
 
 const providerHealthChecker = {
   status: new Map<string, HealthStatus>(),
-  /** Per-provider in-flight dedup to prevent duplicate tests. */
-  _pending: new Map<string, Promise<boolean>>(),
+  /** 防止 runAllTests 并发执行的标志位。 */
+  _allTestsRunning: false,
 
   async runAllTests(): Promise<void> {
-    // Reset all statuses to untested before re-testing
-    for (const config of PROVIDER_TESTS) {
-      this.status.set(config.id, "untested");
-    }
-
-    const tests = PROVIDER_TESTS.map(async (config) => {
-      // Skip if any required pref key is empty
-      const keys: Record<string, string> = {};
-      for (const prefKey of config.prefKeys) {
-        const val = (getPrefDynamic(prefKey) as string)?.trim();
-        if (!val) return; // skip — no key configured
-        keys[prefKey] = val;
-      }
-
-      try {
-        const ok = await config.test(keys);
-        this.status.set(config.id, ok ? "ok" : "unreachable");
-      } catch {
-        this.status.set(config.id, "unreachable");
-      }
-    });
-
-    await Promise.allSettled(tests);
-  },
-
-  /** Run a single provider test (with in-flight dedup). */
-  async runSingleTest(id: string): Promise<HealthStatus> {
-    // Dedup: if already testing, await same promise
-    if (this._pending.has(id)) return this._pending.get(id)!.then(ok => ok ? "ok" : "unreachable");
-
-    const config = PROVIDER_TESTS.find(c => c.id === id);
-    if (!config) return "untested";
-
-    const keys: Record<string, string> = {};
-    for (const prefKey of config.prefKeys) {
-      const val = (getPrefDynamic(prefKey) as string)?.trim();
-      if (!val) { this.status.set(id, "untested"); return "untested"; }
-      keys[prefKey] = val;
-    }
-
-    this.status.set(id, "testing");
-    const promise = config.test(keys).finally(() => this._pending.delete(id));
-    this._pending.set(id, promise);
+    // 如果已有测试在运行，跳过本次调用（避免并发覆盖结果）
+    if (this._allTestsRunning) return;
+    this._allTestsRunning = true;
 
     try {
-      const ok = await promise;
-      this.status.set(id, ok ? "ok" : "unreachable");
-      return ok ? "ok" : "unreachable";
-    } catch {
-      this.status.set(id, "unreachable");
-      return "unreachable";
+      // Reset all statuses to untested before re-testing
+      for (const config of PROVIDER_TESTS) {
+        this.status.set(config.id, "untested");
+      }
+
+      const tests = PROVIDER_TESTS.map(async (config) => {
+        // Skip if any required pref key is empty
+        const keys: Record<string, string> = {};
+        for (const prefKey of config.prefKeys) {
+          const val = (getPrefDynamic(prefKey) as string)?.trim();
+          if (!val) return; // skip — no key configured
+          keys[prefKey] = val;
+        }
+
+        try {
+          const ok = await config.test(keys);
+          this.status.set(config.id, ok ? "ok" : "unreachable");
+        } catch {
+          this.status.set(config.id, "unreachable");
+        }
+      });
+
+      await Promise.allSettled(tests);
+    } finally {
+      this._allTestsRunning = false;
     }
   },
 
@@ -420,16 +399,6 @@ const providerHealthChecker = {
 
   getStatus(id: string): HealthStatus {
     return this.status.get(id) || "untested";
-  },
-
-  /** Get the provider test config by id. */
-  getTestConfig(id: string): ProviderTestConfig | undefined {
-    return PROVIDER_TESTS.find(c => c.id === id);
-  },
-
-  /** All provider configs in a given category. */
-  getProvidersByCategory(category: ProviderTestConfig["category"]): ProviderTestConfig[] {
-    return PROVIDER_TESTS.filter(c => c.category === category);
   },
 
   getUnavailableWebProviders(): string[] {
