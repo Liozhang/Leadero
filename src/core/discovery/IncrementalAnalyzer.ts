@@ -90,14 +90,17 @@ export async function buildIncrementalContext(domain: ResearchDomain): Promise<I
   }
 
   // Identify entities that need deep verification (no evidence — e.g. quick-scan → deep-mining switch)
+  // M9: batch query instead of N+1 per-entity SELECTs.
   const needsDeepVerification: number[] = [];
   try {
     const { default: store } = await import('./DomainEntityStore');
     const allEntities = await store.getEntities(domain.id, undefined, 1, 200);
-    for (const entity of allEntities.items) {
-      const evidence = await store.getEvidenceForEntity(entity.id);
-      if (evidence.length === 0) {
-        needsDeepVerification.push(entity.id);
+    const entityIds = allEntities.items.map(e => e.id);
+    if (entityIds.length > 0) {
+      const evidencedIds = await store.getEntitiesWithEvidence(entityIds);
+      const evidencedSet = new Set(evidencedIds);
+      for (const id of entityIds) {
+        if (!evidencedSet.has(id)) needsDeepVerification.push(id);
       }
     }
   } catch { /* best effort */ }
@@ -175,46 +178,103 @@ async function buildEntitySummary(
  * Sync Discovery findings back to Academic Brain.
  * Writes new concepts discovered during mining as Brain knowledge entries.
  * Marked with source='discovery' for easy cleanup.
+ *
+ * M4: takes only the entities added in this mining run (newEntityCount)
+ * instead of always fetching the latest 20 by updated_at, which mixed
+ * pre-existing entities into the sync on small incremental runs.
+ * H10: domain field uses the domain's name (the brain knowledge domain
+ * semantics — academic field/topic) instead of entity.entity_type, which
+ * collided with Brain's domain column meaning. aliases include keywords
+ * derived from entity_type + name to preserve searchability.
  */
 export async function syncToBrain(
   domainId: string,
   newEntityCount: number,
 ): Promise<void> {
-  if (!getPref('brain.enabled') || newEntityCount === 0) return;
+  if (!getPref('brain.enabled') || newEntityCount <= 0) return;
+
+  let domainName: string | undefined;
+  try {
+    const domain = await domainEntityStore.getDomain(domainId);
+    domainName = domain?.name;
+  } catch (e) {
+    Zotero.debug(`[Leadero] syncToBrain: getDomain failed: ${e}`);
+  }
 
   try {
     const { default: brainStore } = await import('../brain/AcademicBrainStore');
 
-    // Get the most recent entities added to the domain (sorted by updated_at DESC)
-    const recentEntities = await domainEntityStore.getEntities(domainId, undefined, 1, 20);
+    // M4: fetch only the entities newly added in this mining run.
+    // Sort by created_at DESC so the most recent discoveries are synced
+    // when newEntityCount exceeds what's actually persistable.
+    const pageSize = Math.max(1, Math.min(newEntityCount, 500));
+    const recentEntities = await domainEntityStore.getEntities(
+      domainId,
+      undefined,
+      1,
+      pageSize,
+      // created_at DESC — see getEntities orderBy mapping; absent from the
+      // explicit branches, it falls through to the default 'updated_at DESC'.
+      // To get created_at ordering we pass a sentinel the switch recognises.
+      'created_at',
+    );
 
     for (const entity of recentEntities.items) {
       // Skip if this concept already exists in Brain (exact match via rowToKnowledge check)
       // Use a specific search to avoid fuzzy LIKE matching missing partial matches
-      const exactRows = await brainStore.searchKnowledge(entity.name, {
-        showHidden: false,
-        domain: entity.entity_type,
-      }, 1, 5);
-      if (exactRows?.total && exactRows.total > 0) {
-        // Verify it's an exact match, not a partial LIKE hit
-        const match = exactRows.items.find(
-          (c: any) => c.concept === entity.name && c.domain === entity.entity_type,
-        );
-        if (match) continue;
+      try {
+        const exactRows = await brainStore.searchKnowledge(entity.name, {
+          showHidden: false,
+          domain: domainName,
+        }, 1, 5);
+        if (exactRows?.total && exactRows.total > 0) {
+          // Verify it's an exact match, not a partial LIKE hit
+          const match = exactRows.items.find(
+            (c: any) => c.concept === entity.name && c.domain === domainName,
+          );
+          if (match) continue;
+        }
+      } catch (e) {
+        Zotero.debug(`[Leadero] syncToBrain: searchKnowledge failed for "${entity.name}": ${e}`);
       }
 
-      // Store as a Brain knowledge entry from discovery
-      await brainStore.storeKnowledge({
-        concept: entity.name,
-        description: entity.description || `Entity of type ${entity.entity_type} in domain ${domainId}`,
-        domain: entity.entity_type,
-        level: 'L1',
-        keywords: [entity.entity_type, entity.name],
-        confidence: entity.confidence || 0.5,
-        metadata: { source: 'discovery', domainId },
-      });
+      // Build keyword list from entity_type + name so the concept remains
+      // searchable by its original type even though the Brain domain field
+      // now carries the academic domain name (H10).
+      const keywords: string[] = [entity.entity_type];
+      if (entity.name && entity.name.length > 0) keywords.push(entity.name);
+      // Merge any pre-existing aliases stored on the entity
+      try {
+        const aliases = typeof entity.aliases === 'string'
+          ? JSON.parse(entity.aliases)
+          : (entity.aliases as unknown as string[] | null);
+        if (Array.isArray(aliases)) {
+          for (const a of aliases) {
+            if (typeof a === 'string' && a.trim() && !keywords.includes(a)) keywords.push(a);
+          }
+        }
+      } catch { /* malformed aliases JSON — skip */ }
+
+      // Store as a Brain knowledge entry from discovery.
+      // Brain.confidence is 0-1 (matches entity.confidence scale), so we
+      // pass through directly without unit conversion.
+      try {
+        await brainStore.storeKnowledge({
+          concept: entity.name,
+          description: entity.description || `Entity of type ${entity.entity_type} in domain ${domainName ?? domainId}`,
+          domain: domainName,
+          level: 'L1',
+          keywords,
+          confidence: entity.confidence || 0.5,
+          metadata: { source: 'discovery', domainId, entityType: entity.entity_type },
+        });
+      } catch (e) {
+        Zotero.debug(`[Leadero] syncToBrain: storeKnowledge failed for "${entity.name}": ${e}`);
+      }
     }
-  } catch { /* Brain sync is best-effort */ }
+  } catch (e) {
+    Zotero.debug(`[Leadero] syncToBrain: outer failure: ${e}`);
+  }
 }
 
 export default { buildIncrementalContext, syncToBrain };

@@ -192,6 +192,8 @@ class DomainEntityStore {
     if (patch.status !== undefined) { fields.push('status = ?'); values.push(patch.status); }
     if (patch.config !== undefined) { fields.push('config = ?'); values.push(patch.config); }
     if (patch.mining_progress !== undefined) { fields.push('mining_progress = ?'); values.push(patch.mining_progress); }
+    if (patch.last_mining_run_id !== undefined) { fields.push('last_mining_run_id = ?'); values.push(patch.last_mining_run_id); }
+    if (patch.last_mining_at !== undefined) { fields.push('last_mining_at = ?'); values.push(patch.last_mining_at); }
 
     if (fields.length === 0) return;
 
@@ -236,6 +238,7 @@ class DomainEntityStore {
     const orderBy = sortBy === 'name' ? 'name ASC' :
                     sortBy === 'confidence' ? 'confidence DESC' :
                     sortBy === 'relevance_score' ? 'relevance_score DESC' :
+                    sortBy === 'created_at' ? 'created_at DESC' :
                     'updated_at DESC';
     const params: any[] = entityType ? [domainId, entityType] : [domainId];
 
@@ -569,6 +572,34 @@ class DomainEntityStore {
        WHERE entity_id = ? ORDER BY created_at DESC`,
       [entityId],
     );
+  }
+
+  /**
+   * Return entity_ids from the given list that have at least one evidence row.
+   * Batched via a single GROUP BY query (M9: replaces N+1 per-entity SELECTs).
+   * Respects the SQLite ≤999 bind parameter limit by chunking.
+   */
+  async getEntitiesWithEvidence(entityIds: number[]): Promise<number[]> {
+    if (!entityIds || entityIds.length === 0) return [];
+    const uniqueIds = [...new Set(entityIds)].filter(id => id > 0);
+    if (uniqueIds.length === 0) return [];
+
+    const result: number[] = [];
+    // Chunk to stay under SQLite's 999 bind parameter limit.
+    for (let i = 0; i < uniqueIds.length; i += BATCH_SIZE) {
+      const chunk = uniqueIds.slice(i, i + BATCH_SIZE);
+      const placeholders = chunk.map(() => '?').join(',');
+      const rows = await queryPlain(
+        `SELECT entity_id FROM leadero_entity_evidence
+         WHERE entity_id IN (${placeholders})
+         GROUP BY entity_id`,
+        chunk,
+      );
+      for (const r of rows) {
+        if (r?.entity_id != null) result.push(r.entity_id);
+      }
+    }
+    return result;
   }
 
   async getEvidenceByMiningRun(runId: string): Promise<EntityEvidence[]> {

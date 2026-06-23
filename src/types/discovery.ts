@@ -316,6 +316,8 @@ export interface UpdateDomainPayload {
   status?: DomainStatus;
   mining_progress?: string;
   config?: string;
+  last_mining_run_id?: string;
+  last_mining_at?: number;
 }
 
 export interface AddEntityPayload {
