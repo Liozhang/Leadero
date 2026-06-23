@@ -23,12 +23,17 @@ leadero/
 │   ├── core/                 # 核心系统
 │   │   ├── agent/            # Agent 引擎 (ReAct 循环)
 │   │   ├── ai/               # AI Provider 注册
-│   │   ├── brain/            # 知识提取与图谱
 │   │   ├── context/          # 上下文管理
 │   │   ├── soul/             # Soul 人格系统
 │   │   ├── skill/            # Skill 系统 (180 builtin)
 │   │   ├── memory/           # 双层记忆系统
 │   │   ├── mcp/              # MCP 客户端
+│   │   ├── research/         # Deep Research 任务管线
+│   │   ├── pipeline/         # Pipeline Engine + StateBuilder + Persistence
+│   │   ├── brain/            # 知识提取与图谱（含 BeliefRevisor/EvidenceChain）
+│   │   ├── validation/       # 验证系统 (CrossSoulValidator, CorrectionLoop, parseReview)
+│   │   ├── knowledge/        # 知识代理 (KnowledgeSystem)
+│   │   ├── experience/       # 经验反思 (ExperienceReflector)
 │   │   └── ...               # 其他 35 个功能模块
 │   ├── ui/                   # XUL UI 组件
 │   │   ├── chat/             # 聊天天窗口
@@ -63,11 +68,45 @@ leadero/
 - 使用 feature-specific 查找，禁止 fallback 降级
 - 用户选择 → 命令关键词 → 通道 → 上下文 → 默认
 
+### Academic Agent Harness
+
+学术 agent 的执行框架，覆盖 18 项 P0-P3 改进，目标是让研究过程具备可验证性、可追溯证据链、跨会话认知连续性：
+
+- **P0 验证闭环**：CrossSoulValidator + CorrectionLoop 实现跨 soul 交叉审核与自动修正；parseReview 解析评审结构化结果
+- **P0 证据管理**：EvidenceChain 维护声明-证据双向链接，支持矛盾检测（direct / medium_conflict）与 netConfidence 计算；BeliefRevisor 消费矛盾结果并触发 brain schema v6 信念降级（active → deprecated/superseded）
+- **P0 认知连续性**：KnowledgeSystem 代理长存知识检索；ExperienceReflector 在执行结束后反思并写入 experience_log
+- **P1 Pipeline 工程**：Pipeline Engine 拆分为 Engine + StateBuilder + Persistence 三模块（详见下节），PipelineState 支持 checkpoint 序列化
+- **P1 Per-session 并发**：runningSessions Map 替换单布尔标志，支持同任务多 session 并行；session-level 取消与状态隔离
+- **P2 证据检索**：SemanticMemoryRetriever 扩展为证据搜索后端（详见记忆系统节）
+- **P3 自适应**：根据 netConfidence 与 contradiction 密度动态调整下一阶段的探索深度
+
+### Pipeline Engine 重构
+
+将原单文件 pipeline 拆分为三个职责清晰的模块：
+
+- **Engine**：负责 phase 调度、phase 间数据流转、错误恢复；不持有具体业务逻辑
+- **StateBuilder**：根据任务类型（research-task vs research-project）构建初始 PipelineState，注入 DimensionRegistry/EvidenceAdapter/CitationNetwork 等依赖
+- **Persistence**：负责 PipelineState 序列化/反序列化、checkpoint 落盘、恢复点索引；EvidenceChain 也通过此模块持久化
+
+收益：Engine 专注调度可独立测试；新增任务类型只需扩展 StateBuilder；持久化格式变更不波及引擎。
+
+### Per-session 并发基础
+
+替换原 `isRunning: boolean` 标志：
+
+- `runningSessions: Map<string, SessionState>` 按 sessionId 隔离执行上下文
+- 每个 SessionState 持有独立的 AbortController、EvidenceChain、PipelineState 引用
+- 取消操作按 sessionId 精确执行，不影响其他并发会话
+- Bridge 层通过 sessionId 路由 live progress、phase 完成事件
+
+为后续多 agent 协同（如 peer-reviewer 与 writing-coach 同时运行）奠定基础。
+
 ### 记忆系统
 
 - **双层架构**：Facts（长期记忆）+ History（短期记忆）
 - Per-Soul 隔离：不同 Soul 记忆完全隔离
 - 基于 Zotero.DB 持久化存储
+- **SemanticMemoryRetriever 证据搜索扩展**（P2 改进）：除原有的语义回忆检索外，新增 evidence 模式——根据 claim 反查支持/反对证据，返回证据片段及来源 item id，供 BeliefRevisor 与 CrossSoulValidator 复用；LRU 缓存与原有检索共享，避免重复 embedding 计算
 
 ### Mermaid 渲染
 

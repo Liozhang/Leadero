@@ -1,7 +1,8 @@
 # Leadero 学术脑 (Academic Brain) 设计方案
 
-> 日期: 2026-05-25
+> 日期: 2026-05-25（2026-06-23 更新）
 > 状态: ✅ 已实现 — `src/core/brain/AcademicBrainStore.ts` + `src/ui/brain/BrainWindowBridge.ts` + `src/core/skill/builtin/handlers/brain.ts`
+> 最新改进: Brain schema v6（新增 `status` 列支持信念生命周期）、BeliefRevisor（基于 EvidenceChain 的矛盾冲突自动降级）、EvidenceChain（声明-证据双向链接与矛盾检测）
 
 ## 一、系统定位
 
@@ -531,3 +532,115 @@ addon/content/chat/react/
 | **P2** | Brain 概念浏览器 + 内容管理 + brain-forget-concept | 用户可管理不关心的内容 |
 | **P3** | 知识图谱可视化 + brain-get-network + brain-find-gaps | 可视化探索和空白发现 |
 | **P4** | brain-generate-digest + 触发器集成 + brain-explain-concept | 主动摘要和对话中利用知识 |
+
+---
+
+## 十二、EvidenceChain（声明-证据双向链接）
+
+> 状态: ✅ 已实现 — 与 Pipeline Engine 重构同步落地，为 BeliefRevisor 和 CrossSoulValidator 提供证据后端。
+
+### 定位
+
+EvidenceChain 是研究过程中"声明 ↔ 证据"的可追溯数据结构，解决两个长期痛点：
+
+1. LLM 产出的声明难以追溯到具体来源
+2. 同一声明在不同证据下出现矛盾时缺乏自动检测
+
+### 数据结构
+
+```typescript
+interface EvidenceChain {
+  claims: ClaimNode[];           // 声明节点
+  evidences: EvidenceNode[];     // 证据节点
+  links: ClaimEvidenceLink[];    // 双向链接
+  contradictions: Contradiction[]; // 已检测到的矛盾
+}
+
+interface ClaimEvidenceLink {
+  claimId: string;
+  evidenceId: string;
+  stance: "support" | "contradict" | "neutral";
+  weight: number;                // 0-1
+}
+```
+
+### 矛盾检测
+
+两种冲突类型：
+
+| 检测类型 | 触发条件 | 含义 |
+|---|---|---|
+| `direct` | 同一证据同时被标记为 support 和 contradict | 明确的声明冲突 |
+| `medium_conflict` | 一条声明的支持证据与反对证据的 netConfidence 落在中等冲突区间 | 弱冲突，需人工/agent 复核 |
+
+### 置信度计算
+
+`netConfidence` 范围 -1 到 1：
+
+```
+netConfidence = Σ(support_weight) - Σ(contradict_weight)
+```
+
+- `> 0.3` 视为支持
+- `< -0.3` 视为反对
+- 中间区间进入 `medium_conflict`
+
+### Checkpoint 与 LRU
+
+- **序列化/反序列化**：EvidenceChain 支持完整 JSON 序列化，通过 Persistence 模块落盘，断点续研时可还原全部证据链接
+- **LRU 驱逐**：单 chain 最大链接数 `MAX_LINKS = 1000`，超出时按访问时间 LRU 淘汰最早的证据链接（不淘汰声明本身，只淘汰链接关系，避免丢失结论）
+
+---
+
+## 十三、BeliefRevisor（信念修正器）
+
+> 状态: ✅ 已实现 — Brain schema v5 → v6 迁移完成。
+
+### 定位
+
+BeliefRevisor 是 Academic Brain 的信念生命周期管理器。当新证据与既有知识冲突时，自动执行信念降级（而非粗暴删除），保留可追溯的"知识演化历史"。
+
+### 触发流程
+
+```
+EvidenceChain.detectContradictions()
+  → BeliefRevisor.review(contradictions)
+  → 按 conflictType 映射处理策略
+  → 更新 brain row 的 status 字段
+  → 记录 supersede 关系
+```
+
+### 冲突类型映射
+
+| EvidenceChain 类型 | BeliefRevisor 动作 | brain.status 终态 |
+|---|---|---|
+| `direct` | 标记为 claim_mismatch，原信念降级 | `deprecated` |
+| `medium_conflict` | 标记为 source_conflict，进入复核队列 | `superseded`（等人工/agent 复核） |
+| 无冲突 | 不处理 | `active` |
+
+### Brain Schema v5 → v6 迁移
+
+`leadero_academic_knowledge` 表新增 `status` 列：
+
+```sql
+ALTER TABLE leadero_academic_knowledge ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+-- 取值: 'active' | 'deprecated' | 'superseded'
+CREATE INDEX IF NOT EXISTS idx_brain_knowledge_status
+  ON leadero_academic_knowledge(status);
+```
+
+三种状态语义：
+
+| status | 含义 | 是否参与查询 |
+|---|---|---|
+| `active` | 当前有效信念 | 是 |
+| `deprecated` | 被 direct 矛盾证据推翻 | 否（除非显式查询历史） |
+| `superseded` | 被 medium_conflict 标记待复核 | 否（除非显式查询历史） |
+
+默认 `AcademicBrainStore` 查询仅返回 `status = 'active'` 的信念；`includeHistory: true` 选项可返回全部，用于知识演化可视化。
+
+### 集成点
+
+- **research-task.ts `buildResult`**：Deep Research 的 review 阶段产出 EvidenceChain 后，调用 BeliefRevisor 把发现的新矛盾同步回 brain；最终报告引用已降级信念时标注"（已被新证据修正）"
+- **brain-search-concepts 工具**：默认过滤 deprecated/superseded，避免向用户呈现过时结论
+- **Brain Dashboard 概览视图**：新增"信念演化"区块，展示近 N 条 status 变更记录

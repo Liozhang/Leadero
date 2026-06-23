@@ -44,11 +44,14 @@ Agent 首先对你的文献库进行全景扫描，识别其中与研究问题�
 
 ### Phase 5: Review
 
-全文完成后，进入三层验证：
+全文完成后，进入四层验证：
 
 1. **引用验证**：所有 `[[itemId:N]]` 是否指向文献库中真实存在的论文
 2. **声明验证**：每条声明是否与源文本一致（Jaccard 相似度 ≥ 0.25）
 3. **元数据验证**：AI 是否捏造了标题或年份
+4. **交叉灵魂审核（Cross-Soul Validation）**：使用 `peer-reviewer` 灵魂（与作者截然不同的认知立场）对报告整体质量、论证完整性、声明强度进行审核。审核器只能调用只读工具（`get-item-notes`、`get-pdf-text` 等），不能修改任何数据。
+
+三层自动验证完成后，**CrossSoulValidator** 派发独立子 Agent 执行审核，产出结构化结果（findings、overallAssessment、claimCritiques）。审核结果通过 **CorrectionLoop** 转化为修订指令——基于关键词匹配（非 AI 调用），支持六种操作：`add_evidence`（补强证据）、`restructure`（重组段落）、`clarify`（澄清表述）、`remove_claim`（删除无支撑声明）、`strengthen`（强化论证）、`general`（一般修订）。修订指令回传给写作 Agent 执行修订。
 
 详见 [Verification →](verification.md)
 
@@ -83,6 +86,60 @@ ResearchGraphTracker 追踪每个维度的贡献：
 
 这确保了报告的**可溯源性**——任何结论都能还原到发现它的研究过程。
 
+## 学术 Agent 能力
+
+Leadero 的研究 Agent 不只是按部就班执行预设流程——它具备认知层能力：维护假设分支、追踪证据矛盾、显示语义进度、中断后恢复认知状态。
+
+### HypothesisTree（研究假设树）
+
+Agent 在探索过程中主动维护研究假设的分支树：
+
+- **fork**：从现有假设分叉出新的研究方向
+- **abandon**：放弃被证据证伪的假设（保留记录用于复盘）
+- **complete**：标记被证据充分支撑的假设为已完成
+- **checkpoint 持久化**：每次状态变更写入 SQLite，不受上下文压缩或会话中断影响
+
+这意味着 Agent 不会陷入"先入为主"——它主动探索多个可能的解释路径，根据证据动态调整探索方向。
+
+### EvidenceChain（证据链）
+
+每条声明与支撑它的证据之间建立双向链接：
+
+- **正向**：声明 → 支撑它的证据条目（含来源段落、 itemId）
+- **反向**：证据 → 它支撑的所有声明
+- **矛盾检测**：当同一声明出现相互冲突的证据时，系统自动检测两种矛盾类型：
+  - `direct`：同一声明的两条证据直接对立
+  - `medium_conflict`：证据之间存在间接张力（如不同条件下结论相反）
+
+矛盾被检测后会在报告中显式标注，而非被掩盖或调和。
+
+### 语义进度指示
+
+研究执行期间，UI 实时显示进度方向 hint（不只是百分比）：
+
+- **在轨**：按预期方向推进
+- **探索**：正在扩展研究范围
+- **收窄**：正在聚焦核心问题
+- **卡住**：证据不足或维度间循环
+- **转向**：因证据冲突调整研究方向
+
+同时实时显示关键 metrics：已收集的证据数、覆盖的维度数、识别的关键发现数。用户随时知道 Agent 在做什么、为什么这么做。
+
+### CognitiveResume（认知恢复）
+
+研究任务被中断后（用户切换、Zotero 重启、错误退出），重启时 **CognitiveResumeBuilder** 自动重建 Agent 的认知状态：
+
+- 已完成的维度及其关键发现
+- 当前正在调查的维度与已收集的证据状态
+- HypothesisTree 的当前分支结构
+- EvidenceChain 中已建立的声明-证据链接
+
+Agent 从中断点继续，而不是从零开始重新探索整个文献库。
+
+### 证据可视化（Evidence Map）
+
+完成态报告新增 **Evidence Map** 标签页：以可视化方式呈现所有声明-证据链接，用户可直观查看每条结论背后的证据强度、是否存在矛盾、证据覆盖了哪些维度。这让报告不只是线性文本，而是一张可探索的证据网络。
+
 ## 技术参数
 
 | 参数 | 默认值 | 说明 |
@@ -93,4 +150,4 @@ ResearchGraphTracker 追踪每个维度的贡献：
 
 ---
 
-> 深度研究由 `ResearchOrchestrator` 编排，各组件协同：`EvidenceStore`（证据持久化）、`CitationNetwork`（引用图谱）、`ResearchGraphTracker`（维度归因追踪）。
+> 深度研究由 `PipelineEngine` 编排，各组件协同：`EvidenceStore`（证据持久化）、`CitationNetwork`（引用图谱）、`ResearchGraphTracker`（维度归因追踪）、`CrossSoulValidator`（交叉灵魂审核）、`CorrectionLoop`（审核结果转修订指令）、`EvidenceChain`（声明-证据双向链接与矛盾检测）、`HypothesisTree`（假设分支树）、`ResearchProgressManager`（语义进度指示）、`CognitiveResumeBuilder`（中断认知恢复）。
