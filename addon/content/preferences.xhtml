@@ -39,7 +39,7 @@
         <html:span class="list-header-col" style="width: 80px;" data-l10n-id="prefs-column-features"></html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="leadero-model-list" style="height: 260px;">
+      <richlistbox id="leadero-model-list" style="height: var(--pref-list-height-lg);">
         <!-- Dynamically populated -->
       </richlistbox>
 
@@ -139,6 +139,7 @@
             <html:span data-l10n-id="prefs-mineru-enable"></html:span>
           </html:label>
         </html:div>
+        <html:div class="pref-sub-settings">
         <html:div class="form-grid">
           <html:label data-l10n-id="prefs-mineru-server"></html:label>
           <html:input type="text" id="zotero-prefpane-__addonRef__-mineru-server-url"
@@ -183,6 +184,7 @@
             <html:span data-l10n-id="prefs-mineru-images"></html:span>
           </html:label>
         </html:div>
+        </html:div>
 
         <html:div class="full-width" style="margin-top: var(--pref-space-2-5);">
           <hbox align="center" style="gap: var(--pref-space-2-5);">
@@ -191,11 +193,6 @@
             <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
           </hbox>
         </html:div>
-      </groupbox>
-
-      <!-- ==================== Vision ==================== -->
-      <groupbox aria-label="Vision">
-        <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-vision"></html:h2></label>
 
         <html:div class="form-grid">
           <html:label class="pref-checkbox">
@@ -425,7 +422,7 @@
         <html:span class="list-header-col" style="width: 30px;"></html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="leadero-agent-list" style="height: 180px;">
+      <richlistbox id="leadero-agent-list" style="height: var(--pref-list-height-md);">
         <!-- Dynamically populated -->
       </richlistbox>
       <html:span id="leadero-agent-feedback" class="connection-message"></html:span>
@@ -533,7 +530,7 @@
         <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-tools-col-type"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-tools-list"
-        style="height: 220px;">
+        style="height: var(--pref-list-height-md);">
         <!-- Dynamically populated -->
       </richlistbox>
 
@@ -572,7 +569,7 @@
         <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-prompts-col-source"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-prompts-list"
-        style="height: 150px;">
+        style="height: var(--pref-list-height-sm);">
       </richlistbox>
 
       <html:input type="text" class="pref-list-filter"
@@ -902,6 +899,43 @@
               id="zotero-prefpane-__addonRef__-apis-github-token"
               data-l10n-id="pref-api-key-github-placeholder" />
           </html:div>
+          <html:div class="provider-test-bar">
+            <button class="pref-action-link" data-test-all="academic" data-l10n-id="pref-provider-test-all"></button>
+            <html:span id="zotero-prefpane-__addonRef__-provider-test-status-academic" class="connection-status"></html:span>
+            <html:span id="zotero-prefpane-__addonRef__-provider-test-message-academic" class="connection-message"></html:span>
+          </html:div>
+          <html:div class="provider-test-grid">
+            <html:div class="provider-test-row" data-provider="core">
+              <html:span class="provider-name">CORE</html:span>
+              <button class="pref-action-link" data-test-provider="core" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-core" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-core" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="semantic-scholar">
+              <html:span class="provider-name">Semantic Scholar</html:span>
+              <button class="pref-action-link" data-test-provider="semantic-scholar" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-semantic-scholar" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-semantic-scholar" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="dimensions">
+              <html:span class="provider-name">Dimensions</html:span>
+              <button class="pref-action-link" data-test-provider="dimensions" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-dimensions" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-dimensions" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="pubmed">
+              <html:span class="provider-name">PubMed</html:span>
+              <button class="pref-action-link" data-test-provider="pubmed" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-pubmed" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-pubmed" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="github">
+              <html:span class="provider-name">GitHub</html:span>
+              <button class="pref-action-link" data-test-provider="github" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-github" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-github" class="connection-message"></html:span>
+            </html:div>
+          </html:div>
         </html:div>
       </html:div>
 
@@ -938,7 +972,7 @@
           <html:label class="pref-checkbox" style="margin-bottom: var(--pref-space-2);">
             <html:input type="checkbox" id="zotero-prefpane-__addonRef__-patent-enabled" />
             <html:span data-l10n-id="pref-patent-enabled"></html:span>
-          <html:span class="feature-desc" data-l10n-id="pref-patent-enabled-desc" style="margin-left: 24px; display: block;"></html:span>
+          <html:span class="feature-desc pref-indent-desc" data-l10n-id="pref-patent-enabled-desc"></html:span>
           </html:label>
           <html:div class="form-grid">
             <html:label data-l10n-id="pref-api-key-uspto"></html:label>
@@ -976,6 +1010,43 @@
               id="zotero-prefpane-__addonRef__-apis-kipris-apiKey"
               data-l10n-id="pref-api-key-kipris-placeholder" />
           </html:div>
+          <html:div class="provider-test-bar">
+            <button class="pref-action-link" data-test-all="patent" data-l10n-id="pref-provider-test-all"></button>
+            <html:span id="zotero-prefpane-__addonRef__-provider-test-status-patent" class="connection-status"></html:span>
+            <html:span id="zotero-prefpane-__addonRef__-provider-test-message-patent" class="connection-message"></html:span>
+          </html:div>
+          <html:div class="provider-test-grid">
+            <html:div class="provider-test-row" data-provider="uspto-odp">
+              <html:span class="provider-name">USPTO ODP</html:span>
+              <button class="pref-action-link" data-test-provider="uspto-odp" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-uspto-odp" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-uspto-odp" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="epo-ops">
+              <html:span class="provider-name">EPO OPS</html:span>
+              <button class="pref-action-link" data-test-provider="epo-ops" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-epo-ops" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-epo-ops" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="lens">
+              <html:span class="provider-name">Lens.org</html:span>
+              <button class="pref-action-link" data-test-provider="lens" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-lens" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-lens" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="pqai">
+              <html:span class="provider-name">PQAI</html:span>
+              <button class="pref-action-link" data-test-provider="pqai" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-pqai" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-pqai" class="connection-message"></html:span>
+            </html:div>
+            <html:div class="provider-test-row" data-provider="kipris">
+              <html:span class="provider-name">KIPRIS</html:span>
+              <button class="pref-action-link" data-test-provider="kipris" data-l10n-id="pref-provider-test-single"></button>
+              <html:span id="zotero-prefpane-__addonRef__-provider-status-kipris" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-provider-message-kipris" class="connection-message"></html:span>
+            </html:div>
+          </html:div>
         </html:div>
       </html:div>
     </groupbox>
@@ -998,16 +1069,20 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-title"></html:h2></label>
       <description class="pref-description" data-l10n-id="pref-brain-token-warning" id="leadero-brain-token-warning" style="color: var(--accent-yellow); font-weight: 500;"></description>
 
-      <html:div class="form-grid">
+      <html:div class="pref-warning-accept">
         <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-token-accepted" preference="extensions.zotero.leadero.brain.tokenWarningAccepted" />
           <html:span data-l10n-id="pref-brain-token-accepted"></html:span>
         </html:label>
+      </html:div>
 
+      <html:div class="form-grid">
         <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-enabled" preference="extensions.zotero.leadero.brain.enabled" />
           <html:span data-l10n-id="pref-brain-enabled"></html:span>
         </html:label>
+
+        <label class="section-label" data-l10n-id="pref-brain-trigger-mode"></label>
 
         <html:label class="pref-checkbox pref-checkbox-indented">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only" preference="extensions.zotero.leadero.brain.manualOnly" />
@@ -1118,6 +1193,7 @@
           <html:span data-l10n-id="pref-mcp-client-enabled"></html:span>
         </html:label>
       </html:div>
+      <html:div class="pref-sub-settings">
       <html:div class="form-grid">
         <html:label data-l10n-id="pref-mcp-servers"></html:label>
         <html:textarea
@@ -1132,6 +1208,7 @@
           id="zotero-prefpane-__addonRef__-mcp-client-relay-url"
           preference="extensions.zotero.leadero.mcp.client.relayUrl"
           placeholder="https://..." />
+      </html:div>
       </html:div>
 
     </groupbox>
@@ -1227,7 +1304,7 @@
         <html:span class="list-header-col" style="width: 120px;" data-l10n-id="pref-shortcuts-col-key"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-shortcuts-list"
-        style="height: 180px;">
+        style="height: var(--pref-list-height-md);">
         <!-- Dynamically populated -->
       </richlistbox>
 
@@ -1494,7 +1571,7 @@
       </html:div>
 
       <html:div id="zotero-prefpane-__addonRef__-bypass-warning-container" style="margin-top: 2px;">
-        <description style="font-size: 12px; color: var(--color-danger);" data-l10n-id="pref-tool-approval-bypass-warning"></description>
+        <description class="pref-warning-text" data-l10n-id="pref-tool-approval-bypass-warning"></description>
       </html:div>
 
       <html:div id="zotero-prefpane-__addonRef__-bypass-options" style="margin-top: 4px;">
@@ -1511,13 +1588,13 @@
           </html:label>
         </html:div>
         <html:div class="form-grid" style="margin-top: 4px;">
-          <description style="font-size: 12px; color: var(--fill-secondary);" data-l10n-id="pref-tool-approval-whitelist-desc"></description>
+          <description class="pref-muted-text" data-l10n-id="pref-tool-approval-whitelist-desc"></description>
         </html:div>
         <html:input type="text"
           id="zotero-prefpane-__addonRef__-bypass-filter"
           class="pref-list-filter" data-filter-target="zotero-prefpane-__addonRef__-bypass-whitelist-list"
           data-l10n-id="pref-list-filter-placeholder" />
-        <richlistbox id="zotero-prefpane-__addonRef__-bypass-whitelist-list" flex="1" style="height: 200px;" />
+        <richlistbox id="zotero-prefpane-__addonRef__-bypass-whitelist-list" flex="1" style="height: var(--pref-list-height-md);" />
       </html:div>
 
       <description class="pref-description" data-l10n-id="pref-security-note" style="color: var(--fill-secondary);"></description>

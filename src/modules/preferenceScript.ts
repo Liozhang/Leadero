@@ -1,7 +1,7 @@
 import { config } from "../../package.json";
 import SoulManager from "../core/soul/SoulManager";
 import { initProviderModelUI } from "./prefs/prefProvider";
-import { initAgentUI } from "./prefs/prefAgent";
+import { initAgentUI } from "./prefs/prefAgentActions";
 import { updateToolsList } from "./prefs/prefTools";
 import { updatePromptsList } from "./prefs/prefPrompts";
 import { updateShortcutsUI } from "./prefs/prefShortcuts";

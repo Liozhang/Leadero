@@ -5,7 +5,6 @@
   --pref-space-min: 4px;            /* ≈ --space-1 (4px) */
   --pref-space-xs: 8px;             /* ≈ --space-2 (8px) */
   --pref-space-sm: 12px;            /* ≈ --space-3 (12px) */
-  --pref-space-10: 10px;            /* ≈ --space-2-5 (10px) */
   --pref-space-md: 16px;            /* ≈ --space-4 (16px) */
   --pref-space-lg: 24px;            /* ≈ --space-6 (24px) */
   --pref-space-xl: 32px;            /* ≈ --space-8 (32px) */
@@ -16,17 +15,23 @@
   --pref-danger-color: var(--accent-red);   /* 主 token 映射 */
   --color-danger: var(--accent-red);         /* 主 token 映射 */
   --color-warning: var(--accent-yellow);     /* 主 token 映射 */
+  --accent-yellow: #f59e0b;           /* 首选 token 映射 (同 leadero-tokens.css) */
   --pref-transition-fast: 0.12s ease;        /* ≈ --transition-fast (0.12s) */
 
   /* 新增: 间距 */
   --pref-space-2xs: 2px;            /* 无主 token 对应 */
   --pref-space-3xs: 1px;            /* 无主 token 对应 */
+  --pref-space-0-5: 2px;            /* 无主 token 对应 */
+  --pref-space-0-75: 3px;           /* 无主 token 对应 */
+  --pref-space-1: 4px;              /* 无主 token 对应 */
+  --pref-space-1-5: 6px;            /* 无主 token 对应 */
+  --pref-space-2: 8px;              /* 无主 token 对应 */
+  --pref-space-2-5: 10px;           /* 无主 token 对应 */
 
   /* 新增: 字号 */
   --pref-font-size-xs: 11px;        /* 无主 token 对应 */
-  --pref-font-size-md: 14px;        /* 无主 token 对应 */
+  --pref-font-size-md: 14px;        /* 无主 token 对应 — 被 .list-row-delete / .list-row-clone 引用 */
   --pref-font-size-lg: 15px;        /* 无主 token 对应 */
-  --pref-font-size-16: 16px;        /* 无主 token 对应 */
   --pref-font-size-xl: 17px;        /* 无主 token 对应 */
   --pref-font-size-2xl: 18px;       /* 无主 token 对应 */
 
@@ -56,6 +61,11 @@
 
   /* 新增: 缩进 */
   --pref-indent: 2em;               /* 无主 token 对应 */
+
+  /* 新增: 列表高度归一化 (sm/md/lg 三档) */
+  --pref-list-height-sm: 160px;
+  --pref-list-height-md: 200px;
+  --pref-list-height-lg: 240px;
 }
 
 /* Dark mode token overrides — color-mix percentages need to scale with background luminance.
@@ -272,7 +282,7 @@ input[type="checkbox"][disabled] + [data-l10n-id] {
 .pref-category-header {
   display: flex;
   align-items: baseline;
-  gap: var(--pref-space-10);
+  gap: var(--pref-space-2-5);
   margin-top: var(--pref-space-md);
   margin-bottom: var(--pref-space-sm);
   padding: var(--pref-space-xs) var(--pref-space-sm);
@@ -526,6 +536,30 @@ checkbox {
   margin-left: var(--pref-space-1-5);
 }
 .connection-message.success { color: var(--color-accent); }
+
+/* ========== Provider Test Grid ========== */
+.provider-test-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--pref-space-1-5);
+  margin-top: var(--pref-space-2);
+}
+.provider-test-grid {
+  margin-top: var(--pref-space-1);
+  padding-left: var(--pref-space-2);
+  border-left: 2px solid var(--fill-tertiary);
+}
+.provider-test-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pref-space-1);
+  padding: var(--pref-space-0-5) 0;
+}
+.provider-test-row .provider-name {
+  min-width: 120px;
+  font-size: var(--pref-font-size-small);
+  color: var(--fill-secondary);
+}
 .connection-message.error { color: var(--color-danger); }
 
 /* ========== Form Help ========== */
@@ -663,7 +697,7 @@ checkbox {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--pref-space-10) var(--pref-space-md);
+  padding: var(--pref-space-2-5) var(--pref-space-md);
   border-bottom: 1px solid var(--fill-quinary);
   flex-shrink: 0;
 }
@@ -712,7 +746,7 @@ checkbox {
 }
 
 .modal-footer {
-  padding: var(--pref-space-xs) var(--pref-space-md) var(--pref-space-10);
+  padding: var(--pref-space-xs) var(--pref-space-md) var(--pref-space-2-5);
   border-top: 1px solid var(--fill-quinary);
   flex-shrink: 0;
 }
@@ -786,7 +820,7 @@ checkbox {
 
 /* ========== Prompts View Mode ========== */
 .pref-prompts-view-name {
-  font-size: var(--pref-font-size-16);
+  font-size: var(--pref-font-size-lg);
   font-weight: 600;
   color: var(--fill-primary);
   margin: 0 0 var(--pref-space-sm);
@@ -1076,3 +1110,36 @@ richlistitem[selected] > div .list-row-clone:active {
 .tool-checkbox-row.disabled {
   opacity: var(--pref-disabled-opacity);
 }
+
+/* ========== Parent-Child Settings Grouping ========== */
+/* Parent-child settings grouping — left border indicates ownership */
+.pref-sub-settings {
+  margin-inline-start: var(--pref-indent);
+  padding-inline-start: var(--pref-space-sm);
+  border-inline-start: 2px solid var(--fill-quinary);
+}
+
+/* ========== Brain Risk-Informed Warning ========== */
+/* Brain token warning acceptance card */
+.pref-warning-accept {
+  border-left: 3px solid var(--accent-yellow);
+  padding-left: var(--pref-space-sm);
+  margin-bottom: var(--pref-space-sm);
+  padding-top: var(--pref-space-min);
+  padding-bottom: var(--pref-space-min);
+  background: color-mix(in srgb, var(--accent-yellow) 8%, transparent);
+}
+
+/* ========== Inline Style Replacements ========== */
+/* Warning text (replaces inline style="font-size:12px;color:var(--color-danger)") */
+.pref-warning-text {
+  font-size: var(--pref-font-size-small);
+  color: var(--color-danger);
+}
+/* Muted description text */
+.pref-muted-text {
+  font-size: var(--pref-font-size-small);
+  color: var(--fill-secondary);
+}
+
+/* List height normalization: sm(160) / md(200) / lg(240) */

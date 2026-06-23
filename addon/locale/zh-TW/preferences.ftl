@@ -437,6 +437,7 @@ pref-brain-title = 學術腦設定
 pref-brain-token-warning = ⚠️ 學術腦功能將消耗大量 AI tokens。啟用前請確認您的 token 預算充足。
 pref-brain-token-accepted = 我已瞭解 token 消耗風險
 pref-brain-enabled = 啟用學術腦
+pref-brain-trigger-mode = 觸發模式與資料來源
 pref-brain-manual-only = 僅手動觸發（不自動學習）
 pref-brain-sources = 知識來源
 pref-brain-source-papers = 論文全文
@@ -721,3 +722,7 @@ pref-api-key-elsevier-placeholder =
 pref-api-key-wiley = Wiley TDM 客戶端令牌
 pref-api-key-wiley-placeholder =
     .placeholder = https://onlinelibrary.wiley.com/tdm（透過 TDM 表單申請）
+
+# ── Provider 連線測試 ──
+pref-provider-test-all = 測試所有連線
+pref-provider-test-single = 測試

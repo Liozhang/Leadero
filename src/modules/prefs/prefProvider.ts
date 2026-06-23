@@ -90,6 +90,14 @@ function bindUnifiedEvents(doc: Document) {
     if (e.key === "Escape") {
       const detail = doc.getElementById("leadero-model-detail") as HTMLElement | null;
       if (detail && detail.style.display !== "none") {
+        // If user is editing a text field, ESC just blurs instead of closing the modal
+        const active = doc.activeElement;
+        if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) {
+          (active as HTMLElement).blur();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         handleModelCancel(doc);
         e.preventDefault();
       }

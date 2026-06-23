@@ -458,6 +458,7 @@ pref-brain-title = Academic Brain Settings
 pref-brain-token-warning = ⚠️ The Academic Brain feature consumes significant AI tokens. Ensure sufficient token budget before enabling.
 pref-brain-token-accepted = I understand the token consumption risk
 pref-brain-enabled = Enable Academic Brain
+pref-brain-trigger-mode = Trigger Mode & Data Sources
 pref-brain-manual-only = Manual trigger only (no auto-learning)
 pref-brain-sources = Knowledge Sources
 pref-brain-source-papers = Paper full text
@@ -722,6 +723,10 @@ pref-api-key-pubmed-placeholder =
     .placeholder = Increase rate: 3→10 req/sec
 pref-api-key-github-placeholder =
     .placeholder = Increase rate: 10→30 req/min
+
+# ── Provider connectivity tests ──
+pref-provider-test-all = Test All Connections
+pref-provider-test-single = Test
 
 # ========== Publisher TDM APIs ==========
 pref-api-group-count-configured = { $configured }/{ $total } configured

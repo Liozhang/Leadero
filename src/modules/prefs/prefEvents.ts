@@ -19,6 +19,14 @@ export function bindPrefEvents() {
   doc.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       if (isPromptModalOpen(doc)) {
+        // If user is editing a text field, ESC just blurs instead of closing the modal
+        const active = doc.activeElement;
+        if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) {
+          (active as HTMLElement).blur();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         hidePromptModal(doc);
         e.preventDefault();
       }
@@ -278,7 +286,7 @@ function updateApiGroupCounts(doc: Document) {
 }
 
 export function initCollapsiblePanels(doc: Document) {
-  const defaultCollapsed = ["search", "automation", "system"];
+  const defaultCollapsed = ["chat", "search", "apikeys", "brain", "automation", "system"];
   const saved = getPrefDynamic("ui.collapsedCategories") as string;
   const collapsed = saved ? safeJsonParse<string[]>(saved, defaultCollapsed) : defaultCollapsed;
 

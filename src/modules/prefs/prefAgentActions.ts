@@ -302,6 +302,14 @@ function bindAgentEvents(doc: Document) {
     if (e.key === "Escape") {
       const agentDetail = doc.getElementById("leadero-agent-detail") as HTMLElement | null;
       if (agentDetail && agentDetail.style.display !== "none") {
+        // If user is editing a text field, ESC just blurs instead of closing the modal
+        const active = doc.activeElement;
+        if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")) {
+          (active as HTMLElement).blur();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         hideAgentDetail(doc);
         e.preventDefault();
       }

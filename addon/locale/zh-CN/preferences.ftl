@@ -458,6 +458,7 @@ pref-brain-title = 学术脑设置
 pref-brain-token-warning = ⚠️ 学术脑功能将消耗大量 AI tokens。启用前请确认您的 token 预算充足。
 pref-brain-token-accepted = 我已了解 token 消耗风险
 pref-brain-enabled = 启用学术脑
+pref-brain-trigger-mode = 触发模式与数据来源
 pref-brain-manual-only = 仅手动触发（不自动学习）
 pref-brain-sources = 知识来源
 pref-brain-source-papers = 论文全文
@@ -722,6 +723,10 @@ pref-api-key-pubmed-placeholder =
     .placeholder = 提高速率: 3→10 req/sec
 pref-api-key-github-placeholder =
     .placeholder = 提高速率: 10→30 req/min
+
+# ── Provider 连通性测试 ──
+pref-provider-test-all = 测试所有连接
+pref-provider-test-single = 测试
 
 # ========== 出版商 TDM API ==========
 pref-api-group-count-configured = 已配置 { $configured }/{ $total }
