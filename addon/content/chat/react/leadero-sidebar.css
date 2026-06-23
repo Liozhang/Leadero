@@ -112,7 +112,7 @@
 .leadero-root .session-action-btn:hover { color: var(--fill-primary); background-color: var(--fill-quinary); transform: scale(1.1); }
 .leadero-root .session-action-btn:active { transform: scale(0.95); }
 .leadero-root .delete-btn:hover { color: var(--accent-red); background-color: var(--accent-red-bg); }
-.leadero-root .pin-btn:hover { background-color: rgba(255, 215, 0, 0.15); }
+.leadero-root .pin-btn:hover { background-color: var(--accent-gold-bg); }
 .leadero-root .export-btn:hover { color: var(--accent-blue); background-color: var(--accent-blue-bg); }
 
 /* ==================== SessionList ==================== */

@@ -86,6 +86,12 @@
   --accent-blue: #2ea8e5;
   --accent-yellow: #f59e0b;
 
+  /* ── Overlay / tooltip / floating UI ── */
+  --overlay-bg: rgba(0, 0, 0, 0.4);
+  --tooltip-bg-solid: rgba(30, 30, 30, 0.95);
+  --toolbar-float-bg: rgba(30, 30, 30, 0.92);
+  --accent-gold-bg: rgba(255, 215, 0, 0.15);
+
   /* ── Line-height ── */
   --leading-normal: 1.5;
 
@@ -125,6 +131,17 @@
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
   --accent-yellow-text: #92400e;
+
+  /* ── Adapter brand colors (AI provider badges) ── */
+  --adapter-openai-color: #4caf50;
+  --adapter-openai-bg: rgba(76, 175, 80, 0.1);
+  --adapter-openai-border: rgba(76, 175, 80, 0.3);
+  --adapter-anthropic-color: #ff9800;
+  --adapter-anthropic-bg: rgba(255, 152, 0, 0.1);
+  --adapter-anthropic-border: rgba(255, 152, 0, 0.3);
+  --adapter-google-color: #42a5f5;
+  --adapter-google-bg: rgba(66, 165, 245, 0.1);
+  --adapter-google-border: rgba(66, 165, 245, 0.3);
 
   /* ── Knowledge type colors (Brain + ForceGraph) ── */
   --type-method: #3b82f6;       --type-method-bg: rgba(59, 130, 246, 0.08);
@@ -277,4 +294,21 @@
   --info-max-width: 350px;
   --context-menu-min-width: 140px;
   --toolbar-btn-min-width: 26px;
+}
+
+/* ==================== Dark mode adapter overrides ==================== */
+/* Adapter brand colors need lightening for dark backgrounds. Other tokens auto-adapt
+   via Zotero vars or color-mix(); only adapter colors need explicit dark variants. */
+@media (prefers-color-scheme: dark) {
+  .leadero-root {
+    --adapter-openai-color: #66bb6a;
+    --adapter-openai-bg: rgba(102, 187, 106, 0.15);
+    --adapter-openai-border: rgba(102, 187, 106, 0.4);
+    --adapter-anthropic-color: #ffa726;
+    --adapter-anthropic-bg: rgba(255, 167, 38, 0.15);
+    --adapter-anthropic-border: rgba(255, 167, 38, 0.4);
+    --adapter-google-color: #64b5f6;
+    --adapter-google-bg: rgba(100, 181, 246, 0.15);
+    --adapter-google-border: rgba(100, 181, 246, 0.4);
+  }
 }

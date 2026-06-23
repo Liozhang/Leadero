@@ -66,6 +66,20 @@
   --pref-list-height-sm: 160px;
   --pref-list-height-md: 200px;
   --pref-list-height-lg: 240px;
+
+  /* 新增: 字体 */
+  --pref-font-mono: monospace;
+
+  /* 新增: Adapter 品牌色 (light) */
+  --adapter-openai-color: #4caf50;
+  --adapter-openai-bg: rgba(76, 175, 80, 0.1);
+  --adapter-openai-border: rgba(76, 175, 80, 0.3);
+  --adapter-anthropic-color: #ff9800;
+  --adapter-anthropic-bg: rgba(255, 152, 0, 0.1);
+  --adapter-anthropic-border: rgba(255, 152, 0, 0.3);
+  --adapter-google-color: #42a5f5;
+  --adapter-google-bg: rgba(66, 165, 245, 0.1);
+  --adapter-google-border: rgba(66, 165, 245, 0.3);
 }
 
 /* Dark mode token overrides — color-mix percentages need to scale with background luminance.
@@ -77,25 +91,16 @@
     --pref-danger-border: color-mix(in srgb, #f87171 50%, transparent);
     --pref-danger-bg-hover: color-mix(in srgb, #f87171 38%, transparent);
     --pref-danger-border-hover: color-mix(in srgb, #f87171 70%, transparent);
-  }
-}
-
-/* Dark mode — adapter label colors need lightening for dark backgrounds */
-@media (prefers-color-scheme: dark) {
-  .adapter-openai {
-    background-color: rgba(76, 175, 80, 0.15);
-    color: #4caf50;
-    border-color: rgba(76, 175, 80, 0.3);
-  }
-  .adapter-anthropic {
-    background-color: rgba(255, 152, 0, 0.15);
-    color: #ff9800;
-    border-color: rgba(255, 152, 0, 0.3);
-  }
-  .adapter-google {
-    background-color: rgba(66, 165, 245, 0.15);
-    color: #42a5f5;
-    border-color: rgba(66, 165, 245, 0.3);
+    /* Adapter brand colors — lightened for dark backgrounds */
+    --adapter-openai-color: #66bb6a;
+    --adapter-openai-bg: rgba(102, 187, 106, 0.15);
+    --adapter-openai-border: rgba(102, 187, 106, 0.4);
+    --adapter-anthropic-color: #ffa726;
+    --adapter-anthropic-bg: rgba(255, 167, 38, 0.15);
+    --adapter-anthropic-border: rgba(255, 167, 38, 0.4);
+    --adapter-google-color: #64b5f6;
+    --adapter-google-bg: rgba(100, 181, 246, 0.15);
+    --adapter-google-border: rgba(100, 181, 246, 0.4);
   }
 }
 
@@ -229,7 +234,7 @@ richlistitem[selected] > div .list-row-delete:active {
 }
 .pref-list-key {
   width: 120px;
-  font-family: var(--pref-font-mono, monospace);
+  font-family: var(--pref-font-mono);
   font-size: var(--pref-font-size-small);
   white-space: nowrap;
   text-align: center;
@@ -568,19 +573,19 @@ checkbox {
   white-space: nowrap;
 }
 .adapter-openai {
-  background-color: rgba(46, 125, 50, 0.12);
-  color: #2e7d32;
-  border: 1px solid rgba(46, 125, 50, 0.25);
+  background-color: var(--adapter-openai-bg);
+  color: var(--adapter-openai-color);
+  border: 1px solid var(--adapter-openai-border);
 }
 .adapter-anthropic {
-  background-color: rgba(230, 81, 0, 0.12);
-  color: #e65100;
-  border: 1px solid rgba(230, 81, 0, 0.25);
+  background-color: var(--adapter-anthropic-bg);
+  color: var(--adapter-anthropic-color);
+  border: 1px solid var(--adapter-anthropic-border);
 }
 .adapter-google {
-  background-color: rgba(21, 101, 192, 0.12);
-  color: #1565c0;
-  border: 1px solid rgba(21, 101, 192, 0.25);
+  background-color: var(--adapter-google-bg);
+  color: var(--adapter-google-color);
+  border: 1px solid var(--adapter-google-border);
 }
 .model-info-label {
   font-size: var(--pref-font-size-small);

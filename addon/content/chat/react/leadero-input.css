@@ -370,7 +370,7 @@
 .leadero-root .attachment-chip.image-chip:hover .attachment-thumb { transform: scale(1.08); }
 .leadero-root .attachment-remove {
   display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;
-  border-radius: 50%; background-color: rgba(0, 0, 0, 0.4); color: var(--material-sidepane); cursor: pointer; flex-shrink: 0;
+  border-radius: 50%; background-color: var(--overlay-bg); color: var(--material-sidepane); cursor: pointer; flex-shrink: 0;
   opacity: 0; transition: opacity var(--transition-fast);
 }
 .leadero-root .attachment-chip:hover .attachment-remove { opacity: 1; }

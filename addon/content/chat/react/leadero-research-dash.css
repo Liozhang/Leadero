@@ -450,8 +450,8 @@
 .leadero-root .research-dash-delete-confirm {
   display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  background: rgba(207, 34, 46, 0.06);
-  border: 1px solid rgba(207, 34, 46, 0.2);
+  background: var(--accent-red-bg);
+  border: 1px solid var(--accent-red-ring);
   border-radius: var(--radius-sm); font-size: var(--text-xs);
 }
 .leadero-root .research-dash-delete-confirm-text { color: var(--accent-red); }

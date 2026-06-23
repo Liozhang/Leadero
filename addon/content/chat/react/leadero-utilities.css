@@ -77,7 +77,7 @@
 }
 
 @keyframes leadero-search-highlight {
-  0% { background-color: rgba(46, 168, 229, 0.3); }
+  0% { background-color: var(--accent-blue-medium); }
   100% { background-color: transparent; }
 }
 
@@ -432,14 +432,14 @@
 
   /* Fix hardcoded colors that don't auto-adapt */
   .leadero-root .attachment-remove {
-    background-color: rgba(255, 255, 255, 0.3);
+    background-color: var(--overlay-bg);
     color: var(--material-sidepane);
   }
   .leadero-root .brain-force-tooltip {
-    background: rgba(30, 30, 30, 0.95);
+    background: var(--tooltip-bg-solid);
   }
   .leadero-root .brain-force-toolbar {
-    background: rgba(30, 30, 30, 0.92);
+    background: var(--toolbar-float-bg);
   }
   .leadero-root .brain-concept-level.L4 { color: var(--accent-blue); }
   .leadero-root .brain-concept-level.L5 { color: var(--accent-blue); }
@@ -460,10 +460,10 @@
   }
   /* Discovery force graph — dark mode overrides */
   .leadero-root .discovery-force-tooltip {
-    background: rgba(30, 30, 30, 0.95);
+    background: var(--tooltip-bg-solid);
   }
   .leadero-root .discovery-force-toolbar {
-    background: rgba(30, 30, 30, 0.92);
+    background: var(--toolbar-float-bg);
   }
   .leadero-root .discovery-force-svg text {
     fill: var(--fill-primary);

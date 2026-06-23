@@ -22,7 +22,7 @@
 .leadero-markdown .mermaid-error {
   display: block;
   border: 1px solid var(--accent-red);
-  background: rgba(239, 68, 68, 0.05);
+  background: var(--accent-red-bg);
   padding: 0.75em;
   border-radius: var(--radius-md);
   font-family: monospace;

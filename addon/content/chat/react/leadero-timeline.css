@@ -90,7 +90,7 @@
 
 .leadero-root .leadero-system-message.leadero-system-error {
   color: var(--accent-red);
-  background: rgba(229, 83, 75, 0.08);
+  background: var(--accent-red-subtle);
 }
 
 /* Compact boundary — conversation summary divider */
@@ -240,7 +240,7 @@
   line-height: 1.4;
   white-space: nowrap;
   color: var(--text-on-accent);
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--tooltip-bg);
   border-radius: var(--radius-sm);
   pointer-events: none;
   opacity: 0;
