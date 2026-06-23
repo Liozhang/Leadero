@@ -234,3 +234,47 @@ pref("apis.kipris.apiKey", "");
 pref("backup.lastStatus", "");
 pref("backup.autoOnSync", false);
 pref("backup.selectedGroups", "");
+
+// Embedding server
+pref("embedding.server.baseUrl", "");
+pref("embedding.server.presetId", "");
+
+// Item Metrics display
+pref("itemMetrics.showColumns", false);
+pref("itemMetrics.showCASColumns", false);
+pref("itemMetrics.showWarningColumn", false);
+
+// Additional API keys used in metadata/search modules
+pref("apis.unpaywall.email", "");
+pref("apis.wiley.tdmToken", "");
+pref("apis.elsevier.apiKey", "");
+pref("apis.openalex.apiKey", "");
+pref("apis.core.apiKey", "");
+pref("apis.dimensions.apiKey", "");
+pref("apis.pubmed.apiKey", "");
+pref("apis.github.token", "");
+
+// Web search provider API keys
+pref("search.web.serpapi.apiKey", "");
+pref("search.web.brave.apiKey", "");
+pref("search.web.tavily.apiKey", "");
+pref("search.web.google.apiKey", "");
+pref("search.web.google.cx", "");
+pref("search.web.serper.apiKey", "");
+pref("search.web.perplexity.apiKey", "");
+pref("search.web.exa.apiKey", "");
+pref("search.web.bing.apiKey", "");
+pref("search.web.searxng.instanceUrl", "");
+
+// UI collapsed state
+pref("ui.collapsedCategories", "{}");
+pref("ui.collapsedApiGroups", "{}");
+pref("ui.collapsedSections", "{}");
+
+// Other missing prefs
+pref("brain.excludedConcepts", "");
+pref("discovery.whitelist", "{}");
+pref("search.qualityMemory", "{}");
+pref("search.qualityMemory.high", "{}");
+pref("chat.search.history", "[]");
+pref("chat.input.history", "[]");
