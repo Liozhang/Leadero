@@ -1091,6 +1091,21 @@ discovery-entity-detail-back = 返回
 discovery-entity-relations-title = 关联
 discovery-entity-evidence-title = 证据
 
+discovery-evidence-title = 证据
+discovery-no-evidence = 暂无证据记录
+discovery-evidence-open-source = 查看来源
+discovery-evidence-confidence-high = 高置信度
+discovery-evidence-confidence-medium = 中置信度
+discovery-evidence-confidence-low = 低置信度
+discovery-evidence-type-pdf-text = PDF 文本
+discovery-evidence-type-webpage = 网页
+discovery-evidence-type-academic-search = 学术搜索
+discovery-evidence-type-imported = 导入
+discovery-evidence-type-ai-reasoning = AI 推理
+discovery-evidence-excerpt = 摘录
+discovery-evidence-time = 时间
+discovery-evidence-source = 来源
+
 # Discovery Mining Mode + Follow Frequency
 discovery-mining-mode-label = 挖掘模式
 discovery-mining-mode-quick = 快速扫描
@@ -1737,6 +1752,7 @@ research-report-date = 完成于 { $date }
 research-report-confidence = 置信度 { $confidence }%
 research-report-copy = 复制
 research-report-export = 导出 Markdown
+research-report-empty = 暂无报告内容
 research-export-success = 报告已导出
 research-export-empty = 无可导出内容
 research-export-failed = 导出失败

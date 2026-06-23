@@ -1098,6 +1098,21 @@ discovery-entity-detail-back = Back
 discovery-entity-relations-title = Relations
 discovery-entity-evidence-title = Evidence
 
+discovery-evidence-title = Evidence
+discovery-no-evidence = No evidence recorded yet.
+discovery-evidence-open-source = Open source
+discovery-evidence-confidence-high = High Confidence
+discovery-evidence-confidence-medium = Medium Confidence
+discovery-evidence-confidence-low = Low Confidence
+discovery-evidence-type-pdf-text = PDF Text
+discovery-evidence-type-webpage = Webpage
+discovery-evidence-type-academic-search = Academic Search
+discovery-evidence-type-imported = Imported
+discovery-evidence-type-ai-reasoning = AI Reasoning
+discovery-evidence-excerpt = Excerpt
+discovery-evidence-time = Time
+discovery-evidence-source = Source
+
 # Discovery Mining Mode + Follow Frequency
 discovery-mining-mode-label = Mining Mode
 discovery-mining-mode-quick = Quick Scan
@@ -1767,6 +1782,7 @@ research-report-date = Completed on { $date }
 research-report-confidence = Confidence { $confidence }%
 research-report-copy = Copy
 research-report-export = Export Markdown
+research-report-empty = No report content
 research-export-success = Report exported
 research-export-empty = No content to export
 research-export-failed = Export failed

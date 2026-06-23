@@ -9,6 +9,7 @@ menuitem-leadero-ask = 向 Leadero 提問
 menuitem-summarize = 總結此條目
 menuitem-generate-notes = 生成筆記
 menuitem-find-related = 查找相關條目
+menuitem-copy-items = 複製檔案
 menuitem-batch-operations = 批量操作
 menuitem-batch-normalize = 元數據規範化
 menuitem-batch-format-creators = 格式化作者
@@ -923,9 +924,76 @@ graph-section-tooltip = 選中文獻的引文圖譜
 
 tools-open-discovery = 領域追蹤
 tools-open-semantic-search = 語義搜尋
+tools-open-tracking = 頁面監控
 
 discovery-title = 領域追蹤
 discovery-empty-title = 還沒有研究領域
+
+# ── Page Monitor (Tracking) ──
+leadero-tracking-window.title = 頁面監控
+tracking-title = 頁面監控
+tracking-empty-title = 還沒有監控的頁面
+tracking-empty-desc = 新增一個網址，開始追蹤頁面內容變化
+tracking-refresh = 重新整理
+tracking-loading = 載入中…
+tracking-create-first = 新增第一個頁面
+tracking-targets-title = 監控目標
+tracking-no-targets = 暫無監控目標
+tracking-status-active = 活躍
+tracking-status-paused = 已暫停
+tracking-status-error = 出錯
+tracking-status-checking = 檢查中
+tracking-last-checked = 上次檢查
+tracking-never-checked = 從未檢查
+tracking-changes-count = 變更次數
+tracking-url-label = 網址
+tracking-frequency-label = 頻率
+tracking-pause = 暫停
+tracking-resume = 恢復
+tracking-check-now = 立即檢查
+tracking-delete-target = 刪除目標
+tracking-delete-target-confirm = 再次點擊確認刪除
+tracking-delete-target-error = 刪除目標失敗
+tracking-add-title = 新增監控頁面
+tracking-add-btn = 新增
+tracking-cancel = 取消
+tracking-back = 返回
+tracking-creating = 新增中…
+tracking-create-error = 新增失敗
+tracking-url = 網址
+tracking-url-placeholder = https://example.com/page
+tracking-url-required = 請輸入有效的 http(s) 網址
+tracking-name = 名稱
+tracking-name-placeholder = 選填，便於識別的名稱
+tracking-frequency = 檢查頻率
+tracking-frequency-manual = 僅手動
+tracking-frequency-hourly = 每小時
+tracking-frequency-daily = 每天
+tracking-frequency-weekly = 每週
+tracking-frequency-manual-hint = 只在你點擊"立即檢查"時檢查
+tracking-frequency-hourly-hint = 每小時檢查一次
+tracking-frequency-daily-hint = 每天 9:00 檢查
+tracking-frequency-weekly-hint = 每週一 9:00 檢查
+tracking-detail-title = 監控詳情
+tracking-overview = 概覽
+tracking-changes = 變更
+tracking-pause-target = 暫停監控
+tracking-resume-target = 恢復監控
+tracking-url-open = 開啟網址
+tracking-target-error = 未找到該監控目標
+tracking-no-changes = 尚未偵測到變化
+tracking-recent-changes = 最近變更
+tracking-load-more = 載入更多
+tracking-change-severity-major = 重大變更
+tracking-change-severity-minor = 一般變更
+tracking-change-severity-trivial = 微小變更
+tracking-change-added = 行新增
+tracking-change-removed = 行移除
+tracking-mark-read = 標記已讀
+tracking-marked-read = 已標記
+tracking-unread-changes = 未讀變更
+tracking-view-all = 查看全部
+
 discovery-empty-desc = 建立你的第一個研究領域，開始追蹤研究實體和趨勢
 
 discovery-domains-title = 研究領域
@@ -1003,6 +1071,21 @@ discovery-entity-detail-back = 返回
 discovery-entity-relations-title = 關聯
 discovery-entity-evidence-title = 證據
 
+discovery-evidence-title = 證據
+discovery-no-evidence = 暫無證據記錄
+discovery-evidence-open-source = 查看來源
+discovery-evidence-confidence-high = 高置信度
+discovery-evidence-confidence-medium = 中置信度
+discovery-evidence-confidence-low = 低置信度
+discovery-evidence-type-pdf-text = PDF 文本
+discovery-evidence-type-webpage = 網頁
+discovery-evidence-type-academic-search = 學術搜尋
+discovery-evidence-type-imported = 匯入
+discovery-evidence-type-ai-reasoning = AI 推理
+discovery-evidence-excerpt = 摘錄
+discovery-evidence-time = 時間
+discovery-evidence-source = 來源
+
 # Discovery Mining Mode + Follow Frequency
 discovery-mining-mode-label = 挖掘模式
 discovery-mining-mode-quick = 快速掃描
@@ -1040,8 +1123,9 @@ discovery-mining-phase-synthesis = 綜合分析
 discovery-pause = 暫停
 discovery-resume = 恢復
 discovery-delete-domain = 刪除領域
-discovery-delete-confirm = 確認刪除
-discovery-delete-domain-confirm = 確定要刪除此研究領域嗎？此操作無法撤銷。
+discovery-delete-confirm = 刪除"{ $name }"？
+discovery-delete-domain-confirm = 確定要刪除研究領域"{ $name }"嗎？此操作無法撤銷。
+discovery-delete-domain-confirm-again = 再次點擊確認刪除
 discovery-delete-domain-error = 刪除領域失敗
 discovery-entities-load-error = 載入實體失敗
 discovery-mining-start-failed = 知識挖掘未能自動啟動，可手動重試
@@ -1542,7 +1626,11 @@ chat-error-create-session = 建立會話失敗
 chat-error-edit-message = 編輯訊息失敗
 chat-error-save-note = 儲存筆記失敗
 copy-success = 已複製到剪貼簿
+copy-success-desc = 已複製 { $count } 個檔案
+copy-no-pdf = 無 PDF 檔案
+copy-no-pdf-desc = 所選條目沒有 PDF 附件
 copy-failed = 複製失敗
+copy-failed-desc = 無法將檔案寫入剪貼簿，請重試
 save-note-success = 筆記已儲存
 chat-error-delete-session = 刪除會話失敗
 chat-error-load-messages = 載入訊息失敗
@@ -1575,6 +1663,7 @@ toolbar-agents = 智慧體
 toolbar-agent-auto = 自動
 toolbar-agent-auto-desc = 根據當前上下文自動選擇智慧體
 toolbar-agent-default = 預設
+toolbar-tool-disabled = 全域已停用
 
 # Profile Memory System
 profile-clear-confirm = 確定清除所有已學習的用戶畫像資料？
@@ -1679,6 +1768,9 @@ research-report-date = 完成於 { $date }
 research-report-confidence = 置信度 { $confidence }%
 research-report-copy = 複製
 research-report-export = 匯出 Markdown
+research-export-success = 報告已匯出
+research-export-empty = 無可匯出內容
+research-export-failed = 匯出失敗
 research-report-empty = 暫無報告內容
 research-bibliography-empty = 暫無參考文獻
 research-report-tab-report = 報告
@@ -1688,6 +1780,10 @@ research-delete-cancel = 取消
 research-delete-success = 研究已刪除
 research-open-collection = 開啟文獻集
 research-delete-session = 刪除研究
+research-retry = 重新開始
+research-close-hint = 關閉視窗將暫停調研，下次開啟可從斷點繼續
+
+research-warnings-title = { $count } 個警告
 
 research-add-to-following = 添加到追蹤
 research-add-to-following-pending = 添加中...
@@ -1697,6 +1793,23 @@ research-merge-into-domain = 合併到 { $name }
 research-merge-into-domain-pending = 合併中...
 research-merge-into-domain-success = 已合併
 discovery-start-research = 啟動深度研究
+
+# ── Research Dashboard Tooltips ──
+research-dash-notification-close = 關閉通知
+
+# ── Brain Dashboard Tooltips ──
+brain-detail-close = 關閉
+
+# ── Discovery Dashboard Tooltips ──
+discovery-domain-menu = 領域操作
+discovery-error-close = 關閉
+discovery-entity-menu = 實體操作
+discovery-mining-config-close = 關閉
+discovery-form-close = 關閉
+discovery-entity-card-menu = 實體操作
+
+# ── Toolbar Tooltips ──
+toolbar-agent-trigger-desc = AI Agent 選擇器 — { $name }
 
 # ── Brain Dashboard UI ──
 brain-nav-overview = 概覽

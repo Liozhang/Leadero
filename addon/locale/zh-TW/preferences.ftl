@@ -176,6 +176,7 @@ pref-tab-security = 安全設置
 pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
 # 本地 Embedding 模型
+pref-embedding-config-title = Embedding 設定
 pref-embedding-mode-label = Embedding 來源
 pref-embedding-mode-api = 雲端 API（預設，近乎零成本）
 pref-embedding-mode-ollama = Ollama（本地伺服器）
@@ -191,6 +192,8 @@ pref-embedding-provider-custom = 自訂
 pref-embedding-api-desc = 連接雲端 Embedding API。選擇預設供應商或輸入自訂端點資訊。切換嵌入來源需要重建索引。
 pref-embedding-server-desc = 連接本地 Embedding 伺服器（Ollama / vLLM / llama.cpp）。API Key 可選。
 pref-embedding-local-model-label = 本地模型
+pref-embedding-option-local-downloaded = { $name }（本地，已下載）
+pref-embedding-option-local-not-downloaded = { $name }（本地，未下載）
 pref-embedding-local-desc = 在本機執行 MiniLM，約 22MB 下載，多鏡像容錯（HuggingFace + hf-mirror + ModelScope）。使用 Ollama / vLLM / llama.cpp 伺服器時，請在下方選擇對應模式，無需下載。切換嵌入來源需要重建文庫索引（向量不相容）。
 pref-embedding-local-download = 下載模型
 pref-embedding-local-delete = 刪除
@@ -203,6 +206,7 @@ pref-embedding-local-failed = 下載失敗。請檢查網路或嘗試其他鏡�
 pref-embedding-local-delete-success = 模型已刪除。需要時可重新下載。
 pref-embedding-local-reindex-title = 需要重建索引
 pref-embedding-local-reindex-msg = Embedding 來源已變更。目前文庫索引使用不同的模型，兩者不相容。立即重建索引？（推薦）
+pref-embedding-local-reindex-done = 舊模型分塊已清除，可以重新索引。
 
 # 高級
 pref-enable-debug-label = 啟用調試日誌
@@ -266,6 +270,7 @@ pref-webdav-backup-conflict = 遠端存在備份（{ $date }），繼續上傳�
 pref-webdav-backup-restore-confirm = 恢復將覆蓋本地所有 Leadero 資料。建議先備份當前資料。此操作不可撤銷，是否繼續？
 pref-webdav-backup-delete-confirm = 確定要刪除遠端的所有 Leadero 備份檔案嗎？
 pref-webdav-backup-delete-success = 遠端備份已刪除。
+pref-webdav-backup-delete-failed = 刪除失敗：{ $error }
 pref-webdav-backup-last-time = 上次備份：{ $date }（{ $size }）
 pref-webdav-backup-never = 從未備份
 pref-webdav-backup-emb-status = Embeddings：{ $status }
@@ -289,6 +294,7 @@ pref-about-copyright = Copyright 2025 liozh. Released under MIT License.
 
 # 聊天曆史操作
 pref-chat-clear-history = 清除聊天歷史
+pref-chat-clear-confirm = 確定要清空所有聊天記錄嗎？此操作無法撤銷。
 pref-chat-clear-history-success = 聊天歷史已清除。
 pref-chat-export-history = 導出聊天歷史
 pref-chat-export-failed = 導出失敗：{ $error }
