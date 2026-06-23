@@ -184,43 +184,52 @@ class DuplicateAdapterClass {
 
     const { mergeAttachments = true, mergeNotes = true, mergeTags = true } = options;
 
-    return await Zotero.DB.executeTransaction(async () => {
-      const primary = await (Zotero as AnyZotero).Items.get(primaryItemID);
-      const secondary = await (Zotero as AnyZotero).Items.get(secondaryItemID);
+    // Pre-fetch data outside the transaction to minimize lock time
+    const primary = await (Zotero as AnyZotero).Items.get(primaryItemID);
+    const secondary = await (Zotero as AnyZotero).Items.get(secondaryItemID);
+    if (!primary || !secondary) {
+      return { success: false, error: "One or both items not found" };
+    }
 
-      if (!primary || !secondary) {
-        throw new Error("One or both items not found");
-      }
+    const skippedAttachments: string[] = [];
 
-      const skippedAttachments: string[] = [];
-
-      // ---- Move attachments from secondary to primary ----
-      if (mergeAttachments) {
-        const existingNames = await this.getAttachmentNameSet(primaryItemID);
-        const attachments = await (Zotero as AnyZotero).Attachments.getByItem(secondaryItemID);
-        for (const attachment of attachments) {
-          const name = this.getAttachmentName(attachment);
-          if (name && existingNames.has(name.toLowerCase())) {
-            // Skip — will be trashed along with secondary
-            skippedAttachments.push(name);
-            continue;
-          }
-          attachment.parentItemID = primaryItemID;
-          await attachment.save();
+    // Pre-fetch attachments outside transaction
+    let attachmentsToMove: any[] = [];
+    if (mergeAttachments) {
+      const existingNames = await this.getAttachmentNameSet(primaryItemID);
+      const attachments = await (Zotero as AnyZotero).Attachments.getByItem(secondaryItemID);
+      for (const attachment of attachments) {
+        const name = this.getAttachmentName(attachment);
+        if (name && existingNames.has(name.toLowerCase())) {
+          skippedAttachments.push(name);
+          continue;
         }
+        attachmentsToMove.push(attachment);
+      }
+    }
+
+    // Pre-fetch notes outside transaction
+    let notesToMove: any[] = [];
+    if (mergeNotes) {
+      const noteIDs = secondary.getNotes(true);
+      const notes = await Promise.all(
+        noteIDs.map((id: number) => (Zotero as AnyZotero).Items.getAsync(id)),
+      );
+      notesToMove = notes.filter(Boolean);
+    }
+
+    return await Zotero.DB.executeTransaction(async () => {
+      // ---- Move attachments from secondary to primary ----
+      for (const attachment of attachmentsToMove) {
+        attachment.parentItemID = primaryItemID;
+        await attachment.save();
       }
 
       // ---- Move notes from secondary to primary ----
-      if (mergeNotes) {
-        const noteIDs = secondary.getNotes(true);
-        for (const noteID of noteIDs) {
-          const note = await (Zotero as AnyZotero).Items.getAsync(noteID);
-          if (!note) continue;
-          note.parentItemID = primaryItemID;
-          // Fix internal key references to point to primary
-          (Zotero as AnyZotero).Notes.replaceItemKey(note, secondary.key, primary.key);
-          await note.save();
-        }
+      for (const note of notesToMove) {
+        note.parentItemID = primaryItemID;
+        (Zotero as AnyZotero).Notes.replaceItemKey(note, secondary.key, primary.key);
+        await note.save();
       }
 
       // ---- Merge tags from secondary ----

@@ -15,6 +15,9 @@
  * atomically — partial reverts would leave the library in an inconsistent state.
  */
 
+/** Max items per Zotero.DB.executeTransaction to avoid transaction timeouts. */
+const TX_CHUNK = 50;
+
 export async function captureUndo(
   toolName: string,
   args: any,
@@ -28,16 +31,19 @@ export async function captureUndo(
         return {
           description: `Update tags on ${(args.itemIds || []).length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const state of states) {
-                const item = await Zotero.Items.getAsync(state.id);
-                if (!item) continue;
-                const currentTags = item.getTags();
-                for (const t of currentTags) item.removeTag(t.tag);
-                for (const tag of state.tags) item.addTag(tag);
-                await item.save();
-              }
-            });
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const state of batch) {
+                  const item = await Zotero.Items.getAsync(state.id);
+                  if (!item) continue;
+                  const currentTags = item.getTags();
+                  for (const t of currentTags) item.removeTag(t.tag);
+                  for (const tag of state.tags) item.addTag(tag);
+                  await item.save();
+                }
+              });
+            }
           },
         };
       }
@@ -47,14 +53,17 @@ export async function captureUndo(
         return {
           description: `Update ${field} on ${(args.itemIds || (args.itemId ? [args.itemId] : [])).length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const state of states) {
-                const item = await Zotero.Items.getAsync(state.id);
-                if (!item) continue;
-                item.setField(field, state.value);
-                await item.save();
-              }
-            });
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const state of batch) {
+                  const item = await Zotero.Items.getAsync(state.id);
+                  if (!item) continue;
+                  item.setField(field, state.value);
+                  await item.save();
+                }
+              });
+            }
           },
         };
       }
@@ -92,12 +101,15 @@ export async function captureUndo(
         return {
           description: `Delete ${deletedIds.length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const id of deletedIds) {
-                const item = await Zotero.Items.getAsync(id);
-                if (item) { item.deleted = false; await item.save(); }
-              }
-            });
+            for (let i = 0; i < deletedIds.length; i += TX_CHUNK) {
+              const batch = deletedIds.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of batch) {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) { item.deleted = false; await item.save(); }
+                }
+              });
+            }
           },
         };
       }
@@ -139,28 +151,31 @@ export async function captureUndo(
         return {
           description: `Move ${itemIds.length} item(s) to collection`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              const target = await Zotero.Collections.getAsync(toCollectionId);
-              if (target) await target.removeItems(itemIds);
-              for (const pre of preCollections) {
-                const item = await Zotero.Items.getAsync(pre.itemId);
-                if (!item) continue;
-                const currentCols = new Set(item.getCollections());
-                const originalCols = new Set(pre.collectionIds);
-                for (const colId of currentCols) {
-                  if (!originalCols.has(colId)) {
-                    const col = await Zotero.Collections.getAsync(colId);
-                    if (col) await col.removeItem(item.id);
+            for (let i = 0; i < preCollections.length; i += TX_CHUNK) {
+              const batch = preCollections.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                const target = await Zotero.Collections.getAsync(toCollectionId);
+                if (target) await target.removeItems(itemIds);
+                for (const pre of batch) {
+                  const item = await Zotero.Items.getAsync(pre.itemId);
+                  if (!item) continue;
+                  const currentCols = new Set(item.getCollections());
+                  const originalCols = new Set(pre.collectionIds);
+                  for (const colId of currentCols) {
+                    if (!originalCols.has(colId)) {
+                      const col = await Zotero.Collections.getAsync(colId);
+                      if (col) await col.removeItem(item.id);
+                    }
+                  }
+                  for (const colId of originalCols) {
+                    if (!currentCols.has(colId)) {
+                      const col = await Zotero.Collections.getAsync(colId);
+                      if (col) await col.addItem(item.id);
+                    }
                   }
                 }
-                for (const colId of originalCols) {
-                  if (!currentCols.has(colId)) {
-                    const col = await Zotero.Collections.getAsync(colId);
-                    if (col) await col.addItem(item.id);
-                  }
-                }
-              }
-            });
+              });
+            }
           },
         };
       }
@@ -171,12 +186,15 @@ export async function captureUndo(
         return {
           description: `Import ${importedIds.length} article(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const id of importedIds) {
-                const item = await Zotero.Items.getAsync(id);
-                if (item) { item.deleted = true; await item.save(); }
-              }
-            });
+            for (let i = 0; i < importedIds.length; i += TX_CHUNK) {
+              const batch = importedIds.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of batch) {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) { item.deleted = true; await item.save(); }
+                }
+              });
+            }
           },
         };
       }
@@ -243,21 +261,24 @@ export async function captureUndo(
         return {
           description: `Link citations (${result?.linked || 0} relations)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const entry of states) {
-                const item = Zotero.Items.get(entry.id);
-                if (!item) continue;
-                const currentKeys = new Set(item.relatedItems || []);
-                const originalKeys = new Set(entry.relatedKeys);
-                for (const key of currentKeys) {
-                  if (!originalKeys.has(key)) {
-                    const target = await Zotero.Items.getByLibraryAndKeyAsync(item.libraryID, key);
-                    if (target) item.removeRelatedItem(target);
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const entry of batch) {
+                  const item = Zotero.Items.get(entry.id);
+                  if (!item) continue;
+                  const currentKeys = new Set(item.relatedItems || []);
+                  const originalKeys = new Set(entry.relatedKeys);
+                  for (const key of currentKeys) {
+                    if (!originalKeys.has(key)) {
+                      const target = await Zotero.Items.getByLibraryAndKeyAsync(item.libraryID, key);
+                      if (target) item.removeRelatedItem(target);
+                    }
                   }
+                  await item.save();
                 }
-                await item.saveTx();
-              }
-            });
+              });
+            }
           },
         };
       }
@@ -271,13 +292,18 @@ export async function captureUndo(
         return {
           description: `Import ${newCreatedIds.length} reference(s)`,
           revert: async () => {
+            // Delete newly created items in chunked transactions
+            for (let i = 0; i < newCreatedIds.length; i += TX_CHUNK) {
+              const batch = newCreatedIds.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of batch) {
+                  const item = await Zotero.Items.getAsync(id);
+                  if (item) { item.deleted = true; await item.save(); }
+                }
+              });
+            }
+            // Restore original relations on source item (single tx)
             await Zotero.DB.executeTransaction(async () => {
-              // Delete newly created items
-              for (const id of newCreatedIds) {
-                const item = await Zotero.Items.getAsync(id);
-                if (item) { item.deleted = true; await item.save(); }
-              }
-              // Restore original relations on source item
               const sourceItem = Zotero.Items.get(pre.id);
               if (sourceItem) {
                 const currentKeys = new Set(sourceItem.relatedItems || []);
@@ -288,7 +314,7 @@ export async function captureUndo(
                     if (target) sourceItem.removeRelatedItem(target);
                   }
                 }
-                await sourceItem.saveTx();
+                await sourceItem.save();
               }
             });
           },
@@ -303,14 +329,22 @@ export async function captureUndo(
         return {
           description: `Merge ${tagStates.length} tag(s) into "${targetTag}"`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const ts of tagStates) {
-                for (const itemId of ts.itemIds) {
-                  const item = await Zotero.Items.getAsync(itemId);
-                  if (item) { item.addTag(ts.sourceTag); await item.save(); }
-                }
+            // Flatten all (tag, itemId) pairs for chunked processing
+            const pairs: Array<{ tag: string; itemId: number }> = [];
+            for (const ts of tagStates) {
+              for (const itemId of ts.itemIds) {
+                pairs.push({ tag: ts.sourceTag, itemId });
               }
-            });
+            }
+            for (let i = 0; i < pairs.length; i += TX_CHUNK) {
+              const batch = pairs.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const { tag, itemId } of batch) {
+                  const item = await Zotero.Items.getAsync(itemId);
+                  if (item) { item.addTag(tag); await item.save(); }
+                }
+              });
+            }
           },
         };
       }
@@ -322,13 +356,16 @@ export async function captureUndo(
           revert: async () => {
             const collection = await Zotero.Collections.getAsync(collectionId);
             if (!collection) return;
-            await Zotero.DB.executeTransaction(async () => {
-              for (const pre of preCollections) {
-                if (!pre.collectionIds.includes(collectionId)) {
-                  collection.removeItem(pre.itemId);
+            for (let i = 0; i < preCollections.length; i += TX_CHUNK) {
+              const batch = preCollections.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const pre of batch) {
+                  if (!pre.collectionIds.includes(collectionId)) {
+                    collection.removeItem(pre.itemId);
+                  }
                 }
-              }
-            });
+              });
+            }
           },
         };
       }
@@ -340,9 +377,12 @@ export async function captureUndo(
           revert: async () => {
             const collection = await Zotero.Collections.getAsync(collectionId);
             if (!collection) return;
-            await Zotero.DB.executeTransaction(async () => {
-              for (const id of itemIds) collection.addItem(id);
-            });
+            for (let i = 0; i < itemIds.length; i += TX_CHUNK) {
+              const batch = itemIds.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const id of batch) collection.addItem(id);
+              });
+            }
           },
         };
       }
@@ -384,12 +424,15 @@ export async function captureUndo(
         return {
           description: `Batch update fields on ${states.length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const s of states) {
-                const item = await Zotero.Items.getAsync(s.itemId);
-                if (item) { item.setField(s.field, s.oldValue); await item.save(); }
-              }
-            });
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of batch) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (item) { item.setField(s.field, s.oldValue); await item.save(); }
+                }
+              });
+            }
           },
         };
       }
@@ -399,12 +442,15 @@ export async function captureUndo(
         return {
           description: `Batch replace ${field} on ${states.length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const s of states) {
-                const item = await Zotero.Items.getAsync(s.itemId);
-                if (item) { item.setField(field, s.oldValue); await item.save(); }
-              }
-            });
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of batch) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (item) { item.setField(field, s.oldValue); await item.save(); }
+                }
+              });
+            }
           },
         };
       }
@@ -413,14 +459,17 @@ export async function captureUndo(
         return {
           description: `Batch normalize metadata on ${states.length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const s of states) {
-                const item = await Zotero.Items.getAsync(s.itemId);
-                if (!item) continue;
-                for (const [f, v] of Object.entries(s.fields)) item.setField(f, v);
-                await item.save();
-              }
-            });
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of batch) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (!item) continue;
+                  for (const [f, v] of Object.entries(s.fields)) item.setField(f, v);
+                  await item.save();
+                }
+              });
+            }
           },
         };
       }
@@ -429,12 +478,15 @@ export async function captureUndo(
         return {
           description: `Batch format creators on ${states.length} item(s)`,
           revert: async () => {
-            await Zotero.DB.executeTransaction(async () => {
-              for (const s of states) {
-                const item = await Zotero.Items.getAsync(s.itemId);
-                if (item) { item.setCreators(s.creators); await item.save(); }
-              }
-            });
+            for (let i = 0; i < states.length; i += TX_CHUNK) {
+              const batch = states.slice(i, i + TX_CHUNK);
+              await Zotero.DB.executeTransaction(async () => {
+                for (const s of batch) {
+                  const item = await Zotero.Items.getAsync(s.itemId);
+                  if (item) { item.setCreators(s.creators); await item.save(); }
+                }
+              });
+            }
           },
         };
       }

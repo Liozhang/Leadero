@@ -82,7 +82,7 @@ async function processBatch(itemIds: number[]): Promise<void> {
         try {
           await Zotero.DB.executeTransaction(async () => {
             sourceItem.addRelatedItem(newItem);
-            await sourceItem.saveTx();
+            await sourceItem.save();
           });
         } catch (e) {
           Zotero.debug(`[Leadero] PendingRefMatcher: failed to relate ${row.source_item_id} → ${newItemId}: ${e}`);
@@ -143,7 +143,7 @@ export async function matchByTitleForItem(itemId: number): Promise<number> {
     try {
       await Zotero.DB.executeTransaction(async () => {
         sourceItem.addRelatedItem(item);
-        await sourceItem.saveTx();
+        await sourceItem.save();
       });
       idsToDelete.push(row.id);
     } catch { /* skip */ }

@@ -111,30 +111,33 @@ export async function mergeEntities(
   }
 
   await Zotero.DB.executeTransaction(async () => {
-    // 1. Update relations: point source_name references to target_name
+    // 1. Update relations: point source_name references to target_name (batch UPDATEs)
     const relations = await domainEntityStore.getRelationsForEntity(sourceId);
-    for (const rel of relations) {
-      const updates: string[] = [];
-      const values: any[] = [];
-
-      if (rel.source_type === source.entity_type && rel.source_name === source.name) {
-        updates.push('source_name = ?');
-        values.push(target.name);
-        updates.push('source_type = ?');
-        values.push(target.entity_type);
-      }
-      if (rel.target_type === source.entity_type && rel.target_name === source.name) {
-        updates.push('target_name = ?');
-        values.push(target.name);
-        updates.push('target_type = ?');
-        values.push(target.entity_type);
-      }
-
-      if (updates.length > 0) {
-        values.push(rel.id);
+    // Batch update source side
+    const sourceRelIds = relations
+      .filter(rel => rel.source_type === source.entity_type && rel.source_name === source.name)
+      .map(rel => rel.id);
+    if (sourceRelIds.length > 0) {
+      for (let i = 0; i < sourceRelIds.length; i += 900) {
+        const batch = sourceRelIds.slice(i, i + 890);
+        const ph = batch.map(() => '?').join(',');
         await Zotero.DB.queryAsync(
-          `UPDATE leadero_entity_relations SET ${updates.join(', ')} WHERE id = ?`,
-          values,
+          `UPDATE leadero_entity_relations SET source_name = ?, source_type = ? WHERE id IN (${ph})`,
+          [target.name, target.entity_type, ...batch],
+        );
+      }
+    }
+    // Batch update target side
+    const targetRelIds = relations
+      .filter(rel => rel.target_type === source.entity_type && rel.target_name === source.name)
+      .map(rel => rel.id);
+    if (targetRelIds.length > 0) {
+      for (let i = 0; i < targetRelIds.length; i += 900) {
+        const batch = targetRelIds.slice(i, i + 890);
+        const ph = batch.map(() => '?').join(',');
+        await Zotero.DB.queryAsync(
+          `UPDATE leadero_entity_relations SET target_name = ?, target_type = ? WHERE id IN (${ph})`,
+          [target.name, target.entity_type, ...batch],
         );
       }
     }

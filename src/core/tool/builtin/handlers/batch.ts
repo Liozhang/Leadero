@@ -2,6 +2,9 @@
 
 import DuplicateAdapter from "../../../zotero/duplicateAdapter";
 
+/** Max items per Zotero.DB.executeTransaction to avoid transaction timeouts. */
+const TX_CHUNK = 50;
+
 const handlers = {
   async batchUpdateItemFields(args: { updates: Array<{ itemId: number; field: string; value: string }> }): Promise<any> {
     const validFields = [
@@ -10,27 +13,29 @@ const handlers = {
       "pages", "series", "seriesTitle", "place", "publisher",
     ];
     const results: any[] = [];
-    await Zotero.DB.executeTransaction(async () => {
-      for (const update of args.updates) {
-        try {
-          if (!validFields.includes(update.field)) {
-            results.push({ itemId: update.itemId, field: update.field, success: false, error: `Invalid field: ${update.field}` });
-            continue;
+    for (let i = 0; i < args.updates.length; i += TX_CHUNK) {
+      const chunk = args.updates.slice(i, i + TX_CHUNK);
+      await Zotero.DB.executeTransaction(async () => {
+        for (const update of chunk) {
+          try {
+            if (!validFields.includes(update.field)) {
+              results.push({ itemId: update.itemId, field: update.field, success: false, error: `Invalid field: ${update.field}` });
+              continue;
+            }
+            const item = await Zotero.Items.getAsync(update.itemId);
+            if (!item) {
+              results.push({ itemId: update.itemId, field: update.field, success: false, error: "Item not found" });
+              continue;
+            }
+            item.setField(update.field, update.value);
+            await item.save();
+            results.push({ itemId: update.itemId, field: update.field, value: update.value, success: true });
+          } catch (e: any) {
+            results.push({ itemId: update.itemId, field: update.field, success: false, error: e.message });
           }
-          const item = await Zotero.Items.getAsync(update.itemId);
-          if (!item) {
-            results.push({ itemId: update.itemId, field: update.field, success: false, error: "Item not found" });
-            continue;
-          }
-          item.setField(update.field, update.value);
-          // Use save() not saveTx() — we're already inside executeTransaction
-          await item.save();
-          results.push({ itemId: update.itemId, field: update.field, value: update.value, success: true });
-        } catch (e: any) {
-          results.push({ itemId: update.itemId, field: update.field, success: false, error: e.message });
         }
-      }
-    });
+      });
+    }
     return {
       total: args.updates.length,
       succeeded: results.filter((r) => r.success).length,
@@ -76,35 +81,38 @@ const handlers = {
     };
 
     const results: any[] = [];
-    await Zotero.DB.executeTransaction(async () => {
-      for (const itemId of args.itemIds) {
-        try {
-          const item = await Zotero.Items.getAsync(itemId);
-          if (!item) {
-            results.push({ itemId, success: false, error: "Item not found" });
-            continue;
-          }
-          const changes: string[] = [];
-          for (const rule of rules) {
-            if (!validFields.includes(rule.field)) continue;
-            const fn = ruleFns[rule.operation];
-            if (!fn) continue;
-            const current = item.getField(rule.field) || "";
-            const updated = fn(current);
-            if (updated !== current) {
-              item.setField(rule.field, updated);
-              changes.push(`${rule.field}: ${rule.operation}`);
+    for (let i = 0; i < args.itemIds.length; i += TX_CHUNK) {
+      const chunk = args.itemIds.slice(i, i + TX_CHUNK);
+      await Zotero.DB.executeTransaction(async () => {
+        for (const itemId of chunk) {
+          try {
+            const item = await Zotero.Items.getAsync(itemId);
+            if (!item) {
+              results.push({ itemId, success: false, error: "Item not found" });
+              continue;
             }
+            const changes: string[] = [];
+            for (const rule of rules) {
+              if (!validFields.includes(rule.field)) continue;
+              const fn = ruleFns[rule.operation];
+              if (!fn) continue;
+              const current = item.getField(rule.field) || "";
+              const updated = fn(current);
+              if (updated !== current) {
+                item.setField(rule.field, updated);
+                changes.push(`${rule.field}: ${rule.operation}`);
+              }
+            }
+            if (changes.length > 0) {
+              await item.save();
+            }
+            results.push({ itemId, success: true, changes });
+          } catch (e: any) {
+            results.push({ itemId, success: false, error: e.message });
           }
-          if (changes.length > 0) {
-            await item.save();
-          }
-          results.push({ itemId, success: true, changes });
-        } catch (e: any) {
-          results.push({ itemId, success: false, error: e.message });
         }
-      }
-    });
+      });
+    }
 
     return {
       total: args.itemIds.length,
@@ -462,40 +470,42 @@ const handlers = {
     const searchStr = caseSensitive ? args.search : args.search.toLowerCase();
     const results: any[] = [];
 
-    await Zotero.DB.executeTransaction(async () => {
-      for (const itemId of args.itemIds) {
-        try {
-          const item = await Zotero.Items.getAsync(itemId);
-          if (!item) {
-            results.push({ itemId, success: false, error: "Item not found" });
-            continue;
+    for (let i = 0; i < args.itemIds.length; i += TX_CHUNK) {
+      const chunk = args.itemIds.slice(i, i + TX_CHUNK);
+      await Zotero.DB.executeTransaction(async () => {
+        for (const itemId of chunk) {
+          try {
+            const item = await Zotero.Items.getAsync(itemId);
+            if (!item) {
+              results.push({ itemId, success: false, error: "Item not found" });
+              continue;
+            }
+
+            const current = item.getField(args.field) || "";
+            const target = caseSensitive ? current : current.toLowerCase();
+
+            if (!target.includes(searchStr)) {
+              results.push({ itemId, success: true, changed: false });
+              continue;
+            }
+
+            let newValue: string;
+            if (caseSensitive) {
+              newValue = current.split(args.search).join(args.replace);
+            } else {
+              const regex = new RegExp(args.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+              newValue = current.replace(regex, args.replace);
+            }
+
+            item.setField(args.field, newValue);
+            await item.save();
+            results.push({ itemId, success: true, changed: true, oldValue: current, newValue });
+          } catch (e: any) {
+            results.push({ itemId, success: false, error: e.message });
           }
-
-          const current = item.getField(args.field) || "";
-          const target = caseSensitive ? current : current.toLowerCase();
-
-          if (!target.includes(searchStr)) {
-            results.push({ itemId, success: true, changed: false });
-            continue;
-          }
-
-          let newValue: string;
-          if (caseSensitive) {
-            newValue = current.split(args.search).join(args.replace);
-          } else {
-            // Replace all case-insensitive occurrences
-            const regex = new RegExp(args.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-            newValue = current.replace(regex, args.replace);
-          }
-
-          item.setField(args.field, newValue);
-          await item.save();
-          results.push({ itemId, success: true, changed: true, oldValue: current, newValue });
-        } catch (e: any) {
-          results.push({ itemId, success: false, error: e.message });
         }
-      }
-    });
+      });
+    }
 
     return {
       total: args.itemIds.length,
