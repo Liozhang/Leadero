@@ -501,7 +501,6 @@ pref-brain-clear-failed = 清空知识失败：{ $error }
 pref-brain-dashboard-failed = 打开学术脑面板失败：{ $error }
 pref-brain-export-title = 导出学术脑知识
 pref-brain-export-failed = 导出知识失败：{ $error }
-pref-brain-auto-cleanup = 自动清理孤立知识
 pref-category-system = 系统与维护
 pref-category-system-desc = 快捷键、显示列、备份、数据管理和高级设置
 

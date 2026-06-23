@@ -208,8 +208,6 @@ pref("brain.abstractionLevel", "L2");
 pref("brain.extractL1", false);
 pref("brain.excludedTags", "");
 pref("brain.excludedCollections", "");
-pref("brain.autoCleanup", false);
-pref("brain.cleanupInterval", 7);
 pref("brain.inferRelations", false);
 
 pref("brain.schemaVersion", 0);

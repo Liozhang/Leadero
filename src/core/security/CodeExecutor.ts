@@ -79,7 +79,7 @@ export class CodeExecutor {
     };
 
     const timeout = options.timeout ?? (getPref("security.codeExec.timeout") as number) ?? 300000;
-    const maxLen = (getPref("security.codeExec.maxOutputLength") as number) || 100000;
+    const maxLen = (getPref("security.codeExec.maxOutputLength") as number) ?? 100000;
 
     let tempPath: string | null = null;
     let argsPath: string | null = null;

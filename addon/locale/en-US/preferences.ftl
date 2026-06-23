@@ -501,7 +501,6 @@ pref-brain-clear-failed = Failed to clear knowledge: { $error }
 pref-brain-dashboard-failed = Failed to open Brain Dashboard: { $error }
 pref-brain-export-title = Export Brain Knowledge
 pref-brain-export-failed = Failed to export knowledge: { $error }
-pref-brain-auto-cleanup = Auto cleanup orphaned knowledge
 pref-category-system = System & Maintenance
 pref-category-system-desc = Keyboard shortcuts, display columns, backup, data management, and advanced settings
 

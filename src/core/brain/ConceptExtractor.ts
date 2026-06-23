@@ -703,8 +703,8 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
       if (!parsed) return { concepts: [], relations: [] };
 
       // Read user-configured thresholds from preferences
-      const minConfidence = (getPref('brain.confidenceThreshold') as number) || 0.5;
-      const minAbstraction = (getPref('brain.abstractionLevel') as string) || 'L2';
+      const minConfidence = (getPref('brain.confidenceThreshold') as number) ?? 0.5;
+      const minAbstraction = (getPref('brain.abstractionLevel') as string) ?? 'L2';
       const extractL1 = !!(getPref('brain.extractL1') as boolean);
       const levelOrder: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4 };
       const minLevelNum = levelOrder[minAbstraction] ?? 2;

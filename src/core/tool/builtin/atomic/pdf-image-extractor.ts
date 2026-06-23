@@ -498,7 +498,7 @@ export async function extractImagesFromPdf(
     const ctx = pdfDoc.context;
 
     const { getPrefDynamic } = await import("../../../../utils/prefs");
-    const maxImageSizeKB = (getPrefDynamic("vision.maxImageSizeKB") as number) || 5120;
+    const maxImageSizeKB = (getPrefDynamic("vision.maxImageSizeKB") as number) ?? 5120;
 
     // Step 1: Collect all image XObjects
     const imageMap = new Map<string, ImageEntry>();

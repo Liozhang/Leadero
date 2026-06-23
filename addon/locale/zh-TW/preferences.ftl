@@ -480,7 +480,6 @@ pref-brain-clear-failed = 清空知識失敗：{ $error }
 pref-brain-dashboard-failed = 打開學術腦面板失敗：{ $error }
 pref-brain-export-title = 匯出學術腦知識
 pref-brain-export-failed = 匯出知識失敗：{ $error }
-pref-brain-auto-cleanup = 自動清理孤立知識
 pref-category-system = 系統與維護
 pref-category-system-desc = 快捷鍵、顯示欄、備份、資料管理和進階設定
 

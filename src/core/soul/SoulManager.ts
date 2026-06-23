@@ -32,7 +32,7 @@ class SoulManager {
     if (this.initialized) return;
 
     // Load from Zotero.Prefs first
-    this.activeSoulId = getPref("soul.active") || "default";
+    this.activeSoulId = getPref("soul.active") ?? "default";
 
     const storedSoulId = appStateManager.getCurrentSoul();
     if (storedSoulId && storedSoulId !== "default") {

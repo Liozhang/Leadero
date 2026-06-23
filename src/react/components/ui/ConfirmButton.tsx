@@ -101,3 +101,5 @@ export function ConfirmButton({
     </Button>
   );
 }
+
+export default ConfirmButton;

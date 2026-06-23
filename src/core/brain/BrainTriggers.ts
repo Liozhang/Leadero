@@ -162,7 +162,7 @@ class BrainTriggers {
   private async processQueue(): Promise<void> {
     if (this.isProcessing || this.extracting) return;
 
-    const batchLimit = getPref('brain.batchLimit') || 5;
+    const batchLimit = getPref('brain.batchLimit') ?? 5;
 
     this.isProcessing = true;
 

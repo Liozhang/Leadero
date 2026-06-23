@@ -175,7 +175,7 @@ export function registerItemTreeColumns(): void {
     });
 
     // JCR Impact Factor column — gated by preferences toggle
-    const showMetricsColumns = getPrefDynamic("itemMetrics.showColumns") !== false;
+    const showMetricsColumns = getPrefDynamic("itemMetrics.showColumns") === true;
     if (showMetricsColumns) {
       ItemTreeManager.registerColumn({
         dataKey: "leadero-jif",
@@ -265,7 +265,7 @@ export function registerItemTreeColumns(): void {
       });
 
       // CASS Quartile column — gated by preferences toggle
-      const showCASColumns = getPrefDynamic("itemMetrics.showCASColumns") !== false;
+      const showCASColumns = getPrefDynamic("itemMetrics.showCASColumns") === true;
       if (showCASColumns) {
         ItemTreeManager.registerColumn({
           dataKey: "leadero-cass-quartile",
@@ -312,7 +312,7 @@ export function registerItemTreeColumns(): void {
       }
 
       // Warning column — gated by preferences toggle
-      const showWarningColumn = getPrefDynamic("itemMetrics.showWarningColumn") !== false;
+      const showWarningColumn = getPrefDynamic("itemMetrics.showWarningColumn") === true;
       if (showWarningColumn) {
         ItemTreeManager.registerColumn({
           dataKey: "leadero-warning",

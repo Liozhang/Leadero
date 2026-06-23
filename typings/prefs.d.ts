@@ -68,6 +68,12 @@ declare namespace _ZoteroTypes {
       "vision.enabled": boolean;
       "vision.maxImageSizeKB": number;
       "tools.customDir": string;
+      "embedding.mode": string;
+      "embedding.server.baseUrl": string;
+      "embedding.server.model": string;
+      "embedding.server.apiKey": string;
+      "embedding.server.presetId": string;
+      "embedding.local.model": string;
       "tools.disabled": string;
       "prompts.customDir": string;
       "scihub.mirrors": string;
@@ -133,6 +139,9 @@ declare namespace _ZoteroTypes {
       "shortcuts.item.semanticSearch": string;
       "shortcuts.item.importArticle": string;
       "shortcuts.item.suggestTags": string;
+      "itemMetrics.showColumns": boolean;
+      "itemMetrics.showCASColumns": boolean;
+      "itemMetrics.showWarningColumn": boolean;
       "brain.enabled": boolean;
       "brain.tokenWarningAccepted": boolean;
       "brain.manualOnly": boolean;
@@ -145,8 +154,6 @@ declare namespace _ZoteroTypes {
       "brain.extractL1": boolean;
       "brain.excludedTags": string;
       "brain.excludedCollections": string;
-      "brain.autoCleanup": boolean;
-      "brain.cleanupInterval": number;
       "brain.inferRelations": boolean;
       "brain.schemaVersion": number;
       "tokenUsageSchemaVersion": number;

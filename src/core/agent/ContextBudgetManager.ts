@@ -88,7 +88,7 @@ class ContextBudgetManager {
 
       abstractText = item.getField("abstract") || "";
       // Truncate abstract to budget limit
-      const abstractBudget = (getPref("context.budget.abstractTokens") as number) || 500;
+      const abstractBudget = (getPref("context.budget.abstractTokens") as number) ?? 500;
       const abstractMaxChars = abstractBudget * tokenBudgetEstimator.getCharsPerToken();
       if (abstractText.length > abstractMaxChars) {
         abstractText = abstractText.substring(0, abstractMaxChars) + "\n[...abstract truncated...]";
@@ -126,7 +126,7 @@ class ContextBudgetManager {
   ): Promise<string> {
     if (itemIds.length === 0) return "";
 
-    const maxItems = (getPref("context.budget.maxItems") as number) || 5;
+    const maxItems = (getPref("context.budget.maxItems") as number) ?? 5;
     const allocation = this.allocateBudget(contextWindow, historyEstimate, itemIds.length);
 
     if (allocation.attachedItems <= 0) {

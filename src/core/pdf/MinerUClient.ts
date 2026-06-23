@@ -57,13 +57,13 @@ function localeToMineruLang(): string {
 
 function loadConfig(): MinerUConfig {
   return {
-    serverUrl: (getPref("pdfParser.mineru.serverUrl") as string) || "http://127.0.0.1:8000",
+    serverUrl: (getPref("pdfParser.mineru.serverUrl") as string) ?? "http://127.0.0.1:8000",
     apiKey: (getPref("pdfParser.mineru.apiKey") as string) || "",
     backend: (getPref("pdfParser.mineru.backend") as string) || "hybrid-auto-engine",
     parseMethod: (getPref("pdfParser.mineru.parseMethod") as string) || "auto",
     lang: localeToMineruLang(),
-    formulaEnable: (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? true,
-    tableEnable: (getPref("pdfParser.mineru.tableEnable") as boolean) ?? true,
+    formulaEnable: (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? false,
+    tableEnable: (getPref("pdfParser.mineru.tableEnable") as boolean) ?? false,
     returnImages: (getPref("pdfParser.mineru.returnImages") as boolean) ?? false,
     timeout: (getPref("pdfParser.mineru.timeout") as number) || 300,
   };

@@ -952,7 +952,6 @@ export type FluentMessageId =
   | 'pref-auto-scan-enabled-label'
   | 'pref-auto-tag-label'
   | 'pref-brain-abstraction'
-  | 'pref-brain-auto-cleanup'
   | 'pref-brain-batch-limit'
   | 'pref-brain-clear'
   | 'pref-brain-clear-confirm'
