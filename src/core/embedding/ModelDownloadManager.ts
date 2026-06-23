@@ -89,6 +89,35 @@ export const AVAILABLE_MODELS: ModelManifest[] = [
       { path: "onnx/model_quantized.onnx", expectedSize: 22_500_000 },
     ],
   },
+  {
+    name: "Xenova/paraphrase-multilingual-mpnet-base-v2",
+    displayName: "MPNet Base v2 (768-dim, ~280MB quantized, multilingual)",
+    dimension: 768,
+    cpuFriendly: false,
+    files: [
+      { path: "config.json" },
+      { path: "tokenizer.json" },
+      { path: "tokenizer_config.json" },
+      { path: "special_tokens_map.json" },
+      { path: "sentencepiece.bpe.model", expectedSize: 5_320_000 },
+      { path: "onnx/model_quantized.onnx", expectedSize: 292_000_000 },
+    ],
+  },
+  {
+    name: "Xenova/multilingual-e5-large",
+    displayName: "E5 Large (1024-dim, ~560MB quantized, multilingual)",
+    dimension: 1024,
+    cpuFriendly: false,
+    files: [
+      { path: "config.json" },
+      { path: "tokenizer.json" },
+      { path: "tokenizer_config.json" },
+      { path: "special_tokens_map.json" },
+      { path: "sentencepiece.bpe.model", expectedSize: 5_320_000 },
+      { path: "quant_config.json" },
+      { path: "onnx/model_quantized.onnx", expectedSize: 589_000_000 },
+    ],
+  },
 ];
 
 /**
@@ -260,7 +289,7 @@ class ModelDownloadManager {
     const response = await Zotero.HTTP.request("GET", url, {
       headers: { ...LEADERO_HTTP_HEADERS },
       responseType: "arraybuffer",
-      timeout: 600000, // 10 min cap for ~22MB quantized onnx
+      timeout: 1800000, // 30 min cap for large quantized onnx (~560MB)
       errorDelayMax: 0,
     } as any);
 

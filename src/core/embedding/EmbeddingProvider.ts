@@ -41,6 +41,8 @@ export interface EmbeddingProvider {
  */
 export const LOCAL_MODEL_DIMENSIONS: Record<string, number> = {
   "Xenova/all-MiniLM-L6-v2": 384,
+  "Xenova/paraphrase-multilingual-mpnet-base-v2": 768,
+  "Xenova/multilingual-e5-large": 1024,
 };
 
 /** Default local model id when embedding.local.model pref is unset. */

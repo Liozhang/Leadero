@@ -121,7 +121,11 @@ export function populateFeatureConfigGrid(doc: Document) {
             downloadedModels = await downloadMgr.listDownloadedModels();
           } catch { /* keep empty */ }
 
-          const allLocalModels = ["Xenova/all-MiniLM-L6-v2"]; // sync with ModelDownloadManager.AVAILABLE_MODELS
+          const allLocalModels = [
+            "Xenova/all-MiniLM-L6-v2",
+            "Xenova/paraphrase-multilingual-mpnet-base-v2",
+            "Xenova/multilingual-e5-large",
+          ]; // sync with ModelDownloadManager.AVAILABLE_MODELS
           for (const modelName of allLocalModels) {
             if (!downloadedModels.includes(modelName)) continue;
             const item = createXUL(doc, "menuitem");

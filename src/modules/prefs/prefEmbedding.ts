@@ -239,8 +239,29 @@ export function initEmbeddingConfigUI(doc: Document) {
 
   // Local model selection
   localModelMenulist?.addEventListener("command", () => {
-    setPrefDynamic("embedding.local.model", localModelMenulist.value);
+    const prevModel = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+    const newModel = localModelMenulist.value;
+    setPrefDynamic("embedding.local.model", newModel);
+
     void refreshEmbeddingStatus(doc);
+
+    if (newModel !== prevModel) {
+      if (messageEl) {
+        messageEl.textContent = getString("pref-embedding-local-reindex-msg");
+        messageEl.className = "connection-message";
+      }
+      void (async () => {
+        try {
+          const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
+          await PdfChunkStore.initialize();
+          await PdfChunkStore.deleteChunksByModel(prevModel);
+        } catch (e) { Zotero.debug("leadero: [embedding] delete chunks by old local model failed: " + (e ?? "")); }
+        if (messageEl) {
+          messageEl.textContent = getString("pref-embedding-local-reindex-done");
+          messageEl.className = "connection-message success";
+        }
+      })();
+    }
   });
 
   // Server config bindings
