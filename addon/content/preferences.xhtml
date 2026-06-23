@@ -3,7 +3,8 @@
 </linkset>
 
 <vbox id="leadero-prefs-container"
-  onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });">
+  onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });"
+  onunload="Zotero.__addonInstance__.hooks.onPrefsEvent('unload', { window });">
 
   <!-- ========== Category: Models ========== -->
   <html:div class="pref-category">

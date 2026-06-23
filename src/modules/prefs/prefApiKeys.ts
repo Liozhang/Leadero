@@ -68,7 +68,10 @@ function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
   const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
   if (!input) return;
   input.value = (getPrefDynamic(prefKey) as string) || "";
-  input.addEventListener("change", () => setPrefDynamic(prefKey, input.value));
+  input.addEventListener("change", () => {
+    setPrefDynamic(prefKey, input.value);
+    if (addon.data.prefs) addon.data.prefs._healthDirty = true;
+  });
 }
 
 /**
@@ -151,7 +154,10 @@ export function bindApiKeyEvents(doc: Document) {
     const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
     if (!input) continue;
     input.value = (getPrefDynamic(prefKey) as string) || "";
-    input.addEventListener("change", () => setPrefDynamic(prefKey, input.value));
+    input.addEventListener("change", () => {
+      setPrefDynamic(prefKey, input.value);
+      if (addon.data.prefs) addon.data.prefs._healthDirty = true;
+    });
     input.addEventListener("change", clearPdfCache);
   }
 

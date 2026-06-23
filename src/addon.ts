@@ -19,6 +19,8 @@ class Addon {
       window?: any;
       columns?: any[];
       rows?: any[];
+      /** 关闭 prefs 面板时是否需要重新跑 provider 健康检查（API key 变更后置脏） */
+      _healthDirty?: boolean;
     };
   };
   public hooks: typeof hooks;

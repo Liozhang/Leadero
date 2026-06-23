@@ -29,6 +29,20 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       }
       break;
 
+    case "unload": {
+      // 面板关闭时若 API key 有变更，后台异步触发 provider 健康检查
+      if (addon.data.prefs?._healthDirty) {
+        addon.data.prefs._healthDirty = false;
+        import("../core/search/ProviderHealthChecker").then(({ default: hc }) => {
+          hc.runAllTests().catch((e) => {
+            Zotero.debug("[Leadero] auto health check on prefs close failed: " + e);
+          });
+        });
+      }
+      addon.data.prefs = undefined;
+      break;
+    }
+
     case "clearChatHistory":
       try {
         const confirmed = Services.prompt.confirm(

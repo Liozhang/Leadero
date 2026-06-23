@@ -23,9 +23,11 @@ export async function registerPrefsScripts(_window: Window) {
       window: _window,
       columns: [],
       rows: [],
+      _healthDirty: false,
     };
   } else {
     addon.data.prefs.window = _window;
+    addon.data.prefs._healthDirty = false; // 每次面板打开重置脏标记
   }
 
   await updatePrefsUI();
