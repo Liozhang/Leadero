@@ -5,9 +5,7 @@
  * Does NOT depend on chat sessions — research runs independently.
  * Protocol: request/response + notify (same as BrainWindowBridge).
  *
- * Now delegates to PipelineEngine (research-task preset) instead of
- * ResearchOrchestrator (which is kept for backward compat but no longer
- * called from this bridge).
+ * Delegates to PipelineEngine (research-task preset).
  *
  * @module ui/research/ResearchWindowBridge
  */

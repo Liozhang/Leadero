@@ -1192,4 +1192,3 @@ class PipelineEngine {
 }
 
 export default PipelineEngine;
-export type { PipelineEngine };

@@ -5,8 +5,6 @@
 
 import type { ResearchReport } from '../../core/research/types';
 
-export type { ResearchReport };
-
 /** Dashboard view modes */
 export type ResearchDashView = 'empty' | 'new' | 'active' | 'completed';
 

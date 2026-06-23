@@ -394,4 +394,3 @@ class AppStateManager {
 // ============================================================================
 
 export default AppStateManager.getInstance();
-export type { AppState, AIState, ChatState, UIState, ProgressState, ConfigState, ServiceStatus };

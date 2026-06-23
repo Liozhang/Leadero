@@ -17,7 +17,6 @@
 import type { EvidenceEntry } from './types';
 import { escapeHtml } from '../../utils/escapeHtml';
 
-export type { EvidenceEntry };
 
 /** A collected search query from any search tool during research. */
 interface CollectedQuery {

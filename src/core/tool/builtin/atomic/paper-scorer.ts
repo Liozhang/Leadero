@@ -8,6 +8,5 @@
  */
 
 // Re-export — paper quality & relevance scoring only
-export type { ScoreDimension, PaperScore, ScoreFactor } from "./paper-quality-scorer";
 export { heuristicScorePaper, aiScorePaper } from "./paper-quality-scorer";
 export { scoreRelevance } from "./paper-relevance-scorer";

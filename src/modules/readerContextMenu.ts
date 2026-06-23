@@ -123,4 +123,3 @@ function showNotification(message: string): void {
 export default {
   registerReaderContextMenu,
 };
-export type { ReaderActionContext };

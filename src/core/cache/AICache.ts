@@ -489,8 +489,6 @@ export async function findNearby(
     .slice(0, limit);
 }
 
-export { cosineSimilarity } from "../../utils/cosineSimilarity";
-
 export async function cacheSearchResults(
   query: string,
   results: AISearchResult[],

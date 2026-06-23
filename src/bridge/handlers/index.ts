@@ -136,6 +136,3 @@ export function registerHandlers(transport: BridgeTransport, ctx: BridgeContext)
     transport.on(method, handler);
   }
 }
-
-// Re-export buildTimeline for direct use if needed
-export { buildTimeline } from './sendMessage';

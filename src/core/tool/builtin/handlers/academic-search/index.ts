@@ -352,24 +352,3 @@ const handlers = {
 };
 
 export default handlers;
-
-// Named re-exports — preserve any named imports from the original module.
-export {
-  detectIdentifierType,
-  mergeArticleInfo,
-  stripJatsXml,
-  type IdentifierType,
-  type SearchFilters,
-};
-export {
-  searchSemanticScholar,
-  searchCrossRef,
-  searchOpenAlex,
-  searchArxiv,
-  searchBiorxiv,
-  searchCORE,
-  searchEuropePMC,
-  searchDimensions,
-  searchPubMed,
-  searchGithub,
-};

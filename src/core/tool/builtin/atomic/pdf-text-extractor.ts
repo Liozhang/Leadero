@@ -13,8 +13,6 @@ import {
   type PageText,
 } from "../../../pdf/PdfTextProvider";
 
-export type { PageText };
-
 export interface ExtractTextResult {
   success: boolean;
   itemId: number;

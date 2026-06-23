@@ -11,8 +11,6 @@
 import { analyzePdf } from "../../../pdf/PdfAnalyzerPipeline";
 import type { PdfDocumentAnalysis, AnalyzeOptions } from "../../../pdf/PdfIR";
 
-export type { PdfDocumentAnalysis };
-
 export interface StructureAnalysisResult {
   success: boolean;
   itemId: number;

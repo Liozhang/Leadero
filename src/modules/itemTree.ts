@@ -8,8 +8,6 @@ import { getString } from "../utils/locale";
 import { getPrefDynamic } from "../utils/prefs";
 import { AIStatus } from "../types/ai";
 
-export type { AIStatus };
-
 const itemAIData: Map<number, {
   status: AIStatus;
   summary?: string;
