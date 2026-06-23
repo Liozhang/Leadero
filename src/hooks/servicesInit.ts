@@ -59,6 +59,40 @@ export async function servicesInit(): Promise<void> {
     "WarningListSchema", "WarningListStore",
     "BeallsListSchema",
   ];
+
+  // F1: Recover stale 'mining' domains left from a previous unclean shutdown.
+  // Runs after DomainSchema + DomainEntityStore initialize (Phase 1 awaits below),
+  // but the recovery itself must run after Phase 1 completes to guarantee the
+  // schema exists. Performed as a sequential post-Phase-1 step.
+  const recoverMiningState = async (): Promise<void> => {
+    try {
+      // Domains stuck in 'mining' → revert to 'active' so UI is usable.
+      const domainResult = await Zotero.DB.queryAsync(
+        `UPDATE leadero_domains SET status = 'active', updated_at = ?
+         WHERE status = 'mining'`,
+        [Date.now()],
+      );
+      const domainCount = (domainResult as any)?.rowsAffected ?? 0;
+
+      // Mining runs stuck in 'running' → mark 'interrupted' with completion time.
+      const runResult = await Zotero.DB.queryAsync(
+        `UPDATE leadero_mining_runs
+         SET status = 'interrupted', completed_at = ?
+         WHERE status = 'running'`,
+        [Date.now()],
+      );
+      const runCount = (runResult as any)?.rowsAffected ?? 0;
+
+      if (domainCount > 0 || runCount > 0) {
+        Zotero.debug(
+          `[Leadero] Mining recovery: ${domainCount} domain(s) reset to 'active', ` +
+          `${runCount} mining run(s) marked 'interrupted'.`,
+        );
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] Mining recovery failed: ${e}`);
+    }
+  };
   const brainSchema = (await import("../core/brain/schema")).default;
   const academicBrainStore = (await import("../core/brain/AcademicBrainStore")).default;
   const tokenUsageStore = (await import("../core/ai/TokenUsageStore")).default;
@@ -115,6 +149,11 @@ export async function servicesInit(): Promise<void> {
       appStateManager.setServiceStatus(svcName, "failed");
     }
   }
+
+  // F1: Recover stale 'mining' domains / 'running' MiningRuns left from
+  // an unclean shutdown (crash, force-quit). Must run AFTER Phase 1 so the
+  // leadero_domains and leadero_mining_runs tables exist.
+  await recoverMiningState();
 
   // 1.0.0 Background: import journal quality data sequentially (fire-and-forget)
   // Serialized to avoid SQLite write lock contention between three large imports.

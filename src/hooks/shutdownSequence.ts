@@ -81,6 +81,43 @@ async function onShutdown(): Promise<void> {
     DiscoveryCronManager.destroy();
   } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  // F3: Roll back any 'mining' domains and 'running' MiningRuns so the next
+  // startup doesn't see stale state. (servicesInit also does this on the way
+  // in — this is the shutdown-side mirror for graceful close.)
+  try {
+    const { default: domainEntityStore } = await import("../core/discovery/DomainEntityStore");
+
+    // 1. Find domains currently 'mining' and revert to 'active'.
+    const miningDomains = await domainEntityStore.listDomains();
+    const stuckDomains = miningDomains.filter((d: any) => d.status === 'mining');
+    for (const d of stuckDomains) {
+      try {
+        await domainEntityStore.updateDomainStatus(d.id, 'active');
+      } catch (e) {
+        Zotero.debug(`[Leadero] Shutdown: failed to reset domain ${d.id}: ${e}`);
+      }
+    }
+    if (stuckDomains.length > 0) {
+      Zotero.debug(`[Leadero] Shutdown: reset ${stuckDomains.length} mining domain(s) to 'active'.`);
+    }
+
+    // 2. Close any 'running' MiningRuns as 'failed'.
+    //    Iterate per stuck domain to reuse the store API; a global UPDATE is
+    //    also fine but we keep the data layer as the single SQL surface.
+    for (const d of stuckDomains) {
+      try {
+        const runs = await domainEntityStore.getMiningRuns(d.id);
+        for (const run of runs) {
+          if (run.status === 'running') {
+            await domainEntityStore.completeMiningRun(run.id, { error: 'shutdown' });
+          }
+        }
+      } catch (e) {
+        Zotero.debug(`[Leadero] Shutdown: close mining runs for ${d.id} failed: ${e}`);
+      }
+    }
+  } catch (e) { Zotero.debug("[Leadero] Shutdown mining cleanup error: " + e); }
+
   try { cronScheduler.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { hookManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
