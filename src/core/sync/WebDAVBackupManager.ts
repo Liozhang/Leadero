@@ -280,15 +280,30 @@ async function importTableData(
 
   const placeholders = columns.map(() => "?").join(",");
   const colNames = columns.map((c) => `"${c}"`).join(",");
+  const INSERT_CHUNK = Math.max(1, Math.floor(900 / columns.length));
 
   await Zotero.DB.executeTransaction(async () => {
     await Zotero.DB.queryAsync(`DELETE FROM "${table}"`);
 
-    for (const row of data) {
-      await Zotero.DB.queryAsync(
-        `INSERT OR IGNORE INTO "${table}" (${colNames}) VALUES (${placeholders})`,
-        row,
-      );
+    for (let i = 0; i < data.length; i += INSERT_CHUNK) {
+      const batch = data.slice(i, i + INSERT_CHUNK);
+      const rowPh = batch.map(() => `(${placeholders})`).join(',');
+      try {
+        await Zotero.DB.queryAsync(
+          `INSERT OR IGNORE INTO "${table}" (${colNames}) VALUES ${rowPh}`,
+          batch.flat(),
+        );
+      } catch {
+        // Fallback: insert one by one for malformed rows
+        for (const row of batch) {
+          try {
+            await Zotero.DB.queryAsync(
+              `INSERT OR IGNORE INTO "${table}" (${colNames}) VALUES (${placeholders})`,
+              row,
+            );
+          } catch { /* skip */ }
+        }
+      }
     }
   });
 }

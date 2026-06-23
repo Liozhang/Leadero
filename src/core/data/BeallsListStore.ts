@@ -463,55 +463,108 @@ class BeallsListStore {
     let metricCount = 0;
 
     await Zotero.DB.executeTransaction(async () => {
+      const INSERT_CHUNK = 200; // Max 4 columns × 200 = 800 params (safe under 999)
+
       // Import standalone journals: [name, url, abbr]
-      for (const row of data.standalone) {
+      for (let i = 0; i < data.standalone.length; i += INSERT_CHUNK) {
+        const batch = data.standalone.slice(i, i + INSERT_CHUNK);
+        const rowPh = batch.map(() => '(?, ?, ?, ?)').join(',');
+        const params = batch.flatMap(r => [r[0] ?? null, r[1] ?? null, 'standalone', r[2] ?? null]);
         try {
           await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra)
-             VALUES (?, ?, 'standalone', ?)`,
-            [row[0] ?? null, row[1] ?? null, row[2] ?? null],
+            `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES ${rowPh}`,
+            params,
           );
-          journalCount++;
-        } catch { /* skip */ }
+          journalCount += batch.length;
+        } catch {
+          for (const row of batch) {
+            try {
+              await Zotero.DB.queryAsync(
+                `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES (?, ?, 'standalone', ?)`,
+                [row[0] ?? null, row[1] ?? null, row[2] ?? null],
+              );
+              journalCount++;
+            } catch { /* skip */ }
+          }
+        }
       }
 
       // Import hijacked journals: [name, url, authenticName, authenticUrl]
-      for (const row of data.hijacked) {
+      for (let i = 0; i < data.hijacked.length; i += INSERT_CHUNK) {
+        const batch = data.hijacked.slice(i, i + INSERT_CHUNK);
+        const rowPh = batch.map(() => '(?, ?, ?, ?)').join(',');
+        const params = batch.flatMap(r => [
+          r[0] ?? null, r[1] ?? null, 'hijacked',
+          (r[2] || r[3]) ? JSON.stringify({ authenticName: r[2], authenticUrl: r[3] }) : null,
+        ]);
         try {
-          const extra = row[2] || row[3]
-            ? JSON.stringify({ authenticName: row[2], authenticUrl: row[3] })
-            : null;
           await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra)
-             VALUES (?, ?, 'hijacked', ?)`,
-            [row[0] ?? null, row[1] ?? null, extra],
+            `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES ${rowPh}`,
+            params,
           );
-          journalCount++;
-        } catch { /* skip */ }
+          journalCount += batch.length;
+        } catch {
+          for (const row of batch) {
+            try {
+              const extra = row[2] || row[3]
+                ? JSON.stringify({ authenticName: row[2], authenticUrl: row[3] })
+                : null;
+              await Zotero.DB.queryAsync(
+                `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES (?, ?, 'hijacked', ?)`,
+                [row[0] ?? null, row[1] ?? null, extra],
+              );
+              journalCount++;
+            } catch { /* skip */ }
+          }
+        }
       }
 
       // Import publishers: [name, url, abbr]
-      for (const row of data.publishers) {
+      for (let i = 0; i < data.publishers.length; i += INSERT_CHUNK) {
+        const batch = data.publishers.slice(i, i + INSERT_CHUNK);
+        const rowPh = batch.map(() => '(?, ?)').join(',');
+        const params = batch.flatMap(r => [r[0] ?? null, r[1] ?? null]);
         try {
           await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_publishers (publisher_name, publisher_url)
-             VALUES (?, ?)`,
-            [row[0] ?? null, row[1] ?? null],
+            `INSERT OR IGNORE INTO leadero_bealls_publishers (publisher_name, publisher_url) VALUES ${rowPh}`,
+            params,
           );
-          publisherCount++;
-        } catch { /* skip */ }
+          publisherCount += batch.length;
+        } catch {
+          for (const row of batch) {
+            try {
+              await Zotero.DB.queryAsync(
+                `INSERT OR IGNORE INTO leadero_bealls_publishers (publisher_name, publisher_url) VALUES (?, ?)`,
+                [row[0] ?? null, row[1] ?? null],
+              );
+              publisherCount++;
+            } catch { /* skip */ }
+          }
+        }
       }
 
       // Import misleading metrics: [name, url]
-      for (const row of data.misleading) {
+      for (let i = 0; i < data.misleading.length; i += INSERT_CHUNK) {
+        const batch = data.misleading.slice(i, i + INSERT_CHUNK);
+        const rowPh = batch.map(() => '(?, ?)').join(',');
+        const params = batch.flatMap(r => [r[0] ?? null, r[1] ?? null]);
         try {
           await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_metrics (metric_name, metric_url)
-             VALUES (?, ?)`,
-            [row[0] ?? null, row[1] ?? null],
+            `INSERT OR IGNORE INTO leadero_bealls_metrics (metric_name, metric_url) VALUES ${rowPh}`,
+            params,
           );
-          metricCount++;
-        } catch { /* skip */ }
+          metricCount += batch.length;
+        } catch {
+          for (const row of batch) {
+            try {
+              await Zotero.DB.queryAsync(
+                `INSERT OR IGNORE INTO leadero_bealls_metrics (metric_name, metric_url) VALUES (?, ?)`,
+                [row[0] ?? null, row[1] ?? null],
+              );
+              metricCount++;
+            } catch { /* skip */ }
+          }
+        }
       }
     });
 

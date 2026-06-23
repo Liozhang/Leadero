@@ -150,19 +150,31 @@ class WarningListStore {
     if (rows.length === 0) return 0;
 
     let imported = 0;
-    const placeholders = IMPORT_COLUMNS.map(() => '?').join(', ');
+    const cols = IMPORT_COLUMNS.join(', ');
+    const colPlaceholders = IMPORT_COLUMNS.map(() => '?').join(', ');
+    const INSERT_CHUNK = Math.max(1, Math.floor(900 / IMPORT_COLUMNS.length)); // 900/6=150
 
     await Zotero.DB.executeTransaction(async () => {
-      for (const row of rows) {
+      for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+        const batch = rows.slice(i, i + INSERT_CHUNK);
         try {
-          await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_journal_warnings (${IMPORT_COLUMNS.join(', ')})
-             VALUES (${placeholders})`,
-            row,
+          const rowPlaceholders = batch.map(() => `(${colPlaceholders})`).join(',');
+          const params = batch.flat();
+          const result = await Zotero.DB.queryAsync(
+            `INSERT OR IGNORE INTO leadero_journal_warnings (${cols}) VALUES ${rowPlaceholders}`,
+            params,
           );
-          imported++;
+          imported += batch.length;
         } catch {
-          // Skip on constraint violation or malformed row
+          for (const row of batch) {
+            try {
+              await Zotero.DB.queryAsync(
+                `INSERT OR IGNORE INTO leadero_journal_warnings (${cols}) VALUES (${colPlaceholders})`,
+                row,
+              );
+              imported++;
+            } catch { /* skip */ }
+          }
         }
       }
     });

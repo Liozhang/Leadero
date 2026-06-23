@@ -200,29 +200,33 @@ class PdfChunkStoreClass {
         `DELETE FROM leadero_pdf_chunks WHERE item_id = ? AND model = ?`,
         [itemId, model],
       );
-      for (const c of chunks) {
-        const blob = this.float32ToBlob(c.embedding);
+      // Batch INSERT: 100 chunks per statement to reduce SQL round-trips
+      const INSERT_CHUNK = Math.max(1, Math.floor(900 / 13)); // 13 columns → 69
+      for (let i = 0; i < chunks.length; i += INSERT_CHUNK) {
+        const batch = chunks.slice(i, i + INSERT_CHUNK);
+        const rowPh = batch.map(() => '(?,?,?,?,?,?,?,?,?,?,?,?,?)').join(',');
+        const params = batch.flatMap(c => [
+          itemId,
+          c.chunkIndex,
+          c.sectionCategory,
+          c.sectionName,
+          c.parseMethod,
+          c.chunkText,
+          c.charCount,
+          this.float32ToBlob(c.embedding),
+          model,
+          c.embedding.length,
+          c.pdfMtime,
+          now,
+          now,
+        ]);
         await Zotero.DB.queryAsync(
           `INSERT INTO leadero_pdf_chunks
              (item_id, chunk_index, section_category, section_name, parse_method,
               chunk_text, char_count, embedding, model, dimension, pdf_mtime,
               created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [
-            itemId,
-            c.chunkIndex,
-            c.sectionCategory,
-            c.sectionName,
-            c.parseMethod,
-            c.chunkText,
-            c.charCount,
-            blob,
-            model,
-            c.embedding.length,
-            c.pdfMtime,
-            now,
-            now,
-          ],
+           VALUES ${rowPh}`,
+          params,
         );
       }
     });
