@@ -44,8 +44,6 @@ class ExperienceStore {
           const renames: [string, string][] = [
             ['experience_log', 'leadero_experience_log'],
             ['skill_metrics', 'leadero_tool_metrics'],
-            ['reflections', 'leadero_reflections'],
-            ['session_strategies', 'leadero_session_strategies'],
           ];
           const validRenames = new Map(renames);
           for (const [oldName] of renames) {
@@ -109,46 +107,6 @@ class ExperienceStore {
           )
         `);
 
-        await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS leadero_reflections (
-            id              TEXT PRIMARY KEY,
-            session_id      TEXT NOT NULL,
-            soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-            trigger_type    TEXT NOT NULL,
-            confidence      REAL,
-            satisfaction    REAL,
-            issues          TEXT,
-            improvements    TEXT,
-            outcome_summary TEXT,
-            created_at      INTEGER NOT NULL
-          )
-        `);
-        await Zotero.DB.queryAsync(`
-          CREATE INDEX IF NOT EXISTS idx_reflections_session
-          ON leadero_reflections (session_id)
-        `);
-
-        await Zotero.DB.queryAsync(`
-          CREATE TABLE IF NOT EXISTS leadero_session_strategies (
-            id               TEXT PRIMARY KEY,
-            soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-            strategy_key     TEXT NOT NULL,
-            pattern_desc     TEXT NOT NULL,
-            success_rate     REAL DEFAULT 0,
-            sample_count     INTEGER DEFAULT 0,
-            recommended_tools TEXT,
-            avoided_tools    TEXT,
-            context_hints    TEXT,
-            last_used_at     INTEGER,
-            created_at       INTEGER NOT NULL,
-            updated_at       INTEGER NOT NULL
-          )
-        `);
-        await Zotero.DB.queryAsync(`
-          CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
-          ON leadero_session_strategies (soul_id, strategy_key)
-        `);
-
         await Zotero.DB.queryAsync(
           `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
         );
@@ -174,8 +132,6 @@ class ExperienceStore {
     const requiredTables = [
       'leadero_experience_log',
       'leadero_tool_metrics',
-      'leadero_reflections',
-      'leadero_session_strategies',
     ];
 
     for (const table of requiredTables) {
@@ -253,45 +209,6 @@ class ExperienceStore {
       )
     `);
 
-    await Zotero.DB.queryAsync(`
-      CREATE TABLE IF NOT EXISTS leadero_reflections (
-        id              TEXT PRIMARY KEY,
-        session_id      TEXT NOT NULL,
-        soul_id         TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-        trigger_type    TEXT NOT NULL,
-        confidence      REAL,
-        satisfaction    REAL,
-        issues          TEXT,
-        improvements    TEXT,
-        outcome_summary TEXT,
-        created_at      INTEGER NOT NULL
-      )
-    `);
-    await Zotero.DB.queryAsync(`
-      CREATE INDEX IF NOT EXISTS idx_reflections_session
-      ON leadero_reflections (session_id)
-    `);
-
-    await Zotero.DB.queryAsync(`
-      CREATE TABLE IF NOT EXISTS leadero_session_strategies (
-        id               TEXT PRIMARY KEY,
-        soul_id          TEXT NOT NULL DEFAULT '${GLOBAL_SOUL_ID}',
-        strategy_key     TEXT NOT NULL,
-        pattern_desc     TEXT NOT NULL,
-        success_rate     REAL DEFAULT 0,
-        sample_count     INTEGER DEFAULT 0,
-        recommended_tools TEXT,
-        avoided_tools    TEXT,
-        context_hints    TEXT,
-        last_used_at     INTEGER,
-        created_at       INTEGER NOT NULL,
-        updated_at       INTEGER NOT NULL
-      )
-    `);
-    await Zotero.DB.queryAsync(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_strategies_key
-      ON leadero_session_strategies (soul_id, strategy_key)
-    `);
   }
 
   // ── Record a tool execution ──────────────────────────

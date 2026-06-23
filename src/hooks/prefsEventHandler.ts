@@ -38,6 +38,11 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
             Zotero.debug("[Leadero] auto health check on prefs close failed: " + e);
           });
         });
+        import("../core/ai/AIProviderHealthChecker").then(({ default: hc }) => {
+          hc.runCheck().catch((e) => {
+            Zotero.debug("[Leadero] AI health recheck on prefs close failed: " + e);
+          });
+        });
       }
       addon.data.prefs = undefined;
       break;

@@ -256,6 +256,14 @@ export async function servicesInit(): Promise<void> {
     appStateManager.setServiceStatus("ProviderHealthChecker", "failed");
   }
 
+  // 4.0.2 Run AI provider health checks (static config validation, no API calls)
+  try {
+    const { default: aiHealthChecker } = await import("../core/ai/AIProviderHealthChecker");
+    await aiHealthChecker.runCheck();
+  } catch (e) {
+    Zotero.debug("[Leadero] AI provider health check failed: " + e);
+  }
+
   // 4.1 MCP Client — connect to external MCP servers (optional)
   let mcpManager: MCPManager | null = null;
   if (getPrefDynamic("mcp.client.enabled")) {

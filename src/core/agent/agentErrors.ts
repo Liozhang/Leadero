@@ -5,6 +5,26 @@
  */
 
 import { truncate } from '../../utils/truncate';
+import type { ErrorType } from '../../types/experience';
+
+/**
+ * Classify an AI provider error for diagnostics tracking.
+ * Maps HTTP status codes and error messages to structured error types
+ * stored in tool_metrics via virtual toolId `__ai_provider__:{feature}`.
+ */
+export function classifyAIProviderError(e: any): ErrorType {
+  const code = e.statusCode ?? e.status ?? e.code;
+  const msg = (e.message || "").toLowerCase();
+
+  if (code === 401 || code === 403 || code === 'API_KEY_MISSING') return "auth_error";
+  if (code === 429 || isRateLimitError(msg)) return "rate_limit";
+  if (isContextOverflowError(e)) return "timeout"; // context overflow treated as timeout for tracking
+  if (code === 400) return "validation"; // bad request (non-context-overflow)
+  if (code >= 500) return "api_error";
+  if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("fetch failed")) return "timeout";
+  if (msg.includes("not configured") || msg.includes("no provider")) return "validation";
+  return "unknown";
+}
 
 /**
  * Build a structured HTTP error with status code and optional response metadata.

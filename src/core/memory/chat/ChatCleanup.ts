@@ -63,10 +63,6 @@ export async function deleteSession(id: string): Promise<void> {
       [id],
     );
     await Zotero.DB.queryAsync(
-      "DELETE FROM leadero_reflections WHERE session_id = ?",
-      [id],
-    );
-    await Zotero.DB.queryAsync(
       "DELETE FROM leadero_memory WHERE tier = 'summary' AND key = ?",
       [id],
     );
@@ -126,10 +122,6 @@ export async function clearSoulHistory(soulId: string): Promise<void> {
           [...batch, soulId],
         );
         await Zotero.DB.queryAsync(
-          `DELETE FROM leadero_reflections WHERE session_id IN (${placeholders}) AND soul_id = ?`,
-          [...batch, soulId],
-        );
-        await Zotero.DB.queryAsync(
           `DELETE FROM leadero_memory WHERE tier = 'summary' AND key IN (${placeholders})`,
           batch,
         );
@@ -160,7 +152,6 @@ export async function clearAllHistory(): Promise<void> {
     await Zotero.DB.queryAsync("DELETE FROM leadero_agent_permissions");
     await Zotero.DB.queryAsync("DELETE FROM leadero_agent_sessions");
     await Zotero.DB.queryAsync("DELETE FROM leadero_experience_log");
-    await Zotero.DB.queryAsync("DELETE FROM leadero_reflections");
     await Zotero.DB.queryAsync("DELETE FROM leadero_memory WHERE tier = 'summary'");
 
     // Clear primary chat tables

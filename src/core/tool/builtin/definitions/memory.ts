@@ -225,7 +225,7 @@ const definitions: ToolConfig[] = [
       {
         id: "diagnose-tool-health",
         name: "Diagnose Tool Health",
-        description: "Deep-dive diagnostic for a specific tool. Returns success rate, average duration, dominant error type, recent failure details, and identified failure patterns. Use when investigating why a specific tool keeps failing.",
+        description: "Deep-dive diagnostic for a specific tool. Returns success rate, average duration, dominant error type, recent failure details, and identified failure patterns. Use when investigating why a specific tool keeps failing. Also supports virtual IDs like '__ai_provider__:agent' or '__ai_provider__:embedding' for AI provider error diagnostics.",
         category: "memory",
         parameters: [
           {

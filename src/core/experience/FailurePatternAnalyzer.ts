@@ -110,21 +110,6 @@ class FailurePatternAnalyzer {
     return all.filter((p) => p.toolIds.includes(toolId));
   }
 
-  /**
-   * Get a summary of failure patterns suitable for system prompt injection.
-   */
-  async buildPatternsBlock(): Promise<string> {
-    const patterns = await this.detectPatterns({ minFrequency: 3 });
-    if (patterns.length === 0) return "";
-
-    const topPatterns = patterns.slice(0, 5);
-    const lines = topPatterns.map((p) => {
-      const tools = p.toolIds.join(", ");
-      return `- **${p.errorType}** on ${tools} (${p.frequency}x)`;
-    });
-
-    return `## Known Failure Patterns\n${lines.join("\n")}\n\nWhen using these tools, consider the patterns above.`;
-  }
 }
 
 export default new FailurePatternAnalyzer();

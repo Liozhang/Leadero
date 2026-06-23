@@ -182,6 +182,25 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       customInstructions ? wrapUserContext("instructions", customInstructions) : "",
     ].filter(s => s && s.trim());
 
+    // Inject AI provider health warnings if any non-agent features are unreachable
+    // Note: we skip "agent" feature here because injecting "agent unavailable" into
+    // the system prompt while AI is actively responding through it is contradictory.
+    // Only warn about auxiliary features (e.g. embedding) so AI can adjust tool usage.
+    const { default: aiHealthChecker } = await import("../ai/AIProviderHealthChecker");
+    const auxIssues: string[] = [];
+    for (const feature of ["embedding"] as const) {
+      const status = aiHealthChecker.getStatus(feature);
+      if (status === "unreachable" || status === "no_config") {
+        const reason = aiHealthChecker.getReason(feature);
+        auxIssues.push(`${feature}: ${reason ?? status}`);
+      }
+    }
+    if (auxIssues.length > 0) {
+      dynamicParts.push(
+        `## Provider Health Warning\nSome auxiliary AI features are not available:\n${auxIssues.join("\n")}\nIf the user requests features relying on these, inform them and suggest checking API key configuration in preferences.`
+      );
+    }
+
     return {
       stable: stableParts.join("\n\n"),
       dynamic: dynamicParts.join("\n\n"),

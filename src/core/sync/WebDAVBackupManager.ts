@@ -28,8 +28,6 @@ export const TABLE_GROUPS: Record<string, string[]> = {
   experience: [
     "leadero_experience_log",
     "leadero_tool_metrics",
-    "leadero_reflections",
-    "leadero_session_strategies",
   ],
   token: ["leadero_token_usage"],
   embeddings: ["leadero_embeddings"],
