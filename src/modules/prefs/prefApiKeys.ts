@@ -2,7 +2,6 @@
 
 import { setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
 import { PREFIX } from "./prefUtils";
-import { bindProviderTestButtons } from "./prefProviderTest";
 
 /** API key field groups. Single source of truth — shared with prefEvents.ts for counting. */
 export interface ApiKeyFieldGroup {
@@ -158,10 +157,4 @@ export function bindApiKeyEvents(doc: Document) {
 
   // ── Web Search Provider → key field visibility filter ──
   initProviderKeyFilter(doc);
-
-  // ── Provider test buttons (academic + patent) ──
-  for (const cat of ["academic", "patent"] as const) {
-    const groupContent = doc.querySelector(`[data-api-group-content="${cat}"]`) as HTMLElement | null;
-    if (groupContent) bindProviderTestButtons(doc, cat, groupContent);
-  }
 }
