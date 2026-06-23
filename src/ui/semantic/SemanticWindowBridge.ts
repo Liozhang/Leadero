@@ -12,6 +12,8 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
+import { getString } from '../../utils/locale';
+import type { FluentMessageId } from '../../../typings/i10n';
 
 /** All locale keys used by Semantic Search React UI */
 const SEMANTIC_LOCALE_KEYS: string[] = [
@@ -31,6 +33,8 @@ const SEMANTIC_LOCALE_KEYS: string[] = [
   'semantic-results-header-search', 'semantic-results-header-similar',
   'semantic-results-header-duplicates', 'semantic-results-count',
   'semantic-results-label', 'semantic-empty-hint', 'semantic-no-results',
+  // Onboarding
+  'semantic-onboarding-title', 'semantic-onboarding-desc',
   // Similar
   'semantic-no-active-pane', 'semantic-no-item-selected',
   // Duplicates
@@ -48,7 +52,12 @@ const SEMANTIC_LOCALE_KEYS: string[] = [
 export class SemanticWindowBridge {
   private iframeWindow: Window | null = null;
   private destroyed = false;
-  private buildCancelled = false;
+  // Generation counter for build lifecycle. Each build/rebuild captures its
+  // generation at start and compares against this value in its shouldCancel
+  // callback. A single boolean was racy: cancelling build #1 then starting
+  // build #2 would leave the boolean = true and silently no-op build #2.
+  private buildGeneration = 0;
+  private cancelGeneration = -1;
 
   initialize(win: Window): void {
     (win as any).__semanticBridge = this;
@@ -114,10 +123,19 @@ export class SemanticWindowBridge {
           // Auto-detect selected item from Zotero pane if itemID not provided
           let itemID = payload?.itemID;
           if (!itemID) {
+            // In a standalone XUL window getActiveZoteroPane() can legitimately
+            // return null (no main pane attached). Surface a translated message
+            // rather than the raw i10n key so the user sees a real sentence.
             const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-            if (!zoteroPane) { error = 'semantic-no-active-pane'; break; }
-            const selected = zoteroPane.getSelectedItems();
-            if (!selected || selected.length === 0) { error = 'semantic-no-item-selected'; break; }
+            if (!zoteroPane) {
+              error = getString('semantic-no-active-pane' as FluentMessageId);
+              break;
+            }
+            const selected = zoteroPane.getSelectedItems?.() ?? [];
+            if (selected.length === 0) {
+              error = getString('semantic-no-item-selected' as FluentMessageId);
+              break;
+            }
             itemID = selected[0].id;
           }
           const { default: SS } = await import('../../core/search/SemanticSearch');
@@ -142,7 +160,17 @@ export class SemanticWindowBridge {
                   this.sendNotifyToIframe('semantic.scanProgress', { current, total });
                 },
               );
-              this.sendNotifyToIframe('semantic.scanComplete', { results: duplicates });
+              // Map DuplicateResult.reason → DuplicateGroup.title so the React
+              // DuplicatesTab can render the group heading. SemanticSearch fills
+              // `reason` with the item's display name (see scanLibraryForDuplicates),
+              // which is exactly what the UI wants in `title`.
+              const mapped = duplicates.map((d: { itemID: number; duplicateIDs: number[]; confidence: number; reason: string }) => ({
+                itemID: d.itemID,
+                duplicateIDs: d.duplicateIDs,
+                confidence: d.confidence,
+                title: d.reason,
+              }));
+              this.sendNotifyToIframe('semantic.scanComplete', { results: mapped });
             } catch (e: any) {
               this.sendNotifyToIframe('semantic.scanError', {
                 error: e.message ?? String(e),
@@ -160,7 +188,11 @@ export class SemanticWindowBridge {
           result = { started: true };
           this.sendResponse(id, result, null, source);
 
-          this.buildCancelled = false;
+          // Starting a new build supersedes any prior in-flight build: bumping
+          // buildGeneration makes the older build's shouldCancel closure evaluate
+          // true (its captured gen is now less than cancelGeneration).
+          const myGen = ++this.buildGeneration;
+          this.cancelGeneration = myGen - 1;
 
           (async () => {
             try {
@@ -171,7 +203,7 @@ export class SemanticWindowBridge {
                     total: p.total,
                   });
                 },
-                () => this.buildCancelled,
+                () => this.cancelGeneration >= myGen || this.destroyed,
               );
 
               const failedDetails = (buildResult.skippedDetails ?? []).filter(
@@ -207,7 +239,10 @@ export class SemanticWindowBridge {
         }
 
         case 'semantic.cancelBuild': {
-          this.buildCancelled = true;
+          // Cancel any active build by bumping the cancel marker past the
+          // current generation. Builds started after this point get a fresh,
+          // higher generation and are unaffected.
+          this.cancelGeneration = this.buildGeneration;
           result = { cancelled: true };
           break;
         }
@@ -234,7 +269,9 @@ export class SemanticWindowBridge {
           result = { started: true };
           this.sendResponse(id, result, null, source);
 
-          this.buildCancelled = false;
+          // Same supersede semantics as buildIndex.
+          const myGen = ++this.buildGeneration;
+          this.cancelGeneration = myGen - 1;
 
           (async () => {
             try {
@@ -245,7 +282,7 @@ export class SemanticWindowBridge {
                     total: p.total,
                   });
                 },
-                () => this.buildCancelled,
+                () => this.cancelGeneration >= myGen || this.destroyed,
               );
 
               const failedDetails = (buildResult.skippedDetails ?? []).filter(
@@ -287,6 +324,24 @@ export class SemanticWindowBridge {
           const info = EM2.getModelInfo();
           const hasStale = await PdfChunkStore2.default.hasStaleChunks(info.name);
           result = { ...info, hasStaleChunks: hasStale };
+          break;
+        }
+
+        // === Index Status ===
+        // Returns { metadataCount, chunkCount } so the Dashboard can show an
+        // onboarding card when no index exists yet. Without this the UI cannot
+        // tell "no index" apart from "no results" and silently shows an empty
+        // state with no guidance.
+        case 'semantic.getIndexStatus': {
+          const { default: EM3 } = await import('../../core/ai/EmbeddingsManager');
+          const PdfChunkStore3 = await import('../../core/search/PdfChunkStore');
+          const EmbeddingStore3 = await import('../../core/search/EmbeddingStore');
+          const modelName = EM3.getModelInfo().name;
+          const [metadataCount, chunkCount] = await Promise.all([
+            EmbeddingStore3.default.getEmbeddingCount(modelName),
+            PdfChunkStore3.default.countChunks(modelName),
+          ]);
+          result = { metadataCount, chunkCount };
           break;
         }
 
@@ -377,7 +432,9 @@ export class SemanticWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
-    this.buildCancelled = true;
+    // Mark cancellation so any in-flight build sees shouldCancel=true via
+    // the `this.destroyed` short-circuit in its closure as well.
+    this.cancelGeneration = this.buildGeneration;
     this.iframeWindow = null;
   }
 }

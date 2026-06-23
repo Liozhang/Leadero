@@ -1572,6 +1572,8 @@ semantic-no-active-pane = 没有活跃的 Zotero 面板
 semantic-no-item-selected = 请先选择一个条目
 semantic-init-failed = 语义搜索初始化失败：{ $error }
 semantic-limit-label = 结果数：
+semantic-onboarding-title = 构建索引以开始使用
+semantic-onboarding-desc = 你的文库尚未建立索引。请在"搜索"标签页点击"构建全文索引"，启用语义搜索、相似文献与重复检测。
 
 # Profile Window
 profile-title = 用户模型

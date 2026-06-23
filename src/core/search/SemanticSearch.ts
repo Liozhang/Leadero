@@ -14,8 +14,6 @@ import PdfChunkStore from './PdfChunkStore';
 import type { IndexEntry } from './VectorIndex';
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
 
-const EMBEDDING_MODEL = "text-embedding-3-small";
-
 import { rewriteQuery } from './QueryRewriter';
 
 export interface SemanticSearchResult {
@@ -459,8 +457,14 @@ export class SemanticSearch {
       // No need to load all items upfront — item names are fetched on-demand
       // only for items that actually have duplicates.
 
+      // Resolve the current configured model name (consistent with searchFullText).
+      // Previously this was hard-coded to "text-embedding-3-small", which silently
+      // returned 0 embeddings when the user had switched models, making the scan
+      // report "no duplicates" even when duplicates existed.
+      const model = this.embeddings.getModelInfo().name;
+
       // Get total count first to plan batches
-      const totalCount = await EmbeddingStore.getEmbeddingCount(EMBEDDING_MODEL);
+      const totalCount = await EmbeddingStore.getEmbeddingCount(model);
       if (totalCount === 0) return results;
 
       const processedIDs = new Set<number>();
@@ -471,7 +475,7 @@ export class SemanticSearch {
       // so total memory is bounded by totalCount.
       const allBatches: Array<Array<{ itemId: number; embedding: Float32Array; searchText?: string }>> = [];
       for (let offset = 0; offset < totalCount; offset += batchSize) {
-        const batch = await EmbeddingStore.getAllEmbeddings(EMBEDDING_MODEL, {
+        const batch = await EmbeddingStore.getAllEmbeddings(model, {
           limit: batchSize,
           offset,
         });

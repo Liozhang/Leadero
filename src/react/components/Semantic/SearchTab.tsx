@@ -239,14 +239,22 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
                 }
               }}
             >
-              <span className="semantic-result-title">{r.title || `Item ${r.itemID}`}</span>
-              {r.type && <span className="semantic-result-type">{r.type}</span>}
-              <span
-                className="semantic-result-similarity"
-                style={{ color: getSimilarityColor(r.similarity) }}
-              >
-                {(r.similarity * 100).toFixed(0)}%
-              </span>
+              <div className="semantic-result-main">
+                <span className="semantic-result-title">{r.title || `Item ${r.itemID}`}</span>
+                {r.type && <span className="semantic-result-type">{r.type}</span>}
+                {r.sectionName && (
+                  <span className="semantic-result-section">{r.sectionName}</span>
+                )}
+                <span
+                  className="semantic-result-similarity"
+                  style={{ color: getSimilarityColor(r.similarity) }}
+                >
+                  {(r.similarity * 100).toFixed(0)}%
+                </span>
+              </div>
+              {r.snippet && (
+                <div className="semantic-result-snippet">{r.snippet}</div>
+              )}
             </div>
           ))}
         </div>

@@ -55,6 +55,10 @@ export function SemanticDashboard(): React.ReactElement {
   // Model info
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
 
+  // Index status — distinguishes "library not indexed" (show onboarding card)
+  // from "indexed but no matches" (show normal empty hint). null = not loaded yet.
+  const [indexStatus, setIndexStatus] = useState<{ metadataCount: number; chunkCount: number } | null>(null);
+
   // Race-condition guards for search / findSimilar (BUG-2)
   const searchRequestId = useRef(0);
   const similarRequestId = useRef(0);
@@ -67,6 +71,14 @@ export function SemanticDashboard(): React.ReactElement {
   const refreshModelInfo = useCallback(() => {
     semanticRequest<ModelInfo>('semantic.getModelInfo')
       .then(info => { if (info) setModelInfo(info); })
+      .catch(() => {});
+  }, []);
+
+  // Refresh index status — called on mount and after build/scan completes so
+  // the onboarding card appears/disappears correctly.
+  const refreshIndexStatus = useCallback(() => {
+    semanticRequest<{ metadataCount: number; chunkCount: number }>('semantic.getIndexStatus')
+      .then(status => { if (status) setIndexStatus(status); })
       .catch(() => {});
   }, []);
 
@@ -89,6 +101,8 @@ export function SemanticDashboard(): React.ReactElement {
       }) + (r.failedList ? `\n\nFailed items:\n${r.failedList}` : ''));
       // DATA-1: refresh model info to pick up new chunks / dimension changes
       refreshModelInfo();
+      // Refresh index counts so the onboarding card hides once chunks exist.
+      refreshIndexStatus();
     });
     const unsubBuildError = bridge.on('semantic.buildError', (r: { error: string }) => {
       setIsBuilding(false);
@@ -109,8 +123,11 @@ export function SemanticDashboard(): React.ReactElement {
     const unsubScanError = bridge.on('semantic.scanError', (r: { error: string }) => {
       setIsScanning(false);
       setScanProgress(null);
+      // Do NOT setHasScanned(true) on error — doing so makes DuplicatesTab fall
+      // through to the "No duplicates found!" branch, masking the real failure.
+      // The error is surfaced via the ErrorBanner above; leaving hasScanned=false
+      // keeps the scan button visible so the user can retry.
       setError(getString('semantic-scan-failed', { args: { error: r.error } }));
-      setHasScanned(true);
     });
 
     return () => {
@@ -121,7 +138,7 @@ export function SemanticDashboard(): React.ReactElement {
       unsubScanComplete();
       unsubScanError();
     };
-  }, [refreshModelInfo]);
+  }, [refreshModelInfo, refreshIndexStatus]);
 
   // BUG-4: watchdog — if build/scan stalls for >5 min, force-clear loading flags
   useEffect(() => {
@@ -143,10 +160,11 @@ export function SemanticDashboard(): React.ReactElement {
     return () => window.clearInterval(timer);
   }, [isBuilding, isScanning]);
 
-  // Load model info on mount
+  // Load model info + index status on mount
   useEffect(() => {
     refreshModelInfo();
-  }, [refreshModelInfo]);
+    refreshIndexStatus();
+  }, [refreshModelInfo, refreshIndexStatus]);
 
   const handleSearch = useCallback(async () => {
     const trimmed = searchQuery.trim();
@@ -287,6 +305,24 @@ export function SemanticDashboard(): React.ReactElement {
       {/* Error banner */}
       {error && (
         <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      )}
+
+      {/* Onboarding card — only when both indexes are empty and nothing is
+          in flight. Helps users understand they need to build an index before
+          search/similar/duplicates can return anything meaningful. */}
+      {indexStatus
+        && indexStatus.metadataCount === 0
+        && indexStatus.chunkCount === 0
+        && !isBuilding
+        && !isScanning && (
+        <div className="semantic-onboarding-card">
+          <div className="semantic-onboarding-title">
+            {getString('semantic-onboarding-title')}
+          </div>
+          <div className="semantic-onboarding-desc">
+            {getString('semantic-onboarding-desc')}
+          </div>
+        </div>
       )}
 
       {/* Search tab */}

@@ -60,14 +60,16 @@ export function SimilarTab({
                 }
               }}
             >
-              <span className="semantic-result-title">{r.title || `Item ${r.itemID}`}</span>
-              {r.type && <span className="semantic-result-type">{r.type}</span>}
-              <span
-                className="semantic-result-similarity"
-                style={{ color: getSimilarityColor(r.similarity) }}
-              >
-                {(r.similarity * 100).toFixed(0)}%
-              </span>
+              <div className="semantic-result-main">
+                <span className="semantic-result-title">{r.title || `Item ${r.itemID}`}</span>
+                {r.type && <span className="semantic-result-type">{r.type}</span>}
+                <span
+                  className="semantic-result-similarity"
+                  style={{ color: getSimilarityColor(r.similarity) }}
+                >
+                  {(r.similarity * 100).toFixed(0)}%
+                </span>
+              </div>
             </div>
           ))}
         </div>

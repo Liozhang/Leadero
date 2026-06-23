@@ -1602,6 +1602,8 @@ semantic-no-active-pane = No active Zotero pane
 semantic-no-item-selected = Please select an item first
 semantic-init-failed = Failed to initialize Semantic Search: { $error }
 semantic-limit-label = Results:
+semantic-onboarding-title = Build an index to get started
+semantic-onboarding-desc = Your library has not been indexed yet. Click "Build Full-Text Index" on the Search tab to enable semantic search, similar items, and duplicate detection.
 
 # Profile Window
 profile-title = User Model

@@ -1778,6 +1778,8 @@ export type FluentMessageId =
   | 'semantic-no-duplicates'
   | 'semantic-no-item-selected'
   | 'semantic-no-results'
+  | 'semantic-onboarding-desc'
+  | 'semantic-onboarding-title'
   | 'semantic-placeholder'
   | 'semantic-rebuild'
   | 'semantic-rebuild-confirm-label'

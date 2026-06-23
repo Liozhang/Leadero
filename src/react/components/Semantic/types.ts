@@ -14,6 +14,15 @@ export interface SearchResult {
   similarity: number;
   title?: string;
   type?: string;
+  /** Full-text preview: first ~200 chars of the highest-scoring chunk.
+   *  Only present for full-text (useFullText=true) searches. */
+  snippet?: string;
+  /** Section name (e.g. "Methods") of the highest-scoring chunk.
+   *  Only present for full-text searches. */
+  sectionName?: string;
+  /** Section category key (e.g. "method", "intro"). Used for filtering
+   *  and badge display. Only present for full-text searches. */
+  sectionCategory?: string;
 }
 
 export interface DuplicateGroup {
