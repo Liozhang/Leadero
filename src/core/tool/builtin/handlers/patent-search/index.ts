@@ -15,6 +15,7 @@
 import { getPrefDynamic } from "../../../../../utils/prefs";
 import { deduplicatePatents } from "../../../../patent/PatentDeduplicator";
 import { isEpoConfigured } from "../../../../patent/EpoOAuthClient";
+import providerHealthChecker from "../../../../search/ProviderHealthChecker";
 import type {
   PatentArticle,
   PatentSource,
@@ -56,48 +57,6 @@ import {
   paperToPatents,
   checkScholarlyInLibrary,
 } from "./citations";
-
-// Re-export shared types and all per-module handlers so consumers of
-// `./handlers/patent-search` see the same surface as the original file.
-export type { PatentSearchParams, SourceResult } from "./utils";
-export {
-  // sources
-  searchUspto,
-  mapUsptoToPatentArticle,
-  searchEpo,
-  parseEpoXmlResponse,
-  mapEpoDocToPatentArticle,
-  collectEpoNames,
-  collectEpoClass,
-  searchLens,
-  mapLensToPatentArticle,
-  searchPqai,
-  mapPqaiToPatentArticle,
-  searchJpo,
-  searchKipris,
-  parseKiprisXmlResponse,
-  mapKiprisToPatentArticle,
-} from "./sources";
-export {
-  // details
-  getPatentDetails,
-  getEpoPatentDetails,
-  getPatentFamily,
-  getPatentLegalStatus,
-  parseEpoLegalStatusXml,
-} from "./details";
-export {
-  // citations
-  tracePatentCitations,
-  tracePatentCitationsLens,
-  tracePatentCitationsEpo,
-  extractEpoReferences,
-  linkPatentsToPapers,
-  patentToScholarly,
-  paperToPatents,
-  checkScholarlyInLibrary,
-} from "./citations";
-export { epoDocId, parseDateRange, firstText } from "./utils";
 
 const handlers = {
   /**
@@ -155,18 +114,22 @@ const handlers = {
   },
 
   resolveSources(requested?: PatentSource[]): PatentSource[] {
-    if (requested && requested.length) return requested;
-    // Default: every source that has its credentials configured.
-    // As of 2026-06, all major patent APIs require credentials (no anonymous tier).
-    // If none configured, returns empty array; caller surfaces a unified hint.
+    if (requested && requested.length) {
+      // User/agent explicitly requested — filter out unreachable sources
+      const ok = new Set(providerHealthChecker.getAvailablePatentProviders());
+      return requested.filter(s => !ok.size || ok.has(s));
+    }
+    // Default: sources with confirmed connectivity (health = "ok").
+    // Falls back to credential-based check if no health data yet.
+    const available = providerHealthChecker.getAvailablePatentProviders();
+    if (available.length > 0) return available as PatentSource[];
+
     const sources: PatentSource[] = [];
     if (getPrefDynamic("apis.uspto.apiKey")) sources.push("uspto-odp");
     if (isEpoConfigured()) sources.push("epo-ops");
     if (getPrefDynamic("apis.lens.token")) sources.push("lens");
     if (getPrefDynamic("apis.pqai.token")) sources.push("pqai");
-    // KIPRIS implemented 2026-06 (KR patents via KIPRIS Plus Open API).
     if (getPrefDynamic("apis.kipris.apiKey")) sources.push("kipris");
-    // JPO has no public REST search API; apis.jpo.apiKey is reserved.
     return sources;
   },
 

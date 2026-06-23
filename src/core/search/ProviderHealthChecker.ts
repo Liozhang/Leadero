@@ -14,12 +14,14 @@
 import { getPrefDynamic } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
-type HealthStatus = "ok" | "unreachable" | "untested";
+type HealthStatus = "ok" | "unreachable" | "untested" | "testing";
 
 interface ProviderTestConfig {
   id: string;
-  category: "web" | "academic";
+  category: "web" | "academic" | "patent";
   prefKeys: string[];
+  /** Human-readable name for UI display. */
+  label: string;
   test: (keys: Record<string, string>) => Promise<boolean>;
 }
 
@@ -28,6 +30,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "serpapi",
     category: "web",
+    label: "SerpAPI",
     prefKeys: ["search.web.serpapi.apiKey"],
     test: async (keys) => {
       const url = `https://serpapi.com/search.json?engine=google&q=test&api_key=${encodeURIComponent(keys["search.web.serpapi.apiKey"])}&num=1`;
@@ -45,6 +48,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "serper",
     category: "web",
+    label: "Serper",
     prefKeys: ["search.web.serper.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://google.serper.dev/search", {
@@ -63,6 +67,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "brave",
     category: "web",
+    label: "Brave",
     prefKeys: ["search.web.brave.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("GET", "https://api.search.brave.com/res/v1/web/search?q=test&count=1", {
@@ -80,6 +85,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "tavily",
     category: "web",
+    label: "Tavily",
     prefKeys: ["search.web.tavily.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.tavily.com/search", {
@@ -97,6 +103,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "google",
     category: "web",
+    label: "Google CSE",
     prefKeys: ["search.web.google.apiKey", "search.web.google.cx"],
     test: async (keys) => {
       const url = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(keys["search.web.google.apiKey"])}&cx=${encodeURIComponent(keys["search.web.google.cx"])}&q=test&num=1`;
@@ -114,6 +121,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "perplexity",
     category: "web",
+    label: "Perplexity",
     prefKeys: ["search.web.perplexity.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.perplexity.ai/chat/completions", {
@@ -132,6 +140,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "exa",
     category: "web",
+    label: "Exa",
     prefKeys: ["search.web.exa.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.exa.ai/search", {
@@ -150,6 +159,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "bing",
     category: "web",
+    label: "Bing",
     prefKeys: ["search.web.bing.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("GET", "https://api.bing.microsoft.com/v7.0/search?q=test&count=1", {
@@ -167,6 +177,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "searxng",
     category: "web",
+    label: "SearXNG",
     prefKeys: ["search.web.searxng.instanceUrl"],
     test: async (keys) => {
       let instanceUrl = (keys["search.web.searxng.instanceUrl"] || "").trim().replace(/\/+$/, "");
@@ -186,6 +197,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
   {
     id: "dimensions",
     category: "academic",
+    label: "Dimensions",
     prefKeys: ["apis.dimensions.apiKey"],
     test: async (keys) => {
       const resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
@@ -201,10 +213,150 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
       return resp.status < 400;
     },
   },
+
+  // ── Academic (API key optional — only test when key is configured) ──
+  {
+    id: "semantic-scholar",
+    category: "academic",
+    label: "Semantic Scholar",
+    prefKeys: ["apis.semanticScholar.apiKey"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1&fields=paperId", {
+        headers: { Accept: "application/json", "x-api-key": keys["apis.semanticScholar.apiKey"], ...LEADERO_HTTP_HEADERS },
+        timeout: 8000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "core",
+    category: "academic",
+    label: "CORE",
+    prefKeys: ["apis.core.apiKey"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", "https://api.core.ac.uk/v3/search/works?q=test&limit=1", {
+        headers: { Accept: "application/json", Authorization: `Bearer ${keys["apis.core.apiKey"]}`, ...LEADERO_HTTP_HEADERS },
+        timeout: 15000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "pubmed",
+    category: "academic",
+    label: "PubMed",
+    prefKeys: ["apis.pubmed.apiKey"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/einfo.fcgi?db=pubmed&api_key=${encodeURIComponent(keys["apis.pubmed.apiKey"])}`, {
+        headers: { ...LEADERO_HTTP_HEADERS },
+        timeout: 8000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "github",
+    category: "academic",
+    label: "GitHub",
+    prefKeys: ["apis.github.token"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", "https://api.github.com/rate_limit", {
+        headers: { Accept: "application/vnd.github.v3+json", Authorization: `token ${keys["apis.github.token"]}`, ...LEADERO_HTTP_HEADERS },
+        timeout: 8000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+
+  // ── Patent (API key required) ──
+  {
+    id: "uspto-odp",
+    category: "patent",
+    label: "USPTO ODP",
+    prefKeys: ["apis.uspto.apiKey"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", `https://api.uspto.gov/api/v1/patent/applications/search?query=test&start=0&rows=1`, {
+        headers: { Accept: "application/json", "X-Api-Key": keys["apis.uspto.apiKey"], ...LEADERO_HTTP_HEADERS },
+        timeout: 15000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "epo-ops",
+    category: "patent",
+    label: "EPO OPS",
+    prefKeys: ["apis.epo.consumerKey", "apis.epo.consumerSecret"],
+    test: async (keys) => {
+      // Test = OAuth token exchange + minimal search
+      const { getEpoAccessToken } = await import("../patent/EpoOAuthClient");
+      const token = await getEpoAccessToken();
+      const resp = await Zotero.HTTP.request("GET", "https://ops.epo.org/3.2/rest-services/published-data/search?q=ti%3D%22test%22&range=1-1", {
+        headers: { Accept: "application/xml", Authorization: `Bearer ${token}`, ...LEADERO_HTTP_HEADERS },
+        timeout: 15000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "lens",
+    category: "patent",
+    label: "Lens.org",
+    prefKeys: ["apis.lens.token"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("POST", "https://api.lens.org/patent/search", {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${keys["apis.lens.token"]}`,
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body: JSON.stringify({ query: { bool: { must: [{ match_all: {} }] } }, size: 1 }),
+        timeout: 15000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "pqai",
+    category: "patent",
+    label: "PQAI",
+    prefKeys: ["apis.pqai.token"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", `https://api.projectpq.ai/search/102/?q=test&n=1&type=patent&token=${encodeURIComponent(keys["apis.pqai.token"])}`, {
+        headers: { Accept: "application/json", ...LEADERO_HTTP_HEADERS },
+        timeout: 15000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
+  {
+    id: "kipris",
+    category: "patent",
+    label: "KIPRIS",
+    prefKeys: ["apis.kipris.apiKey"],
+    test: async (keys) => {
+      const resp = await Zotero.HTTP.request("GET", `http://plus.kipris.or.kr/openapi/rest/patentntcl/patentBiblioSummaryInfoSearchQuery?accesskey=${encodeURIComponent(keys["apis.kipris.apiKey"])}&query=test&docsStart=1&docsCount=1&sortSpec=AD`, {
+        headers: { Accept: "application/xml", ...LEADERO_HTTP_HEADERS },
+        timeout: 15000,
+        responseType: "text",
+      } as any);
+      return resp.status < 400;
+    },
+  },
 ];
 
 const providerHealthChecker = {
   status: new Map<string, HealthStatus>(),
+  /** Per-provider in-flight dedup to prevent duplicate tests. */
+  _pending: new Map<string, Promise<boolean>>(),
 
   async runAllTests(): Promise<void> {
     // Reset all statuses to untested before re-testing
@@ -232,8 +384,52 @@ const providerHealthChecker = {
     await Promise.allSettled(tests);
   },
 
+  /** Run a single provider test (with in-flight dedup). */
+  async runSingleTest(id: string): Promise<HealthStatus> {
+    // Dedup: if already testing, await same promise
+    if (this._pending.has(id)) return this._pending.get(id)!.then(ok => ok ? "ok" : "unreachable");
+
+    const config = PROVIDER_TESTS.find(c => c.id === id);
+    if (!config) return "untested";
+
+    const keys: Record<string, string> = {};
+    for (const prefKey of config.prefKeys) {
+      const val = (getPrefDynamic(prefKey) as string)?.trim();
+      if (!val) { this.status.set(id, "untested"); return "untested"; }
+      keys[prefKey] = val;
+    }
+
+    this.status.set(id, "testing");
+    const promise = config.test(keys).finally(() => this._pending.delete(id));
+    this._pending.set(id, promise);
+
+    try {
+      const ok = await promise;
+      this.status.set(id, ok ? "ok" : "unreachable");
+      return ok ? "ok" : "unreachable";
+    } catch {
+      this.status.set(id, "unreachable");
+      return "unreachable";
+    }
+  },
+
+  /** Invalidate status when user changes a key. */
+  invalidateStatus(id: string): void {
+    this.status.set(id, "untested");
+  },
+
   getStatus(id: string): HealthStatus {
     return this.status.get(id) || "untested";
+  },
+
+  /** Get the provider test config by id. */
+  getTestConfig(id: string): ProviderTestConfig | undefined {
+    return PROVIDER_TESTS.find(c => c.id === id);
+  },
+
+  /** All provider configs in a given category. */
+  getProvidersByCategory(category: ProviderTestConfig["category"]): ProviderTestConfig[] {
+    return PROVIDER_TESTS.filter(c => c.category === category);
   },
 
   getUnavailableWebProviders(): string[] {
@@ -260,6 +456,46 @@ const providerHealthChecker = {
     const result: string[] = [];
     for (const config of PROVIDER_TESTS) {
       if (config.category === "web" && this.status.get(config.id) === "ok") {
+        result.push(config.id);
+      }
+    }
+    return result;
+  },
+
+  getAvailablePatentProviders(): string[] {
+    const result: string[] = [];
+    for (const config of PROVIDER_TESTS) {
+      if (config.category === "patent" && this.status.get(config.id) === "ok") {
+        result.push(config.id);
+      }
+    }
+    return result;
+  },
+
+  getUnavailablePatentProviders(): string[] {
+    const result: string[] = [];
+    for (const config of PROVIDER_TESTS) {
+      if (config.category === "patent" && this.status.get(config.id) === "unreachable") {
+        result.push(config.id);
+      }
+    }
+    return result;
+  },
+
+  getAvailableAcademicProviders(): string[] {
+    const result: string[] = [];
+    for (const config of PROVIDER_TESTS) {
+      if (config.category === "academic" && this.status.get(config.id) === "ok") {
+        result.push(config.id);
+      }
+    }
+    return result;
+  },
+
+  getUnavailableAcademicProviders(): string[] {
+    const result: string[] = [];
+    for (const config of PROVIDER_TESTS) {
+      if (config.category === "academic" && this.status.get(config.id) === "unreachable") {
         result.push(config.id);
       }
     }

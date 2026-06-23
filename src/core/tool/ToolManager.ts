@@ -643,12 +643,15 @@ export class ToolManager {
   /**
    * Apply provider health status to tool definitions.
    * Appends available/unreachable provider info to search-web description,
-   * filters dimensions from search-academic-literature sources enum,
+   * filters unreachable sources from patent and academic tool enums,
    * and annotates embedding-dependent tools when embedding is unavailable.
    */
   private _applyProviderHealth(tools: AITool[]): AITool[] {
     const available = providerHealthChecker.getAvailableWebProviders();
     const unavailable = providerHealthChecker.getUnavailableWebProviders();
+    const patentAvailable = providerHealthChecker.getAvailablePatentProviders();
+    const patentUnavailable = providerHealthChecker.getUnavailablePatentProviders();
+    const academicUnavailable = providerHealthChecker.getUnavailableAcademicProviders();
     const embeddingReady = this.isEmbeddingAvailable();
     for (const tool of tools) {
       if (tool.function.name === "search-web") {
@@ -661,10 +664,19 @@ export class ToolManager {
         }
         if (hint) tool.function.description += hint;
       }
+      if (tool.function.name === "search-patents" && typeof tool.function.parameters === "object") {
+        const sourcesParam = (tool.function.parameters as any).properties?.sources;
+        if (sourcesParam?.enum && patentUnavailable.length > 0) {
+          sourcesParam.enum = sourcesParam.enum.filter((s: string) => !patentUnavailable.includes(s));
+        }
+        if (patentAvailable.length > 0) {
+          tool.function.description += `\n\nAvailable patent sources (prefer these): ${patentAvailable.join(", ")}`;
+        }
+      }
       if (tool.function.name === "search-online-papers" && typeof tool.function.parameters === "object") {
         const sourcesParam = (tool.function.parameters as any).properties?.sources;
-        if (sourcesParam?.enum && providerHealthChecker.getStatus("dimensions") === "unreachable") {
-          sourcesParam.enum = sourcesParam.enum.filter((s: string) => s !== "dimensions");
+        if (sourcesParam?.enum && academicUnavailable.length > 0) {
+          sourcesParam.enum = sourcesParam.enum.filter((s: string) => !academicUnavailable.includes(s));
         }
       }
       if (ToolManager.EMBEDDING_ANNOTATED_TOOL_IDS.has(tool.function.name) && !embeddingReady) {

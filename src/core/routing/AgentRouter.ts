@@ -12,17 +12,21 @@ import type { AgentConfig, RouteBinding, RouteInput, ResolvedRoute } from "./typ
 import * as AgentStore from "./AgentStore";
 import SoulManager from "../soul/SoulManager";
 import { getPref, getPrefDynamic } from "../../utils/prefs";
+import providerHealthChecker from "../search/ProviderHealthChecker";
 
 /**
  * Patent tools are injected only when:
  *  1. patent.enabled === true (user explicitly toggled on), AND
- *  2. At least one patent API key is configured.
+ *  2. At least one patent provider has confirmed connectivity (health = "ok").
  *
- * Returns the tool ids to spread into agent tool arrays. Empty when disabled
- * (so agent definitions stay clean and users don't see phantom tools).
+ * Falls back to "any key configured" if health checks haven't run yet (startup race),
+ * so existing installations continue working until the first health check completes.
  */
 function patentTools(): string[] {
   if (!getPref("patent.enabled")) return [];
+  const hasOk = providerHealthChecker.getAvailablePatentProviders().length > 0;
+  if (hasOk) return ["search-patents", "get-patent-details"];
+  // Fallback: no health data yet, check raw key presence
   const hasKey =
     !!getPrefDynamic("apis.uspto.apiKey") ||
     !!getPrefDynamic("apis.epo.consumerKey") ||

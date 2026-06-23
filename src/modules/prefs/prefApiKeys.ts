@@ -2,6 +2,7 @@
 
 import { setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
 import { PREFIX } from "./prefUtils";
+import { bindProviderTestButtons } from "./prefProviderTest";
 
 /** API key field groups. Single source of truth — shared with prefEvents.ts for counting. */
 export interface ApiKeyFieldGroup {
@@ -71,6 +72,67 @@ function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
   input.addEventListener("change", () => setPrefDynamic(prefKey, input.value));
 }
 
+/**
+ * Provider → required API key fieldIds mapping.
+ * Fields not in the required list are hidden when the provider is selected.
+ * Empty array means the provider needs no key (all key fields hidden).
+ */
+const PROVIDER_KEYS: Record<string, string[]> = {
+  duckduckgo: [],
+  serper: ["search-web-serper"],
+  brave: ["search-web-brave"],
+  tavily: ["search-web-tavily"],
+  serpapi: ["search-web-serpapi"],
+  google: ["search-web-google", "search-web-google-cx"],
+  perplexity: ["search-web-perplexity"],
+  exa: ["search-web-exa"],
+  bing: ["search-web-bing"],
+  searxng: ["search-web-searxng"],
+  wikipedia: [],
+  archive: [],
+};
+
+/**
+ * Show only the API key fields required by the currently selected search provider.
+ * The form-grid contains a leading (label, menulist) pair for provider selection
+ * followed by (label, input) pairs for each key. We iterate children pairwise
+ * starting at index 2 to skip the provider selector itself.
+ */
+function updateProviderKeyVisibility(doc: Document) {
+  const providerEl = doc.getElementById(`${PREFIX}-search-web-provider`) as any;
+  if (!providerEl) return;
+  const formGrid = providerEl.closest(".form-grid") as HTMLElement | null;
+  if (!formGrid) return;
+
+  const selected = String(providerEl.value || "");
+  const required = PROVIDER_KEYS[selected] || [];
+  const requiredSet = new Set(required);
+
+  const children = Array.from(formGrid.children);
+  // children[0] = provider label, children[1] = menulist → skip; then (label, input) pairs
+  for (let i = 2; i + 1 < children.length; i += 2) {
+    const label = children[i] as HTMLElement;
+    const input = children[i + 1] as HTMLElement;
+    const inputId = input?.id || "";
+    // Extract fieldId suffix: "...-search-web-serpapi" → "search-web-serpapi"
+    const fieldId = inputId.replace(/^.*-search-web-/, "search-web-");
+    const show = requiredSet.has(fieldId);
+    if (label) label.style.display = show ? "" : "none";
+    if (input) input.style.display = show ? "" : "none";
+  }
+}
+
+/**
+ * Wire up the Default Search Engine menulist so that changing it filters the
+ * visible API key fields. Also applies the initial filter once on bind.
+ */
+function initProviderKeyFilter(doc: Document) {
+  const providerEl = doc.getElementById(`${PREFIX}-search-web-provider`);
+  if (!providerEl) return;
+  providerEl.addEventListener("command", () => updateProviderKeyVisibility(doc));
+  updateProviderKeyVisibility(doc);
+}
+
 /** Initialize all API key field bindings. */
 export function bindApiKeyEvents(doc: Document) {
   // Web Search / Academic / Patent groups: standard binding
@@ -92,5 +154,14 @@ export function bindApiKeyEvents(doc: Document) {
     input.value = (getPrefDynamic(prefKey) as string) || "";
     input.addEventListener("change", () => setPrefDynamic(prefKey, input.value));
     input.addEventListener("change", clearPdfCache);
+  }
+
+  // ── Web Search Provider → key field visibility filter ──
+  initProviderKeyFilter(doc);
+
+  // ── Provider test buttons (academic + patent) ──
+  for (const cat of ["academic", "patent"] as const) {
+    const groupContent = doc.querySelector(`[data-api-group-content="${cat}"]`) as HTMLElement | null;
+    if (groupContent) bindProviderTestButtons(doc, cat, groupContent);
   }
 }
