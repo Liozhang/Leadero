@@ -159,7 +159,24 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
 export class DiscoveryWindowBridge {
   private iframeWindow: Window | null = null;
   private destroyed = false;
-  private miningSessionIds = new Map<string, string>(); // domainId → sessionId
+  /**
+   * Tracks active mining per domain so cancel/cleanup can target the right
+   * pipeline session and MiningRun.
+   *
+   * previousStatus records the domain status BEFORE startMining flipped it
+   * to 'mining' so cancel/error can roll back to the correct user-facing
+   * status (H3) instead of always forcing 'active'.
+   */
+  private miningSessions = new Map<string, {
+    sessionId: string;
+    miningRunId: string | null;
+    previousStatus: import('../../types/discovery').DomainStatus;
+  }>();
+
+  /** Throttle timer for mining progress notifications (M5). */
+  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Pending throttled mining progress payload (M5). */
+  private pendingProgressEvent: any = null;
 
   initialize(win: Window): void {
     // Set on the XUL parent window (not iframe). The iframe uses __bridge (set by index.tsx).
@@ -247,14 +264,16 @@ export class DiscoveryWindowBridge {
           break;
         }
         case 'discovery.pauseDomain': {
-          const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          await store.updateDomainStatus(payload?.id, 'paused');
+          // F2: route through DomainManager for validated transition
+          const { default: domainManager } = await import('../../core/discovery/DomainManager');
+          await domainManager.transitionStatus(payload?.id, 'paused');
           result = true;
           break;
         }
         case 'discovery.resumeDomain': {
-          const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          await store.updateDomainStatus(payload?.id, 'active');
+          // F2: route through DomainManager for validated transition
+          const { default: domainManager } = await import('../../core/discovery/DomainManager');
+          await domainManager.transitionStatus(payload?.id, 'active');
           result = true;
           break;
         }
@@ -272,9 +291,20 @@ export class DiscoveryWindowBridge {
           const domainId = payload?.domainId;
           if (!domainId) { error = 'domainId is required'; break; }
 
+          // H3: capture previousStatus BEFORE startMining flips it to 'mining'.
+          // Preset's beforePipeline performs the actual transition via
+          // domainManager.startMining, which validates via transitionStatus.
+          const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
+          const existingDomain = await domainEntityStore.getDomain(domainId);
+          if (!existingDomain) {
+            error = `Domain ${domainId} not found`;
+            break;
+          }
+          const previousStatus = existingDomain.status as import('../../types/discovery').DomainStatus;
+
           const miningMode = payload?.miningMode || 'deep-mining';
           const sessionId = pipelineEngine.generateSessionId('research-project');
-          this.miningSessionIds.set(domainId, sessionId);
+          this.miningSessions.set(domainId, { sessionId, miningRunId: null, previousStatus });
 
           const config: Record<string, any> = {
             question: `Mining domain: ${domainId}`,
@@ -288,49 +318,70 @@ export class DiscoveryWindowBridge {
           (async () => {
             try {
               const { researchProjectPreset } = await import('../../core/pipeline/presets/research-project');
-              await pipelineEngine.startPipeline(
+              const pipelineResult = await pipelineEngine.startPipeline(
                 researchProjectPreset,
                 config as any,
                 (event: any) => {
+                  // Capture miningRunId emitted by preset via mutable state on success.
+                  // The preset reports sessionId in progress events; the actual
+                  // MiningRun id is stored on RunState._miningRunId. Since we
+                  // can't read RunState from here, we rely on the session → run
+                  // lookup done lazily in cancelMining.
                   this.sendNotifyToIframe('discovery.miningProgress', { ...event, domainId });
                   if (event.stage === 'done') {
                     this.sendNotifyToIframe('discovery.miningComplete', { domainId });
-                    this.miningSessionIds.delete(domainId);
+                    this.miningSessions.delete(domainId);
                   } else if (event.stage === 'error') {
                     this.sendNotifyToIframe('discovery.miningError', { domainId, error: event.detail });
-                    this.miningSessionIds.delete(domainId);
-                    // Roll back domain status so UI doesn't stay stuck on 'mining'
-                    (async () => {
-                      try {
-                        const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
-                        await domainEntityStore.updateDomainStatus(domainId, 'active');
-                      } catch { /* best effort */ }
-                    })();
+                    this.miningSessions.delete(domainId);
+                    // H3: roll back to previousStatus (not hardcoded 'active').
+                    // H1: also close any running MiningRun for this domain.
+                    this.handleMiningFailure(domainId, event.detail).catch(() => { /* best effort */ });
                   }
                 },
                 sessionId,
               );
+              // M1: PipelineEngine returns a fake-success result with
+              // data.error='already_running' when another pipeline is busy.
+              // The pre-check `isRunning()` above can race with another
+              // caller between the check and startPipeline. Detect the
+              // sentinel and roll back domain status so UI doesn't stay
+              // stuck on 'mining'.
+              if (pipelineResult?.data?.error === 'already_running') {
+                this.sendNotifyToIframe('discovery.miningError', {
+                  domainId,
+                  error: 'Mining already running (pipeline busy)',
+                });
+                this.miningSessions.delete(domainId);
+                this.handleMiningFailure(domainId, 'already_running').catch((e) => {
+                  Zotero.debug(`[Leadero] startMining already_running rollback failed: ${e}`);
+                });
+              }
             } catch (e: any) {
               this.sendNotifyToIframe('discovery.miningError', { domainId, error: e.message });
-              this.miningSessionIds.delete(domainId);
-              try {
-                const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
-                await domainEntityStore.updateDomainStatus(domainId, 'active');
-              } catch { /* best effort */ }
+              this.miningSessions.delete(domainId);
+              this.handleMiningFailure(domainId, e.message).catch(() => { /* best effort */ });
             }
           })();
 
           return; // Skip unified sendResponse
         }
         case 'discovery.cancelMining': {
-          const sessionId = this.miningSessionIds.get(payload?.domainId);
-          if (sessionId) {
+          const domainId = payload?.domainId;
+          if (!domainId) { error = 'domainId is required'; break; }
+          const session = this.miningSessions.get(domainId);
+          if (session) {
             const { default: engine } = await import('../../core/pipeline/PipelineEngine');
-            await engine.getInstance().cancel(sessionId);
-            // PipelineEngine only marks session as 'paused' — must reset domain status
-            const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
-            await domainEntityStore.updateDomainStatus(payload?.domainId, 'active');
-            this.miningSessionIds.delete(payload?.domainId);
+            await engine.getInstance().cancel(session.sessionId);
+            // H1: mark the MiningRun as cancelled via completeMiningRun so it
+            // doesn't stay 'running' forever.
+            // H3: restore domain to previousStatus (not hardcoded 'active').
+            await this.handleMiningFailure(domainId, 'cancelled');
+            this.miningSessions.delete(domainId);
+          } else {
+            // H1: zombie mining — domain stuck in 'mining' but no active session.
+            // Roll back and close orphaned runs.
+            await this.handleMiningFailure(domainId, 'cancelled');
           }
           result = true;
           break;
@@ -643,9 +694,36 @@ export class DiscoveryWindowBridge {
 
   /**
    * Push a notification to the Discovery iframe via postMessage.
+   *
+   * M5: mining progress events (type='detail' inside discovery.miningProgress)
+   * fire on every iteration. Throttle at 1s to prevent iframe postMessage
+   * flooding + excessive React re-renders. Terminal events (done/error) and
+   * phase changes are NOT throttled — they must reach the UI immediately.
    */
   sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
+
+    const isThrottleable = event === 'discovery.miningProgress'
+      && payload?.stage === 'executing'
+      && payload?.type !== 'phase';
+
+    if (isThrottleable) {
+      this.pendingProgressEvent = payload;
+      if (!this.progressThrottleTimer) {
+        this.progressThrottleTimer = setTimeout(() => {
+          this.progressThrottleTimer = null;
+          const ev = this.pendingProgressEvent;
+          this.pendingProgressEvent = null;
+          if (ev && !this.destroyed) this.dispatchNotify('discovery.miningProgress', ev);
+        }, 1000);
+      }
+      return;
+    }
+
+    this.dispatchNotify(event, payload);
+  }
+
+  private dispatchNotify(event: string, payload: any): void {
     try {
       const target = this.iframeWindow;
       if (!target || (target as any).closed) return;
@@ -658,19 +736,72 @@ export class DiscoveryWindowBridge {
     }
   }
 
+  /**
+   * H1 + H3: cancel/error cleanup.
+   *
+   * - Closes all 'running' MiningRun rows for the domain (marks 'failed'
+   *   with the given error detail, e.g. 'cancelled').
+   * - Restores the domain to its previousStatus (recorded before startMining)
+   *   instead of hardcoding 'active'. Falls back to 'active' if no record
+   *   exists (legacy/zombie state).
+   */
+  private async handleMiningFailure(domainId: string, errorDetail: string): Promise<void> {
+    try {
+      const { default: domainEntityStore } = await import('../../core/discovery/DomainEntityStore');
+      const { default: domainManager } = await import('../../core/discovery/DomainManager');
+
+      // H1: close orphaned 'running' MiningRuns for this domain.
+      try {
+        const runs = await domainEntityStore.getMiningRuns(domainId);
+        for (const run of runs) {
+          if (run.status === 'running') {
+            await domainEntityStore.completeMiningRun(run.id, { error: errorDetail });
+          }
+        }
+      } catch (e) {
+        Zotero.debug('[Leadero] handleMiningFailure: close mining runs failed: ' + e);
+      }
+
+      // H3: restore previousStatus (avoid hardcoded 'active').
+      const session = this.miningSessions.get(domainId);
+      const targetStatus = session?.previousStatus ?? 'active';
+      const current = await domainEntityStore.getDomain(domainId);
+      if (current && current.status === 'mining') {
+        try {
+          await domainManager.transitionStatus(domainId, targetStatus);
+        } catch {
+          // transitionStatus may reject if previousStatus is somehow not a
+          // valid transition from 'mining' (shouldn't happen — previousStatus
+          // was the prior state). Fall back to direct write.
+          await domainEntityStore.updateDomainStatus(domainId, targetStatus);
+        }
+      }
+    } catch (e) {
+      Zotero.debug('[Leadero] handleMiningFailure failed: ' + e);
+    }
+  }
+
   destroy(): void {
     this.destroyed = true;
-    // Cancel all running mining sessions (fire-and-forget to keep sync signature).
+    // Clear throttle timer (M5) — must happen before any further postMessage.
+    if (this.progressThrottleTimer) {
+      clearTimeout(this.progressThrottleTimer);
+      this.progressThrottleTimer = null;
+    }
+    this.pendingProgressEvent = null;
+    // Cancel all running mining sessions and roll back domain state.
     // Cancelled sessions are saved as 'paused' — user can clean up on next window open.
-    for (const sessionId of this.miningSessionIds.values()) {
+    for (const [domainId, session] of this.miningSessions.entries()) {
       (async () => {
         try {
           const { default: engine } = await import('../../core/pipeline/PipelineEngine');
-          await engine.getInstance().cancel(sessionId);
+          await engine.getInstance().cancel(session.sessionId);
         } catch { /* already stopping */ }
+        // H1: also close MiningRun + H3 restore previousStatus
+        this.handleMiningFailure(domainId, 'cancelled').catch(() => { /* best effort */ });
       })();
     }
-    this.miningSessionIds.clear();
+    this.miningSessions.clear();
     this.iframeWindow = null;
   }
 }
