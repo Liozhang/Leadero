@@ -1,7 +1,7 @@
 // ==================== Embedding Configuration ====================
 
 import { getString } from "../../utils/locale";
-import { getPref, setPref, getPrefDynamic, setPrefDynamic, clearPref } from "../../utils/prefs";
+import { getPrefDynamic, setPrefDynamic, clearPref } from "../../utils/prefs";
 import { PREFIX, NULL_WIN } from "./prefUtils";
 import { EMBEDDING_SERVER_MODES } from "./prefProviderConstants";
 
@@ -142,7 +142,7 @@ function handleEmbeddingProviderSelect(doc: Document) {
     setPrefDynamic("embedding.server.presetId", presetId);
     if (preset && serverUrl) {
       serverUrl.value = preset.baseUrl;
-      setPrefDynamic("embedding.server.url", preset.baseUrl);
+      setPrefDynamic("embedding.server.baseUrl", preset.baseUrl);
     }
     if (serverModel && preset) {
       serverModel.value = preset.recommendedModels[0] || "";
@@ -188,7 +188,7 @@ export function initEmbeddingConfigUI(doc: Document) {
   // Set initial values from prefs
   modeMenulist.value = (getPrefDynamic("embedding.mode") as string) || "api";
   localModelMenulist.value = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
-  if (serverUrl) serverUrl.value = (getPrefDynamic("embedding.server.url") as string) || "";
+  if (serverUrl) serverUrl.value = (getPrefDynamic("embedding.server.baseUrl") as string) || "";
   if (serverModel) serverModel.value = (getPrefDynamic("embedding.server.model") as string) || "";
   if (serverApiKey) serverApiKey.value = (getPrefDynamic("embedding.server.apiKey") as string) || "";
 
@@ -245,7 +245,7 @@ export function initEmbeddingConfigUI(doc: Document) {
 
   // Server config bindings
   serverUrl?.addEventListener("input", () => {
-    setPrefDynamic("embedding.server.url", serverUrl.value);
+    setPrefDynamic("embedding.server.baseUrl", serverUrl.value);
     // User manually changed URL → clear preset selection
     // Note: programmatic serverUrl.value = ... (preset select) does NOT fire input event, no race
     clearPref("embedding.server.presetId");

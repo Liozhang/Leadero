@@ -2,6 +2,7 @@
 
 import progressWindowManager from "../../../../progress/ProgressWindowManager";
 import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
+import { sleep } from "../../../../../utils/sleep";
 
 function normalizeDOI(doi: string): string {
   return doi.replace(/^https?:\/\/doi\.org\//i, "").trim().toLowerCase();
@@ -103,11 +104,6 @@ async function s2TitleToDoi(title: string, year?: string): Promise<string | null
   } catch {
     return null;
   }
-}
-
-/** Sleep helper for batch delay */
-function sleep(ms: number): Promise<void> {
-  return new Promise(r => setTimeout(r, ms));
 }
 
 // ── Handlers ─────────────────────────────────────────────────

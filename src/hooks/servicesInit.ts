@@ -265,11 +265,10 @@ export async function servicesInit(): Promise<void> {
   }
 
   // 4.1 MCP Client — connect to external MCP servers (optional)
-  let mcpManager: MCPManager | null = null;
   if (getPrefDynamic("mcp.client.enabled")) {
     try {
       await mcpClient.initialize();
-      mcpManager = new MCPManager(mcpClient);
+      new MCPManager(mcpClient);
     } catch (e) {
       Zotero.debug("[Leadero] MCP client init failed: " + e);
       appStateManager.setServiceStatus("MCPClient", "failed");

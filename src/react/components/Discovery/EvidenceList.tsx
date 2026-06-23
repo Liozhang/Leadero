@@ -17,11 +17,11 @@ import type { EntityEvidence } from '../../../types/discovery';
 
 function evidenceTypeLabel(type: string): string {
   const map: Record<string, string> = {
-    'pdf-text': getString('discovery-evidence-type-pdf-text') || 'PDF',
-    'webpage': getString('discovery-evidence-type-webpage') || 'Web',
-    'academic-search': getString('discovery-evidence-type-academic-search') || 'Search',
-    'imported': getString('discovery-evidence-type-imported') || 'Imported',
-    'ai-reasoning': getString('discovery-evidence-type-ai-reasoning') || 'AI Reasoning',
+    'pdf-text': getString('discovery-evidence-type-pdf-text'),
+    'webpage': getString('discovery-evidence-type-webpage'),
+    'academic-search': getString('discovery-evidence-type-academic-search'),
+    'imported': getString('discovery-evidence-type-imported'),
+    'ai-reasoning': getString('discovery-evidence-type-ai-reasoning'),
   };
   return map[type] || type;
 }
@@ -57,7 +57,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
 
   if (!evidence || evidence.length === 0) {
     return (
-      <EmptyState desc={getString('discovery-no-evidence') || 'No evidence recorded yet.'} />
+      <EmptyState desc={getString('discovery-no-evidence')} />
     );
   }
 
@@ -80,7 +80,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
                 </div>
               </div>
               <span className={`discovery-evidence-conf conf-${confidenceLevel}`}>
-                {getString(`discovery-evidence-confidence-${confidenceLevel}`) || confidenceLevel}
+                {getString(`discovery-evidence-confidence-${confidenceLevel}`)}
               </span>
             </div>
 
@@ -98,7 +98,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
                 className="discovery-evidence-source-btn"
                 onClick={() => handleOpenEvidence(ev)}
               >
-                {getString('discovery-evidence-open-source') || 'Open source'}
+                {getString('discovery-evidence-open-source')}
               </button>
             )}
           </div>

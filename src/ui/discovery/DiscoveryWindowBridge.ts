@@ -99,7 +99,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'discovery-mining-title', 'discovery-mining-wait', 'discovery-start-mining', 'discovery-start-research',
   // Actions
   'discovery-delete-confirm', 'discovery-delete-domain', 'discovery-delete-domain-confirm',
-  'discovery-delete-domain-error', 'discovery-pause', 'discovery-resume',
+  'discovery-delete-domain-confirm-again', 'discovery-delete-domain-error', 'discovery-pause', 'discovery-resume',
   // Search
   'discovery-search-placeholder',
   // Detail / Entity
@@ -148,13 +148,11 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
 ];
 
 export class DiscoveryWindowBridge {
-  private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private destroyed = false;
   private miningSessionIds = new Map<string, string>(); // domainId → sessionId
 
   initialize(win: Window): void {
-    this.win = win;
     // Set on the XUL parent window (not iframe). The iframe uses __bridge (set by index.tsx).
     (win as any).__discoveryBridge = this;
   }
@@ -664,7 +662,6 @@ export class DiscoveryWindowBridge {
       })();
     }
     this.miningSessionIds.clear();
-    this.win = null;
     this.iframeWindow = null;
   }
 }

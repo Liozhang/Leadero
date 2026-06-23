@@ -505,7 +505,7 @@ export class ChatWindowBridge {
             // === Sidebar ===
             'sidebar-soul-label', 'sidebar-agent-label', 'sidebar-export-chat', 'sidebar-import-history',
             'sidebar-jump-placeholder', 'sidebar-jump-not-found',
-            'sidebar-error-switch-soul', 'sidebar-error-export', 'sidebar-error-import', 'sidebar-delete-confirm', 'chat-sidebar-delete-confirm', 'settings-default',
+            'sidebar-error-switch-soul', 'sidebar-error-export', 'sidebar-error-import', 'chat-sidebar-delete-confirm', 'settings-default',
             'menuitem-leadero-label',
             // === Settings (shared keys used in XUL prefs and chat UI) ===
             'settings-soul-personality', 'settings-soul-values', 'settings-soul-constraints',

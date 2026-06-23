@@ -1,6 +1,6 @@
 /** Extracted from DomainDetail.tsx */
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { PostMessageBridge } from '../../bridge/PostMessageBridge';
+import { PostMessageBridge } from '../../../bridge/PostMessageBridge';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import type { ResearchDomain, DomainEntity, EntityType } from '../../../types/discovery';
