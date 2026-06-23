@@ -1,4 +1,5 @@
 import type { AgentAction } from "../../types/agent";
+import { extractItemIds } from "../../utils/extractItemIds";
 
 export interface CitationWarning {
   raw: string;
@@ -43,7 +44,8 @@ export class CitationVerifier {
 
     // Phase 1: Validate [[itemId:N]] citations
     annotated = CitationVerifier.validateItemIdCitations(annotated, knownIds, warnings);
-    // Count valid and total from itemId citations
+    // Count occurrences (NOT deduped — duplicate citations each count toward
+    // totalCount/validCount, affecting confidence ratio). Cannot use extractItemIds here.
     const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
     let m: RegExpExecArray | null;
     while ((m = itemIdPattern.exec(annotated)) !== null) {
@@ -82,15 +84,14 @@ export class CitationVerifier {
     for (const action of actions) {
       const resultText = action.result || "";
 
-      // Parse [[itemId:N]] from result text
-      const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
-      let match: RegExpExecArray | null;
-      while ((match = itemIdPattern.exec(resultText)) !== null) {
-        ids.add(parseInt(match[1], 10));
+      // Parse [[itemId:N]] from result text (Set dedupes — extractItemIds safe here)
+      for (const id of extractItemIds(resultText)) {
+        ids.add(id);
       }
 
       // Parse "id": N or "id":N JSON patterns
       const jsonIdPattern = /"id"\s*:\s*(\d+)/g;
+      let match: RegExpExecArray | null;
       while ((match = jsonIdPattern.exec(resultText)) !== null) {
         ids.add(parseInt(match[1], 10));
       }
@@ -192,7 +193,9 @@ export class CitationVerifier {
     knownIds: Set<number>,
     warnings: CitationWarning[],
   ): string {
-    // Collect all citations first to avoid regex issues with replacement
+    // Collect all citations first to avoid regex issues with replacement.
+    // Needs match.index and match[0] (raw text) for splice-based in-place edits
+    // — cannot use extractItemIds which only returns ids without positions.
     const citations: Array<{ raw: string; id: number; index: number }> = [];
     const pattern = /\[\[itemId:(\d+)\]\]/g;
     let match: RegExpExecArray | null;

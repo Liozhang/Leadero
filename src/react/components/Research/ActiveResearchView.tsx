@@ -26,6 +26,17 @@ interface ActiveResearchViewProps {
     dimensions: string[];
     sections: string[];
     toolCallCount: number;
+    semanticProgress?: {
+      evidenceCount: number;
+      dimensionsDiscovered: number;
+      dimensionsInvestigated: number;
+      learningsCount: number;
+      warningsCount: number;
+      sectionsCompleted: number;
+      sectionsTotal: number;
+    };
+    directionHint?: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
+    directionDescription?: string;
   };
   warnings?: string[];
   onCancel: () => void;
@@ -101,6 +112,15 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
         </div>
       )}
 
+      {/* Semantic progress (P2-11) — direction hint + key metrics */}
+      {progress.directionHint && (
+        <SemanticProgressBar
+          hint={progress.directionHint}
+          description={progress.directionDescription}
+          semantic={progress.semanticProgress}
+        />
+      )}
+
       {/* Warnings panel */}
       {warnings && warnings.length > 0 && (
         <div className="research-dash-warnings">
@@ -169,5 +189,89 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
         {getString('research-close-hint')}
       </div>
     </div>
+  );
+}
+
+// ── SemanticProgressBar (P2-11) ──
+//
+// Displays a one-line directional hint plus key research metrics
+// (evidence count, dimensions investigated, learnings). Styled inline
+// with existing research-* tokens; uses direction-specific accent colors
+// to signal research health at a glance.
+//
+// Direction hint → locale key map. getString() must not be called at
+// module top level (locale cache is async-loaded); resolved inside the
+// component body instead.
+
+const DIRECTION_LABEL_KEYS: Record<string, string> = {
+  on_track: 'research-direction-on_track',
+  exploring: 'research-direction-exploring',
+  narrowing: 'research-direction-narrowing',
+  stuck: 'research-direction-stuck',
+  pivoting: 'research-direction-pivoting',
+};
+
+function SemanticProgressBar({ hint, description, semantic }: {
+  hint: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
+  description?: string;
+  semantic?: {
+    evidenceCount: number;
+    dimensionsDiscovered: number;
+    dimensionsInvestigated: number;
+    learningsCount: number;
+    warningsCount: number;
+    sectionsCompleted: number;
+    sectionsTotal: number;
+  };
+}): React.ReactElement | null {
+  // Don't render until we have at least a direction; empty metrics are fine to show.
+  if (!hint) return null;
+
+  const labelKey = DIRECTION_LABEL_KEYS[hint];
+  const label = labelKey ? getString(labelKey) : hint;
+  const hasMetrics = semantic && (semantic.evidenceCount > 0 || semantic.dimensionsInvestigated > 0);
+
+  return (
+    <div className={`research-semantic research-semantic-${hint}`}>
+      <div className="research-semantic-header">
+        <span className="research-semantic-badge" aria-label={label}>{label}</span>
+        {description && (
+          <span className="research-semantic-desc">{description}</span>
+        )}
+      </div>
+      {hasMetrics && (
+        <div className="research-semantic-metrics">
+          <MetricChip
+            label={getString('research-metric-evidence')}
+            value={semantic!.evidenceCount}
+            show={semantic!.evidenceCount > 0}
+          />
+          <MetricChip
+            label={getString('research-metric-dimensions')}
+            value={`${semantic!.dimensionsInvestigated}/${semantic!.dimensionsDiscovered}`}
+            show={semantic!.dimensionsDiscovered > 0}
+          />
+          <MetricChip
+            label={getString('research-metric-learnings')}
+            value={semantic!.learningsCount}
+            show={semantic!.learningsCount > 0}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MetricChip({ label, value, show }: {
+  label: string;
+  value: number | string;
+  show: boolean;
+}): React.ReactElement | null {
+  if (!show) return null;
+  return (
+    <span className="research-semantic-metric">
+      <span className="research-semantic-metric-label">{label}</span>
+      <span className="research-semantic-metric-value">{value}</span>
+    </span>
   );
 }

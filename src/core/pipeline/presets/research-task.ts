@@ -35,6 +35,7 @@ import {
   recordEvidenceError,
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
+import { build as buildCognitiveResume } from '../CognitiveResumeBuilder';
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, SubTaskDef, PhaseContext } from '../types';
 import { noteMarkdownToHtml } from '../../../utils/markdown';
 import { getString } from '../../../utils/locale';
@@ -382,6 +383,7 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_DIMENSIONS,
+        pauseAfter: true,
       },
       {
         id: 'investigation',
@@ -418,6 +420,7 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: false,
         maxSubTasks: MAX_SECTIONS,
+        pauseAfter: true,
         qualityGate: (state: RunState) => {
           const output = state.phaseOutputs['outline'] || '';
           const sections = parseSections(output);
@@ -471,6 +474,33 @@ export const researchTaskPreset: PipelinePreset = {
             }
           }
 
+          // Aggregate checks (only when corpus is large enough to be meaningful).
+          // Threshold: 50+ total citations across all sections.
+          const allCitationsCount = sections.reduce((sum, [, content]) => {
+            const text = typeof content === 'string' ? content : '';
+            return sum + (text.match(/\[\[itemId:\d+\]\]/g) || []).length;
+          }, 0);
+          if (allCitationsCount >= 50) {
+            // Per-domain standards resolved in afterInit via
+            // DimensionRegistry.getValidationStandards (P3-#17). Falling back
+            // to defaults preserves backward compatibility when the registry
+            // is unavailable or the domain has no custom standards.
+            const standards = (state.mutable._validationStandards || {}) as {
+              coverageThreshold?: number;
+              strictCitationBalance?: boolean;
+            };
+            warnings.push(
+              ...checkDimensionCoverage(
+                state, sections, standards.coverageThreshold ?? 0.5,
+              ),
+            );
+            warnings.push(
+              ...checkCitationBalance(
+                state, sections, standards.strictCitationBalance === true,
+              ),
+            );
+          }
+
           return warnings;
         },
         loop: {
@@ -500,6 +530,43 @@ export const researchTaskPreset: PipelinePreset = {
       const base = createExplorationHooks({ isProject: false });
       return {
         ...base,
+        buildMessage: async (ctx: PhaseContext, subTask?: SubTaskDef): Promise<string> => {
+          const msg = await base.buildMessage(ctx, subTask);
+          // Inject cognitive resume summary on first buildMessage call after resume
+          let withResume = msg;
+          if (!ctx.mutable._cognitiveResumeInjected && ctx.mutable._cognitiveResumeSummary) {
+            (ctx.mutable as any)._cognitiveResumeInjected = true;
+            withResume = `${ctx.mutable._cognitiveResumeSummary}\n\n${msg}`;
+          }
+
+          // P2-#10: Inject relevant evidence from SemanticMemoryRetriever.
+          // Searches pipeline evidence entries via semantic + keyword search
+          // and appends top-5 matches so the agent can reuse prior findings.
+          try {
+            const { default: retriever } = await import('../../../core/memory/SemanticMemoryRetriever');
+            const adapter = ctx.mutable._evidence as any;
+            const entries = adapter?.getEntries?.() || [];
+            if (entries.length > 0) {
+              const relevant = await retriever.search(ctx.config.question, {
+                evidenceEntries: entries.map((e: any) => ({
+                  title: e.title,
+                  excerpt: e.excerpt,
+                  source: e.source,
+                  type: e.type,
+                })),
+                limit: 5,
+              });
+              if (relevant.length > 0) {
+                const evidenceContext = relevant
+                  .map(r => `[${r.source}] ${r.content.slice(0, 200)}`)
+                  .join('\n');
+                return `${withResume}\n\n## Semantically Relevant Evidence\n${evidenceContext}`;
+              }
+            }
+          } catch { /* non-blocking */ }
+
+          return withResume;
+        },
         onPhaseComplete: async (_output: any, state: RunState) => {
           // Register AI-defined dimensions on GraphTracker for Phase 2 attribution.
           // parseDimensions re-extracts titles from exploration output using the same
@@ -510,6 +577,10 @@ export const researchTaskPreset: PipelinePreset = {
             .filter(label => label && label.length > 0);
           if (dims.length > 0) {
             researchGraphTracker.setDimensions(dims);
+            // Persist for CoverageCheck in section-writing qualityGate.
+            // Cannot rely on GraphTracker alone since it doesn't expose
+            // a per-itemId dimension map; we map by title overlap instead.
+            state.mutable._discoveredDimensions = dims;
           }
           // Flush evidence accumulated during exploration (Orchestrator parity).
           try { await state.evidenceStore.flush(); } catch (e) { Zotero.debug('[Leadero] research-task: Phase 1 evidence flush failed: ' + e); /* non-blocking */ }
@@ -522,6 +593,40 @@ export const researchTaskPreset: PipelinePreset = {
       const base = createInvestigationHooks({ isProject: false });
       return {
         ...base,
+        buildMessage: async (ctx: PhaseContext, subTask?: SubTaskDef): Promise<string> => {
+          const msg = base.buildMessage(ctx, subTask);
+
+          // P2-#10: Inject relevant evidence on first subtask only.
+          // Uses _evidenceInjected mutable flag to avoid repeating the
+          // (potentially expensive) search on every dimension subtask.
+          if (ctx.mutable._evidenceInjected) return msg;
+          (ctx.mutable as any)._evidenceInjected = true;
+
+          try {
+            const { default: retriever } = await import('../../../core/memory/SemanticMemoryRetriever');
+            const adapter = ctx.mutable._evidence as any;
+            const entries = adapter?.getEntries?.() || [];
+            if (entries.length > 0) {
+              const relevant = await retriever.search(ctx.config.question, {
+                evidenceEntries: entries.map((e: any) => ({
+                  title: e.title,
+                  excerpt: e.excerpt,
+                  source: e.source,
+                  type: e.type,
+                })),
+                limit: 5,
+              });
+              if (relevant.length > 0) {
+                const evidenceContext = relevant
+                  .map(r => `[${r.source}] ${r.content.slice(0, 200)}`)
+                  .join('\n');
+                return `${msg}\n\n## Semantically Relevant Evidence\n${evidenceContext}`;
+              }
+            }
+          } catch { /* non-blocking */ }
+
+          return msg;
+        },
         onSubTaskStart: (subIndex: number, subTask: SubTaskDef, state: RunState) => {
           researchGraphTracker.setCurrentDimension(subIndex);
           state.mutable._currentDimensionIndex = subIndex;
@@ -601,6 +706,41 @@ export const researchTaskPreset: PipelinePreset = {
         ...reviewHooks,
         onPhaseComplete: async (_output: any, state: RunState) => {
           try { state.evidenceStore.setPhaseLabel('Phase 5: Review'); } catch { /* non-blocking */ }
+
+          // Cross-soul review: peer-reviewer soul evaluates the report
+          try {
+            const { review: crossSoulReview } = await import('../../../core/validation/CrossSoulValidator');
+            const crossWarnings = await crossSoulReview(state);
+            if (crossWarnings.length > 0) {
+              if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+              state.mutable._qualityWarnings.push(...crossWarnings);
+            }
+          } catch (e) {
+            Zotero.debug(`[Leadero] research-task: cross-soul review failed (non-blocking): ${e}`);
+          }
+
+          // CorrectionLoop (P2 #9): when reviewer says "revise" or "reject",
+          // generate a structured revision plan from the stored ReviewResult
+          // and append revision instructions to the review phase output. The
+          // review phase agent incorporates these into the final merged report.
+          // Basic version: no AI call, no phase rollback.
+          try {
+            const { generateRevisionPlan, buildRevisionPrompt } = await import('../../../core/validation/CorrectionLoop');
+            const crossReview = (state.mutable as any)._crossSoulReview;
+            if (crossReview && (crossReview.overallAssessment === 'revise' || crossReview.overallAssessment === 'reject')) {
+              const plan = generateRevisionPlan(crossReview);
+              if (plan) {
+                const reviewOutput = state.phaseOutputs['review'];
+                if (typeof reviewOutput === 'string') {
+                  state.phaseOutputs['review'] = reviewOutput + '\n\n' + buildRevisionPrompt(plan);
+                }
+                // Store plan for buildResult / debugging consumption
+                (state.mutable as any)._revisionPlan = plan;
+              }
+            }
+          } catch (e) {
+            Zotero.debug(`[Leadero] research-task: correction loop failed (non-blocking): ${e}`);
+          }
         },
       };
     })(),
@@ -670,6 +810,38 @@ export const researchTaskPreset: PipelinePreset = {
     // Report collection creation failure if any (non-blocking degradation)
     if (state.mutable._collectionError) {
       state.report('Warning: collection creation failed — evidence will still be archived to notes');
+    }
+
+    // ── P2-#8: HypothesisTree — initialize with research question as root hypothesis ──
+    // Stored in mutable._hypothesisTree; serialized to mutable._hypothesisTreeSerialized
+    // on checkpoint save (see PipelineEngine.buildPhaseState).
+    // All failures are non-blocking: a missing tree only degrades branch tracking,
+    // not pipeline correctness.
+    try {
+      const { HypothesisTree } = await import('../HypothesisTree');
+      const tree = new HypothesisTree();
+      tree.initialize(state.config.question, 'afterInit');
+      state.mutable._hypothesisTree = tree;
+    } catch (e) {
+      Zotero.debug(`[Leadero] afterInit: HypothesisTree init failed (non-blocking): ${e}`);
+    }
+
+    // ── P3-#17: Resolve per-domain validation standards ──
+    // Loads the domain's validationStandards from DimensionRegistry once
+    // (async) and stores the resolved object in mutable._validationStandards
+    // so the sync section-writing qualityGate can read it without making the
+    // PhaseDefinition.qualityGate signature async.
+    //
+    // Domain id mirrors research-project.ts convention: config.params?.domainId.
+    // When absent, registry returns defaults — backward compatible with
+    // pre-P3 runs and one-shot task pipelines that don't track a domain id.
+    try {
+      const { default: dimRegistry } = await import('../DimensionRegistry');
+      const domainId = state.config.params?.domainId as string | undefined;
+      state.mutable._validationStandards = await dimRegistry.getValidationStandards(domainId);
+    } catch (e) {
+      // Registry unavailable — qualityGate falls back to inline defaults.
+      Zotero.debug(`[Leadero] afterInit: validation standards resolve failed (non-blocking): ${e}`);
     }
 
     // ── Pre-search (non-blocking, best-effort) ──
@@ -799,7 +971,49 @@ export const researchTaskPreset: PipelinePreset = {
         .filter(label => label && label.length > 0);
       if (dims.length > 0) {
         researchGraphTracker.setDimensions(dims);
+        // Restore mutable copy consumed by CoverageCheck (mirrors onPhaseComplete).
+        state.mutable._discoveredDimensions = dims;
       }
+    }
+
+    // ── Cognitive Resume Summary ──
+    // Build a structured resume summary so the AI knows where it left off.
+    // Injected once by buildMessage (see exploration hooks below).
+    const resumeSummary = buildCognitiveResume(state);
+    state.mutable._cognitiveResumeSummary = resumeSummary;
+    state.mutable._cognitiveResumeInjected = false;
+
+    // ── P2-#8: HypothesisTree restore ──
+    // Tree was serialized as JSON at checkpoint time (HypothesisTree instances
+    // are not directly JSON-serializable). Rebuild from the serialized blob.
+    // The serialized blob is consumed by PipelineEngine.buildPhaseState on the
+    // next checkpoint save, so we re-derive it here for consistency.
+    try {
+      const treeSerialized = state.mutable._hypothesisTreeSerialized as string | undefined;
+      if (treeSerialized) {
+        const { HypothesisTree } = await import('../HypothesisTree');
+        const tree = new HypothesisTree();
+        if (tree.deserialize(treeSerialized)) {
+          state.mutable._hypothesisTree = tree;
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] onResume: HypothesisTree restore failed (non-blocking): ${e}`);
+    }
+
+    // ── P3-#17: Re-resolve validation standards ──
+    // _validationStandards is JSON-serializable so it survives checkpoint
+    // save/restore, but re-resolving on resume keeps the pipeline honest if
+    // the domain's DimensionRegistry config changed between sessions. Mirrors
+    // afterInit's resolve step so the sync qualityGate always has fresh data.
+    try {
+      const { default: dimRegistry } = await import('../DimensionRegistry');
+      const domainId = state.config.params?.domainId as string | undefined;
+      state.mutable._validationStandards = await dimRegistry.getValidationStandards(domainId);
+    } catch (e) {
+      // Falls back to whatever was restored from metadata, or qualityGate
+      // will use its inline defaults.
+      Zotero.debug(`[Leadero] onResume: validation standards resolve failed (non-blocking): ${e}`);
     }
   },
 
@@ -942,6 +1156,46 @@ export const researchTaskPreset: PipelinePreset = {
       }
     } catch { /* non-blocking */ }
 
+    // ── P2-#8: HypothesisTree summary ──
+    // Append the tree summary to warnings so users see if forks were explored.
+    // Tree state is best-effort: a missing/empty tree adds nothing.
+    const hypothesisWarnings: string[] = [];
+    try {
+      const tree = state.mutable._hypothesisTree as any;
+      if (tree && typeof tree.getSummary === 'function') {
+        const treeSummary = tree.getSummary();
+        if (treeSummary) hypothesisWarnings.push(treeSummary);
+      }
+    } catch { /* non-blocking */ }
+
+    // ── P3-#14: BeliefRevisor — detect evidence contradictions ──
+    // Consumes ContradictionRecord[] from EvidenceChain when an instance
+    // was attached to state.mutable._evidenceChain (populated by future
+    // pipeline hooks that call chain.linkClaimToEvidence). Basic version
+    // only FLAGS conflicts — it never mutates Brain concepts.
+    //
+    // Non-blocking: any failure (missing chain, import error, etc.) is
+    // swallowed. The warnings array stays clean when there is nothing to
+    // report. The structured Conflict[] is stored on mutable so downstream
+    // consumers (UI, future auto-revision) can read it without re-parsing
+    // the warnings string.
+    const beliefConflictWarnings: string[] = [];
+    try {
+      const { detectConflicts, formatConflictReport } = await import('../../brain/BeliefRevisor');
+      const chain = state.mutable._evidenceChain as
+        | { detectContradictions?: () => any[] }
+        | undefined;
+      const contradictions = chain?.detectContradictions?.() ?? [];
+      const conflicts = detectConflicts(contradictions);
+      if (conflicts.length > 0) {
+        const report = formatConflictReport(conflicts);
+        if (report) beliefConflictWarnings.push(report);
+        state.mutable._beliefConflicts = conflicts;
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] research-task: BeliefRevisor failed (non-blocking): ${e}`);
+    }
+
     return {
       sessionId,
       pipelineType: 'research-task',
@@ -965,6 +1219,8 @@ export const researchTaskPreset: PipelinePreset = {
             ...(state.mutable._stagnationWarnings || []),
             ...(state.mutable._qualityWarnings || []),
             ...(state.mutable._evidenceErrors || []),
+            ...hypothesisWarnings,
+            ...beliefConflictWarnings,
           ],
         },
       },
@@ -975,6 +1231,8 @@ export const researchTaskPreset: PipelinePreset = {
         ...(state.mutable._stagnationWarnings || []),
         ...(state.mutable._qualityWarnings || []),
         ...(state.mutable._evidenceErrors || []),
+        ...hypothesisWarnings,
+        ...beliefConflictWarnings,
       ],
       completedAt: Date.now(),
     };
@@ -1099,4 +1357,224 @@ function jaccardSimilarity(textA: string, textB: string): number {
   let intersection = 0;
   for (const word of setA) { if (setB.has(word)) intersection++; }
   return intersection / (setA.size + setB.size - intersection);
+}
+
+// ── Quality Gates: CoverageCheck & CitationBalanceCheck ──
+
+/**
+ * CoverageCheck — flag when cited items cover < threshold of discovered dimensions.
+ *
+ * EvidenceEntry has no dimension field, so we map itemId → dimension via
+ * title keyword overlap (same heuristic as findBestDimensionMatch). A dimension
+ * is "covered" if at least one cited item's title clears the 0.1 overlap bar.
+ *
+ * `coverageThreshold` (0-1) is the minimum fraction of dimensions that must be
+ * covered to avoid a warning. Defaults to 0.5 (backward compatible with P2).
+ * Per-domain thresholds are resolved in afterInit via
+ * DimensionRegistry.getValidationStandards (P3-#17) and stored in
+ * mutable._validationStandards.
+ *
+ * Only invoked when total citations >= 50 (gate enforced by caller).
+ */
+function checkDimensionCoverage(
+  state: RunState,
+  sections: [string, unknown][],
+  coverageThreshold: number = 0.5,
+): string[] {
+  // Guard against invalid thresholds — fall back to 0.5 to preserve old behavior.
+  const threshold = (typeof coverageThreshold === 'number'
+    && coverageThreshold > 0 && coverageThreshold <= 1)
+    ? coverageThreshold
+    : 0.5;
+
+  const dims = state.mutable._discoveredDimensions as string[] | undefined;
+  if (!dims || dims.length === 0) return [];
+
+  // Collect unique cited itemIds across all sections.
+  const citedItemIds = new Set<number>();
+  for (const [, content] of sections) {
+    const text = typeof content === 'string' ? content : '';
+    for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
+      const id = parseInt(m[1], 10);
+      if (id > 0) citedItemIds.add(id);
+    }
+  }
+  if (citedItemIds.size === 0) return [];
+
+  // Map itemId → title via evidence entries (preferred) or Zotero.Items.get fallback.
+  const entries = getEvidenceEntries(state);
+  const itemIdToTitle = new Map<number, string>();
+  for (const e of entries) {
+    if (e.parentItemId && e.parentItemId > 0 && e.title) {
+      itemIdToTitle.set(e.parentItemId, e.title);
+    }
+  }
+  // Fill any gaps with Zotero.Items.get (try/catch per item — not all ids may be loaded).
+  for (const id of citedItemIds) {
+    if (!itemIdToTitle.has(id)) {
+      try {
+        const item = Zotero.Items.get(id);
+        const title = item?.getField?.('title');
+        if (title) itemIdToTitle.set(id, title);
+      } catch { /* skip inaccessible item */ }
+    }
+  }
+
+  // Count coverage: a dimension is covered if >=1 cited item title matches it.
+  const tokenize = (text: string): Set<string> =>
+    new Set(text.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
+
+  let covered = 0;
+  for (const dim of dims) {
+    const dimWords = tokenize(dim);
+    if (dimWords.size === 0) { covered++; continue; }
+    let isCovered = false;
+    for (const id of citedItemIds) {
+      const title = itemIdToTitle.get(id);
+      if (!title) continue;
+      const titleWords = tokenize(title);
+      let overlap = 0;
+      for (const w of dimWords) { if (titleWords.has(w)) overlap++; }
+      if (overlap / dimWords.size >= 0.1) { isCovered = true; break; }
+    }
+    if (isCovered) covered++;
+  }
+
+  const ratio = covered / dims.length;
+  if (ratio < threshold) {
+    return [
+      `[Coverage] Citations cover only ${covered}/${dims.length} discovered dimensions (${Math.round(ratio * 100)}%, threshold ${Math.round(threshold * 100)}%) — sections may be ignoring major aspects of the question`,
+    ];
+  }
+  return [];
+}
+
+/**
+ * CitationBalanceCheck — detect citation over-concentration.
+ *
+ * Three signals (each emits a separate warning so the report can rank severity):
+ *   1. Single itemId cited >40% of the time (source over-reliance)
+ *      In strict mode (P3-#17), threshold drops to 25% — clinical / systematic
+ *      review domains expect broader sourcing than literature surveys.
+ *   2. Single creator (author) accounts for >50% of cited items
+ *      In strict mode, threshold drops to 35%.
+ *   3. Single publication year accounts for >50% of cited items
+ *      In strict mode, threshold drops to 40%.
+ *
+ * Zotero API access is wrapped in try/catch — checks degrade silently
+ * (return no warning) if items cannot be loaded. Only invoked when
+ * total citations >= 50 (gate enforced by caller).
+ */
+function checkCitationBalance(
+  state: RunState,
+  sections: [string, unknown][],
+  strict: boolean = false,
+): string[] {
+  const warnings: string[] = [];
+
+  // Per-domain thresholds — strict mode tightens the bars (P3-#17).
+  const sourceThreshold = strict ? 0.25 : 0.4;
+  const creatorThreshold = strict ? 0.35 : 0.5;
+  const yearThreshold = strict ? 0.4 : 0.5;
+
+  // Tally itemId frequencies across all sections.
+  const itemIdCounts = new Map<number, number>();
+  let totalCitations = 0;
+  for (const [, content] of sections) {
+    const text = typeof content === 'string' ? content : '';
+    for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
+      const id = parseInt(m[1], 10);
+      if (id > 0) {
+        itemIdCounts.set(id, (itemIdCounts.get(id) || 0) + 1);
+        totalCitations++;
+      }
+    }
+  }
+  if (totalCitations === 0) return warnings;
+
+  // Signal 1: single source over threshold
+  let maxItemId = -1;
+  let maxItemCount = 0;
+  for (const [id, count] of itemIdCounts) {
+    if (count > maxItemCount) { maxItemCount = count; maxItemId = id; }
+  }
+  if (maxItemId > 0 && maxItemCount / totalCitations > sourceThreshold) {
+    warnings.push(
+      `[CitationBalance] Single source itemId:${maxItemId} accounts for ${maxItemCount}/${totalCitations} citations (${Math.round(maxItemCount / totalCitations * 100)}%, threshold ${Math.round(sourceThreshold * 100)}%) — over-reliance detected`,
+    );
+  }
+
+  // Signals 2 & 3 require Zotero item metadata. Resolve unique itemIds in bulk.
+  const uniqueIds = [...itemIdCounts.keys()];
+  const itemsById = new Map<number, any>();
+  try {
+    // Zotero.Items.get accepts an array and returns loaded items only.
+    const items = Zotero.Items.get(uniqueIds) || [];
+    for (const item of items) {
+      if (item?.id) itemsById.set(item.id, item);
+    }
+  } catch { /* best-effort — skip author/year checks if bulk fetch fails */ }
+
+  if (itemsById.size === 0) return warnings;
+
+  // Signal 2: single creator >50% of cited items (weighted by citation count)
+  const creatorCounts = new Map<string, number>();
+  let creatorTotal = 0;
+  for (const [id, citeCount] of itemIdCounts) {
+    const item = itemsById.get(id);
+    if (!item) continue;
+    try {
+      const creators = item.getCreators?.() || [];
+      if (creators.length === 0) continue;
+      // Use first author's lastName as the representative key.
+      const first = creators[0];
+      const key = first?.lastName || first?.name || 'Unknown';
+      creatorCounts.set(key, (creatorCounts.get(key) || 0) + citeCount);
+      creatorTotal += citeCount;
+    } catch { /* skip item */ }
+  }
+  if (creatorTotal > 0) {
+    let topCreator = '';
+    let topCreatorCount = 0;
+    for (const [name, count] of creatorCounts) {
+      if (count > topCreatorCount) { topCreatorCount = count; topCreator = name; }
+    }
+    if (topCreator && topCreatorCount / creatorTotal > creatorThreshold) {
+      warnings.push(
+        `[CitationBalance] Author "${topCreator}" accounts for ${topCreatorCount}/${creatorTotal} cited items (${Math.round(topCreatorCount / creatorTotal * 100)}%, threshold ${Math.round(creatorThreshold * 100)}%) — consider diversifying sources`,
+      );
+    }
+  }
+
+  // Signal 3: single year >50% of cited items (weighted)
+  const yearCounts = new Map<string, number>();
+  let yearTotal = 0;
+  for (const [id, citeCount] of itemIdCounts) {
+    const item = itemsById.get(id);
+    if (!item) continue;
+    try {
+      const date = item.getField?.('date');
+      if (!date) continue;
+      // Extract 4-digit year from Zotero date strings (e.g. "2024-05" or "May 5, 2024").
+      const yearMatch = String(date).match(/\d{4}/);
+      if (!yearMatch) continue;
+      const year = yearMatch[0];
+      yearCounts.set(year, (yearCounts.get(year) || 0) + citeCount);
+      yearTotal += citeCount;
+    } catch { /* skip item */ }
+  }
+  if (yearTotal > 0) {
+    let topYear = '';
+    let topYearCount = 0;
+    for (const [year, count] of yearCounts) {
+      if (count > topYearCount) { topYearCount = count; topYear = year; }
+    }
+    if (topYear && topYearCount / yearTotal > yearThreshold) {
+      warnings.push(
+        `[CitationBalance] Year ${topYear} accounts for ${topYearCount}/${yearTotal} cited items (${Math.round(topYearCount / yearTotal * 100)}%, threshold ${Math.round(yearThreshold * 100)}%) — recentism bias detected`,
+      );
+    }
+  }
+
+  return warnings;
 }

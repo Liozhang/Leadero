@@ -132,8 +132,17 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'markdown-loading', 'searchable-select-no-match',
   // Task Overview (embedded from Research)
   'research-status-executing', 'research-status-paused', 'research-status-completed', 'research-status-failed',
-  'research-report-tab-report', 'research-report-tab-bibliography',
+  'research-report-tab-report', 'research-report-tab-bibliography', 'research-report-tab-evidence-map',
   'research-report-empty', 'research-bibliography-empty',
+  // Evidence Map tab (used via CompletedResearchView embedded in TaskOverviewView)
+  'research-evidence-map-empty', 'research-evidence-map-stat-entries',
+  'research-evidence-map-stat-linked', 'research-evidence-map-stat-contradictions',
+  'research-evidence-map-contradictions-title', 'research-evidence-map-list-title',
+  'research-evidence-map-untitled', 'research-evidence-map-warnings-title',
+  // Semantic progress direction hints (ActiveResearchView embedded in TaskOverviewView)
+  'research-direction-on_track', 'research-direction-exploring',
+  'research-direction-narrowing', 'research-direction-stuck', 'research-direction-pivoting',
+  'research-metric-evidence', 'research-metric-dimensions', 'research-metric-learnings',
   'research-report-date',
   'research-resume', 'research-cancel',
   'research-tool-calls',

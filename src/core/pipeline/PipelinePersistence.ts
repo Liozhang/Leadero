@@ -1,0 +1,120 @@
+/**
+ * PipelinePersistence — MemoryStore-backed session / phase-state persistence
+ *
+ * Extracted from PipelineEngine to keep file under 1000 lines.
+ * All MemoryStore access for pipeline sessions lives here.
+ *
+ * Functions are pure with respect to the engine: they take explicit
+ * PipelineSession / RunState inputs and return Promises.
+ */
+
+import MemoryStore from '../memory/MemoryStore';
+import type {
+  PipelineSession,
+  PipelinePhaseState,
+  RunState,
+} from './types';
+import { buildPhaseState } from './PipelineStateBuilder';
+
+/**
+ * Save (upsert) a pipeline session with merged fields.
+ *
+ * Merge order: base defaults → existing session → explicit updates (updates win).
+ */
+export async function saveSession(
+  sessionId: string,
+  updates: Partial<PipelineSession>,
+): Promise<void> {
+  const existing = await getSession(sessionId);
+  const merged: PipelineSession = {
+    sessionId,
+    pipelineType: existing?.pipelineType ?? '',
+    question: existing?.question ?? '',
+    status: existing?.status ?? 'executing',
+    createdAt: existing?.createdAt ?? Date.now(),
+    updatedAt: Date.now(),
+    ...(existing || {}),
+    ...updates,
+  } as PipelineSession;
+  await MemoryStore.create({
+    id: `pipeline-${sessionId}`,
+    soulId: 'pipeline-sessions',
+    tier: 'facts',
+    key: 'session',
+    content: JSON.stringify(merged),
+    timestamp: Date.now(),
+  });
+}
+
+/**
+ * Save (upsert) phase-state checkpoint for a running pipeline.
+ */
+export async function savePhaseState(
+  sessionId: string,
+  state: RunState,
+  phaseIndex: number,
+  subIndex: number,
+): Promise<void> {
+  const phaseState = buildPhaseState(state, phaseIndex, subIndex);
+  await MemoryStore.create({
+    id: `pipeline-${sessionId}-state`,
+    soulId: 'pipeline-sessions',
+    tier: 'facts',
+    key: 'phase-state',
+    content: JSON.stringify(phaseState),
+    timestamp: Date.now(),
+  });
+}
+
+/**
+ * Load phase-state checkpoint. Returns null if missing or corrupt.
+ */
+export async function loadPhaseState(sessionId: string): Promise<PipelinePhaseState | null> {
+  const entry = await MemoryStore.get(`pipeline-${sessionId}-state`);
+  if (!entry) return null;
+  try {
+    return JSON.parse(entry.content) as PipelinePhaseState;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Delete phase-state checkpoint.
+ */
+export async function deletePhaseState(sessionId: string): Promise<void> {
+  await MemoryStore.delete(`pipeline-${sessionId}-state`);
+}
+
+/**
+ * Query all pipeline sessions (any status).
+ */
+export async function querySessions(): Promise<PipelineSession[]> {
+  const entries = await MemoryStore.query({ soulId: 'pipeline-sessions' });
+  return entries
+    .filter((e: any) => e.key === 'session')
+    .map((e: any) => {
+      try {
+        return JSON.parse(e.content) as PipelineSession;
+      } catch {
+        return null;
+      }
+    })
+    .filter((s: PipelineSession | null): s is PipelineSession => s !== null);
+}
+
+/**
+ * Get a single session by ID. Returns null if not found.
+ */
+export async function getSession(sessionId: string): Promise<PipelineSession | null> {
+  const sessions = await querySessions();
+  return sessions.find(s => s.sessionId === sessionId) ?? null;
+}
+
+/**
+ * Delete session + phase-state checkpoint together.
+ */
+export async function deleteSession(sessionId: string): Promise<void> {
+  await MemoryStore.delete(`pipeline-${sessionId}`);
+  await MemoryStore.delete(`pipeline-${sessionId}-state`);
+}

@@ -883,7 +883,7 @@ class AgentEngine {
             this.updateState({ status: "idle" });
 
             return {
-              content: this.verifyContent(finalContent, actions, !!input.disableVerification),
+              content: await this.verifyContent(finalContent, actions, !!input.disableVerification),
               actions,
               iterations: currentIteration,
               soulId,
@@ -921,7 +921,7 @@ class AgentEngine {
       this.updateState({ status: "idle" });
 
       return {
-        content: this.verifyContent(finalContent, actions, !!input.disableVerification),
+        content: await this.verifyContent(finalContent, actions, !!input.disableVerification),
         actions,
         thinkingSteps,
         iterations: currentIteration,
@@ -955,7 +955,7 @@ class AgentEngine {
       ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
       : getString("agent-max-iterations-reached");
     return {
-      content: this.verifyContent(rawHardLimitContent, actions, !!input.disableVerification),
+      content: await this.verifyContent(rawHardLimitContent, actions, !!input.disableVerification),
       actions,
       thinkingSteps,
       iterations: currentIteration,
@@ -1028,6 +1028,17 @@ class AgentEngine {
             // Summary generation must not throw to the caller
           }
         }
+
+        // P3-#18: Experience reflection — statistical analysis of tool usage patterns
+        try {
+          const { reflect } = await import("../experience/ExperienceReflector");
+          const insights = await reflect({ sessionId });
+          if (insights.length > 0) {
+            Zotero.debug(`[Leadero] ExperienceReflector: ${insights.length} insights generated`);
+          }
+        } catch {
+          // Reflection must not throw to the caller
+        }
       } catch {
         // Cleanup must never throw to the caller
       } finally {
@@ -1040,16 +1051,16 @@ class AgentEngine {
    * Apply post-hoc verification (citation, claim-source, metadata) to AI output.
    * Verification failure must not break output — returns original content on error.
    */
-  private verifyContent(content: string, actions: AgentAction[], skip: boolean = false): string {
+  private async verifyContent(content: string, actions: AgentAction[], skip: boolean = false): Promise<string> {
     if (!content || actions.length === 0 || skip) return content;
     try {
       let verified = content;
       // V1: Citation verification
       const citationResult = CitationVerifier.verify(verified, actions);
       verified = citationResult.annotatedContent;
-      // V2: Claim-source verification
+      // V2: Claim-source verification (async: Jaccard + optional embedding cosine)
       if (this.claimVerifier) {
-        const claimResult = this.claimVerifier.verify(verified);
+        const claimResult = await this.claimVerifier.verify(verified);
         verified = claimResult.annotatedContent;
       }
       // V3: Metadata verification (informational — does not modify content)

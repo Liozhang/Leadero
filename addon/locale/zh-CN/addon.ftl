@@ -1769,6 +1769,27 @@ research-close-hint = 关闭窗口将暂停调研，下次打开可从断点继�
 
 research-warnings-title = { $count } 个警告
 
+# Evidence Map 标签页 (CompletedResearchView + EvidenceMapTab)
+research-report-tab-evidence-map = 证据图
+research-evidence-map-empty = 本次研究未收集到任何证据条目。
+research-evidence-map-stat-entries = 证据条目
+research-evidence-map-stat-linked = 已关联条目
+research-evidence-map-stat-contradictions = 矛盾
+research-evidence-map-contradictions-title = 矛盾
+research-evidence-map-list-title = 证据
+research-evidence-map-untitled = 无标题
+research-evidence-map-warnings-title = 警告
+
+# 语义进度方向提示 (ActiveResearchView)
+research-direction-on_track = 在轨
+research-direction-exploring = 探索中
+research-direction-narrowing = 收敛中
+research-direction-stuck = 受阻
+research-direction-pivoting = 调整方向
+research-metric-evidence = 证据
+research-metric-dimensions = 维度
+research-metric-learnings = 发现
+
 research-add-to-following = 添加到跟踪
 research-add-to-following-pending = 添加中...
 research-add-to-following-success = 已添加

@@ -1,6 +1,7 @@
 import type { AIMessage } from "../../types/ai";
 import type { AgentInput, AgentMode } from "../../types/agent";
 import { truncate } from "../../utils/truncate";
+import { extractItemIds } from "../../utils/extractItemIds";
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import contextCompactor from "./ContextTruncator";
 import ContextBuilder from "./ContextBuilder";
@@ -102,15 +103,13 @@ async function injectItemsManifest(messages: AIMessage[], userContent: string): 
   for (const m of messages) {
     if (m.role !== "tool") continue;
     const text = m.content || "";
-    // Extract [[itemId:N]] patterns
-    const pattern = /\[\[itemId:(\d+)\]\]/g;
-    let match: RegExpExecArray | null;
-    while ((match = pattern.exec(text)) !== null) {
-      const id = parseInt(match[1], 10);
-      if (!isNaN(id)) seenItemIds.add(id);
+    // Extract [[itemId:N]] patterns (Set dedupes — extractItemIds safe here)
+    for (const id of extractItemIds(text)) {
+      seenItemIds.add(id);
     }
     // Extract "id":N JSON patterns
     const jsonIdPattern = /"id"\s*:\s*(\d+)/g;
+    let match: RegExpExecArray | null;
     while ((match = jsonIdPattern.exec(text)) !== null) {
       const id = parseInt(match[1], 10);
       if (!isNaN(id)) seenItemIds.add(id);

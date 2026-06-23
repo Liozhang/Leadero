@@ -12,7 +12,7 @@
  * @module core/brain/schema
  */
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 class BrainSchema {
   private initialized = false;
@@ -128,6 +128,12 @@ class BrainSchema {
             ["is_hidden", "INTEGER NOT NULL DEFAULT 0"],
             ["knowledge_type", "TEXT NOT NULL DEFAULT 'method'"],
             ["last_verified_at", "INTEGER"],
+            // P3-#14: BeliefRevisor status field. Concepts start as 'active'.
+            // 'deprecated' is set when a high-severity conflict resolves against
+            // the concept; 'superseded' is reserved for merge / replace flows.
+            // BeliefRevisor basic version only READS this column (does not write);
+            // future revisions will flip the status as conflicts are confirmed.
+            ["status", "TEXT NOT NULL DEFAULT 'active'"],
           ];
           for (const [col, type] of migrations) {
             if (!colNames.has(col)) {

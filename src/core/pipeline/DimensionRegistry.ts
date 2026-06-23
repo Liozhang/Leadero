@@ -6,7 +6,7 @@
  * Persisted to leadero_domain_dimensions table.
  */
 
-import type { DimensionProposal } from './types';
+import type { DimensionProposal, ResolvedValidationStandards } from './types';
 
 // ── Default 7 dimensions (cover all academic disciplines) ──
 
@@ -79,6 +79,15 @@ const DEFAULT_DIMENSIONS: DimensionProposal[] = [
   },
 ];
 
+// ── Default validation standards (P3-#17) ──
+
+const DEFAULT_VALIDATION_STANDARDS: ResolvedValidationStandards = {
+  minEvidenceCount: 3,
+  minConfidence: 'medium',
+  strictCitationBalance: false,
+  coverageThreshold: 0.5,
+};
+
 class DimensionRegistry {
   /** Load dimensions for a domain, falling back to defaults */
   async load(domainId: string): Promise<DimensionProposal[]> {
@@ -123,6 +132,67 @@ class DimensionRegistry {
   async getDimensionTypes(domainId: string): Promise<string[]> {
     const dims = await this.load(domainId);
     return dims.map(d => d.suggestedEntityType);
+  }
+
+  /**
+   * Get validation standards for a domain (P3-#17).
+   *
+   * Aggregates per-dimension validationStandards across all dimensions in
+   * the domain, picking the strictest value for each field:
+   *   - minEvidenceCount: highest value wins
+   *   - minConfidence:    'high' > 'medium' > 'low'
+   *   - strictCitationBalance: true wins over false (OR semantics)
+   *   - coverageThreshold: highest value wins (stricter coverage bar)
+   *
+   * Domains without any validationStandards return defaults — backward
+   * compatible with pre-P3 domains and hardcoded DEFAULT_DIMENSIONS.
+   *
+   * Returns synchronously after the async load resolves; callers should
+   * `await` this once and cache the result (e.g. in RunState.mutable).
+   */
+  async getValidationStandards(domainId?: string): Promise<ResolvedValidationStandards> {
+    if (!domainId) return { ...DEFAULT_VALIDATION_STANDARDS };
+
+    let domainDims: DimensionProposal[];
+    try {
+      domainDims = await this.load(domainId);
+    } catch {
+      return { ...DEFAULT_VALIDATION_STANDARDS };
+    }
+    if (!domainDims?.length) return { ...DEFAULT_VALIDATION_STANDARDS };
+
+    let minEvidence = DEFAULT_VALIDATION_STANDARDS.minEvidenceCount;
+    let minConfidence = DEFAULT_VALIDATION_STANDARDS.minConfidence;
+    let strictBalance = DEFAULT_VALIDATION_STANDARDS.strictCitationBalance;
+    let coverageThreshold = DEFAULT_VALIDATION_STANDARDS.coverageThreshold;
+
+    const confidenceRank: Record<'high' | 'medium' | 'low', number> = {
+      high: 3, medium: 2, low: 1,
+    };
+
+    for (const dim of domainDims) {
+      const vs = dim.validationStandards;
+      if (!vs) continue;
+      if (typeof vs.minEvidenceCount === 'number' && vs.minEvidenceCount > minEvidence) {
+        minEvidence = vs.minEvidenceCount;
+      }
+      if (vs.minConfidence && confidenceRank[vs.minConfidence] > confidenceRank[minConfidence]) {
+        minConfidence = vs.minConfidence;
+      }
+      if (vs.strictCitationBalance) strictBalance = true;
+      if (typeof vs.coverageThreshold === 'number'
+        && vs.coverageThreshold > coverageThreshold
+        && vs.coverageThreshold <= 1) {
+        coverageThreshold = vs.coverageThreshold;
+      }
+    }
+
+    return {
+      minEvidenceCount: minEvidence,
+      minConfidence: minConfidence,
+      strictCitationBalance: strictBalance,
+      coverageThreshold: coverageThreshold,
+    };
   }
 
   private async persist(domainId: string, dimensions: DimensionProposal[]): Promise<void> {

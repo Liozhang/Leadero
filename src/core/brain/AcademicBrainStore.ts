@@ -20,6 +20,7 @@ import type {
   BrainSourceType,
   BrainLevel,
   BrainKnowledgeType,
+  BrainConceptStatus,
 } from '../../types/brain';
 
 const BATCH_SIZE = 900; // SQLite variable limit safety
@@ -916,6 +917,12 @@ class AcademicBrainStore {
   // ─── Helpers ──────────────────────────────────────────────────────
 
   private rowToKnowledge(row: any): BrainKnowledge {
+    // P3-#14: status column is added by the v6 schema migration. Older rows
+    // (or rows created before migration completes) read back as undefined;
+    // coerce to 'active' so callers always see a valid BrainConceptStatus.
+    const rawStatus = row.status as BrainConceptStatus | undefined;
+    const status: BrainConceptStatus =
+      rawStatus === 'deprecated' || rawStatus === 'superseded' ? rawStatus : 'active';
     return {
       id: row.id,
       concept: row.concept,
@@ -930,6 +937,7 @@ class AcademicBrainStore {
       updatedAt: row.updated_at,
       lastVerifiedAt: row.last_verified_at ?? undefined,
       isHidden: !!row.is_hidden,
+      status,
     };
   }
 

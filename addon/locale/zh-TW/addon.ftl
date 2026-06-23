@@ -1785,6 +1785,27 @@ research-close-hint = 關閉視窗將暫停調研，下次開啟可從斷點繼�
 
 research-warnings-title = { $count } 個警告
 
+# Evidence Map 分頁 (CompletedResearchView + EvidenceMapTab)
+research-report-tab-evidence-map = 證據圖
+research-evidence-map-empty = 本次研究未收集到任何證據條目。
+research-evidence-map-stat-entries = 證據條目
+research-evidence-map-stat-linked = 已關聯條目
+research-evidence-map-stat-contradictions = 矛盾
+research-evidence-map-contradictions-title = 矛盾
+research-evidence-map-list-title = 證據
+research-evidence-map-untitled = 無標題
+research-evidence-map-warnings-title = 警告
+
+# 語義進度方向提示 (ActiveResearchView)
+research-direction-on_track = 在軌
+research-direction-exploring = 探索中
+research-direction-narrowing = 收斂中
+research-direction-stuck = 受阻
+research-direction-pivoting = 調整方向
+research-metric-evidence = 證據
+research-metric-dimensions = 維度
+research-metric-learnings = 發現
+
 research-add-to-following = 添加到追蹤
 research-add-to-following-pending = 添加中...
 research-add-to-following-success = 已添加

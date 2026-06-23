@@ -9,6 +9,20 @@ export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4';
 /** Knowledge type categories */
 export type BrainKnowledgeType = 'method' | 'theory' | 'fact' | 'metric' | 'problem' | 'tool';
 
+/**
+ * Belief status for a Brain concept (P3-#14 BeliefRevisor).
+ * - 'active': default, concept is trusted and may be injected into prompts.
+ * - 'deprecated': concept has been contradicted by stronger evidence and
+ *   should not be cited without qualification.
+ * - 'superseded': concept has been replaced by a newer formulation; kept
+ *   for historical context only.
+ *
+ * The basic BeliefRevisor only populates this column with 'active' (via
+ * the schema default). Status transitions are a P4 concern — the column
+ * exists now so future revisions can update it without a second migration.
+ */
+export type BrainConceptStatus = 'active' | 'deprecated' | 'superseded';
+
 /** Source type for knowledge extraction */
 export type BrainSourceType = 'paper' | 'annotation' | 'note' | 'conversation';
 
@@ -36,6 +50,8 @@ export interface BrainKnowledge {
   updatedAt: number;
   lastVerifiedAt?: number;
   isHidden?: boolean;
+  /** P3-#14: belief status. Defaults to 'active'; see BrainConceptStatus. */
+  status?: BrainConceptStatus;
 }
 
 /** Relation between two knowledge entries */

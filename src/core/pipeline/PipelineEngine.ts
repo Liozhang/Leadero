@@ -16,7 +16,6 @@
  *   - Explicit phase index tracking: loop counter, no heuristic inference
  */
 
-import MemoryStore from '../memory/MemoryStore';
 import promptTemplateManager from '../prompt/PromptTemplateManager';
 import {
   createProgressQueue,
@@ -26,6 +25,21 @@ import {
 } from '../../utils/progressQueue';
 import { getString } from '../../utils/locale';
 import { truncate } from '../../utils/truncate';
+import MemoryStore from '../memory/MemoryStore';
+import {
+  buildRunState,
+  buildRunStateFromCheckpoint,
+} from './PipelineStateBuilder';
+import type { BeforePipelineResult } from './PipelineStateBuilder';
+import {
+  saveSession,
+  savePhaseState,
+  loadPhaseState,
+  deletePhaseState,
+  querySessions,
+  getSession,
+  deleteSession,
+} from './PipelinePersistence';
 
 /** Map backend phase IDs to frontend display names (matches PHASE_ORDER in SubtaskList.tsx) */
 const PHASE_DISPLAY_NAMES: Record<string, string> = {
@@ -52,22 +66,14 @@ import type {
   PipelineStatus,
 } from './types';
 
-/** Return type from beforePipeline */
-interface BeforePipelineResult {
-  preMessage?: string;
-  initialState?: Record<string, any>;
-  outputCollectionId?: number;
-  subCollectionId?: number;
-}
-
 // ── Singleton ──
 
 class PipelineEngine {
   private static instance: PipelineEngine;
   /** Per-session cancel tokens */
   private cancelTokens = new Map<string, { aborted: boolean }>();
-  /** Guard against concurrent pipeline execution */
-  private running = false;
+  /** Per-session running guard — replaces single boolean (P3-#16). */
+  private runningSessions = new Map<string, boolean>();
   /** Currently active AgentEngine instance (for cancel) */
   private activeAgent: any | null = null;
 
@@ -85,8 +91,9 @@ class PipelineEngine {
   // ────────────────────────────────────────────
 
   /** Check if a pipeline is currently running. */
-  isRunning(): boolean {
-    return this.running;
+  isRunning(sessionId?: string): boolean {
+    if (sessionId) return this.runningSessions.has(sessionId);
+    return this.runningSessions.size > 0;
   }
 
   /** Generate a unique session ID for a pipeline type. */
@@ -104,7 +111,7 @@ class PipelineEngine {
     onProgress?: (event: PipelineProgressEvent) => void,
     preassignedSessionId?: string,
   ): Promise<PipelineResult> {
-    if (this.running) {
+    if (this.runningSessions.size > 0) {
       return {
         sessionId: '',
         pipelineType: preset.definition.type,
@@ -115,19 +122,19 @@ class PipelineEngine {
 
     const sessionId = preassignedSessionId || this.generateSessionId(preset.definition.type);
     this.cancelTokens.set(sessionId, { aborted: false });
+    this.runningSessions.set(sessionId, true);
 
     let state: RunState | null = null;
     let queueId: string = '';
 
-    // Set running BEFORE any await to prevent TOCTOU race
-    this.running = true;
+    // running is set above via runningSessions.set()
 
     try {
       // ── Pre-pipeline setup (preset-specific) ──
       const setupResult: BeforePipelineResult = await (preset.beforePipeline?.(config, sessionId) ?? Promise.resolve({}));
 
       // ── Save initial session ──
-      await this.saveSession(sessionId, {
+      await saveSession(sessionId, {
         sessionId,
         pipelineType: preset.definition.type,
         question: config.question,
@@ -162,7 +169,7 @@ class PipelineEngine {
       this.activeAgent = agent;
 
       // ── Build RunState ──
-      state = this.buildRunState(preset, config, sessionId, evidenceStore, report, onProgress, agent, queueId, setupResult);
+      state = buildRunState(preset, config, sessionId, evidenceStore, report, onProgress, agent, queueId, setupResult);
 
       // ── Post-init hook (preset-specific, needs evidenceStore) ──
       // Runs after RunState/EvidenceStore exist, before initial checkpoint.
@@ -176,7 +183,7 @@ class PipelineEngine {
       }
 
       // ── Save initial checkpoint (crash-safe) ──
-      await this.savePhaseState(sessionId, state, 0, 0);
+      await savePhaseState(sessionId, state, 0, 0);
 
       this.checkCancel(sessionId);
       report('Starting pipeline...');
@@ -201,14 +208,14 @@ class PipelineEngine {
         try {
           await state.evidenceStore.flush();
           const currentIdx = Object.keys(state.phaseOutputs).length;
-          await this.savePhaseState(sessionId, state, currentIdx, state.subIndexTracker.value);
+          await savePhaseState(sessionId, state, currentIdx, state.subIndexTracker.value);
         } catch {
           // Best effort — don't let flush failure mask original error
         }
       }
 
       const status: PipelineStatus = errorMsg === 'cancelled' ? 'paused' : 'failed';
-      await this.saveSession(sessionId, {
+      await saveSession(sessionId, {
         status,
         error: errorMsg !== 'cancelled' ? errorMsg : undefined,
         updatedAt: Date.now(),
@@ -234,7 +241,7 @@ class PipelineEngine {
       };
     } finally {
       this.cancelTokens.delete(sessionId);
-      this.running = false;
+      this.runningSessions.delete(sessionId);
       this.activeAgent = null;
     }
   }
@@ -246,7 +253,7 @@ class PipelineEngine {
     sessionId: string,
     onProgress?: (event: PipelineProgressEvent) => void,
   ): Promise<PipelineResult> {
-    if (this.running) {
+    if (this.runningSessions.size > 0) {
       return {
         sessionId,
         pipelineType: '',
@@ -255,20 +262,20 @@ class PipelineEngine {
       };
     }
 
-    this.running = true;
+    this.runningSessions.set(sessionId, true);
     this.cancelTokens.set(sessionId, { aborted: false });
 
     let queueId = '';
 
     try {
-      const session = await this.getSession(sessionId);
+      const session = await getSession(sessionId);
       if (!session || (session.status !== 'paused' && session.status !== 'executing' && session.status !== 'failed')) {
         throw new Error(`Session ${sessionId} not found or not resumable`);
       }
 
-      const phaseState = await this.loadPhaseState(sessionId);
+      const phaseState = await loadPhaseState(sessionId);
       if (!phaseState) {
-        await this.deleteSession(sessionId);
+        await deleteSession(sessionId);
         return {
           sessionId,
           pipelineType: session.pipelineType,
@@ -313,7 +320,7 @@ class PipelineEngine {
       const report = this.createReportFn(queueId, onProgress, pipelineType, sessionId);
 
       // ── Build RunState from checkpoint ──
-      const state = this.buildRunStateFromCheckpoint(
+      const state = buildRunStateFromCheckpoint(
         preset, config, sessionId, evidenceStore, report, onProgress, agent, queueId,
         session, phaseState,
       );
@@ -322,7 +329,7 @@ class PipelineEngine {
       await preset.onResume?.(state);
 
       // ── Update session status ──
-      await this.saveSession(sessionId, { status: 'executing', error: undefined, updatedAt: Date.now() });
+      await saveSession(sessionId, { status: 'executing', error: undefined, updatedAt: Date.now() });
 
       onProgress?.({
         pipelineType,
@@ -342,7 +349,7 @@ class PipelineEngine {
       return result;
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
-      await this.saveSession(sessionId, { status: 'paused', error: errorMsg, updatedAt: Date.now() });
+      await saveSession(sessionId, { status: 'paused', error: errorMsg, updatedAt: Date.now() });
       if (queueId) failQueue(queueId, 'Resumed pipeline failed');
       return {
         sessionId,
@@ -352,7 +359,7 @@ class PipelineEngine {
       };
     } finally {
       this.cancelTokens.delete(sessionId);
-      this.running = false;
+      this.runningSessions.delete(sessionId);
       this.activeAgent = null;
     }
   }
@@ -365,8 +372,8 @@ class PipelineEngine {
         token.aborted = true;
       } else {
         // Ghost session: no active token — mark as cancelled directly
-        await this.saveSession(sessionId, { status: 'cancelled' as PipelineStatus, updatedAt: Date.now() });
-        await this.deletePhaseState(sessionId);
+        await saveSession(sessionId, { status: 'cancelled' as PipelineStatus, updatedAt: Date.now() });
+        await deletePhaseState(sessionId);
       }
     } else {
       // No sessionId: cancel the most recent running session
@@ -381,7 +388,7 @@ class PipelineEngine {
 
   /** List pipeline sessions, optionally filtered by type. */
   async listSessions(pipelineType?: string): Promise<PipelineSession[]> {
-    const sessions = await this.querySessions();
+    const sessions = await querySessions();
     if (pipelineType) {
       return sessions.filter(s => s.pipelineType === pipelineType);
     }
@@ -390,14 +397,12 @@ class PipelineEngine {
 
   /** Get a single session by ID. */
   async getSession(sessionId: string): Promise<PipelineSession | null> {
-    const sessions = await this.listSessions();
-    return sessions.find(s => s.sessionId === sessionId) ?? null;
+    return getSession(sessionId);
   }
 
   /** Delete a session and its phase state. */
   async deleteSession(sessionId: string): Promise<void> {
-    await MemoryStore.delete(`pipeline-${sessionId}`);
-    await MemoryStore.delete(`pipeline-${sessionId}-state`);
+    await deleteSession(sessionId);
   }
 
   /** Recover ghost sessions on startup. */
@@ -406,7 +411,7 @@ class PipelineEngine {
       const sessions = await this.listSessions();
       const ghosts = sessions.filter(s => s.status === 'executing');
       for (const session of ghosts) {
-        await this.saveSession(session.sessionId, { status: 'paused', updatedAt: Date.now() });
+        await saveSession(session.sessionId, { status: 'paused', updatedAt: Date.now() });
       }
       if (ghosts.length > 0) {
         Zotero.debug(`[Leadero] Pipeline: recovered ${ghosts.length} ghost session(s)`);
@@ -427,7 +432,7 @@ class PipelineEngine {
     const sessions = await this.listSessions();
     let count = 0;
     for (const session of sessions) {
-      await this.deleteSession(session.sessionId);
+      await deleteSession(session.sessionId);
       count++;
     }
     return count;
@@ -464,8 +469,8 @@ class PipelineEngine {
       try {
         // ── Pause before if requested ──
         if (phase.pauseBefore) {
-          await this.savePhaseState(state.sessionId, state, i, 0);
-          await this.saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
+          await savePhaseState(state.sessionId, state, i, 0);
+          await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
           state.onProgress?.({
             pipelineType: definition.type,
             stage: 'waiting_user',
@@ -488,8 +493,8 @@ class PipelineEngine {
 
         // ── Handle runtime truncation pause ──
         if (phaseResult.truncated) {
-          await this.savePhaseState(state.sessionId, state, i, 0);
-          await this.saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
+          await savePhaseState(state.sessionId, state, i, 0);
+          await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
           completeQueue(state.queueId, 'Paused — context limit');
           return {
             sessionId: state.sessionId,
@@ -541,7 +546,7 @@ class PipelineEngine {
             currentOutput = loopResult.output;
             state.phaseOutputs[phase.id] = currentOutput;
 
-            await this.savePhaseState(state.sessionId, state, i, 0);
+            await savePhaseState(state.sessionId, state, i, 0);
             this.checkCancel(state.sessionId);
           }
           // Clean up loop tracking state
@@ -600,11 +605,11 @@ class PipelineEngine {
         }
 
         // ── Save checkpoint ──
-        await this.savePhaseState(state.sessionId, state, i, 0);
+        await savePhaseState(state.sessionId, state, i, 0);
 
         // ── Pause after if requested ──
         if (phase.pauseAfter) {
-          await this.saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
+          await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
           state.onProgress?.({
             pipelineType: definition.type,
             stage: 'waiting_user',
@@ -632,7 +637,7 @@ class PipelineEngine {
     // ── All phases complete — build final result ──
     const result = await buildResult(state);
 
-    await this.saveSession(state.sessionId, {
+    await saveSession(state.sessionId, {
       status: 'completed',
       completedAt: Date.now(),
       updatedAt: Date.now(),
@@ -655,6 +660,10 @@ class PipelineEngine {
   /**
    * Build onIteration callback for agent.execute.
    * Extracted to avoid duplicating across runPhaseOnce, runSubTasks, and subtask loop.
+   *
+   * After tool results are processed, emits a semantic progress snapshot so the
+   * frontend can show evidence/dimension coverage and a directional hint.
+   * Failures here are non-blocking — pipeline must continue regardless.
    */
   private makeOnIteration(
     hooks: PhaseHooks,
@@ -684,6 +693,34 @@ class PipelineEngine {
 
       if (state.actionLog.length > 500) {
         state.actionLog = state.actionLog.slice(-200);
+      }
+
+      // ── Semantic progress snapshot (P2-11) ──
+      // Pure read of RunState; never blocks. Dynamic import avoids any circular dep risk.
+      // Throttled at the bridge layer (200ms for non-phase events), so this is cheap.
+      if (state.onProgress) {
+        import('./ResearchProgressManager')
+          .then(({ getProgressReport }) => {
+            try {
+              const report = getProgressReport(state);
+              state.onProgress?.({
+                pipelineType: state.definition.type,
+                stage: 'executing',
+                type: 'detail',
+                detail: '',
+                iteration,
+                semanticProgress: report.semantic,
+                directionHint: report.directionHint,
+                directionDescription: report.directionDescription,
+                sessionId: state.sessionId,
+              });
+            } catch {
+              /* semantic progress is best-effort — never block pipeline */
+            }
+          })
+          .catch(() => {
+            /* module load failure — ignore */
+          });
       }
     };
   }
@@ -783,7 +820,7 @@ class PipelineEngine {
 
     if (truncated) {
       preset.onTruncated?.(state, phaseIndex, 0);
-      await this.savePhaseState(state.sessionId, state, phaseIndex, 0);
+      await savePhaseState(state.sessionId, state, phaseIndex, 0);
       return { output: content, truncated: true };
     }
 
@@ -954,170 +991,21 @@ class PipelineEngine {
             await hooks.onSubTaskComplete(i, subTasks[i], currentDraft, state);
           }
 
-          await this.savePhaseState(state.sessionId, state, phaseIndex, i + 1);
+          await savePhaseState(state.sessionId, state, phaseIndex, i + 1);
           this.checkCancel(state.sessionId);
         }
         // Clean up loop tracking state
         delete state.mutable[loopKey];
       }
 
-      await this.savePhaseState(state.sessionId, state, phaseIndex, i + 1);
+      await savePhaseState(state.sessionId, state, phaseIndex, i + 1);
       this.checkCancel(state.sessionId);
     }
   }
 
   // ────────────────────────────────────────────
-  // State Management
+  // State Management — see PipelineStateBuilder.ts and PipelinePersistence.ts
   // ────────────────────────────────────────────
-
-  private buildRunState(
-    preset: PipelinePreset,
-    config: PipelineConfig,
-    sessionId: string,
-    evidenceStore: any,
-    report: (detail: string, iteration?: number, extra?: Record<string, any>) => void,
-    onProgress: ((event: PipelineProgressEvent) => void) | undefined,
-    agent: any,
-    queueId: string,
-    setupResult: BeforePipelineResult,
-  ): RunState {
-    return {
-      sessionId,
-      definition: preset.definition,
-      config,
-      evidenceStore,
-      phaseOutputs: {},
-      subTaskOutputs: {},
-      actionLog: [],
-      report,
-      onProgress,
-      queueId,
-      outputCollectionId: setupResult.outputCollectionId,
-      subCollectionId: setupResult.subCollectionId,
-      subIndexTracker: { value: 0 },
-      mutable: {
-        ...(setupResult.initialState ?? {}),
-        ...(setupResult.preMessage ? { preMessage: setupResult.preMessage } : {}),
-      },
-      runtimeAgent: agent,
-    };
-  }
-
-  private buildRunStateFromCheckpoint(
-    preset: PipelinePreset,
-    config: PipelineConfig,
-    sessionId: string,
-    evidenceStore: any,
-    report: (detail: string, iteration?: number, extra?: Record<string, any>) => void,
-    onProgress: ((event: PipelineProgressEvent) => void) | undefined,
-    agent: any,
-    queueId: string,
-    session: PipelineSession,
-    phaseState: PipelinePhaseState,
-  ): RunState {
-    return {
-      sessionId,
-      definition: preset.definition,
-      config,
-      evidenceStore,
-      phaseOutputs: { ...phaseState.phaseOutputs },
-      subTaskOutputs: { ...phaseState.subTaskOutputs },
-      actionLog: [...(phaseState.actionLog || [])],
-      report,
-      onProgress,
-      queueId,
-      outputCollectionId: session.outputCollectionId,
-      subCollectionId: session.subCollectionId,
-      subIndexTracker: { value: phaseState.currentSubIndex },
-      mutable: { ...(phaseState.metadata || {}), _evidenceSerialized: phaseState.evidenceSerialized },
-      runtimeAgent: agent,
-    };
-  }
-
-  private buildPhaseState(
-    state: RunState,
-    phaseIndex: number,
-    subIndex: number,
-  ): PipelinePhaseState {
-    return {
-      sessionId: state.sessionId,
-      pipelineType: state.definition.type,
-      phaseOutputs: state.phaseOutputs,
-      subTaskOutputs: state.subTaskOutputs,
-      currentPhaseIndex: phaseIndex,
-      currentSubIndex: subIndex,
-      evidenceSerialized: state.evidenceStore.serialize(),
-      actionLog: state.actionLog.length > 200 ? state.actionLog.slice(-200) : state.actionLog,
-      metadata: state.mutable,
-    };
-  }
-
-  // ────────────────────────────────────────────
-  // Persistence (MemoryStore)
-  // ────────────────────────────────────────────
-
-  private async saveSession(sessionId: string, updates: Partial<PipelineSession>): Promise<void> {
-    const session = await this.getSession(sessionId);
-    // Merge: base defaults → existing session → explicit updates (updates wins)
-    const merged: PipelineSession = {
-      sessionId,
-      pipelineType: session?.pipelineType ?? '',
-      question: session?.question ?? '',
-      status: session?.status ?? 'executing',
-      createdAt: session?.createdAt ?? Date.now(),
-      updatedAt: Date.now(),
-      ...(session || {}),
-      ...updates,
-    } as PipelineSession;
-    await MemoryStore.create({
-      id: `pipeline-${sessionId}`,
-      soulId: 'pipeline-sessions',
-      tier: 'facts',
-      key: 'session',
-      content: JSON.stringify(merged),
-      timestamp: Date.now(),
-    });
-  }
-
-  private async savePhaseState(sessionId: string, state: RunState, phaseIndex: number, subIndex: number): Promise<void> {
-    const phaseState = this.buildPhaseState(state, phaseIndex, subIndex);
-    await MemoryStore.create({
-      id: `pipeline-${sessionId}-state`,
-      soulId: 'pipeline-sessions',
-      tier: 'facts',
-      key: 'phase-state',
-      content: JSON.stringify(phaseState),
-      timestamp: Date.now(),
-    });
-  }
-
-  private async loadPhaseState(sessionId: string): Promise<PipelinePhaseState | null> {
-    const entry = await MemoryStore.get(`pipeline-${sessionId}-state`);
-    if (!entry) return null;
-    try {
-      return JSON.parse(entry.content) as PipelinePhaseState;
-    } catch {
-      return null;
-    }
-  }
-
-  private async deletePhaseState(sessionId: string): Promise<void> {
-    await MemoryStore.delete(`pipeline-${sessionId}-state`);
-  }
-
-  private async querySessions(): Promise<PipelineSession[]> {
-    const entries = await MemoryStore.query({ soulId: 'pipeline-sessions' });
-    return entries
-      .filter((e: any) => e.key === 'session')
-      .map((e: any) => {
-        try {
-          return JSON.parse(e.content) as PipelineSession;
-        } catch {
-          return null;
-        }
-      })
-      .filter((s: PipelineSession | null): s is PipelineSession => s !== null);
-  }
 
   // ────────────────────────────────────────────
   // Helpers

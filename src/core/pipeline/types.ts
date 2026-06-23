@@ -66,6 +66,48 @@ export interface DimensionProposal {
   subTypes?: string[];
   /** Where this dimension came from */
   origin: 'hardcoded' | 'ai-discovered' | 'user-custom';
+  /**
+   * Per-domain validation standards (P3-#17).
+   *
+   * When any dimension in a domain carries these standards, the registry
+   * aggregates them (strictest wins) and the research-task qualityGate uses
+   * them to parameterize CoverageCheck / CitationBalanceCheck. Domains
+   * without validationStandards fall back to defaults — backward compatible.
+   */
+  validationStandards?: DimensionValidationStandards;
+}
+
+/**
+ * Per-domain validation standards attached to a DimensionProposal (P3-#17).
+ *
+ * Different academic domains demand different evidence quality: a clinical
+ * trial review needs stronger sourcing than a literature survey. These
+ * fields let a domain tune the quality gate's strictness.
+ */
+export interface DimensionValidationStandards {
+  /** Minimum evidence entries required for adequate coverage (default: 3) */
+  minEvidenceCount?: number;
+  /** Minimum confidence level required (default: 'medium') */
+  minConfidence?: 'high' | 'medium' | 'low';
+  /** Whether citation balance checks are strict (default: false) */
+  strictCitationBalance?: boolean;
+  /**
+   * Coverage ratio threshold (0-1). Sections whose cited items cover fewer
+   * dimensions than this ratio trigger a CoverageCheck warning.
+   * Default: 0.5.
+   */
+  coverageThreshold?: number;
+}
+
+/**
+ * Resolved validation standards (no optional fields). Returned by
+ * DimensionRegistry.getValidationStandards with defaults filled in.
+ */
+export interface ResolvedValidationStandards {
+  minEvidenceCount: number;
+  minConfidence: 'high' | 'medium' | 'low';
+  strictCitationBalance: boolean;
+  coverageThreshold: number;
 }
 
 // ── Phase Definition (declarative) ──
@@ -360,6 +402,27 @@ export interface PipelineProgressEvent {
   /** Dimension/section labels for frontend subtask list display */
   dimensions?: string[];
   sections?: string[];
+  /**
+   * Semantic progress snapshot — emitted on iteration/subtask events.
+   * Computed by ResearchProgressManager from RunState (pure read).
+   * Optional: only present when pipeline emits semantic updates.
+   */
+  semanticProgress?: {
+    evidenceCount: number;
+    dimensionsDiscovered: number;
+    dimensionsInvestigated: number;
+    learningsCount: number;
+    warningsCount: number;
+    sectionsCompleted: number;
+    sectionsTotal: number;
+  };
+  /**
+   * Directional hint — high-level indicator of research health.
+   * One of: on_track | exploring | narrowing | stuck | pivoting.
+   */
+  directionHint?: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
+  /** Human-readable explanation of directionHint (English; UI handles i18n). */
+  directionDescription?: string;
 }
 
 // ── Pipeline Result ──

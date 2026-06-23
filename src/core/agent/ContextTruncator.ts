@@ -13,6 +13,7 @@
 
 import type { AIMessage } from "../../types/ai";
 import type { CompactBoundary } from "../../types/compact";
+import { extractItemIds } from "../../utils/extractItemIds";
 
 const TRIGGER_THRESHOLD = 120000; // chars (~40K tokens)
 const KEEP_RECENT = 5;
@@ -66,11 +67,16 @@ function truncationNotice(originalLength: number): string {
 /**
  * Score a tool result — higher score = lower value = truncate first.
  * Max theoretical score: 10 (age) + 5 (size) + 5 (low-value) = 20
+ *
+ * `referencedItems`: itemIds that appear in [[itemId:N]] references within
+ * this tool result AND are cited by a later assistant message. When non-empty,
+ * the result is treated as evidence still in use and gets a preservation bonus.
  */
 function scoreToolResult(
   msg: AIMessage,
   position: number,
   totalTools: number,
+  referencedItems: Set<number> = new Set(),
 ): number {
   let score = 0;
 
@@ -92,6 +98,12 @@ function scoreToolResult(
   // Already truncated — avoid double-truncation
   if (typeof msg.content === "string" && msg.content.includes("[truncated,")) {
     score -= 20;
+  }
+
+  // Evidence-linked preservation: result carries itemIds cited by later
+  // assistant messages — bias toward keeping it intact.
+  if (referencedItems.size > 0) {
+    score -= 12;
   }
 
   return score;
@@ -137,6 +149,40 @@ class ContextTruncator {
     // Not enough tool messages to truncate
     if (scored.length <= keepRecent) return;
 
+    // ── Build reverse index: which tool messages are cited by later assistant turns ──
+    // Phase A: itemId → scored indices that contain that itemId (O(n) over tool msgs)
+    const itemIdToScoredIdx = new Map<number, number[]>();
+    for (let s = 0; s < scored.length; s++) {
+      const ids = extractItemIds(scored[s].content);
+      for (const id of ids) {
+        const bucket = itemIdToScoredIdx.get(id);
+        if (bucket) bucket.push(s);
+        else itemIdToScoredIdx.set(id, [s]);
+      }
+    }
+    // Phase B: walk assistant messages, collect referenced itemIds, and mark
+    // every tool message that contributed any of them. (O(n) over messages.)
+    const referencedToolIndices = new Set<number>();
+    for (let i = 0; i < messages.length; i++) {
+      const msg = messages[i];
+      if (msg.role !== "assistant") continue;
+      // Assistant content may be a string or a part array depending on provider;
+      // accept either to be defensive — the AIMessage type may narrow to string.
+      const raw: any = (msg as any).content;
+      const text = typeof raw === "string"
+        ? raw
+        : Array.isArray(raw)
+          ? raw.map((p: any) => (typeof p === "string" ? p : (p?.text || ""))).join("")
+          : "";
+      if (!text) continue;
+      const ids = extractItemIds(text);
+      for (const id of ids) {
+        const bucket = itemIdToScoredIdx.get(id);
+        if (!bucket) continue;
+        for (const s of bucket) referencedToolIndices.add(s);
+      }
+    }
+
     // ── Phase 1: Full clear of aged non-high-value results ──
     // Results older than CLEAR_AGE_THRESHOLD positions from the end are fully replaced
     // with a short placeholder (saves ~99% of their chars). This is cheaper than truncation
@@ -152,14 +198,7 @@ class ContextTruncator {
         const saved = item.content.length;
 
         // Preserve [[itemId:N]] references in the placeholder
-        const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
-        const lostItemIds: number[] = [];
-        let idMatch: RegExpExecArray | null;
-        itemIdPattern.lastIndex = 0;
-        while ((idMatch = itemIdPattern.exec(item.content)) !== null) {
-          const id = parseInt(idMatch[1], 10);
-          if (!isNaN(id)) lostItemIds.push(id);
-        }
+        const lostItemIds = extractItemIds(item.content);
         const placeholder = lostItemIds.length > 0
           ? `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars. References: ${lostItemIds.map(id => `[[itemId:${id}]]`).join(", ")}]`
           : `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars]`;
@@ -175,8 +214,18 @@ class ContextTruncator {
     }
 
     // ── Phase 2: Score-based truncation for remaining ──
+    // For each tool result, build the subset of its itemIds that are referenced
+    // by a later assistant message — those get a preservation bonus.
     for (let i = 0; i < scored.length; i++) {
-      scored[i].score = scoreToolResult(messages[scored[i].index], i, scored.length);
+      const referencedItems = new Set<number>();
+      if (referencedToolIndices.has(i)) {
+        // Only compute the per-result subset when it actually matters.
+        const ids = extractItemIds(scored[i].content);
+        for (const id of ids) {
+          if (itemIdToScoredIdx.has(id)) referencedItems.add(id);
+        }
+      }
+      scored[i].score = scoreToolResult(messages[scored[i].index], i, scored.length, referencedItems);
     }
 
     // Sort by score descending (truncate highest-scored / lowest-value first)
@@ -211,17 +260,9 @@ class ContextTruncator {
       }
 
       // Scan full content for itemId references that will be lost after truncation
-      const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
-      const lostItemIds: number[] = [];
       const keptText = item.content.slice(0, cutLen);
-      let idMatch: RegExpExecArray | null;
-      itemIdPattern.lastIndex = 0;
-      while ((idMatch = itemIdPattern.exec(item.content)) !== null) {
-        const id = parseInt(idMatch[1], 10);
-        if (!isNaN(id) && !keptText.includes(`[[itemId:${id}]]`)) {
-          lostItemIds.push(id);
-        }
-      }
+      const lostItemIds = extractItemIds(item.content)
+        .filter(id => !keptText.includes(`[[itemId:${id}]]`));
       if (lostItemIds.length > 0) {
         // Append lost itemIds to the truncation notice so they survive
         const idRef = lostItemIds.map(id => `[[itemId:${id}]]`).join(", ");
@@ -263,19 +304,16 @@ export function buildCompactBoundary(
   reason: CompactBoundary["reason"],
   iteration: number,
 ): { boundaryText: string; metadata: CompactBoundary } {
-  const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
   const keyItems: number[] = [];
   const itemIdSet = new Set<number>();
 
   let totalChars = 0;
   for (const m of truncatedMessages) {
     totalChars += (m.content || "").length;
-    let match: RegExpExecArray | null;
-    const text = m.content || "";
-    itemIdPattern.lastIndex = 0;
-    while ((match = itemIdPattern.exec(text)) !== null) {
-      const id = parseInt(match[1], 10);
-      if (!isNaN(id) && !itemIdSet.has(id)) {
+    // Per-message dedup via extractItemIds; merge into global keyItems
+    // preserving first-seen order across all messages.
+    for (const id of extractItemIds(m.content || "")) {
+      if (!itemIdSet.has(id)) {
         itemIdSet.add(id);
         keyItems.push(id);
       }

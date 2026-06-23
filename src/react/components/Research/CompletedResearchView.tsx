@@ -14,6 +14,7 @@ import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
 import Button from '../ui/Button';
+import { EvidenceMapTab, type EvidenceMapEntry } from './EvidenceMapTab';
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -24,7 +25,7 @@ function statusLabel(status: string): string {
   }
 }
 
-type ReportTab = 'report' | 'bibliography';
+type ReportTab = 'report' | 'bibliography' | 'evidence-map';
 
 interface CompletedResearchViewProps {
   session: ResearchSessionSummary;
@@ -81,9 +82,10 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
     }
   };
 
-  const TABS: { id: ReportTab; labelKey: string }[] = [
-    { id: 'report', labelKey: 'research-report-tab-report' },
-    { id: 'bibliography', labelKey: 'research-report-tab-bibliography' },
+  const TABS: { id: ReportTab; label: string }[] = [
+    { id: 'report', label: getString('research-report-tab-report') },
+    { id: 'bibliography', label: getString('research-report-tab-bibliography') },
+    { id: 'evidence-map', label: getString('research-report-tab-evidence-map') },
   ];
 
   return (
@@ -140,7 +142,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
             className={`research-dash-report-tab${activeTab === tab.id ? ' active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
-            {getString(tab.labelKey)}
+            {tab.label}
           </button>
         ))}
       </div>
@@ -149,6 +151,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
       <div className="research-dash-report-content">
         {activeTab === 'report' && renderReportTab(report)}
         {activeTab === 'bibliography' && renderBibliographyTab(report, handleOpenItem)}
+        {activeTab === 'evidence-map' && renderEvidenceMapTab(report)}
       </div>
 
       {/* Actions */}
@@ -269,4 +272,39 @@ function renderBibliographyTab(report: ResearchReport | null | undefined, onOpen
       ))}
     </ol>
   );
+}
+
+/**
+ * Extract a plain-text title from a bibliography citation.
+ * buildResult emits citations like "[Title](zotero://select?itemId=N)" or
+ * "[Title](https://...)"; for plain-text citations the whole string is the title.
+ */
+function extractCitationTitle(citation: string): string {
+  const match = citation.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+  return match ? match[1] : citation;
+}
+
+/**
+ * Map report bibliography entries to the EvidenceMapEntry shape expected by
+ * EvidenceMapTab. Phase A has no direct access to PipelineResult.data.evidenceEntries
+ * (the CompletedResearchView only receives ResearchSessionSummary.report), so we
+ * derive the evidence list from report.bibliography which carries the same
+ * title/type/excerpt/itemId/noteId fields.
+ */
+function renderEvidenceMapTab(report: ResearchReport | null | undefined): React.ReactNode {
+  const bibliography = report?.bibliography ?? [];
+  const entries: EvidenceMapEntry[] = bibliography.map(entry => ({
+    title: extractCitationTitle(entry.citation),
+    excerpt: entry.excerpt,
+    source: entry.itemId
+      ? `zotero://select?itemId=${entry.itemId}`
+      : entry.noteId
+        ? `note:${entry.noteId}`
+        : undefined,
+    type: entry.type,
+    parentItemId: entry.itemId,
+    noteId: entry.noteId,
+  }));
+  const warnings = report?.warnings ?? [];
+  return <EvidenceMapTab evidenceEntries={entries} warnings={warnings} />;
 }

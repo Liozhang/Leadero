@@ -66,7 +66,27 @@ export function ResearchDashboard(): React.ReactElement {
   const [filter, setFilter] = useState<ResearchDashFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ResearchSessionSummary[]>([]);
-  const [progress, setProgress] = useState({
+  const [progress, setProgress] = useState<{
+    version: number;
+    phaseEvents: any[];
+    latestDetail: string;
+    stage: string;
+    dimensions: string[];
+    sections: string[];
+    toolCallCount: number;
+    warnings: string[];
+    semanticProgress?: {
+      evidenceCount: number;
+      dimensionsDiscovered: number;
+      dimensionsInvestigated: number;
+      learningsCount: number;
+      warningsCount: number;
+      sectionsCompleted: number;
+      sectionsTotal: number;
+    };
+    directionHint?: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
+    directionDescription?: string;
+  }>({
     version: 0, phaseEvents: [] as any[], latestDetail: '', stage: '',
     dimensions: [] as string[], sections: [] as string[], toolCallCount: 0,
     warnings: [] as string[],
@@ -145,6 +165,10 @@ export function ResearchDashboard(): React.ReactElement {
         if (info?.warnings?.length) {
           next.warnings = [...new Set([...next.warnings, ...info.warnings])];
         }
+        // Semantic progress snapshot (P2-11) — overwrite with latest from engine
+        if (info?.semanticProgress) next.semanticProgress = info.semanticProgress;
+        if (info?.directionHint) next.directionHint = info.directionHint;
+        if (info?.directionDescription != null) next.directionDescription = info.directionDescription;
 
         return next;
       });
@@ -213,6 +237,9 @@ export function ResearchDashboard(): React.ReactElement {
       version: 0, phaseEvents: [], latestDetail: '', stage: '',
       dimensions: [], sections: [], toolCallCount: 0,
       warnings: [],
+      semanticProgress: undefined,
+      directionHint: undefined,
+      directionDescription: undefined,
     }));
   };
 
@@ -272,6 +299,9 @@ export function ResearchDashboard(): React.ReactElement {
     setProgress({
       version: 0, phaseEvents: [], latestDetail: '', stage: '',
       dimensions: [], sections: [], toolCallCount: 0, warnings: [],
+      semanticProgress: undefined,
+      directionHint: undefined,
+      directionDescription: undefined,
     });
     try {
       await researchRequest('research.resume', { sessionId: selectedSession.sessionId });

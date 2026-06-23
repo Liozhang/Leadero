@@ -1802,6 +1802,27 @@ research-warnings-title = { $count ->
     *[other] { $count } warnings
 }
 
+# Evidence Map tab (CompletedResearchView + EvidenceMapTab)
+research-report-tab-evidence-map = Evidence Map
+research-evidence-map-empty = No evidence entries were collected for this research.
+research-evidence-map-stat-entries = Evidence entries
+research-evidence-map-stat-linked = Linked to items
+research-evidence-map-stat-contradictions = Contradictions
+research-evidence-map-contradictions-title = Contradictions
+research-evidence-map-list-title = Evidence
+research-evidence-map-untitled = Untitled
+research-evidence-map-warnings-title = Warnings
+
+# Semantic progress direction hints (ActiveResearchView)
+research-direction-on_track = On track
+research-direction-exploring = Exploring
+research-direction-narrowing = Narrowing
+research-direction-stuck = Stuck
+research-direction-pivoting = Pivoting
+research-metric-evidence = Evidence
+research-metric-dimensions = Dimensions
+research-metric-learnings = Learnings
+
 research-add-to-following = Add to Following
 research-add-to-following-pending = Adding...
 research-add-to-following-success = Added

@@ -35,11 +35,28 @@ const CONTEXT_RADIUS = 300;
 const SIMILARITY_THRESHOLD = 0.25;
 
 /**
+ * Minimum embedding cosine similarity to consider a claim verified (Layer 2).
+ * 0.55 captures semantic overlap that Jaccard misses (paraphrases, synonyms).
+ */
+const EMBEDDING_SIMILARITY_THRESHOLD = 0.55;
+
+/**
+ * A Jaccard-failed citation pending Layer 2 embedding recheck.
+ */
+interface PendingRecheck {
+  itemId: number;
+  citationIndex: number;
+  claimContext: string;
+}
+
+/**
  * Verifies that claims near citations in AI output actually overlap with
  * text from reading tool results. Instantiated per execution (not static)
  * so it can accumulate tool results across an agent run.
  *
- * All operations are synchronous and fast (< 5ms per verify() call).
+ * Two-layer verification:
+ *   Layer 1 (sync, <5ms): Jaccard word-overlap >= 0.25
+ *   Layer 2 (async, ~500ms): Embedding cosine similarity >= 0.55 (on Jaccard failures only)
  */
 export class ClaimSourceVerifier {
   /** Cached text content from reading tools, keyed by result ID. */
@@ -50,6 +67,18 @@ export class ClaimSourceVerifier {
 
   /** Counter for generating unique result IDs. */
   private resultCounter = 0;
+
+  /**
+   * Cached embeddings for tool result texts (cleared on reset()).
+   * Avoids re-embedding the same source texts within a verify() call.
+   */
+  private resultEmbeddings: Map<string, number[]> | null = null;
+
+  /**
+   * If true, embedding init has failed and all subsequent calls
+   * should silently degrade to Jaccard-only verification.
+   */
+  private embeddingDisabled = false;
 
   /**
    * Cache a tool result's text content for later claim verification.
@@ -87,10 +116,13 @@ export class ClaimSourceVerifier {
    * are flagged as UNVERIFIED_CLAIM. Citations referencing items that
    * were never read are flagged as UNREAD_SOURCE.
    *
+   * Two-layer: Jaccard first (sync, fast), then embedding cosine similarity
+   * (async) for claims that fail Jaccard.
+   *
    * @param content - The AI-generated content to verify.
    * @returns Verification result with annotated content and warnings.
    */
-  verify(content: string): ClaimVerificationResult {
+  async verify(content: string): Promise<ClaimVerificationResult> {
     const warnings: ClaimWarning[] = [];
     let verifiedClaims = 0;
     let totalClaims = 0;
@@ -109,6 +141,9 @@ export class ClaimSourceVerifier {
 
     // Build annotation insertions (reverse order to preserve indices)
     const annotations: Array<{ index: number; tag: string }> = [];
+
+    // Track Jaccard failures for potential Layer 2 recheck
+    const pendingRechecks: PendingRecheck[] = [];
 
     for (let i = citations.length - 1; i >= 0; i--) {
       const cit = citations[i];
@@ -132,7 +167,7 @@ export class ClaimSourceVerifier {
       const contextEnd = Math.min(content.length, cit.index + cit.length + CONTEXT_RADIUS);
       const claimContext = content.substring(contextStart, contextEnd);
 
-      // Compute max similarity across all cached tool results
+      // Layer 1: Compute max Jaccard similarity across all cached tool results
       let bestSimilarity = 0;
       for (const [, text] of this.resultTexts) {
         const sim = this.jaccardSimilarity(claimContext, text);
@@ -142,17 +177,39 @@ export class ClaimSourceVerifier {
       }
 
       if (bestSimilarity < SIMILARITY_THRESHOLD) {
-        warnings.push({
+        // Jaccard failed — queue for Layer 2 embedding recheck
+        pendingRechecks.push({
           itemId: cit.itemId,
+          citationIndex: i,
+          claimContext,
+        });
+      } else {
+        verifiedClaims++;
+      }
+    }
+
+    // Layer 2: Embedding cosine similarity for Jaccard failures
+    const recheckResults = await this.runEmbeddingRecheck(pendingRechecks);
+
+    // Process recheck results: merge into annotations
+    for (let ri = 0; ri < pendingRechecks.length; ri++) {
+      const pending = pendingRechecks[ri];
+      const embeddingSim = recheckResults[ri];
+
+      if (embeddingSim >= EMBEDDING_SIMILARITY_THRESHOLD) {
+        verifiedClaims++;
+      } else {
+        const cit = citations[pending.citationIndex];
+        const displaySim = Math.round((embeddingSim ?? 0) * 1000) / 1000;
+        warnings.push({
+          itemId: pending.itemId,
           type: "unverified_claim",
-          similarity: Math.round(bestSimilarity * 1000) / 1000,
+          similarity: displaySim,
         });
         annotations.push({
           index: cit.index + cit.length,
           tag: `[UNVERIFIED_CLAIM]`,
         });
-      } else {
-        verifiedClaims++;
       }
     }
 
@@ -183,6 +240,7 @@ export class ClaimSourceVerifier {
     this.resultTexts.clear();
     this.readItemIds.clear();
     this.resultCounter = 0;
+    this.resultEmbeddings = null;
   }
 
   /**
@@ -207,5 +265,67 @@ export class ClaimSourceVerifier {
       if (setB.has(w)) intersection++;
     }
     return intersection / (setA.size + setB.size - intersection);
+  }
+
+  /**
+   * Layer 2: Embedding cosine similarity recheck for Jaccard-failed claims.
+   *
+   * Embeds all claim contexts + all cached tool result texts in a single
+   * batch call, then computes max cosine similarity for each claim against
+   * all tool results.
+   *
+   * @param pending - Jaccard-failed citations to recheck.
+   * @returns Array of max cosine similarity per claim (same index as `pending`).
+   *          Returns 0 for a claim if embedding is disabled or fails.
+   */
+  private async runEmbeddingRecheck(pending: PendingRecheck[]): Promise<number[]> {
+    if (pending.length === 0 || this.embeddingDisabled || this.resultTexts.size === 0) {
+      return pending.map(() => 0);
+    }
+
+    try {
+      // Lazy-init EmbeddingsManager via dynamic import
+      const { default: embeddingsManager } = await import("../ai/EmbeddingsManager");
+
+      // Cache result embeddings for the lifetime of this verifier instance
+      if (!this.resultEmbeddings) {
+        const resultTextsArr = [...this.resultTexts.values()];
+        this.resultEmbeddings = new Map();
+        const embeddings = await embeddingsManager.embedBatch(resultTextsArr);
+        const resultKeys = [...this.resultTexts.keys()];
+        for (let i = 0; i < resultKeys.length; i++) {
+          this.resultEmbeddings.set(resultKeys[i], embeddings[i]);
+        }
+      }
+
+      // Embed claim contexts
+      const claimTexts = pending.map(p => p.claimContext);
+      const claimEmbeddings = await embeddingsManager.embedBatch(claimTexts);
+
+      // Compute max cosine similarity for each claim against all result embeddings
+      const resultEmbeddingsArr = [...this.resultEmbeddings.values()];
+      const results: number[] = [];
+
+      const { cosineSimilarity: cosSim } = await import("../../utils/cosineSimilarity");
+
+      for (const claimEmb of claimEmbeddings) {
+        let bestSim = 0;
+        for (const resultEmb of resultEmbeddingsArr) {
+          const sim = cosSim(claimEmb, resultEmb);
+          if (sim > bestSim) {
+            bestSim = sim;
+          }
+        }
+        results.push(bestSim);
+      }
+
+      return results;
+    } catch (err) {
+      // Embedding failed — degrade to Jaccard-only for this call.
+      // Don't set embeddingDisabled permanently: transient errors (rate limit, network)
+      // should not prevent retrying on the next verify() call.
+      Zotero.debug(`[Leadero] ClaimSourceVerifier: embedding recheck failed, degrading to Jaccard-only: ${err}`);
+      return pending.map(() => 0);
+    }
   }
 }

@@ -666,3 +666,243 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+
+/* ==================== Semantic Progress (P2-11) ==================== */
+/* Direction hint + key metrics shown while a pipeline is running.
+   Accent color varies per direction so users can spot trouble at a glance. */
+
+.leadero-root .research-semantic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+  margin: var(--space-1-5) 0;
+  border-left: 2px solid var(--fill-quarternary);
+  background: var(--fill-senary);
+  border-radius: var(--radius-sm);
+}
+
+.leadero-root .research-semantic-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+.leadero-root .research-semantic-badge {
+  display: inline-block;
+  padding: var(--space-px) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--text-on-accent);
+  background: var(--fill-quarternary);
+  flex-shrink: 0;
+}
+
+.leadero-root .research-semantic-desc {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: 1.4;
+}
+
+.leadero-root .research-semantic-metrics {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-0-5);
+}
+
+.leadero-root .research-semantic-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .research-semantic-metric-label {
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.leadero-root .research-semantic-metric-value {
+  font-weight: 600;
+  color: var(--fill-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Direction-specific accent colors */
+.leadero-root .research-semantic-on_track {
+  border-left-color: var(--accent-green);
+}
+.leadero-root .research-semantic-on_track .research-semantic-badge {
+  background: var(--accent-green);
+}
+
+.leadero-root .research-semantic-exploring {
+  border-left-color: var(--accent-blue);
+}
+.leadero-root .research-semantic-exploring .research-semantic-badge {
+  background: var(--accent-blue);
+}
+
+.leadero-root .research-semantic-narrowing {
+  border-left-color: var(--accent-blue);
+}
+.leadero-root .research-semantic-narrowing .research-semantic-badge {
+  background: var(--accent-blue-dark);
+}
+
+.leadero-root .research-semantic-stuck {
+  border-left-color: var(--accent-red);
+}
+.leadero-root .research-semantic-stuck .research-semantic-badge {
+  background: var(--accent-red);
+}
+
+.leadero-root .research-semantic-pivoting {
+  border-left-color: var(--accent-yellow);
+}
+.leadero-root .research-semantic-pivoting .research-semantic-badge {
+  background: var(--accent-yellow);
+  color: var(--fill-primary);
+}
+
+/* ── Evidence Map (Phase A list view) ── */
+/* Book-like, paper-textured list. No gradients, no glassmorphism.
+   All colors/spacing via design tokens. */
+.leadero-root .research-dash-evidence-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Summary stats row */
+.leadero-root .research-dash-evidence-map-stats {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-evidence-map-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  min-width: var(--space-6);
+}
+.leadero-root .research-dash-evidence-map-stat-value {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--accent-blue);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.leadero-root .research-dash-evidence-map-stat-label {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-1);
+  letter-spacing: 0.2px;
+}
+
+/* Section (Evidence / Contradictions / Warnings) */
+.leadero-root .research-dash-evidence-map-section {
+  display: flex;
+  flex-direction: column;
+}
+.leadero-root .research-dash-evidence-map-section-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--fill-primary);
+  margin: 0 0 var(--space-2) 0;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--accent-blue);
+}
+
+/* Evidence list */
+.leadero-root .research-dash-evidence-map-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.leadero-root .research-dash-evidence-map-item {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .research-dash-evidence-map-item:last-child {
+  border-bottom: none;
+}
+.leadero-root .research-dash-evidence-map-item-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-evidence-map-item-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--fill-primary);
+  line-height: 1.4;
+}
+.leadero-root .research-dash-evidence-map-item-excerpt {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: 1.6;
+  font-style: italic;
+}
+.leadero-root .research-dash-evidence-map-item-source {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+/* Contradictions section — restrained accent-red treatment */
+.leadero-root .research-dash-evidence-map-contradictions .research-dash-evidence-map-section-title {
+  color: var(--accent-red);
+  border-left-color: var(--accent-red);
+}
+.leadero-root .research-dash-evidence-map-contradiction-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .research-dash-evidence-map-contradiction-item {
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent-red-bg);
+  border-left: 2px solid var(--accent-red);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  line-height: 1.5;
+}
+
+/* Other warnings section — restrained accent-yellow treatment */
+.leadero-root .research-dash-evidence-map-warnings .research-dash-evidence-map-section-title {
+  color: var(--accent-yellow-text);
+  border-left-color: var(--accent-yellow);
+}
+.leadero-root .research-dash-evidence-map-warning-list {
+  list-style: disc;
+  padding-left: var(--space-5);
+  margin: 0;
+}
+.leadero-root .research-dash-evidence-map-warning-item {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: 1.6;
+  margin-bottom: var(--space-1);
+}
+

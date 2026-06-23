@@ -10,7 +10,7 @@ import { PROFILE_DIMENSIONS } from "../../../../types/memory";
 import { textSimilarity } from "../../../memory/textSimilarity";
 
 export interface MemorySearchResult {
-  source: "fact" | "profile" | "summary";
+  source: "fact" | "profile" | "summary" | "evidence";
   dimension?: string;
   id?: string;
   key?: string;
@@ -30,7 +30,7 @@ export async function searchMemory(
 ): Promise<MemorySearchResult[]> {
   if (!keywords || keywords.length === 0 || keywords.every(k => !k || k.trim().length === 0)) return [];
 
-  const limit = options?.limit || 10;
+  const limit = options?.limit ?? 10;
   const query = keywords.join(" ");
 
   // Try semantic search first (better for natural language queries)

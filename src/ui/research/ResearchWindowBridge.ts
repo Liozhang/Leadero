@@ -41,9 +41,18 @@ const RESEARCH_LOCALE_KEYS: string[] = [
   'research-phase-label', 'research-dimension-label',
   // Report view
   'research-report-title', 'research-report-confidence',
-  'research-report-tab-report', 'research-report-tab-bibliography',
+  'research-report-tab-report', 'research-report-tab-bibliography', 'research-report-tab-evidence-map',
   'research-report-copy', 'research-report-export', 'research-report-date',
   'research-report-empty', 'research-bibliography-empty',
+  // Evidence Map tab
+  'research-evidence-map-empty', 'research-evidence-map-stat-entries',
+  'research-evidence-map-stat-linked', 'research-evidence-map-stat-contradictions',
+  'research-evidence-map-contradictions-title', 'research-evidence-map-list-title',
+  'research-evidence-map-untitled', 'research-evidence-map-warnings-title',
+  // Semantic progress direction hints (ActiveResearchView)
+  'research-direction-on_track', 'research-direction-exploring',
+  'research-direction-narrowing', 'research-direction-stuck', 'research-direction-pivoting',
+  'research-metric-evidence', 'research-metric-dimensions', 'research-metric-learnings',
   // Error
   'research-already-running',
   // Resume card

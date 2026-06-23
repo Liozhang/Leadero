@@ -41,9 +41,11 @@ class SemanticMemoryRetriever {
       limit?: number;
       category?: MemoryCategory;
       dimension?: string;
+      /** Pipeline evidence entries to search alongside memories (P2-#10). */
+      evidenceEntries?: Array<{ title?: string; excerpt?: string; source?: string; type?: string }>;
     },
   ): Promise<Array<{
-    source: "fact" | "profile" | "summary";
+    source: "fact" | "profile" | "summary" | "evidence";
     id?: string;
     key?: string;
     dimension?: string;
@@ -51,7 +53,7 @@ class SemanticMemoryRetriever {
     score: number;
     semantic?: boolean;
   }>> {
-    const limit = options?.limit || FINAL_RESULT_LIMIT;
+    const limit = options?.limit ?? FINAL_RESULT_LIMIT;
 
     // Stage 1: Keyword pre-filter
     const keywordResults = await this.keywordSearch(query, options);
@@ -90,9 +92,13 @@ class SemanticMemoryRetriever {
    */
   private async keywordSearch(
     query: string,
-    options?: { category?: MemoryCategory; dimension?: string },
+    options?: {
+      category?: MemoryCategory;
+      dimension?: string;
+      evidenceEntries?: Array<{ title?: string; excerpt?: string; source?: string; type?: string }>;
+    },
   ): Promise<Array<{
-    source: "fact" | "profile" | "summary";
+    source: "fact" | "profile" | "summary" | "evidence";
     id?: string;
     key?: string;
     dimension?: string;
@@ -103,7 +109,7 @@ class SemanticMemoryRetriever {
     if (keywords.length === 0) return [];
 
     const results: Array<{
-      source: "fact" | "profile" | "summary";
+      source: "fact" | "profile" | "summary" | "evidence";
       id?: string;
       key?: string;
       dimension?: string;
@@ -170,6 +176,22 @@ class SemanticMemoryRetriever {
         }
       } catch {
         // Skip malformed entries
+      }
+    }
+
+    // Search evidence entries (from current pipeline session) — P2-#10
+    const evidence = options?.evidenceEntries;
+    if (evidence && evidence.length > 0) {
+      for (const entry of evidence) {
+        const text = `${entry.title || ""} ${entry.excerpt || ""} ${entry.source || ""}`;
+        const score = this.maxSimilarity(keywords, text);
+        if (score > KEYWORD_PRE_FILTER_THRESHOLD) {
+          results.push({
+            source: "evidence" as const,
+            content: text.slice(0, 500), // truncate long excerpts
+            score,
+          });
+        }
       }
     }
 

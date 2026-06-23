@@ -3,6 +3,7 @@ import type { AgentEngine } from "./AgentEngine";
 import contextCompactor from "./ContextTruncator";
 import { buildCompactBoundary } from "./ContextTruncator";
 import { generateResearchSummary } from "./ConversationCompactor";
+import { extractItemIds } from "../../utils/extractItemIds";
 
 /**
  * Error recovery logic extracted from AgentEngine.executeInternal.
@@ -110,11 +111,8 @@ export async function recoverPaperReferences(
   }
 
   // Then fall back to scanning summary text for [[itemId:N]] patterns
-  const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
-  let match: RegExpExecArray | null;
-  while ((match = itemIdPattern.exec(summary)) !== null) {
-    const id = parseInt(match[1], 10);
-    if (!isNaN(id) && !idSet.has(id)) {
+  for (const id of extractItemIds(summary)) {
+    if (!idSet.has(id)) {
       idSet.add(id);
       ids.push(id);
     }
