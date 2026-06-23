@@ -14,12 +14,7 @@
 import chatWindowManager from "./chat/ChatWindowManager";
 import { ensureSidebarVisible } from "../modules/sidebar";
 
-type ReaderEventType =
-  | "renderTextSelectionPopup"
-  | "createAnnotationContextMenu";
-
 class ReaderIntegrationManager {
-  private listeners: Map<string, Set<Function>> = new Map();
   private _registered = false;
 
   registerAll(): void {
@@ -90,18 +85,6 @@ class ReaderIntegrationManager {
         this.findRelatedForAnnotationByIds(annotationIds, reader?.itemID);
       },
     });
-  }
-
-  private async askAboutText(text: string, itemID: number): Promise<void> {
-    this.routeToReaderSidebar('ask', text, itemID);
-  }
-
-  private async explainText(text: string, itemID: number): Promise<void> {
-    this.routeToReaderSidebar('explain', text, itemID);
-  }
-
-  private async summarizeText(text: string, itemID: number): Promise<void> {
-    this.routeToReaderSidebar('summarize', text, itemID);
   }
 
   /**
@@ -180,36 +163,8 @@ class ReaderIntegrationManager {
     }
   }
 
-  addListener(eventType: string, callback: Function): void {
-    if (!this.listeners.has(eventType)) {
-      this.listeners.set(eventType, new Set());
-    }
-    this.listeners.get(eventType)!.add(callback);
-  }
-
-  removeListener(eventType: string, callback: Function): void {
-    const listeners = this.listeners.get(eventType);
-    if (listeners) {
-      listeners.delete(callback);
-    }
-  }
-
-  private notifyListeners(eventType: string, data: any): void {
-    const listeners = this.listeners.get(eventType);
-    if (listeners) {
-      for (const callback of listeners) {
-        try {
-          callback(data);
-        } catch (e) {
-          Zotero.debug("[Leadero] Reader notify listener error: " + e);
-        }
-      }
-    }
-  }
-
   unregisterAll(): void {
     // Note: Zotero Reader listeners are automatically cleaned up on shutdown
-    this.listeners.clear();
   }
 }
 

@@ -12,7 +12,7 @@ declare const window: Window & typeof globalThis;
 declare const Components: any;
 
 import chatWindowManager from "../chat/ChatWindowManager";
-import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 
 function logError(...args: any[]) {
   Zotero.debug(`[Leadero Shortcut] ${args.map(String).join(" ")}`, 1);

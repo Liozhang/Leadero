@@ -5,9 +5,9 @@
 
 import { getPref, setPref } from "../../utils/prefs";
 import { getString } from "../../utils/locale";
+import { formatBytes } from "../../utils/format";
+import { formatTimestamp as formatTime } from "../../utils/formatTime";
 import manager, {
-  formatBytes,
-  formatTime,
   type BackupStatus,
   TABLE_GROUPS,
 } from "../../core/sync/WebDAVBackupManager";

@@ -10,7 +10,7 @@
 import FeedAdapter from "../../zotero/feedAdapter";
 import { fetchFullTextWithMetadata } from "../../search/scoring/web-content-fetcher";
 import { LEADERO_HTTP_HEADERS } from "../../../utils/httpHeaders";
-import type { ZoteroFeed, FeedItemSummary } from "../../../types/feeds";
+import type { FeedItemSummary } from "../../../types/feeds";
 
 // Access Zotero global via globalThis to ensure consistent reference in test environment
 const Zotero = (globalThis as any).Zotero;

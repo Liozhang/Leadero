@@ -296,46 +296,10 @@ class ExperienceStore {
     return (rows || []).map((r) => this.rowToEntry(r));
   }
 
-  // ── Get raw stats for a tool ─────────────────────────
-
-  async getToolStats(toolId: string): Promise<{
-    totalCalls: number;
-    successCount: number;
-    failCount: number;
-    avgDurationMs: number;
-  }> {
-    if (!this.initialized) await this.initialize();
-
-    const rows = (await Zotero.DB.queryAsync(
-      `SELECT
-         COUNT(*) as total,
-         SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as successes,
-         SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as failures,
-         AVG(duration_ms) as avg_dur
-       FROM leadero_experience_log WHERE tool_id = ?`,
-      [toolId],
-    )) as Array<any>;
-
-    const r = rows?.[0] || {};
-    return {
-      totalCalls: r.total || 0,
-      successCount: r.successes || 0,
-      failCount: r.failures || 0,
-      avgDurationMs: Math.round(r.avg_dur || 0),
-    };
-  }
-
   // ── Get recent failures for pattern analysis ─────────
 
   async getRecentFailures(toolId?: string, limit: number = 50): Promise<ExperienceEntry[]> {
     return this.query({ toolId, success: false, limit });
-  }
-
-  // ── Get recent entries for strategy learning ─────────
-
-  async getRecentEntries(daysBack: number = 30, limit: number = 200): Promise<ExperienceEntry[]> {
-    const since = Date.now() - daysBack * 24 * 60 * 60 * 1000;
-    return this.query({ since, limit });
   }
 
   // ── Count entries ────────────────────────────────────

@@ -96,14 +96,12 @@ function resolveLocaleKey(key: string, args?: Record<string, unknown>): string {
 }
 
 export class UsageWindowBridge {
-  private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private store: any = null;
   private destroyed = false;
   private _profileAbortController: { aborted: boolean } | null = null;
 
   initialize(win: Window): void {
-    this.win = win;
     (win as any).__usageBridge = this;
   }
 
@@ -293,7 +291,6 @@ export class UsageWindowBridge {
       this._profileAbortController.aborted = true;
       this._profileAbortController = null;
     }
-    this.win = null;
     this.iframeWindow = null;
   }
 }

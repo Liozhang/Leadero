@@ -5,7 +5,7 @@ import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
 import { PREFIX, safeJsonParse, reapplyListFilter, showFeedback, NULL_WIN } from "./prefUtils";
 import { updateToolsList } from "./prefTools";
-import { updatePromptsList, showPromptDetail, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
+import { updatePromptsList, switchToPromptEdit, handlePromptAdd, handlePromptSave, handlePromptCancel, hidePromptModal, isPromptModalOpen } from "./prefPrompts";
 import { updateShortcutsUI } from "./prefShortcuts";
 import { API_KEY_FIELDS } from "./prefApiKeys";
 

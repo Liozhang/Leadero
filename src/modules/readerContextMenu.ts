@@ -12,7 +12,6 @@
  *   - reader.itemID: parent item ID
  */
 
-import chatWindowManager from "../ui/chat/ChatWindowManager";
 import { getString } from "../utils/locale";
 
 interface ReaderActionContext {

@@ -9,6 +9,7 @@
 
 import { getPrefDynamic } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { sleep } from "../../utils/sleep";
 
 export interface CitationResult {
   count: number;
@@ -18,10 +19,6 @@ export interface CitationResult {
 // ── Module-level throttle state (singleton across all callers) ──
 let _lastRequestAt = 0;
 let _backoffUntil = 0;
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
 
 /** S2 without API key: ~100 req / 5min ≈ 3000ms/req. With key: 1 req/s. */
 function getThrottleMs(): number {

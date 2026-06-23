@@ -46,13 +46,11 @@ const SEMANTIC_LOCALE_KEYS: string[] = [
 ];
 
 export class SemanticWindowBridge {
-  private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private destroyed = false;
   private buildCancelled = false;
 
   initialize(win: Window): void {
-    this.win = win;
     (win as any).__semanticBridge = this;
   }
 
@@ -380,7 +378,6 @@ export class SemanticWindowBridge {
   destroy(): void {
     this.destroyed = true;
     this.buildCancelled = true;
-    this.win = null;
     this.iframeWindow = null;
   }
 }

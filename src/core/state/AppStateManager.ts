@@ -40,15 +40,7 @@ class AppStateManager {
 
   private constructor() {
     // Create the main store with persistence
-    this.app = createStore<AppState>(
-      defaultState,
-      "main", // Persist key
-      ({ newState, oldState }) => {
-        // Log state changes in debug mode
-        if (newState.config.debugMode) {
-        }
-      }
-    );
+    this.app = createStore<AppState>(defaultState, "main");
   }
 
   static getInstance(): AppStateManager {

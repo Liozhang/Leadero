@@ -81,12 +81,10 @@ const BRAIN_LOCALE_KEYS: string[] = [
 ];
 
 export class BrainWindowBridge {
-  private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private destroyed = false;
 
   initialize(win: Window): void {
-    this.win = win;
     (win as any).__brainBridge = this;
   }
 
@@ -402,7 +400,6 @@ export class BrainWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
-    this.win = null;
     this.iframeWindow = null;
   }
 }

@@ -5,7 +5,6 @@
  * are EPO-exclusive endpoints.
  */
 
-import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
 import { getPrefDynamic } from "../../../../../utils/prefs";
 import { parsePatentNumber } from "../../../../patent/PatentNumberNormalizer";
 import { httpJsonGet } from "../_shared/http";

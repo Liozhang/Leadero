@@ -51,7 +51,6 @@ class AgentEngine {
   private readonly approvalManager = new AgentApprovalManager();
 
   private cancelToken: { aborted: boolean } | null = null;
-  private cancelCallback: (() => void) | null = null;
   private executionLock: Promise<void> | null = null;
   /** Reference to the provider currently being used for streaming, so cancelExecution()
    *  can abort the correct one even after execute() restores the previous provider. */
@@ -205,11 +204,6 @@ class AgentEngine {
       if (idleTimer.unref) idleTimer.unref();
     };
 
-    this.cancelCallback = () => {
-      executionAborted = true;
-      this.cancelToken = { aborted: true };
-    };
-
     try {
       resetIdleTimer();
 
@@ -255,7 +249,6 @@ class AgentEngine {
       }
     } finally {
       if (idleTimer) clearTimeout(idleTimer);
-      this.cancelCallback = null;
       this.streamingProvider = null;
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;
@@ -291,14 +284,6 @@ class AgentEngine {
   forceReset(): void {
     this.cancelToken = { aborted: true };
     this.stateMachine.reset();
-  }
-
-  /**
-   * Execute using AI SDK maxSteps for automatic tool calling
-   * Delegates to execute() which already handles multi-step tool calling.
-   */
-  async executeWithMaxSteps(input: AgentInput): Promise<AgentOutput> {
-    return this.execute(input);
   }
 
   private async executeInternal(input: AgentInput, onProgress?: () => void): Promise<AgentOutput> {

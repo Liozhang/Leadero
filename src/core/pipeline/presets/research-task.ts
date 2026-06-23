@@ -11,7 +11,6 @@
  *   - Citation verification in buildResult (same 3-tier system)
  */
 
-import promptTemplateManager from '../../prompt/PromptTemplateManager';
 import {
   FALLBACK_EXPLORATION_PROMPT,
   FALLBACK_DEEP_DIVE_PROMPT,

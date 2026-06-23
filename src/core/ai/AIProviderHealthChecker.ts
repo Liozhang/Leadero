@@ -5,16 +5,14 @@
  * this module checks whether AI providers (OpenAI, Anthropic, Google, etc.)
  * are properly configured and reachable.
  *
- * Uses static config validation (key exists, provider resolvable) by default.
+ * Uses static config validation (key exists, provider resolvable).
  * Static check is synchronous-fast (µs-level) and safe to await at startup.
- * Optional probe mode sends a 1-token request for actual connectivity verification.
  *
  * Status is stored in-memory (same pattern as ProviderHealthChecker).
  */
 
 import type { AIFeature } from "../../types/config";
 import ConfigManager from "../../utils/config/ConfigManager";
-import AIProviderRegistry from "./AIProviderRegistry";
 
 type AIHealthStatus = "ok" | "unreachable" | "untested" | "no_config";
 
@@ -40,20 +38,15 @@ const aiHealthChecker = {
 
   /**
    * Run health checks for all checkable features.
-   * Static-only by default (no API calls). Pass `probe: true` to send
-   * a 1-token request for actual connectivity verification.
+   * Static-only (no API calls).
    */
-  async runCheck(options?: { probe?: boolean }): Promise<void> {
+  async runCheck(): Promise<void> {
     if (this._running) return;
     this._running = true;
 
     try {
-      const probe = options?.probe ?? false;
-
       for (const feature of CHECKABLE_FEATURES) {
-        const result = probe
-          ? await this.checkWithProbe(feature)
-          : this.checkStatic(feature);
+        const result = this.checkStatic(feature);
         this.status.set(feature, result.status);
         this.modelIds.set(feature, result.modelId ?? null);
         if (result.reason) {
@@ -91,48 +84,12 @@ const aiHealthChecker = {
     return { feature, status: "ok", modelId };
   },
 
-  /**
-   * Probe check — sends a minimal request to verify actual connectivity.
-   * Falls back to static check if probe fails for non-network reasons.
-   */
-  async checkWithProbe(feature: AIFeature): Promise<AIHealthResult> {
-    const staticResult = this.checkStatic(feature);
-    if (staticResult.status !== "ok") return staticResult;
-
-    try {
-      const provider = AIProviderRegistry.getProviderForFeature(feature);
-      if (!provider) {
-        return { feature, status: "unreachable", modelId: staticResult.modelId, reason: "Provider initialization failed" };
-      }
-
-      // Send a 1-token ping to verify actual API connectivity
-      await provider.execute({
-        messages: [{ role: "user", content: "ping" }],
-        maxTokens: 1,
-        feature,
-      });
-
-      return { feature, status: "ok", modelId: staticResult.modelId };
-    } catch (e: any) {
-      const code = e?.statusCode ?? e?.code ?? e?.status;
-      if (code === 401 || code === 403) {
-        return { feature, status: "unreachable", modelId: staticResult.modelId, reason: `Authentication failed (HTTP ${code})` };
-      }
-      // Network/transient errors — mark as untested rather than unreachable
-      return { feature, status: "untested", modelId: staticResult.modelId, reason: `Probe failed: ${e?.message ?? "unknown error"}` };
-    }
-  },
-
   getStatus(feature: AIFeature): AIHealthStatus {
     return this.status.get(feature) ?? "untested";
   },
 
   getReason(feature: AIFeature): string | undefined {
     return this.reasons.get(feature);
-  },
-
-  getModelId(feature: AIFeature): string | null {
-    return this.modelIds.get(feature) ?? null;
   },
 
   /**
@@ -154,4 +111,3 @@ const aiHealthChecker = {
 };
 
 export default aiHealthChecker;
-export type { AIHealthStatus };

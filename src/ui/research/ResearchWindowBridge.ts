@@ -102,7 +102,6 @@ function extractReport(result: any): any {
 }
 
 export class ResearchWindowBridge {
-  private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private destroyed = false;
   private activeResearchSessionId: string | null = null;
@@ -113,7 +112,6 @@ export class ResearchWindowBridge {
   private pendingProgressEvent: any = null;
 
   initialize(win: Window): void {
-    this.win = win;
     (win as any).__researchBridge = this;
   }
 
@@ -505,7 +503,6 @@ export class ResearchWindowBridge {
       this.progressThrottleTimer = null;
     }
     this.pendingProgressEvent = null;
-    this.win = null;
     this.iframeWindow = null;
   }
 }

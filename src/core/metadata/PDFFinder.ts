@@ -13,6 +13,7 @@ import { queryElsevierTDM } from "./ElsevierTDMClient";
 import { queryWileyTDM } from "./WileyTDMClient";
 import type { CustomPDFSource } from "../../types/pdf";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { sleep } from "../../utils/sleep";
 
 export interface PDFFinderResult {
   url: string;
@@ -26,8 +27,6 @@ export interface FindPDFOptions {
   title?: string;
   includeSciHub?: boolean; // default: true
 }
-
-const delay = (ms: number) => new Promise((r) => (globalThis as any).setTimeout(r, ms));
 
 /**
  * Verify a URL actually serves a PDF.
@@ -177,7 +176,7 @@ class PDFFinder {
 
         if (resp.status === 429) {
           if (attempt < maxRetries) {
-            await delay(5000 * (attempt + 1));
+            await sleep(5000 * (attempt + 1));
             continue;
           }
           return null;
@@ -191,7 +190,7 @@ class PDFFinder {
         return null;
       } catch {
         if (attempt < maxRetries) {
-          await delay(5000 * (attempt + 1));
+          await sleep(5000 * (attempt + 1));
           continue;
         }
         return null;
@@ -343,7 +342,7 @@ class PDFFinder {
       }
 
       // Delay between mirrors
-      await delay(500);
+      await sleep(500);
     }
 
     return null;
@@ -466,7 +465,7 @@ class PDFFinder {
         return firstSuccess;
       }
       // Delay between phases to avoid triggering rate limits
-      await delay(300);
+      await sleep(300);
     }
 
     // ========== Phase 2: Sequential (needs config or rate-limited) ==========
@@ -490,7 +489,7 @@ class PDFFinder {
         if (cacheKey) pdfCache.set(cacheKey, tdmSuccess);
         return tdmSuccess;
       }
-      await delay(500);
+      await sleep(500);
     }
 
     // Unpaywall (needs configured email)
@@ -500,7 +499,7 @@ class PDFFinder {
         if (cacheKey) pdfCache.set(cacheKey, result);
         return result;
       }
-      await delay(300);
+      await sleep(300);
     }
 
     // Crossref (publisher links, polite pool)
@@ -510,7 +509,7 @@ class PDFFinder {
         if (cacheKey) pdfCache.set(cacheKey, result);
         return result;
       }
-      await delay(300);
+      await sleep(300);
     }
 
     // Semantic Scholar (429 rate limit, has retry logic)
@@ -520,7 +519,7 @@ class PDFFinder {
         if (cacheKey) pdfCache.set(cacheKey, result);
         return result;
       }
-      await delay(300);
+      await sleep(300);
     }
 
     // Sci-Hub (last resort, multi-mirror rotation)

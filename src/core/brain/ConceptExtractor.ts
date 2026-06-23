@@ -497,21 +497,6 @@ class ConceptExtractor {
   // ─── Other Source Extraction ─────────────────────────────────────
 
   /**
-   * Extract concepts from an annotation
-   */
-  async extractFromAnnotation(
-    itemId: number,
-    annotationText: string,
-    context?: string,
-  ): Promise<ExtractResult> {
-    const parts: string[] = [];
-    if (context) parts.push(`Context: ${context}`);
-    parts.push(`Annotation: ${annotationText}`);
-
-    return this.extract(parts.join('\n\n'), 'annotation');
-  }
-
-  /**
    * Extract concepts from a Zotero note
    */
   async extractFromNote(noteId: number): Promise<ExtractResult> {

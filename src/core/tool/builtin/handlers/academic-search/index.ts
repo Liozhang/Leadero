@@ -10,7 +10,6 @@ import MetadataExtractor from "../../../../metadata/MetadataExtractor";
 import {
   detectIdentifierType,
   mergeArticleInfo,
-  stripJatsXml,
   type IdentifierType,
   type SearchFilters,
 } from "./utils";

@@ -323,13 +323,6 @@ async function computeMd5(filePath: string): Promise<string> {
   }
 }
 
-// ─── Format Helper ────────────────────────────────────────────────────
-// Re-exported from utils for backward compatibility (prefBackup.ts imports
-// formatBytes/formatTime from this module).
-
-export { formatBytes } from "../../utils/format";
-export { formatTimestamp as formatTime } from "../../utils/formatTime";
-
 // ─── Main Backup Manager ─────────────────────────────────────────────
 
 class WebDAVBackupManager {
@@ -558,7 +551,6 @@ class WebDAVBackupManager {
 
     // Extract and import table data
     const importedTables: string[] = [];
-    let restoreFailed = false;
 
     try {
       // Read zip and extract table data
@@ -662,7 +654,6 @@ class WebDAVBackupManager {
         }
       }
     } catch (e) {
-      restoreFailed = true;
       Zotero.debug(`[Leadero] Restore failed: ${e}`);
 
       // Try to rollback from local backup

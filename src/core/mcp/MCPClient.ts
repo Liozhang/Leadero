@@ -7,7 +7,7 @@
  * MCP Specification: https://spec.modelcontextprotocol.io/
  */
 
-import { getPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 interface MCPClientConfig {

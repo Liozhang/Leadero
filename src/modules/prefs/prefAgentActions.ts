@@ -8,10 +8,8 @@ import { getString } from "../../utils/locale";
 import { NULL_WIN, showFeedback, PREFIX } from "./prefUtils";
 import { renderAgentList, toggleSection } from "./prefAgentList";
 import {
-  populateToolsList,
   readSelectedTools,
   readSoulEditor,
-  fillSoulEditor,
   showAgentDetail,
   hideAgentDetail,
   getAgentFormIsNew,

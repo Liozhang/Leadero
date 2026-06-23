@@ -203,17 +203,6 @@ noteMarked.use({ renderer: noteRenderer });
 noteMarked.use(markedKatex({ nonStandard: true }));
 
 /**
- * Escape a string for safe embedding in an HTML attribute value.
- */
-function escapeAttr(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-/**
  * Pre-process citation markers for Zotero note context.
  *
  * Converts:

@@ -205,19 +205,6 @@ class BrainTriggers {
   }
 
   /**
-   * Wait for the processing queue and any in-flight extraction to complete.
-   * Used by Discovery/Research after mining to ensure Brain learning finishes.
-   */
-  async flushPending(): Promise<void> {
-    const maxWait = 30_000; // 30s max wait
-    const pollInterval = 500;
-    const start = Date.now();
-    while ((this.processingQueue.length > 0 || this.isProcessing) && Date.now() - start < maxWait) {
-      await new Promise(resolve => setTimeout(resolve, pollInterval));
-    }
-  }
-
-  /**
    * Core extraction logic shared by processItem() and extractItems().
    * No guard checks — callers are responsible for gating.
    */

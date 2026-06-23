@@ -56,20 +56,11 @@ const TRACKING_LOCALE_KEYS: string[] = [
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];
 
-/** Frequency string → cron expression (same pattern as MiningConfigModal). */
-const FREQ_TO_CRON: Record<string, string> = {
-  hourly: '0 * * * *',
-  daily: '0 9 * * *',
-  weekly: '0 9 * * 1',
-};
-
 export class TrackingWindowBridge {
-  private win: Window | null = null;
   private iframeWindow: Window | null = null;
   private destroyed = false;
 
   initialize(win: Window): void {
-    this.win = win;
     // Set on the XUL parent window (not iframe). The iframe uses __bridge (set by index.tsx).
     (win as any).__trackingBridge = this;
   }
@@ -278,7 +269,6 @@ export class TrackingWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
-    this.win = null;
     this.iframeWindow = null;
   }
 }

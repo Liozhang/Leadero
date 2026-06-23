@@ -13,7 +13,6 @@
 
 import type { AIMessage } from "../../types/ai";
 import type { CompactBoundary } from "../../types/compact";
-import tokenBudgetEstimator from "./TokenBudgetEstimator";
 
 const TRIGGER_THRESHOLD = 120000; // chars (~40K tokens)
 const KEEP_RECENT = 5;

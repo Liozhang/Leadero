@@ -102,14 +102,6 @@ class FailurePatternAnalyzer {
     return patterns.sort((a, b) => b.frequency - a.frequency);
   }
 
-  /**
-   * Get patterns for a specific tool only.
-   */
-  async getPatternsForTool(toolId: string): Promise<FailurePattern[]> {
-    const all = await this.detectPatterns();
-    return all.filter((p) => p.toolIds.includes(toolId));
-  }
-
 }
 
 export default new FailurePatternAnalyzer();

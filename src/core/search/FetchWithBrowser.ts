@@ -10,6 +10,7 @@
  */
 
 import { truncate } from '../../utils/truncate';
+import { sleep } from '../../utils/sleep';
 
 /** Counting semaphore, limits concurrent HiddenBrowser instances */
 class Semaphore {
@@ -65,14 +66,9 @@ function isHiddenBrowserAvailable(): boolean {
   return _hiddenBrowserAvailable;
 }
 
-/** Helper: delay for specified milliseconds */
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /** Overall timeout wrapper: limits the wall time of the entire operation */
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
-  const timer = delay(ms).then(() => null as T | null);
+  const timer = sleep(ms).then(() => null as T | null);
   return Promise.race([promise, timer]);
 }
 
@@ -212,7 +208,7 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
         await hiddenBrowser.waitForDocument({ allowInteractiveAfter: 2000 });
 
         // Short delay for SPA hydration to complete (simple strategy; future optimization: DOM stability detection)
-        await delay(2000);
+        await sleep(2000);
 
         // Get rendered page data
         const pageData = await hiddenBrowser.getPageData(["title", "bodyText", "documentHTML"]);

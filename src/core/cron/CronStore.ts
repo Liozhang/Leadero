@@ -5,7 +5,6 @@
  */
 
 import type { CronJob, CronJobState } from "./types";
-import { getNextRun } from "./CronParser";
 
 const TABLE_NAME = "leadero_cron";
 const SCHEMA_VERSION = 1;

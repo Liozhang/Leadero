@@ -9,7 +9,6 @@
  *   - Pre-search setup (beforePipeline helper)
  */
 
-import promptTemplateManager from '../prompt/PromptTemplateManager';
 import researchGraphTracker from '../research/ResearchGraphTracker';
 import citationNetwork from '../research/CitationNetwork';
 import { LibraryContextBuilder } from '../research/LibraryContext';

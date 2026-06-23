@@ -11,8 +11,6 @@
  *   - syncToBrain on completion
  */
 
-import promptTemplateManager from '../../prompt/PromptTemplateManager';
-import researchGraphTracker from '../../research/ResearchGraphTracker';
 import { ProjectEvidenceAdapter } from '../EvidenceAdapter';
 import { toolsForPhase } from '../ToolRegistry';
 import {

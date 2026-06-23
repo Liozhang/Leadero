@@ -3,7 +3,6 @@ import MemoryManager from "../memory/MemoryManager";
 import ProfileManager from "../memory/ProfileManager";
 import { sanitizeForXml } from "../memory/MemoryManager";
 import toolManager from "../tool/ToolManager";
-import { ToolManager } from "../tool/ToolManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { sanitizeExternalContent } from "../security/InputSanitizer";
 

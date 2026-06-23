@@ -208,7 +208,8 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
         "leadero-backup-status",
       ) as HTMLElement | null;
       try {
-        const { default: backupManager, formatBytes } = await import("../core/sync/WebDAVBackupManager");
+        const { default: backupManager } = await import("../core/sync/WebDAVBackupManager");
+        const { formatBytes } = await import("../utils/format");
         const { getSelectedGroups } = await import("../modules/prefs/prefBackup");
         const groups = getSelectedGroups(prefWindow!.document);
 
