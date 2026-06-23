@@ -537,29 +537,6 @@ checkbox {
 }
 .connection-message.success { color: var(--color-accent); }
 
-/* ========== Provider Test Grid ========== */
-.provider-test-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--pref-space-1-5);
-  margin-top: var(--pref-space-2);
-}
-.provider-test-grid {
-  margin-top: var(--pref-space-1);
-  padding-left: var(--pref-space-2);
-  border-left: 2px solid var(--fill-tertiary);
-}
-.provider-test-row {
-  display: flex;
-  align-items: center;
-  gap: var(--pref-space-1);
-  padding: var(--pref-space-0-5) 0;
-}
-.provider-test-row .provider-name {
-  min-width: 120px;
-  font-size: var(--pref-font-size-small);
-  color: var(--fill-secondary);
-}
 .connection-message.error { color: var(--color-danger); }
 
 /* ========== Form Help ========== */
