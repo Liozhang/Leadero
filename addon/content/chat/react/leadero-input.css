@@ -40,13 +40,13 @@
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--space-1) var(--space-3); font-size: var(--text-xs); color: var(--fill-tertiary);
   background-color: transparent; border-top: 1px solid var(--fill-quinary);
-  flex-shrink: 0; min-height: 28px;
+  flex-shrink: 0; min-height: var(--toolbar-btn-min-width);
 }
 .leadero-root .status-left { display: flex; align-items: center; gap: var(--space-1-5); }
 .leadero-root .status-right { display: flex; align-items: center; gap: var(--space-2); }
 .leadero-root .status-text { color: var(--fill-secondary); }
 .leadero-root .status-context-warning { color: var(--accent-yellow); font-size: var(--text-2xs); }
-.leadero-root .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.leadero-root .status-dot { width: var(--icon-xs); height: var(--icon-xs); border-radius: 50%; flex-shrink: 0; }
 .leadero-root .status-dot.thinking { background-color: var(--accent-blue); animation: leadero-live-pulse 1.5s ease-in-out infinite; }
 .leadero-root .status-dot.approving { background-color: var(--accent-yellow); animation: leadero-live-pulse 2s ease-in-out infinite; }
 .leadero-root .status-dot.error { background-color: var(--accent-red); }
@@ -126,7 +126,7 @@
 }
 .leadero-root .toolbar-accordion-chevron {
   display: flex; align-items: center; justify-content: center;
-  width: 14px; height: 14px; flex-shrink: 0;
+  width: var(--icon-base); height: var(--icon-base); flex-shrink: 0;
   transition: transform var(--transition-fast);
 }
 .leadero-root .toolbar-accordion-header.expanded .toolbar-accordion-chevron {
@@ -364,7 +364,7 @@
 }
 .leadero-root .attachment-chip.image-chip { padding: var(--space-0-5); background: none; border: 1px solid var(--fill-quinary); }
 .leadero-root .attachment-thumb {
-  width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm);
+  width: var(--icon-2xl); height: var(--icon-2xl); object-fit: cover; border-radius: var(--radius-sm);
   transition: transform var(--transition-fast);
 }
 .leadero-root .attachment-chip.image-chip:hover .attachment-thumb { transform: scale(1.08); }
@@ -403,8 +403,8 @@
   animation: leadero-attachment-in var(--transition-fast) var(--ease-decelerate);
 }
 .leadero-root .bypass-chip-dot {
-  width: 6px;
-  height: 6px;
+  width: var(--space-1-5);
+  height: var(--space-1-5);
   border-radius: 50%;
   background: var(--accent-yellow);
   flex-shrink: 0;

@@ -151,7 +151,7 @@
 .leadero-root .usage-heatmap-cell {
   width: 13px;
   height: 13px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--fill-quinary);
   position: relative;
   transition: transform var(--transition-fast);
@@ -189,7 +189,7 @@
 .leadero-root .usage-heatmap-legend-cell {
   width: 13px;
   height: 13px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   display: inline-block;
 }
 
@@ -319,7 +319,7 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .leadero-root .usage-bar-legend-swatch.input {

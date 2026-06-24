@@ -37,8 +37,8 @@
 /* ── Loading Spinner ── */
 .leadero-root .leadero-spinner {
   display: inline-block;
-  width: 20px;
-  height: 20px;
+  width: var(--icon-md);
+  height: var(--icon-md);
   border: 2px solid var(--fill-quinary);
   border-top-color: var(--accent-blue);
   border-radius: 50%;
@@ -46,8 +46,8 @@
 }
 
 .leadero-root .leadero-spinner-sm {
-  width: 12px;
-  height: 12px;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
   border-width: 2px;
 }
 

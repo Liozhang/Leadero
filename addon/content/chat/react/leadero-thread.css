@@ -57,7 +57,7 @@
 
 .leadero-root .leadero-thread-view::-webkit-scrollbar-thumb {
   background-color: var(--fill-quinary);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 .leadero-root .leadero-thread-view::-webkit-scrollbar-thumb:hover {
@@ -174,7 +174,7 @@
   background-color: var(--accent-yellow);
   color: inherit;
   padding: var(--space-px) 0;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   box-shadow: 0 0 0 1px var(--accent-yellow);
 }
 
