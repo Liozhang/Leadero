@@ -769,6 +769,13 @@ export class ToolManager {
             args.itemIds = [ctx.primaryItemId];
           }
         }
+        // save-image-as-note: parentItemId must mirror the imaged item (semantically distinct
+        // from create-note / discover-add-evidence, so whitelist rather than blanket-fill)
+        if ((args.parentItemId === undefined || args.parentItemId === null) && tool.id === "save-image-as-note") {
+          const { resolve: resolveCtx } = await import("../context/CurrentContextResolver");
+          const ctx = resolveCtx();
+          if (ctx.primaryItemId) args.parentItemId = ctx.primaryItemId;
+        }
       } catch {
         // Auto-fill is best-effort; let validation catch missing params
       }
