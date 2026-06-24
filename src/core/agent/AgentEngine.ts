@@ -253,6 +253,8 @@ class AgentEngine {
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;
       this.currentSteeringCallback = undefined;
+      // Reset reader sidebar context
+      toolManager.setReaderSidebarMode(false);
       // Clear any unresolved approvals/continuations so Promises don't hang.
       this.clearAllPending();
       // Clear agent-specific permission overrides to prevent leaks across sessions.
@@ -307,6 +309,8 @@ class AgentEngine {
     }
 
     // Select tools — always use full tool set (agent mode)
+    // Set reader sidebar context for tool gating
+    toolManager.setReaderSidebarMode(!!input.context?.itemId);
     const baseTools = toolManager.toAITools();
     const mcpTools = MCPManager.instance?.toAITools() || [];
 

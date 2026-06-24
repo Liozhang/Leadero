@@ -106,9 +106,9 @@ function InsertAtHeadingDiff({ args }: { args: Record<string, any> }) {
   );
 }
 
-/* ==================== create-annotation ==================== */
+/* ==================== mark-pdf-text ==================== */
 
-function CreateAnnotationDiff({ args, result }: { args: Record<string, any>; result: Record<string, any> }) {
+function MarkPdfTextDiff({ args, result }: { args: Record<string, any>; result: Record<string, any> }) {
   const type = args.type || result?.type || 'note';
   const page = args.page || result?.page;
   const text = truncate(args.text || result?.text || '', 200);
@@ -215,8 +215,8 @@ export const DiffDisplay: React.FC<DiffDisplayProps> = ({ toolName, args, result
     case 'insert-at-heading':
       return <InsertAtHeadingDiff args={args} />;
 
-    case 'create-annotation':
-      return <CreateAnnotationDiff args={args} result={result} />;
+    case 'mark-pdf-text':
+      return <MarkPdfTextDiff args={args} result={result} />;
 
     case 'update-annotation':
       return <UpdateAnnotationDiff args={args} preState={preState} />;

@@ -18,7 +18,7 @@ Leadero 内置 **180 个技能**，覆盖文献管理全流程。所有技能以
 `draft-review` `find-research-gaps` `qa-cross-papers` `cluster-annotations` `cross-analyze-papers` `synthesize-notes`
 
 ## 标注 (12)
-`create-annotation` `update-annotation` `delete-annotation` `sync-annotation-tags` `export-annotations-plain` `export-annotations-grouped` `export-annotations-structured` `export-annotated-images` `detect-external-annotations` `auto-annotate-sections` `summarize-annotations` `batch-annotate-comments`
+`mark-pdf-text` `update-annotation` `delete-annotation` `sync-annotation-tags` `export-annotations-plain` `export-annotations-grouped` `export-annotations-structured` `export-annotated-images` `detect-external-annotations` `auto-annotate-sections` `summarize-annotations` `batch-annotate-comments`
 
 ## 收藏夹 (7)
 `create-collection` `add-to-collection` `list-collections` `remove-from-collection` `move-items-to-collection` `delete-collection` `modify-tags`

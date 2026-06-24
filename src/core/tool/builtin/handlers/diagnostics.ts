@@ -38,7 +38,7 @@ const SKIP_TOOLS = new Set([
   // Note writes (need real noteId)
   "replace-in-note", "insert-at-heading",
   // Annotation writes (need real annotationId/attachmentId)
-  "create-annotation", "update-annotation", "delete-annotation",
+  "mark-pdf-text", "update-annotation", "delete-annotation",
   // Batch writes (need real itemIds, some rename/move files on disk)
   "batch-update-item-fields", "batch-replace-field", "batch-format-creators",
   "batch-normalize-metadata", "batch-rename-attachments", "batch-move-attachments",

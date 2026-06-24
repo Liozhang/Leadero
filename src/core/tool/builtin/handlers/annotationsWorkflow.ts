@@ -101,9 +101,9 @@ const handlers = {
     dryRun?: boolean;
   }): Promise<any> {
     const { findKeySentences } = await import("../atomic/section-annotator");
-    const { resolveTextRects } = await import("../../../pdf/TextRectResolver");
     const { parseStructureFromMarkdown } = await import("../atomic/paper-structure-parser");
     const { getPdfFullText, getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
+    const readerAnnotationHandlers = (await import("./readerAnnotation")).default;
 
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) return { error: `Item ${args.itemId} not found` };
@@ -189,7 +189,7 @@ const handlers = {
 
     for (const proposal of proposals) {
       try {
-        const result = await crudHandlers.createAnnotation({
+        const result = await readerAnnotationHandlers.markPdfText({
           attachmentId: attId,
           type: "highlight",
           text: proposal.text,
@@ -200,7 +200,7 @@ const handlers = {
 
         if (result.success) {
           created.push({
-            itemId: result.itemId,
+            annotationId: result.annotationId,
             text: proposal.text,
             section: proposal.sectionName,
             page: (result.pageIndex ?? proposal.pageIndex) + 1,

@@ -353,7 +353,7 @@ export class ToolManager {
     // ── Image generation ──
     "generate-image", "edit-image",
     // ── Annotation operations ──
-    "create-annotation", "update-annotation", "delete-annotation",
+    "mark-pdf-text", "update-annotation", "delete-annotation",
     "batch-annotate-comments", "auto-annotate-sections",
     // ── Duplicate merging ──
     "merge-duplicates", "merge-duplicate-sets",
@@ -492,6 +492,25 @@ export class ToolManager {
     "translate-text",
   ]);
 
+  /**
+   * Reader-only tools that require the PDF to be open in the Zotero Reader (iframe/sidebar).
+   * Hidden from agent when running in standalone chat window.
+   */
+  private static readonly READER_GATED_TOOL_IDS = new Set([
+    "mark-pdf-text",
+    "auto-annotate-sections",
+  ]);
+
+  /** Whether the current execution context is a Reader sidebar (iframe mode). */
+  private _isReaderSidebar = false;
+
+  /**
+   * Set the execution context. Called by AgentEngine before toAITools().
+   */
+  setReaderSidebarMode(is: boolean): void {
+    this._isReaderSidebar = is;
+  }
+
   private isBrainEnabled(): boolean {
     return !!getPrefDynamic("brain.enabled");
   }
@@ -528,7 +547,8 @@ export class ToolManager {
       .filter((s) => codeExecEnabled || !this.isCodeExecutionTool(s))
       .filter((s) => brainEnabled || !ToolManager.BRAIN_GATED_TOOL_IDS.has(s.id))
       .filter((s) => visionAvailable || !ToolManager.VISION_GATED_TOOL_IDS.has(s.id))
-      .filter((s) => translationEnabled || !ToolManager.TRANSLATION_GATED_TOOL_IDS.has(s.id));
+      .filter((s) => translationEnabled || !ToolManager.TRANSLATION_GATED_TOOL_IDS.has(s.id))
+      .filter((s) => this._isReaderSidebar || !ToolManager.READER_GATED_TOOL_IDS.has(s.id));
   }
 
   /**

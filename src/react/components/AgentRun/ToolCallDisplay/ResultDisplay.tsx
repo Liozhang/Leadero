@@ -29,7 +29,7 @@ const DIFF_TOOLS = new Set([
   'replace-note-content',
   'append-to-note',
   'insert-at-heading',
-  'create-annotation',
+  'mark-pdf-text',
   'update-annotation',
   'delete-annotation',
 ]);

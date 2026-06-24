@@ -208,7 +208,7 @@ const crud = {
       });
     }
     // List document attachments (PDF + common doc types) so callers can
-    // resolve attachment IDs needed by tools like create-annotation.
+    // resolve attachment IDs needed by tools like mark-pdf-text.
     // Follows the project's standard pattern: item.getAttachments() → IDs → Zotero.Items.get.
     const DOC_CONTENT_TYPES = new Set([
       "application/pdf",

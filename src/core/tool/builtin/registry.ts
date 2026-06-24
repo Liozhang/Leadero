@@ -40,6 +40,7 @@ import brainHandlers from "./handlers/brain";
 import htmlStorageHandlers from "./handlers/html-storage";
 import discoveryHandlers from "./handlers/discovery";
 import semanticHandlers from "./handlers/semantic";
+import readerAnnotationHandlers from "./handlers/readerAnnotation";
 
 // Citation / reading / deep-analysis / feeds / language / undo
 import citationHandlers from "./handlers/citation";
@@ -154,4 +155,7 @@ export const executeTool = {
 
   // Undo support (capturePreState / captureUndo) — called by name by ToolManager
   ...undoHandlers,
+
+  // Reader-based annotation creation (gated to iframe/sidebar mode)
+  ...readerAnnotationHandlers,
 };

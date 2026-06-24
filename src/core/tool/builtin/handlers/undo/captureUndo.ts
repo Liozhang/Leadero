@@ -213,11 +213,11 @@ export async function captureUndo(
           },
         };
       }
-      case "create-annotation": {
-        const createdAnnId: number = result?.itemId;
+      case "mark-pdf-text": {
+        const createdAnnId: number = result?.annotationId;
         if (!createdAnnId) return null;
         return {
-          description: `Create annotation on attachment ${args.attachmentId}`,
+          description: `Mark text in PDF attachment ${args.attachmentId}`,
           revert: async () => {
             const ann = await Zotero.Items.getAsync(createdAnnId);
             if (ann) await ann.eraseTx();
