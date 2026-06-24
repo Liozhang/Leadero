@@ -4,6 +4,7 @@ import EmbeddingsManager from "../../../ai/EmbeddingsManager";
 import EmbeddingStore from "../../../search/EmbeddingStore";
 import itemsHandlers from "./items";
 import { truncate } from "../../../../utils/truncate";
+import { showProgressNotification } from "../../../tracking/NotificationHelper";
 
 const handlers = {
   async crossPaperQA(args: { question: string; collectionId?: number; topK?: number }): Promise<any> {
@@ -31,6 +32,7 @@ const handlers = {
 
     // Fallback to keyword search when embedding is unavailable
     if (!embeddingAvailable) {
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       return await crossPaperQAKeywordFallback(args.question, childIds, topK);
     }
 
@@ -124,6 +126,7 @@ const handlers = {
     }
 
     if (!embeddingAvailable) {
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       return clusterAnnotationsKeywordFallback(allAnnotations, maxClusters);
     }
 

@@ -11,6 +11,7 @@ import FeedAdapter from "../../zotero/feedAdapter";
 import { fetchFullTextWithMetadata } from "../../search/scoring/web-content-fetcher";
 import { LEADERO_HTTP_HEADERS } from "../../../utils/httpHeaders";
 import type { FeedItemSummary } from "../../../types/feeds";
+import { showProgressNotification } from "../../tracking/NotificationHelper";
 
 // Access Zotero global via globalThis to ensure consistent reference in test environment
 const Zotero = (globalThis as any).Zotero;
@@ -392,6 +393,7 @@ export const feedTools = {
         queryEmbedding = await EmbeddingsManager.embedText(queryText);
       } catch {
         // Fallback to keyword matching
+        try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
         return keywordRelevanceFallback(allItems, queryText);
       }
 
@@ -409,6 +411,7 @@ export const feedTools = {
         try {
           embeddings = await EmbeddingsManager.embedBatch(texts);
         } catch {
+          try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
           return keywordRelevanceFallback(allItems, queryText);
         }
 

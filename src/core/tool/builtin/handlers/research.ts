@@ -6,6 +6,7 @@ import academicSearchHandlers from "./academic-search";
 import itemsHandlers from "./items";
 import { cosineSimilarity } from "../../../../utils/cosineSimilarity";
 import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
+import { showProgressNotification } from "../../../tracking/NotificationHelper";
 
 const handlers = {
   async searchAcademicLiterature(args: {
@@ -195,6 +196,7 @@ const handlers = {
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
     } catch {
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       useEmbedding = false;
     }
 
@@ -205,6 +207,7 @@ const handlers = {
         stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
       } catch (e: any) {
         Zotero.debug(`[Leadero] research getEmbeddingsForItems failed, falling back to keyword: ${e}`);
+        try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       }
 
       if (stored.length > 0) {
@@ -295,6 +298,7 @@ const handlers = {
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.query);
     } catch (e: any) {
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
       const matched = allAnnotations
         .map((ann) => {
@@ -326,6 +330,7 @@ const handlers = {
       annEmbeddings = batched;
     } catch {
       // Batch embedding failed entirely — fall back to keyword search
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
       const matched = allAnnotations
         .map((ann) => {

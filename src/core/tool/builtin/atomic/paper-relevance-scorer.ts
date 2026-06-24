@@ -4,6 +4,8 @@
  * Extracted from paper-scorer.ts for SRP.
  */
 
+import { showProgressNotification } from "../../../tracking/NotificationHelper";
+
 /**
  * Calculate relevance score between a paper and a query/topic.
  *
@@ -46,6 +48,7 @@ export async function scoreRelevance(
       return { score: Math.round(similarity * 100), method: "embedding" };
     } catch {
       // Fall through to keyword
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
     }
   }
 
