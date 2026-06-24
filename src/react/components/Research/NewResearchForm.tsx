@@ -12,7 +12,7 @@ import Button from '../ui/Button';
 import TagInput from '../ui/TagInput';
 
 interface NewResearchFormProps {
-  onStart: (config: ResearchConfig) => void;
+  onStart: (config: ResearchConfig) => void | Promise<void>;
   onCancel: () => void;
   /** Pre-filled values when launched from Domain Following */
   initialValues?: {
@@ -60,7 +60,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
         parentDomainId: initialValues?.parentDomainId,
         parentDomainName: initialValues?.parentDomainName,
       };
-      onStart(config);
+      await onStart(config);
     } catch {
       setStarting(false);
     }

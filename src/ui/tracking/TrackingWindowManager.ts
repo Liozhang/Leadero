@@ -60,6 +60,7 @@ class TrackingWindowManager {
     trackingWin.addEventListener(
       'unload',
       () => {
+        try { this.bridge?.destroy(); } catch {}
         this.trackingWin = null;
         this.bridge = null;
       },

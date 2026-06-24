@@ -118,7 +118,11 @@ export function ExtractionPanel({
   };
 
   const handleCancel = async () => {
-    try { await brainRequest('brain.cancelExtraction'); } catch { /* silent */ }
+    try {
+      await brainRequest('brain.cancelExtraction');
+    } catch {
+      setExtractionError(getString('brain-extraction-cancel-failed'));
+    }
   };
 
   const unprocessedCount = stats.totalLibraryItems - stats.processedItems;

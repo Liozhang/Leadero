@@ -58,6 +58,9 @@ export class SemanticWindowBridge {
   // build #2 would leave the boolean = true and silently no-op build #2.
   private buildGeneration = 0;
   private cancelGeneration = -1;
+  // Throttle progress events to avoid postMessage flooding on large libraries
+  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingProgressEvent: any = null;
 
   initialize(win: Window): void {
     (win as any).__semanticBridge = this;
@@ -418,6 +421,26 @@ export class SemanticWindowBridge {
    */
   sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
+
+    // Throttle high-frequency build/scan progress to prevent postMessage flooding
+    if (event === 'semantic.buildProgress' || event === 'semantic.scanProgress') {
+      this.pendingProgressEvent = payload;
+      if (!this.progressThrottleTimer) {
+        this.progressThrottleTimer = setTimeout(() => {
+          this.progressThrottleTimer = null;
+          const ev = this.pendingProgressEvent;
+          this.pendingProgressEvent = null;
+          if (ev && !this.destroyed) this.dispatchNotify(event, ev);
+        }, 200);
+      }
+      return;
+    }
+
+    this.dispatchNotify(event, payload);
+  }
+
+  private dispatchNotify(event: string, payload: any): void {
+    if (this.destroyed) return;
     try {
       const target = this.iframeWindow;
       if (!target || (target as any).closed) return;
@@ -432,6 +455,10 @@ export class SemanticWindowBridge {
 
   destroy(): void {
     this.destroyed = true;
+    if (this.progressThrottleTimer) {
+      clearTimeout(this.progressThrottleTimer);
+      this.progressThrottleTimer = null;
+    }
     // Mark cancellation so any in-flight build sees shouldCancel=true via
     // the `this.destroyed` short-circuit in its closure as well.
     this.cancelGeneration = this.buildGeneration;

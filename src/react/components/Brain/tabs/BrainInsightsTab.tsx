@@ -40,6 +40,7 @@ export function BrainInsightsTab(): React.ReactElement {
   const [netLoading, setNetLoading] = useState(false);
   const [netError, setNetError] = useState(false);
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
+  const [loadError, setLoadError] = useState('');
   const [selectedSeeds, setSelectedSeeds] = useState<string[]>([]);
   const [seedQuery, setSeedQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[] | null>(null);
@@ -62,7 +63,9 @@ export function BrainInsightsTab(): React.ReactElement {
       try {
         const result = await brainRequest<any[]>('brain.getTopConcepts', { limit: 15 });
         if (Array.isArray(result)) setTopConcepts(result);
-      } catch { /* silent */ }
+      } catch {
+        setLoadError(getString('brain-insights-load-failed'));
+      }
     })();
   }, []);
 
@@ -289,7 +292,10 @@ export function BrainInsightsTab(): React.ReactElement {
                   {c.concept}
                 </button>
               ))}
-              {displayConcepts.length === 0 && seedQuery.trim() && (
+              {loadError && !seedQuery.trim() && (
+                <span className="leadero-empty-desc" style={{ color: 'var(--accent-red)' }}>{loadError}</span>
+              )}
+              {!loadError && displayConcepts.length === 0 && seedQuery.trim() && (
                 <span className="leadero-empty-desc">{getString('brain-seed-search-empty')}</span>
               )}
             </div>

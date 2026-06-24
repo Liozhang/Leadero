@@ -63,6 +63,7 @@ class ResearchWindowManager {
     researchWin.addEventListener(
       'unload',
       () => {
+        try { this.bridge?.destroy(); } catch {}
         this.researchWin = null;
         this.bridge = null;
       },

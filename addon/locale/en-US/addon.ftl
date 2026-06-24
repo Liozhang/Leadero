@@ -1923,6 +1923,7 @@ brain-digest-summary = { $total } concepts total, { $shown } shown this time.
 brain-digest-overview-title = Academic Knowledge Overview
 brain-insights-title = Knowledge Insights
 brain-insights-desc = Visualize networks and generate insight reports
+brain-insights-load-failed = Failed to load concepts
 brain-insights-opt-network = Network Graph
 brain-insights-opt-weekly = Weekly Report
 brain-insights-opt-domain = Domain Report
@@ -1952,6 +1953,7 @@ brain-extraction-already-running = An extraction is already in progress. Please 
 brain-extraction-queue-busy = Automatic learning is currently processing. Please try again in a moment.
 brain-extraction-no-agent-model = No Agent model configured. Please go to Zotero Settings → Leadero → AI Model and select a model for the "Agent" capability.
 brain-extraction-error = Failed to start extraction: { $message }
+brain-extraction-cancel-failed = Failed to stop extraction, please retry
 
 # Brain extraction fail reasons (user-facing)
 brain-fail-item-not-found = Item not found

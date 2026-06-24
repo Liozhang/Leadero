@@ -65,7 +65,9 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
           }
         }
       } catch (e) {
-        Zotero.debug('[Leadero] ChatSidebar: detectReaderItem failed: ' + e);
+      } catch {
+        /* detectReaderItem failed */
+      }
       }
       store.set(readerItemAtom, null);
     }
@@ -107,10 +109,8 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
         store.set(activeSessionIdAtom, id);
         store.set(sidebarChatSessionIdAtom, id);
         sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
-      } catch (e) {
-        try { (window as any).Zotero?.debug("[Leadero] initReaderSession failed: " + e); } catch (e2) {
-          // Zotero global unavailable — no debug sink, swallow silently
-        }
+      } catch {
+        /* initReaderSession failed */
       }
     }
 

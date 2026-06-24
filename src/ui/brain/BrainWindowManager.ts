@@ -65,6 +65,7 @@ class BrainWindowManager {
     brainWin.addEventListener(
       'unload',
       () => {
+        try { this.bridge?.destroy(); } catch {}
         this.brainWin = null;
         this.bridge = null;
       },

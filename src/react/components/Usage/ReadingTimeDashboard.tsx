@@ -53,11 +53,11 @@ function computeStreak(heatmap: ReadingHeatmapDay[]): number {
 }
 
 export function ReadingTimeDashboard(): React.ReactElement {
+  const [stats, setStats] = useState<ReadingTimeStats | null>(null);
+  const [heatmap, setHeatmap] = useState<ReadingHeatmapDay[]>([]);
   const dayLabels = useMemo(() => DAY_KEYS.map(k => k ? getString(k) : ''), []);
   const monthLabels = useMemo(() => MONTH_KEYS.map(k => getString(k)), []);
   const heatmapData = useMemo<HeatmapDatum[]>(() => heatmap.map(d => ({ date: d.date, value: d.totalMinutes, count: d.sessions })), [heatmap]);
-  const [stats, setStats] = useState<ReadingTimeStats | null>(null);
-  const [heatmap, setHeatmap] = useState<ReadingHeatmapDay[]>([]);
   const [range, setRange] = useState<ReadingRangeType>('30d');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

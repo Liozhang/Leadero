@@ -9,7 +9,7 @@
  * @module react/components/Discovery/TaskOverviewView
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
@@ -93,9 +93,12 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
   });
 
   // Fetch session state
+  const fetchIdRef = useRef(0);
   const fetchSession = useCallback(async () => {
+    const thisId = ++fetchIdRef.current;
     try {
       const data = await discRequest<TaskSession>('discovery.getTaskSession', { domainId, sessionId });
+      if (thisId !== fetchIdRef.current) return;
       if (data) setSession(data);
     } catch { /* non-blocking */ }
   }, [domainId, sessionId]);

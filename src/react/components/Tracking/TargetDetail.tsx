@@ -87,7 +87,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     try {
       await trackRequest('tracking.checkNow', { targetId: target.id });
       await fetchTarget();
-    } catch { /* best-effort */ }
+    } catch (e: any) {
+      setError(typeof e?.message === 'string' ? e.message : String(e));
+    }
   }, [target, fetchTarget]);
 
   const handleOpenUrl = useCallback(() => {

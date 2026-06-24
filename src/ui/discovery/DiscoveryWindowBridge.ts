@@ -696,7 +696,7 @@ export class DiscoveryWindowBridge {
    * Push a notification to the Discovery iframe via postMessage.
    *
    * M5: mining progress events (type='detail' inside discovery.miningProgress)
-   * fire on every iteration. Throttle at 1s to prevent iframe postMessage
+   * fire on every iteration. Throttle at 200ms to prevent iframe postMessage
    * flooding + excessive React re-renders. Terminal events (done/error) and
    * phase changes are NOT throttled — they must reach the UI immediately.
    */
@@ -715,7 +715,7 @@ export class DiscoveryWindowBridge {
           const ev = this.pendingProgressEvent;
           this.pendingProgressEvent = null;
           if (ev && !this.destroyed) this.dispatchNotify('discovery.miningProgress', ev);
-        }, 1000);
+        }, 200);
       }
       return;
     }

@@ -93,6 +93,13 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
 
   useEffect(() => { fetchDetail(); }, [fetchDetail]);
 
+  const headerMenuItems = useMemo<ContextMenuItem[]>(() => [
+    {
+      label: getString('discovery-mining-config'),
+      onClick: () => setMiningConfigOpen(true),
+    },
+  ], []);
+
   if (loading) {
     return (
       <div className="discovery-entity-detail-view">
@@ -127,13 +134,6 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
 
   const confidencePct = Math.round(entity.confidence * 100);
   const confidenceLevel = confidencePct >= 80 ? 'high' : confidencePct >= 60 ? 'medium' : 'low';
-
-  const headerMenuItems = useMemo<ContextMenuItem[]>(() => [
-    {
-      label: getString('discovery-mining-config'),
-      onClick: () => setMiningConfigOpen(true),
-    },
-  ], []);
 
   return (
     <div className="discovery-entity-detail-view">

@@ -799,13 +799,12 @@ export class ChatWindowBridge {
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
   private notify(channel: 'progress' | 'stream', event: any): void {
-    // High-frequency research_progress events are throttled to prevent iframe
-    // OOM from excessive postMessage + React re-renders.
-    // Iteration events are sent immediately for real-time tool progress.
+    // High-frequency research_progress and iteration events are throttled to
+    // prevent iframe OOM from excessive postMessage + React re-renders.
     // State-transition events (execution_start/end, error, approval, etc.)
     // are sent immediately to keep UI state consistent.
     const isThrottleable = channel === 'progress'
-      && event.type === 'research_progress'
+      && (event.type === 'research_progress' || event.type === 'iteration')
       && event.info?.type !== 'phase';
 
     if (isThrottleable) {

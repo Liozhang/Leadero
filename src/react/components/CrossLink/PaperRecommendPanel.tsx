@@ -86,7 +86,15 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
         )}
 
         {error && (
-          <div className="recommend-panel-error">{error}</div>
+          <div className="recommend-panel-error">
+            {error}
+            <button
+              className="recommend-panel-retry"
+              onClick={() => { setError(null); setLoading(true); sendToBackend('getRecommendations', {}); }}
+            >
+              {getString('btn-retry')}
+            </button>
+          </div>
         )}
 
         {!loading && result && visibleCategories.length === 0 && (

@@ -147,11 +147,7 @@ export class BridgeTransport {
     const handlers = this.handlers.get(type);
     if (handlers) {
       for (const handler of handlers) {
-        try {
-          handler(message.payload);
-        } catch (e) {
-          Zotero.debug("[Leadero] BridgeTransport handler error: " + e);
-        }
+        Promise.resolve(handler(message.payload)).catch(() => {});
       }
     }
 
@@ -159,11 +155,7 @@ export class BridgeTransport {
     const wildcardHandlers = this.handlers.get('*');
     if (wildcardHandlers) {
       for (const handler of wildcardHandlers) {
-        try {
-          handler(message);
-        } catch (e) {
-          Zotero.debug("[Leadero] BridgeTransport wildcard error: " + e);
-        }
+        Promise.resolve(handler(message)).catch(() => {});
       }
     }
   }

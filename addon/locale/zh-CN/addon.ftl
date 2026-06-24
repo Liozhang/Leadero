@@ -1890,6 +1890,7 @@ brain-digest-summary = 共 { $total } 个概念，本次展示 { $shown } 个。
 brain-digest-overview-title = 学术知识总览
 brain-insights-title = 知识洞察
 brain-insights-desc = 可视化知识网络并生成洞察报告
+brain-insights-load-failed = 加载概念失败，请重试
 brain-insights-opt-network = 知识图谱
 brain-insights-opt-weekly = 周报
 brain-insights-opt-domain = 领域报告
@@ -1919,6 +1920,7 @@ brain-extraction-already-running = 提取正在进行中，请等待完成或先
 brain-extraction-queue-busy = 自动学习正在处理中，请稍后再试。
 brain-extraction-no-agent-model = 未配置 Agent 模型。请先在 Zotero 设置 → Leadero → AI 模型中为"Agent"功能选择一个模型。
 brain-extraction-error = 启动提取失败：{ $message }
+brain-extraction-cancel-failed = 停止提取失败，请重试
 
 # Brain extraction fail reasons (user-facing)
 brain-fail-item-not-found = 条目不存在
