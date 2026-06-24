@@ -314,11 +314,14 @@ export function initCollapsiblePanels(doc: Document) {
   } catch (e) { Zotero.debug("leadero: [prefs] restore API group collapsed state failed: " + (e ?? "")); }
 
   // Restore section collapsed states (e.g. feature-assignment)
+  // feature-assignment is always expanded by default (key config section)
+  const defaultExpandedSections = new Set(["feature-assignment"]);
   try {
     const collapsedSections = JSON.parse(getPrefDynamic("ui.collapsedSections") as string || "{}");
     const sectionsNeedingDefault = doc.querySelectorAll("[data-section]");
     for (const sectionEl of sectionsNeedingDefault) {
       const sectionName = sectionEl.getAttribute("data-section")!;
+      if (defaultExpandedSections.has(sectionName)) continue;
       const collapsed = collapsedSections[sectionName] ?? false;
       if (collapsed) {
         const header = sectionEl.querySelector(".pref-section-toggle");
