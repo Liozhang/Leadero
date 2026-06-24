@@ -28,10 +28,8 @@ function getPdfSelectionText(): string {
         }
       }
     }
-  } catch (e) {
   } catch {
     /* get reader selection failed */
-  }
   }
   return '';
 }

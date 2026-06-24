@@ -64,10 +64,8 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
             return;
           }
         }
-      } catch (e) {
       } catch {
         /* detectReaderItem failed */
-      }
       }
       store.set(readerItemAtom, null);
     }
