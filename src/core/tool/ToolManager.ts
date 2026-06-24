@@ -651,13 +651,8 @@ export class ToolManager {
    * Check whether an embedding model is available.
    */
   private isEmbeddingAvailable(): boolean {
-    const mode = (getPrefDynamic("embedding.mode") as string) || "api";
-    if (mode === "local") return true;
-    if (mode === "ollama" || mode === "vllm" || mode === "llamacpp") return true;
-    const modelId = ConfigManager.getModelForFeature("embedding");
-    if (!modelId) return false;
-    const config = ConfigManager.getModelFullConfig(modelId);
-    return !!(config?.provider?.apiKey);
+    const mode = (getPrefDynamic("embedding.mode") as string) || "local";
+    return mode === "local";
   }
 
   /**

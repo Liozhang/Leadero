@@ -407,7 +407,7 @@ export const feedTools = {
 
         let embeddings: number[][] = [];
         try {
-          embeddings = await Promise.all(texts.map(t => EmbeddingsManager.embedText(t)));
+          embeddings = await EmbeddingsManager.embedBatch(texts);
         } catch {
           return keywordRelevanceFallback(allItems, queryText);
         }

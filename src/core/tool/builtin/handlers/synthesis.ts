@@ -35,7 +35,7 @@ const handlers = {
     }
 
     // Get embeddings for collection items
-    const model = "text-embedding-3-small";
+    const model = EmbeddingsManager.getModelInfo().name;
     let stored: Awaited<ReturnType<typeof EmbeddingStore.getEmbeddingsForItems>> = [];
     try {
       stored = await EmbeddingStore.getEmbeddingsForItems(childIds, model);

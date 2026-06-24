@@ -80,49 +80,7 @@
     <groupbox aria-label="Embedding">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-tab-embedding"></html:h2></label>
 
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-embedding-mode-label"></html:label>
-        <menulist id="zotero-prefpane-__addonRef__-embedding-mode" native="true">
-          <menupopup>
-            <menuitem value="api" label="API" data-l10n-id="pref-embedding-mode-api" />
-            <menuitem value="ollama" label="Ollama" data-l10n-id="pref-embedding-mode-ollama" />
-            <menuitem value="vllm" label="vLLM" data-l10n-id="pref-embedding-mode-vllm" />
-            <menuitem value="llamacpp" label="llama.cpp" data-l10n-id="pref-embedding-mode-llamacpp" />
-            <menuitem value="local" label="Local" data-l10n-id="pref-embedding-mode-local" />
-          </menupopup>
-        </menulist>
-      </html:div>
-
-      <html:div id="zotero-prefpane-__addonRef__-embedding-server-config" class="form-grid" style="display: none; margin-top: var(--pref-space-2-5);">
-        <html:label id="leadero-embedding-provider-label" data-l10n-id="pref-embedding-provider-label"></html:label>
-        <menulist id="leadero-embedding-provider-select" native="true">
-          <menupopup>
-            <menuitem value="" data-l10n-id="pref-embedding-provider-custom" />
-          </menupopup>
-        </menulist>
-
-        <html:label data-l10n-id="pref-embedding-server-url-label"></html:label>
-        <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-url"
-          placeholder="https://api.openai.com/v1" />
-
-        <html:label data-l10n-id="pref-embedding-server-apikey-label"></html:label>
-        <html:input type="password" id="zotero-prefpane-__addonRef__-embedding-server-apikey"
-          data-l10n-id="pref-embedding-server-apikey-placeholder" />
-
-        <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
-        <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
-          list="leadero-embedding-recommended-list" placeholder="text-embedding-3-small" />
-        <html:div class="full-width" style="margin-top: var(--pref-space-2-5);">
-          <hbox align="center" style="gap: var(--pref-space-2-5);">
-            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-test-btn" data-l10n-id="pref-embedding-test" />
-            <html:span id="zotero-prefpane-__addonRef__-embedding-test-status" class="connection-status"></html:span>
-            <html:span id="zotero-prefpane-__addonRef__-embedding-test-message" class="connection-message"></html:span>
-          </hbox>
-        </html:div>
-      </html:div>
-      <html:datalist id="leadero-embedding-recommended-list" />
-
-      <html:div id="zotero-prefpane-__addonRef__-embedding-local-config" class="form-grid" style="display: none; margin-top: var(--pref-space-2-5);">
+      <html:div id="zotero-prefpane-__addonRef__-embedding-local-config" class="form-grid" style="margin-top: var(--pref-space-2-5);">
         <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
         <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
           <menupopup>
@@ -135,7 +93,7 @@
 
       <description class="pref-description" id="leadero-embedding-desc" data-l10n-id="pref-embedding-local-desc"></description>
 
-      <html:div id="zotero-prefpane-__addonRef__-embedding-download-section" class="full-width" style="margin-top: var(--pref-space-2-5); display: none;">
+      <html:div id="zotero-prefpane-__addonRef__-embedding-download-section" class="full-width" style="margin-top: var(--pref-space-2-5);">
         <hbox align="center" style="gap: var(--pref-space-2-5);">
           <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
           <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>

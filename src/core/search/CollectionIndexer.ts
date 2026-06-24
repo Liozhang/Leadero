@@ -7,10 +7,7 @@
 
 import EmbeddingsManager from "../ai/EmbeddingsManager";
 import EmbeddingStore from "../search/EmbeddingStore";
-import ConfigManager from "../../utils/config/ConfigManager";
 import { cosineSimilarity } from "../../utils/cosineSimilarity";
-
-const EMBEDDING_MODEL = "text-embedding-3-small";
 
 class CollectionIndexer {
   private static _instance: CollectionIndexer;
@@ -37,10 +34,17 @@ class CollectionIndexer {
       throw new Error(`Collection not found: ${collectionId}`);
     }
 
-    // Early check: embedding model must be configured
-    const embeddingModelId = ConfigManager.getModelForFeature('embedding');
-    if (!embeddingModelId) {
-      throw new Error("No embedding model configured. Please set an embedding model in AI Settings first.");
+    // Early check: local embedding model must be downloaded
+    const modelName = EmbeddingsManager.getModelInfo().name;
+    try {
+      const { default: downloadMgr } = await import("../embedding/ModelDownloadManager");
+      const downloaded = await downloadMgr.isModelDownloaded(modelName);
+      if (!downloaded) {
+        throw new Error("Local embedding model not downloaded. Please download it in Preferences → Models → Embedding first.");
+      }
+    } catch (e: any) {
+      if ((e as Error).message?.includes("not downloaded")) throw e;
+      // Best-effort: continue even if check fails
     }
 
     const childItems = collection.getChildItems();
@@ -62,7 +66,7 @@ class CollectionIndexer {
         // Check if abstract already indexed
         const existingEmbedding = await EmbeddingStore.getEmbedding(
           item.id,
-          EMBEDDING_MODEL,
+          EmbeddingsManager.getModelInfo().name,
         );
         if (existingEmbedding) {
           skipped++;
@@ -79,7 +83,7 @@ class CollectionIndexer {
             await EmbeddingStore.storeEmbedding(
               item.id,
               abstractEmbedding,
-              EMBEDDING_MODEL,
+              EmbeddingsManager.getModelInfo().name,
               abstractText,
               "abstract",
             );
@@ -115,7 +119,7 @@ class CollectionIndexer {
                 const embedId = `ann_${annId}`;
                 const existing = await EmbeddingStore.getEmbedding(
                   annId,
-                  EMBEDDING_MODEL,
+                  EmbeddingsManager.getModelInfo().name,
                 );
                 if (existing) continue;
 
@@ -124,7 +128,7 @@ class CollectionIndexer {
                 await EmbeddingStore.storeEmbedding(
                   annId,
                   embedding,
-                  EMBEDDING_MODEL,
+                  EmbeddingsManager.getModelInfo().name,
                   annotationText,
                   "annotation",
                 );
@@ -181,7 +185,7 @@ class CollectionIndexer {
       try {
         const abstractEmb = await EmbeddingStore.getEmbedding(
           item.id,
-          EMBEDDING_MODEL,
+          EmbeddingsManager.getModelInfo().name,
         );
         if (abstractEmb) {
           allEmbeddings.push({
@@ -203,7 +207,7 @@ class CollectionIndexer {
             const annId = annotation.id;
             const embedding = await EmbeddingStore.getEmbedding(
               annId,
-              EMBEDDING_MODEL,
+              EmbeddingsManager.getModelInfo().name,
             );
             if (embedding) {
               const text =

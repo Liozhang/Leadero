@@ -166,8 +166,8 @@ declare namespace _ZoteroTypes {
       "backup.lastStatus": string;
       "backup.autoOnSync": boolean;
       "backup.selectedGroups": string;
-      "embedding.server.baseUrl": string;
-      "embedding.server.presetId": string;
+      "embedding.mode": string;
+      "embedding.local.model": string;
       "itemMetrics.showColumns": boolean;
       "itemMetrics.showCASColumns": boolean;
       "itemMetrics.showWarningColumn": boolean;

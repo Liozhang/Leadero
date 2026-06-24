@@ -141,7 +141,7 @@ class PdfChunkIndexerClass {
     const texts = parsed.chunks.map((c) => c.chunkText);
     let embeddings: number[][];
     try {
-      embeddings = await EmbeddingsManager.embedBatch(texts, 5);
+      embeddings = await EmbeddingsManager.embedBatch(texts);
     } catch (e) {
       Zotero.debug(
         `[Leadero] PdfChunkIndexer: embedBatch failed for item ${itemId}: ${e}`,

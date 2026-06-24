@@ -2,7 +2,7 @@ import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { createXUL, NULL_WIN } from "./prefUtils";
-import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS, EMBEDDING_LOCAL_PREFIX, EMBEDDING_SERVER_PREFIX, EMBEDDING_SERVER_MODES } from "./prefProviderConstants";
+import { ALL_FEATURES, FEATURE_LABEL_KEYS, FEATURE_DESC_KEYS, FEATURE_MENULIST_IDS, EMBEDDING_LOCAL_PREFIX } from "./prefProviderConstants";
 import type { FeatureKey } from "./prefProviderConstants";
 
 // ==================== Feature Config (Inline Grid with Descriptions) ====================
@@ -90,11 +90,11 @@ export function populateFeatureConfigGrid(doc: Document) {
     row.appendChild(desc);
     container.appendChild(row);
 
-    // Embedding row: unified listing (API models + local models + server modes)
+    // Embedding row: local models only
     if (feature === "embedding") {
       (async () => {
         try {
-          // Re-populate popup with all embedding options
+          // Re-populate popup with local model options
           while (popup.firstChild) popup.removeChild(popup.firstChild);
 
           // Empty option
@@ -103,18 +103,7 @@ export function populateFeatureConfigGrid(doc: Document) {
           emptyItem2.setAttribute("value", "");
           popup.appendChild(emptyItem2);
 
-          // 1. API models with embedding capability
-          const apiModels = ConfigManager.getModelsByCapability("embedding");
-          for (const model of apiModels) {
-            const provider = allProviders.find(p => p.id === model.providerId);
-            const displayName = provider ? `${model.modelId} (${provider.name})` : model.modelId;
-            const item = createXUL(doc, "menuitem");
-            item.setAttribute("label", displayName);
-            item.setAttribute("value", model.modelId);
-            popup.appendChild(item);
-          }
-
-          // 2. Local models (from ModelDownloadManager)
+          // Local models (from ModelDownloadManager)
           let downloadedModels: string[] = [];
           try {
             const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
@@ -134,45 +123,21 @@ export function populateFeatureConfigGrid(doc: Document) {
             popup.appendChild(item);
           }
 
-          // 3. Server modes
-          for (const mode of EMBEDDING_SERVER_MODES) {
-            const item = createXUL(doc, "menuitem");
-            item.setAttribute("label", getString(`pref-embedding-mode-${mode}`) || `${mode} (local server)`);
-            item.setAttribute("value", `${EMBEDDING_SERVER_PREFIX}${mode}`);
-            popup.appendChild(item);
-          }
+          // Set current value
+          const localModel = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+          menulist.value = `${EMBEDDING_LOCAL_PREFIX}${localModel}`;
 
-          // Set current value based on embedding.mode
-          const embedMode = (getPrefDynamic("embedding.mode") as string) || "api";
-          if (embedMode === "local") {
-            const localModel = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
-            menulist.value = `${EMBEDDING_LOCAL_PREFIX}${localModel}`;
-          } else if ((EMBEDDING_SERVER_MODES as readonly string[]).includes(embedMode)) {
-            menulist.value = `${EMBEDDING_SERVER_PREFIX}${embedMode}`;
-          } else {
-            menulist.value = ConfigManager.getModelForFeature("embedding") || "";
-          }
-
-          // Overwrite change handler: dispatch based on value prefix
+          // Change handler: only local models
           menulist.addEventListener("command", () => {
             const val = (menulist.value || "") as string;
-            const prevMode = (getPrefDynamic("embedding.mode") as string) || "api";
+            const prevModel = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
 
             if (val.startsWith(EMBEDDING_LOCAL_PREFIX)) {
               const modelName = val.slice(EMBEDDING_LOCAL_PREFIX.length);
               setPrefDynamic("embedding.mode", "local");
               setPrefDynamic("embedding.local.model", modelName);
               ConfigManager.setModelForFeature("embedding", "");
-            } else if (val.startsWith(EMBEDDING_SERVER_PREFIX)) {
-              const mode = val.slice(EMBEDDING_SERVER_PREFIX.length);
-              setPrefDynamic("embedding.mode", mode);
-              ConfigManager.setModelForFeature("embedding", "");
-            } else {
-              ConfigManager.setModelForFeature("embedding", val);
-              setPrefDynamic("embedding.mode", "api");
             }
-
-            const newMode = (getPrefDynamic("embedding.mode") as string) || "api";
 
             // Sync embedding config sub-section
             try {
@@ -193,27 +158,23 @@ export function populateFeatureConfigGrid(doc: Document) {
               feedbackEl.className = "connection-message success";
             }
 
-            // Reindex prompt if mode changed
-            if (newMode !== prevMode) {
+            // Reindex prompt if model changed
+            if (val !== `${EMBEDDING_LOCAL_PREFIX}${prevModel}`) {
               void (async () => {
                 try {
-                  const { default: EmbeddingsManager } = await import("../../core/ai/EmbeddingsManager");
-                  const oldModel = EmbeddingsManager.getModelInfo().name;
-                  try {
-                    const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
-                    await PdfChunkStore.initialize();
-                    await PdfChunkStore.deleteChunksByModel(oldModel);
-                  } catch { /* chunk cleanup best-effort */ }
-                  Services.prompt.alert(
-                    NULL_WIN,
-                    getString("pref-embedding-local-reindex-title"),
-                    getString("pref-embedding-local-reindex-msg"),
-                  );
-                } catch { /* best-effort */ }
+                  const { default: PdfChunkStore } = await import("../../core/search/PdfChunkStore");
+                  await PdfChunkStore.initialize();
+                  await PdfChunkStore.deleteChunksByModel(prevModel);
+                } catch { /* chunk cleanup best-effort */ }
+                Services.prompt.alert(
+                  NULL_WIN,
+                  getString("pref-embedding-local-reindex-title"),
+                  getString("pref-embedding-local-reindex-msg"),
+                );
               })();
             }
           });
-        } catch { /* keep default API-only list on error */ }
+        } catch { /* keep empty list on error */ }
       })();
     }
   }

@@ -178,30 +178,10 @@ pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 本地 Embedding 模型
 pref-embedding-config-title = Embedding 配置
-pref-embedding-mode-label = Embedding 来源
-pref-embedding-mode-api = 云端 API（默认，几乎零成本）
-pref-embedding-mode-ollama = Ollama（本地服务器）
-pref-embedding-mode-vllm = vLLM（本地服务器）
-pref-embedding-mode-llamacpp = llama.cpp（本地服务器）
-pref-embedding-mode-local = 设备端模型（transformers.js）
-pref-embedding-server-url-label = 服务器地址
-pref-embedding-server-model-label = 模型名
-pref-embedding-server-apikey-label = API Key（可选）
-pref-embedding-server-apikey-placeholder = 服务器无鉴权时留空
-pref-embedding-provider-label = 供应商
-pref-embedding-provider-custom = 自定义
-pref-embedding-api-desc = 连接云端 Embedding API。选择预设供应商或输入自定义端点信息。切换嵌入来源需要重建索引。
-pref-embedding-server-desc = 连接本地 Embedding 服务器（Ollama / vLLM / llama.cpp）。API Key 可选。
 pref-embedding-local-model-label = 本地模型
 pref-embedding-option-local-downloaded = { $name } (本地，已下载)
 pref-embedding-option-local-not-downloaded = { $name } (本地，未下载)
-pref-embedding-test = 测试连接
-pref-embedding-test-url-required = 请填写服务地址
-pref-embedding-test-model-required = 请填写模型名称
-pref-embedding-test-success = 连接成功（维度：{ $dim }）
-pref-embedding-test-empty = 服务已响应，但返回的向量为空
-pref-embedding-test-failed = 连接失败
-pref-embedding-local-desc = 在本机运行 ONNX 模型。提供三档可选：MiniLM（384 维，~22MB，英文）、MPNet（768 维，~280MB，多语言）、E5-large（1024 维，~560MB，多语言）。多镜像容错（HuggingFace + hf-mirror + ModelScope）。使用 Ollama / vLLM / llama.cpp 服务器时，请在下方选择对应模式，无需下载。切换嵌入来源或模型需要重建文库索引（向量不兼容）。
+pref-embedding-local-desc = 在本机运行 ONNX 模型。提供三档可选：MiniLM（384 维，~22MB，英文）、MPNet（768 维，~280MB，多语言）、E5-large（1024 维，~560MB，多语言）。多镜像容错（HuggingFace + hf-mirror + ModelScope）。切换嵌入模型需要重建文库索引（向量不兼容）。
 pref-embedding-local-download = 下载模型
 pref-embedding-local-delete = 删除
 pref-embedding-local-delete-confirm = 删除已下载的模型？可随时重新下载。
@@ -432,7 +412,7 @@ pref-ai-feature-vision-desc = 图像分析与 OCR
 pref-ai-feature-metadata-label = 论文分析 (Metadata)
 pref-ai-feature-metadata-desc = 论文元数据提取与结构化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
-pref-ai-feature-embedding-desc = 选择嵌入来源：云端 API 模型、本地设备端模型或本地服务器。
+pref-ai-feature-embedding-desc = 嵌入使用本地设备端模型。选择模型并下载后即可启用语义搜索。
 
 
 # ========== 发现与推荐 ==========

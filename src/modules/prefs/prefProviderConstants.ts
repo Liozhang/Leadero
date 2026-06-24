@@ -36,13 +36,9 @@ export function isChinaProvider(p: ProviderConfig): boolean { return CHINA_PROVI
 export function isLocalProvider(p: ProviderConfig): boolean { return LOCAL_PROVIDER_IDS.has(p.id); }
 export function isOAuthProvider(p: ProviderConfig): boolean { return OAUTH_PROVIDER_IDS.has(p.id); }
 
-// ---------- Feature Config Inline DOM IDs ----------
-
-// ---------- Embedding Source Prefixes ----------
+// ---------- Embedding Source Prefix ----------
 
 export const EMBEDDING_LOCAL_PREFIX = "local:";
-export const EMBEDDING_SERVER_PREFIX = "server:";
-export const EMBEDDING_SERVER_MODES = ["api", "ollama", "vllm", "llamacpp"] as const;
 
 // ---------- Feature Config Inline DOM IDs ----------
 

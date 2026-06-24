@@ -178,30 +178,10 @@ pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model
 pref-embedding-config-title = Embedding Configuration
-pref-embedding-mode-label = Embedding source
-pref-embedding-mode-api = Cloud API (default, near-zero cost)
-pref-embedding-mode-ollama = Ollama (local server)
-pref-embedding-mode-vllm = vLLM (local server)
-pref-embedding-mode-llamacpp = llama.cpp (local server)
-pref-embedding-mode-local = On-device model (transformers.js)
-pref-embedding-server-url-label = Server URL
-pref-embedding-server-model-label = Model name
-pref-embedding-server-apikey-label = API key (optional)
-pref-embedding-server-apikey-placeholder = Leave blank if server has no auth
-pref-embedding-provider-label = Provider
-pref-embedding-provider-custom = Custom
-pref-embedding-api-desc = Connect to a cloud embedding API. Select a provider or enter custom endpoint details. Switching embedding source requires re-indexing.
-pref-embedding-server-desc = Connect to a local embedding server (Ollama / vLLM / llama.cpp). API key is optional.
 pref-embedding-local-model-label = Local model
 pref-embedding-option-local-downloaded = { $name } (Local, downloaded)
 pref-embedding-option-local-not-downloaded = { $name } (Local, not downloaded)
-pref-embedding-test = Test Connection
-pref-embedding-test-url-required = Please enter the server URL
-pref-embedding-test-model-required = Please enter the model name
-pref-embedding-test-success = Connected (dimension: { $dim })
-pref-embedding-test-empty = Server responded but returned empty embedding
-pref-embedding-test-failed = Connection failed
-pref-embedding-local-desc = Runs an ONNX model on your machine. Three tiers available: MiniLM (384-dim, ~22MB, English), MPNet (768-dim, ~280MB, multilingual), E5-large (1024-dim, ~560MB, multilingual). Multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). For Ollama / vLLM / llama.cpp servers, choose the corresponding mode below instead. Switching embedding source or model requires re-indexing the library (vectors are not cross-compatible).
+pref-embedding-local-desc = Runs an ONNX model on your machine. Three tiers available: MiniLM (384-dim, ~22MB, English), MPNet (768-dim, ~280MB, multilingual), E5-large (1024-dim, ~560MB, multilingual). Multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). Switching embedding model requires re-indexing the library (vectors are not cross-compatible).
 pref-embedding-local-download = Download model
 pref-embedding-local-delete = Delete
 pref-embedding-local-delete-confirm = Delete the downloaded model? You can re-download anytime.
@@ -432,7 +412,7 @@ pref-ai-feature-vision-desc = Image analysis & OCR
 pref-ai-feature-metadata-label = Metadata
 pref-ai-feature-metadata-desc = Paper metadata extraction & structured analysis
 pref-ai-feature-embedding-label = Embedding
-pref-ai-feature-embedding-desc = Choose embedding source: cloud API model, local on-device model, or local server.
+pref-ai-feature-embedding-desc = Embedding uses local on-device models. Choose a model and download it to enable semantic search.
 
 
 # ========== Discovery & Recommendations ==========

@@ -235,9 +235,9 @@ pref("backup.lastStatus", "");
 pref("backup.autoOnSync", false);
 pref("backup.selectedGroups", "");
 
-// Embedding server
-pref("embedding.server.baseUrl", "");
-pref("embedding.server.presetId", "");
+// Embedding (local-only)
+pref("embedding.mode", "local");
+pref("embedding.local.model", "Xenova/all-MiniLM-L6-v2");
 
 // Item Metrics display
 pref("itemMetrics.showColumns", false);

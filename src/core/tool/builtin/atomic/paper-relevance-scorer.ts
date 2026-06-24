@@ -29,11 +29,10 @@ export async function scoreRelevance(
 
   if (useEmbeddings) {
     try {
-      const { EmbeddingsManager } = await import("../../../ai/EmbeddingsManager");
-      const manager = new EmbeddingsManager();
-      const queryEmb = await manager.embedText(query);
+      const { default: EmbeddingsManager } = await import("../../../ai/EmbeddingsManager");
+      const queryEmb = await EmbeddingsManager.embedText(query);
       const paperText = `${title} ${abstract}`;
-      const paperEmb = await manager.embedText(paperText.slice(0, 2000));
+      const paperEmb = await EmbeddingsManager.embedText(paperText.slice(0, 2000));
 
       // Cosine similarity
       let dot = 0, normA = 0, normB = 0;
