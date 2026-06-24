@@ -207,6 +207,40 @@ const crud = {
         };
       });
     }
+    // List document attachments (PDF + common doc types) so callers can
+    // resolve attachment IDs needed by tools like create-annotation.
+    // Follows the project's standard pattern: item.getAttachments() → IDs → Zotero.Items.get.
+    const DOC_CONTENT_TYPES = new Set([
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/epub+zip",
+      "application/x-tex",
+      "application/postscript",
+      "text/html",
+      "text/plain",
+    ]);
+    const attachmentIds = item.getAttachments();
+    const attachments = attachmentIds
+      .map((attId: number) => {
+        const att = Zotero.Items.get(attId);
+        if (!att || !att.isAttachment()) return null;
+        const contentType = att.attachmentContentType || "";
+        if (!DOC_CONTENT_TYPES.has(contentType)) return null;
+        return {
+          id: att.id,
+          contentType,
+          filename: att.attachmentFilename || att.getField("title") || "",
+        };
+      })
+      .filter(Boolean);
+    if (attachments.length > 0) {
+      result.attachments = attachments;
+    }
     return result;
   },
 

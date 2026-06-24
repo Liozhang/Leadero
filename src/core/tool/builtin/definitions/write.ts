@@ -4,7 +4,7 @@ const definitions: ToolConfig[] = [
       {
         id: "create-note",
         name: "Create Note",
-        description: "Create a new note in the library. Content is stored as-is — provide HTML for formatted notes (Zotero's native format). Plain text is also accepted but will not have formatting. Optionally link to a parent item. Use append-to-note to add content to existing notes. Use replace-note-content to replace a note's full content.",
+        description: "Create a new note in the library. Content is stored as-is — provide HTML for formatted notes (Zotero's native format). Plain text is also accepted but will not have formatting. Optionally link to a parent item. To attach to an existing item, first call get-item to get the itemId, then pass it as parentItemId. Omit parentItemId to create a standalone note. Use append-to-note to add content to existing notes. Use replace-note-content to replace a note's full content.",
         category: "write",
         parameters: [
           {
@@ -90,7 +90,7 @@ const definitions: ToolConfig[] = [
       {
         id: "append-to-note",
         name: "Append to Note",
-        description: "Add content to the END of an existing note without modifying existing content. Use this to incrementally build up notes across multiple steps. Prefer this over replace-note-content when adding new sections or appending analysis results.",
+        description: "Add content to the END of an existing note without modifying existing content. Use this to incrementally build up notes across multiple steps. Prefer this over replace-note-content when adding new sections or appending analysis results. Use get-item-notes first to obtain the noteId.",
         category: "write",
         parameters: [
           {

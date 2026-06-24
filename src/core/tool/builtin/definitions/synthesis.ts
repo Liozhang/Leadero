@@ -5,14 +5,14 @@ const definitions: ToolConfig[] = [
         id: "draft-review",
         name: "Draft Literature Review",
         description:
-          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; for focused two-paper comparison, call get-item on both papers and compare manually. Best results with 10-30 papers in the collection.",
+          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; for focused two-paper comparison, call get-item on both papers and compare manually. Best results with 10-30 papers in the collection. Use list-collections first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           {
             name: "collectionId",
             type: "number",
             description: "Collection ID containing the papers to review",
-            required: true,
+            required: false,
           },
           {
             name: "topic",
@@ -47,14 +47,14 @@ const definitions: ToolConfig[] = [
         id: "find-research-gaps",
         name: "Find Research Gaps",
         description:
-          "Identify under-explored areas, methodological gaps, and new research opportunities from papers in a collection. Requires AI and works best with a focused collection of 5-20 papers on a coherent topic. Complements analyze-domain-trends which shows publication patterns; this tool goes deeper into conceptual gaps.",
+          "Identify under-explored areas, methodological gaps, and new research opportunities from papers in a collection. Requires AI and works best with a focused collection of 5-20 papers on a coherent topic. Complements analyze-domain-trends which shows publication patterns; this tool goes deeper into conceptual gaps. Use list-collections first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           {
             name: "collectionId",
             type: "number",
             description: "Collection ID to analyze",
-            required: true,
+            required: false,
           },
           {
             name: "researchArea",
@@ -81,11 +81,11 @@ const definitions: ToolConfig[] = [
         id: "qa-cross-papers",
         name: "Cross-Paper Q&A",
         description:
-          "Answer a question by semantically searching across multiple papers in a collection. Returns relevant passages and a synthesized answer. Use qa-cross-papers when a question spans multiple papers; use qa-paper-fulltext for a single paper. Requires indexed full-text for best results.",
+          "Answer a question by semantically searching across multiple papers in a collection. Returns relevant passages and a synthesized answer. Use qa-cross-papers when a question spans multiple papers; use qa-paper-fulltext for a single paper. Requires indexed full-text for best results. Use list-collections first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           { name: "question", type: "string", description: "The question to answer", required: true },
-          { name: "collectionId", type: "number", description: "Collection ID to search within", required: true },
+          { name: "collectionId", type: "number", description: "Collection ID to search within", required: false },
           { name: "topK", type: "number", description: "Max passages to retrieve", required: false, default: 10, minimum: 1, maximum: 20 },
         ],
         handler: "crossPaperQA",
@@ -164,10 +164,10 @@ const definitions: ToolConfig[] = [
         id: "synthesize-notes",
         name: "Synthesize Notes from Annotations",
         description:
-          "Generate structured synthesis data from annotations in a collection. Returns clustered themes with annotations grouped by paper — this is NOT saved as a note automatically. The AI should use this structured data to generate a coherent HTML note, then save it via create-note or append-to-note. Use synthesize-notes after cluster-annotations to organize annotations into thematic groups ready for writing.",
+          "Generate structured synthesis data from annotations in a collection. Returns clustered themes with annotations grouped by paper — this is NOT saved as a note automatically. The AI should use this structured data to generate a coherent HTML note, then save it via create-note or append-to-note. Use synthesize-notes after cluster-annotations to organize annotations into thematic groups ready for writing. Use list-collections first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
-          { name: "collectionId", type: "number", description: "Collection ID", required: true },
+          { name: "collectionId", type: "number", description: "Collection ID", required: false },
           { name: "noteTitle", type: "string", description: "Title for the generated note", required: false },
         ],
         handler: "synthesizeNotes",

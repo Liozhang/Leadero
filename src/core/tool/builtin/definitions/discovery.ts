@@ -427,12 +427,6 @@ const definitions: ToolConfig[] = [
         description: "Zotero item ID if the evidence comes from a library paper",
         required: false,
       },
-      {
-        name: "miningRunId",
-        type: "string",
-        description: "The mining run ID that produced this evidence (auto-filled by engine)",
-        required: false,
-      },
     ],
     handler: "discoverAddEvidence",
     isPreset: true,

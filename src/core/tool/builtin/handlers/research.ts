@@ -368,7 +368,11 @@ const handlers = {
     return { total: allAnnotations.length, method: "semantic", annotations };
   },
 
-  async draftReview(args: { collectionId: number; topic?: string; structure?: string; maxPapers?: number }): Promise<any> {
+  async draftReview(args: { collectionId?: number; topic?: string; structure?: string; maxPapers?: number }): Promise<any> {
+    if (!args.collectionId) {
+      return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
+    }
+
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
 
@@ -429,7 +433,11 @@ const handlers = {
   },
 
 
-  async findResearchGaps(args: { collectionId: number; researchArea?: string; maxPapers?: number }): Promise<any> {
+  async findResearchGaps(args: { collectionId?: number; researchArea?: string; maxPapers?: number }): Promise<any> {
+    if (!args.collectionId) {
+      return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
+    }
+
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) throw new Error(`Collection ${args.collectionId} not found`);
 
