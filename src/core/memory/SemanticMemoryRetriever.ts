@@ -10,6 +10,7 @@
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryManager from "./MemoryManager";
 import ProfileManager from "./ProfileManager";
+import { showProgressNotification } from "../tracking/NotificationHelper";
 import { textSimilarity } from "./textSimilarity";
 import { cosineSimilarity } from "../../utils/cosineSimilarity";
 import { PROFILE_DIMENSIONS } from "../../types/memory";
@@ -30,6 +31,7 @@ class SemanticMemoryRetriever {
   private hasEmbeddingSupport: boolean | null = null;
   private embeddingSupportCheckedAt: number = 0;
   private static readonly EMBEDDING_NEGATIVE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+  private _embedFallbackNotified = false;
 
   /**
    * Search user memory with optional semantic re-ranking.
@@ -236,6 +238,10 @@ class SemanticMemoryRetriever {
     } catch {
       this.hasEmbeddingSupport = false;
       this.embeddingSupportCheckedAt = Date.now();
+      if (!this._embedFallbackNotified) {
+        this._embedFallbackNotified = true;
+        try { showProgressNotification("Leadero", "语义记忆检索不可用，已降级为关键词匹配"); } catch { /* ignore */ }
+      }
     }
     return this.hasEmbeddingSupport;
   }
@@ -268,6 +274,10 @@ class SemanticMemoryRetriever {
 
       return vector;
     } catch {
+      if (!this._embedFallbackNotified) {
+        this._embedFallbackNotified = true;
+        try { showProgressNotification("Leadero", "语义记忆检索不可用，已降级为关键词匹配"); } catch { /* ignore */ }
+      }
       return null;
     }
   }
