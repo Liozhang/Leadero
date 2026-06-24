@@ -1328,7 +1328,6 @@ export type FluentMessageId =
   | 'pref-unified-quick-add'
   | 'pref-unified-search-placeholder'
   | 'pref-unified-section'
-  | 'pref-vision-section'
   | 'pref-vision-enabled-label'
   | 'pref-webdav-backup-auto'
   | 'pref-webdav-backup-conflict'

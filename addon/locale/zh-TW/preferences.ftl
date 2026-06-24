@@ -174,7 +174,6 @@ pref-auto-actions-delay = 操作延遲 (ms)
 # 語義搜索
 pref-tab-semantic = 語義搜索
 pref-tab-security = 安全設置
-pref-vision-section = 視覺分析
 pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
 # 本地 Embedding 模型
@@ -646,8 +645,8 @@ pref-search-engine-archive = archive.org（免費）
 # ========== 功能欄 ==========
 prefs-column-features = 功能
 
-# 翻譯與剪貼板
-pref-tab-translation = 翻譯與剪貼板
+# 翻譯
+pref-tab-translation = 翻譯
 pref-translate-enabled = 啟用翻譯
 pref-clipboard-enabled = 啟用剪貼板讀取
 pref-translate-model = 翻譯模型

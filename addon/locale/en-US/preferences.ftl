@@ -174,7 +174,6 @@ pref-auto-actions-delay = Action delay (ms)
 # Semantic
 pref-tab-semantic = Semantic
 pref-tab-security = Security
-pref-vision-section = Vision
 pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model
@@ -314,8 +313,8 @@ soul-values = Values
 soul-constraints = Constraints
 
 
-# Translation & Clipboard
-pref-tab-translation = Translation & Clipboard
+# Translation
+pref-tab-translation = Translation
 pref-translate-enabled = Enable Translation
 pref-clipboard-enabled = Enable Clipboard Reading
 pref-translate-model = Translation Model

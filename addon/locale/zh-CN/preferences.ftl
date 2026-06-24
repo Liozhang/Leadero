@@ -174,7 +174,6 @@ pref-auto-actions-delay = 操作延迟 (ms)
 # 语义搜索
 pref-tab-semantic = 语义搜索
 pref-tab-security = 安全设置
-pref-vision-section = 视觉分析
 pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 本地 Embedding 模型
@@ -315,8 +314,8 @@ soul-constraints = 约束
 
 # 渠道 (reserved)
 
-# 翻译与剪贴板
-pref-tab-translation = 翻译与剪贴板
+# 翻译
+pref-tab-translation = 翻译
 pref-translate-enabled = 启用翻译
 pref-clipboard-enabled = 启用剪贴板读取
 pref-translate-model = 翻译模型
