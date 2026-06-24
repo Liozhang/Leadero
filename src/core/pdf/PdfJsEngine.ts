@@ -105,7 +105,6 @@ export async function loadDocument(
   const loadingTask = pdfjs.getDocument({
     data: arrayBuffer,
     useWorkerFetch: false,
-    isEvalSupported: false,
     useSystemFonts: true,
   });
 

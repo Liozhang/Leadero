@@ -38,6 +38,7 @@
     "@ai-sdk/google": "^1.0.4",
     "@ai-sdk/openai": "^1.0.2",
     "@pdf2md/core": "^0.2.0",
+    "pdfjs-dist": "^5.7.284",
     "ai": "^3.4.32",
     "d3-force": "^3.0.0",
     "docx": "^9.6.1",
