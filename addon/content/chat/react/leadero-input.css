@@ -594,8 +594,7 @@
 }
 
 .leadero-root .drag-drop-icon {
-  width: 32px;
-  height: 32px;
+  width: var(--icon-xl); height: var(--icon-xl);
   color: var(--accent-blue);
   opacity: 0.8;
 }
