@@ -72,7 +72,7 @@ export function bindPdfParserAndDiscoveryEvents(doc: Document) {
 
     const mineruUrl = doc.getElementById(`${PREFIX}-mineru-server-url`) as HTMLInputElement | null;
     if (mineruUrl) {
-      mineruUrl.value = (getPref("pdfParser.mineru.serverUrl") as string | null) ?? "http://127.0.0.1:8000";
+      mineruUrl.value = getPref("pdfParser.mineru.serverUrl") as string;
       mineruUrl.addEventListener("input", () => setPref("pdfParser.mineru.serverUrl", mineruUrl.value));
     }
 
