@@ -12,7 +12,7 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { getPref } from '../../utils/prefs';
-import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
+import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 
 /** All locale keys used by Brain Dashboard React UI */
 const BRAIN_LOCALE_KEYS: string[] = [
@@ -80,43 +80,12 @@ const BRAIN_LOCALE_KEYS: string[] = [
   'searchable-select-no-match',
 ];
 
-export class BrainWindowBridge {
-  private iframeWindow: Window | null = null;
-  private destroyed = false;
-
+export class BrainWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
-    (win as any).__brainBridge = this;
+    super.initialize(win, 'brainBridge');
   }
 
-  setIframeWindow(iframeWindow: Window): void {
-    this.iframeWindow = iframeWindow;
-  }
-
-  handleIframeMessage(data: any, source: Window): void {
-    if (this.destroyed) return;
-    if (!data || typeof data !== 'object') return;
-
-    const type = data.type || '';
-    if (type === 'leadero-req' && data.id != null) {
-      // Dispatch via setTimeout to decouple from postMessage event
-      // and catch async errors reliably (same pattern as ChatWindowBridge)
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
-        });
-      }, 0);
-    } else if (type === 'leadero-notify') {
-      // PostMessageBridge.notify() sends { type: 'leadero-notify', event, payload }
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        try { this.handleNotify(data.event, payload); }
-        catch (_e) { Zotero.debug('[Leadero] Brain bridge handleNotify error: ' + _e); }
-      }, 0);
-    }
-  }
-
-  private async handleRequest(
+  protected async handleRequest(
     method: string,
     payload: any,
     id: string | number,
@@ -348,58 +317,5 @@ export class BrainWindowBridge {
     }
 
     this.sendResponse(id, result, error, source);
-  }
-
-  private sendResponse(
-    id: string | number,
-    result: any,
-    error: string | null,
-    source: Window,
-  ): void {
-    if (this.destroyed) return;
-    try {
-      if (source.closed) return;
-      // PostMessageBridge resolves with data.payload
-      // Always wrap in payload so the caller can read the result
-      source.postMessage(
-        {
-          type: 'leadero-res',
-          id,
-          payload: replaceUndefined(error
-            ? { success: false, error }
-            : { success: true, data: result }),
-        },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
-  private handleNotify(_event: string, _payload: any): void {
-    // Fire-and-forget notifications from Brain Dashboard
-  }
-
-  /**
-   * Push a notification to the Brain iframe via postMessage.
-   * React subscribes via bridge.on('brain.extractionProgress', handler).
-   */
-  private sendNotifyToIframe(event: string, payload: any): void {
-    if (this.destroyed) return;
-    try {
-      const target = this.iframeWindow;
-      if (!target || (target as any).closed) return;
-      target.postMessage(
-        { type: 'leadero-notify', event, payload: replaceUndefined(payload) },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
-  destroy(): void {
-    this.destroyed = true;
-    this.iframeWindow = null;
   }
 }

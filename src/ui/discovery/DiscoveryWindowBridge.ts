@@ -11,7 +11,7 @@
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
-import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
+import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 
 /** All locale keys used by Discovery Dashboard React UI */
 const DISCOVERY_LOCALE_KEYS: string[] = [
@@ -156,9 +156,7 @@ const DISCOVERY_LOCALE_KEYS: string[] = [
   'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
 ];
 
-export class DiscoveryWindowBridge {
-  private iframeWindow: Window | null = null;
-  private destroyed = false;
+export class DiscoveryWindowBridge extends BaseWindowBridge {
   /**
    * Tracks active mining per domain so cancel/cleanup can target the right
    * pipeline session and MiningRun.
@@ -173,42 +171,20 @@ export class DiscoveryWindowBridge {
     previousStatus: import('../../types/discovery').DomainStatus;
   }>();
 
-  /** Throttle timer for mining progress notifications (M5). */
-  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Pending throttled mining progress payload (M5). */
-  private pendingProgressEvent: any = null;
-
   initialize(win: Window): void {
-    // Set on the XUL parent window (not iframe). The iframe uses __bridge (set by index.tsx).
-    (win as any).__discoveryBridge = this;
+    super.initialize(win, 'discoveryBridge');
   }
 
-  setIframeWindow(iframeWindow: Window): void {
-    this.iframeWindow = iframeWindow;
-  }
-
-  handleIframeMessage(data: any, source: Window): void {
+  /** Override: throttle mining progress (executing, non-phase) at 200ms */
+  override sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
-    if (!data || typeof data !== 'object') return;
-
-    const type = data.type || '';
-    if (type === 'leadero-req' && data.id != null) {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
-        });
-      }, 0);
-    } else if (type === 'leadero-notify') {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        try { this.handleNotify(data.event, payload); }
-        catch (_e) { Zotero.debug('[Leadero] Discovery bridge handleNotify error: ' + _e); }
-      }, 0);
-    }
+    const isThrottleable = event === 'discovery.miningProgress'
+      && payload?.stage === 'executing'
+      && payload?.type !== 'phase';
+    this.throttleNotify(event, payload, isThrottleable);
   }
 
-  private async handleRequest(
+  protected async handleRequest(
     method: string,
     payload: any,
     id: string | number,
@@ -664,78 +640,6 @@ export class DiscoveryWindowBridge {
     this.sendResponse(id, result, error, source);
   }
 
-  private sendResponse(
-    id: string | number,
-    result: any,
-    error: string | null,
-    source: Window,
-  ): void {
-    if (this.destroyed) return;
-    try {
-      if (source.closed) return;
-      source.postMessage(
-        {
-          type: 'leadero-res',
-          id,
-          payload: replaceUndefined(error
-            ? { success: false, error }
-            : { success: true, data: result }),
-        },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
-  private handleNotify(_event: string, _payload: any): void {
-    // Fire-and-forget notifications from Discovery Dashboard
-  }
-
-  /**
-   * Push a notification to the Discovery iframe via postMessage.
-   *
-   * M5: mining progress events (type='detail' inside discovery.miningProgress)
-   * fire on every iteration. Throttle at 200ms to prevent iframe postMessage
-   * flooding + excessive React re-renders. Terminal events (done/error) and
-   * phase changes are NOT throttled — they must reach the UI immediately.
-   */
-  sendNotifyToIframe(event: string, payload: any): void {
-    if (this.destroyed) return;
-
-    const isThrottleable = event === 'discovery.miningProgress'
-      && payload?.stage === 'executing'
-      && payload?.type !== 'phase';
-
-    if (isThrottleable) {
-      this.pendingProgressEvent = payload;
-      if (!this.progressThrottleTimer) {
-        this.progressThrottleTimer = setTimeout(() => {
-          this.progressThrottleTimer = null;
-          const ev = this.pendingProgressEvent;
-          this.pendingProgressEvent = null;
-          if (ev && !this.destroyed) this.dispatchNotify('discovery.miningProgress', ev);
-        }, 200);
-      }
-      return;
-    }
-
-    this.dispatchNotify(event, payload);
-  }
-
-  private dispatchNotify(event: string, payload: any): void {
-    try {
-      const target = this.iframeWindow;
-      if (!target || (target as any).closed) return;
-      target.postMessage(
-        { type: 'leadero-notify', event, payload: replaceUndefined(payload) },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
   /**
    * H1 + H3: cancel/error cleanup.
    *
@@ -782,13 +686,7 @@ export class DiscoveryWindowBridge {
   }
 
   destroy(): void {
-    this.destroyed = true;
-    // Clear throttle timer (M5) — must happen before any further postMessage.
-    if (this.progressThrottleTimer) {
-      clearTimeout(this.progressThrottleTimer);
-      this.progressThrottleTimer = null;
-    }
-    this.pendingProgressEvent = null;
+    this.destroyThrottle();
     // Cancel all running mining sessions and roll back domain state.
     // Cancelled sessions are saved as 'paused' — user can clean up on next window open.
     for (const [domainId, session] of this.miningSessions.entries()) {
@@ -802,6 +700,6 @@ export class DiscoveryWindowBridge {
       })();
     }
     this.miningSessions.clear();
-    this.iframeWindow = null;
+    super.destroy();
   }
 }

@@ -11,7 +11,7 @@
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
-import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
+import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { getString } from '../../utils/locale';
 import type { FluentMessageId } from '../../../typings/i10n';
 
@@ -49,49 +49,28 @@ const SEMANTIC_LOCALE_KEYS: string[] = [
   'error-boundary-message', 'error-boundary-retry',
 ];
 
-export class SemanticWindowBridge {
-  private iframeWindow: Window | null = null;
-  private destroyed = false;
-  // Generation counter for build lifecycle. Each build/rebuild captures its
-  // generation at start and compares against this value in its shouldCancel
-  // callback. A single boolean was racy: cancelling build #1 then starting
-  // build #2 would leave the boolean = true and silently no-op build #2.
+export class SemanticWindowBridge extends BaseWindowBridge {
+  /**
+   * Generation counter for build lifecycle. Each build/rebuild captures its
+   * generation at start and compares against this value in its shouldCancel
+   * callback. A single boolean was racy: cancelling build #1 then starting
+   * build #2 would leave the boolean = true and silently no-op build #2.
+   */
   private buildGeneration = 0;
   private cancelGeneration = -1;
-  // Throttle progress events to avoid postMessage flooding on large libraries
-  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
-  private pendingProgressEvent: any = null;
 
   initialize(win: Window): void {
-    (win as any).__semanticBridge = this;
+    super.initialize(win, 'semanticBridge');
   }
 
-  setIframeWindow(iframeWindow: Window): void {
-    this.iframeWindow = iframeWindow;
-  }
-
-  handleIframeMessage(data: any, source: Window): void {
+  /** Override: throttle build/scan progress events at 200ms */
+  override sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
-    if (!data || typeof data !== 'object') return;
-
-    const type = data.type || '';
-    if (type === 'leadero-req' && data.id != null) {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
-        });
-      }, 0);
-    } else if (type === 'leadero-notify') {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        try { this.handleNotify(data.event, payload); }
-        catch (e) { Zotero.debug('[Leadero] Semantic bridge handleNotify error: ' + e); }
-      }, 0);
-    }
+    const shouldThrottle = event === 'semantic.buildProgress' || event === 'semantic.scanProgress';
+    this.throttleNotify(event, payload, shouldThrottle);
   }
 
-  private async handleRequest(
+  protected async handleRequest(
     method: string,
     payload: any,
     id: string | number,
@@ -388,80 +367,11 @@ export class SemanticWindowBridge {
     this.sendResponse(id, result, error, source);
   }
 
-  private sendResponse(
-    id: string | number,
-    result: any,
-    error: string | null,
-    source: Window,
-  ): void {
-    if (this.destroyed) return;
-    try {
-      if (source.closed) return;
-      source.postMessage(
-        {
-          type: 'leadero-res',
-          id,
-          payload: replaceUndefined(error
-            ? { success: false, error }
-            : { success: true, data: result }),
-        },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
-  private handleNotify(_event: string, _payload: any): void {
-    // Fire-and-forget notifications from Semantic Search Dashboard
-  }
-
-  /**
-   * Push a notification to the Semantic iframe via postMessage.
-   */
-  sendNotifyToIframe(event: string, payload: any): void {
-    if (this.destroyed) return;
-
-    // Throttle high-frequency build/scan progress to prevent postMessage flooding
-    if (event === 'semantic.buildProgress' || event === 'semantic.scanProgress') {
-      this.pendingProgressEvent = payload;
-      if (!this.progressThrottleTimer) {
-        this.progressThrottleTimer = setTimeout(() => {
-          this.progressThrottleTimer = null;
-          const ev = this.pendingProgressEvent;
-          this.pendingProgressEvent = null;
-          if (ev && !this.destroyed) this.dispatchNotify(event, ev);
-        }, 200);
-      }
-      return;
-    }
-
-    this.dispatchNotify(event, payload);
-  }
-
-  private dispatchNotify(event: string, payload: any): void {
-    if (this.destroyed) return;
-    try {
-      const target = this.iframeWindow;
-      if (!target || (target as any).closed) return;
-      target.postMessage(
-        { type: 'leadero-notify', event, payload: replaceUndefined(payload) },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
   destroy(): void {
-    this.destroyed = true;
-    if (this.progressThrottleTimer) {
-      clearTimeout(this.progressThrottleTimer);
-      this.progressThrottleTimer = null;
-    }
+    this.destroyThrottle();
     // Mark cancellation so any in-flight build sees shouldCancel=true via
     // the `this.destroyed` short-circuit in its closure as well.
     this.cancelGeneration = this.buildGeneration;
-    this.iframeWindow = null;
+    super.destroy();
   }
 }

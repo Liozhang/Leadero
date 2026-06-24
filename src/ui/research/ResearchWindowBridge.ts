@@ -11,7 +11,7 @@
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
-import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
+import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 
 /** All locale keys used by Research Dashboard React UI */
 const RESEARCH_LOCALE_KEYS: string[] = [
@@ -110,46 +110,22 @@ function extractReport(result: any): any {
   return report;
 }
 
-export class ResearchWindowBridge {
-  private iframeWindow: Window | null = null;
-  private destroyed = false;
+export class ResearchWindowBridge extends BaseWindowBridge {
   private activeResearchSessionId: string | null = null;
-  // Throttling for high-frequency research_progress events (detail/iteration).
-  // Phase events are sent immediately; non-phase events are coalesced at 200ms
-  // to prevent iframe postMessage flooding + excessive React re-renders.
-  private progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
-  private pendingProgressEvent: any = null;
 
   initialize(win: Window): void {
-    (win as any).__researchBridge = this;
+    super.initialize(win, 'researchBridge');
   }
 
-  setIframeWindow(iframeWindow: Window): void {
-    this.iframeWindow = iframeWindow;
-  }
-
-  handleIframeMessage(data: any, source: Window): void {
+  /** Override: throttle non-phase research.progress events at 200ms */
+  override sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
-    if (!data || typeof data !== 'object') return;
-
-    const type = data.type || '';
-    if (type === 'leadero-req' && data.id != null) {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
-        });
-      }, 0);
-    } else if (type === 'leadero-notify') {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        try { this.handleNotify(data.event, payload); }
-        catch (_e) { Zotero.debug('[Leadero] Research bridge handleNotify error: ' + _e); }
-      }, 0);
-    }
+    const isThrottleable = event === 'research.progress'
+      && payload?.type !== 'phase';
+    this.throttleNotify(event, payload, isThrottleable);
   }
 
-  private async handleRequest(
+  protected async handleRequest(
     method: string,
     payload: any,
     id: string | number,
@@ -433,85 +409,8 @@ export class ResearchWindowBridge {
     this.sendResponse(id, result, error, source);
   }
 
-  private sendResponse(
-    id: string | number,
-    result: any,
-    error: string | null,
-    source: Window,
-  ): void {
-    if (this.destroyed) return;
-    try {
-      if (source.closed) return;
-      source.postMessage(
-        {
-          type: 'leadero-res',
-          id,
-          payload: replaceUndefined(error
-            ? { success: false, error }
-            : { success: true, data: result }),
-        },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
-  private handleNotify(_event: string, _payload: any): void {
-    // Fire-and-forget notifications from Research Dashboard
-  }
-
-  /**
-   * Push a notification to the Research iframe via postMessage.
-   *
-   * High-frequency research_progress events (detail/iteration) are throttled
-   * at 200ms to prevent iframe postMessage flooding + excessive React
-   * re-renders. Phase events (type === 'phase') and all non-progress events
-   * (error/paused/completed/etc.) are sent immediately to keep UI state
-   * consistent.
-   */
-  private sendNotifyToIframe(event: string, payload: any): void {
-    if (this.destroyed) return;
-
-    const isThrottleable = event === 'research.progress'
-      && payload?.type !== 'phase';
-
-    if (isThrottleable) {
-      this.pendingProgressEvent = payload;
-      if (!this.progressThrottleTimer) {
-        this.progressThrottleTimer = setTimeout(() => {
-          this.progressThrottleTimer = null;
-          const ev = this.pendingProgressEvent;
-          this.pendingProgressEvent = null;
-          if (ev) this.dispatchNotify('research.progress', ev);
-        }, 200);
-      }
-      return;
-    }
-
-    this.dispatchNotify(event, payload);
-  }
-
-  private dispatchNotify(event: string, payload: any): void {
-    try {
-      const target = this.iframeWindow;
-      if (!target || (target as any).closed) return;
-      target.postMessage(
-        { type: 'leadero-notify', event, payload: replaceUndefined(payload) },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
   destroy(): void {
-    this.destroyed = true;
-    if (this.progressThrottleTimer) {
-      clearTimeout(this.progressThrottleTimer);
-      this.progressThrottleTimer = null;
-    }
-    this.pendingProgressEvent = null;
-    this.iframeWindow = null;
+    this.destroyThrottle();
+    super.destroy();
   }
 }

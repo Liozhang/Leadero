@@ -9,7 +9,7 @@
  */
 
 import { config } from '../../../package.json';
-import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
+import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 
 /** All locale keys used by Token Usage Dashboard */
 const USAGE_LOCALE_KEYS: string[] = [
@@ -95,42 +95,15 @@ function resolveLocaleKey(key: string, args?: Record<string, unknown>): string {
   return msg?.value || key;
 }
 
-export class UsageWindowBridge {
-  private iframeWindow: Window | null = null;
+export class UsageWindowBridge extends BaseWindowBridge {
   private store: any = null;
-  private destroyed = false;
   private _profileAbortController: { aborted: boolean } | null = null;
 
   initialize(win: Window): void {
-    (win as any).__usageBridge = this;
+    super.initialize(win, 'usageBridge');
   }
 
-  setIframeWindow(iframeWindow: Window): void {
-    this.iframeWindow = iframeWindow;
-  }
-
-  handleIframeMessage(data: any, source: Window): void {
-    if (this.destroyed) return;
-    if (!data || typeof data !== 'object') return;
-
-    const type = data.type || '';
-    if (type === 'leadero-req' && data.id != null) {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
-        });
-      }, 0);
-    } else if (type === 'leadero-notify') {
-      const payload = restoreUndefined(data.payload);
-      setTimeout(() => {
-        try { this.handleNotify(data.event, payload); }
-        catch (e) { Zotero.debug('[Leadero] Usage bridge handleNotify error: ' + e); }
-      }, 0);
-    }
-  }
-
-  private async handleRequest(
+  protected async handleRequest(
     method: string,
     payload: any,
     id: string | number,
@@ -257,40 +230,11 @@ export class UsageWindowBridge {
     this.sendResponse(id, result, error, source);
   }
 
-  private sendResponse(
-    id: string | number,
-    result: any,
-    error: string | null,
-    source: Window,
-  ): void {
-    if (this.destroyed) return;
-    try {
-      if (source.closed) return;
-      source.postMessage(
-        {
-          type: 'leadero-res',
-          id,
-          payload: replaceUndefined(error
-            ? { success: false, error }
-            : { success: true, data: result }),
-        },
-        '*',
-      );
-    } catch {
-      // Window may have closed
-    }
-  }
-
-  private handleNotify(_event: string, _payload: any): void {
-    // Fire-and-forget notifications from Usage Dashboard
-  }
-
   destroy(): void {
-    this.destroyed = true;
     if (this._profileAbortController) {
       this._profileAbortController.aborted = true;
       this._profileAbortController = null;
     }
-    this.iframeWindow = null;
+    super.destroy();
   }
 }
