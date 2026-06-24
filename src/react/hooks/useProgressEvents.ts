@@ -68,9 +68,30 @@ export function useProgressEvents(sessionId: string) {
           store.set(researchStateAtom, { ...currentResearch, phase: 'executing' as const });
         }
         // Read bypass mode state — drives the warning chip near chat input.
+        // Reflects PermissionManager semantics: bypass is only active when
+        // bypassMode=true AND (kind="all" OR whitelist is non-empty).
         // Best-effort: failure leaves the chip hidden, not a crash.
-        prefsGetDynamic('security.bypassMode').then((val) => {
-          store.set(bypassModeActiveAtom, val === true);
+        Promise.all([
+          prefsGetDynamic('security.bypassMode'),
+          prefsGetDynamic('security.bypassModeKind'),
+          prefsGetDynamic('security.bypassWhitelist'),
+        ]).then(([mode, kind, whitelist]) => {
+          if (mode !== true) {
+            store.set(bypassModeActiveAtom, false);
+            return;
+          }
+          if (kind === 'all') {
+            store.set(bypassModeActiveAtom, true);
+            return;
+          }
+          let active = false;
+          try {
+            const parsed = JSON.parse(whitelist ?? '[]');
+            active = Array.isArray(parsed) && parsed.length > 0;
+          } catch {
+            active = false;
+          }
+          store.set(bypassModeActiveAtom, active);
         }).catch(() => {});
         break;
 
