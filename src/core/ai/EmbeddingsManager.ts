@@ -41,7 +41,7 @@ export interface SimilarItem {
  * Shared between the cloud-API path (initializeModel) and the local-server
  * path (embedViaLocalServer) so both produce identical request semantics.
  */
-function createZoteroFetch(): (url: string, options?: RequestInit) => Promise<Response> {
+export function createZoteroFetch(): (url: string, options?: RequestInit) => Promise<Response> {
   return async (url: string, options: RequestInit = {}): Promise<Response> => {
     const method = options.method || 'GET';
     const headers = (options.headers as Record<string, string>) || {};

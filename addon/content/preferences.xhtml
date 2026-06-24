@@ -106,6 +106,13 @@
           <html:label data-l10n-id="pref-embedding-server-model-label"></html:label>
           <html:input type="text" id="zotero-prefpane-__addonRef__-embedding-server-model"
             list="leadero-embedding-recommended-list" placeholder="text-embedding-3-small" />
+          <html:div class="full-width" style="margin-top: var(--pref-space-2-5);">
+            <hbox align="center" style="gap: var(--pref-space-2-5);">
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-test-btn" data-l10n-id="pref-embedding-test" />
+              <html:span id="zotero-prefpane-__addonRef__-embedding-test-status" class="connection-status"></html:span>
+              <html:span id="zotero-prefpane-__addonRef__-embedding-test-message" class="connection-message"></html:span>
+            </hbox>
+          </html:div>
         </html:div>
         <html:datalist id="leadero-embedding-recommended-list" />
 
@@ -174,15 +181,15 @@
           <html:input type="number" id="zotero-prefpane-__addonRef__-mineru-timeout" min="30" max="600" />
         </html:div>
         <html:div class="form-grid">
-          <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:label class="pref-checkbox">
             <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-formula" />
             <html:span data-l10n-id="prefs-mineru-formula"></html:span>
           </html:label>
-          <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:label class="pref-checkbox">
             <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-table" />
             <html:span data-l10n-id="prefs-mineru-table"></html:span>
           </html:label>
-          <html:label class="pref-checkbox pref-checkbox-indented">
+          <html:label class="pref-checkbox">
             <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mineru-images" />
             <html:span data-l10n-id="prefs-mineru-images"></html:span>
           </html:label>
@@ -394,17 +401,21 @@
             preference="extensions.zotero.leadero.translate.enabled" />
           <html:span data-l10n-id="pref-translate-section-enabled"></html:span>
         </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox"
-            id="zotero-prefpane-__addonRef__-translate-auto"
-            preference="extensions.zotero.leadero.translate.auto" />
-          <html:span data-l10n-id="pref-translate-auto"></html:span>
-        </html:label>
-        <html:label data-l10n-id="pref-translate-maxchars"></html:label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-translate-maxchars"
-          preference="extensions.zotero.leadero.translate.maxChars" min="100" max="50000" step="100" value="10000"
-          class="pref-number-input-short" />
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox"
+              id="zotero-prefpane-__addonRef__-translate-auto"
+              preference="extensions.zotero.leadero.translate.auto" />
+            <html:span data-l10n-id="pref-translate-auto"></html:span>
+          </html:label>
+          <html:label data-l10n-id="pref-translate-maxchars"></html:label>
+          <html:input type="number"
+            id="zotero-prefpane-__addonRef__-translate-maxchars"
+            preference="extensions.zotero.leadero.translate.maxChars" min="100" max="50000" step="100" value="10000"
+            class="pref-number-input-short" />
+        </html:div>
       </html:div>
     </groupbox>
 
@@ -696,36 +707,39 @@
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" preference="extensions.zotero.leadero.pdfAnalysis.enabled" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-enable"></html:span>
         </html:label>
-
-        <html:label class="pref-checkbox pref-checkbox-indented">
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" preference="extensions.zotero.leadero.pdfAnalysis.columnDetection" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-columns"></html:span>
         </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" preference="extensions.zotero.leadero.pdfAnalysis.tableDetection" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-tables"></html:span>
         </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" preference="extensions.zotero.leadero.pdfAnalysis.formulaDetection" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-formulas"></html:span>
         </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" preference="extensions.zotero.leadero.pdfAnalysis.chartDetection" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-charts"></html:span>
         </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" preference="extensions.zotero.leadero.pdfAnalysis.headerFooterFilter" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-header-footer"></html:span>
         </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" preference="extensions.zotero.leadero.pdfAnalysis.citationDetection" checked="true" />
           <html:span data-l10n-id="prefs-pdf-analysis-citations"></html:span>
         </html:label>
+        </html:div>
       </html:div>
     </groupbox>
 
@@ -1010,33 +1024,36 @@
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-enabled" preference="extensions.zotero.leadero.brain.enabled" />
           <html:span data-l10n-id="pref-brain-enabled"></html:span>
         </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <label class="section-label" data-l10n-id="pref-brain-trigger-mode"></label>
 
-        <label class="section-label" data-l10n-id="pref-brain-trigger-mode"></label>
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only" preference="extensions.zotero.leadero.brain.manualOnly" checked="true" />
+            <html:span data-l10n-id="pref-brain-manual-only"></html:span>
+          </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only" preference="extensions.zotero.leadero.brain.manualOnly" checked="true" />
-          <html:span data-l10n-id="pref-brain-manual-only"></html:span>
-        </html:label>
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-papers" preference="extensions.zotero.leadero.brain.source.papers" checked="true" />
+            <html:span data-l10n-id="pref-brain-source-papers"></html:span>
+          </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-papers" preference="extensions.zotero.leadero.brain.source.papers" checked="true" />
-          <html:span data-l10n-id="pref-brain-source-papers"></html:span>
-        </html:label>
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-annotations" preference="extensions.zotero.leadero.brain.source.annotations" checked="true" />
+            <html:span data-l10n-id="pref-brain-source-annotations"></html:span>
+          </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-annotations" preference="extensions.zotero.leadero.brain.source.annotations" checked="true" />
-          <html:span data-l10n-id="pref-brain-source-annotations"></html:span>
-        </html:label>
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-notes" preference="extensions.zotero.leadero.brain.source.notes" checked="true" />
+            <html:span data-l10n-id="pref-brain-source-notes"></html:span>
+          </html:label>
 
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-notes" preference="extensions.zotero.leadero.brain.source.notes" checked="true" />
-          <html:span data-l10n-id="pref-brain-source-notes"></html:span>
-        </html:label>
-
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-infer-relations" preference="extensions.zotero.leadero.brain.inferRelations" />
-          <html:span data-l10n-id="pref-brain-infer-relations"></html:span>
-        </html:label>
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-infer-relations" preference="extensions.zotero.leadero.brain.inferRelations" />
+            <html:span data-l10n-id="pref-brain-infer-relations"></html:span>
+          </html:label>
+        </html:div>
       </html:div>
       <html:div class="form-grid">
         <html:label data-l10n-id="pref-brain-batch-limit"></html:label>
@@ -1156,10 +1173,15 @@
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-enabled" preference="extensions.zotero.leadero.autoScan.enabled" />
           <html:span data-l10n-id="pref-auto-scan-enabled-label"></html:span>
         </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
-          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-create-note" preference="extensions.zotero.leadero.autoScan.createNote" />
-          <html:span data-l10n-id="pref-auto-scan-create-note-label"></html:span>
-        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-create-note" preference="extensions.zotero.leadero.autoScan.createNote" />
+            <html:span data-l10n-id="pref-auto-scan-create-note-label"></html:span>
+          </html:label>
+        </html:div>
+      </html:div>
       </html:div>
       <html:div class="form-grid">
         <html:label data-l10n-id="pref-auto-delay"></html:label>
@@ -1251,11 +1273,11 @@
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showColumns" preference="extensions.zotero.leadero.itemMetrics.showColumns" />
           <html:span data-l10n-id="prefs-item-columns-jcr"></html:span>
         </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showCASColumns" preference="extensions.zotero.leadero.itemMetrics.showCASColumns" />
           <html:span data-l10n-id="prefs-item-columns-cass"></html:span>
         </html:label>
-        <html:label class="pref-checkbox pref-checkbox-indented">
+        <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showWarningColumn" preference="extensions.zotero.leadero.itemMetrics.showWarningColumn" />
           <html:span data-l10n-id="prefs-item-columns-warning"></html:span>
         </html:label>
@@ -1455,7 +1477,7 @@
         <html:label data-l10n-id="pref-timeout-label"></html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-timeout"
-          preference="extensions.zotero.leadero.advanced.timeout" min="5000" max="120000" step="1000" value="30000"
+          preference="extensions.zotero.leadero.advanced.timeout" min="5000" max="3600000" step="1000" value="300000"
           class="pref-number-input-short" />
       </html:div>
     </groupbox>

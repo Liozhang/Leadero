@@ -2,7 +2,7 @@
 
 import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic, clearPref } from "../../utils/prefs";
-import { PREFIX, NULL_WIN } from "./prefUtils";
+import { PREFIX, NULL_WIN, showConnectionResultGeneric, clearTestStatus } from "./prefUtils";
 import { EMBEDDING_SERVER_MODES } from "./prefProviderConstants";
 
 // ---------- Embedding Provider Presets ----------
@@ -273,6 +273,66 @@ export function initEmbeddingConfigUI(doc: Document) {
   });
   serverModel?.addEventListener("input", () => setPrefDynamic("embedding.server.model", serverModel.value));
   serverApiKey?.addEventListener("input", () => setPrefDynamic("embedding.server.apiKey", serverApiKey.value));
+
+  // Server connection test
+  const testBtn = doc.getElementById(`${PREFIX}-embedding-test-btn`);
+  testBtn?.addEventListener("click", async () => {
+    const url = serverUrl?.value?.trim() || "";
+    const model = serverModel?.value?.trim() || "";
+    if (!url) {
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-embedding-test-url-required" as any));
+      return;
+    }
+    if (!model) {
+      Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-embedding-test-model-required" as any));
+      return;
+    }
+
+    clearTestStatus(doc, `${PREFIX}-embedding-test-status`, `${PREFIX}-embedding-test-message`);
+    if (testBtn) (testBtn as HTMLButtonElement).disabled = true;
+    try {
+      const { createOpenAI } = await import("@ai-sdk/openai");
+      const { embed } = await import("ai");
+      const { createZoteroFetch } = await import("../../core/ai/EmbeddingsManager");
+
+      const apiKey = serverApiKey?.value?.trim() || "not-required";
+      const provider = createOpenAI({
+        apiKey,
+        baseURL: url,
+        fetch: createZoteroFetch() as any,
+      });
+      const embeddingModel = provider.embedding(model);
+      const { embedding } = await embed({ model: embeddingModel, value: "leadero connection test" });
+
+      if (Array.isArray(embedding) && embedding.length > 0) {
+        showConnectionResultGeneric(
+          doc,
+          `${PREFIX}-embedding-test-status`,
+          `${PREFIX}-embedding-test-message`,
+          true,
+          getString("pref-embedding-test-success" as any, { args: { dim: String(embedding.length) } }),
+        );
+      } else {
+        showConnectionResultGeneric(
+          doc,
+          `${PREFIX}-embedding-test-status`,
+          `${PREFIX}-embedding-test-message`,
+          false,
+          getString("pref-embedding-test-empty" as any),
+        );
+      }
+    } catch (e: any) {
+      showConnectionResultGeneric(
+        doc,
+        `${PREFIX}-embedding-test-status`,
+        `${PREFIX}-embedding-test-message`,
+        false,
+        (e as Error)?.message || String(e) || getString("pref-embedding-test-failed" as any),
+      );
+    } finally {
+      if (testBtn) (testBtn as HTMLButtonElement).disabled = false;
+    }
+  });
 
   // Download button
   downloadBtn?.addEventListener("click", async () => {
