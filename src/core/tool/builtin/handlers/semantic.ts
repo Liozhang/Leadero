@@ -1,6 +1,7 @@
 /** semantic search tool handlers — library-wide embedding search. */
 
 import SemanticSearch from "../../../search/SemanticSearch";
+import { showProgressNotification } from "../../../tracking/NotificationHelper";
 
 export interface SemanticSearchLibraryResult {
   scope: "metadata" | "fulltext";
@@ -92,6 +93,7 @@ const handlers = {
         // to run "Build Full-Text Index" rather than reporting "no
         // relevant papers".
         if (e?.code === "PDF_CHUNKS_NOT_INDEXED") {
+          try { showProgressNotification("Leadero", "PDF 内容尚未建立索引，语义搜索不可用"); } catch { /* ignore */ }
           return {
             scope: "fulltext",
             total: 0,
