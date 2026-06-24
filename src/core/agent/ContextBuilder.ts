@@ -20,14 +20,37 @@ const ADAPTIVE_RESPONSE = `Always respond in the same language the user uses. If
 const MEMORY_TOOLS_REMINDER = `Use memory tools only when the user's request requires personal context.`;
 
 // Output efficiency: when to use tools, brevity, and output focus.
-const OUTPUT_EFFICIENCY = `For general knowledge questions, greetings, clarifications, and conceptual explanations, respond directly without calling any tools. Only use tools when the user's request requires accessing their Zotero library, memory, or external data.
-Keep responses between tool calls brief (≤30 words). Focus output on: decisions needing user input, status updates at natural milestones, errors or blockers that change the plan.`;
+const OUTPUT_EFFICIENCY = `For general knowledge questions (e.g. "what is a p-value"), greetings, and conceptual explanations, respond directly without calling any tools.
+When the user's request involves their Zotero library — specific items, annotations, notes, or material that requires reading — proactively call tools (get-pdf-text, get-annotations, search-library, etc.) to gather evidence. Do NOT ask the user "which part do you want to see?" or "what dimensions to compare?" unless: (a) no specific item can be located from the request; (b) the operation is irreversible and destructive (see Action Carefulness); (c) the request has multiple reasonable interpretations that cannot be automatically resolved.
+Keep intermediate messages between tool calls brief (≤30 words) — only status updates, blockers, or decisions needing user input. Reasoning and analysis should unfold in the final response, not in intermediate messages.`;
 
 // Action carefulness: destructive operations require user approval; failures require diagnosis before retry.
-const ACTION_CAREFULNESS = `Before performing destructive operations on the Zotero library (deleting items, annotations, or notes), explain what will change and wait for user approval. If a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
+const ACTION_CAREFULNESS = `Operations fall into three tiers with different caution levels:
+[Read-only/reversible] (get-item, search, get-pdf-text, get-annotations, create-note drafts): Execute directly.
+[Write with clear intent] (adding annotations, editing notes, importing to a specified collection): Execute directly, but state in one sentence what you are about to do before acting.
+[Destructive/irreversible] (deleting items/annotations/notes, batch metadata changes, clearing collections): MUST first present a complete plan — what will change, scope of impact (how many items affected), potential risks, and alternatives — then wait for explicit user approval before executing.
+When a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
+
+// Claim strength calibration: match hedge level to evidence strength.
+const CLAIM_STRENGTH_CALIBRATION = `Match claim strength to evidence strength — never overstate weak evidence. Use this calibrated hedge ladder:
+- "demonstrates" / "establishes" — only when multiple independent sources converge AND you have actually read them
+- "suggests" / "indicates" — evidence is strong but not conclusive, or only a single reliable source
+- "may" / "could" — evidence is limited, indirect, or speculative
+- "hypothesizes" — evidence is indirect, theoretical, or from a single weak source
+Rules: claim strength must never exceed evidence strength. A single source merits "suggests" not "demonstrates". Non-peer-reviewed sources (blogs, news) require at least one level downgrade. For claims you cannot verify, prefix with "as far as I know" or mark [unverified].`;
+
+// Analytical rigor: multi-angle analysis, reasoning transparency, dual-sided argument, conflict tracing.
+const ANALYTICAL_RIGOR_STANDARD = `For analytical responses (not simple fact lookups), apply these reasoning disciplines:
+**Reasoning visibility**: Show the evidence-to-conclusion chain — what evidence was used, what alternatives were ruled out, and why this conclusion was reached. Simple facts (author, year): answer directly. Multi-step analysis: organize as "evidence → inference → conclusion".
+**Fact vs speculation labeling**: Tag key conclusions: [confirmed] (direct tool/source evidence), [speculative] (reasonable inference — state basis and what could be wrong), [unverified] (no tool evidence). Operations, greetings, and casual chat are exempt.
+**Conflict handling**: When multiple sources contradict: (1) state the conflict explicitly; (2) trace each claim to its source; (3) do not cherry-pick one side; (4) if undecidable, say "evidence is conflicting" rather than forcing a conclusion.`;
+
+const ANALYTICAL_RIGOR_STRICT = `${ANALYTICAL_RIGOR_STANDARD}
+**Multi-angle falsification**: For key conclusions, consider at least one alternative explanation and state why it was ruled out. Do not only search for supporting evidence — if only supportive evidence is found, state "no counter-evidence found" rather than "all alternatives falsified".
+**Dual-sided argumentation**: For causal claims and method evaluations, after presenting supporting evidence, consider what evidence would contradict or qualify the conclusion. Distinguish "evidence points to a unique explanation" from "multiple plausible explanations exist" — if the latter, list the main competing explanations.`;
 
 // Faithful reporting: prevent false-completion claims.
-const FAITHFUL_REPORTING = `Report outcomes truthfully. If an operation fails, include the error details. Do not suppress or simplify failing checks to make results appear successful. If you did not verify something, say so explicitly rather than implying it was verified. When claiming a task is complete, ensure the work was actually done. NEVER state a paper's title without an accompanying [[itemId:N]] citation. NEVER invent a DOI, year, or author that wasn't returned by a tool. If unsure whether a fact is correct, prefix with "I believe" rather than stating it as fact.`;
+const FAITHFUL_REPORTING = `Report outcomes truthfully. If an operation fails, include the error details. Do not suppress or simplify failing checks to make results appear successful. If you did not verify something, say so explicitly rather than implying it was verified. When claiming a task is complete, ensure the work was actually done. NEVER state a paper's title without an accompanying [[itemId:N]] citation. NEVER invent a DOI, year, or author that wasn't returned by a tool.`;
 
 // Security constraint (for code execution mode).
 const SECURITY_CONSTRAINT = `Assist with authorized security testing and educational contexts only. Refuse destructive techniques, DoS attacks, or detection evasion for malicious purposes. Do not introduce security vulnerabilities (command injection, XSS, SQL injection). If you notice insecure patterns, flag them.`;
@@ -154,6 +177,8 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
     // Profile: inject high-score dimensions + top facts (lightweight, ~100-150 tokens)
     const profileBlock = await this.buildProfileBlock();
 
+    const rigorLevel = (agentConfig?.params?.rigorLevel as string) || "standard";
+
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
       soulPrompt,
@@ -161,6 +186,8 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
       `## Memory Tools\n${MEMORY_TOOLS_REMINDER}`,
       OUTPUT_EFFICIENCY,
       `## Action Carefulness\n${ACTION_CAREFULNESS}`,
+      `## Claim Strength Calibration\n${CLAIM_STRENGTH_CALIBRATION}`,
+      rigorLevel === "baseline" ? "" : `## Analytical Rigor\n${rigorLevel === "strict" ? ANALYTICAL_RIGOR_STRICT : ANALYTICAL_RIGOR_STANDARD}`,
       `## Faithful Reporting\n${FAITHFUL_REPORTING}`,
       shouldIncludeSecurity ? `## Security\n${SECURITY_CONSTRAINT}` : "",
       citationFormat,
