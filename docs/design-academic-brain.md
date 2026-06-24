@@ -113,8 +113,6 @@ Level 1: 实现细节 (Detail)         "batch_size=32, lr=3e-5"                 
 "brain.confidenceThreshold"  : number   // default: 0.5
 "brain.excludedCollections"  : string   // default: ""
 "brain.excludedTags"         : string   // default: ""
-"brain.autoCleanup"          : boolean  // default: false
-"brain.cleanupInterval"      : number   // default: 7
 "brain.tokenWarningAccepted" : boolean  // default: false
 ```
 

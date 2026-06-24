@@ -153,8 +153,6 @@ AI 驱动的学术知识提取和管理：
 | Confidence Threshold | `brain.confidenceThreshold` | `0.5` | 最低置信度 |
 | Abstraction Level | `brain.abstractionLevel` | `L3` | 最低抽象层级（L1-L5） |
 | Infer Relations | `brain.inferRelations` | `false` | 推断概念关系（消耗额外 Token） |
-| Auto Cleanup | `brain.autoCleanup` | `false` | 自动清理孤立知识 |
-| Cleanup Interval | `brain.cleanupInterval` | `7` | 清理间隔（天） |
 
 知识来源：论文全文 (`brain.source.papers`)、标注与高亮 (`brain.source.annotations`)、用户笔记 (`brain.source.notes`)。
 

@@ -137,7 +137,6 @@ function initBrainUI(doc: Document): void {
     `${P}-brain-abstraction`,
     `${P}-brain-extractL1`,
     `${P}-brain-excluded-tags`,
-    `${P}-brain-auto-cleanup`,
   ];
 
   const updateEnabledState = () => {
