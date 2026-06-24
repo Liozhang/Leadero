@@ -203,7 +203,11 @@
             <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
           </hbox>
         </html:div>
+      </groupbox>
 
+      <!-- ==================== Vision ==================== -->
+      <groupbox aria-label="Vision">
+        <label><html:h2 class="groupbox-title" data-l10n-id="pref-vision-section"></html:h2></label>
         <html:div class="form-grid">
           <html:label class="pref-checkbox">
             <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="extensions.zotero.leadero.vision.enabled" />
@@ -1169,6 +1173,22 @@
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-annotation" preference="extensions.zotero.leadero.autoAnalyze.annotation" />
           <html:span data-l10n-id="pref-auto-annotation-label"></html:span>
         </html:label>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-auto-delay"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-autoAnalyze-delay"
+          preference="extensions.zotero.leadero.autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
+          class="pref-number-input-short" />
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Auto Scan ==================== -->
+    <groupbox aria-label="Auto Scan">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-auto-scan"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-auto-scan-desc"></description>
+
+      <html:div class="form-grid">
         <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-enabled" preference="extensions.zotero.leadero.autoScan.enabled" />
           <html:span data-l10n-id="pref-auto-scan-enabled-label"></html:span>
@@ -1181,14 +1201,6 @@
             <html:span data-l10n-id="pref-auto-scan-create-note-label"></html:span>
           </html:label>
         </html:div>
-      </html:div>
-      </html:div>
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-auto-delay"></html:label>
-        <html:input type="number"
-          id="zotero-prefpane-__addonRef__-autoAnalyze-delay"
-          preference="extensions.zotero.leadero.autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
-          class="pref-number-input-short" />
       </html:div>
     </groupbox>
 

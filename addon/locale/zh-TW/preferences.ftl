@@ -8,7 +8,6 @@ pref-tab-chat = 聊天設置
 pref-tab-shortcuts = 快捷鍵
 pref-tab-mcp = MCP 服務器
 pref-tab-advanced = 高級設置
-pref-tab-vision = 視覺識別
 
 # AI 供應商
 pref-ai-provider-label = AI 供應商
@@ -152,6 +151,8 @@ pref-auto-delay = 分析延遲 (ms)
 
 # 自動掃描
 pref-auto-scan-enabled-label = 自動掃描條目元資料
+pref-tab-auto-scan = 自動掃描
+pref-auto-scan-desc = 自動掃描條目元資料以取得增強上下文。
 pref-auto-scan-create-note-label = 自動建立掃描筆記
 
 # 條目列表欄
@@ -173,6 +174,7 @@ pref-auto-actions-delay = 操作延遲 (ms)
 # 語義搜索
 pref-tab-semantic = 語義搜索
 pref-tab-security = 安全設置
+pref-vision-section = 視覺分析
 pref-vision-enabled-label = 啓用視覺分析（圖像輸入）
 
 # 本地 Embedding 模型

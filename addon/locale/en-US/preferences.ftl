@@ -8,7 +8,6 @@ pref-tab-chat = Chat
 pref-tab-shortcuts = Shortcuts
 pref-tab-mcp = MCP Server
 pref-tab-advanced = Advanced
-pref-tab-vision = Vision
 
 # AI Provider
 pref-ai-provider-label = AI Provider
@@ -152,6 +151,8 @@ pref-auto-delay = Analysis delay (ms)
 
 # Auto Scan
 pref-auto-scan-enabled-label = Auto-scan item metadata
+pref-tab-auto-scan = Auto Scan
+pref-auto-scan-desc = Automatically scan item metadata for enhanced context.
 pref-auto-scan-create-note-label = Auto-create scan notes
 
 # Item List Columns
@@ -173,6 +174,7 @@ pref-auto-actions-delay = Action delay (ms)
 # Semantic
 pref-tab-semantic = Semantic
 pref-tab-security = Security
+pref-vision-section = Vision
 pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model
