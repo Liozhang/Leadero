@@ -4,6 +4,8 @@
  * Independent progress window for long-running operations
  */
 
+import { getString } from "../../utils/locale";
+
 export interface ProgressLine {
   text: string;
   icon?: string;
@@ -15,6 +17,21 @@ export interface ProgressWindowOptions {
   headless?: boolean;
   canClose?: boolean;
   onClosed?: () => void;
+}
+
+export type EmbeddingProgressPhase = "init" | "embedding" | "done" | "error";
+
+export interface EmbeddingProgressHandle {
+  /** Update progress and refresh rate/ETA display. Returns false if cancelled. */
+  updateProgress(current: number, total: number, fileName?: string): boolean;
+  /** Mark the operation as completed. */
+  done(): void;
+  /** Mark the operation as failed. */
+  error(message?: string): void;
+  /** Check if the user closed the ProgressWindow via X button. */
+  isCancelled(): boolean;
+  /** Close the window (no status change). */
+  close(): void;
 }
 
 class ProgressWindowManager {
@@ -143,40 +160,157 @@ class ProgressWindowManager {
     }
   }
 
-  async showBatchProgress<T>(
-    items: T[],
-    operation: (item: T, index: number) => Promise<void>,
-    options: ProgressWindowOptions = {}
-  ): Promise<void> {
-    const windowID = this.create(options);
-    if (!windowID) return;
+  /**
+   * Check if a windowID still refers to an active ProgressWindow.
+   */
+  isActive(windowID: number): boolean {
+    return this.activeWindows.has(windowID);
+  }
 
-    this.setProgress(windowID, 0);
-    this.addLines(windowID, `Processing ${items.length} items...`);
+  /**
+   * Get the underlying Zotero.ProgressWindow for a windowID, or null.
+   */
+  getActiveWindow(windowID: number): Zotero.ProgressWindow | null {
+    return this.activeWindows.get(windowID) ?? null;
+  }
 
-    let completed = 0;
-    const errors: string[] = [];
-
-    for (let i = 0; i < items.length; i++) {
-      try {
-        this.addLines(windowID, `[${i + 1}/${items.length}] Processing...`);
-        await operation(items[i], i);
-
-        completed++;
-        this.setProgress(windowID, (completed / items.length) * 100);
-      } catch (e) {
-        errors.push(`Item ${i + 1}: ${(e as Error).message}`);
+  /**
+   * Poll every 500ms; invoke callback when windowID is no longer active.
+   * Used to detect user-initiated close (X button).
+   */
+  onWindowClose(windowID: number, callback: () => void): void {
+    const timer = (globalThis as any).setInterval(() => {
+      if (!this.isActive(windowID)) {
+        (globalThis as any).clearInterval(timer);
+        try {
+          callback();
+        } catch (e) {
+          Zotero.debug("[Leadero] onWindowClose callback failed: " + e);
+        }
       }
-    }
+    }, 500);
+  }
 
-    if (errors.length === 0) {
-      this.showSuccess(windowID, `Completed ${items.length} items`);
-    } else {
-      this.showError(windowID, `Completed with ${errors.length} errors`);
-      for (const error of errors.slice(0, 5)) {
-        this.addLines(windowID, `• ${error}`);
-      }
-    }
+  /**
+   * Show an embedding-specific progress window.
+   *
+   * Returns a handle whose methods track phase, rate (items/s) and ETA.
+   * The handle uses `progressWindowManager` (singleton) instead of `this`
+   * because inside the returned object, `this` refers to the handle.
+   *
+   * Returns null if the window could not be created.
+   */
+  showEmbeddingProgress(options: { title?: string } = {}): EmbeddingProgressHandle | null {
+    const windowID = progressWindowManager.create({
+      title: options.title,
+      canClose: true,
+    });
+    if (!windowID) return null;
+
+    let phase: EmbeddingProgressPhase = "init";
+    let startTime = 0;
+    let lastCurrent = 0;
+    let lastTotal = 0;
+    let cancelled = false;
+
+    const initLine: ProgressLine = {
+      type: "default",
+      text: getString("embedding-progress-init"),
+      icon: "⏳",
+    };
+    progressWindowManager.addLines(windowID, [initLine]);
+    progressWindowManager.setProgress(windowID, 0);
+
+    // Detect user-initiated close (X button).
+    progressWindowManager.onWindowClose(windowID, () => {
+      cancelled = true;
+    });
+
+    const handle: EmbeddingProgressHandle = {
+      updateProgress(current: number, total: number, fileName?: string): boolean {
+        if (cancelled) return false;
+        if (!progressWindowManager.isActive(windowID)) {
+          cancelled = true;
+          return false;
+        }
+
+        if (phase === "init") {
+          phase = "embedding";
+          startTime = Date.now();
+        }
+        if (phase !== "embedding") return true;
+
+        lastCurrent = current;
+        lastTotal = total;
+
+        const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+        progressWindowManager.setProgress(windowID, pct);
+
+        // Calculate rate and ETA.
+        const now = Date.now();
+        const elapsedSec = startTime > 0 ? (now - startTime) / 1000 : 0;
+        const rate = elapsedSec > 0 ? current / elapsedSec : 0;
+        const remaining = total > current ? total - current : 0;
+        const etaSec = rate > 0 ? Math.round(remaining / rate) : 0;
+
+        const parts: string[] = [`[${current}/${total}]`];
+        if (fileName) {
+          parts.push(fileName);
+        }
+        if (rate > 0) {
+          parts.push(`${rate.toFixed(1)} items/s`);
+        }
+        if (remaining > 0 && etaSec > 0) {
+          parts.push(getString("embedding-progress-eta", { args: { eta: String(etaSec) } }));
+        }
+        progressWindowManager.addLines(windowID, [
+          { type: "default", text: parts.join(" "), icon: "📄" },
+        ]);
+
+        return true;
+      },
+
+      done(): void {
+        if (cancelled || !progressWindowManager.isActive(windowID)) return;
+        phase = "done";
+        const elapsed = startTime > 0 ? ((Date.now() - startTime) / 1000).toFixed(1) : "0";
+        const countForMsg = lastCurrent > 0 ? lastCurrent : lastTotal;
+        const msg = getString("embedding-progress-done", {
+          args: { count: String(countForMsg), elapsed },
+        });
+        progressWindowManager.setProgress(windowID, 100);
+        progressWindowManager.showSuccess(windowID, msg);
+        (globalThis as any).setTimeout(() => {
+          progressWindowManager.close(windowID);
+        }, 3000);
+      },
+
+      error(message?: string): void {
+        if (cancelled || !progressWindowManager.isActive(windowID)) return;
+        phase = "error";
+        progressWindowManager.showError(
+          windowID,
+          message ?? "Embedding failed",
+        );
+        (globalThis as any).setTimeout(() => {
+          progressWindowManager.close(windowID);
+        }, 5000);
+      },
+
+      isCancelled(): boolean {
+        if (cancelled) return true;
+        if (!progressWindowManager.isActive(windowID)) {
+          cancelled = true;
+        }
+        return cancelled;
+      },
+
+      close(): void {
+        progressWindowManager.close(windowID);
+      },
+    };
+
+    return handle;
   }
 }
 
