@@ -93,21 +93,27 @@ export async function servicesInit(): Promise<void> {
       Zotero.debug(`[Leadero] Mining recovery failed: ${e}`);
     }
   };
-  const brainSchema = (await import("../core/brain/schema")).default;
-  const academicBrainStore = (await import("../core/brain/AcademicBrainStore")).default;
-  const tokenUsageStore = (await import("../core/ai/TokenUsageStore")).default;
-  const domainSchema = (await import("../core/discovery/DomainSchema")).default;
-  const domainEntityStore = (await import("../core/discovery/DomainEntityStore")).default;
-  const readingTimeStore = (await import("../core/reading/ReadingTimeStore")).default;
-  const pendingRefStore = (await import("../core/citation/PendingRefStore")).default;
-  const jcrSchema = (await import("../core/data/JCRSchema")).default;
-  const jcrStore = (await import("../core/data/JCRStore")).default;
-  const itemMetricsSchema = (await import("../core/data/ItemMetricsSchema")).default;
-  const cassSchema = (await import("../core/data/CASSSchema")).default;
-  const cassStore = (await import("../core/data/CASSStore")).default;
-  const warningListSchema = (await import("../core/data/WarningListSchema")).default;
-  const warningListStore = (await import("../core/data/WarningListStore")).default;
-  const beallsListSchema = (await import("../core/data/BeallsListSchema")).default;
+  const [brainSchema, academicBrainStore, tokenUsageStore, domainSchema,
+    domainEntityStore, readingTimeStore, pendingRefStore, jcrSchema,
+    jcrStore, itemMetricsSchema, cassSchema, cassStore,
+    warningListSchema, warningListStore, beallsListSchema] =
+    await Promise.all([
+      import("../core/brain/schema"),
+      import("../core/brain/AcademicBrainStore"),
+      import("../core/ai/TokenUsageStore"),
+      import("../core/discovery/DomainSchema"),
+      import("../core/discovery/DomainEntityStore"),
+      import("../core/reading/ReadingTimeStore"),
+      import("../core/citation/PendingRefStore"),
+      import("../core/data/JCRSchema"),
+      import("../core/data/JCRStore"),
+      import("../core/data/ItemMetricsSchema"),
+      import("../core/data/CASSSchema"),
+      import("../core/data/CASSStore"),
+      import("../core/data/WarningListSchema"),
+      import("../core/data/WarningListStore"),
+      import("../core/data/BeallsListSchema"),
+    ]).then(modules => modules.map(m => m.default));
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -289,11 +295,12 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
-  // 4.0.1 Run provider health checks so API-based search tools become visible
-  try { await providerHealthChecker.runAllTests(); } catch (e) {
+  // 4.0.1 Provider health checks — fire-and-forget (non-blocking)
+  // Results populate providerHealthChecker status map asynchronously;
+  // consumers handle untested state gracefully.
+  providerHealthChecker.runAllTests().catch((e) => {
     Zotero.debug("[Leadero] Provider health check failed: " + e);
-    appStateManager.setServiceStatus("ProviderHealthChecker", "failed");
-  }
+  });
 
   // 4.0.2 Run AI provider health checks (static config validation, no API calls)
   try {
