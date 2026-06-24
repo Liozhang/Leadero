@@ -254,7 +254,7 @@
   background: var(--material-sidepane);
   color: var(--fill-primary);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .leadero-root .discovery-action-btn:hover {

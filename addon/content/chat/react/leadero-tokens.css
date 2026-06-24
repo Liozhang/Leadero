@@ -75,6 +75,9 @@
   /* ── Opacity ── */
   --opacity-disabled: 0.6;
   --opacity-secondary: 0.8;
+  --opacity-batch-disabled: 0.4;
+  --opacity-loading: 0.5;
+  --opacity-extreme-disabled: 0.2;
 
   /* ── Shadows: soft-focus (larger blur, lower opacity = natural paper shadow) ── */
   --shadow-sm: 0 1px 6px rgba(0,0,0,0.06);

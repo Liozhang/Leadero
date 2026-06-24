@@ -184,7 +184,7 @@
   max-width: 160px;
 }
 .leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary); background-color: var(--fill-senary); border-color: var(--fill-quinary); }
-.leadero-root .model-quick-switch-btn.switching { opacity: 0.5; pointer-events: none; }
+.leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-loading); pointer-events: none; }
 .leadero-root .model-quick-switch-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -319,7 +319,7 @@
 
 
 .leadero-root .send-btn {
-  flex-shrink: 0; width: 32px; height: 32px; display: flex; align-items: center;
+  flex-shrink: 0; width: var(--icon-xl); height: var(--icon-xl); display: flex; align-items: center;
   justify-content: center; border-radius: 50%; background-color: var(--accent-blue);
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
@@ -336,9 +336,9 @@
 .leadero-root .send-btn.stop:active { filter: brightness(0.9); }
 
 /* Steering send button — uses accent color to distinguish from normal send */
-.leadero-root .send-btn.steer { background-color: var(--accent-orange); opacity: 0.5; }
+.leadero-root .send-btn.steer { background-color: var(--accent-orange); opacity: var(--opacity-loading); }
 .leadero-root .send-btn.steer.ready { opacity: 1; animation: leadero-send-glow-steer 2s ease-in-out infinite; }
-.leadero-root .send-btn.steer.disabled { opacity: 0.2; pointer-events: none; }
+.leadero-root .send-btn.steer.disabled { opacity: var(--opacity-extreme-disabled); pointer-events: none; }
 @keyframes leadero-send-glow-steer {
   0%, 100% { box-shadow: 0 0 0 0 var(--accent-orange-bg); }
   50% { box-shadow: 0 0 0 4px transparent; }

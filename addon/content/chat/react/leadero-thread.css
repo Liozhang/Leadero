@@ -129,14 +129,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 16px;
+  width: var(--icon-base); height: var(--icon-sm);
   padding: 0;
   border: none;
   background: transparent;
   color: var(--fill-secondary);
   cursor: pointer;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .leadero-root .leadero-message-search-nav-btn:hover:not(:disabled) {

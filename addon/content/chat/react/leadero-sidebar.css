@@ -201,12 +201,12 @@
   color: var(--fill-secondary); transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .batch-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
-.leadero-root .batch-action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.leadero-root .batch-action-btn:disabled { opacity: var(--opacity-batch-disabled); cursor: not-allowed; }
 .leadero-root .batch-action-btn.danger {
   background: var(--accent-red); color: var(--text-on-accent); font-weight: 500;
 }
 .leadero-root .batch-action-btn.danger:hover { filter: brightness(0.85); }
-.leadero-root .batch-action-btn.danger:disabled { filter: none; opacity: 0.4; }
+.leadero-root .batch-action-btn.danger:disabled { filter: none; opacity: var(--opacity-batch-disabled); }
 .leadero-root .batch-progress-text { font-size: var(--text-xs); color: var(--fill-tertiary); }
 .leadero-root .custom-select { position: relative; }
 .leadero-root .custom-select .trigger {
