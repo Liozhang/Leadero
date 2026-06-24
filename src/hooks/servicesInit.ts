@@ -39,7 +39,7 @@ export async function servicesInit(): Promise<void> {
     "ToolManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "PipelineEngine",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
-    "AgentRouter", "CronScheduler",
+    "AgentRouter", "CronScheduler", "RemoteExecutor",
   ];
   for (const svc of allServices) {
     appStateManager.registerService(svc);
@@ -408,6 +408,18 @@ export async function servicesInit(): Promise<void> {
     } catch (e) {
       Zotero.debug("[Leadero] Cron Scheduler init failed: " + e);
       appStateManager.setServiceStatus("CronScheduler", "failed");
+    }
+  }
+
+  // Remote execution daemon (gated by master switch)
+  if (getPrefDynamic("security.remoteExec.enabled")) {
+    try {
+      const { default: remoteExecManager } = await import("../core/remote/RemoteExecManager");
+      await remoteExecManager.startup();
+      appStateManager.setServiceStatus("RemoteExecutor", "starting");
+    } catch (e) {
+      Zotero.debug("[Leadero] RemoteExecutor init error: " + e);
+      appStateManager.setServiceStatus("RemoteExecutor", "failed");
     }
   }
 

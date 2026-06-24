@@ -24,6 +24,12 @@ async function onShutdown(): Promise<void> {
   // Disconnect MCP servers
   try { await mcpClient.disconnectAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  // Disconnect SSH daemon
+  try {
+    const { default: remoteExecManager } = await import("../core/remote/RemoteExecManager");
+    await remoteExecManager.destroy();
+  } catch (e) { Zotero.debug("[Leadero] RemoteExecutor shutdown error: " + e); }
+
   // Flush token usage buffer to database
   try {
     const tokenUsageStore = (await import("../core/ai/TokenUsageStore")).default;
