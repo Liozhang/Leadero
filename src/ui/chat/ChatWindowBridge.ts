@@ -487,7 +487,6 @@ export class ChatWindowBridge {
             'chat-sidebar-group-yesterday', 'chat-sidebar-group-this-week',
             'chat-sidebar-group-this-month', 'chat-sidebar-group-earlier',
             'chat-sidebar-no-results', 'chat-sidebar-empty',
-            'chat-sidebar-messages-count',
             'chat-sidebar-action-export', 'chat-sidebar-action-rename',
             'chat-sidebar-action-pin', 'chat-sidebar-action-unpin',
             'chat-sidebar-action-delete', 'chat-sidebar-action-save',
