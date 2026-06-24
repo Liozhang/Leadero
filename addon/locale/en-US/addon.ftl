@@ -78,10 +78,6 @@ recommend-category-citations = Citations
 recommend-category-cited-by = Cited By
 recommend-category-similar = Similar
 recommend-category-in-library = In Library
-chat-sidebar-messages-count = { $count } message{ $count ->
-    [one]
-    *[other] s
-}
 chat-sidebar-action-save = Save
 chat-sidebar-action-cancel = Cancel
 chat-sidebar-action-export = Export
@@ -958,7 +954,8 @@ discovery-empty-title = No research domains yet
 discovery-empty-desc = Create your first research domain to start tracking entities and trends
 
 # ── Page Monitor (Tracking) ──
-leadero-tracking-window.title = Page Monitor
+leadero-tracking-window =
+    .title = Page Monitor
 tracking-title = Page Monitor
 tracking-empty-title = No tracked pages yet
 tracking-empty-desc = Add a URL to start tracking content changes
@@ -2111,3 +2108,15 @@ leadero-usage-window =
     .title = Leadero Usage Statistics
 leadero-chat-window =
     .title = Leadero Chat
+
+# Embedding Progress
+embedding-progress-init = Preparing embeddings...
+embedding-progress-done = Completed: { $count } items in { $elapsed }s
+embedding-progress-eta = ETA { $eta }s
+
+# Embedding fallback notifications
+embedding-fallback-keyword = Embedding unavailable, fell back to keyword search
+embedding-fallback-semantic-memory = Semantic memory retrieval unavailable, fell back to keyword matching
+embedding-not-indexed = PDF content not indexed, semantic search unavailable
+embedding-index-init = Preparing collection index...
+embedding-index-done = Collection index complete: { $count } items

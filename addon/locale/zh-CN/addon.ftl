@@ -74,7 +74,6 @@ recommend-category-citations = 引用文献
 recommend-category-cited-by = 被引用
 recommend-category-similar = 相似文献
 recommend-category-in-library = 已在库中
-chat-sidebar-messages-count = { $count } 条消息
 chat-sidebar-action-save = 保存
 chat-sidebar-action-cancel = 取消
 chat-sidebar-action-export = 导出
@@ -950,7 +949,8 @@ discovery-title = 领域跟踪
 discovery-empty-title = 还没有研究领域
 
 # ── Page Monitor (Tracking) ──
-leadero-tracking-window.title = 页面监控
+leadero-tracking-window =
+    .title = 页面监控
 tracking-title = 页面监控
 tracking-empty-title = 还有没监控的页面
 tracking-empty-desc = 添加一个网址，开始追踪页面内容变化
@@ -2092,4 +2092,16 @@ leadero-usage-window =
     .title = Leadero 用量统计
 leadero-chat-window =
     .title = Leadero 对话
+
+# Embedding Progress
+embedding-progress-init = 正在准备嵌入...
+embedding-progress-done = 嵌入完成：共 { $count } 篇，耗时 { $elapsed }s
+embedding-progress-eta = 预估剩余 { $eta }s
+
+# Embedding fallback notifications
+embedding-fallback-keyword = 嵌入模型不可用，已降级为关键词搜索
+embedding-fallback-semantic-memory = 语义记忆检索不可用，已降级为关键词匹配
+embedding-not-indexed = PDF 内容尚未建立索引，语义搜索不可用
+embedding-index-init = 正在准备集合索引...
+embedding-index-done = 集合索引完成：共 { $count } 篇
 
