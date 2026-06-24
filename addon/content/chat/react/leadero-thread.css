@@ -281,7 +281,8 @@
 .leadero-root .thread-search-icon {
   position: absolute;
   left: calc(var(--space-3) + var(--space-2));
-  top: calc(50% - var(--space-0-5));
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--fill-tertiary);
   display: flex;
   pointer-events: none;
@@ -290,6 +291,7 @@
 .leadero-root .thread-search-icon.cursor-pointer {
   pointer-events: auto;
   cursor: pointer;
+  right: calc(var(--space-3) + var(--space-3-5));
 }
 .leadero-root .thread-search-input {
   width: 100%;
