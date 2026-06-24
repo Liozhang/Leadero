@@ -148,45 +148,38 @@ const definitions: ToolConfig[] = [
         id: "create-annotation",
         name: "Create Annotation",
         description:
-          "Create a new PDF annotation (highlight, note, underline, or text) on an attachment. Requires the PDF attachment ID (not the parent item ID — use get-item to find attachment IDs). The rects parameter uses PDF standard coordinates: origin at bottom-left, each rect is [x1, y1, x2, y2]. For example, a highlight on the top-left of a letter-size page might be [[0, 700, 600, 715]]. The pageLabel is auto-generated from pageIndex (pageIndex 0 = page 1).",
+          "Create a PDF annotation (highlight, underline, note, or text) on an attachment. Provide the text content to annotate — the system automatically resolves precise PDF coordinates. For highlight/underline, provide the exact text from the PDF to be marked. For note/text, the text becomes the annotation content and is placed on the specified page. Use pageIndex to disambiguate when the same text appears on multiple pages.",
         category: "write",
         parameters: [
           {
             name: "attachmentId",
             type: "number",
-            description: "PDF attachment item ID (use get-item to find attachment IDs under a parent item)",
+            description: "Item ID or PDF attachment ID. If a parent item ID is provided, the first PDF attachment is automatically resolved.",
             required: true,
           },
           {
             name: "type",
             type: "string",
-            description: "Annotation type",
+            description: "Annotation type: highlight (mark text), underline, note (sticky note on page), text (text box)",
             required: true,
             enum: ["highlight", "note", "underline", "text"],
           },
           {
-            name: "pageIndex",
-            type: "number",
-            description: "0-based page index (page 1 = index 0)",
-            required: true,
-          },
-          {
-            name: "rects",
-            type: "array",
-            description: "Rectangle array [[x1,y1,x2,y2], ...] in PDF standard coordinates (origin at bottom-left corner)",
-            items: { type: "array" },
-            required: true,
-          },
-          {
             name: "text",
             type: "string",
-            description: "Selected text being annotated (for highlight/underline types)",
+            description: "For highlight/underline: the exact text from the PDF to mark. For note/text: the annotation content.",
+            required: true,
+          },
+          {
+            name: "pageIndex",
+            type: "number",
+            description: "0-based page index (page 1 = index 0). Recommended when the same text appears on multiple pages.",
             required: false,
           },
           {
             name: "comment",
             type: "string",
-            description: "Comment text for the annotation",
+            description: "Comment text attached to the annotation",
             required: false,
           },
           {

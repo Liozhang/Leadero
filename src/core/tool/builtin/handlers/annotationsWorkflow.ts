@@ -100,7 +100,8 @@ const handlers = {
     maxAnnotations?: number;
     dryRun?: boolean;
   }): Promise<any> {
-    const { findKeySentences, estimateTextRects } = await import("../atomic/section-annotator");
+    const { findKeySentences } = await import("../atomic/section-annotator");
+    const { resolveTextRects } = await import("../../../pdf/TextRectResolver");
     const { parseStructureFromMarkdown } = await import("../atomic/paper-structure-parser");
     const { getPdfFullText, getFirstPdfAttachment } = await import("../../../pdf/PdfTextProvider");
 
@@ -188,13 +189,11 @@ const handlers = {
 
     for (const proposal of proposals) {
       try {
-        const rects = estimateTextRects(markdown, proposal.text, proposal.pageIndex);
         const result = await crudHandlers.createAnnotation({
           attachmentId: attId,
           type: "highlight",
-          pageIndex: proposal.pageIndex,
-          rects,
           text: proposal.text,
+          pageIndex: proposal.pageIndex,
           color,
           tags: [`auto:${proposal.sectionId}`],
         });
@@ -204,7 +203,7 @@ const handlers = {
             itemId: result.itemId,
             text: proposal.text,
             section: proposal.sectionName,
-            page: proposal.pageIndex + 1,
+            page: (result.pageIndex ?? proposal.pageIndex) + 1,
           });
         } else {
           failed.push({ text: proposal.text, error: result.error });

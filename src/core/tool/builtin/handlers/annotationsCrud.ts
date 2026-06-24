@@ -1,6 +1,8 @@
 /** Annotation CUD handlers: create, update, delete. */
 
 import { resolveAnnotationId } from "./annotationsShared";
+import { resolveTextRects } from "../../../pdf/TextRectResolver";
+import { getFirstPdfAttachment } from "../../../pdf/PdfTextProvider";
 
 /**
  * Build sortIndex for an annotation.
@@ -13,24 +15,45 @@ function buildSortIndex(pageIndex: number, rects: number[][]): string {
   return `${page}|${String(y).padStart(6, "0")}|${String(x).padStart(5, "0")}`;
 }
 
+/**
+ * Fallback rects when text cannot be resolved (placed at page center).
+ */
+function fallbackRects(pageIndex: number): { pageIndex: number; rects: number[][] } {
+  return {
+    pageIndex,
+    rects: [[100, 400, 300, 415]],
+  };
+}
+
 const handlers = {
 
   async createAnnotation(args: {
     attachmentId: number;
     type: "highlight" | "note" | "underline" | "text";
-    pageIndex: number;
-    rects: number[][];
     text?: string;
+    pageIndex?: number;
     comment?: string;
     color?: string;
     tags?: string[];
   }): Promise<any> {
-    const att = await Zotero.Items.getAsync(args.attachmentId);
+    let attId = args.attachmentId;
+    let att = await Zotero.Items.getAsync(attId);
+
+    // Auto-resolve: if the ID is a parent item (not a PDF attachment),
+    // find its first PDF attachment — same pattern as autoAnnotateSections.
+    if (att && !att.isPDFAttachment()) {
+      const resolved = getFirstPdfAttachment(attId);
+      if (!resolved) {
+        return { success: false, error: `Item ${attId} is not a PDF attachment and has no PDF child attachments` };
+      }
+      attId = resolved;
+      att = await Zotero.Items.getAsync(attId);
+    }
     if (!att) {
-      return { success: false, error: `Attachment ${args.attachmentId} not found` };
+      return { success: false, error: `Attachment ${attId} not found` };
     }
     if (!att.isPDFAttachment()) {
-      return { success: false, error: `Item ${args.attachmentId} is not a PDF attachment` };
+      return { success: false, error: `Item ${attId} is not a PDF attachment` };
     }
 
     if (!Zotero.Annotations?.saveFromJSON) {
@@ -38,13 +61,39 @@ const handlers = {
     }
 
     const key = (Zotero as any).DataObjectUtilities.generateKey();
-    const sortIndex = buildSortIndex(args.pageIndex, args.rects);
+
+    // Resolve precise rects from text content
+    let resolvedPage = args.pageIndex ?? 0;
+    let resolvedRects: number[][];
+
+    if (args.text && (args.type === "highlight" || args.type === "underline")) {
+      try {
+        const result = await resolveTextRects({
+          attachmentId: attId,
+          text: args.text,
+          pageIndex: args.pageIndex,
+        });
+        if (result) {
+          resolvedPage = result.pageIndex;
+          resolvedRects = result.rects;
+        } else {
+          return { success: false, error: `Text not found in PDF: "${args.text.substring(0, 80)}..."` };
+        }
+      } catch (e: any) {
+        return { success: false, error: `Failed to resolve text position: ${e.message}` };
+      }
+    } else {
+      // note/text types: place at page center or specified page
+      resolvedRects = fallbackRects(resolvedPage).rects;
+    }
+
+    const sortIndex = buildSortIndex(resolvedPage, resolvedRects);
 
     const json: any = {
       key,
       type: args.type,
-      pageLabel: String(args.pageIndex + 1),
-      position: { pageIndex: args.pageIndex, rects: args.rects },
+      pageLabel: String(resolvedPage + 1),
+      position: { pageIndex: resolvedPage, rects: resolvedRects },
       sortIndex,
       color: args.color || "#ffd400",
     };
@@ -68,7 +117,7 @@ const handlers = {
         }
       }
 
-      return { success: true, key, itemId: created ? created.id : null, attachmentId: args.attachmentId };
+      return { success: true, key, itemId: created ? created.id : null, attachmentId: attId, pageIndex: resolvedPage };
     } catch (e: any) {
       return { success: false, error: e.message };
     }

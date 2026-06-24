@@ -148,38 +148,3 @@ export function findKeySentences(
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, maxSentences);
 }
-
-/**
- * Estimate PDF rectangle coordinates for a text fragment within a page.
- * Uses character offset to approximate vertical position.
- *
- * Returns approximate rects in PDF standard coordinates (origin bottom-left).
- * Page dimensions default to US Letter (612 x 792 points).
- */
-export function estimateTextRects(
-  fullPageText: string,
-  targetText: string,
-  pageIndex: number,
-  pageHeight: number = 792,
-  pageWidth: number = 612,
-): number[][] {
-  // Find the target text position
-  const textPos = fullPageText.indexOf(targetText.substring(0, 50));
-  if (textPos === -1) {
-    // Fallback: place in middle of page
-    const y = pageHeight / 2;
-    return [[50, y - 12, pageWidth - 50, y + 4]];
-  }
-
-  // Estimate vertical position based on character offset
-  const charRatio = textPos / Math.max(fullPageText.length, 1);
-  // PDF coords: top of page = pageHeight, bottom = 0
-  const estimatedY = pageHeight - (charRatio * (pageHeight * 0.8) + pageHeight * 0.1);
-
-  // Estimate text width based on character count
-  const charsPerLine = 80;
-  const textWidth = Math.min((targetText.length / charsPerLine) * (pageWidth - 100), pageWidth - 100);
-  const lineHeight = 12;
-
-  return [[50, estimatedY, 50 + textWidth, estimatedY + lineHeight]];
-}
