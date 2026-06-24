@@ -21,32 +21,22 @@ const MENU_ITEMS: CollectionMenuItemDef[] = [
     id: "build-index",
     l10n: "menu-build-qa-index",
     action: async (collection) => {
-      let pw: any = null;
+      const { default: progressWindowManager } = await import("../core/progress/ProgressWindowManager");
+      const handle = progressWindowManager.showEmbeddingProgress({ title: "Leadero" });
+      if (!handle) return;
+
       try {
-        pw = new Zotero.ProgressWindow({ closeOnClick: true });
-        pw.changeHeadline("Leadero");
-        pw.addDescription(getString("menu-build-qa-index"));
-        pw.show();
-
         const { default: CollectionIndexer } = await import("../core/search/CollectionIndexer");
-        const result = await CollectionIndexer.buildIndex(collection.id, (current, total) => {
-          if (pw) {
-            pw.addDescription(`Progress: ${current}/${total}`);
-            pw.show();
-          }
-        });
-
-        pw.addDescription(
-          `Done — processed: ${result.processed}, skipped: ${result.skipped}, errors: ${result.errors}`
+        const result = await CollectionIndexer.buildIndex(
+          collection.id,
+          (current, total, fileName) => {
+            if (handle.isCancelled()) return;
+            handle.updateProgress(current, total, fileName);
+          },
         );
-        pw.show();
-        pw.startCloseTimer(4000);
+        handle.done();
       } catch (e: any) {
-        const errMsg = pw || new Zotero.ProgressWindow({ closeOnClick: true });
-        errMsg.changeHeadline("Leadero");
-        errMsg.addDescription(`Build index failed: ${e.message || e}`);
-        errMsg.show();
-        errMsg.startCloseTimer(5000);
+        handle.error((e as Error).message || String(e));
       }
     },
   },

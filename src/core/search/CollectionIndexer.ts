@@ -27,7 +27,7 @@ class CollectionIndexer {
 
   async buildIndex(
     collectionId: number,
-    onProgress?: (current: number, total: number) => void,
+    onProgress?: (current: number, total: number, fileName?: string) => void,
   ): Promise<{ processed: number; skipped: number; errors: number }> {
     const collection = await Zotero.Collections.getAsync(collectionId);
     if (!collection) {
@@ -59,7 +59,8 @@ class CollectionIndexer {
       try {
         if (!item.isRegularItem()) {
           skipped++;
-          onProgress?.(i + 1, total);
+          const title = item.getField("title") || "";
+          onProgress?.(i + 1, total, title);
           continue;
         }
 
@@ -70,7 +71,8 @@ class CollectionIndexer {
         );
         if (existingEmbedding) {
           skipped++;
-          onProgress?.(i + 1, total);
+          const title = item.getField("title") || "";
+          onProgress?.(i + 1, total, title);
           continue;
         }
 
@@ -146,7 +148,8 @@ class CollectionIndexer {
         errors++;
       }
 
-      onProgress?.(i + 1, total);
+      const title = item.getField("title") || "";
+      onProgress?.(i + 1, total, title);
     }
 
     return { processed, skipped, errors };
