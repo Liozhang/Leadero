@@ -1,7 +1,7 @@
 export const MACHINE_TABLE = "leadero_machines";
 
-export function createMachineTable(): Promise<void> {
-  return Zotero.DB.queryAsync(`
+export async function createMachineTable(): Promise<void> {
+  await Zotero.DB.queryAsync(`
     CREATE TABLE IF NOT EXISTS ${MACHINE_TABLE} (
       id           TEXT PRIMARY KEY,
       name         TEXT NOT NULL,
@@ -18,5 +18,5 @@ export function createMachineTable(): Promise<void> {
       created_at   INTEGER NOT NULL,
       updated_at   INTEGER NOT NULL
     )
-  `);
+  `) as any;
 }

@@ -165,7 +165,7 @@ export class RemoteExecManager {
   }
 
   private getPort(): number {
-    return (getPref("remote.daemonPort") as number) || 19521;
+    return (getPref("remote.daemonPort" as any) as number) || 19521;
   }
 
   private generateToken(): string {

@@ -57,10 +57,10 @@ export class RemoteExecutor {
     const credentials = await this.getCredentials(machine);
 
     // 3. Build exec request
-    const execTimeout = timeout ?? (getPref("remote.timeout") as number) ?? 120;
+    const execTimeout = timeout ?? (getPref("remote.timeout" as any) as number) ?? 120;
 
     // 4. Delegate to daemon
-    const port = (getPref("remote.daemonPort") as number) || 19521;
+    const port = (getPref("remote.daemonPort" as any) as number) || 19521;
     daemonClient.setConnection(`http://127.0.0.1:${port}`, this.authToken);
 
     const result = await daemonClient.exec({

@@ -416,7 +416,7 @@ export async function servicesInit(): Promise<void> {
     try {
       const { default: remoteExecManager } = await import("../core/remote/RemoteExecManager");
       await remoteExecManager.startup();
-      appStateManager.setServiceStatus("RemoteExecutor", "starting");
+      appStateManager.setServiceStatus("RemoteExecutor", "healthy");
     } catch (e) {
       Zotero.debug("[Leadero] RemoteExecutor init error: " + e);
       appStateManager.setServiceStatus("RemoteExecutor", "failed");
