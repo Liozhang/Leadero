@@ -161,11 +161,23 @@ export function registerNotifier() {
             // file has time to settle before text extraction
             if (item && item.isPDFAttachment() && item.parentID) {
               const parentId = item.parentID;
+              const parentItem = Zotero.Items.get(parentId);
+              const itemTitle = parentItem ? (parentItem.getField("title") || "Untitled") : "Unknown";
               setTimeout(() => {
                 (async () => {
                   try {
+                    const { default: progressWindowManager } = await import('../core/progress/ProgressWindowManager');
+                    const handle = progressWindowManager.showEmbeddingProgress({ title: "Leadero" });
+                    if (handle) {
+                      handle.updateProgress(0, 1, itemTitle);
+                    }
                     const { default: PdfChunkIndexer } = await import('../core/search/PdfChunkIndexer');
                     await PdfChunkIndexer.buildIndexForItem(parentId);
+                    if (handle) {
+                      if (handle.isCancelled()) { handle.close(); return; }
+                      handle.updateProgress(1, 1, itemTitle);
+                      handle.done();
+                    }
                   } catch (e) {
                     Zotero.debug(`[Leadero] incremental chunk index failed: ${e}`);
                   }
