@@ -62,24 +62,25 @@ export class MachineRegistry {
     const now = Date.now();
     const tagsStr = machine.tags.join(",");
 
-    if (machine.isDefault) {
+    await Zotero.DB.executeTransaction(async () => {
+      if (machine.isDefault) {
+        await Zotero.DB.queryAsync(
+          `UPDATE ${MACHINE_TABLE} SET is_default = 0 WHERE is_default = 1`
+        );
+      }
       await Zotero.DB.queryAsync(
-        `UPDATE ${MACHINE_TABLE} SET is_default = 0 WHERE is_default = 1`
+        `INSERT OR REPLACE INTO ${MACHINE_TABLE}
+         (id, name, host, port, user, auth_type, auth_ref, tags, working_dir,
+          pool_size, is_default, enabled, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          machine.id, machine.name, machine.host, machine.port, machine.user,
+          machine.authType, machine.authRef, tagsStr, machine.workingDir || null,
+          machine.poolSize, machine.isDefault ? 1 : 0, machine.enabled ? 1 : 0,
+          machine.createdAt || now, now,
+        ]
       );
-    }
-
-    await Zotero.DB.queryAsync(
-      `INSERT OR REPLACE INTO ${MACHINE_TABLE}
-       (id, name, host, port, user, auth_type, auth_ref, tags, working_dir,
-        pool_size, is_default, enabled, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        machine.id, machine.name, machine.host, machine.port, machine.user,
-        machine.authType, machine.authRef, tagsStr, machine.workingDir || null,
-        machine.poolSize, machine.isDefault ? 1 : 0, machine.enabled ? 1 : 0,
-        machine.createdAt || now, now,
-      ]
-    );
+    });
   }
 
   async removeMachine(id: string): Promise<void> {
@@ -89,12 +90,14 @@ export class MachineRegistry {
 
   async setDefaultMachine(id: string): Promise<void> {
     this.ensureInit();
-    await Zotero.DB.queryAsync(
-      `UPDATE ${MACHINE_TABLE} SET is_default = 0 WHERE is_default = 1`
-    );
-    await Zotero.DB.queryAsync(
-      `UPDATE ${MACHINE_TABLE} SET is_default = 1 WHERE id = ?`, [id]
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `UPDATE ${MACHINE_TABLE} SET is_default = 0 WHERE is_default = 1`
+      );
+      await Zotero.DB.queryAsync(
+        `UPDATE ${MACHINE_TABLE} SET is_default = 1 WHERE id = ?`, [id]
+      );
+    });
   }
 
   async getByTags(tags: string[]): Promise<Machine[]> {

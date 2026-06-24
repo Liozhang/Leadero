@@ -15,17 +15,12 @@ export interface RemoteExecOptions {
 
 export class RemoteExecutor {
   private static _instance: RemoteExecutor | null = null;
-  private authToken = "";
 
   static getInstance(): RemoteExecutor {
     if (!RemoteExecutor._instance) {
       RemoteExecutor._instance = new RemoteExecutor();
     }
     return RemoteExecutor._instance;
-  }
-
-  setAuthToken(token: string): void {
-    this.authToken = token;
   }
 
   async execute(options: RemoteExecOptions): Promise<ExecResult> {
@@ -60,25 +55,23 @@ export class RemoteExecutor {
     const execTimeout = timeout ?? (getPref("remote.timeout" as any) as number) ?? 120;
 
     // 4. Delegate to daemon
-    const port = (getPref("remote.daemonPort" as any) as number) || 19521;
-    daemonClient.setConnection(`http://127.0.0.1:${port}`, this.authToken);
-
     const result = await daemonClient.exec({
       machineId: machine.id,
       language,
       code,
       timeout: execTimeout,
       workingDir: workingDir || machine.workingDir,
+      machineName: machine.name,
       credentials: {
         authType: credentials.authType,
         authRef: credentials.authRef,
+        host: credentials.host,
+        port: credentials.port,
+        user: credentials.user,
+        ...(credentials.passphrase ? { passphrase: String(credentials.passphrase) } : {}),
+        ...(credentials.password ? { password: String(credentials.password) } : {}),
       },
     });
-
-    // Fill in machineName if daemon didn't
-    if (result && !result.machineName) {
-      result.machineName = machine.name;
-    }
 
     return result;
   }

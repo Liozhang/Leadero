@@ -42,15 +42,7 @@ export class RemoteExecManager {
     // Generate auth token
     this.authToken = this.generateToken();
 
-    // Write token to temp file
-    const tmpDir = Zotero.getTempDirectory().path;
-    const sep = tmpDir.endsWith("/") || tmpDir.endsWith("\\") ? "" : "/";
-    const tokenFile = tmpDir + sep + `leadero-ssh-token-${Date.now()}.txt`;
-
-    const IOUtils = (globalThis as any).IOUtils;
-    await IOUtils.writeUTF8(tokenFile, this.authToken);
-
-    // Spawn daemon: node index.js --port <port> --token-file <path>
+    // Spawn daemon: node index.js --port <port> --token <token>
     const daemonDir = this.getDaemonDir();
     const daemonEntry = daemonDir +
       (daemonDir.endsWith("/") || daemonDir.endsWith("\\") ? "" : "/") + "index.js";
@@ -74,14 +66,13 @@ export class RemoteExecManager {
         },
       };
 
-      const args = [daemonEntry, "--port", String(port), "--token-file", tokenFile];
+      const args = [daemonEntry, "--port", String(port), "--token", this.authToken];
       proc.runwAsync(args, args.length, observer);
       this.processRef = proc;
 
       // Start background polling for readiness
       this.startPolling(port);
     } catch (e: any) {
-      try { await IOUtils.remove(tokenFile); } catch { /* best-effort cleanup */ }
       throw new Error(`Failed to spawn SSH daemon: ${e.message}`);
     }
   }
@@ -89,7 +80,17 @@ export class RemoteExecManager {
   private startPolling(port: number): void {
     if (this.pingTimer) clearInterval(this.pingTimer);
 
+    let attempts = 0;
+    const maxAttempts = 10;
+
     this.pingTimer = (setInterval(() => {
+      attempts++;
+      if (attempts > maxAttempts) {
+        clearInterval(this.pingTimer as any);
+        this.pingTimer = null;
+        return;
+      }
+
       daemonClient.setConnection(`http://127.0.0.1:${port}`, this.authToken);
       daemonClient.ping().then((health) => {
         if (health.status === "ok") {

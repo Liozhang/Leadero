@@ -411,6 +411,24 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
+  registerPrefs();
+
+  // Register remote execution preference defaults (before startup reads them)
+  const remoteDefaults: Record<string, number | boolean | string> = {
+    "security.remoteExec.enabled": false,
+    "remote.daemonPort": 19521,
+    "remote.timeout": 120,
+  };
+  for (const [key, value] of Object.entries(remoteDefaults)) {
+    try {
+      if (Zotero.Prefs.get(key, true) === undefined) {
+        Zotero.Prefs.set(key, value, true);
+      }
+    } catch {
+      // pref may be locked
+    }
+  }
+
   // Remote execution daemon (gated by master switch)
   if (getPrefDynamic("security.remoteExec.enabled")) {
     try {
@@ -423,7 +441,6 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
-  registerPrefs();
   registerNotifier();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerItemTreeColumns();

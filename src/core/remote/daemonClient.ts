@@ -13,9 +13,15 @@ export interface ExecRequest {
   code: string;
   timeout?: number;
   workingDir?: string;
+  machineName?: string;
   credentials?: {
     authType: string;
     authRef: string;
+    host: string;
+    port: number;
+    user: string;
+    passphrase?: string;
+    password?: string;
   };
 }
 
@@ -61,14 +67,14 @@ class DaemonClient {
       headers["Authorization"] = `Bearer ${this.authToken}`;
     }
 
-    const response = await Zotero.HTTP.request(method, url, {
+    const resp = await Zotero.HTTP.request(method, url, {
       body: body ? JSON.stringify(body) : undefined,
       headers,
       responseType: "json",
       timeout: timeout || 10000,
     });
 
-    return response as T;
+    return (resp.response) as T;
   }
 
   async ping(): Promise<DaemonHealth> {

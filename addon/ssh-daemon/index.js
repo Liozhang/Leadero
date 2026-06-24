@@ -3,22 +3,15 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const crypto = require("crypto");
 
 // ── Config from CLI args ─────────────────────────────────
 const args = process.argv.slice(2);
 let port = 19521;
-let tokenFilePath = null;
+let authToken = "";
 
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--port" && args[i + 1]) { port = parseInt(args[++i], 10); }
-  if (args[i] === "--token-file" && args[i + 1]) { tokenFilePath = args[++i]; }
-}
-
-// ── Token ─────────────────────────────────────────────
-const authToken = crypto.randomBytes(32).toString("hex");
-if (tokenFilePath) {
-  fs.writeFileSync(tokenFilePath, authToken, { mode: 0o600 });
+  if (args[i] === "--token" && args[i + 1]) { authToken = args[++i]; }
 }
 
 // ── Connection Pool ───────────────────────────────────
@@ -105,26 +98,35 @@ async function executeOnRemote(machineId, credentials, language, code, workingDi
     : language === "python" ? `python3 ${remoteTempFile}`
     : `bash ${remoteTempFile}`;
 
+  let stdout = "";
+  let stderr = "";
+
   const result = await new Promise((resolve, reject) => {
+    let activeStream = null;
+
     const execTimer = setTimeout(() => {
-      reject(new Error("Timeout"));
+      if (activeStream) {
+        activeStream.close();
+      }
+      conn.exec(`rm -f ${remoteTempFile}`, () => {});
+      resolve({ success: false, stdout, stderr, exitCode: -1, timedOut: true });
     }, timeout || 120000);
 
     conn.exec(remoteCmd, { cwd: remoteDir }, (err, stream) => {
-      clearTimeout(execTimer);
       if (err) {
+        clearTimeout(execTimer);
         reject(err);
         return;
       }
 
-      let stdout = "";
-      let stderr = "";
+      activeStream = stream;
 
       stream.on("data", (data) => { stdout += data.toString("utf-8"); });
       stream.on("stderr", (data) => { stderr += data.toString("utf-8"); });
       stream.on("close", (code) => {
+        clearTimeout(execTimer);
         conn.exec(`rm -f ${remoteTempFile}`, (rmErr) => {
-          resolve({ success: true, stdout, stderr, exitCode: code, timedOut: false });
+          resolve({ success: code === 0, stdout, stderr, exitCode: code, timedOut: false });
         });
       });
     });
@@ -199,7 +201,15 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const machineId = body.machineId;
       const start = Date.now();
-      const creds = { authType: body.auth_type, authRef: body.auth_ref, host: body.host, port: body.port, user: body.user };
+      const creds = {
+        authType: body.credentials.authType,
+        authRef: body.credentials.authRef,
+        host: body.credentials.host,
+        port: body.credentials.port,
+        user: body.credentials.user,
+        passphrase: body.credentials.passphrase,
+        password: body.credentials.password,
+      };
       let languages = undefined;
 
       try {
@@ -230,14 +240,23 @@ const server = http.createServer(async (req, res) => {
     if (method === "POST" && url === "/exec") {
       const body = await readBody(req);
       const machineId = body.machineId;
-      const creds = { authType: body.auth_type, authRef: body.auth_ref, host: body.host, port: body.port, user: body.user };
+      const machineName = body.machineName || "";
+      const creds = {
+        authType: body.credentials.authType,
+        authRef: body.credentials.authRef,
+        host: body.credentials.host,
+        port: body.credentials.port,
+        user: body.credentials.user,
+        passphrase: body.credentials.passphrase,
+        password: body.credentials.password,
+      };
 
       const result = await executeOnRemote(
         machineId, creds, body.language, body.code, body.working_dir, (body.timeout || 120) * 1000,
       );
 
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(result));
+      res.end(JSON.stringify({ ...result, machineId, machineName }));
       return;
     }
 
