@@ -1,6 +1,5 @@
 /** Annotation UD handlers: update, delete. (Create moved to readerAnnotation.ts) */
 
-import { resolveAnnotationId } from "./annotationsShared";
 
 const handlers = {
 
