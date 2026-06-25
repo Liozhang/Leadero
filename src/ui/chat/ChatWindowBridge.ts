@@ -17,14 +17,13 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import AgentEngine from '../../core/agent/AgentEngine';
 import PermissionManager from '../../core/security/PermissionManager';
-import { MathRenderer } from '../../core/utils/MathRenderer';
 import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
 import { BridgeTransport } from '../../bridge/BridgeTransport';
 import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 import { buildHandlerMap } from '../../bridge/handlers/index';
 import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
-import { ALL_LOCALE_KEYS } from '../../locale-keys.generated';
 
 export class ChatWindowBridge {
   private win: Window | null = null;
@@ -429,24 +428,8 @@ export class ChatWindowBridge {
           break;
         // locale.*
         case 'locale.getAll': {
-          // Return all locale strings used in React UI.
-          // pluralKeys are pre-resolved with count=1 so the React cache holds
-          // a concrete singular form; behaviour preserved from the hand-maintained list.
-          const pluralKeys = new Set([
-            'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
-            'codeblock-show-all', 'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
-            'btn-show-more-results', 'drop-item-count', 'status-tokens',
-            'tool-result-pages',
-          ]);
-          const localeMap: Record<string, string> = {};
-          for (const key of ALL_LOCALE_KEYS) {
-            try {
-              localeMap[key] = pluralKeys.has(key)
-                ? api.locale.getString(key, { count: 1 })
-                : api.locale.getString(key);
-            } catch { localeMap[key] = key; }
-          }
-          result = localeMap;
+          // Batch-resolve all locale strings via single Fluent formatMessagesSync call.
+          result = resolveAllLocaleKeys();
           break;
         }
         // Toast — forward to React iframe as a leadero-toast event
@@ -488,7 +471,7 @@ export class ChatWindowBridge {
       // DiagramRenderer creates an off-screen iframe and loads mermaid into it.
       // Must be awaited — React may call renderDiagram() before init completes.
       await DiagramRenderer.getInstance().initialize(win.document);
-      MathRenderer.getInstance().initialize();
+      // MathRenderer: lazy-loaded on first formula render
     } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge renderer init failed: " + e); }
   }
 

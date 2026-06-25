@@ -10,31 +10,41 @@
 import { config } from '../../package.json';
 import { ALL_LOCALE_KEYS } from '../locale-keys.generated';
 
+/** Locale keys that are Fluent selectors (need a count arg to resolve to a concrete string) */
+const PLURAL_KEYS = new Set([
+  'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
+  'codeblock-show-all', 'arg-badge-items', 'arg-badge-more', 'arg-badge-fields',
+  'btn-show-more-results', 'drop-item-count', 'status-tokens',
+  'tool-result-pages',
+]);
+
 /**
  * Resolve every known locale key to its formatted value in the current locale.
  *
- * Returns a map of `key → formatted string`. If a key has no translation,
- * falls back to the key name (so React's getString returns the key as-is).
- *
- * Uses a single `formatMessagesSync` batch — much faster than calling
- * `api.locale.getString` in a loop (the old per-window Bridge pattern).
- *
- * Note on Fluent selectors (e.g. `time-minutes-ago`): when called without
- * args, Fluent returns the `*[other]` branch verbatim including the
- * `{ $count }` placeholder. React's getString then interpolates the
- * placeholder client-side. This is the same behaviour as before this
- * refactor — chat-error-* and other arg-bearing keys work because their
- * FTL definitions are simple `{ $var }` placeholders, not selectors.
+ * @param pluralKeys - Keys that are Fluent selectors requiring a count arg.
+ *   When provided, these keys are pre-resolved with count=1 so consumers
+ *   receive a concrete string instead of a template placeholder.
  */
-export function resolveAllLocaleKeys(): Record<string, string> {
-  const loc = (_globalThis as any).addon?.data?.locale?.current;
+export function resolveAllLocaleKeys(pluralKeys: Set<string> = PLURAL_KEYS): Record<string, string> {
+  let loc = (_globalThis as any).addon?.data?.locale?.current;
   if (!loc) {
-    // Locale not initialised — return identity map so callers see keys,
-    // matching the historical fallback behaviour.
-    return Object.fromEntries(ALL_LOCALE_KEYS.map((k) => [k, k]));
+    // Child windows (brain, usage, research, etc.) no longer load leadero.js,
+    // so addon is not in their global scope.  Fallback: create a standalone
+    // Localization instance — Zotero.getGlobal("Localization") is always
+    // available in chrome:// context.
+    const Loc = typeof Localization !== "undefined"
+      ? Localization
+      : Zotero.getGlobal("Localization");
+    loc = new Loc(
+      [`${config.addonRef}-addon.ftl`, `${config.addonRef}-preferences.ftl`],
+      true,
+    );
   }
 
-  const ids = ALL_LOCALE_KEYS.map((k) => ({ id: `${config.addonRef}-${k}` }));
+  const ids = ALL_LOCALE_KEYS.map((k) => ({
+    id: `${config.addonRef}-${k}`,
+    args: pluralKeys.has(k) ? { $count: 1 } : undefined,
+  }));
   const msgs = loc.formatMessagesSync(ids);
   const map: Record<string, string> = {};
   for (let i = 0; i < ALL_LOCALE_KEYS.length; i++) {

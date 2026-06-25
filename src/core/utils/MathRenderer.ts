@@ -95,6 +95,8 @@ export class MathRenderer {
     }
 
     if (!this.katex) {
+      // Lazy init on first render — async, so show raw LaTeX this round
+      this.initialize().catch(() => {});
       return `<code class="latex-raw">${escapeHtml(latex)}</code>`;
     }
 

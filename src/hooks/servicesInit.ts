@@ -13,14 +13,12 @@ import AgentSessionManager from "../core/agent/AgentSessionManager";
 import providerHealthChecker from "../core/search/ProviderHealthChecker";
 import mcpClient from "../core/mcp/MCPClient";
 import { MCPManager } from "../core/mcp/MCPManager";
-import RelationManager from "../core/relations/RelationManager";
 import FulltextSearch from "../core/search/FulltextSearch";
 import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
 import pdfRecognizer from "../core/pdf/PDFRecognizer";
 import readerStateManager from "../core/reader/ReaderState";
 import attachmentConverter from "../core/attachments/AttachmentConverter";
-import fileManager from "../core/files/FileManager";
 import fulltextManager from "../core/fulltext/FulltextManager";
 import citeManager from "../core/citation/CiteManager";
 import agentRouter from "../core/routing/AgentRouter";
@@ -38,7 +36,7 @@ export async function servicesInit(): Promise<void> {
     "AICache", "EmbeddingStore", "NoteTemplate",
     "ToolManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "PipelineEngine",
-    "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers", "MathRenderer",
+    "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers",
     "AgentRouter", "CronScheduler", "RemoteExecutor",
   ];
   for (const svc of allServices) {
@@ -332,8 +330,6 @@ export async function servicesInit(): Promise<void> {
 
   // 6.5 Initialize AI enhancements
   try {
-    RelationManager; // Initialize relation manager
-    FulltextSearch; // Initialize fulltext search
     AutoAnalyzer.updateConfig({
       analyzeOnNew: getPref("autoAnalyze.new") ?? false,
       analyzeOnTagChange: getPref("autoAnalyze.tagChange") ?? false,
@@ -358,46 +354,19 @@ export async function servicesInit(): Promise<void> {
   }
 
   // 6.6 Initialize additional Zotero 8 APIs
-  try {
-    pdfRecognizer; // Initialize PDF recognizer
-    readerStateManager; // Initialize reader state manager
-    attachmentConverter; // Initialize attachment converter
-  } catch (e) {
-    Zotero.debug("[Leadero] Zotero 8 base APIs init failed: " + e);
-    appStateManager.setServiceStatus("Zotero8BaseAPIs", "failed");
-  }
+  // (pdfRecognizer, readerStateManager, attachmentConverter initialized on demand)
 
   // 6.8 Initialize newly implemented API managers
   try {
-    fileManager;
-
     // Full-text indexing and search
     if (fulltextManager.initialize) {
       await fulltextManager.initialize();
     }
 
-    // Citation and bibliography generation
-    citeManager;
-
   } catch (e) {
     Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
     appStateManager.setServiceStatus("Zotero8APIManagers", "failed");
   }
-
-  // 6.9 Initialize P0 utilities (Clipboard + MathRenderer + DiagramRenderer)
-  // These are lazy-loaded on first use, but we pre-load to catch errors early
-  // ClipboardManager: loaded on demand in ChatWindow/ReaderIntegration
-  // MathRenderer: loaded on demand in ChatWindow
-  try {
-    const { MathRenderer } = await import("../core/utils/MathRenderer");
-    const renderer = MathRenderer.getInstance();
-    await renderer.initialize();
-  } catch (e) {
-    Zotero.debug("[Leadero] MathRenderer init failed: " + e);
-    appStateManager.setServiceStatus("MathRenderer", "failed");
-  }
-
-  // DiagramRenderer: loaded on demand in ChatWindow (needs iframe HTML document)
 
   // 6.10 Initialize Agent Router (after SoulManager)
   try {

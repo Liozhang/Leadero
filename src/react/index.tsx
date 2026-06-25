@@ -196,7 +196,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
     const root = createRoot(container);
     roots.set(container, root);
 
-    // Phase 1: Immediate globe spinner + tagline (no session info needed)
+    // Phase 1: Immediate globe spinner (locale cache not loaded yet — avoid getString)
     // Fire-and-forget preload KaTeX CSS so it's ready before first formula render
     loadKatexStyles().catch(() => {});
     root.render(
@@ -204,9 +204,6 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
         <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <GlobeSpinner size={200} />
-            <div className="leadero-tagline">
-              <span className="leadero-tagline-text">{getString('homepage-tagline')}</span>
-            </div>
           </div>
         </div>
       </Provider>
