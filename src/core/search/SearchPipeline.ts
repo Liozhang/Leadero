@@ -171,12 +171,12 @@ class SearchPipeline {
       this.checkAbort();
 
       // Extract enriched queries from web results for Phase B
-      enrichedQueriesFromWeb = this.enrichedQueriesFromWeb(webPapers, query);
+      enrichedQueriesFromWeb = this.extractEnrichedQueriesFromWeb(webPapers, query);
     }
 
     // ==================== Phase B: Academic Search ====================
     // Start from round 1 (or skip if Phase A consumed it)
-    const startRound = webPapers.length > 0 ? 1 : 1;
+    const startRound = 1;
     const academicRounds = maxRounds;
     let currentQueries = enrichedQueriesFromWeb.length > 0
       ? [...initialQueries, ...enrichedQueriesFromWeb].slice(0, QUERIES_PER_ROUND + 1)
@@ -424,7 +424,7 @@ class SearchPipeline {
    * Extract enriched queries from web search results.
    * Uses regex to extract tool names, method names, and institution names from titles/snippets.
    */
-  private enrichedQueriesFromWeb(webPapers: WebPaper[], originalQuery: string): string[] {
+  private extractEnrichedQueriesFromWeb(webPapers: WebPaper[], originalQuery: string): string[] {
     if (webPapers.length === 0) return [];
 
     const signals: string[] = [];

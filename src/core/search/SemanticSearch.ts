@@ -13,6 +13,7 @@ import EmbeddingStore from './EmbeddingStore';
 import PdfChunkStore from './PdfChunkStore';
 import type { IndexEntry } from './VectorIndex';
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
+import { SAFE_BATCH_SIZE } from '../../utils/constants';
 
 import { rewriteQuery } from './QueryRewriter';
 
@@ -336,8 +337,8 @@ export class SemanticSearch {
         [Zotero.ItemTypes.getID('note'), Zotero.Libraries.userLibraryID, noteID],
       ) as number[];
 
-      // Batch load notes in chunks of 999 (IN clause limit)
-      const NOTE_BATCH = 900;
+      // Batch load notes in chunks (avoid SQLite parameter limit)
+      const NOTE_BATCH = SAFE_BATCH_SIZE;
       const results: SimilarNoteResult[] = [];
       for (let i = 0; i < noteIDs.length; i += NOTE_BATCH) {
         const batchIDs = noteIDs.slice(i, i + NOTE_BATCH);
