@@ -34,7 +34,6 @@ const SKIP_TOOLS = new Set([
   "record-profile-dimension", "remember-fact", "forget-fact",
   "save-rule", "delete-rule",
   // Skill writes
-  "create-tool", "replace-tool-content", "delete-tool",
   // Note writes (need real noteId)
   "replace-in-note", "insert-at-heading",
   // Annotation writes (need real annotationId/attachmentId)

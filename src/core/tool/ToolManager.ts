@@ -6,12 +6,11 @@ import type {
 } from "../../types/tool";
 import undoStore from "../agent/UndoStore";
 import type { AITool, AIToolCall } from "../../types/ai";
-import { parseToolMarkdown, parseWorkflow, toolFromParsed, extractFrontmatter, parsePromptTool } from "./ToolParser";
+import { parseWorkflow } from "./ToolParser";
 
 import { executeTool, TOOL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
 import { getPref, setPref, getPrefDynamic } from "../../utils/prefs";
-import { getCustomToolDir } from "./ToolPaths";
 import progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
@@ -91,11 +90,6 @@ export class ToolManager {
   private workflows: Map<string, Workflow> = new Map();
   private initialized = false;
 
-  /** Return raw markdown content of a builtin workflow, or undefined if not builtin. */
-  getBuiltinWorkflowContent(id: string): string | undefined {
-    return ToolManager.BUILTIN_WORKFLOWS.find(s => s.id === id)?.content;
-  }
-
   // Builtin workflow content (multi-step workflows)
   private static readonly BUILTIN_WORKFLOWS: Array<{ id: string; content: string }> = [
     { id: "translate-and-summarize", content: translateAndSummarize },
@@ -114,112 +108,10 @@ export class ToolManager {
     // Register builtin tools
     this.registerBuiltinTools();
 
-    // Load custom tools from user-configured directory
-    const customDir = getCustomToolDir();
-    if (customDir) {
-      await this.loadCustomTools(customDir);
-    }
-
     // Load builtin workflows (multi-step workflows)
     this.loadWorkflows();
 
     this.initialized = true;
-  }
-
-  private async loadCustomTools(dirPath: string): Promise<void> {
-    try {
-      const dir = Zotero.File.pathToFile(dirPath);
-      if (!dir || !dir.isDirectory()) {
-        return;
-      }
-
-      const entries = dir.directoryEntries;
-      let count = 0;
-      while (entries.hasMoreElements()) {
-        const file = entries.getNext().QueryInterface(Components.interfaces.nsIFile) as any;
-        if (file.isFile() && file.leafName.endsWith(".md")) {
-          try {
-            const filePath = file.path as string;
-            const content = await Zotero.File.getContentsAsync(filePath);
-
-            // === 1. Prompt tool (no id, has description) ===
-            const fm = extractFrontmatter(content as string);
-            if (fm && !fm.frontmatter.id && fm.frontmatter.description) {
-              try {
-                const parsed = parsePromptTool(content as string, file.leafName);
-                const toolId = parsed.frontmatter.id;
-
-                if (this.tools.has(toolId)) {
-                  Zotero.debug?.(`[Leadero] Prompt tool "${toolId}" conflicts with existing tool, skipping`);
-                  continue;
-                }
-
-                const tool = toolFromParsed(parsed, false);
-                tool.format = "prompt";
-                tool.category = "prompt";
-                tool.rawFrontmatter = parsed.rawFrontmatter;
-                tool.shell = parsed.shell;
-                tool.argumentHint = parsed.argumentHint;
-                tool.whenToUse = parsed.whenToUse;
-                tool.allowedTools = parsed.allowedTools;
-                tool.model = parsed.model;
-                tool.promptBody = parsed.body;
-                tool.argNames = parsed.argNames;
-                tool.parameters = [{
-                  name: "query",
-                  type: "string",
-                  description: parsed.argumentHint || "Input query for the tool",
-                  required: true,
-                }];
-
-                this.tools.set(tool.id, tool);
-                count++;
-                continue;
-              } catch (e) {
-                // Not a valid prompt tool, fall through
-              }
-            }
-
-            // === 2. Workflow (has allowed-tools) — original logic ===
-            if (content.includes("allowed-tools")) {
-              try {
-                const doc = parseWorkflow(content as string, "custom");
-                if (!this.workflows.has(doc.id)) {
-                  this.workflows.set(doc.id, doc);
-                }
-                count++;
-                continue;
-              } catch {
-                // Not a valid workflow — fall through to tool parsing
-              }
-            }
-
-            // === 3. Code-based custom tool (has id) — original logic ===
-            const parsed = parseToolMarkdown(content as string);
-            if (parsed.frontmatter.id) {
-              const toolId = parsed.frontmatter.id;
-
-              // [ID conflict detection] Prevent custom tool ID from conflicting with existing tools (builtin/preset)
-              if (this.tools.has(toolId)) {
-                Zotero.debug?.(`[Leadero] Custom tool ID "${toolId}" conflicts with existing tool, skipping`);
-                continue;
-              }
-
-              const tool = toolFromParsed(parsed, false);
-              // Mark as custom (not preset, not builtin)
-              tool.isPreset = false;
-              tool.category = parsed.frontmatter.category || "custom";
-              this.tools.set(tool.id, tool);
-              count++;
-            }
-          } catch (e) {
-            Zotero.debug("[Leadero] Tool file parse error: " + e);
-          }
-        }
-      }
-    } catch (e) {
-      Zotero.debug("[Leadero] Custom tools dir read error: " + e);
-    }
   }
 
   // ── Workflow (multi-step workflow) management ──
@@ -321,12 +213,11 @@ export class ToolManager {
 
   /**
    * List tools suitable for the Toolbar UI dropdown.
-   * Uses a whitelist approach: only tools in TOOLBAR_TOOL_IDS are shown,
-   * plus any custom/user-defined tools (isPreset === false).
+   * Uses a whitelist approach: only tools in TOOLBAR_TOOL_IDS are shown.
    */
   listToolbarTools(): ToolConfig[] {
     return Array.from(this.tools.values()).filter(
-      (s) => ToolManager.TOOLBAR_TOOL_IDS.has(s.id) || !s.isPreset,
+      (s) => ToolManager.TOOLBAR_TOOL_IDS.has(s.id),
     );
   }
 
@@ -367,8 +258,7 @@ export class ToolManager {
     // ── Cron management ──
     "cron-create", "cron-update", "cron-delete", "cron-run",
     // ── Code / tool management ──
-    "execute-code", "create-tool",
-    "replace-tool-content", "delete-tool",
+    "execute-code",
     // ── Memory writes ──
     "record-profile-dimension", "remember-fact", "forget-fact",
     "save-rule", "delete-rule", "record-knowledge",
@@ -453,13 +343,10 @@ export class ToolManager {
   }
 
   /**
-   * Whether a tool requires code execution (builtin atomic tool or custom code-based tool).
+   * Whether a tool requires code execution (builtin atomic tool).
    */
   private isCodeExecutionTool(tool: ToolConfig): boolean {
-    if (tool.id === "execute-code") return true;
-    // Custom code-based tools: have language+code but no registered handler
-    if (tool.language && tool.code && !tool.handler) return true;
-    return false;
+    return tool.id === "execute-code";
   }
 
   /**
@@ -558,13 +445,7 @@ export class ToolManager {
   toAITools(): AITool[] {
     const tools: AITool[] = this.getEnabledTools()
       .map((tool) => {
-        // Prompt tools: enhance description with whenToUse context
-        const desc = tool.format === "prompt" && tool.whenToUse
-          ? `${tool.description}\n\nWhen to use: ${tool.whenToUse}`
-          : tool.description;
-        const description = tool.format === "prompt"
-          ? `[Prompt Tool] ${desc}`
-          : desc;
+        const description = tool.description;
 
         const schema = {
           type: "object" as const,
@@ -882,37 +763,6 @@ export class ToolManager {
           // Restore previous provider
           registry.setActive(previousProviderId || "");
         }
-      }
-
-      // === Prompt tool execution ===
-      if (tool.format === "prompt") {
-        const { executePromptTool } = await import("./PromptToolExecutor");
-        const result = await executePromptTool(tool, args);
-        return {
-          success: result.success,
-          data: result.data,
-          error: result.error ? tagError(result.error, "execution_failed") : undefined,
-          _errorType: result.error ? "execution_failed" : undefined,
-        };
-      }
-
-      // === Code-based custom tool execution ===
-      // If the tool has language + code but no registered handler,
-      // execute via the code execution system (with permission check)
-      if (!tool.handler && tool.language && tool.code) {
-        const { executeCodeSkill } = await import("./builtin/atomic/code-executor");
-        const result = await executeCodeSkill({
-          language: tool.language,
-          code: tool.code,
-          inputArgs: args, // pass AI tool call arguments to the script
-        });
-        const executionResult: ToolExecutionResult = {
-          success: result.success,
-          data: result,
-          error: result.success ? undefined : tagError(result.stderr || "unknown error", "execution_failed"),
-          _errorType: result.success ? undefined : "execution_failed",
-        };
-        return executionResult;
       }
 
       return {

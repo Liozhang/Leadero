@@ -699,57 +699,6 @@ export async function captureUndo(
         };
       }
       // ══════════════════════════════════════════════════════════════
-      // NEW — tool management
-      // ══════════════════════════════════════════════════════════════
-      case "create-tool": {
-        const toolId: string = args.id || result?.toolId;
-        if (!toolId) return null;
-        return {
-          description: `Create tool "${toolId}"`,
-          revert: async () => {
-            const { getCustomToolPath } = await import("../../../ToolPaths");
-            const { default: fm } = await import("../../../../files/FileManager");
-            try {
-              await fm.delete(getCustomToolPath(toolId));
-              const { default: TM } = await import("../../../../tool/ToolManager");
-              TM.reload();
-            } catch { /* best-effort */ }
-          },
-        };
-      }
-      case "replace-tool-content": {
-        const oldContent: string | null = preState;
-        if (!oldContent) return null;
-        return {
-          description: `Update tool "${args.toolId}"`,
-          revert: async () => {
-            const { getCustomToolPath } = await import("../../../ToolPaths");
-            const { default: fm } = await import("../../../../files/FileManager");
-            try {
-              await fm.putContentsAsync(getCustomToolPath(args.toolId), oldContent);
-              const { default: TM } = await import("../../../../tool/ToolManager");
-              TM.reload();
-            } catch { /* best-effort */ }
-          },
-        };
-      }
-      case "delete-tool": {
-        const oldContent: string | null = preState;
-        if (!oldContent) return null;
-        return {
-          description: `Delete tool "${args.toolId}"`,
-          revert: async () => {
-            const { getCustomToolPath } = await import("../../../ToolPaths");
-            const { default: fm } = await import("../../../../files/FileManager");
-            try {
-              await fm.putContentsAsync(getCustomToolPath(args.toolId), oldContent);
-              const { default: TM } = await import("../../../../tool/ToolManager");
-              TM.reload();
-            } catch { /* best-effort */ }
-          },
-        };
-      }
-      // ══════════════════════════════════════════════════════════════
       // NEW — memory system
       // ══════════════════════════════════════════════════════════════
       case "record-profile-dimension": {

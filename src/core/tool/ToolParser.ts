@@ -1,4 +1,4 @@
-import type { ParsedTool, ToolFrontmatter, ToolConfig, Workflow, WorkflowArgument } from "../../types/tool";
+import type { ParsedTool, ToolFrontmatter, Workflow, WorkflowArgument } from "../../types/tool";
 
 // ── Shared YAML parsing ──
 
@@ -73,24 +73,6 @@ function parseRawYaml(raw: string): Record<string, any> {
 }
 
 /**
- * Lightweight frontmatter extraction without validation.
- * Used to detect file type (Leadero tool vs prompt tool) before full parsing.
- */
-export function extractFrontmatter(content: string): {
-  frontmatter: Record<string, any>;
-  body: string;
-} | null {
-  const match = content.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
-  if (!match) return null;
-  return {
-    frontmatter: parseRawYaml(match[1]),
-    body: match[2].trim(),
-  };
-}
-
-// ── Prompt tool parsing ──
-
-/**
  * Parse allowed-tools from frontmatter.
  * Supports: ["Bash", "Read"], "Bash, Read", or string[] already parsed.
  */
@@ -110,68 +92,6 @@ export function parseAllowedTools(raw: any): string[] {
     return raw.split(",").map((s) => s.trim()).filter(Boolean);
   }
   return [];
-}
-
-/** Extended parsed result for prompt tools with extra metadata. */
-export interface ParsedPromptTool extends ParsedTool {
-  rawFrontmatter: Record<string, any>;
-  shell?: string;
-  argumentHint?: string;
-  whenToUse?: string;
-  allowedTools?: string[];
-  model?: string;
-  argNames?: string[];
-}
-
-/**
- * Parse a prompt-based tool.
- * Does not require id/name — generates tool id from filename.
- * Prompt tools use directory name as identity; we use filename.
- */
-export function parsePromptTool(
-  content: string,
-  fileName: string,
-): ParsedPromptTool {
-  const extracted = extractFrontmatter(content);
-  if (!extracted) {
-    throw new Error("Invalid prompt tool format: missing frontmatter");
-  }
-
-  const { frontmatter, body } = extracted;
-  const baseName = fileName.replace(/\.md$/i, "");
-  const skillId = `prompt-${baseName}`;
-  const name = frontmatter.name ? String(frontmatter.name) : baseName;
-  const description = frontmatter.description ? String(frontmatter.description) : name;
-
-  // Extract argument names from frontmatter
-  const argNames: string[] = [];
-  if (Array.isArray(frontmatter.arguments)) {
-    argNames.push(...frontmatter.arguments.map(String));
-  } else if (typeof frontmatter.arguments === "string") {
-    argNames.push(
-      ...frontmatter.arguments.split(",").map((s: string) => s.trim()).filter(Boolean),
-    );
-  }
-
-  return {
-    frontmatter: {
-      id: skillId,
-      name,
-      description,
-      category: "prompt",
-    } as ToolFrontmatter,
-    body,
-    code: undefined,
-    rawFrontmatter: frontmatter,
-    shell: typeof frontmatter.shell === "string" ? frontmatter.shell : undefined,
-    argumentHint: frontmatter["argument-hint"]
-      ? String(frontmatter["argument-hint"])
-      : undefined,
-    whenToUse: frontmatter.when_to_use ? String(frontmatter.when_to_use) : undefined,
-    allowedTools: parseAllowedTools(frontmatter["allowed-tools"]),
-    model: typeof frontmatter.model === "string" ? frontmatter.model : undefined,
-    argNames,
-  };
 }
 
 // ── Tool-layer parsing (.md without allowed-tools) ──
@@ -284,32 +204,6 @@ function parseArrayItem(raw: string): Record<string, any> {
   }
 
   return result;
-}
-
-export function toolFromParsed(
-  parsed: ParsedTool,
-  isPreset: boolean,
-): ToolConfig {
-  return {
-    id: parsed.frontmatter.id,
-    name: parsed.frontmatter.name,
-    description: parsed.frontmatter.description,
-    category: parsed.frontmatter.category || "general",
-    parameters: (parsed.frontmatter.parameters || []).map((p) => ({
-      name: p.name,
-      type: p.type || "string",
-      description: p.description || "",
-      required: p.required ?? false,
-      enum: p.enum,
-      default: p.default,
-    })),
-    handler: parsed.frontmatter.handler,
-    language: parsed.frontmatter.language,
-    code: parsed.code,
-    isPreset,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  };
 }
 
 // ── Workflow-layer parsing (.md with allowed-tools) ──

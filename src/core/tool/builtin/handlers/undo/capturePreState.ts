@@ -265,16 +265,6 @@ export async function capturePreState(toolName: string, args: any): Promise<any>
       }
       // ── cron-run: read-only trigger ──
       case "cron-run": { return null; }
-      // ── create-tool: no preState ──
-      case "create-tool": { return null; }
-      // ── replace-tool-content / delete-tool: capture old file content ──
-      case "replace-tool-content":
-      case "delete-tool": {
-        const { getCustomToolPath } = await import("../../../ToolPaths");
-        const { default: fm } = await import("../../../../files/FileManager");
-        const filePath = getCustomToolPath(args.toolId);
-        try { return await fm.getContentsAsync(filePath); } catch { return null; }
-      }
       // ── record-profile-dimension ──
       case "record-profile-dimension": {
         const { default: ProfileManager } = await import("../../../../memory/ProfileManager");

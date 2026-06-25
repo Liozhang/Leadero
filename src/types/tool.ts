@@ -8,31 +8,18 @@ export interface ToolConfig {
   category: string;
   parameters: ToolParameter[];
   handler?: string; // builtin handler function name
-  language?: string; // for code-based custom tools
-  code?: string; // source code to execute
   isPreset: boolean;
   createdAt: number;
   updatedAt: number;
-
-  // --- Prompt tool fields ---
-  /** "code" (default) | "prompt" (prompt-based tool) */
-  format?: "code" | "prompt";
-  /** Raw YAML frontmatter fields from the .md file */
-  rawFrontmatter?: Record<string, any>;
-  /** Shell type for !`cmd` blocks: "bash" | "powershell" */
-  shell?: string;
-  /** Argument hint text for display */
-  argumentHint?: string;
-  /** When to use this tool (from when_to_use frontmatter) */
-  whenToUse?: string;
-  /** Allowed tool names for shell execution */
-  allowedTools?: string[];
-  /** Model override for AI invocation */
-  model?: string;
-  /** The full prompt body (markdown content after frontmatter) */
+  /** Prompt-tool fields (used by PromptToolExecutor, not by builtin handlers) */
+  format?: string;
   promptBody?: string;
-  /** Named argument definitions from frontmatter */
   argNames?: string[];
+  shell?: string;
+  model?: string;
+  allowedTools?: string[];
+  whenToUse?: string;
+  rawFrontmatter?: Record<string, any>;
 }
 
 export interface ToolParameter {

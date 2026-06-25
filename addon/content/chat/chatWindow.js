@@ -6,6 +6,10 @@ var _XHTML = "http://www.w3.org/1999/xhtml";
 // PostMessage routing state
 var _bridge = null;
 var _iframe = null;
+var _initError = null;
+var _initTimerId = null;
+var _fallbackTimerId = null;
+var _readyHandler = null;
 
 // Minimal diagnostic state (check via: Zotero.debug(JSON.stringify(window.__leaderoDebug)))
 var _debug = { onLoadStart: false, bridgeAtLoad: null, iframeCreated: false, initSent: false, msgsReceived: 0, msgsRouted: 0, msgsDropped: 0, errors: [] };
@@ -49,15 +53,25 @@ function createChatIframe(sessionId, soulId) {
   if (!container) { _dbg("errors", _debug.errors.concat(["no container"])); return; }
 
   var initialized = false;
+  var initRetries = 0;
+  var MAX_INIT_RETRIES = 100; // 100 × 50ms = 5s max
 
-  // Shared initialization: set bridge, send init message to React
+  // Shared initialization: set bridge, send init message to React.
+  // sessionId/soulId captured from createChatIframe closure.
   function initialize() {
     if (initialized) return;
+    _bridge = _bridge || window.__chatBridge;
+    _dbg("bridgeAtInit", _bridge ? "OK" : "NULL");
+    if (!_bridge) {
+      if (++initRetries < MAX_INIT_RETRIES) {
+        clearTimeout(_initTimerId);
+        _initTimerId = setTimeout(initialize, 50);
+      }
+      return;
+    }
     initialized = true;
     try {
-      _bridge = _bridge || window.__chatBridge;
-      _dbg("bridgeAtInit", _bridge ? "OK" : "NULL");
-      if (_bridge && _bridge.setIframeWindow) {
+      if (_bridge.setIframeWindow) {
         _bridge.setIframeWindow(_iframe.contentWindow);
       }
       _iframe.contentWindow.postMessage({
@@ -68,7 +82,13 @@ function createChatIframe(sessionId, soulId) {
       _dbg("initSent", true);
     } catch(ex) {
       _dbg("errors", _debug.errors.concat(["init: " + ex.message]));
+      _initError = ex.message || String(ex);
       initialized = false;
+      // Retry after a short delay instead of giving up permanently
+      if (++initRetries < MAX_INIT_RETRIES) {
+        clearTimeout(_initTimerId);
+        _initTimerId = setTimeout(initialize, 100);
+      }
     }
   }
 
@@ -82,10 +102,12 @@ function createChatIframe(sessionId, soulId) {
   var readyHandler = function(e) {
     if (e.data && e.data.type === "leadero-react-ready") {
       window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
       _dbg("readySignal", true);
       initialize();
     }
   };
+  _readyHandler = readyHandler;
   window.addEventListener("message", readyHandler);
 
   // Method 2 (fallback): load event — add a small delay to allow
@@ -93,15 +115,22 @@ function createChatIframe(sessionId, soulId) {
   // we send leadero-init.  The readyHandler (Method 1) remains the
   // preferred path with no delay.
   iframe.addEventListener("load", function() {
-    window.removeEventListener("message", readyHandler);
+    if (_readyHandler === readyHandler) {
+      window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
+    }
     _dbg("loadFallback", true);
     try { injectThemeVars(_iframe.contentDocument); } catch(ex) {}
-    setTimeout(initialize, 50);
+    clearTimeout(_initTimerId);
+    _initTimerId = setTimeout(initialize, 50);
   });
 
   // Method 3: error event
   iframe.addEventListener("error", function() {
-    window.removeEventListener("message", readyHandler);
+    if (_readyHandler === readyHandler) {
+      window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
+    }
     try {
       var msg = document.createElementNS(_XHTML, "div");
       msg.setAttribute("style", "padding:20px;color:red;text-align:center;font-family:sans-serif;");
@@ -114,17 +143,36 @@ function createChatIframe(sessionId, soulId) {
   _iframe = iframe;
   _dbg("iframeCreated", true);
 
-  // Timeout fallback
-  setTimeout(function() {
-    if (!initialized) {
-      _dbg("errors", _debug.errors.concat(["init timeout 10s"]));
-      try {
-        var msg = document.createElementNS(_XHTML, "div");
-        msg.setAttribute("style", "padding:20px;color:#dc2626;text-align:center;font-family:sans-serif;");
-        msg.textContent = "Chat iframe did not initialize within 10 seconds.";
-        container.appendChild(msg);
-      } catch(ex) {}
+  // 10-second fallback: show error if init never completed.
+  // Two-layer handling: prefer writing into iframe root (covers React white-screen
+  // where iframe loaded but React failed); fall back to XUL container if iframe
+  // load completely failed and root is unavailable.
+  clearTimeout(_fallbackTimerId);
+  _fallbackTimerId = setTimeout(function() {
+    if (initialized) return;
+    _dbg("errors", _debug.errors.concat(["init timeout 10s"]));
+    if (_readyHandler === readyHandler) {
+      window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
     }
+    try {
+      var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
+      if (root) {
+        var detail = _initError ? '<br><br>Error: ' + _initError : '';
+        root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
+          '<b>Chat failed to initialize</b>' +
+          detail +
+          '<br><br>Please try closing and reopening the window.</div>';
+      } else {
+        // iframe load completely failed: show error directly on the XUL container
+        var errorDiv = container.ownerDocument.createElementNS(_XHTML, "div");
+        errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;");
+        errorDiv.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;">' +
+          '<b style="font-size:18px;">Failed to initialize</b>' +
+          '<br><br><span>Please try closing and reopening the window.</span></div>';
+        container.appendChild(errorDiv);
+      }
+    } catch { /* cross-origin or destroyed */ }
   }, 10000);
 }
 
@@ -204,6 +252,12 @@ async function onLoad() {
 }
 
 function onUnload() {
+  clearTimeout(_initTimerId);
+  clearTimeout(_fallbackTimerId);
+  if (_readyHandler) {
+    window.removeEventListener("message", _readyHandler);
+    _readyHandler = null;
+  }
   window.removeEventListener("message", onIframeMessage);
   if (_bridge) {
     _bridge.destroy();

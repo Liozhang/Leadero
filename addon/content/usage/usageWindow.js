@@ -7,6 +7,9 @@ var _bridge = null;
 var _iframe = null;
 var _initError = null;
 var _initFailed = false;
+var _initTimerId = null;
+var _fallbackTimerId = null;
+var _readyHandler = null;
 
 /** Inject Zotero theme CSS variables from the XUL parent into the iframe */
 function injectThemeVars(iframeDoc) {
@@ -52,7 +55,8 @@ function createUsageIframe() {
     _bridge = _bridge || window.__usageBridge;
     if (!_bridge) {
       if (++initRetries < MAX_INIT_RETRIES && !window.__usageDestroyed) {
-        setTimeout(initialize, 50);
+        clearTimeout(_initTimerId);
+        _initTimerId = setTimeout(initialize, 50);
       }
       return;
     }
@@ -69,7 +73,8 @@ function createUsageIframe() {
       initialized = false;
       _initError = ex.message || String(ex);
       if (++initRetries < MAX_INIT_RETRIES && !window.__usageDestroyed) {
-        setTimeout(initialize, 100);
+        clearTimeout(_initTimerId);
+        _initTimerId = setTimeout(initialize, 100);
       }
     }
   }
@@ -82,21 +87,31 @@ function createUsageIframe() {
   var readyHandler = function(e) {
     if (e.data && e.data.type === "leadero-usage-ready") {
       window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
       initialize();
     }
   };
+  _readyHandler = readyHandler;
   window.addEventListener("message", readyHandler);
 
   iframe.addEventListener("load", function() {
-    window.removeEventListener("message", readyHandler);
+    if (_readyHandler === readyHandler) {
+      window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
+    }
     try { injectThemeVars(_iframe.contentDocument); } catch(ex) {}
     initialize();
   });
 
-  setTimeout(function() {
+  clearTimeout(_fallbackTimerId);
+  _fallbackTimerId = setTimeout(function() {
     if (initialized) return;
     _initFailed = true;
-    window.removeEventListener("message", readyHandler);
+    if (_readyHandler === readyHandler) {
+      window.removeEventListener("message", readyHandler);
+      _readyHandler = null;
+    }
+    var container = document.getElementById("leadero-usage-iframe-container");
     try {
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
@@ -105,6 +120,13 @@ function createUsageIframe() {
           '<b>Token Usage Dashboard failed to initialize</b>' +
           detail +
           '<br><br>Please try closing and reopening the window.</div>';
+      } else if (container) {
+        var errorDiv = container.ownerDocument.createElementNS(_XHTML, "div");
+        errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;");
+        errorDiv.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;">' +
+          '<b style="font-size:18px;">Failed to initialize</b>' +
+          '<br><br><span>Please try closing and reopening the window.</span></div>';
+        container.appendChild(errorDiv);
       }
     } catch { /* cross-origin or destroyed */ }
   }, 10000);
@@ -162,6 +184,12 @@ async function onLoad() {
 
 function onUnload() {
   window.__usageDestroyed = true;
+  clearTimeout(_initTimerId);
+  clearTimeout(_fallbackTimerId);
+  if (_readyHandler) {
+    window.removeEventListener("message", _readyHandler);
+    _readyHandler = null;
+  }
   window.removeEventListener("message", onIframeMessage);
   if (_bridge) {
     _bridge.destroy();

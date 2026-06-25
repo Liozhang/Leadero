@@ -27,6 +27,10 @@ class ManagedChatWindow {
   pendingContext?: Record<string, any>;
   /** True if session was created in memory and not yet persisted. */
   isNewSession = false;
+  /** Safety timer for initialPrompt dispatch, cleared on close. */
+  safetyTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Delay timer for post-ready dispatchPrompt, cleared on close. */
+  readyDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(id: string, sessionId: string, soulId: string) {
     this.id = id;
@@ -35,6 +39,14 @@ class ManagedChatWindow {
   }
 
   destroy(): void {
+    if (this.safetyTimer) {
+      clearTimeout(this.safetyTimer);
+      this.safetyTimer = null;
+    }
+    if (this.readyDelayTimer) {
+      clearTimeout(this.readyDelayTimer);
+      this.readyDelayTimer = null;
+    }
     if (this.chatWindow) {
       this.chatWindow.destroy();
       this.chatWindow = null;
@@ -125,19 +137,24 @@ class ChatWindowManager {
           dispatchPrompt();
         } else {
           // Otherwise wait for the bridge to signal iframe readiness
-          let safetyTimer: ReturnType<typeof setTimeout> | null = null;
-          const onReady = () => {
+          managedWindow.safetyTimer = setTimeout(() => {
             chatWin.removeEventListener("leadero-iframe-ready", onReady);
-            if (safetyTimer) clearTimeout(safetyTimer);
-            // Small delay to let React mount and subscribe to events
-            setTimeout(dispatchPrompt, 200);
-          };
-          chatWin.addEventListener("leadero-iframe-ready", onReady);
-          // Safety timeout: dispatch anyway after 3s to avoid hanging
-          safetyTimer = setTimeout(() => {
-            chatWin.removeEventListener("leadero-iframe-ready", onReady);
+            managedWindow.safetyTimer = null;
             dispatchPrompt();
           }, 3000);
+          const onReady = () => {
+            chatWin.removeEventListener("leadero-iframe-ready", onReady);
+            if (managedWindow.safetyTimer) {
+              clearTimeout(managedWindow.safetyTimer);
+              managedWindow.safetyTimer = null;
+            }
+            // Small delay to let React mount and subscribe to events
+            managedWindow.readyDelayTimer = setTimeout(() => {
+              managedWindow.readyDelayTimer = null;
+              dispatchPrompt();
+            }, 200);
+          };
+          chatWin.addEventListener("leadero-iframe-ready", onReady);
         }
       }
 

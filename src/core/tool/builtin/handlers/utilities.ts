@@ -167,26 +167,6 @@ const handlers = {
     const { executeCodeSkill } = await import("../atomic/code-executor");
     return executeCodeSkill(args);
   },
-
-  async createTool(args: any): Promise<any> {
-    const { createTool } = await import("../atomic/tool-creator");
-    return createTool(args);
-  },
-
-  async getTool(args: any): Promise<any> {
-    const { getTool } = await import("../atomic/tool-editor");
-    return getTool(args);
-  },
-
-  async editTool(args: any): Promise<any> {
-    const { editTool } = await import("../atomic/tool-editor");
-    return editTool(args);
-  },
-
-  async deleteTool(args: any): Promise<any> {
-    const { deleteTool } = await import("../atomic/tool-editor");
-    return deleteTool(args);
-  },
 };
 
 export default handlers;

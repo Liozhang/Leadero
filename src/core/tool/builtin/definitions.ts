@@ -20,7 +20,6 @@ import maintenanceDefs from "./definitions/maintenance";
 import memoryDefs from "./definitions/memory";
 import tasksDefs from "./definitions/tasks";
 import feedsDefs from "./definitions/feeds";
-import toolDefs from "./definitions/tools";
 import chatHistoryDefs from "./definitions/chat-history";
 import cronDefs from "./definitions/cron";
 import brainDefs from "./definitions/brain";
@@ -42,7 +41,6 @@ export const builtinToolDefinitions: ToolConfig[] = [
   ...memoryDefs,
   ...tasksDefs,
   ...feedsDefs,
-  ...toolDefs,
   ...chatHistoryDefs,
   ...cronDefs,
   ...brainDefs,
