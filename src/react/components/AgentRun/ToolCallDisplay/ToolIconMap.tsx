@@ -67,8 +67,6 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Attach Web Snapshot': 'tool-label-web-snapshot',
   'Update Item Field': 'tool-label-update-field',
   'Generate Image': 'tool-label-generate-image',
-  'Replace Tool Content': 'tool-label-edit-tool',
-  'Delete Tool': 'tool-label-delete-tool',
   // Collections
   'Update Tags': 'tool-label-update-tags',
   'Create Collection': 'tool-label-create-collection',

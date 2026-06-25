@@ -67,7 +67,6 @@ declare namespace _ZoteroTypes {
       "reader.sidebar.width": number;
       "vision.enabled": boolean;
       "vision.maxImageSizeKB": number;
-      "tools.customDir": string;
       "tools.disabled": string;
       "prompts.customDir": string;
       "scihub.mirrors": string;
@@ -111,7 +110,6 @@ declare namespace _ZoteroTypes {
       "pdfAnalysis.headerFooterFilter": boolean;
       "pdfAnalysis.citationDetection": boolean;
       "search.queryRewrite": boolean;
-      "search.web.defaultProvider": string;
       "context.budget.maxItems": number;
       "context.budget.abstractTokens": number;
       "discovery.autoExtract": boolean;
@@ -154,7 +152,6 @@ declare namespace _ZoteroTypes {
       "autoActions.citationResolve": boolean;
       "autoActions.delay": number;
       "autoActions.retractionTagName": string;
-      "patent.enabled": boolean;
       "apis.semanticScholar.apiKey": string;
       "apis.uspto.apiKey": string;
       "apis.epo.consumerKey": string;

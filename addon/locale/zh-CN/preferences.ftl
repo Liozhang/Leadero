@@ -52,8 +52,6 @@ pref-api-keys-description = 配置搜索服务的 API 密钥（留空则使用�
 pref-api-keys-web-search = 网页搜索
 pref-api-keys-academic-search = 学术搜索
 pref-api-keys-patent = 专利搜索
-pref-patent-enabled = 启用专利搜索能力
-pref-patent-enabled-desc = 将专利搜索工具注入到 agent。需至少配置下方一项 API 密钥方可生效。
 pref-api-key-uspto = USPTO ODP API 密钥
 pref-api-key-epo-consumer = EPO OPS 消费者密钥
 pref-api-key-epo-secret = EPO OPS 消费者秘钥
@@ -83,8 +81,6 @@ pref-shortcut-key-cmd = Cmd
 pref-shortcut-key-shift = Shift
 pref-shortcut-key-alt = Alt
 pref-shortcuts-edit = 编辑选中
-pref-tools-custom-dir-placeholder =
-    .placeholder = 留空使用默认目录
 
 # Soul
 pref-soul-desc = 配置系统提示词模板，为不同场景选择合适的 Soul
@@ -108,14 +104,11 @@ pref-soul-save-failed = 保存 Soul 失败
 
 # Tools
 pref-tab-tools = 工具管理
-pref-tools-custom-dir = 自定义工具目录
-pref-tools-browse = 浏览...
 pref-tools-category-other = 其他
 pref-tools-enable-all = 全部启用
 pref-tools-disable-all = 全部禁用
 pref-tools-enabled-all = 已启用全部工具
 pref-tools-disabled-all = 已禁用全部工具
-pref-tools-imported = 工具已导入
 pref-tools-refreshed = 工具列表已刷新
 pref-prompts-refreshed = 提示词列表已刷新
 pref-prompts-dir-set = 自定义目录已设置
@@ -125,16 +118,11 @@ pref-agent-saved = Agent 已保存
 pref-agent-deleted = Agent 已删除
 pref-agent-cloned = Agent 已克隆
 pref-agent-restored = Agent 已恢复默认
-pref-tools-import = 导入工具...
 pref-tools-refresh = 刷新列表
-pref-tools-builtin = 内置
-pref-tools-preset = 预设
-pref-tools-col-type = 类型
 pref-prompts-col-source = 来源
 pref-shortcuts-col-function = 功能
 pref-shortcuts-col-key = 快捷键
 pref-list-col-name = 名称
-pref-tools-custom-tag = 自定义
 
 # MCP
 pref-mcp-label = MCP 服务器
@@ -194,6 +182,8 @@ pref-embedding-local-delete-success = 模型已删除。需要时可重新下载
 pref-embedding-local-reindex-title = 需要重建索引
 pref-embedding-local-reindex-msg = Embedding 来源已更改。当前文库索引使用不同的模型，两者不兼容。立即重建索引？（推荐）
 pref-embedding-local-reindex-done = 旧模型分块已清除，可以重新索引。
+pref-embedding-local-mirror-failed = { $mirror } 失败，尝试下一个...
+pref-embedding-local-connecting = 连接中...
 
 # 高级
 pref-enable-debug-label = 启用调试日志
@@ -492,12 +482,15 @@ pref-category-system = 系统与维护
 pref-category-system-desc = 快捷键、显示列、备份、数据管理和高级设置
 
 # 搜索服务商 API 密钥
-pref-search-default-provider = 默认搜索引擎
 pref-api-key-serpapi = SerpAPI Key
 pref-api-key-brave = Brave Search Key
 pref-api-key-tavily = Tavily Key
 pref-api-key-google = Google API Key
+pref-api-key-google-placeholder =
+    .placeholder = Google Cloud API 密钥
 pref-api-key-google-cx = Google Custom Search ID (cx)
+pref-api-key-google-cx-placeholder =
+    .placeholder = 搜索引擎 ID
 pref-api-key-serper = Serper.dev Key
 pref-api-key-perplexity = Perplexity Key
 pref-api-key-exa = Exa.ai Key
@@ -623,19 +616,6 @@ pref-model-recommended-placeholder = -- 推荐模型 --
 # ========== MCP 复选框 ==========
 pref-mcp-client-enabled = 启用 MCP 客户端
 
-# ========== 搜索引擎菜单项 ==========
-pref-search-engine-duckduckgo = DuckDuckGo（免费，无需密钥）
-pref-search-engine-serper = Serper.dev (Google)
-pref-search-engine-brave = Brave Search
-pref-search-engine-tavily = Tavily
-pref-search-engine-serpapi = SerpAPI (Google)
-pref-search-engine-google = Google Custom Search
-pref-search-engine-bing = Bing Search
-pref-search-engine-perplexity = Perplexity（AI 搜索）
-pref-search-engine-exa = Exa.ai（语义搜索）
-pref-search-engine-searxng = SearXNG（自托管）
-pref-search-engine-wikipedia = Wikipedia（免费）
-pref-search-engine-archive = archive.org（免费）
 
 # ========== 功能列头 ==========
 prefs-column-features = 功能

@@ -52,8 +52,6 @@ pref-api-keys-description = 配置搜索服務的 API 密鑰（留空則使用�
 pref-api-keys-web-search = 網頁搜索
 pref-api-keys-academic-search = 學術搜索
 pref-api-keys-patent = 專利搜尋
-pref-patent-enabled = 啟用專利搜尋能力
-pref-patent-enabled-desc = 將專利搜尋工具注入到 agent。需至少配置下方一項 API 金鑰方可生效。
 pref-api-key-uspto = USPTO ODP API 金鑰
 pref-api-key-epo-consumer = EPO OPS 消費者金鑰
 pref-api-key-epo-secret = EPO OPS 消費者密鑰
@@ -83,8 +81,6 @@ pref-shortcut-key-cmd = Cmd
 pref-shortcut-key-shift = Shift
 pref-shortcut-key-alt = Alt
 pref-shortcuts-edit = 編輯選中
-pref-tools-custom-dir-placeholder =
-    .placeholder = 留空使用默認目錄
 
 # Soul
 pref-soul-desc = 配置系統提示詞範本，為不同場景選擇合適的 Soul
@@ -108,14 +104,11 @@ pref-soul-save-failed = 儲存 Soul 失敗
 
 # Tools
 pref-tab-tools = 工具管理
-pref-tools-custom-dir = 自定義工具目錄
-pref-tools-browse = 瀏覽...
 pref-tools-category-other = 其他
 pref-tools-enable-all = 全部啓用
 pref-tools-disable-all = 全部禁用
 pref-tools-enabled-all = 已啓用全部工具
 pref-tools-disabled-all = 已禁用全部工具
-pref-tools-imported = 工具已導入
 pref-tools-refreshed = 工具列表已刷新
 pref-prompts-refreshed = 提示詞列表已刷新
 pref-prompts-dir-set = 自定義目錄已設置
@@ -125,16 +118,11 @@ pref-agent-saved = Agent 已儲存
 pref-agent-deleted = Agent 已刪除
 pref-agent-cloned = Agent 已克隆
 pref-agent-restored = Agent 已恢復默認
-pref-tools-import = 導入工具...
 pref-tools-refresh = 刷新列表
-pref-tools-builtin = 內置
-pref-tools-preset = 預設
-pref-tools-col-type = 類型
 pref-prompts-col-source = 來源
 pref-shortcuts-col-function = 功能
 pref-shortcuts-col-key = 快捷鍵
 pref-list-col-name = 名稱
-pref-tools-custom-tag = 自定義
 
 # MCP
 pref-mcp-label = MCP 服務器
@@ -194,6 +182,8 @@ pref-embedding-local-delete-success = 模型已刪除。需要時可重新下載
 pref-embedding-local-reindex-title = 需要重建索引
 pref-embedding-local-reindex-msg = Embedding 來源已變更。目前文庫索引使用不同的模型，兩者不相容。立即重建索引？（推薦）
 pref-embedding-local-reindex-done = 舊模型分塊已清除，可以重新索引。
+pref-embedding-local-mirror-failed = { $mirror } 失敗，嘗試下一個...
+pref-embedding-local-connecting = 連線中...
 
 # 高級
 pref-enable-debug-label = 啟用調試日誌
@@ -477,12 +467,15 @@ pref-category-system = 系統與維護
 pref-category-system-desc = 快捷鍵、顯示欄、備份、資料管理和進階設定
 
 # 搜尋服務商 API 金鑰
-pref-search-default-provider = 預設搜尋引擎
 pref-api-key-serpapi = SerpAPI Key
 pref-api-key-brave = Brave Search Key
 pref-api-key-tavily = Tavily Key
 pref-api-key-google = Google API Key
+pref-api-key-google-placeholder =
+    .placeholder = Google Cloud API 金鑰
 pref-api-key-google-cx = Google Custom Search ID (cx)
+pref-api-key-google-cx-placeholder =
+    .placeholder = 搜尋引擎 ID
 pref-api-key-serper = Serper.dev Key
 pref-api-key-perplexity = Perplexity Key
 pref-api-key-exa = Exa.ai Key
@@ -608,19 +601,6 @@ pref-model-recommended-placeholder = -- 推薦模型 --
 # ========== MCP 核取方塊 ==========
 pref-mcp-client-enabled = 啟用 MCP 客戶端
 
-# ========== 搜尋引擎選單項目 ==========
-pref-search-engine-duckduckgo = DuckDuckGo（免費，無需金鑰）
-pref-search-engine-serper = Serper.dev (Google)
-pref-search-engine-brave = Brave Search
-pref-search-engine-tavily = Tavily
-pref-search-engine-serpapi = SerpAPI (Google)
-pref-search-engine-google = Google Custom Search
-pref-search-engine-bing = Bing Search
-pref-search-engine-perplexity = Perplexity（AI 搜尋）
-pref-search-engine-exa = Exa.ai（語意搜尋）
-pref-search-engine-searxng = SearXNG（自架）
-pref-search-engine-wikipedia = Wikipedia（免費）
-pref-search-engine-archive = archive.org（免費）
 
 # ========== 功能欄 ==========
 prefs-column-features = 功能

@@ -352,7 +352,7 @@ checkbox {
 /* ========== Form Grid ========== */
 .form-grid {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(max-content, 0.4fr) 1fr;
   row-gap: var(--pref-space-min);
   align-items: center;
 }

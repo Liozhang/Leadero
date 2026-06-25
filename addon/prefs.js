@@ -91,7 +91,6 @@ pref("vision.enabled", false);
 pref("vision.maxImageSizeKB", 5120);
 
 // Tools settings
-pref("tools.customDir", "");
 pref("tools.disabled", "[]");
 
 // Prompt templates settings

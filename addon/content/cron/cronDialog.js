@@ -14,6 +14,7 @@ var CronDialog = (function () {
   var S = {};    // l10n strings
   var api = null;
   var editingJobId = null;
+  var _feedbackTimerId = null;
 
   // ── DOM helpers ──
   function $(id) { return document.getElementById(id); }
@@ -220,15 +221,23 @@ var CronDialog = (function () {
   // ── CRUD ──
   async function toggleJob(job) {
     if (!api) return;
-    var updated = await api.updateJob(job.id, { enabled: !job.enabled });
-    if (updated) await refresh();
+    try {
+      var updated = await api.updateJob(job.id, { enabled: !job.enabled });
+      if (updated) await refresh();
+    } catch (e) {
+      showFeedback(S.errorPrefix + (e.message || String(e)), true);
+    }
   }
 
   function deleteJob(job) {
     if (!api) return;
     var msg = S.deleteConfirm.replace("{ $name }", job.name);
     if (!window.confirm(msg)) return;
-    api.removeJob(job.id).then(function () { refresh(); });
+    api.removeJob(job.id)
+      .then(function () { return refresh(); })
+      .catch(function (e) {
+        showFeedback(S.errorPrefix + (e.message || String(e)), true);
+      });
   }
 
   async function runJobNow(jobId, btn) {
@@ -254,8 +263,12 @@ var CronDialog = (function () {
 
   async function refresh() {
     if (!api) return;
-    jobs = await api.listJobs();
-    renderJobList();
+    try {
+      jobs = await api.listJobs();
+      renderJobList();
+    } catch (e) {
+      showFeedback(S.errorPrefix + (e.message || String(e)), true);
+    }
   }
 
   // ── Build schedule from form inputs ──
@@ -306,17 +319,20 @@ var CronDialog = (function () {
     if (schedule.kind === "cron" && schedule.expr) {
       var fields = schedule.expr.trim().split(/\s+/);
       if (fields.length === 5) {
-        // Weekly: specific DOW, * for dom/month
-        if (/^[0-6]$/.test(fields[4]) && fields[2] === "*" && fields[3] === "*") {
+        // Daily: minute & hour are single ints; * for dom/month/dow.
+        // Rejects complex expr like "0,30 9 * * *" (list/range in minute).
+        if (/^\d+$/.test(fields[0]) && /^\d+$/.test(fields[1])
+            && fields[2] === "*" && fields[3] === "*" && fields[4] === "*") {
+          setScheduleType("daily");
+          setTimeInput("cron-time-daily", fields[0], fields[1]);
+          return;
+        }
+        // Weekly: single int minute & hour; * for dom/month; single 0-6 DOW.
+        if (/^\d+$/.test(fields[0]) && /^\d+$/.test(fields[1])
+            && fields[2] === "*" && fields[3] === "*" && /^[0-6]$/.test(fields[4])) {
           setScheduleType("weekly");
           $("cron-day-weekly").value = fields[4];
           setTimeInput("cron-time-weekly", fields[0], fields[1]);
-          return;
-        }
-        // Daily: * * * for dom/month/dow
-        if (fields[2] === "*" && fields[3] === "*" && fields[4] === "*") {
-          setScheduleType("daily");
-          setTimeInput("cron-time-daily", fields[0], fields[1]);
           return;
         }
       }
@@ -398,12 +414,10 @@ var CronDialog = (function () {
     setLabelText("cron-form-message", S.messageLabel, S.messagePlaceholder);
     // Cron expression placeholder
     if (S.exprPlaceholder) { var exprEl = $("cron-expr"); if (exprEl) exprEl.placeholder = S.exprPlaceholder; }
-    // Soul
-    var soulLabel = document.querySelector(".cron-form-group:nth-last-of-type(2) .cron-form-label");
-    if (soulLabel && S.soulLabel) soulLabel.textContent = S.soulLabel;
-    // Schedule group label
-    var schedLabelEl = $("cron-schedule-type-group").parentElement.querySelector(".cron-form-label");
-    if (schedLabelEl && S.scheduleLabel) schedLabelEl.textContent = S.scheduleLabel;
+    // Soul label (id-based, no position dependency)
+    if (S.soulLabel) { var soulLabelEl = $("cron-form-soul-label"); if (soulLabelEl) soulLabelEl.textContent = S.soulLabel; }
+    // Schedule group label (id-based)
+    if (S.scheduleLabel) { var schedLabelEl = $("cron-form-schedule-label"); if (schedLabelEl) schedLabelEl.textContent = S.scheduleLabel; }
     // Form buttons (save/cancel/test already set in applyStaticL10n)
   }
 
@@ -486,6 +500,8 @@ var CronDialog = (function () {
     showFeedback(S.testRunning, false);
     testBtn.disabled = true;
 
+    var tempJobId = null;
+    var runCompleted = false;
     try {
       var schedule = buildSchedule();
       var payload = { kind: "agentTurn", message: message };
@@ -496,8 +512,12 @@ var CronDialog = (function () {
         enabled: false, schedule: schedule, payload: payload,
         soulId: soulId, context: "library", deleteAfterRun: true,
       });
+      tempJobId = tempJob.id;
 
       var result = await api.runJob(tempJob.id);
+      // runJob returned (resolve or reject-with-result); finalizeJob already
+      // honored deleteAfterRun, so the temp job is gone.
+      runCompleted = true;
 
       if (result.success) {
         showFeedback(S.testSuccess, false, true);
@@ -505,10 +525,15 @@ var CronDialog = (function () {
       } else {
         showFeedback(S.testFailed + ": " + (result.error || ""), true);
       }
-      setTimeout(clearFeedback, 3000);
     } catch (e) {
       showFeedback(S.testFailed + ": " + (e.message || String(e)), true);
     } finally {
+      // Clean up the temp job only if runJob threw before finalizeJob ran.
+      // (addJob succeeded but runJob rejected, or addJob itself threw —
+      // in the latter case tempJobId is null and we skip.)
+      if (tempJobId && !runCompleted) {
+        try { await api.removeJob(tempJobId); } catch (_) {}
+      }
       testBtn.disabled = false;
     }
   }
@@ -518,7 +543,9 @@ var CronDialog = (function () {
     var el = $("cron-form-feedback");
     el.textContent = msg;
     el.className = "cron-form-feedback" + (isError ? " cron-form-feedback--error" : " cron-form-feedback--success");
-    if (autoClear) setTimeout(clearFeedback, 2500);
+    clearTimeout(_feedbackTimerId);
+    _feedbackTimerId = null;
+    if (autoClear) _feedbackTimerId = setTimeout(clearFeedback, 2500);
   }
 
   function clearFeedback() {
@@ -529,6 +556,7 @@ var CronDialog = (function () {
 
   // ── Cleanup ──
   window.addEventListener("unload", function () {
+    clearTimeout(_feedbackTimerId);
     if (window.opener && window.opener.__leaderoCronApi) {
       try { delete window.opener.__leaderoCronApi; } catch (_) {}
     }

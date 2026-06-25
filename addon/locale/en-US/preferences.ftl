@@ -52,8 +52,6 @@ pref-api-keys-description = Configure API keys for search services (leave empty 
 pref-api-keys-web-search = Web Search
 pref-api-keys-academic-search = Academic Search
 pref-api-keys-patent = Patent Search
-pref-patent-enabled = Enable patent search capability
-pref-patent-enabled-desc = Inject patent search tools into agents. Requires at least one API key below to be configured.
 pref-api-key-uspto = USPTO ODP API Key
 pref-api-key-epo-consumer = EPO OPS Consumer Key
 pref-api-key-epo-secret = EPO OPS Consumer Secret
@@ -83,8 +81,6 @@ pref-shortcut-key-cmd = Cmd
 pref-shortcut-key-shift = Shift
 pref-shortcut-key-alt = Alt
 pref-shortcuts-edit = Edit Selected
-pref-tools-custom-dir-placeholder =
-    .placeholder = Leave empty to use default directory
 
 # Soul
 pref-soul-desc = Configure system prompt templates for different scenarios
@@ -108,14 +104,11 @@ pref-soul-save-failed = Failed to save soul
 
 # Tools
 pref-tab-tools = Tools
-pref-tools-custom-dir = Custom Tools Directory
-pref-tools-browse = Browse...
 pref-tools-category-other = Other
 pref-tools-enable-all = Enable All
 pref-tools-disable-all = Disable All
 pref-tools-enabled-all = All tools enabled
 pref-tools-disabled-all = All tools disabled
-pref-tools-imported = Tool imported
 pref-tools-refreshed = Tools refreshed
 pref-prompts-refreshed = Prompts refreshed
 pref-prompts-dir-set = Custom directory set
@@ -125,16 +118,11 @@ pref-agent-saved = Agent saved
 pref-agent-deleted = Agent deleted
 pref-agent-cloned = Agent cloned
 pref-agent-restored = Agent restored to default
-pref-tools-import = Import Tools...
 pref-tools-refresh = Refresh List
-pref-tools-builtin = Builtin
-pref-tools-preset = Preset
-pref-tools-col-type = Type
 pref-prompts-col-source = Source
 pref-shortcuts-col-function = Function
 pref-shortcuts-col-key = Shortcut
 pref-list-col-name = Name
-pref-tools-custom-tag = Custom
 
 # MCP
 pref-mcp-label = MCP Server
@@ -194,6 +182,8 @@ pref-embedding-local-delete-success = Model deleted. Re-download when needed.
 pref-embedding-local-reindex-title = Re-index required
 pref-embedding-local-reindex-msg = Embedding source changed. The current library index uses a different model and is incompatible. Re-index now? (Recommended)
 pref-embedding-local-reindex-done = Old model chunks cleared. Ready to re-index.
+pref-embedding-local-mirror-failed = { $mirror } failed, trying next...
+pref-embedding-local-connecting = connecting...
 
 # Advanced
 pref-enable-debug-label = Enable debug logging
@@ -492,12 +482,15 @@ pref-category-system = System & Maintenance
 pref-category-system-desc = Keyboard shortcuts, display columns, backup, data management, and advanced settings
 
 # Search Provider API Keys
-pref-search-default-provider = Default Search Engine
 pref-api-key-serpapi = SerpAPI Key
 pref-api-key-brave = Brave Search Key
 pref-api-key-tavily = Tavily Key
 pref-api-key-google = Google API Key
+pref-api-key-google-placeholder =
+    .placeholder = Google Cloud API Key
 pref-api-key-google-cx = Google Custom Search ID (cx)
+pref-api-key-google-cx-placeholder =
+    .placeholder = Search Engine ID
 pref-api-key-serper = Serper.dev Key
 pref-api-key-perplexity = Perplexity Key
 pref-api-key-exa = Exa.ai Key
@@ -623,19 +616,6 @@ pref-model-recommended-placeholder = -- Recommended Models --
 # ========== MCP Checkbox Labels ==========
 pref-mcp-client-enabled = Enable MCP Client
 
-# ========== Search Engine Menu Items ==========
-pref-search-engine-duckduckgo = DuckDuckGo (free, no key required)
-pref-search-engine-serper = Serper.dev (Google)
-pref-search-engine-brave = Brave Search
-pref-search-engine-tavily = Tavily
-pref-search-engine-serpapi = SerpAPI (Google)
-pref-search-engine-google = Google Custom Search
-pref-search-engine-bing = Bing Search
-pref-search-engine-perplexity = Perplexity (AI search)
-pref-search-engine-exa = Exa.ai (semantic search)
-pref-search-engine-searxng = SearXNG (self-hosted)
-pref-search-engine-wikipedia = Wikipedia (free)
-pref-search-engine-archive = archive.org (free)
 
 # ========== Features Column ==========
 prefs-column-features = Features

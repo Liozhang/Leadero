@@ -648,7 +648,6 @@ export class ChatWindowBridge {
             'tool-label-delete-item', 'tool-label-append-note', 'tool-label-import-article',
             'tool-label-attach-pdf', 'tool-label-download-pdf', 'tool-label-web-snapshot',
             'tool-label-update-field', 'tool-label-generate-image',
-            'tool-label-edit-tool', 'tool-label-delete-tool',
             'tool-label-update-tags', 'tool-label-create-collection',
             'tool-label-add-collection', 'tool-label-get-collections',
             'tool-label-remove-collection', 'tool-label-move-collection',

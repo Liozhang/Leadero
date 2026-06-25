@@ -303,7 +303,11 @@
     </html:div>
     </html:div>
 
-    <!-- Hidden: legacy elements kept for prefProvider.ts compatibility -->
+    <!-- Hidden: legacy elements kept for prefProvider.ts compatibility.
+         Listeners are still bound in bindUnifiedEvents(), but elements are
+         display:none so the handlers are effectively unreachable from UI.
+         TODO: remove these elements and their bindings once prefProvider.ts
+         is fully migrated to the unified model list. -->
     <html:div style="display: none;">
       <button class="pref-action-link" id="leadero-provider-add-btn"></button>
       <button class="pref-action-link" id="leadero-provider-edit-btn"></button>
@@ -482,22 +486,9 @@
     <groupbox aria-label="Tools">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-tools"></html:h2></label>
 
-      <html:div class="form-grid">
-        <html:label data-l10n-id="pref-tools-custom-dir"></html:label>
-        <hbox>
-          <html:input type="text"
-            id="zotero-prefpane-__addonRef__-tools-custom-dir"
-            preference="extensions.zotero.leadero.tools.customDir"
-            style="flex: 1;"
-            data-l10n-id="pref-tools-custom-dir-placeholder" />
-          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-browse-dir" data-l10n-id="pref-tools-browse"></button>
-        </hbox>
-      </html:div>
-
       <html:div class="list-header">
         <html:span class="list-header-col" style="width: 24px;"></html:span>
         <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-list-col-name"></html:span>
-        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-tools-col-type"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-tools-list"
         style="height: var(--pref-list-height-md);">
@@ -511,7 +502,6 @@
       <hbox pack="end">
         <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-enable-all" data-l10n-id="pref-tools-enable-all"></button>
         <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-disable-all" data-l10n-id="pref-tools-disable-all"></button>
-        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-import" data-l10n-id="pref-tools-import"></button>
         <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-refresh" data-l10n-id="pref-tools-refresh"></button>
       </hbox>
       <html:span id="zotero-prefpane-__addonRef__-feedback-tools" class="connection-message"></html:span>
@@ -760,24 +750,6 @@
         <html:div class="pref-api-group-content" data-api-group-content="web-search">
           <label class="section-label" data-l10n-id="pref-api-keys-web-search"></label>
           <html:div class="form-grid">
-            <html:label data-l10n-id="pref-search-default-provider"></html:label>
-            <menulist id="zotero-prefpane-__addonRef__-search-web-provider"
-              preference="extensions.zotero.leadero.search.web.defaultProvider" native="true">
-              <menupopup>
-                <menuitem value="duckduckgo" data-l10n-id="pref-search-engine-duckduckgo" />
-                <menuitem label="Serper.dev (Google)" value="serper" data-l10n-id="pref-search-engine-serper" />
-                <menuitem label="Brave Search" value="brave" data-l10n-id="pref-search-engine-brave" />
-                <menuitem label="Tavily" value="tavily" data-l10n-id="pref-search-engine-tavily" />
-                <menuitem label="SerpAPI (Google)" value="serpapi" data-l10n-id="pref-search-engine-serpapi" />
-                <menuitem label="Google Custom Search" value="google" data-l10n-id="pref-search-engine-google" />
-                <menuitem value="perplexity" data-l10n-id="pref-search-engine-perplexity" />
-                <menuitem value="exa" data-l10n-id="pref-search-engine-exa" />
-                <menuitem label="Bing Search" value="bing" data-l10n-id="pref-search-engine-bing" />
-                <menuitem value="searxng" data-l10n-id="pref-search-engine-searxng" />
-                <menuitem value="wikipedia" data-l10n-id="pref-search-engine-wikipedia" />
-                <menuitem value="archive" data-l10n-id="pref-search-engine-archive" />
-              </menupopup>
-            </menulist>
 
             <html:label data-l10n-id="pref-api-key-serpapi"></html:label>
             <html:input type="password"
@@ -797,12 +769,12 @@
             <html:label data-l10n-id="pref-api-key-google"></html:label>
             <html:input type="password"
               id="zotero-prefpane-__addonRef__-search-web-google"
-              placeholder="Google Cloud API Key" />
+              data-l10n-id="pref-api-key-google-placeholder" />
 
             <html:label data-l10n-id="pref-api-key-google-cx"></html:label>
             <html:input type="text"
               id="zotero-prefpane-__addonRef__-search-web-google-cx"
-              placeholder="Search Engine ID" />
+              data-l10n-id="pref-api-key-google-cx-placeholder" />
 
             <html:label data-l10n-id="pref-api-key-serper"></html:label>
             <html:input type="password"
@@ -905,11 +877,6 @@
         </html:div>
         <html:div class="pref-api-group-content" data-api-group-content="patent">
           <label class="section-label" data-l10n-id="pref-api-keys-patent"></label>
-          <html:label class="pref-checkbox" style="margin-bottom: var(--pref-space-2);">
-            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-patent-enabled" />
-            <html:span data-l10n-id="pref-patent-enabled"></html:span>
-          <html:span class="feature-desc pref-indent-desc" data-l10n-id="pref-patent-enabled-desc"></html:span>
-          </html:label>
           <html:div class="form-grid">
             <html:label data-l10n-id="pref-api-key-uspto"></html:label>
             <html:input type="password"
