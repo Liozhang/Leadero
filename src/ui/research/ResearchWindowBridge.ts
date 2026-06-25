@@ -12,73 +12,7 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-
-/** All locale keys used by Research Dashboard React UI */
-const RESEARCH_LOCALE_KEYS: string[] = [
-  // Window title & nav
-  'research-dash-title',
-  // Filter tabs
-  'research-filter-all', 'research-filter-running', 'research-filter-paused', 'research-filter-completed',
-  // Task card
-  'research-status-running', 'research-status-paused', 'research-status-completed', 'research-status-failed', 'research-status-cancelled',
-  // Empty state
-  'research-empty-title', 'research-empty-desc', 'research-empty-tip', 'research-empty-start',
-  'research-no-sessions',
-  // New form
-  'research-form-question', 'research-form-question-placeholder',
-  'research-form-topic-name', 'research-form-topic-name-placeholder',
-  'research-form-keywords', 'research-form-keywords-placeholder',
-  'research-form-field', 'research-form-field-placeholder',
-  'research-form-scope', 'research-form-scope-placeholder',
-  'research-form-collection', 'research-form-collection-all',
-  'research-form-start', 'research-form-starting', 'research-form-cancel',
-  'research-form-hint',
-  // Progress
-  'research-progress-title', 'research-tool-calls', 'research-cancel',
-  'research-phase-exploration', 'research-phase-deep-dive', 'research-phase-outline',
-  'research-phase-writing', 'research-phase-review',
-  'research-dimensions-title', 'research-sections-title',
-  'research-phase-label', 'research-dimension-label',
-  // Report view
-  'research-report-title', 'research-report-confidence',
-  'research-report-tab-report', 'research-report-tab-bibliography', 'research-report-tab-evidence-map',
-  'research-report-copy', 'research-report-export', 'research-report-date',
-  'research-report-empty', 'research-bibliography-empty',
-  // Evidence Map tab
-  'research-evidence-map-empty', 'research-evidence-map-stat-entries',
-  'research-evidence-map-stat-linked', 'research-evidence-map-stat-contradictions',
-  'research-evidence-map-contradictions-title', 'research-evidence-map-list-title',
-  'research-evidence-map-untitled', 'research-evidence-map-warnings-title',
-  // Semantic progress direction hints (ActiveResearchView)
-  'research-direction-on_track', 'research-direction-exploring',
-  'research-direction-narrowing', 'research-direction-stuck', 'research-direction-pivoting',
-  'research-metric-evidence', 'research-metric-dimensions', 'research-metric-learnings',
-  // Error
-  'research-already-running',
-  // Resume card
-  'research-resume-title', 'research-resume', 'research-discard', 'research-start-new',
-  'research-completed-phases',
-  // Delete & actions
-  'research-delete-confirm', 'research-delete-cancel', 'research-delete-success',
-  'research-open-collection', 'research-delete-session',
-  'research-retry',
-  'research-close-hint',
-  'research-warnings-title',
-  'research-dash-notification-close',
-  // Add to Following
-  'research-add-to-following', 'research-add-to-following-pending',
-  'research-add-to-following-success', 'research-following-open-hint',
-  'research-merge-into-domain', 'research-merge-into-domain-pending',
-  'research-merge-into-domain-success',
-  // Copy & export feedback
-  'copy-success', 'copy-failed',
-  'research-export-empty', 'research-export-success', 'research-export-failed',
-  // Shared time keys (used in TaskCard)
-  'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
-  // Shared UI components
-  'error-boundary-message', 'error-boundary-retry',
-  'markdown-loading', 'searchable-select-no-match',
-];
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
 /** Lazy-loaded PipelineEngine singleton */
 function getEngine(): Promise<any> {
@@ -390,13 +324,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'locale.getAll': {
-          const api = buildLeaderoAPI();
-          const localeMap: Record<string, string> = {};
-          for (const key of RESEARCH_LOCALE_KEYS) {
-            try { localeMap[key] = api.locale.getString(key); }
-            catch { localeMap[key] = key; }
-          }
-          result = localeMap;
+          result = resolveAllLocaleKeys();
           break;
         }
         default:

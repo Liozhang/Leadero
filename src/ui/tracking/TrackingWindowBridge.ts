@@ -12,49 +12,7 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-
-/** All locale keys used by Page Monitor Dashboard React UI */
-const TRACKING_LOCALE_KEYS: string[] = [
-  // Navigation / header
-  'tracking-title', 'tracking-empty-title', 'tracking-empty-desc',
-  'tracking-refresh', 'tracking-loading',
-  // TargetList
-  'tracking-create-first', 'tracking-targets-title', 'tracking-no-targets',
-  'tracking-status-active', 'tracking-status-paused', 'tracking-status-error',
-  'tracking-status-checking',
-  // Card labels
-  'tracking-last-checked', 'tracking-never-checked', 'tracking-changes-count',
-  'tracking-url-label', 'tracking-frequency-label',
-  'tracking-pause', 'tracking-resume', 'tracking-check-now',
-  'tracking-delete-target', 'tracking-delete-target-confirm',
-  'tracking-delete-target-error',
-  // AddTargetForm
-  'tracking-add-title', 'tracking-add-btn', 'tracking-cancel', 'tracking-back',
-  'tracking-creating', 'tracking-create-error',
-  'tracking-url', 'tracking-url-placeholder', 'tracking-url-required',
-  'tracking-name', 'tracking-name-placeholder',
-  'tracking-frequency', 'tracking-frequency-manual', 'tracking-frequency-hourly',
-  'tracking-frequency-daily', 'tracking-frequency-weekly',
-  'tracking-frequency-manual-hint', 'tracking-frequency-hourly-hint',
-  'tracking-frequency-daily-hint', 'tracking-frequency-weekly-hint',
-  // TargetDetail
-  'tracking-detail-title', 'tracking-overview', 'tracking-changes',
-  'tracking-pause-target', 'tracking-resume-target',
-  'tracking-url-open', 'tracking-target-error',
-  // ChangeTimeline
-  'tracking-no-changes', 'tracking-recent-changes', 'tracking-load-more',
-  'tracking-change-severity-major', 'tracking-change-severity-minor',
-  'tracking-change-severity-trivial',
-  'tracking-change-added', 'tracking-change-removed',
-  'tracking-mark-read', 'tracking-marked-read',
-  // Notification banner
-  'tracking-unread-changes', 'tracking-view-all',
-  // Shared UI components
-  'error-boundary-message', 'error-boundary-retry',
-  'markdown-loading',
-  // Time formatting (used by formatTimeAgo)
-  'time-just-now', 'time-minutes-ago', 'time-hours-ago', 'time-days-ago',
-];
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
 export class TrackingWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
@@ -173,13 +131,7 @@ export class TrackingWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'locale.getAll': {
-          const api2 = buildLeaderoAPI();
-          const localeMap: Record<string, string> = {};
-          for (const key of TRACKING_LOCALE_KEYS) {
-            try { localeMap[key] = api2.locale.getString(key); }
-            catch { localeMap[key] = key; }
-          }
-          result = localeMap;
+          result = resolveAllLocaleKeys();
           break;
         }
 

@@ -42,6 +42,7 @@
 - **三层一致性**: locale 文件(en-US/zh-CN/zh-TW) + typings/i10n.d.ts + Bridge XXX_LOCALE_KEYS 数组必须同步
 - 最常见的遗漏是 Bridge LOCALE_KEYS 数组，因为它是独立维护的预取列表
 - 每次添加新 UI 组件或新 getString key 时，必须检查三层是否都覆盖
+- **2026-06-25 根本解决**: 通过 `scripts/gen-locale-keys.cjs` 从 typings/i10n.d.ts 自动派生 `ALL_LOCALE_KEYS`，废弃全部 7 个 Bridge 的手工 XXX_LOCALE_KEYS 数组。三层一致性降级为两层（FTL ↔ i10n.d.ts，scaffold 保证）。新增 getString key 只需保证 FTL 和 i10n.d.ts 有定义，Bridge 自动覆盖。
 
 ## Agent / Research / Session
 - **ResearchClarification tag 选择无 re-render**: 加 forceUpdate

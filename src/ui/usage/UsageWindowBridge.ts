@@ -3,89 +3,14 @@
  *
  * Handles usage.getHeatmap, usage.getStats, usage.getReadingStats,
  * usage.getReadingHeatmap, locale requests.
- * Locale queries bypass buildLeaderoAPI for lighter overhead.
+ * Locale queries are resolved directly via Fluent for lighter overhead.
  *
  * @module ui/usage/UsageWindowBridge
  */
 
 import { config } from '../../../package.json';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-
-/** All locale keys used by Token Usage Dashboard */
-const USAGE_LOCALE_KEYS: string[] = [
-  // Menu
-  'tools-open-usage',
-  // Header
-  'usage-title', 'usage-desc',
-  // Stats cards
-  'usage-total-tokens', 'usage-today-tokens', 'usage-total-calls',
-  'usage-input-tokens', 'usage-output-tokens', 'usage-cache-hit', 'usage-thinking',
-  // Breakdown tabs & headers
-  'usage-by-model', 'usage-by-feature', 'usage-by-soul',
-  'usage-col-name', 'usage-col-calls', 'usage-col-input', 'usage-col-output',
-  'usage-col-cache', 'usage-col-thinking', 'usage-col-total',
-  // Empty state
-  'usage-no-data', 'usage-no-data-desc',
-  // Error & retry
-  'usage-load-error', 'usage-retry',
-  // Time range
-  'usage-7d', 'usage-30d', 'usage-all',
-  // Heatmap
-  'usage-heatmap-title', 'usage-legend-less', 'usage-legend-more',
-  // Day labels
-  'usage-day-mon', 'usage-day-tue', 'usage-day-wed', 'usage-day-thu',
-  'usage-day-fri', 'usage-day-sat', 'usage-day-sun',
-  // Month labels
-  'usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr',
-  'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug',
-  'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec',
-  // Formatted values
-  'usage-tokens', 'usage-calls',
-  // Color labels
-  'usage-color-green', 'usage-color-blue', 'usage-color-purple', 'usage-color-orange', 'usage-color-red',
-  // Feature labels
-  'usage-feature-chat', 'usage-feature-agent', 'usage-feature-brain', 'usage-feature-embedding',
-  'usage-feature-metadata', 'usage-feature-summary', 'usage-feature-profile',
-  'usage-feature-research', 'usage-feature-vision',
-  'usage-feature-translation', 'usage-feature-unknown',
-  // Item / Collection tabs
-  'usage-by-item', 'usage-by-collection', 'usage-empty-tab',
-  // Reading Time tab
-  'usage-tab-tokens', 'usage-tab-reading',
-  'reading-total-time', 'reading-today-time', 'reading-total-sessions', 'reading-streak',
-  'reading-by-item', 'reading-by-collection',
-  'reading-heatmap-title', 'reading-minutes',
-  'reading-no-data', 'reading-no-data-desc',
-  'reading-load-error', 'reading-retry',
-  'reading-time-hours', 'reading-time-minutes-only',
-  'reading-empty-tab', 'reading-legend-less', 'reading-legend-more',
-  // Tooltip labels
-  'usage-tokens-label', 'usage-calls-label', 'reading-sessions-one', 'reading-sessions-other',
-  // Profile tab
-  'usage-tab-profile', 'profile-title', 'profile-btn-refresh', 'profile-btn-extracting',
-  'profile-btn-clear', 'profile-btn-extract', 'profile-btn-cancel',
-  'profile-section-summary', 'profile-section-dimensions', 'profile-section-facts',
-  'profile-status-bar', 'profile-empty', 'profile-empty-desc', 'profile-empty-hint',
-  'profile-extraction-failed', 'profile-extracted', 'profile-clear-confirm', 'profile-cleared', 'profile-clear-failed',
-  'profile-phase-scanning', 'profile-phase-analyzing', 'profile-phase-generating',
-  'profile-dim-research-domain', 'profile-dim-reading-style',
-  'profile-dim-interaction-style', 'profile-dim-output-preference',
-  'profile-dim-tool-preference', 'profile-dim-language-style',
-];
-
-/** Batch-resolve locale keys via Fluent, avoiding buildLeaderoAPI overhead. */
-function resolveLocaleKeys(keys: string[]): Record<string, string> {
-  const loc = addon.data.locale?.current;
-  if (!loc) return Object.fromEntries(keys.map(k => [k, k]));
-
-  const ids = keys.map(k => ({ id: `${config.addonRef}-${k}` }));
-  const msgs = loc.formatMessagesSync(ids);
-  const map: Record<string, string> = {};
-  for (let i = 0; i < keys.length; i++) {
-    map[keys[i]] = msgs?.[i]?.value || keys[i];
-  }
-  return map;
-}
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
 /** Resolve a single locale key via Fluent. */
 function resolveLocaleKey(key: string, args?: Record<string, unknown>): string {
@@ -174,7 +99,7 @@ export class UsageWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'locale.getAll': {
-          result = resolveLocaleKeys(USAGE_LOCALE_KEYS);
+          result = resolveAllLocaleKeys();
           break;
         }
         case 'profile.getModel': {

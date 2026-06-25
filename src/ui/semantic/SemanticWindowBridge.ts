@@ -12,42 +12,9 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { getString } from '../../utils/locale';
 import type { FluentMessageId } from '../../../typings/i10n';
-
-/** All locale keys used by Semantic Search React UI */
-const SEMANTIC_LOCALE_KEYS: string[] = [
-  // Tabs
-  'semantic-tab-search', 'semantic-tab-similar', 'semantic-tab-duplicates',
-  // Search
-  'semantic-placeholder', 'semantic-btn-search', 'semantic-btn-clear',
-  'semantic-searching', 'semantic-search-failed',
-  'semantic-threshold-label', 'semantic-limit-label',
-  'semantic-scope-fulltext', 'semantic-scope-metadata',
-  'semantic-build-index', 'semantic-build-cancel', 'semantic-build-confirm',
-  'semantic-build-confirm-label', 'semantic-build-cancel-confirm',
-  'semantic-rebuild-confirm-label',
-  'semantic-building', 'semantic-build-done', 'semantic-build-failed',
-  'semantic-rebuild', 'semantic-model-changed-warning',
-  // Results
-  'semantic-results-header-search', 'semantic-results-header-similar',
-  'semantic-results-header-duplicates', 'semantic-results-count',
-  'semantic-results-label', 'semantic-empty-hint', 'semantic-no-results',
-  // Onboarding
-  'semantic-onboarding-title', 'semantic-onboarding-desc',
-  // Similar
-  'semantic-no-active-pane', 'semantic-no-item-selected',
-  // Duplicates
-  'semantic-scan-btn', 'semantic-scan-desc', 'semantic-scanning',
-  'semantic-scan-failed', 'semantic-duplicate-groups',
-  'semantic-no-duplicates', 'semantic-duplicate-item',
-  'semantic-merge-confirm-title', 'semantic-merge-confirm-message',
-  // Section filter (fulltext search)
-  'semantic-section-any', 'semantic-section-intro', 'semantic-section-method',
-  'semantic-section-results', 'semantic-section-discussion', 'semantic-section-conclusion',
-  // Shared UI components
-  'error-boundary-message', 'error-boundary-retry',
-];
 
 export class SemanticWindowBridge extends BaseWindowBridge {
   /**
@@ -347,13 +314,7 @@ export class SemanticWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'locale.getAll': {
-          const api2 = buildLeaderoAPI();
-          const localeMap: Record<string, string> = {};
-          for (const key of SEMANTIC_LOCALE_KEYS) {
-            try { localeMap[key] = api2.locale.getString(key); }
-            catch { localeMap[key] = key; }
-          }
-          result = localeMap;
+          result = resolveAllLocaleKeys();
           break;
         }
 

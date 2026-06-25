@@ -13,72 +13,7 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { getPref } from '../../utils/prefs';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-
-/** All locale keys used by Brain Dashboard React UI */
-const BRAIN_LOCALE_KEYS: string[] = [
-  // Navigation
-  'brain-dash-title',
-  'brain-nav-overview', 'brain-nav-concepts', 'brain-nav-insights',
-  // Stats footer
-  'brain-stats-concepts', 'brain-stats-relations', 'brain-stats-domains',
-  // Overview
-  'brain-loading', 'brain-overview-title', 'brain-overview-desc',
-  'brain-stat-total', 'brain-stat-recent-new', 'brain-stat-relations', 'brain-stat-domains-count',
-  'brain-stat-processed', 'brain-stat-total-items', 'brain-stat-abstract',
-  'brain-progress-label', 'brain-recent-extractions', 'brain-no-extractions', 'brain-browse-all',
-  // Level names
-  'brain-level-L1', 'brain-level-L2', 'brain-level-L3', 'brain-level-L4',
-  // Knowledge type names
-  'brain-knowledge-type-method', 'brain-knowledge-type-theory', 'brain-knowledge-type-fact',
-  'brain-knowledge-type-metric', 'brain-knowledge-type-problem', 'brain-knowledge-type-tool',
-  // Knowledge type group label
-  'brain-group-by-type',
-  // Concept Browser
-  'brain-concepts-title', 'brain-concepts-desc', 'brain-search-placeholder', 'brain-all-domains',
-  'brain-no-concepts', 'brain-no-concepts-desc', 'brain-confidence', 'brain-source',
-  'brain-hide', 'brain-unhide', 'brain-show-hidden', 'brain-hidden-label',
-  // Network Graph
-  'brain-seed-label', 'brain-seed-selected',
-  'brain-seed-search-placeholder', 'brain-seed-search-empty',
-  'brain-generating', 'brain-generate-graph', 'brain-network-empty-title', 'brain-network-empty-desc',
-  'brain-network-error',
-  // Content Manager
-  'brain-export', 'brain-total-count',
-  'brain-col-concept', 'brain-col-domain', 'brain-col-level',
-  // Pagination
-  'brain-prev-page', 'brain-next-page',
-  // Digest
-  'brain-generate-digest', 'brain-digest-empty-title', 'brain-digest-empty-desc',
-  'brain-digest-overview', 'brain-digest-summary',
-  'brain-digest-overview-title',
-  // Insights
-  'brain-insights-title', 'brain-insights-desc',
-  'brain-insights-opt-network', 'brain-insights-opt-browser',
-  'brain-view-card', 'brain-view-table', 'brain-selected-count', 'brain-remove-selected',
-  // Insights — Browser Time Filter
-  'brain-filter-time-all', 'brain-filter-time-7d', 'brain-filter-time-30d',
-  // Insights — Browser Group By
-  'brain-group-by-level', 'brain-group-by-domain',
-  // Concept Detail
-  'brain-detail-close', 'brain-detail-keywords', 'brain-detail-created',
-  'brain-detail-relations', 'brain-detail-no-relations',
-  // Extraction Panel
-  'brain-extraction-title', 'brain-extraction-start', 'brain-extraction-stop',
-  'brain-extraction-mode-all', 'brain-extraction-mode-collection',
-  'brain-extraction-mode-unprocessed', 'brain-extraction-progress',
-  'brain-extraction-complete', 'brain-extraction-no-items',
-  'brain-extraction-running', 'brain-extraction-cancel',
-  'brain-extraction-processed-count', 'brain-extraction-unprocessed-count',
-  'brain-extraction-failed-count', 'brain-extraction-new-concepts',
-  'brain-extraction-not-enabled',
-  'brain-extraction-already-running', 'brain-extraction-queue-busy',
-  'brain-extraction-no-agent-model',
-  'brain-extraction-error',
-  // Item / Collection filters
-  'brain-filter-all', 'brain-filter-item', 'brain-filter-collection',
-  // SearchableSelect
-  'searchable-select-no-match',
-];
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
 export class BrainWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
@@ -300,13 +235,7 @@ export class BrainWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'locale.getAll': {
-          const api2 = buildLeaderoAPI();
-          const localeMap: Record<string, string> = {};
-          for (const key of BRAIN_LOCALE_KEYS) {
-            try { localeMap[key] = api2.locale.getString(key); }
-            catch { localeMap[key] = key; }
-          }
-          result = localeMap;
+          result = resolveAllLocaleKeys();
           break;
         }
         default:
