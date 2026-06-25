@@ -170,7 +170,6 @@ function buildDiffTool(
     format: 'prompt',
     promptBody,
     argNames: ['oldContent', 'newContent'],
-    allowedTools: [],
   };
 }
 

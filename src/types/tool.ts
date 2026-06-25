@@ -17,9 +17,6 @@ export interface ToolConfig {
   argNames?: string[];
   shell?: string;
   model?: string;
-  allowedTools?: string[];
-  whenToUse?: string;
-  rawFrontmatter?: Record<string, any>;
 }
 
 export interface ToolParameter {
