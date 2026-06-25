@@ -38,7 +38,6 @@ function _getString(
   localeString: FluentMessageId,
   options: { branch?: string | undefined; args?: Record<string, unknown>; fallback?: string } = {},
 ): string {
-  if (!addon.data?.locale?.current) initLocale();
   const localStringWithPrefix = `${config.addonRef}-${localeString}`;
   const { branch, args, fallback } = options;
   const pattern = addon.data.locale?.current.formatMessagesSync([

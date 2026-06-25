@@ -34,7 +34,7 @@ class AgentSessionStore {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    // 版本号从 DB 读取
+    // Read schema version from DB
     await Zotero.DB.queryAsync(
       `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
     );
@@ -47,7 +47,7 @@ class AgentSessionStore {
     if (currentVersion < SCHEMA_VERSION) {
       await this.createTables();
     } else {
-      // 表已存在但仍检查列完整性（防止 DB 部分迁移的情况）
+      // Table exists — still check column integrity (in case of partial migration)
       const tableExists = (await Zotero.DB.queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'"
       )) as any[];

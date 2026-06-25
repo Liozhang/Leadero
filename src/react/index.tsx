@@ -97,9 +97,13 @@ function mountDashboard(
     </Provider>
   );
 
-  // Render immediately — locale loads in background
-  root.render(wrapped);
-  initLocaleCache().catch(() => {});
+  // Wait for locale cache before rendering so the first paint has all strings.
+  // initLocaleCache is fast (<100ms typically — single postMessage round-trip),
+  // and the 5s timeout is just a safety net for bridge failure.
+  const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+  Promise.race([initLocaleCache(), localeTimeout])
+    .then(() => root.render(wrapped))
+    .catch(() => root.render(wrapped));
 }
 
 let roots = new Map<HTMLElement, Root>();

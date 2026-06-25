@@ -156,8 +156,6 @@ async function onLoad() {
   await Zotero.initializationPromise;
   await Zotero.uiReadyPromise;
 
-  // Locale initialized by leadero.js bundle (self-healing in getString)
-
   Zotero.UIProperties.registerRoot(document.documentElement);
 
   // Localize window title via Fluent

@@ -18,12 +18,12 @@ import type { ProfileDimension, DimensionData, UserModelResult } from "../../typ
 import { z } from "zod";
 import { GLOBAL_SOUL_ID } from "../../utils/constants";
 
-const MAX_SESSIONS = 50;
-const MAX_CHUNKS = 10;
+const MAX_SESSIONS = 50;          // Cap to avoid excessive LLM context loading
+const MAX_CHUNKS = 10;            // Hard cap per chunk-split to stay within context window
 const MIN_DIALOG_MESSAGES = 3;  // At least 3 user/assistant messages (e.g. 1 question + 1 answer + 1 follow-up)
 const MIN_USER_CHARS = 50;    // At least 50 chars of user input (short questions are valid)
-const CHUNK_CONTEXT_RATIO = 0.5;
-const CHARS_PER_TOKEN = 2.5;
+const CHUNK_CONTEXT_RATIO = 0.5;  // Use 50% of context window per chunk
+const CHARS_PER_TOKEN = 2.5;    // Rough heuristic for token estimation
 
 // ── Zod schemas for LLM extraction ────────────────────────────
 
