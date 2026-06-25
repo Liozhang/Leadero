@@ -51,24 +51,6 @@ export function bindActionButtons() {
 
   // ── Tools ──
 
-  // Tools: Browse directory button
-  const browseDirBtn = doc.getElementById(`${PREFIX}-tools-browse-dir`);
-  browseDirBtn?.addEventListener("click", async () => {
-    try {
-      const { selectFolder } = await import("../../utils/filePicker");
-      const dirPath = await selectFolder(getString("prefs-select-tools-dir"));
-      if (!dirPath) return;
-
-      const dirInput = doc.getElementById(`${PREFIX}-tools-custom-dir`) as HTMLInputElement | null;
-      if (dirInput) {
-        dirInput.value = dirPath as string;
-        setPref("tools.customDir", dirPath as string);
-      }
-    } catch (e) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-browse-dir-failed"));
-    }
-  });
-
   // Tools: Enable all
   const enableAllBtn = doc.getElementById(`${PREFIX}-tools-enable-all`);
   enableAllBtn?.addEventListener("click", () => {
@@ -86,45 +68,6 @@ export function bindActionButtons() {
     updateToolsList(doc);
     reapplyListFilter(doc, `${PREFIX}-tools-list`);
     showFeedback(doc, `${PREFIX}-feedback-tools`, getString("pref-tools-disabled-all"), false);
-  });
-
-  // Tools: Import
-  const importToolBtn = doc.getElementById(`${PREFIX}-tools-import`);
-  importToolBtn?.addEventListener("click", async () => {
-    try {
-      const { openFile } = await import("../../utils/filePicker");
-      const filePath = await openFile({
-        title: getString("prefs-select-tool-file"),
-        filters: [{ name: "Markdown", extensions: ["md"] }],
-      });
-      if (!filePath) return;
-
-      const content = await Zotero.File.getContentsAsync(filePath as string);
-
-      const customDir = getPref("tools.customDir") as string;
-      if (!customDir) {
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-tools-dir-required"));
-        return;
-      }
-
-      try {
-        const destDir = Zotero.File.pathToFile(customDir);
-        if (!destDir || !destDir.isDirectory()) {
-          destDir.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o755);
-        }
-        const destFile = destDir.clone();
-        const fileName = (filePath as string).split(/[/\\]/).pop() || "tool.md";
-        destFile.append(fileName);
-        await Zotero.File.putContentsAsync(destFile, content as string);
-        await ToolManager.reload();
-        updateToolsList(doc);
-        showFeedback(doc, `${PREFIX}-feedback-tools`, getString("pref-tools-imported"), false);
-      } catch (e) {
-        Services.prompt.alert(NULL_WIN, "Leadero", getString("prefs-tools-import-failed", { args: { error: (e as Error).message } }));
-      }
-    } catch (e) {
-      Services.prompt.alert(NULL_WIN, "Leadero", (e as Error).message || getString("pref-file-picker-failed"));
-    }
   });
 
   // Tools: Refresh
@@ -418,16 +361,6 @@ export function initCollapsiblePanels(doc: Document) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
     });
   });
-
-  // Patent enabled toggle
-  const patentToggle = doc.getElementById(`${PREFIX}-patent-enabled`) as HTMLInputElement | null;
-  if (patentToggle) {
-    patentToggle.checked = (getPref("patent.enabled") as boolean) ?? false;
-    patentToggle.addEventListener("change", () => {
-      setPref("patent.enabled", patentToggle.checked);
-      updateApiGroupCounts(doc);
-    });
-  }
 
   // Update API key group counts
   updateApiGroupCounts(doc);

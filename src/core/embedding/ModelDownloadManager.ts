@@ -64,6 +64,8 @@ export interface DownloadProgress {
   percent: number;
   /** True when this file is complete */
   completed: boolean;
+  /** Optional status message (e.g. "mirror-failed") */
+  message?: string;
 }
 
 export type ProgressCallback = (progress: DownloadProgress) => void;
@@ -260,6 +262,18 @@ class ModelDownloadManager {
           break;
         } catch (e: any) {
           lastError = `${mirror.name}: ${e.message || String(e)}`;
+          // Notify UI about mirror failure before trying the next one
+          if (onProgress) {
+            onProgress({
+              file: file.path,
+              mirror: mirror.name,
+              downloadedBytes: 0,
+              totalBytes: 0,
+              percent: 0,
+              completed: false,
+              message: "mirror-failed",
+            });
+          }
         }
       }
 
@@ -281,16 +295,48 @@ class ModelDownloadManager {
     mirrorName: string,
     onProgress?: ProgressCallback,
   ): Promise<void> {
-    // responseType "binary" is not a valid XHR responseType and would throw
-    // SyntaxError; "arraybuffer" is the standard way to fetch binary data.
+    // Size-based timeout per mirror attempt:
+    // - Small files (configs, tokenizers) get 30 s — no need to wait 30 min
+    //   if the mirror is unreachable.
+    // - Large files (quantized ONNX) get 10 min per mirror, 30 min total
+    //   across 3 mirrors.
+    const timeout = (file.expectedSize ?? 0) > 5_000_000 ? 600_000 : 30_000;
+
     // errorDelayMax: 0 disables Zotero.HTTP's built-in 5xx retry loop
     // (default 1 hour) so we fall through to the next mirror immediately.
-    // `as any` is required because Zotero's typings don't expose errorDelayMax.
+    // requestObserver receives the XHR after open() / before send(), letting
+    // us attach an onprogress listener for real-time download progress.
+    // `as any` is required because Zotero's typings don't expose these options.
     const response = await Zotero.HTTP.request("GET", url, {
       headers: { ...LEADERO_HTTP_HEADERS },
       responseType: "arraybuffer",
-      timeout: 1800000, // 30 min cap for large quantized onnx (~560MB)
+      timeout,
       errorDelayMax: 0,
+      requestObserver: (xhr: XMLHttpRequest) => {
+        if (!onProgress) return;
+        xhr.addEventListener("progress", (e: ProgressEvent) => {
+          if (e.lengthComputable && e.total > 0) {
+            onProgress({
+              file: file.path,
+              mirror: mirrorName,
+              downloadedBytes: e.loaded,
+              totalBytes: e.total,
+              percent: Math.round((e.loaded / e.total) * 100),
+              completed: false,
+            });
+          } else if (e.loaded > 0) {
+            // Server didn't send Content-Length; show bytes downloaded
+            onProgress({
+              file: file.path,
+              mirror: mirrorName,
+              downloadedBytes: e.loaded,
+              totalBytes: 0,
+              percent: 0,
+              completed: false,
+            });
+          }
+        });
+      },
     } as any);
 
     if (response.status >= 400) {

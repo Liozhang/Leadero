@@ -58,7 +58,15 @@ export function showProgressNotification(
     (globalThis as any).setTimeout(() => {
       progressWindowManager.close(windowID);
     }, 5000);
-  } catch {
-    // Progress window unavailable — ignore.
+  } catch (e) {
+    // Progress window unavailable — fall back to debug log.
+    try {
+      Zotero.debug(
+        "[Leadero] showProgressNotification failed: " +
+          ((e as Error)?.message ?? String(e)),
+      );
+    } catch (_) {
+      // Zotero.debug itself unavailable — nothing more we can do.
+    }
   }
 }

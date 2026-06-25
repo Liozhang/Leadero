@@ -30,6 +30,23 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
       break;
 
     case "unload": {
+      // 关闭所有打开的 modal，避免 overlay 留在已分离 DOM 上导致内存泄漏
+      // （用户在 model/agent/prompt 编辑 modal 打开状态下关闭首选项窗口时发生）
+      if (prefWindow) {
+        try {
+          const overlays = prefWindow.document.querySelectorAll(".modal-overlay");
+          overlays.forEach((modal: Element) => {
+            const el = modal as HTMLElement;
+            if (el.style.display !== "none") {
+              el.style.display = "none";
+              el.style.animation = "";
+              delete (el as any)._closing;
+            }
+          });
+        } catch (e) {
+          Zotero.debug(`[Leadero] unload modal cleanup failed: ${e}`);
+        }
+      }
       // 面板关闭时若 API key 有变更，后台异步触发 provider 健康检查
       if (addon.data.prefs?._healthDirty) {
         addon.data.prefs._healthDirty = false;

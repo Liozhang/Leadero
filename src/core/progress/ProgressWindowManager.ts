@@ -72,8 +72,6 @@ class ProgressWindowManager {
     let linesArray: string[];
     if (typeof lines === "string") {
       linesArray = [lines];
-    } else if (!Array.isArray(lines)) {
-      linesArray = [String(lines)];
     } else {
       // Convert ProgressLine[] to string[]
       linesArray = lines.map((l) => {
@@ -108,7 +106,11 @@ class ProgressWindowManager {
   }
 
   startLoading(windowID: number): void {
-    this.addLines(windowID, [{ type: "default", text: "Processing...", icon: "⏳" }]);
+    this.addLines(windowID, [{
+      type: "default",
+      text: getString("progress-status-processing"),
+      icon: "⏳",
+    }]);
   }
 
   showSuccess(windowID: number, message: string): void {
@@ -149,9 +151,11 @@ class ProgressWindowManager {
 
     try {
       await operation(windowID);
-      this.showSuccess(windowID, "Completed");
+      this.showSuccess(windowID, getString("progress-status-completed"));
     } catch (e) {
-      this.showError(windowID, `Error: ${(e as Error).message}`);
+      this.showError(windowID, getString("progress-error-prefix", {
+        args: { message: (e as Error).message ?? String(e) },
+      }));
     } finally {
       // Auto-close after 3 seconds
       (globalThis as any).setTimeout(() => {
@@ -177,18 +181,39 @@ class ProgressWindowManager {
   /**
    * Poll every 500ms; invoke callback when windowID is no longer active.
    * Used to detect user-initiated close (X button).
+   *
+   * Returns a handle with a `cancel()` method so callers can stop the
+   * polling timer when the operation completes normally — otherwise the
+   * timer keeps running until the window is closed, which never happens
+   * for long operations whose window is auto-closed via `close()`.
    */
-  onWindowClose(windowID: number, callback: () => void): void {
+  onWindowClose(
+    windowID: number,
+    callback: () => void,
+  ): { cancel: () => void } {
+    let cancelled = false;
+    let callbackFired = false;
     const timer = (globalThis as any).setInterval(() => {
+      if (cancelled) return;
       if (!this.isActive(windowID)) {
         (globalThis as any).clearInterval(timer);
-        try {
-          callback();
-        } catch (e) {
-          Zotero.debug("[Leadero] onWindowClose callback failed: " + e);
+        if (!callbackFired) {
+          callbackFired = true;
+          try {
+            callback();
+          } catch (e) {
+            Zotero.debug("[Leadero] onWindowClose callback failed: " + e);
+          }
         }
       }
     }, 500);
+    return {
+      cancel: () => {
+        if (cancelled) return;
+        cancelled = true;
+        (globalThis as any).clearInterval(timer);
+      },
+    };
   }
 
   /**
@@ -221,8 +246,9 @@ class ProgressWindowManager {
     progressWindowManager.addLines(windowID, [initLine]);
     progressWindowManager.setProgress(windowID, 0);
 
-    // Detect user-initiated close (X button).
-    progressWindowManager.onWindowClose(windowID, () => {
+    // Detect user-initiated close (X button). Hold the cancel handle so
+    // done/error/close can stop the polling timer once the operation ends.
+    const closePollCancel = progressWindowManager.onWindowClose(windowID, () => {
       cancelled = true;
     });
 
@@ -273,6 +299,7 @@ class ProgressWindowManager {
       done(): void {
         if (cancelled || !progressWindowManager.isActive(windowID)) return;
         phase = "done";
+        closePollCancel.cancel();
         const elapsed = startTime > 0 ? ((Date.now() - startTime) / 1000).toFixed(1) : "0";
         const countForMsg = lastCurrent > 0 ? lastCurrent : lastTotal;
         const msg = getString("embedding-progress-done", {
@@ -288,6 +315,7 @@ class ProgressWindowManager {
       error(message?: string): void {
         if (cancelled || !progressWindowManager.isActive(windowID)) return;
         phase = "error";
+        closePollCancel.cancel();
         progressWindowManager.showError(
           windowID,
           message ?? "Embedding failed",
@@ -306,6 +334,7 @@ class ProgressWindowManager {
       },
 
       close(): void {
+        closePollCancel.cancel();
         progressWindowManager.close(windowID);
       },
     };

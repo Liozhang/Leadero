@@ -15,15 +15,10 @@ import { getPref, getPrefDynamic } from "../../utils/prefs";
 import providerHealthChecker from "../search/ProviderHealthChecker";
 
 /**
- * Patent tools are injected only when:
- *  1. patent.enabled === true (user explicitly toggled on), AND
- *  2. At least one patent provider has confirmed connectivity (health = "ok").
- *
- * Falls back to "any key configured" if health checks haven't run yet (startup race),
- * so existing installations continue working until the first health check completes.
+ * Patent tools are injected when at least one patent provider has confirmed connectivity
+ * (health = "ok"), or falls back to "any key configured" if health checks haven't run yet.
  */
 function patentTools(): string[] {
-  if (!getPref("patent.enabled")) return [];
   const hasOk = providerHealthChecker.getAvailablePatentProviders().length > 0;
   if (hasOk) return ["search-patents", "get-patent-details"];
   // Fallback: no health data yet, check raw key presence

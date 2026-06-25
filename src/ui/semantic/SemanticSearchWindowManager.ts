@@ -57,11 +57,10 @@ class SemanticWindowManager {
     bridge.initialize(searchWin);
     (searchWin as any).__semanticBridge = bridge;
 
-    // Clean up on window close
+    // Clean up references on window close; XUL onUnload handles bridge.destroy()
     searchWin.addEventListener(
       'unload',
       () => {
-        this.bridgeInstance?.destroy();
         this.searchWin = null;
         this.bridgeInstance = null;
       },
@@ -77,7 +76,6 @@ class SemanticWindowManager {
         // Ignore
       }
     }
-    this.bridgeInstance?.destroy();
     this.searchWin = null;
     this.bridgeInstance = null;
   }

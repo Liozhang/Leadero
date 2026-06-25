@@ -3,6 +3,7 @@
 import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import { PREFIX, NULL_WIN, clearTestStatus } from "./prefUtils";
+import type { DownloadProgress } from "../../core/embedding/ModelDownloadManager";
 
 // ---------- Visibility & Status ----------
 
@@ -100,9 +101,22 @@ export function initEmbeddingConfigUI(doc: Document) {
     try {
       const { default: downloadMgr } = await import("../../core/embedding/ModelDownloadManager");
       const modelName = localModelMenulist?.value || "Xenova/all-MiniLM-L6-v2";
-      const result = await downloadMgr.downloadModel(modelName, (progress: any) => {
-        if (statusEl && progress.file) {
-          statusEl.textContent = `${progress.file} ${progress.percent}%`;
+      const result = await downloadMgr.downloadModel(modelName, (progress: DownloadProgress) => {
+        if (!statusEl || !progress.file) return;
+        if (progress.message === "mirror-failed") {
+          statusEl.textContent = getString("pref-embedding-local-mirror-failed", {
+            args: { mirror: progress.mirror || "" },
+          });
+        } else {
+          const mirror = progress.mirror ? ` [${progress.mirror}]` : "";
+          if (progress.totalBytes > 0 && progress.percent > 0) {
+            statusEl.textContent = `${progress.file}${mirror} ${progress.percent}%`;
+          } else if (progress.downloadedBytes > 0) {
+            const mb = (progress.downloadedBytes / 1_000_000).toFixed(1);
+            statusEl.textContent = `${progress.file}${mirror} ${mb}MB`;
+          } else {
+            statusEl.textContent = `${progress.file}${mirror} ${getString("pref-embedding-local-connecting")}`;
+          }
         }
       });
       if (result.success) {
