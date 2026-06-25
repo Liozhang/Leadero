@@ -4,6 +4,7 @@ import contextCompactor from "./ContextTruncator";
 import { buildCompactBoundary } from "./ContextTruncator";
 import { generateResearchSummary } from "./ConversationCompactor";
 import { extractItemIds } from "../../utils/extractItemIds";
+import { KEEP_RECENT_ROUNDS, MESSAGES_PER_ROUND } from "./constants";
 
 /**
  * Error recovery logic extracted from AgentEngine.executeInternal.
@@ -19,13 +20,13 @@ export async function emergencyCompact(
   messages: AIMessage[],
   question: string,
 ): Promise<AIMessage[] | null> {
-  const KEEP_RECENT = 6; // 3 rounds (user+assistant pairs)
-  if (messages.length <= KEEP_RECENT + 1) return null; // nothing to compress
+  const keepRecentCount = KEEP_RECENT_ROUNDS * MESSAGES_PER_ROUND;
+  if (messages.length <= keepRecentCount + 1) return null; // nothing to compress
 
   const systemMsg = messages[0];
   const history = messages.slice(1);
-  const oldMessages = history.slice(0, -KEEP_RECENT);
-  const recentMessages = history.slice(-KEEP_RECENT);
+  const oldMessages = history.slice(0, -keepRecentCount);
+  const recentMessages = history.slice(-keepRecentCount);
 
   // Try AI summarization first
   const summary = await summarizeConversation(question, oldMessages);

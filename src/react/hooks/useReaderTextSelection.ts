@@ -1,6 +1,6 @@
 /**
  * Hook that listens for PDF text selection changes in the Zotero reader
- * and dispatches structured quote data (text + metadata) for QuoteBadges UI.
+ * and dispatches structured quote data (text + metadata) for QuoteChip UI.
  *
  * Listens directly to PDF iframe's 'selectionchange' DOM event.
  *

@@ -43,7 +43,7 @@ const LEGACY_DIMENSIONS: EntityType[] = [
 /** Dimensions considered "sparse" if entity count is below threshold */
 const SPARSE_THRESHOLD = 2;
 
-/** Max tokens budget for entity summary injection (~60 chars per entity) */
+/** Max chars budget for entity summary injection (~1250 tokens at 4 chars/token) */
 const MAX_ENTITY_SUMMARY_CHARS = 5000;
 
 export interface IncrementalContext {
@@ -81,7 +81,7 @@ export async function buildIncrementalContext(domain: ResearchDomain): Promise<I
   const emptyDimensions: EntityType[] = [];
   const sparseDimensions: EntityType[] = [];
   for (const dim of allDimsToCheck) {
-    const count = countsByType[dim] || 0;
+    const count = countsByType[dim] ?? 0;
     if (count === 0) {
       emptyDimensions.push(dim);
     } else if (count < SPARSE_THRESHOLD) {
@@ -158,7 +158,7 @@ async function buildEntitySummary(
   const maxPerType = totalEntities > 200 ? 5 : 20;
 
   for (const dim of dimTypes) {
-    const count = countsByType[dim] || 0;
+    const count = countsByType[dim] ?? 0;
     if (count === 0) continue;
 
     try {
@@ -265,7 +265,7 @@ export async function syncToBrain(
           domain: domainName,
           level: 'L1',
           keywords,
-          confidence: entity.confidence || 0.5,
+          confidence: entity.confidence ?? 0.5,
           metadata: { source: 'discovery', domainId, entityType: entity.entity_type },
         });
       } catch (e) {

@@ -2,6 +2,7 @@
 
 import type { EntityType } from "../../../../types/discovery";
 import type { EntityEvidence } from "../../../../types/discovery";
+import { DEFAULT_AI_WEIGHT } from "../../../../utils/constants";
 
 function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
@@ -40,7 +41,7 @@ const handlers = {
         maxResultsPerRound: maxResults,
         maxTotalResults: maxResults,
         scoreThreshold: 30,
-        aiWeight: 0.7,
+        aiWeight: DEFAULT_AI_WEIGHT,
       });
 
       const formatted = (result.papers || []).map((r: any) => ({
@@ -105,7 +106,7 @@ const handlers = {
       );
       if (duplicate) {
         // Update existing entity if new info has higher confidence
-        if ((args.confidence || 0.8) > duplicate.confidence) {
+        if ((args.confidence ?? 0.8) > duplicate.confidence) {
           await store.updateEntity(duplicate.id, {
             description: args.description || duplicate.description,
             confidence: args.confidence ?? 0.8,
@@ -290,7 +291,7 @@ const handlers = {
         source: args.source,
         title: args.title,
         excerpt: args.excerpt,
-        confidence: args.confidence || 'medium',
+        confidence: args.confidence ?? 'medium',
         parentItemId: args.parentItemId,
         miningRunId: args.miningRunId,
       });

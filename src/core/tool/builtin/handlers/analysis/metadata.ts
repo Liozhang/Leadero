@@ -15,7 +15,7 @@ async function analyzeLibraryJournals(): Promise<Array<{ journal: string; count:
       if (item) {
         const pub = item.getField("publicationTitle");
         if (pub) {
-          journalCount.set(pub, (journalCount.get(pub) || 0) + 1);
+          journalCount.set(pub, (journalCount.get(pub) ?? 0) + 1);
         }
       }
     }
@@ -51,7 +51,7 @@ async function getJournalStats(
         if (year > 0) years.push(year);
         for (const t of item.getTags()) {
           const tag = (t as any).tag || t;
-          tagCount.set(tag, (tagCount.get(tag) || 0) + 1);
+          tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
         }
       }
     }
@@ -84,7 +84,7 @@ const handlers = {
     maxTags?: number;
     source?: "keyword" | "fulltext" | "similar";
   }): Promise<any> {
-    const maxTags = args.maxTags || 10;
+    const maxTags = args.maxTags ?? 10;
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
@@ -117,7 +117,7 @@ const handlers = {
         for (const t of simItem.getTags()) {
           const tag = (t as any).tag || t;
           if (!existingTags.has(tag.toLowerCase())) {
-            tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+            tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
           }
         }
       }
@@ -236,7 +236,7 @@ const handlers = {
       for (const item of items) {
         const date = (item.getField("date") || "").slice(0, 4);
         if (/^\d{4}$/.test(date)) {
-          yearMap.set(date, (yearMap.get(date) || 0) + 1);
+          yearMap.set(date, (yearMap.get(date) ?? 0) + 1);
         }
       }
       result.yearDistribution = Array.from(yearMap.entries())
@@ -249,7 +249,7 @@ const handlers = {
       const typeMap = new Map<string, number>();
       for (const item of items) {
         const typeName = item.getItemType(true) || "other";
-        typeMap.set(typeName, (typeMap.get(typeName) || 0) + 1);
+        typeMap.set(typeName, (typeMap.get(typeName) ?? 0) + 1);
       }
       result.typeDistribution = Array.from(typeMap.entries())
         .map(([type, count]) => ({ type, count }))
@@ -265,7 +265,7 @@ const handlers = {
         for (const c of creators) {
           if (c.creatorTypeID === (Zotero as any).CreatorTypes.getID("author")) {
             const name = [c.lastName, c.firstName].filter(Boolean).join(", ");
-            if (name) authorMap.set(name, (authorMap.get(name) || 0) + 1);
+            if (name) authorMap.set(name, (authorMap.get(name) ?? 0) + 1);
           }
         }
       }
@@ -281,7 +281,7 @@ const handlers = {
       for (const item of items) {
         const tags = item.getTags?.() || [];
         for (const t of tags) {
-          tagMap.set(t.tag, (tagMap.get(t.tag) || 0) + 1);
+          tagMap.set(t.tag, (tagMap.get(t.tag) ?? 0) + 1);
         }
       }
       result.topTags = Array.from(tagMap.entries())
@@ -299,7 +299,7 @@ const handlers = {
     maxResults?: number;
   }): Promise<any> {
     const strategy = args.strategy || "hybrid";
-    const maxResults = args.maxResults || 10;
+    const maxResults = args.maxResults ?? 10;
     const item = Zotero.Items.get(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 

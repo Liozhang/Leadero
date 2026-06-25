@@ -41,7 +41,7 @@ class WebSearchProvider {
     error?: string;
   }> {
     const provider = options.provider || this.getDefaultProvider();
-    const maxResults = Math.min(options.maxResults || 10, 20);
+    const maxResults = Math.min(options.maxResults ?? 10, 20);
 
     // Defense-in-depth: reject providers that failed connectivity test
     if (providerHealthChecker.getStatus(provider) === "unreachable") {

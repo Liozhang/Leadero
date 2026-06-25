@@ -105,7 +105,7 @@ class DOIIndex {
   }
 
   /**
-   * Fuzzy match by title — returns best match with Jaccard similarity
+   * Fuzzy match by title — returns best match with Overlap Coefficient
    * on word overlap. Returns null if no match exceeds threshold.
    */
   findFuzzyByTitle(title: string, threshold = 0.5): { itemId: number; score: number } | null {

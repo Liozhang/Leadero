@@ -24,8 +24,8 @@ export async function getStats(): Promise<ChatHistoryStats> {
     totalSessions: 0,
     totalMessages: 0,
     bySoul: {},
-    oldestSession: timeRange[0]?.oldest || 0,
-    newestSession: timeRange[0]?.newest || 0,
+    oldestSession: timeRange[0]?.oldest ?? 0,
+    newestSession: timeRange[0]?.newest ?? 0,
   };
 
   for (const row of sessionRows || []) {

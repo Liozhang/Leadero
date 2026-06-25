@@ -102,7 +102,7 @@ export function bindPdfParserAndDiscoveryEvents(doc: Document) {
     const mineruTimeout = doc.getElementById(`${PREFIX}-mineru-timeout`) as HTMLInputElement | null;
     if (mineruTimeout) {
       mineruTimeout.value = String((getPref("pdfParser.mineru.timeout") as number | null) ?? 300);
-      mineruTimeout.addEventListener("input", () => setPref("pdfParser.mineru.timeout", Number(mineruTimeout.value) || 300));
+      mineruTimeout.addEventListener("input", () => { const n = Number(mineruTimeout.value); setPref("pdfParser.mineru.timeout", isNaN(n) ? 300 : n); });
     }
 
     // MinerU: Test connection

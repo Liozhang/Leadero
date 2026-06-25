@@ -112,18 +112,18 @@ class ReaderStateManager {
         updates.questionsAsked = aiState.questionsAsked;
         break;
       case "note":
-        updates.notesAdded = (aiState.notesAdded || 0) + 1;
+        updates.notesAdded = (aiState.notesAdded ?? 0) + 1;
         break;
       case "question":
-        updates.questionsAsked = (aiState.questionsAsked || 0) + 1;
+        updates.questionsAsked = (aiState.questionsAsked ?? 0) + 1;
         break;
       case "analysis":
         updates.aiAnalysisComplete = true;
         // Recalculate progress based on interactions
         const totalInteractions =
           (aiState.highlightedSections?.length ?? 0) +
-          (aiState.notesAdded || 0) +
-          (aiState.questionsAsked || 0);
+          (aiState.notesAdded ?? 0) +
+          (aiState.questionsAsked ?? 0);
         updates.aiProgress = Math.min(1, totalInteractions / 10); // Assume 10 interactions = complete
         break;
     }
@@ -157,7 +157,7 @@ class ReaderStateManager {
 
   async getProgress(readerInstanceID: string): Promise<number> {
     const aiState = await this.getAIState(readerInstanceID);
-    return aiState?.aiProgress || 0;
+    return aiState?.aiProgress ?? 0;
   }
 
   async setProgress(readerInstanceID: string, progress: number): Promise<void> {
@@ -227,7 +227,7 @@ class ReaderStateManager {
     const toDelete: string[] = [];
 
     for (const [id, state] of this.stateCache) {
-      const lastInteraction = state.aiState?.lastAIInteraction || 0;
+      const lastInteraction = state.aiState?.lastAIInteraction ?? 0;
       if (now - lastInteraction > maxAge) {
         toDelete.push(id);
       }

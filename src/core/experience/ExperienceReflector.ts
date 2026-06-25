@@ -72,7 +72,7 @@ export async function reflect(options?: {
         const failureByTool = new Map<string, number>();
         for (const f of failures) {
           const tool = f.toolId || 'unknown';
-          failureByTool.set(tool, (failureByTool.get(tool) || 0) + 1);
+          failureByTool.set(tool, (failureByTool.get(tool) ?? 0) + 1);
         }
         const topFailureTools = [...failureByTool.entries()]
           .sort((a, b) => b[1] - a[1])

@@ -526,8 +526,8 @@ export async function extractImagesFromPdf(
       if (!subtype || subtype.decodeText() !== "Image") continue;
       diagIsImage++;
 
-      const width = dict.lookup(asPDFName("Width"))?.numberValue || 0;
-      const height = dict.lookup(asPDFName("Height"))?.numberValue || 0;
+      const width = dict.lookup(asPDFName("Width"))?.numberValue ?? 0;
+      const height = dict.lookup(asPDFName("Height"))?.numberValue ?? 0;
       const contents = new Uint8Array(rawStream.contents as ArrayBuffer);
 
       if (width === 0 || height === 0) continue;

@@ -503,9 +503,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await store.deleteKnowledge(ids);
         return { success: true };
       },
-      toggleHidden: async (id: number, hidden: boolean) => {
+      setHidden: async (id: number, hidden: boolean) => {
         const { default: store } = await import('../core/brain/AcademicBrainStore');
-        await store.toggleHidden(id, hidden);
+        await store.setHidden(id, hidden);
         return { success: true };
       },
       getNetwork: async (seedConcepts: string[], depth?: number, maxNodes?: number) => {

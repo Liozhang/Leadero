@@ -200,7 +200,7 @@ const handlers = {
       await academicBrainStore.initialize();
 
       const page = args.page || 1;
-      const pageSize = Math.min(args.pageSize || 20, 100);
+      const pageSize = Math.min(args.pageSize ?? 20, 100);
       const filters = args.filters || {};
 
       const result = await academicBrainStore.searchKnowledge(
@@ -577,7 +577,7 @@ const handlers = {
       // Gap: domain coverage
       const domainCount = Object.keys(stats.byDomain).length;
       if (domainCount > 0 && args?.domain) {
-        const domainItems = stats.byDomain[args.domain] || 0;
+        const domainItems = stats.byDomain[args.domain] ?? 0;
         if (domainItems === 0) {
           gaps.push({
             type: "missing_concept",

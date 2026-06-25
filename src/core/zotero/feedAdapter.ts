@@ -59,7 +59,7 @@ class FeedAdapterClass {
       refreshInterval: feed.refreshInterval,
       cleanupReadAfter: feed.cleanupReadAfter,
       cleanupUnreadAfter: feed.cleanupUnreadAfter,
-      lastUpdate: feed.lastUpdate || 0,
+      lastUpdate: feed.lastUpdate ?? 0,
       lastError: feed.lastError || "",
       dateAdded: feed.dateAdded,
       dateModified: feed.dateModified,

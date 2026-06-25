@@ -259,7 +259,7 @@ export async function captureUndo(
         // Revert: compute diff of relatedKeys and remove new ones
         const states: Array<{ id: number; relatedKeys: string[] }> = preState || [];
         return {
-          description: `Link citations (${result?.linked || 0} relations)`,
+          description: `Link citations (${result?.linked ?? 0} relations)`,
           revert: async () => {
             for (let i = 0; i < states.length; i += TX_CHUNK) {
               const batch = states.slice(i, i + TX_CHUNK);

@@ -112,7 +112,7 @@ export async function importSessions(jsonString: string): Promise<number> {
           session.title || "Imported Chat",
           session.createdAt || session.created_at || Date.now(),
           session.updatedAt || session.updated_at || Date.now(),
-          session.messageCount || session.message_count || 0,
+          session.messageCount ?? session.message_count ?? 0,
           session.pinned ? 1 : 0,
           session.context ? JSON.stringify(session.context) : null,
         ],

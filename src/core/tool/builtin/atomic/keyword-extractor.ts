@@ -67,7 +67,7 @@ function extractNgrams(text: string, maxN: number = 3): Map<string, number> {
       // Skip very short phrases
       if (phrase.length < 4) continue;
 
-      frequencies.set(phrase, (frequencies.get(phrase) || 0) + 1);
+      frequencies.set(phrase, (frequencies.get(phrase) ?? 0) + 1);
     }
   }
 

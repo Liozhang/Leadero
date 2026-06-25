@@ -1,5 +1,5 @@
 /**
- * Zotero 8 CachedTypes Integration
+ * LRU cache for AI analysis and document processing results
  *
  * Performance optimization through intelligent caching of AI analysis results
  */

@@ -272,17 +272,17 @@ class ReadingTimeStore {
       );
 
       return {
-        totalMinutes: totalRow?.total || 0,
-        todayMinutes: todayRow?.total || 0,
-        totalSessions: totalRow?.cnt || 0,
+        totalMinutes: totalRow?.total ?? 0,
+        todayMinutes: todayRow?.total ?? 0,
+        totalSessions: totalRow?.cnt ?? 0,
         byItem: itemRows.map((r: any) => ({
           itemId: r.item_id,
-          minutes: r.total || 0,
+          minutes: r.total ?? 0,
           sessions: r.cnt,
         })),
         byCollection: collectionRows.map((r: any) => ({
           collectionId: r.collection_id,
-          minutes: r.total || 0,
+          minutes: r.total ?? 0,
           sessions: r.cnt,
         })),
       };
@@ -311,7 +311,7 @@ class ReadingTimeStore {
         const d = new Date(r.recorded_at);
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const entry = dayMap.get(key) || { totalMinutes: 0, sessions: 0 };
-        entry.totalMinutes += r.duration_minutes || 0;
+        entry.totalMinutes += r.duration_minutes ?? 0;
         entry.sessions += 1;
         dayMap.set(key, entry);
       }

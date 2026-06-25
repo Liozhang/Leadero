@@ -414,7 +414,7 @@ class WebDAVBackupManager {
       "@mozilla.org/file/local;1"
     ].createInstance((globalThis as any).Ci.nsIFile);
     mainFile.initWithPath(mainZipPath);
-    const mainSize = mainFile.fileSize || 0;
+    const mainSize = mainFile.fileSize ?? 0;
 
     manifest.mainMd5 = mainMd5;
     manifest.mainSize = mainSize;
@@ -449,7 +449,7 @@ class WebDAVBackupManager {
           "@mozilla.org/file/local;1"
         ].createInstance((globalThis as any).Ci.nsIFile);
         embFile.initWithPath(embZipPath);
-        embSize = embFile.fileSize || 0;
+        embSize = embFile.fileSize ?? 0;
 
         manifest.embMd5 = embMd5;
         manifest.embSize = embSize;

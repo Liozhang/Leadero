@@ -313,7 +313,7 @@ class TokenUsageStore {
         const d = new Date(r.created_at);
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const entry = dayMap.get(key) || { totalTokens: 0, count: 0 };
-        entry.totalTokens += r.total_tokens || 0;
+        entry.totalTokens += r.total_tokens ?? 0;
         entry.count += 1;
         dayMap.set(key, entry);
       }
@@ -416,53 +416,53 @@ class TokenUsageStore {
       );
 
       return {
-        totalTokens: totalRow?.total || 0,
-        totalCalls: totalRow?.cnt || 0,
-        todayTokens: todayRow?.total || 0,
-        totalInputTokens: totalRow?.pt || 0,
-        totalOutputTokens: totalRow?.ct || 0,
-        totalCacheReadTokens: totalRow?.crt || 0,
-        totalReasoningTokens: totalRow?.rt || 0,
+        totalTokens: totalRow?.total ?? 0,
+        totalCalls: totalRow?.cnt ?? 0,
+        todayTokens: todayRow?.total ?? 0,
+        totalInputTokens: totalRow?.pt ?? 0,
+        totalOutputTokens: totalRow?.ct ?? 0,
+        totalCacheReadTokens: totalRow?.crt ?? 0,
+        totalReasoningTokens: totalRow?.rt ?? 0,
         byModel: modelRows.map((r: any) => ({
           modelId: r.model_id,
           calls: r.cnt,
-          tokens: r.total || 0,
-          inputTokens: r.pt || 0,
-          outputTokens: r.ct || 0,
-          cacheReadTokens: r.crt || 0,
-          reasoningTokens: r.rt || 0,
+          tokens: r.total ?? 0,
+          inputTokens: r.pt ?? 0,
+          outputTokens: r.ct ?? 0,
+          cacheReadTokens: r.crt ?? 0,
+          reasoningTokens: r.rt ?? 0,
         })),
         byFeature: featureRows.map((r: any) => ({
           feature: r.feature,
           calls: r.cnt,
-          tokens: r.total || 0,
-          inputTokens: r.pt || 0,
-          outputTokens: r.ct || 0,
-          cacheReadTokens: r.crt || 0,
-          reasoningTokens: r.rt || 0,
+          tokens: r.total ?? 0,
+          inputTokens: r.pt ?? 0,
+          outputTokens: r.ct ?? 0,
+          cacheReadTokens: r.crt ?? 0,
+          reasoningTokens: r.rt ?? 0,
         })),
         bySoul: soulRows.map((r: any) => ({
           soulId: r.soul_id || "",
           calls: r.cnt,
-          tokens: r.total || 0,
-          inputTokens: r.pt || 0,
-          outputTokens: r.ct || 0,
-          cacheReadTokens: r.crt || 0,
-          reasoningTokens: r.rt || 0,
+          tokens: r.total ?? 0,
+          inputTokens: r.pt ?? 0,
+          outputTokens: r.ct ?? 0,
+          cacheReadTokens: r.crt ?? 0,
+          reasoningTokens: r.rt ?? 0,
         })),
         byItem: itemRows.map((r: any) => ({
           itemId: r.item_id,
           calls: r.cnt,
-          tokens: r.total || 0,
-          inputTokens: r.pt || 0,
-          outputTokens: r.ct || 0,
+          tokens: r.total ?? 0,
+          inputTokens: r.pt ?? 0,
+          outputTokens: r.ct ?? 0,
         })),
         byCollection: collectionRows.map((r: any) => ({
           collectionId: r.collection_id,
           calls: r.cnt,
-          tokens: r.total || 0,
-          inputTokens: r.pt || 0,
-          outputTokens: r.ct || 0,
+          tokens: r.total ?? 0,
+          inputTokens: r.pt ?? 0,
+          outputTokens: r.ct ?? 0,
         })),
       };
     });

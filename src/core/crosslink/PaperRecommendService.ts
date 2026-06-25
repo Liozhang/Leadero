@@ -55,7 +55,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 function getCached(itemId: number): RecommendationResult | null {
   const entry = cache.get(itemId);
   if (!entry) return null;
-  const ts = cacheTimestamps.get(itemId) || 0;
+  const ts = cacheTimestamps.get(itemId) ?? 0;
   if (Date.now() - ts > CACHE_TTL) {
     cache.delete(itemId);
     cacheTimestamps.delete(itemId);

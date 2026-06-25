@@ -38,7 +38,7 @@ export async function tracePatentCitations(args: {
     return { error: `Could not parse patent number: "${args.patentNumber}".` };
   }
   const direction = args.direction || "both";
-  const max = Math.min(args.maxResults || 20, 50);
+  const max = Math.min(args.maxResults ?? 20, 50);
 
   const lensToken = getPrefDynamic("apis.lens.token") as string;
   if (lensToken) {
@@ -296,7 +296,7 @@ export async function linkPatentsToPapers(args: {
   if (!args.patentNumber && !args.doi) {
     return { error: "Provide either patentNumber or doi." };
   }
-  const max = Math.min(args.maxResults || 20, 50);
+  const max = Math.min(args.maxResults ?? 20, 50);
 
   try {
     if (args.patentNumber) {

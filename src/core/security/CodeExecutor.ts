@@ -3,7 +3,8 @@
  *
  * Supports multiple languages via nsIProcess (SpiderMonkey XPCOM).
  * JavaScript execution strategy:
- *   1. Prefer Node.js subprocess — can be killed on timeout / infinite loops.
+ *   1. Prefer Node.js subprocess — can be killed on timeout.
+ *      Note: fallback sandbox cannot interrupt synchronous infinite loops.
  *   2. Fallback: Cu.Sandbox with null principal (no file/network/XPCOM access).
  * Other languages spawn external processes via runwAsync + observer pattern.
  */

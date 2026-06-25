@@ -20,6 +20,8 @@ import type {
   SerializedDependencies,
 } from "../../types/agentSession";
 
+import { SQLITE_MAX_VARIABLES } from "../../utils/constants";
+
 const SCHEMA_VERSION = 2;
 
 class AgentSessionStore {
@@ -468,7 +470,7 @@ class AgentSessionStore {
     if (toDelete.length === 0) return 0;
 
     // Batch delete using IN clauses (≤999 per batch for SQLite limit)
-    const BATCH_SIZE = 999;
+    const BATCH_SIZE = SQLITE_MAX_VARIABLES;
     await Zotero.DB.executeTransaction(async () => {
       for (let i = 0; i < toDelete.length; i += BATCH_SIZE) {
         const batch = toDelete.slice(i, i + BATCH_SIZE);
@@ -615,7 +617,7 @@ class AgentSessionStore {
           success: row.result_success === 1,
           output: row.result_output || "",
           fullContent: row.result_full || "",
-          iterations: row.result_iterations || 0,
+          iterations: row.result_iterations ?? 0,
           usage: JSON.parse(row.result_usage || '{"promptTokens":0,"completionTokens":0,"totalTokens":0}'),
           actions: JSON.parse(row.result_actions || "[]") as AgentAction[],
           logs: JSON.parse(row.result_logs || "[]") as FollowerLogEntry[],
@@ -626,7 +628,7 @@ class AgentSessionStore {
       ? {
           type: row.error_type as AgentSessionError["type"],
           message: row.error_message,
-          retryCount: row.error_retry_count || 0,
+          retryCount: row.error_retry_count ?? 0,
           lastErrorAt: row.error_last_at,
         }
       : undefined;

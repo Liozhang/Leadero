@@ -7,7 +7,7 @@
  * @module core/data/JCRStore
  */
 
-const BATCH_SIZE = 900;
+import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
 import { queryPlain } from "./queryPlain";
 
@@ -121,7 +121,7 @@ class JCRStore {
   }
 
   /**
-   * Lookup a journal by exact journal name (case-sensitive, uppercase as stored).
+   * Lookup a journal by exact journal name (case-insensitive; input is auto-uppercased before query).
    */
   async lookupByName(journalName: string, year?: number): Promise<JCRRecord | null> {
     if (!journalName) return null;

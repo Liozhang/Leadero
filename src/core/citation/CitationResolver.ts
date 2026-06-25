@@ -376,7 +376,7 @@ class CitationResolver {
       if (itemId) return { itemId, confidence: 0.95 };
     }
 
-    // 3. Try title fuzzy match
+    // 4. Try title fuzzy match
     if (ref.title) {
       const result = doiIndex.findFuzzyByTitle(ref.title, 0.6);
       if (result) return { itemId: result.itemId, confidence: result.score * 0.8 };

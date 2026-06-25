@@ -23,6 +23,8 @@ export interface EmbeddingStats {
   byModel: Record<string, number>;
 }
 
+import { SAFE_BATCH_SIZE } from "../../utils/constants";
+
 class EmbeddingStore {
   private initialized = false;
 
@@ -125,7 +127,7 @@ class EmbeddingStore {
     if (itemIds.length === 0) return [];
 
     try {
-      const BATCH_SIZE = 900;
+      const BATCH_SIZE = SAFE_BATCH_SIZE;
       const allRows: any[] = [];
 
       for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
@@ -188,7 +190,7 @@ class EmbeddingStore {
         `SELECT COUNT(*) as count FROM leadero_embeddings WHERE model = ?`,
         [model],
       );
-      return rows?.[0]?.count || 0;
+      return rows?.[0]?.count ?? 0;
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getEmbeddingCount failed: ${e}`);
       throw e;
@@ -265,7 +267,7 @@ class EmbeddingStore {
          AND itemTypeID != 14`, // 14 = attachment, skip
         [model],
       );
-      return rows?.[0]?.count || 0;
+      return rows?.[0]?.count ?? 0;
     } catch (e) {
       Zotero.debug(`[Leadero] EmbeddingStore.getUnembeddedItemCount failed: ${e}`);
       throw e;

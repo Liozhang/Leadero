@@ -526,7 +526,7 @@ export async function searchPqai(
     };
   }
   try {
-    const max = Math.min(args.maxResults || 10, 25);
+    const max = Math.min(args.maxResults ?? 10, 25);
     const params = new URLSearchParams();
     params.set("q", args.query || "");
     params.set("n", String(max));

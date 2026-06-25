@@ -99,7 +99,7 @@ const handlers = {
 
         // Ensure page data is available — navigate if needed
         if (!pdfPages[pageIdx]) {
-          const totalPages = reader._internalReader?._primaryView?.pagesCount || 0;
+          const totalPages = reader._internalReader?._primaryView?.pagesCount ?? 0;
           if (pageIdx >= totalPages) {
             return { success: false, error: `Page ${pageIdx} is out of range (total: ${totalPages})` };
           }

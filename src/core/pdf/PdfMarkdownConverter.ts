@@ -15,8 +15,7 @@ import { MAX_FILE_SIZE } from "@pdf2md/core";
 import type { ConvertOptions } from "@pdf2md/core";
 
 import { readAttachmentAsArrayBuffer } from "./PdfJsEngine";
-
-const PREF_PREFIX = "extensions.zotero.leadero";
+import { PREF_PREFIX } from "../../utils/constants";
 
 export interface PdfMarkdownResult {
   success: boolean;

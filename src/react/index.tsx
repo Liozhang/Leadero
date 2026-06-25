@@ -88,7 +88,7 @@ function mountDashboard(
   const bridge = new PostMessageBridge();
   (window as any).__bridge = bridge;
   if (extraSetup) extraSetup(bridge);
-  const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
+
   const wrapped = (
     <Provider store={store}>
       <ErrorBoundary fallbackMessage={fallbackMessage}>
@@ -96,11 +96,10 @@ function mountDashboard(
       </ErrorBoundary>
     </Provider>
   );
-  Promise.race([initLocaleCache(), localeTimeout]).then(() => {
-    root.render(wrapped);
-  }).catch(() => {
-    root.render(wrapped);
-  });
+
+  // Render immediately — locale loads in background
+  root.render(wrapped);
+  initLocaleCache().catch(() => {});
 }
 
 let roots = new Map<HTMLElement, Root>();

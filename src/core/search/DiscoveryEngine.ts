@@ -291,7 +291,7 @@ Tags: ${tags || "None"}
       t: (p.title || "").slice(0, 200),
       a: (p.abstract || "").slice(0, 300),
       y: p.year || "",
-      c: p.citationCount || 0,
+      c: p.citationCount ?? 0,
       d: p.doi || "",
       q: p._queryOrigin || "",
       j: p.containerTitle || "",
@@ -366,7 +366,7 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
           const heuristic = heuristicScoreSearchResult({
             title: original.title || "",
             abstract: original.abstract || "",
-            citationCount: original.citationCount || 0,
+            citationCount: original.citationCount ?? 0,
             year: original.year || "",
             source: original.source || "",
             url: original.url || original.pdfUrl || original.oaUrl || "",
@@ -380,7 +380,7 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
             year: original.year || "",
             doi: original.doi || "",
             abstract: original.abstract || "",
-            citationCount: original.citationCount || 0,
+            citationCount: original.citationCount ?? 0,
             source: original.source || "openalex",
             containerTitle: original.containerTitle || "",
             journalName: original.journalName || original.containerTitle || undefined,
@@ -434,7 +434,7 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
     const conceptFreq = new Map<string, number>();
     for (const f of conceptFacts) {
       const name = f.key.replace(CONCEPT_MEMORY_PREFIX, "");
-      conceptFreq.set(name, (conceptFreq.get(name) || 0) + 1);
+      conceptFreq.set(name, (conceptFreq.get(name) ?? 0) + 1);
     }
     const topConcepts = [...conceptFreq.entries()]
       .sort((a, b) => b[1] - a[1])
@@ -840,7 +840,7 @@ ${JSON.stringify(summaries)}
       t: (p.title || "").slice(0, 150),
       a: (p.abstract || "").slice(0, 200),
       s: p.source || "",
-      c: p.citationCount || 0,
+      c: p.citationCount ?? 0,
     }));
 
     const prompt = `You are a technical domain resource discovery expert. Discover new research directions and resources from the following high-quality search results.

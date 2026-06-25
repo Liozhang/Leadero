@@ -40,7 +40,7 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
     } as any);
     if (s2Resp.status < 400) {
       const s2Data = JSON.parse(s2Resp.responseText ?? "");
-      result.s2CitationCount = s2Data.citationCount || 0;
+      result.s2CitationCount = s2Data.citationCount ?? 0;
       result.s2OpenAccess = !!s2Data.openAccessPdf;
     }
   } catch {
@@ -63,7 +63,7 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
     } as any);
     if (oaResp.status < 400) {
       const oaData = JSON.parse(oaResp.responseText ?? "");
-      result.oaJournalCitations = oaData?.primary_location?.source?.cited_by_count || 0;
+      result.oaJournalCitations = oaData?.primary_location?.source?.cited_by_count ?? 0;
     }
   } catch {
     // OpenAlex data optional

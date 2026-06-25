@@ -23,7 +23,7 @@ import type {
   BrainConceptStatus,
 } from '../../types/brain';
 
-const BATCH_SIZE = 900; // SQLite variable limit safety
+import { SAFE_BATCH_SIZE as BATCH_SIZE } from '../../utils/constants';
 
 class AcademicBrainStore {
   private initialized = false;
@@ -320,14 +320,14 @@ class AcademicBrainStore {
     }
   }
 
-  async toggleHidden(id: number, hidden: boolean): Promise<void> {
+  async setHidden(id: number, hidden: boolean): Promise<void> {
     try {
       await Zotero.DB.queryAsync(
         `UPDATE leadero_academic_knowledge SET is_hidden = ?, updated_at = ? WHERE id = ?`,
         [hidden ? 1 : 0, Date.now(), id],
       );
     } catch (e) {
-      Zotero.debug(`[Leadero] AcademicBrainStore.toggleHidden failed: ${e}`);
+      Zotero.debug(`[Leadero] AcademicBrainStore.setHidden failed: ${e}`);
     }
   }
 
@@ -779,11 +779,11 @@ class AcademicBrainStore {
 
       for (const row of knowledgeRows || []) {
         const domain = row.domain || 'general';
-        byDomain[domain] = (byDomain[domain] || 0) + row.count;
+        byDomain[domain] = (byDomain[domain] ?? 0) + row.count;
         const lv = row.level as BrainLevel;
-        byLevel[lv] = (byLevel[lv] || 0) + row.count;
+        byLevel[lv] = (byLevel[lv] ?? 0) + row.count;
         const kt = row.knowledge_type || 'method';
-        byKnowledgeType[kt] = (byKnowledgeType[kt] || 0) + row.count;
+        byKnowledgeType[kt] = (byKnowledgeType[kt] ?? 0) + row.count;
         totalKnowledge += row.count;
       }
 

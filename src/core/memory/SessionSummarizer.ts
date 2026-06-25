@@ -161,7 +161,7 @@ function heuristicSummarize(transcript: string): SessionSummary {
 
   const freq: Map<string, number> = new Map();
   for (const word of words) {
-    freq.set(word, (freq.get(word) || 0) + 1);
+    freq.set(word, (freq.get(word) ?? 0) + 1);
   }
 
   const stopwords = new Set([

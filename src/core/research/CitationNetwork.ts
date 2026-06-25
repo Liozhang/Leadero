@@ -85,7 +85,7 @@ class CitationNetwork {
     for (const id of itemIds) {
       const related = await this.getRelatedItems(id);
       for (const relId of related) {
-        citationCounts.set(relId, (citationCounts.get(relId) || 0) + 1);
+        citationCounts.set(relId, (citationCounts.get(relId) ?? 0) + 1);
       }
     }
 
@@ -95,8 +95,8 @@ class CitationNetwork {
         itemId: item.id,
         title: item.getField("title") || "",
         year: item.getField("date")?.slice(0, 4) || "",
-        citationCount: citationCounts.get(item.id) || 0,
-        influenceScore: (citationCounts.get(item.id) || 0) / itemIds.length,
+        citationCount: citationCounts.get(item.id) ?? 0,
+        influenceScore: (citationCounts.get(item.id) ?? 0) / itemIds.length,
       }))
       .sort((a, b) => b.influenceScore - a.influenceScore)
       .slice(0, topN);

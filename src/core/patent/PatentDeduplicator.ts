@@ -86,8 +86,8 @@ function mergePatent(target: PatentArticle, source: PatentArticle): void {
   if (!target.grantDate && source.grantDate) target.grantDate = source.grantDate;
 
   // citationCount: max
-  const tc = target.citationCount || 0;
-  const sc = source.citationCount || 0;
+  const tc = target.citationCount ?? 0;
+  const sc = source.citationCount ?? 0;
   if (sc > tc) target.citationCount = source.citationCount;
 
   // sources union
@@ -110,5 +110,5 @@ function pickHigherLegalStatus(
 ): PatentLegalStatus | undefined {
   if (!a) return b;
   if (!b) return a;
-  return (LEGAL_STATUS_PRECEDENCE[a] || 0) >= (LEGAL_STATUS_PRECEDENCE[b] || 0) ? a : b;
+  return (LEGAL_STATUS_PRECEDENCE[a] ?? 0) >= (LEGAL_STATUS_PRECEDENCE[b] ?? 0) ? a : b;
 }

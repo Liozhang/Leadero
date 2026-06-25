@@ -100,7 +100,7 @@ export async function getPdfFullText(
         const hasFormFeeds = text.includes("\f");
         const totalPages = hasFormFeeds
           ? text.split("\f").length
-          : Math.ceil(text.length / 3000);
+          : Math.ceil(text.length / 4000);
         const pages = hasFormFeeds
           ? splitOnFormFeeds(text, totalPages)
           : splitProportional(text, totalPages);
@@ -130,13 +130,13 @@ export async function getPdfFullText(
       const hasFormFeeds = fullContent.includes("\f");
       const estimatedTotal = hasFormFeeds
         ? fullContent.split("\f").length
-        : Math.ceil(fullContent.length / 3000);
+        : Math.ceil(fullContent.length / 4000);
       let text: string;
       if (maxPages && hasFormFeeds) {
         const pages = fullContent.split("\f");
         text = pages.slice(0, maxPages).join("\f");
       } else if (maxPages && !hasFormFeeds) {
-        text = fullContent.slice(0, maxPages * 3000);
+        text = fullContent.slice(0, maxPages * 4000);
       } else {
         text = fullContent;
       }
@@ -178,7 +178,7 @@ export async function getPdfPageText(
 
   // Fallback: proportional split
   const totalChars = result.text.length;
-  const totalPages = result.totalPages || Math.ceil(totalChars / 3000);
+  const totalPages = result.totalPages || Math.ceil(totalChars / 4000);
 
   if (pageNumber < 1 || pageNumber > totalPages) return null;
 

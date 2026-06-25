@@ -24,7 +24,7 @@ import { truncate } from "../../../../utils/truncate";
 
 const handlers = {
   async extractPaperImages(args: { itemId: number; maxImages?: number }): Promise<any> {
-    const maxImages = args.maxImages || 20;
+    const maxImages = args.maxImages ?? 20;
     const result = await (await import("../atomic/pdf-image-extractor")).extractImagesFromPdf(args.itemId, maxImages);
 
     if (!result.success) {
@@ -104,7 +104,7 @@ const handlers = {
     includeCaptions?: boolean;
     visionModel?: string;
   }): Promise<any> {
-    const maxImages = args.maxImages || 10;
+    const maxImages = args.maxImages ?? 10;
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) {
       return { success: false, error: `Item ${args.itemId} not found`, itemId: args.itemId, analyses: [] };

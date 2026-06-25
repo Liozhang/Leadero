@@ -15,11 +15,13 @@ import academicSearchHandlers from "../tool/builtin/handlers/academic-search";
 import { fetchFullText } from "./scoring/web-content-fetcher";
 import { heuristicScoreSearchResult, DOMAIN_AUTHORITY } from "./scoring/search-result-scorer";
 import { fuseScores } from "./scoring/score-fusion";
+import { DEFAULT_AI_WEIGHT } from "../../utils/constants";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
 import webSearchProvider from "./WebSearchProvider"; import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapter";
 import { scoreAcademicArticle, prefetchMetrics } from "./scoring/academic-scorer";
 import { SearchLearning } from "./SearchLearning";
+import { SAFE_BATCH_SIZE } from "../../utils/constants";
 
 // ==================== Types ====================
 
@@ -31,7 +33,7 @@ export interface SearchPipelineConfig {
   sources?: string[];          // academic API list
   includeWebSearch?: boolean;
   scoreThreshold: number;      // default: 50
-  aiWeight: number;            // default: 0.7
+  aiWeight: number;            // default: DEFAULT_AI_WEIGHT
   abortSignal?: AbortSignal;   // for cancellation support
 }
 
@@ -117,12 +119,12 @@ class SearchPipeline {
   constructor(config: SearchPipelineConfig) {
     this.config = {
       maxRounds: Math.min(config.maxRounds || 3, 5),
-      maxResultsPerRound: config.maxResultsPerRound || 20,
-      maxTotalResults: config.maxTotalResults || 50,
+      maxResultsPerRound: config.maxResultsPerRound ?? 20,
+      maxTotalResults: config.maxTotalResults ?? 50,
       sources: config.sources?.length ? config.sources : DEFAULT_SOURCES,
       includeWebSearch: config.includeWebSearch ?? false,
       scoreThreshold: config.scoreThreshold ?? 50,
-      aiWeight: config.aiWeight ?? 0.7,
+      aiWeight: config.aiWeight ?? DEFAULT_AI_WEIGHT,
       query: config.query,
       abortSignal: config.abortSignal,
     };
@@ -235,7 +237,7 @@ class SearchPipeline {
         const { score: academic } = scoreAcademicArticle({
           title: r.article.title || "",
           abstract: r.article.abstract || "",
-          citationCount: r.article.citationCount || 0,
+          citationCount: r.article.citationCount ?? 0,
           year: r.article.year || "",
           source: r.article.source || "",
           containerTitle: r.article.containerTitle || r.article.journalName || "",
@@ -276,10 +278,10 @@ class SearchPipeline {
         roundPapers.push({
           title: article.title || "",
           authors: article.authors || "",
-          year: article.year || 0,
+          year: article.year ?? 0,
           doi: article.doi || "",
           abstract: article.abstract || "",
-          citationCount: article.citationCount || 0,
+          citationCount: article.citationCount ?? 0,
           source: article.source || "",
           containerTitle: article.containerTitle || "",
           journalName: article.journalName || article.containerTitle || undefined,
@@ -611,7 +613,7 @@ class SearchPipeline {
     // Batch SQL lookup: collect all existing DOIs in library
     const existingDois = new Set<string>();
     const dois = withDoi.map((a) => String(a.doi).toLowerCase().trim());
-    const BATCH_SIZE = 900; // SQLite SQLITE_MAX_VARIABLE_NUMBER = 999
+    const BATCH_SIZE = SAFE_BATCH_SIZE;
 
     for (let i = 0; i < dois.length; i += BATCH_SIZE) {
       const batch = dois.slice(i, i + BATCH_SIZE);
@@ -708,7 +710,7 @@ class SearchPipeline {
       t: (s.article.title || "").slice(0, 200),
       a: (s.article.abstract || "").slice(0, 300),
       y: s.article.year || "",
-      c: s.article.citationCount || 0,
+      c: s.article.citationCount ?? 0,
       j: s.article.containerTitle || "",
     }));
 

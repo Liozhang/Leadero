@@ -367,7 +367,7 @@ export const feedTools = {
               recentTitles.push(item.getField("title") || "");
               for (const t of item.getTags()) {
                 const tag = (t as any).tag || t;
-                tagCount.set(tag, (tagCount.get(tag) || 0) + 1);
+                tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
               }
             }
           }

@@ -809,6 +809,7 @@ if (!this.languageModel) {
     }));
     const response = await this.execute({
       messages: fallbackMessages,
+      // Low temperature for structured extraction tasks
       temperature: request.temperature ?? 0.1,
       // Only pass maxTokens if explicitly requested; don't fallback to modelMaxTokens
       // (which represents context window, not output limit — some providers reject large values)
@@ -932,12 +933,12 @@ if (!this.languageModel) {
   private extractExtendedTokens(result: any): { cacheReadTokens: number; cacheWriteTokens: number; reasoningTokens: number } {
     try {
       const raw = result?.response?.usage;
-      const cacheRead = raw?.cache_read_input_tokens || raw?.cached_tokens || 0;
-      const cacheWrite = raw?.cache_creation_input_tokens || 0;
+      const cacheRead = raw?.cache_read_input_tokens ?? raw?.cached_tokens ?? 0;
+      const cacheWrite = raw?.cache_creation_input_tokens ?? 0;
       // Reasoning tokens: OpenAI o1/o3 via providerMetadata, or raw completion_tokens_details
       const reasoning = result?.providerMetadata?.openai?.reasoningTokens
-        || raw?.completion_tokens_details?.reasoning_tokens
-        || 0;
+        ?? raw?.completion_tokens_details?.reasoning_tokens
+        ?? 0;
       return { cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, reasoningTokens: reasoning };
     } catch {
       return { cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0 };
@@ -1086,11 +1087,11 @@ class AIProviderRegistry {
       // Apply model-level parameters
       instance.modelTemperature = model.temperature;
       instance.modelContextWindow = model.contextWindow
-        || lookupContextWindow(model.id)
-        || 0;
+        ?? lookupContextWindow(model.id)
+        ?? 0;
       instance.modelThinkingEnabled = model.thinkingEnabled;
       instance.modelThinkingModel = model.thinkingModel;
-      instance.modelMaxOutputTokens = model.maxOutputTokens || 0;
+      instance.modelMaxOutputTokens = model.maxOutputTokens ?? 0;
       instance.structuredOutputs = provider.structuredOutputs ?? false;
 
       this.providers.set(cacheKey, instance);

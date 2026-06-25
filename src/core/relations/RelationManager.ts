@@ -88,7 +88,7 @@ class RelationManager {
 
       this.cache.get(cacheKey)!.set(relatedItemID, {
         type,
-        confidence: metadata.confidence || 0.5,
+        confidence: metadata.confidence ?? 0.5,
         source: metadata.source || "ai",
         timestamp: metadata.timestamp || Date.now(),
         reason: metadata.reason,

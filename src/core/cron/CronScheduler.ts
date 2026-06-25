@@ -183,7 +183,7 @@ class CronScheduler {
     } catch (e: any) {
       const durationMs = Date.now() - startTime;
       const errorMsg = e?.message || String(e);
-      const consecutiveErrors = (job.state.consecutiveErrors || 0) + 1;
+      const consecutiveErrors = (job.state.consecutiveErrors ?? 0) + 1;
 
       await this.finalizeJob(job, startTime, {
         lastStatus: "error",

@@ -350,7 +350,7 @@ function mergeLinesByIndentation(lines: RefLine[]): MergedEntry[] {
   const heightCounts = new Map<number, number>();
   for (const line of lines) {
     const rounded = Math.round(line.fontSize * 2) / 2;
-    heightCounts.set(rounded, (heightCounts.get(rounded) || 0) + 1);
+    heightCounts.set(rounded, (heightCounts.get(rounded) ?? 0) + 1);
   }
   let modeHeight = 10;
   let maxCount = 0;
@@ -364,7 +364,7 @@ function mergeLinesByIndentation(lines: RefLine[]): MergedEntry[] {
   const xCounts = new Map<number, number>();
   for (const line of lines) {
     const rounded = Math.round(line.x / 2) * 2;
-    xCounts.set(rounded, (xCounts.get(rounded) || 0) + 1);
+    xCounts.set(rounded, (xCounts.get(rounded) ?? 0) + 1);
   }
   let modeX = 0;
   maxCount = 0;
@@ -601,7 +601,7 @@ function computeGlobalBodyFontSize(pages: PdfPageAnalysis[]): number {
   const upperBound = median * 1.5;
   const sizeCounts = new Map<number, number>();
   for (const s of allSizes) {
-    if (s <= upperBound) sizeCounts.set(s, (sizeCounts.get(s) || 0) + 1);
+    if (s <= upperBound) sizeCounts.set(s, (sizeCounts.get(s) ?? 0) + 1);
   }
 
   let bestSize = 10;

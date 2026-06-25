@@ -341,7 +341,7 @@ class FulltextSearch {
 
     const frequency: Record<string, number> = {};
     for (const word of words) {
-      frequency[word] = (frequency[word] || 0) + 1;
+      frequency[word] = (frequency[word] ?? 0) + 1;
     }
 
     const sorted = Object.entries(frequency)

@@ -261,7 +261,9 @@ export function createStore<T extends Record<string, any>>(
 // ============================================================================
 // ============================================================================
 
-const PREF_PREFIX = "extensions.zotero.leadero.state.";
+import { PREF_PREFIX as BASE_PREF_PREFIX } from "../../utils/constants";
+
+const PREF_PREFIX = BASE_PREF_PREFIX + ".state.";
 
 /**
  * Recursively merge saved state into initial state.

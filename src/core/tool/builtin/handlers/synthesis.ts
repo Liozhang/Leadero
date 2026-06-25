@@ -12,7 +12,7 @@ const handlers = {
       return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
     }
 
-    const topK = args.topK || 10;
+    const topK = args.topK ?? 10;
 
     const collection = await Zotero.Collections.getAsync(args.collectionId);
     if (!collection) throw new Error(`Collection ${args.collectionId} not found`);

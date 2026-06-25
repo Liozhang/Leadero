@@ -2,8 +2,8 @@ import type { MemoryCategory, MemoryEntry, MemoryStats } from "../../types/memor
 import type { StructuredSessionSummary } from "./SessionSummarizer";
 import MemoryStore from "./MemoryStore";
 import { truncate } from "../../utils/truncate";
+import { GLOBAL_SOUL_ID } from "../../utils/constants";
 
-const GLOBAL_SOUL_ID = "__global__";
 const RULES_SOFT_LIMIT = 30;
 
 class MemoryManager {

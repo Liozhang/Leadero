@@ -450,7 +450,7 @@ class BeallsListStore {
   }
 
   /**
-   * Import data from bealls-data.ts tuple arrays.
+   * Load journal data from bundled JSON via DataLoader.
    */
   async importData(data: {
     standalone: (string | null)[][];

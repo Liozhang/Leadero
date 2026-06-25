@@ -17,7 +17,7 @@ class CASSSchema {
     if (this.initialized) return;
 
     const currentVersion =
-      (Zotero.Prefs.get(PREF_KEY, true) as number) || 0;
+      (Zotero.Prefs.get(PREF_KEY, true) as number) ?? 0;
 
     if (currentVersion >= SCHEMA_VERSION) {
       this.initialized = true;

@@ -6,7 +6,7 @@
 import { getPref, setPref } from "../../utils/prefs";
 import { getString } from "../../utils/locale";
 import { formatBytes } from "../../utils/format";
-import { formatTimestamp as formatTime } from "../../utils/formatTime";
+import { formatTimestamp } from "../../utils/formatTime";
 import manager, {
   type BackupStatus,
   TABLE_GROUPS,
@@ -62,7 +62,7 @@ export async function updateBackupStatusDisplay(doc: Document): Promise<void> {
 
   let text = getString("pref-webdav-backup-last-time", {
     args: {
-      date: formatTime(status.lastTime),
+      date: formatTimestamp(status.lastTime),
       size: formatBytes(status.lastMainSize ?? 0),
     },
   });
@@ -70,7 +70,7 @@ export async function updateBackupStatusDisplay(doc: Document): Promise<void> {
   if (status.lastEmbTime) {
     text += "\n" + getString("pref-webdav-backup-emb-status", {
       args: {
-        status: `${formatTime(status.lastEmbTime)} (${formatBytes(status.lastEmbSize ?? 0)})`,
+        status: `${formatTimestamp(status.lastEmbTime)} (${formatBytes(status.lastEmbSize ?? 0)})`,
       },
     });
   } else {

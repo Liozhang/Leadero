@@ -201,7 +201,7 @@ class MemoryStore extends VersionedStore {
       "SELECT COUNT(*) as cnt FROM leadero_memory WHERE soul_id = ? AND tier = ? AND (expires_at IS NULL OR expires_at > ?)",
       [soulId, tier, now],
     )) as Array<any>;
-    return rows?.[0]?.cnt || 0;
+    return rows?.[0]?.cnt ?? 0;
   }
 
   async getSummaries(soulId: string, limit: number = 10): Promise<MemoryEntry[]> {

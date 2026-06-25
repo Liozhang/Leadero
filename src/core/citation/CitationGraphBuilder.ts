@@ -281,7 +281,7 @@ class CitationGraphBuilder {
     const countMap = new Map<number, number>();
     for (const edge of edgeMap.values()) {
       if (edge.type === "cited-by") {
-        countMap.set(edge.target, (countMap.get(edge.target) || 0) + 1);
+        countMap.set(edge.target, (countMap.get(edge.target) ?? 0) + 1);
       }
     }
     for (const [id, count] of countMap) {

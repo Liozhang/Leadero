@@ -220,8 +220,8 @@ class FileManager {
         exists: file.exists(),
         isFile: file.isFile(),
         isDirectory: file.isDirectory(),
-        size: file.fileSize || 0,
-        lastModified: file.lastModifiedTime || 0,
+        size: file.fileSize ?? 0,
+        lastModified: file.lastModifiedTime ?? 0,
       };
     } catch (e) {
       return {
@@ -481,7 +481,7 @@ class FileManager {
   ): Promise<void> {
     const file = this.pathToFile(filePath);
     if (!file) throw new Error(`Invalid file path: "${filePath}"`);
-    const totalSize = file.fileSize || 0;
+    const totalSize = file.fileSize ?? 0;
 
     const FileInputStream = (globalThis as any).Cc[
       "@mozilla.org/network/file-input-stream;1"

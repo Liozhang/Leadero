@@ -27,8 +27,7 @@ import type {
 } from '../../types/discovery';
 
 import { OLD_TO_NEW_DIMENSION } from '../../types/discovery';
-
-const BATCH_SIZE = 900;
+import { SAFE_BATCH_SIZE as BATCH_SIZE } from '../../utils/constants';
 
 /**
  * Cache for PRAGMA table_info results to avoid repeated queries.

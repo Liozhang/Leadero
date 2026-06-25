@@ -129,7 +129,7 @@ export interface LeaderoAPI {
     searchKnowledge(query: string, filters: Record<string, any>, page: number, pageSize: number): Promise<any>;
     getConcept(id: number): Promise<any>;
     deleteKnowledge(ids: number[]): Promise<{ success: boolean }>;
-    toggleHidden(id: number, hidden: boolean): Promise<{ success: boolean }>;
+    setHidden(id: number, hidden: boolean): Promise<{ success: boolean }>;
     getNetwork(seedConcepts: string[], depth?: number, maxNodes?: number): Promise<any>;
     exportKnowledge(ids?: number[], format?: string): Promise<any>;
     getAllDomains(): Promise<any[]>;

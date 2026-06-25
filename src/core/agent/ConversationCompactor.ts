@@ -8,8 +8,9 @@
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import modelRouter from "../ai/ModelRouter";
 import RequestQueue from "../ai/RequestQueue";
+import { KEEP_RECENT_ROUNDS, MESSAGES_PER_ROUND } from "./constants";
 
-const KEEP_RECENT = 6; // 3 rounds (user+assistant pairs)
+const KEEP_RECENT = KEEP_RECENT_ROUNDS * MESSAGES_PER_ROUND; // 5 rounds (user+assistant pairs)
 
 interface CompactResult {
   compacted: number;  // number of messages deleted

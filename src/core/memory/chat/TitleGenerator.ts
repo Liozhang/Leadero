@@ -17,7 +17,7 @@ interface TitleGeneratorDeps {
 
 /**
  * Auto-generate a concise session title based on conversation content.
- * Uses the first 5 user+assistant messages (or first 2000 chars) with the chat model.
+ * Uses the first 6 user+assistant messages (or first 2000 chars) with the chat model.
  * Returns the generated title, or null on failure.
  *
  * Skips generation if the session title was already customized.

@@ -189,7 +189,7 @@ export class LibraryContextBuilder {
       // Use Set to count each item only once per term
       const uniqueTerms = new Set(terms.map(t => t.toLowerCase()));
       for (const term of uniqueTerms) {
-        termItemCount.set(term, (termItemCount.get(term) || 0) + 1);
+        termItemCount.set(term, (termItemCount.get(term) ?? 0) + 1);
       }
     }
 

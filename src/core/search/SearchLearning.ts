@@ -87,7 +87,7 @@ export class SearchLearning {
     for (const paper of results) {
       const domain = this.extractDomain(paper.url);
       if (domain) {
-        domainMap.set(domain, (domainMap.get(domain) || 0) + 1);
+        domainMap.set(domain, (domainMap.get(domain) ?? 0) + 1);
       }
     }
     const topDomains = Array.from(domainMap.entries())

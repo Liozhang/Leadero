@@ -189,7 +189,7 @@ export async function updateSessionTimestamp(id: string): Promise<void> {
     [id],
   )) as Array<{ count: number }>;
 
-  const messageCount = countRows[0]?.count || 0;
+  const messageCount = countRows[0]?.count ?? 0;
 
   await Zotero.DB.queryAsync(
     "UPDATE leadero_chat_sessions SET updated_at = ?, message_count = ? WHERE id = ?",

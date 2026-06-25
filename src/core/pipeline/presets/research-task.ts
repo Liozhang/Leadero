@@ -22,6 +22,7 @@ import researchGraphTracker from '../../research/ResearchGraphTracker';
 import citationNetwork from '../../research/CitationNetwork';
 import { toolsForPhase } from '../ToolRegistry';
 import { TaskEvidenceAdapter } from '../EvidenceAdapter';
+import { DEFAULT_AI_WEIGHT } from '../../../utils/constants';
 import {
   createExplorationHooks,
   createInvestigationHooks,
@@ -861,7 +862,7 @@ export const researchTaskPreset: PipelinePreset = {
         maxResultsPerRound: 15,
         maxTotalResults: 30,
         scoreThreshold: 40,
-        aiWeight: 0.7,
+        aiWeight: DEFAULT_AI_WEIGHT,
       });
 
       const papers = result?.papers || [];
@@ -1485,7 +1486,7 @@ function checkCitationBalance(
     for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
       const id = parseInt(m[1], 10);
       if (id > 0) {
-        itemIdCounts.set(id, (itemIdCounts.get(id) || 0) + 1);
+        itemIdCounts.set(id, (itemIdCounts.get(id) ?? 0) + 1);
         totalCitations++;
       }
     }
@@ -1529,7 +1530,7 @@ function checkCitationBalance(
       // Use first author's lastName as the representative key.
       const first = creators[0];
       const key = first?.lastName || first?.name || 'Unknown';
-      creatorCounts.set(key, (creatorCounts.get(key) || 0) + citeCount);
+      creatorCounts.set(key, (creatorCounts.get(key) ?? 0) + citeCount);
       creatorTotal += citeCount;
     } catch { /* skip item */ }
   }
@@ -1559,7 +1560,7 @@ function checkCitationBalance(
       const yearMatch = String(date).match(/\d{4}/);
       if (!yearMatch) continue;
       const year = yearMatch[0];
-      yearCounts.set(year, (yearCounts.get(year) || 0) + citeCount);
+      yearCounts.set(year, (yearCounts.get(year) ?? 0) + citeCount);
       yearTotal += citeCount;
     } catch { /* skip item */ }
   }

@@ -142,7 +142,7 @@ const handlers = {
   async getRecentSummaries(args?: { limit?: number }): Promise<{ summaries: Array<{ sessionId: string; summary: string; topics: string[] }> }> {
     try {
       const MemoryManager = (await import("../../../memory/MemoryManager")).default;
-      const limit = args?.limit || 10;
+      const limit = args?.limit ?? 10;
       const entries = await MemoryManager.getRecentSummaries(limit);
       const summaries = entries.map((e) => {
         try {

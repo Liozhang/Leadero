@@ -23,7 +23,7 @@ import { useInputHistory } from '../../hooks/useInputHistory';
 import { CloseIcon, SparklesIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { AttachmentPreview } from './AttachmentPreview';
-import { QuoteChip } from './QuoteBadges';
+import { QuoteChip } from './QuoteChip';
 import { CollectionChip } from './CollectionChip';
 import { DragDropOverlay } from './DragDropOverlay';
 import { SlashMenu } from './SlashMenu';

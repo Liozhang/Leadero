@@ -17,7 +17,7 @@ class JCRSchema {
     if (this.initialized) return;
 
     const currentVersion =
-      (Zotero.Prefs.get(PREF_KEY, true) as number) || 0;
+      (Zotero.Prefs.get(PREF_KEY, true) as number) ?? 0;
 
     try {
       await Zotero.DB.executeTransaction(async () => {

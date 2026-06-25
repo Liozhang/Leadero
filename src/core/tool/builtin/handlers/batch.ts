@@ -265,7 +265,7 @@ const handlers = {
             if (!typeName || !args.creatorTypes.includes(typeName)) continue;
           }
 
-          const result = formatFn(c.firstName || "", c.lastName || "", c.fieldMode || 0);
+          const result = formatFn(c.firstName || "", c.lastName || "", c.fieldMode ?? 0);
           if (result.firstName !== c.firstName || result.lastName !== c.lastName || result.fieldMode !== c.fieldMode) {
             c.firstName = result.firstName;
             c.lastName = result.lastName;
@@ -390,7 +390,7 @@ const handlers = {
     dryRun?: boolean;
   }): Promise<any> {
     const dryRun = args.dryRun !== false;
-    const libraryID = args.libraryID || 0;
+    const libraryID = args.libraryID ?? 0;
 
     const sets = await DuplicateAdapter.findDuplicates(libraryID, 100);
     if (!sets || sets.length === 0) {

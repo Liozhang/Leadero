@@ -157,7 +157,7 @@ const handlers = {
             // Find other items by this author
             try {
               const creatorID = await (Zotero as any).Creators.getIDFromData(
-                { firstName: c.firstName || "", lastName: c.lastName || "", fieldMode: c.fieldMode || 0 },
+                { firstName: c.firstName || "", lastName: c.lastName || "", fieldMode: c.fieldMode ?? 0 },
                 false,
               );
               if (creatorID) {

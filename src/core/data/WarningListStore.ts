@@ -7,7 +7,7 @@
  * @module core/data/WarningListStore
  */
 
-const BATCH_SIZE = 900;
+import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
 import { queryPlain } from "./queryPlain";
 

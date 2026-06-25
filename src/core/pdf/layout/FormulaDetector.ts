@@ -63,7 +63,7 @@ function mathCharDensity(text: string): number {
 
   let mathCount = 0;
   for (const ch of text) {
-    const code = ch.codePointAt(0) || 0;
+    const code = ch.codePointAt(0) ?? 0;
     for (const [start, end] of MATH_UNICODE_RANGES) {
       if (code >= start && code <= end) {
         mathCount++;

@@ -46,7 +46,7 @@ const handlers = {
       await chatHistoryStore.initialize();
 
       const sessions = await chatHistoryStore.listSessions(args.soulId);
-      const limit = Math.min(args.limit || 20, 100);
+      const limit = Math.min(args.limit ?? 20, 100);
 
       return {
         total: sessions.length,
@@ -134,7 +134,7 @@ const handlers = {
         args.query,
         args.soulId,
       );
-      const limit = args.limit || 10;
+      const limit = args.limit ?? 10;
 
       return {
         query: args.query,
@@ -166,7 +166,7 @@ const handlers = {
       const { default: chatHistoryStore } = await import("../../../memory/ChatHistoryStore");
       await chatHistoryStore.initialize();
 
-      const limit = Math.min(args.limit || 20, 100);
+      const limit = Math.min(args.limit ?? 20, 100);
       const messages = await chatHistoryStore.searchMessagesAdvanced({
         query: args.query,
         soulId: args.soulId,

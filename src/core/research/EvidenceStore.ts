@@ -392,7 +392,7 @@ export class EvidenceStore {
       for (const p of group) {
         const title = escapeHtml(p.title || "Untitled");
         const year = p.year || "";
-        const score = Math.round(p.fusedScore || 0);
+        const score = Math.round(p.fusedScore ?? 0);
         const tags = p.tags?.slice(0, 3).map((t) => escapeHtml(t)).join(", ") || "";
         const doi = p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi)}">DOI</a>` : "";
         content += `<li>${title}${year ? ` (${year})` : ""} [${score}] ${doi}`
@@ -953,7 +953,7 @@ export class EvidenceStore {
       let content = `<p><b>Query:</b> ${escapeHtml(query)} | <b>Domain:</b> ${escapeHtml(domain)} | <b>Papers:</b> ${group.length}</p><ul>`;
       for (const p of group.slice(0, 20)) {
         const title = escapeHtml(p.title || "Untitled");
-        const score = Math.round(p.fusedScore || 0);
+        const score = Math.round(p.fusedScore ?? 0);
         const doi = p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi)}">DOI</a>` : "";
         content += `<li>${title} [${score}] ${doi}</li>`;
       }

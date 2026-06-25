@@ -65,7 +65,7 @@ const pdf = {
     }
 
     try {
-      const maxPages = Math.max(1, Math.min(50, args.maxPages || 20));
+      const maxPages = Math.max(1, Math.min(50, args.maxPages ?? 20));
       const result = await getPdfFullText(att.id, maxPages);
 
       if (!result || !result.text) {

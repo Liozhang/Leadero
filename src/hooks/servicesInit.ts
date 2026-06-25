@@ -335,13 +335,13 @@ export async function servicesInit(): Promise<void> {
     RelationManager; // Initialize relation manager
     FulltextSearch; // Initialize fulltext search
     AutoAnalyzer.updateConfig({
-      analyzeOnNew: getPref("autoAnalyze.new") || false,
-      analyzeOnTagChange: getPref("autoAnalyze.tagChange") || false,
-      analyzeOnAnnotation: getPref("autoAnalyze.annotation") || false,
+      analyzeOnNew: getPref("autoAnalyze.new") ?? false,
+      analyzeOnTagChange: getPref("autoAnalyze.tagChange") ?? false,
+      analyzeOnAnnotation: getPref("autoAnalyze.annotation") ?? false,
       delay: getPref("autoAnalyze.delay") ?? 2000,
-      autoScan: getPref("autoScan.enabled") as boolean,
-      autoScanCreateNote: getPref("autoScan.createNote") as boolean,
-      autoMinerU: getPref("pdfParser.mineru.autoWatch") as boolean,
+      autoScan: (getPref("autoScan.enabled") ?? false) as boolean,
+      autoScanCreateNote: (getPref("autoScan.createNote") ?? false) as boolean,
+      autoMinerU: (getPref("pdfParser.mineru.autoWatch") ?? false) as boolean,
     });
 
     AutoActions.updateConfig({

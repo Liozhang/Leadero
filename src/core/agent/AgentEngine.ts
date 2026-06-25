@@ -38,6 +38,7 @@ import { isRecoverableError, isContextOverflowError, extractErrorMessage, getRet
 import { buildInitialMessages, appendUserMessageWithContext } from "./initialContextBuilder";
 import { runToolCallsConcurrently, ROUND_TOOL_BUDGET } from "./toolExecutor";
 import { emergencyCompact, recoverPaperReferences, summarizeConversation } from "./errorRecovery";
+import { KEEP_RECENT_ROUNDS, MESSAGES_PER_ROUND } from "./constants";
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
@@ -759,8 +760,7 @@ class AgentEngine {
           const shouldCompress = estimatedTokens >= contextLimit * 0.85
             || input.forceCompress;
           if (shouldCompress && this.summarizeFailCount < AgentEngine.MAX_SUMMARIZE_FAILURES) {
-            const KEEP_RECENT_ROUNDS = 5;
-            const keepRecentCount = KEEP_RECENT_ROUNDS * 2;
+            const keepRecentCount = KEEP_RECENT_ROUNDS * MESSAGES_PER_ROUND;
             const history = messages.slice(1); // exclude system
 
             if (history.length > keepRecentCount) {

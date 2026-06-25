@@ -65,7 +65,7 @@ const handlers = {
    */
   async searchPatents(args: PatentSearchParams): Promise<any> {
     const sources = this.resolveSources(args.sources);
-    const max = Math.min(args.maxResults || 20, 50);
+    const max = Math.min(args.maxResults ?? 20, 50);
 
     if (sources.length === 0) {
       return {

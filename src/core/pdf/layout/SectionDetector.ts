@@ -100,7 +100,7 @@ function computeBodyFontSize(blocks: PdfTextBlock[]): number {
     const rounded = Math.round(b.fontSize * 2) / 2;
     // Weight by text length — longer blocks should count more
     const weight = Math.max(1, Math.floor(b.text.length / 20));
-    sizeCounts.set(rounded, (sizeCounts.get(rounded) || 0) + weight);
+    sizeCounts.set(rounded, (sizeCounts.get(rounded) ?? 0) + weight);
   }
 
   let bestSize = 10;

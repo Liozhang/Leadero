@@ -6,8 +6,7 @@
  */
 
 import type { ExperienceEntry, ExperienceQuery, ErrorType } from "../../types/experience";
-
-const GLOBAL_SOUL_ID = "__global__";
+import { GLOBAL_SOUL_ID } from "../../utils/constants";
 
 const SCHEMA_VERSION = 2;
 
@@ -318,7 +317,7 @@ class ExperienceStore {
     if (conditions.length > 0) sql += " WHERE " + conditions.join(" AND ");
 
     const rows = (await Zotero.DB.queryAsync(sql, params)) as Array<any>;
-    return rows?.[0]?.cnt || 0;
+    return rows?.[0]?.cnt ?? 0;
   }
 
   // ── Cleanup old entries ──────────────────────────────

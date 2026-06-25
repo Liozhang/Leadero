@@ -77,7 +77,7 @@ export class BrainContextBuilder {
         }
 
         // Compute temporal decay weight (linear: 1.0 → 0.5 over DECAY_HALF_LIFE_DAYS, floor at 0.5)
-        const lastVerified = c.lastVerifiedAt || c.createdAt || 0;
+        const lastVerified = c.lastVerifiedAt ?? c.createdAt ?? 0;
         const daysSinceVerified = (Date.now() - lastVerified) / (1000 * 60 * 60 * 24);
         const decay = Math.max(0.5, 1.0 - (0.5 * Math.min(daysSinceVerified / DECAY_HALF_LIFE_DAYS, 1)));
         const effectiveConfidence = c.confidence * decay;
@@ -92,7 +92,7 @@ export class BrainContextBuilder {
       });
 
       // Sort by effective confidence (decay-weighted) descending
-      concepts.sort((a, b) => (b.effectiveConfidence || 0) - (a.effectiveConfidence || 0));
+      concepts.sort((a, b) => (b.effectiveConfidence ?? 0) - (a.effectiveConfidence ?? 0));
 
       // Build formatted text for injection into prompt
       const lines = concepts.map(c =>

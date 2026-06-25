@@ -38,11 +38,11 @@ class ItemMetricsStore {
   /**
    * Get cached metrics for a single item.
    */
-  async get(itemID: number): Promise<ItemMetrics | null> {
+  async get(itemId: number): Promise<ItemMetrics | null> {
     try {
       const rows = await queryPlain(
         `SELECT * FROM leadero_item_metrics WHERE item_id = ?`,
-        [itemID],
+        [itemId],
       );
       if (!rows?.[0]) return null;
       return rowToMetrics(rows[0]);
@@ -54,12 +54,12 @@ class ItemMetricsStore {
   /**
    * Batch get metrics for multiple items. Used by column dataProvider fallback.
    */
-  async batchGet(itemIDs: number[]): Promise<Map<number, ItemMetrics>> {
+  async batchGet(itemIds: number[]): Promise<Map<number, ItemMetrics>> {
     const result = new Map<number, ItemMetrics>();
-    if (itemIDs.length === 0) return result;
+    if (itemIds.length === 0) return result;
 
     try {
-      for (const batch of chunkArray(itemIDs, 900)) {
+      for (const batch of chunkArray(itemIds, 900)) {
         const placeholders = batch.map(() => '?').join(',');
         const rows = await queryPlain(
           `SELECT * FROM leadero_item_metrics WHERE item_id IN (${placeholders})`,
@@ -79,7 +79,7 @@ class ItemMetricsStore {
    * Upsert metrics for an item. Uses INSERT OR REPLACE.
    */
   async set(
-    itemID: number,
+    itemId: number,
     data: {
       jif?: number | null;
       jifQuartile?: string | null;
@@ -101,7 +101,7 @@ class ItemMetricsStore {
            (item_id, jif, jif_quartile, cass_quartile, cass_category, cass_category_en, cass_is_top, is_warning, warning_level, warning_year, citation_count, citation_source, last_updated)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            itemID,
+            itemId,
             data.jif ?? null,
             data.jifQuartile ?? null,
             data.cassQuartile ?? null,
@@ -125,11 +125,11 @@ class ItemMetricsStore {
   /**
    * Delete metrics for an item (called when item is deleted from library).
    */
-  async delete(itemID: number): Promise<void> {
+  async delete(itemId: number): Promise<void> {
     try {
       await Zotero.DB.queryAsync(
         `DELETE FROM leadero_item_metrics WHERE item_id = ?`,
-        [itemID],
+        [itemId],
       );
     } catch { /* ignore */ }
   }
@@ -138,12 +138,12 @@ class ItemMetricsStore {
    * Get item IDs that don't have cached metrics yet.
    * Used for backfill on startup.
    */
-  async findUncached(itemIDs: number[]): Promise<number[]> {
-    if (itemIDs.length === 0) return [];
+  async findUncached(itemIds: number[]): Promise<number[]> {
+    if (itemIds.length === 0) return [];
 
     try {
       const cachedSet = new Set<number>();
-      for (const batch of chunkArray(itemIDs, 900)) {
+      for (const batch of chunkArray(itemIds, 900)) {
         const placeholders = batch.map(() => '?').join(',');
         const cached = await queryPlain(
           `SELECT item_id FROM leadero_item_metrics WHERE item_id IN (${placeholders})`,
@@ -151,9 +151,9 @@ class ItemMetricsStore {
         );
         for (const r of cached) cachedSet.add(r.item_id);
       }
-      return itemIDs.filter(id => !cachedSet.has(id));
+      return itemIds.filter(id => !cachedSet.has(id));
     } catch {
-      return itemIDs;
+      return itemIds;
     }
   }
 }

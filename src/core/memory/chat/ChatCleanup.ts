@@ -8,6 +8,7 @@
  */
 
 import undoStore from "../../agent/UndoStore";
+import { SAFE_BATCH_SIZE } from "../../../utils/constants";
 
 /**
  * Ensure all related stores are initialized before cascading deletes.
@@ -104,7 +105,7 @@ export async function clearSoulHistory(soulId: string): Promise<void> {
 
     if (sessionIds.length > 0) {
       // Batch delete from related tables in chunks of 900 (SQLite variable limit safety margin)
-      const BATCH_SIZE = 900;
+      const BATCH_SIZE = SAFE_BATCH_SIZE;
       for (let i = 0; i < sessionIds.length; i += BATCH_SIZE) {
         const batch = sessionIds.slice(i, i + BATCH_SIZE);
         const placeholders = batch.map(() => "?").join(",");

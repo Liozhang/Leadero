@@ -1,7 +1,7 @@
 /**
  * DomainSchema — Database schema initialization for Domain Discovery.
  *
- * Creates and migrates six tables:
+ * Creates and migrates eight tables:
  *   leadero_domains, leadero_domain_entities, leadero_entity_relations,
  *   leadero_domain_activities, leadero_entity_evidence, leadero_mining_runs.
  *

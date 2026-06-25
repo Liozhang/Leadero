@@ -31,8 +31,7 @@ import { extractLineSegments, detectDrawingClusters, getStructElements } from ".
 import { detectScanPage } from "./layout/ScanDetector";
 import { classifyBlock } from "./layout/SectionDetector";
 import { getPref } from "../../utils/prefs";
-
-const PREF_PREFIX = "extensions.zotero.leadero";
+import { PREF_PREFIX } from "../../utils/constants";
 
 function isAnalysisEnabled(): boolean {
   try {
@@ -90,7 +89,7 @@ function computeGlobalBodyFontSize(pages: PdfPageAnalysis[]): number {
       const rounded = Math.round(block.fontSize * 2) / 2;
       if (rounded > upperBound) continue; // Skip likely headings
       const weight = Math.max(1, Math.floor(block.text.length / 20));
-      sizeCounts.set(rounded, (sizeCounts.get(rounded) || 0) + weight);
+      sizeCounts.set(rounded, (sizeCounts.get(rounded) ?? 0) + weight);
     }
   }
 

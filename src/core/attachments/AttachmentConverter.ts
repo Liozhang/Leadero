@@ -240,7 +240,7 @@ class AttachmentConverter {
     const skipped = results.filter((r) => !r.wasConverted && r.success).length;
     const failed = results.filter((r) => !r.success).length;
     const totalSavedSpace = results.reduce(
-      (sum, r) => sum + (r.savedSpace || 0),
+      (sum, r) => sum + (r.savedSpace ?? 0),
       0
     );
 
@@ -324,7 +324,7 @@ class AttachmentConverter {
       const file = (globalThis as any).Cc["@mozilla.org/file/local;1"]
         .createInstance((globalThis as any).Ci.nsIFile);
       file.initWithPath(filePath);
-      return file.fileSize || 0;
+      return file.fileSize ?? 0;
     } catch {
       return 0;
     }

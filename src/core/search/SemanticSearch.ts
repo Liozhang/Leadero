@@ -52,6 +52,12 @@ export interface DuplicateResult {
  * Semantic Search Service
  * Uses embeddings to find semantically similar items
  */
+/** Default thresholds for different search operations */
+const THRESHOLD_QUERY = 0.75;       // Query-to-item: stricter to ensure relevance
+const THRESHOLD_FULLTEXT = 0.7;    // Fulltext chunk: slightly relaxed for broader recall
+const THRESHOLD_SIMILAR = 0.80;    // Similar items/find notes: high confidence
+const THRESHOLD_DUPLICATE = 0.90;  // Duplicate detection: very high to avoid false positives
+
 export class SemanticSearch {
   private embeddings = EmbeddingsManager;
 
@@ -69,7 +75,7 @@ export class SemanticSearch {
   } = {}): Promise<SemanticSearchResult[]> {
     const {
       collectionID,
-      threshold = 0.75,
+      threshold = THRESHOLD_QUERY,
       limit = 10,
     } = options;
 
@@ -137,7 +143,7 @@ export class SemanticSearch {
       sectionCategory?: string;
     } = {},
   ): Promise<FullTextSearchResult[]> {
-    const { threshold = 0.7, limit = 10, sectionCategory } = options;
+    const { threshold = THRESHOLD_FULLTEXT, limit = 10, sectionCategory } = options;
 
     const model = this.embeddings.getModelInfo().name;
 
@@ -250,7 +256,7 @@ export class SemanticSearch {
     excludeSelf?: boolean;
   } = {}): Promise<SemanticSearchResult[]> {
     const {
-      threshold = 0.80,
+      threshold = THRESHOLD_SIMILAR,
       limit = 5,
       excludeSelf = true,
     } = options;
@@ -308,7 +314,7 @@ export class SemanticSearch {
     limit?: number;
   } = {}): Promise<SimilarNoteResult[]> {
     const {
-      threshold = 0.80,
+      threshold = THRESHOLD_SIMILAR,
       limit = 10,
     } = options;
 
@@ -373,7 +379,7 @@ export class SemanticSearch {
    * @param threshold - Similarity threshold (default 0.90)
    * @returns Duplicate detection results
    */
-  async findDuplicates(itemID: number, threshold = 0.90): Promise<DuplicateResult | null> {
+  async findDuplicates(itemID: number, threshold = THRESHOLD_DUPLICATE): Promise<DuplicateResult | null> {
     try {
       const refItem = await Zotero.Items.getAsync(itemID);
       if (!refItem) {
@@ -414,7 +420,7 @@ export class SemanticSearch {
       }
 
       const duplicateIDs = similarItems.map(s => s.itemID);
-      const confidence = similarItems[0]?.similarity || 0;
+      const confidence = similarItems[0]?.similarity ?? 0;
       const reason = reasons.length > 0
         ? reasons.join(', ')
         : `High semantic similarity (${(confidence * 100).toFixed(1)}%)`;
@@ -446,7 +452,7 @@ export class SemanticSearch {
    * @returns Array of duplicate detection results
    */
   async scanLibraryForDuplicates(
-    threshold = 0.90,
+    threshold = THRESHOLD_DUPLICATE,
     onProgress?: (current: number, total: number) => void,
     batchSize = 200,
     maxResults = 200,

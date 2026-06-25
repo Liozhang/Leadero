@@ -336,13 +336,13 @@ class ReadingProgressManager {
       "SELECT COUNT(*) as cnt FROM " + TABLE + " WHERE finished_at IS NOT NULL AND finished_at >= ?",
       [weekAgo]
     );
-    stats.completedThisWeek = weekRows?.[0]?.cnt || 0;
+    stats.completedThisWeek = weekRows?.[0]?.cnt ?? 0;
 
     const monthRows = await (Zotero as any).DB.queryAsync(
       "SELECT COUNT(*) as cnt FROM " + TABLE + " WHERE finished_at IS NOT NULL AND finished_at >= ?",
       [monthAgo]
     );
-    stats.completedThisMonth = monthRows?.[0]?.cnt || 0;
+    stats.completedThisMonth = monthRows?.[0]?.cnt ?? 0;
 
     return stats;
   }
@@ -351,7 +351,7 @@ class ReadingProgressManager {
     const rows = await (Zotero as any).DB.queryAsync(
       "SELECT AVG(progress) as avg FROM " + TABLE
     );
-    return rows?.[0]?.avg || 0;
+    return rows?.[0]?.avg ?? 0;
   }
 
   private rowToEntry(row: any): ReadingProgressEntry {
@@ -365,9 +365,9 @@ class ReadingProgressManager {
       startedAt: row.started_at,
       finishedAt: row.finished_at,
       updatedAt: row.updated_at,
-      totalReadingTimeMs: row.total_reading_time_ms || 0,
+      totalReadingTimeMs: row.total_reading_time_ms ?? 0,
       lastReadAt: row.last_read_at || undefined,
-      readingSessions: row.reading_sessions || 0,
+      readingSessions: row.reading_sessions ?? 0,
     };
   }
 }

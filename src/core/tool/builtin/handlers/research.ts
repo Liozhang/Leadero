@@ -7,6 +7,7 @@ import itemsHandlers from "./items";
 import { cosineSimilarity } from "../../../../utils/cosineSimilarity";
 import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
 import { showProgressNotification } from "../../../tracking/NotificationHelper";
+import { SQLITE_MAX_VARIABLES, DEFAULT_AI_WEIGHT } from "../../../../utils/constants";
 
 const handlers = {
   async searchAcademicLiterature(args: {
@@ -18,7 +19,7 @@ const handlers = {
     journal?: string;
     sort?: string;
   }): Promise<any> {
-    const maxResults = Math.min(args.maxResults || 20, 50);
+    const maxResults = Math.min(args.maxResults ?? 20, 50);
     const perApi = Math.min(Math.ceil(maxResults / 3), 10);
 
     const allSources = ["openalex", "semantic-scholar", "crossref", "arxiv", "biorxiv", "core", "europe-pmc", "dimensions", "pubmed", "github"];
@@ -66,7 +67,7 @@ const handlers = {
     maxResults?: number;
   }): Promise<any> {
     const direction = args.direction || "both";
-    const maxResults = Math.min(args.maxResults || 20, 50);
+    const maxResults = Math.min(args.maxResults ?? 20, 50);
 
     let paperId = "";
     if (args.doi) {
@@ -114,7 +115,7 @@ const handlers = {
             authors: (r.citedPaper?.authors || []).map((a: any) => a.name).join(", "),
             year: r.citedPaper?.year,
             doi: r.citedPaper?.externalIds?.DOI || "",
-            citationCount: r.citedPaper?.citationCount || 0,
+            citationCount: r.citedPaper?.citationCount ?? 0,
           }));
           result.referenceCount = refData.data?.length ?? 0;
         }
@@ -135,7 +136,7 @@ const handlers = {
             authors: (r.citingPaper?.authors || []).map((a: any) => a.name).join(", "),
             year: r.citingPaper?.year,
             doi: r.citingPaper?.externalIds?.DOI || "",
-            citationCount: r.citingPaper?.citationCount || 0,
+            citationCount: r.citingPaper?.citationCount ?? 0,
           }));
           result.citationCount = citeData.data?.length ?? 0;
         }
@@ -150,7 +151,7 @@ const handlers = {
       if (allDois.length > 0) {
         const inLibrary: string[] = [];
         const uniqueDois = [...new Set(allDois)];
-        const BATCH_SIZE = 999;
+        const BATCH_SIZE = SQLITE_MAX_VARIABLES;
         for (let i = 0; i < uniqueDois.length; i += BATCH_SIZE) {
           const batch = uniqueDois.slice(i, i + BATCH_SIZE);
           const placeholders = batch.map(() => "?").join(",");
@@ -172,7 +173,7 @@ const handlers = {
   },
 
   async sortItemsByRelevance(args: { question: string; collectionId?: number; itemIds?: number[]; topK?: number }): Promise<any> {
-    const topK = args.topK || 20;
+    const topK = args.topK ?? 20;
     let itemIds = args.itemIds || [];
 
     // If collection specified, get items from it
@@ -406,7 +407,7 @@ const handlers = {
     const tagCounts: Record<string, number> = {};
     for (const paper of papers) {
       for (const tag of paper.tags) {
-        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
       }
     }
     const commonTags = Object.entries(tagCounts)
@@ -418,7 +419,7 @@ const handlers = {
     for (const paper of papers) {
       const year = (paper.year || "").slice(0, 4);
       if (year && /^\d{4}$/.test(year)) {
-        yearCounts[year] = (yearCounts[year] || 0) + 1;
+        yearCounts[year] = (yearCounts[year] ?? 0) + 1;
       }
     }
     const timeline = Object.entries(yearCounts)
@@ -469,7 +470,7 @@ const handlers = {
     const tagPapers: Record<string, string[]> = {};
     for (const paper of papers) {
       for (const tag of paper.tags) {
-        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
         if (!tagPapers[tag]) tagPapers[tag] = [];
         tagPapers[tag].push(paper.title);
       }
@@ -608,7 +609,7 @@ const handlers = {
       maxTotalResults: args.maxResults ?? 30,
       sources: args.sources,
       scoreThreshold: args.scoreThreshold ?? 50,
-      aiWeight: 0.7,
+      aiWeight: DEFAULT_AI_WEIGHT,
     });
 
     // Return compact summaries to avoid context bloat

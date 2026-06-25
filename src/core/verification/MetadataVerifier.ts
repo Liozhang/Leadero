@@ -12,7 +12,7 @@ export interface MetadataVerificationResult {
 }
 
 /** Context window around a citation (chars). */
-const CONTEXT_RADIUS = 150;
+const CONTEXT_RADIUS = 300;
 
 /**
  * Verifies that paper titles and years mentioned near [[itemId:N]] citations
@@ -178,7 +178,7 @@ export class MetadataVerifier {
       const t = new Map<string, number>();
       for (let i = 0; i < s.length - 2; i++) {
         const tg = s.slice(i, i + 3);
-        t.set(tg, (t.get(tg) || 0) + 1);
+        t.set(tg, (t.get(tg) ?? 0) + 1);
       }
       return t;
     };

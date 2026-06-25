@@ -71,7 +71,7 @@ class DaemonClient {
       body: body ? JSON.stringify(body) : undefined,
       headers,
       responseType: "json",
-      timeout: timeout || 10000,
+      timeout: timeout ?? 10000,
     });
 
     return (resp.response) as T;
@@ -89,7 +89,7 @@ class DaemonClient {
     try {
       return await this.request<ExecResult>(
         "POST", "/exec", request,
-        (request.timeout || 120) * 1000,
+        (request.timeout ?? 120) * 1000,
       );
     } catch (e: any) {
       return {

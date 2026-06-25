@@ -85,7 +85,7 @@ export function BrainConceptsTab(): React.ReactElement {
 
   const handleToggleHidden = async (id: number, hidden: boolean) => {
     try {
-      const res = await brainRequest<{ success: boolean }>('brain.toggleHidden', { id, hidden });
+      const res = await brainRequest<{ success: boolean }>('brain.setHidden', { id, hidden });
       if (res) {
         setItems(prev => prev.map(c => c.id === id ? { ...c, isHidden: hidden } : c));
       }

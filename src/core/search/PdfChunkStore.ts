@@ -330,7 +330,7 @@ class PdfChunkStoreClass {
       `SELECT COUNT(*) as cnt FROM leadero_pdf_chunks WHERE model = ?`,
       [model],
     );
-    return rows?.[0]?.cnt || 0;
+    return rows?.[0]?.cnt ?? 0;
   }
 
   /**
@@ -347,7 +347,7 @@ class PdfChunkStoreClass {
     const rows = await Zotero.DB.queryAsync(
       `SELECT COALESCE(SUM(LENGTH(chunk_text)), 0) as total FROM leadero_pdf_chunks`,
     );
-    return rows?.[0]?.total || 0;
+    return rows?.[0]?.total ?? 0;
   }
 
   /**

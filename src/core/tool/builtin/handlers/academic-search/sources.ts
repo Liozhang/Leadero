@@ -13,7 +13,7 @@ export async function searchSemanticScholar(
   limit?: number,
   filters?: SearchFilters,
 ): Promise<any> {
-  const maxResults = limit || 10;
+  const maxResults = limit ?? 10;
   let searchQuery = query;
   if (filters?.author) {
     searchQuery = `author:${filters.author} ${query}`;
@@ -47,7 +47,7 @@ export async function searchSemanticScholar(
     year: paper.year,
     abstract: paper.abstract || "",
     doi: paper.externalIds?.DOI || "",
-    citationCount: paper.citationCount || 0,
+    citationCount: paper.citationCount ?? 0,
     url: paper.url || "",
     source: "semantic-scholar" as const,
     containerTitle: paper.venue || "",
@@ -74,7 +74,7 @@ export async function searchCrossRef(
   limit?: number,
   filters?: SearchFilters,
 ): Promise<any> {
-  const maxResults = limit || 10;
+  const maxResults = limit ?? 10;
 
   // Build filter parts
   const filterParts: string[] = [];
@@ -125,7 +125,7 @@ export async function searchCrossRef(
     pages: item.page || undefined,
     publicationType: item.type || undefined,
     publisher: item.publisher || undefined,
-    citationCount: item["is-referenced-by-count"] || 0,
+    citationCount: item["is-referenced-by-count"] ?? 0,
     url: item.URL || "",
     source: "crossref" as const,
   }));
@@ -148,7 +148,7 @@ export async function searchOpenAlex(args: {
   journal?: string;
   sort?: string;
 }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 25);
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
     // Build filter parts
     const filterParts: string[] = [];
@@ -222,7 +222,7 @@ export async function searchOpenAlex(args: {
         url: work.id ? `https://openalex.org/works/${work.id.replace("https://openalex.org/", "")}` : "",
         oaUrl: work.open_access?.oa_url || "",
         pdfUrl: work.open_access?.oa_url || "",
-        citationCount: work.cited_by_count || 0,
+        citationCount: work.cited_by_count ?? 0,
         source: "openalex" as const,
         containerTitle: work.primary_location?.source?.display_name || undefined,
         journalName: work.primary_location?.source?.display_name || undefined,
@@ -252,7 +252,7 @@ export async function searchOpenAlex(args: {
 // ─── arXiv ──────────────────────────────────────────────────────────
 
 export async function searchArxiv(args: { query: string; maxResults?: number; author?: string; sort?: string }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 25);
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
     let searchQuery = args.query;
     if (args.author) {
@@ -324,7 +324,7 @@ export async function searchArxiv(args: { query: string; maxResults?: number; au
 // ─── bioRxiv (via OpenAlex source filter) ───────────────────────────
 
 export async function searchBiorxiv(args: { query: string; maxResults?: number }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 25);
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
     // bioRxiv has no public search API. Use OpenAlex filtered by bioRxiv source (S4306402567).
     let url = `https://api.openalex.org/works?search=${encodeURIComponent(args.query)}&filter=primary_location.source.id:https://openalex.org/S4306402567&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type&sort=relevance_score:desc`;
@@ -368,7 +368,7 @@ export async function searchBiorxiv(args: { query: string; maxResults?: number }
         doi,
         url: doi ? `https://doi.org/${doi}` : "",
         pdfUrl: work.open_access?.oa_url || (doi ? `https://www.biorxiv.org/content/${doi}full.pdf` : ""),
-        citationCount: work.cited_by_count || 0,
+        citationCount: work.cited_by_count ?? 0,
         source: "biorxiv" as const,
         containerTitle: work.primary_location?.source?.display_name || undefined,
         journalName: work.primary_location?.source?.display_name || undefined,
@@ -398,7 +398,7 @@ export async function searchBiorxiv(args: { query: string; maxResults?: number }
 // ─── CORE ───────────────────────────────────────────────────────────
 
 export async function searchCORE(args: { query: string; maxResults?: number }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 20);
+  const maxResults = Math.min(args.maxResults ?? 10, 20);
   const headers: Record<string, string> = {
     Accept: "application/json",
     ...LEADERO_HTTP_HEADERS,
@@ -491,7 +491,7 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
 // ─── Europe PMC ─────────────────────────────────────────────────────
 
 export async function searchEuropePMC(args: { query: string; maxResults?: number }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 25);
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
     const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(args.query)}&resultType=core&format=json&pageSize=${maxResults}`;
 
@@ -526,7 +526,7 @@ export async function searchEuropePMC(args: { query: string; maxResults?: number
         url: item.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${item.pmid}/` : (item.doi ? `https://doi.org/${item.doi}` : ""),
         pdfUrl,
         oaUrl: pdfUrl || "",
-        citationCount: item.citationCount || 0,
+        citationCount: item.citationCount ?? 0,
         isOpenAccess: item.isOpenAccess === "Y",
         source: "europe-pmc" as const,
         containerTitle: item.journalTitle || undefined,
@@ -552,7 +552,7 @@ export async function searchEuropePMC(args: { query: string; maxResults?: number
 // ─── Dimensions ─────────────────────────────────────────────────────
 
 export async function searchDimensions(args: { query: string; maxResults?: number }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 25);
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
     const apiKey = getPrefDynamic("apis.dimensions.apiKey") as string;
     if (!apiKey) {
@@ -594,7 +594,7 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
       abstract: doc.abstract || "",
       doi: doc.doi || "",
       url: doc.link || "",
-      citationCount: doc.times_cited || 0,
+      citationCount: doc.times_cited ?? 0,
       source: "dimensions" as const,
       containerTitle: doc.journal?.title || undefined,
       journalName: doc.journal?.title || undefined,
@@ -614,7 +614,7 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
 // ─── PubMed ─────────────────────────────────────────────────────────
 
 export async function searchPubMed(args: { query: string; maxResults?: number; year?: string }): Promise<any> {
-  const maxResults = Math.min(args.maxResults || 10, 25);
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
   const apiKey = getPrefDynamic("apis.pubmed.apiKey") as string;
 
   try {
@@ -738,7 +738,7 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
 // ─── GitHub ─────────────────────────────────────────────────────────
 
 export async function searchGithub(query: string, year?: string, limit?: number): Promise<any> {
-  const maxResults = limit || 10;
+  const maxResults = limit ?? 10;
   let q = query;
   if (year) q += ` created:${year}-01-01..${year}-12-31`;
 
@@ -779,7 +779,7 @@ export async function searchGithub(query: string, year?: string, limit?: number)
       doi: "",
       url: repo.html_url,
       pdfUrl: undefined as string | undefined,
-      citationCount: repo.stargazers_count || 0,
+      citationCount: repo.stargazers_count ?? 0,
       source: "github" as const,
       containerTitle: repo.language || "",
     }));

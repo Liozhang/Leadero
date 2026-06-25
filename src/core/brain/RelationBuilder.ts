@@ -147,7 +147,7 @@ Only include relations that are well-established in the academic literature.`,
             sourceId,
             targetId,
             rel.type || 'related_to',
-            rel.strength || 0.5,
+            rel.strength ?? 0.5,
             rel.description,
           );
           stored++;

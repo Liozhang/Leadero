@@ -135,9 +135,9 @@ export class BrainWindowBridge extends BaseWindowBridge {
           result = { success: true };
           break;
         }
-        case 'brain.toggleHidden': {
+        case 'brain.setHidden': {
           const { default: store } = await import('../../core/brain/AcademicBrainStore');
-          await store.toggleHidden(payload?.id, !!payload?.hidden);
+          await store.setHidden(payload?.id, !!payload?.hidden);
           result = { success: true };
           break;
         }

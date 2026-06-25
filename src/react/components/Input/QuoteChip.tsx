@@ -2,8 +2,7 @@
  * QuoteChip — Compact single-line chip for a PDF text selection quote.
  * Used in both the input area (with remove button) and sent message bubbles (read-only).
  *
- * Replaces the previous two-line QuoteBadges card with a compact horizontal chip
- * that fits in the same attachment row as images, files, and Zotero items.
+ * Compact horizontal chip that fits in the same attachment row as images, files, and Zotero items.
  */
 
 import React, { useEffect, useRef } from 'react';

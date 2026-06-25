@@ -18,6 +18,7 @@ import type { DimensionProposal } from './types';
 import type {
   PipelineConfig, RunState, PhaseContext, PhaseHooks, SubTaskDef,
 } from './types';
+import { DEFAULT_AI_WEIGHT } from '../../utils/constants';
 import { getString } from '../../utils/locale';
 import { truncate } from '../../utils/truncate';
 
@@ -203,7 +204,7 @@ export function createInvestigationHooks(
       const dimId = dimension?.id || '';
       const dimSubTypes = dimension?.subTypes?.join(', ') || '';
       const dimIndex = (mutable._currentDimensionIndex as number) ?? -1;
-      const dimTotal = (ctx.subTaskOutputs['exploration'] && Object.keys(ctx.subTaskOutputs['exploration']).length) || 0;
+      const dimTotal = (ctx.subTaskOutputs['exploration'] && Object.keys(ctx.subTaskOutputs['exploration']).length) ?? 0;
       const dimIndicator = dimIndex >= 0 && dimTotal > 0 ? ` (${dimIndex + 1}/${dimTotal})` : '';
 
       const parts: string[] = [
@@ -501,7 +502,7 @@ export async function runPreSearch(
       maxResultsPerRound: 15,
       maxTotalResults: 30,
       scoreThreshold: 40,
-      aiWeight: 0.7,
+      aiWeight: DEFAULT_AI_WEIGHT,
     });
 
     const { papers, metadata } = result;
@@ -593,7 +594,7 @@ export function buildLandscapeSummary(
   const emerging: string[] = [];
   const breakthroughs: string[] = [];
   for (const p of papers) {
-    for (const tag of (p.tags || [])) tagFreq.set(tag, (tagFreq.get(tag) || 0) + 1);
+    for (const tag of (p.tags || [])) tagFreq.set(tag, (tagFreq.get(tag) ?? 0) + 1);
     if (p.isBreakthrough && p.title) breakthroughs.push(p.title);
     for (const tag of (p.tags || []).slice(0, 3)) {
       if (/^[A-Z]/.test(tag) || tag.includes('-')) {

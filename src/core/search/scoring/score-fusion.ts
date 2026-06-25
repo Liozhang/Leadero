@@ -4,6 +4,8 @@
  * Extracted from paper-scorer.ts for SRP.
  */
 
+import { DEFAULT_AI_WEIGHT } from "../../../utils/constants";
+
 /**
  * Fuse AI and heuristic scores
  *
@@ -13,7 +15,7 @@
 export function fuseScores(
   aiScore: number,
   heuristicScore: number,
-  aiWeight: number = 0.8,
+  aiWeight: number = DEFAULT_AI_WEIGHT,
 ): number {
   if (aiScore === 0) {
     return Math.round(Math.min(heuristicScore * 0.6, 50));

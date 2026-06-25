@@ -405,7 +405,7 @@ const citations = {
         }
       }
 
-      const limit = Math.min(args.limit || 100, 200);
+      const limit = Math.min(args.limit ?? 100, 200);
       let canImportCount = 0;
       for (const u of itemResult.unmatched) {
         if (canImportCount >= limit) {

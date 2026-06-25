@@ -9,7 +9,7 @@ const crud = {
     maxResults?: number;
     conditions?: Array<{ condition: string; operator: string; value: string }>;
   }): Promise<any> {
-    const maxResults = args.maxResults || 10;
+    const maxResults = args.maxResults ?? 10;
     const s = new Zotero.Search();
     s.addCondition("quicksearch-titleCreatorYear", "contains", args.query);
     s.addCondition("itemType", "isNot", "attachment");

@@ -55,7 +55,7 @@ const handlers = {
         tags: args.tags,
         searchQuery: args.searchQuery,
         includeCompleted: args.includeCompleted ?? false,
-        limit: args.limit || 20,
+        limit: args.limit ?? 20,
         sortBy: "createdAt",
         sortOrder: "desc",
       });

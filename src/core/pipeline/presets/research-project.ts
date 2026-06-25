@@ -114,9 +114,9 @@ Use discover-get-domain-state to review the full domain state, then:
     // Step 1: Complete mining run
     try {
       const adapter = state.mutable._evidence as any;
-      const evidenceCount = adapter?.getEvidenceCount?.() || 0;
+      const evidenceCount = adapter?.getEvidenceCount?.() ?? 0;
       await domainEntityStore.completeMiningRun(miningRunId, {
-        entitiesFound: stats.entitiesFound || 0,
+        entitiesFound: stats.entitiesFound ?? 0,
         evidenceAdded: evidenceCount,
       });
     } catch (e) {
@@ -149,7 +149,7 @@ Use discover-get-domain-state to review the full domain state, then:
 
     // Step 4: Sync to Brain (non-blocking)
     try {
-      await syncToBrain(domainId, stats.entitiesFound || 0);
+      await syncToBrain(domainId, stats.entitiesFound ?? 0);
     } catch (e) {
       Zotero.debug(`[Leadero] research-project onPhaseComplete: syncToBrain failed: ${e}`);
     }
@@ -556,7 +556,7 @@ Focus on connections that were missed during initial mining.`;
         return `## Incremental Discovery — Diff Synthesis
 
 **Domain**: ${domainName}
-**New entities found**: ${stats.entitiesFound || 0}
+**New entities found**: ${stats.entitiesFound ?? 0}
 
 Summarize what changed since last mining. Record with discover-log-activity.`;
       },
@@ -572,7 +572,7 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
         // Step 1: Complete mining run
         try {
           await domainEntityStore.completeMiningRun(miningRunId, {
-            entitiesFound: stats.entitiesFound || 0,
+            entitiesFound: stats.entitiesFound ?? 0,
             evidenceAdded: 0,
           });
         } catch (e) {
@@ -605,7 +605,7 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
 
         // Step 4: Sync to Brain (non-blocking)
         try {
-          await syncToBrain(domainId, stats.entitiesFound || 0);
+          await syncToBrain(domainId, stats.entitiesFound ?? 0);
         } catch (e) {
           Zotero.debug(`[Leadero] incremental onPhaseComplete: syncToBrain failed: ${e}`);
         }

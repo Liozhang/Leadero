@@ -483,7 +483,7 @@ class ConceptExtractor {
       const { default: modelRouter } = await import('../ai/ModelRouter');
       const provider = modelRouter.resolve('agent.agent');
       if (provider) {
-        const configured = provider.getMaxOutputTokens?.() || 0;
+        const configured = provider.getMaxOutputTokens?.() ?? 0;
         const contextWindow = provider.getContextWindow?.() || 128000;
         return {
           maxOutput: configured > 0 ? configured : 8192,

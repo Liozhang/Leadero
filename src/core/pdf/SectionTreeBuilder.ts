@@ -97,7 +97,7 @@ function computeGlobalBodyFontSize(pages: PdfPageAnalysis[]): number {
       const rounded = Math.round(block.fontSize * 2) / 2;
       if (rounded > upperBound) continue;
       const weight = Math.max(1, Math.floor(block.text.length / 20));
-      sizeCounts.set(rounded, (sizeCounts.get(rounded) || 0) + weight);
+      sizeCounts.set(rounded, (sizeCounts.get(rounded) ?? 0) + weight);
     }
   }
 
@@ -437,7 +437,7 @@ export async function buildSectionTree(itemId: number): Promise<SectionTree> {
     sections,
     totalPages: analysis.totalPages,
     parseTimeMs: Date.now() - startTime,
-    confidence: Math.min(1, avgConfidence * (analysis.confidence || 0.8)),
+    confidence: Math.min(1, avgConfidence * (analysis.confidence ?? 0.8)),
   };
 }
 

@@ -16,14 +16,14 @@ import { sanitizeForXml } from "./MemoryManager";
 import { PROFILE_DIMENSIONS } from "../../types/memory";
 import type { ProfileDimension, DimensionData, UserModelResult } from "../../types/memory";
 import { z } from "zod";
+import { GLOBAL_SOUL_ID } from "../../utils/constants";
 
 const MAX_SESSIONS = 50;
 const MAX_CHUNKS = 10;
-const MIN_DIALOG_ROUNDS = 3;  // At least 3 user/assistant messages (e.g. 1 question + 1 answer + 1 follow-up)
+const MIN_DIALOG_MESSAGES = 3;  // At least 3 user/assistant messages (e.g. 1 question + 1 answer + 1 follow-up)
 const MIN_USER_CHARS = 50;    // At least 50 chars of user input (short questions are valid)
 const CHUNK_CONTEXT_RATIO = 0.5;
 const CHARS_PER_TOKEN = 2.5;
-const GLOBAL_SOUL_ID = "__global__";
 
 // ── Zod schemas for LLM extraction ────────────────────────────
 
@@ -104,7 +104,7 @@ class ProfileManager {
       try {
         const messages = await chatHistoryStore.getMessages(session.id, 999);
         const dialogMessages = messages.filter(m => m.role === "user" || m.role === "assistant");
-        if (dialogMessages.length < MIN_DIALOG_ROUNDS) continue;
+        if (dialogMessages.length < MIN_DIALOG_MESSAGES) continue;
 
         const userChars = dialogMessages
           .filter(m => m.role === "user")
@@ -297,8 +297,8 @@ class ProfileManager {
       facts: model?.facts || [],
       overall_summary: model?.overall_summary || "",
       extractedAt: model?.extractedAt || Date.now(),
-      sessionCount: model?.sessionCount || 0,
-      chunkCount: model?.chunkCount || 0,
+      sessionCount: model?.sessionCount ?? 0,
+      chunkCount: model?.chunkCount ?? 0,
     });
   }
 

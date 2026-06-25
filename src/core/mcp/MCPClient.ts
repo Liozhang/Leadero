@@ -173,9 +173,6 @@ class MCPClient {
 
   private async connectStdio(config: MCPClientConfig): Promise<void> {
     try {
-      // Note: Zotero doesn't have direct subprocess spawning
-      // We need to use nsIProcess or a workaround
-
       const process = (Components.classes as any)["@mozilla.org/process/util;1"]
         .createInstance(Components.interfaces.nsIProcess);
 

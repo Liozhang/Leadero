@@ -35,7 +35,7 @@ interface IndexingTask {
  */
 class FulltextManager {
   private initialized = false;
-  private indexingQueue: Map<number, IndexingTask> = new Map();
+  private pendingIndexTasks: Map<number, IndexingTask> = new Map();
   private indexingInProgress = false;
 
   async initialize(): Promise<void> {
@@ -519,8 +519,8 @@ class FulltextManager {
    */
   async scheduleIndexing(itemIDs: number[]): Promise<void> {
     for (const itemID of itemIDs) {
-      if (!this.indexingQueue.has(itemID)) {
-        this.indexingQueue.set(itemID, {
+      if (!this.pendingIndexTasks.has(itemID)) {
+        this.pendingIndexTasks.set(itemID, {
           itemID,
           status: "pending",
         });
@@ -540,14 +540,14 @@ class FulltextManager {
    * @returns True if cancellation was successful
    */
   async cancelIndexing(itemID: number): Promise<boolean> {
-    const task = this.indexingQueue.get(itemID);
+    const task = this.pendingIndexTasks.get(itemID);
 
     if (!task) {
       return false;
     }
 
     if (task.status === "pending") {
-      this.indexingQueue.delete(itemID);
+      this.pendingIndexTasks.delete(itemID);
       return true;
     }
 
@@ -567,9 +567,9 @@ class FulltextManager {
     this.indexingInProgress = true;
 
     try {
-      for (const [itemID, task] of this.indexingQueue) {
+      for (const [itemID, task] of this.pendingIndexTasks) {
         if (task.status === "cancelled") {
-          this.indexingQueue.delete(itemID);
+          this.pendingIndexTasks.delete(itemID);
           continue;
         }
 
@@ -581,7 +581,7 @@ class FulltextManager {
         // Mark as completed unless it was cancelled during indexing
         if (task.status === "indexing") {
           task.status = "completed";
-          this.indexingQueue.delete(itemID);
+          this.pendingIndexTasks.delete(itemID);
         }
       }
     } finally {

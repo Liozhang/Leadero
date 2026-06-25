@@ -9,8 +9,7 @@
  */
 
 import type { ToolMetric, ErrorType } from "../../types/experience";
-
-const GLOBAL_SOUL_ID = "__global__";
+import { GLOBAL_SOUL_ID } from "../../utils/constants";
 
 class ToolMetricsManager {
   private initialized = false;
@@ -84,7 +83,7 @@ class ToolMetricsManager {
         const newAvgDuration = existing.avgDurationMs +
           (params.durationMs - existing.avgDurationMs) / newTotal;
         const newAvgResultSize = existing.avgResultSize +
-          ((params.resultSize || 0) - existing.avgResultSize) / newTotal;
+          ((params.resultSize ?? 0) - existing.avgResultSize) / newTotal;
 
         // Update error patterns
         const errorPatterns = this.updateErrorPatterns(
@@ -230,8 +229,8 @@ class ToolMetricsManager {
             entry.errorType || null,
             errorPatterns,
             entry.durationMs,
-            entry.tokensUsed || 0,
-            entry.resultSize || 0,
+            entry.tokensUsed ?? 0,
+            entry.resultSize ?? 0,
             now,
           ]
         );
@@ -270,12 +269,12 @@ class ToolMetricsManager {
 
     return {
       toolId: row.tool_id,
-      totalCalls: row.total_calls || 0,
-      successCount: row.success_count || 0,
-      failCount: row.fail_count || 0,
-      avgDurationMs: row.avg_duration_ms || 0,
-      avgResultSize: row.avg_result_size || 0,
-      totalTokens: row.total_tokens || 0,
+      totalCalls: row.total_calls ?? 0,
+      successCount: row.success_count ?? 0,
+      failCount: row.fail_count ?? 0,
+      avgDurationMs: row.avg_duration_ms ?? 0,
+      avgResultSize: row.avg_result_size ?? 0,
+      totalTokens: row.total_tokens ?? 0,
       lastCalledAt: row.last_called_at ?? null,
       lastErrorAt: row.last_error_at ?? null,
       dominantError: row.dominant_error ?? null,

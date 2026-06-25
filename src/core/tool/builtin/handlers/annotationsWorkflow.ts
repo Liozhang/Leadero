@@ -318,7 +318,7 @@ const handlers = {
       filterColor: args.filterColor,
     });
 
-    const maxAnnotations = args.maxAnnotations || 20;
+    const maxAnnotations = args.maxAnnotations ?? 20;
     const targets = rows.slice(0, maxAnnotations);
 
     if (targets.length === 0) {

@@ -189,7 +189,7 @@ class CitationAdvisor {
       s.addCondition("fulltextWord", "contains", kw);
       const ids = await s.search();
       for (const id of ids) {
-        results.set(id, (results.get(id) || 0) + 1);
+        results.set(id, (results.get(id) ?? 0) + 1);
       }
     }
 

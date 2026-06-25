@@ -65,8 +65,8 @@ export async function buildContextInfo(
 
   // Actual usage from CostTracker (cumulative across API calls)
   const usage = costTracker.getTotal(sessionId);
-  const actualInput = usage?.inputTokens || 0;
-  const actualOutput = usage?.outputTokens || 0;
+  const actualInput = usage?.inputTokens ?? 0;
+  const actualOutput = usage?.outputTokens ?? 0;
 
   // Remaining & usagePercent require known contextWindow
   const remaining = contextWindow != null
