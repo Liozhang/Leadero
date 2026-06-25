@@ -352,7 +352,7 @@ checkbox {
 /* ========== Form Grid ========== */
 .form-grid {
   display: grid;
-  grid-template-columns: minmax(max-content, 0.4fr) 1fr;
+  grid-template-columns: max-content 1fr;
   row-gap: var(--pref-space-min);
   align-items: center;
 }
@@ -400,12 +400,10 @@ checkbox {
   pointer-events: none;
 }
 
-/* All labels right-aligned (matching Zotero .form-grid) — exclude pref-checkbox */
+/* All labels left-aligned (matching Zotero native .form-grid) — exclude pref-checkbox */
 .form-grid > label:not(.pref-checkbox),
 .form-grid > [data-l10n-id]:not(.full-width):not(.pref-checkbox):not(input):not(menulist):not(hbox):not(div):not(label) {
-  justify-self: end;
-  text-align: end;
-  margin-inline-end: 5px;
+  margin-inline-end: var(--pref-space-xs);
 }
 
 
