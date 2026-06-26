@@ -21,6 +21,13 @@
   gap: var(--space-6);
 }
 
+/* ── Tab Content Panel (shared flex container for tab sub-views) ── */
+.leadero-root .usage-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
 .leadero-root .usage-content-header {
   margin-bottom: var(--space-6);
 }
@@ -344,6 +351,9 @@
 .leadero-root .usage-bar-segment[data-key="cache"] {
   background: var(--usage-segment-cache);
 }
+.leadero-root .usage-bar-segment[data-key="reading"] {
+  background: var(--usage-reading-bar);
+}
 
 /* ── Dashboard Tab Bar ── */
 .leadero-root .usage-dashboard-tabs {
@@ -369,30 +379,6 @@
   color: var(--fill-primary);
   font-weight: 600;
   border-bottom-color: var(--accent-blue);
-}
-
-/* ── Reading Stats Grid ── */
-.leadero-root .reading-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-/* ── Reading Bar Segment ── */
-.leadero-root .reading-bar-segment {
-  height: 100%;
-  cursor: default;
-  transition: opacity var(--transition-fast);
-}
-
-.leadero-root .reading-bar-segment-full {
-  width: 100%;
-  background: var(--usage-reading-bar);
-}
-
-.leadero-root .reading-bar-segment:hover {
-  opacity: 0.75;
 }
 
 /* ── Empty State Compact modifier (use with .leadero-empty) ── */
