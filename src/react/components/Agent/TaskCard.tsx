@@ -10,7 +10,6 @@
 
 import { getString } from '../../utils/locale';
 import type { SubAgentTaskState, TaskStatus } from '../../../core/agent/TaskState';
-import { isTerminalStatus } from '../../../core/agent/TaskState';
 
 export interface TaskCardProps {
   task: SubAgentTaskState;
@@ -40,7 +39,6 @@ export function getStatusI18nKey(status: TaskStatus): string {
 export function TaskCard({ task }: TaskCardProps) {
   const isRunning = task.status === 'running';
   const isPending = task.status === 'pending';
-  const terminal = isTerminalStatus(task.status);
 
   // 子组件错误不污染父级：i18n 取值失败时回退到原始 status 字符串
   let statusLabel: string;
@@ -53,6 +51,10 @@ export function TaskCard({ task }: TaskCardProps) {
   return (
     <div className="task-card" role="listitem" data-task-id={task.id} data-status={task.status}>
       <div className="task-card-row">
+        {isRunning && (
+          <span className="task-card-spinner" aria-label="loading" />
+        )}
+
         <span className="task-card-description" title={task.description}>
           {truncateDescription(task.description)}
         </span>
@@ -89,12 +91,8 @@ export function TaskCard({ task }: TaskCardProps) {
           </>
         )}
 
-        {terminal && task.status === 'completed' && (
-          <span className="task-card-done">{getString('multi-agent-task-done')}</span>
-        )}
-
         {task.status === 'failed' && task.error && (
-          <span className="task-card-error-inline">{task.error}</span>
+          <span className="task-card-error-inline" title={task.error}>{task.error}</span>
         )}
       </div>
     </div>

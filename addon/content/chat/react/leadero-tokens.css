@@ -313,5 +313,14 @@
     --adapter-google-color: #64b5f6;
     --adapter-google-bg: rgba(100, 181, 246, 0.15);
     --adapter-google-border: rgba(100, 181, 246, 0.4);
+
+    /* ── Accent 变体：暗色背景上需提亮 bg、降低 text 饱和度 ── */
+    --accent-blue-bg:   rgba(46, 168, 229, 0.18);
+    --accent-blue:      #5cc4f0;
+    --accent-green-bg:  rgba(34, 197, 94, 0.18);
+    --accent-green:     #4ade80;
+    --accent-red-bg:    rgba(220, 38, 38, 0.20);
+    --accent-red:       #f87171;
+    --accent-yellow-bg: rgba(245, 158, 11, 0.18);
   }
 }

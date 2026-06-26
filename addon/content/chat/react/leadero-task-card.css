@@ -19,6 +19,19 @@
   gap: var(--space-2);
 }
 
+/* Running spinner — reuses global @keyframes leadero-spin (leadero-agent.css) */
+.leadero-root .task-card-spinner {
+  display: inline-block;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  margin-right: var(--space-1);
+  border: 1.5px solid var(--fill-quinary);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: leadero-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
 .leadero-root .task-card-description {
   flex: 1;
   font-size: var(--text-sm);
@@ -56,8 +69,12 @@
   color: var(--accent-red);
 }
 
-.leadero-root .task-card-status--cancelled,
 .leadero-root .task-card-status--pending {
+  background: var(--accent-yellow-bg);
+  color: var(--accent-yellow-text);
+}
+
+.leadero-root .task-card-status--cancelled {
   background: var(--fill-quinary);
   color: var(--fill-secondary);
 }
@@ -76,10 +93,6 @@
 
 .leadero-root .task-card-counter {
   opacity: 0.85;
-}
-
-.leadero-root .task-card-done {
-  color: var(--accent-green);
 }
 
 .leadero-root .task-card-error-inline {
