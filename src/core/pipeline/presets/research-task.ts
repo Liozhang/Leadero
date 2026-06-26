@@ -927,6 +927,15 @@ export const researchTaskPreset: PipelinePreset = {
     if (!state.mutable._readNoteIds) state.mutable._readNoteIds = [];
     if (!state.mutable._sectionDraftNoteIds) state.mutable._sectionDraftNoteIds = [];
 
+    // Stagnation warnings are per-execution diagnostics, not state to survive
+    // a pause/resume. If carried across (mutable is serialized as a whole),
+    // they resurface on resume and the UI immediately renders a "stuck" hint
+    // even though the upcoming phase hasn't started yet. Reset both the
+    // accumulated warnings and the per-subtask baselines so the next phase
+    // starts with a clean stagnation slate.
+    state.mutable._stagnationWarnings = [];
+    state.mutable._stagnation = {};
+
     // Rebuild evidence adapter from serialized state
     const cfg = state.mutable._adapterConfig;
     if (cfg) {
