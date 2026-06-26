@@ -1536,6 +1536,7 @@ export type FluentMessageId =
   | 'reader-translate'
   | 'reading-by-collection'
   | 'reading-by-item'
+  | 'reading-desc'
   | 'reading-empty-tab'
   | 'reading-heatmap-title'
   | 'reading-legend-less'

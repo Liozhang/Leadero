@@ -1263,6 +1263,7 @@ usage-empty-tab = No data for this breakdown
 usage-tab-tokens = Token Usage
 usage-tab-profile = User Model
 usage-tab-reading = Reading Time
+reading-desc = Track your reading time and habits
 
 reading-total-time = Total Reading Time
 reading-today-time = Today

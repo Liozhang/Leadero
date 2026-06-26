@@ -2055,6 +2055,7 @@ discovery-in-library-short = ✓ 已收藏
 usage-tab-tokens = Token 用量
 usage-tab-profile = 用戶模型
 usage-tab-reading = 閱讀時間
+reading-desc = 追蹤你的閱讀時長和閱讀習慣
 
 reading-total-time = 總閱讀時間
 reading-today-time = 今日

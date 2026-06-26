@@ -2056,6 +2056,7 @@ brain-dash-title = 学术脑
 usage-tab-tokens = Token 用量
 usage-tab-profile = 用户模型
 usage-tab-reading = 阅读时间
+reading-desc = 追踪你的阅读时长和阅读习惯
 
 reading-total-time = 总阅读时间
 reading-today-time = 今日
