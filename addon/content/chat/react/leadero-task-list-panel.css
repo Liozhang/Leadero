@@ -1,0 +1,53 @@
+/*
+ * leadero-task-list-panel.css — TaskListPanel 容器（任务列表）。
+ * 使用 design tokens（无硬编码颜色/间距），学术文雅风格，无渐变/毛玻璃。
+ */
+
+.task-list-panel {
+  background: var(--fill-primary);
+  border: 1px solid var(--stroke-secondary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.task-list-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.task-list-panel-header h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+
+.task-list-panel-count {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  padding: var(--space-0-5) var(--space-1-5);
+  background: var(--fill-quinary);
+  border-radius: var(--radius-sm);
+}
+
+.task-list-panel-empty {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.task-list-panel-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.task-list-panel--error {
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+  font-size: var(--text-sm);
+  padding: var(--space-2);
+}
