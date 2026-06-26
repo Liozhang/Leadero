@@ -77,7 +77,8 @@ describe('Recursion guard (sub-agent cannot dispatch)', () => {
     expect(execute).not.toHaveBeenCalled(); // 直接拒绝，未真执行
     expect(results[0].success).toBe(false);
     expect(results[0].result).toMatch(/sub-agent cannot dispatch/);
-  });
+    // toolExecutor 模块加载触发完整依赖链，vitest 并行运行时首次加载较慢，加 timeout 防 flaky
+  }, 30000);
 
   it('toolExecutor allows non-agent tools for sub-agent', async () => {
     const { runToolCallsConcurrently } = await import('../../src/core/agent/toolExecutor');
@@ -97,5 +98,5 @@ describe('Recursion guard (sub-agent cannot dispatch)', () => {
 
     expect(execute).toHaveBeenCalled();
     expect(results[0].success).toBe(true);
-  });
+  }, 30000);
 });
