@@ -80,7 +80,7 @@ export function TaskListPanel({
           const list = await api.tasks.list();
           if (cancelled) return;
           setTasks(Array.isArray(list) ? list : []);
-          if (error) setError(null);
+          setError(null); // 无条件清错，避免闭包 stale error
         } catch (e: any) {
           if (!cancelled) setError(e?.message ?? 'Failed to load tasks');
         }
@@ -92,22 +92,24 @@ export function TaskListPanel({
         // iframe 模式：tasks_update 通过 progress channel 推送
         // （subscribeTaskRegistryToBridge 在 ChatWindowBridge/SidebarBridge
         //  中订阅 TaskRegistry，forward 为 progress 事件）
-        // 这里直接监听 window.__bridge 的 progress 通道做即时刷新触发，
-        // 兜底轮询保证 bridge.on 不可用时仍最终一致。
+        // bridge.on 可用时使用推送模式（无轮询）；不可用时回退到定时轮询。
         const bridge = (window as any).__bridge as
           | { on?: (ch: string, cb: (e: any) => void) => () => void }
           | undefined;
         if (bridge && typeof bridge.on === 'function') {
+          // 推送模式：progress channel 可靠，无需轮询
           unsubscribe = bridge.on('progress', (event: any) => {
             const detail = (event as any)?.detail ?? event;
             if (detail?.type === 'tasks_update' && !cancelled) {
               void refresh();
             }
           });
+        } else {
+          // 兜底：bridge 不可用时轮询
+          pollTimer = setInterval(() => {
+            if (!cancelled) void refresh();
+          }, IFETCH_POLL_INTERVAL_MS);
         }
-        pollTimer = setInterval(() => {
-          if (!cancelled) void refresh();
-        }, IFETCH_POLL_INTERVAL_MS);
       } else if (api.tasks?.subscribe) {
         // Legacy 模式：直接订阅 TaskRegistry 事件流
         unsubscribe = api.tasks.subscribe(() => {
@@ -154,13 +156,13 @@ export function TaskListPanel({
     <div className="task-list-panel" role="list" aria-label="Active tasks">
       <div className="task-list-panel-header">
         <h3>{getString('multi-agent-task-list-title')}</h3>
-        {tasks.length > 0 && (
-          <span className="task-list-panel-count">{tasks.length}</span>
+        {visible.length > 0 && (
+          <span className="task-list-panel-count">{visible.length}</span>
         )}
       </div>
 
       {error ? (
-        <div className="task-list-panel task-list-panel--error" role="alert">
+        <div className="task-list-panel-error" role="alert">
           {error}
         </div>
       ) : visible.length === 0 ? (

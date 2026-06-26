@@ -51,17 +51,15 @@ export function TaskCard({ task }: TaskCardProps) {
   return (
     <div className="task-card" role="listitem" data-task-id={task.id} data-status={task.status}>
       <div className="task-card-row">
-        {isRunning && (
-          <span className="task-card-spinner" aria-label="loading" />
-        )}
+        {/* Spinner 始终占位防 layout shift；CSS visibility 控制可见 */}
+        <span
+          className={`task-card-spinner${isRunning ? ' task-card-spinner--visible' : ''}`}
+          aria-label="loading"
+        />
 
         <span className="task-card-description" title={task.description}>
           {truncateDescription(task.description)}
         </span>
-
-        {task.progress?.lastActivity && isRunning && (
-          <span className="task-card-activity">{task.progress.lastActivity}</span>
-        )}
 
         <span className={`task-card-status task-card-status--${task.status}`}>
           {statusLabel}

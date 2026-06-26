@@ -151,9 +151,12 @@ function resolveAgentConfig(args: AgentToolArgs, fallbackSoulId?: string): Agent
     throw new Error('Either subagent_type or system_prompt must be provided');
   }
 
+  const preview = args.system_prompt.slice(0, 30).replace(/\s+/g, ' ').trim();
   return {
     id: `inline-${Date.now()}`,
-    name: 'Inline Custom Agent',
+    name: preview
+      ? `Inline: ${preview}${preview.length < args.system_prompt.length ? '...' : ''}`
+      : 'Inline Custom Agent',
     soulId: fallbackSoulId ?? 'default',
     tools: args.tools,
     temperature: args.temperature,

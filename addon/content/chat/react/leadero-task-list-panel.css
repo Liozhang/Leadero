@@ -45,9 +45,10 @@
   gap: var(--space-1);
 }
 
-.leadero-root .task-list-panel--error {
-  border-color: var(--accent-red);
+.leadero-root .task-list-panel-error {
   color: var(--accent-red);
   font-size: var(--text-sm);
   padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent-red-bg);
 }
