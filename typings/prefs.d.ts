@@ -197,6 +197,7 @@ declare namespace _ZoteroTypes {
       "search.qualityMemory.high": string;
       "chat.search.history": string;
       "chat.input.history": string;
+      "agent.subAgentMaxConcurrent": number;
     };
   }
 }

@@ -699,3 +699,7 @@ pref-api-key-elsevier-placeholder =
 pref-api-key-wiley = Wiley TDM Client Token
 pref-api-key-wiley-placeholder =
     .placeholder = https://onlinelibrary.wiley.com/tdm
+
+# ========== Sub-agent Concurrency ==========
+pref-agent-subagent-max-concurrent-label = Max Concurrent Sub-agents
+pref-agent-subagent-max-concurrent-desc = Maximum number of sub-agents running in parallel (1-10). Also limits concurrent AI requests. Default: 3.
