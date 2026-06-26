@@ -56,11 +56,12 @@ class DiscoveryWindowManager {
     // Initialize bridge synchronously (same pattern as BrainWindowManager)
     this.bridge.initialize(discoveryWin);
 
-    // Clean up on window close
+    // Clean up Manager state on window close.
+    // 不在 Manager 的 unload handler 里 destroy bridge（详见 BrainWindowManager 注释）。
+    // bridge.destroy 由 discoveryWindow.js 的 onUnload 处理。
     discoveryWin.addEventListener(
       'unload',
       () => {
-        try { this.bridge?.destroy(); } catch { /* ignore */ }
         this.discoveryWin = null;
         this.bridge = null;
       },

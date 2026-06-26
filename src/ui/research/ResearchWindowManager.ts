@@ -59,11 +59,12 @@ class ResearchWindowManager {
     // Initialize bridge SYNCHRONOUSLY (same pattern as BrainWindowManager)
     this.bridge.initialize(researchWin);
 
-    // Clean up on window close
+    // Clean up Manager state on window close.
+    // 不在 Manager 的 unload handler 里 destroy bridge（详见 BrainWindowManager 注释）。
+    // bridge.destroy 由 researchWindow.js 的 onUnload 处理。
     researchWin.addEventListener(
       'unload',
       () => {
-        try { this.bridge?.destroy(); } catch {}
         this.researchWin = null;
         this.bridge = null;
       },
