@@ -4,22 +4,22 @@
  * description + status pill + counters。使用 leadero-tokens（无硬编码颜色/间距）。
  */
 
-.task-card {
+.leadero-root .task-card {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--stroke-secondary);
 }
 
-.task-card:last-child {
+.leadero-root .task-card:last-child {
   border-bottom: none;
 }
 
-.task-card-row {
+.leadero-root .task-card-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.task-card-description {
+.leadero-root .task-card-description {
   flex: 1;
   font-size: var(--text-sm);
   color: var(--fill-primary);
@@ -28,41 +28,41 @@
   white-space: nowrap;
 }
 
-.task-card-activity {
+.leadero-root .task-card-activity {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   font-style: italic;
 }
 
-.task-card-status {
+.leadero-root .task-card-status {
   font-size: var(--text-xs);
   padding: var(--space-0-5) var(--space-1);
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 
-.task-card-status--running {
+.leadero-root .task-card-status--running {
   background: var(--accent-blue-bg);
   color: var(--accent-blue);
 }
 
-.task-card-status--completed {
+.leadero-root .task-card-status--completed {
   background: var(--accent-green-bg);
   color: var(--accent-green);
 }
 
-.task-card-status--failed {
+.leadero-root .task-card-status--failed {
   background: var(--accent-red-bg);
   color: var(--accent-red);
 }
 
-.task-card-status--cancelled,
-.task-card-status--pending {
+.leadero-root .task-card-status--cancelled,
+.leadero-root .task-card-status--pending {
   background: var(--fill-quinary);
   color: var(--fill-secondary);
 }
 
-.task-card-meta {
+.leadero-root .task-card-meta {
   display: flex;
   gap: var(--space-3);
   margin-top: var(--space-0-5);
@@ -70,19 +70,19 @@
   color: var(--fill-secondary);
 }
 
-.task-card-agent-name {
+.leadero-root .task-card-agent-name {
   font-weight: 500;
 }
 
-.task-card-counter {
+.leadero-root .task-card-counter {
   opacity: 0.85;
 }
 
-.task-card-done {
+.leadero-root .task-card-done {
   color: var(--accent-green);
 }
 
-.task-card-error-inline {
+.leadero-root .task-card-error-inline {
   color: var(--accent-red);
   overflow: hidden;
   text-overflow: ellipsis;

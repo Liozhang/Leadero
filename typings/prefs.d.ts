@@ -51,6 +51,7 @@ declare namespace _ZoteroTypes {
       "ai.temperature": number;
       "ai.toolConcurrency": number;
       "ai.maxIterations": number;
+      "agent.subAgentMaxConcurrent": number;
       "ai.model.maxContext": number;
       "soul.active": string;
       "mcp.client.enabled": boolean;
@@ -197,7 +198,6 @@ declare namespace _ZoteroTypes {
       "search.qualityMemory.high": string;
       "chat.search.history": string;
       "chat.input.history": string;
-      "agent.subAgentMaxConcurrent": number;
     };
   }
 }
