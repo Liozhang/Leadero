@@ -4,7 +4,7 @@
  * Shows entity name, description, confidence, source badge, and library status.
  * Supports expandable detail and action menu via ContextMenu.
  *
- * All visual styles are defined in leadero-discovery.css
+ * All visual styles are defined in discovery-entity.css
  * (.discovery-entity-card, .discovery-entity-type-badge, etc.)
  *
  * @module react/components/Discovery/EntityCard

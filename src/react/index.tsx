@@ -40,7 +40,19 @@ import leaderoBrainConceptCss from '../../addon/content/chat/react/leadero-brain
 import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-graph.css';
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
-import leaderoDiscoveryCss from '../../addon/content/chat/react/leadero-discovery.css';
+// Discovery styles are split into 9 sub-files; load each directly because
+// webpack asset/source does NOT resolve @import — injecting <style>@import url("./discovery/...")</style>
+// fails on chrome:// iframes (relative path resolves to .../discovery/discovery/* which doesn't exist,
+// and CSP blocks <style>-level @import anyway). Order matters: tokens first, layout before components.
+import discoveryTokensCss from '../../addon/content/chat/react/discovery/discovery-tokens.css';
+import discoveryDashboardCss from '../../addon/content/chat/react/discovery/discovery-dashboard.css';
+import discoveryDomainCardCss from '../../addon/content/chat/react/discovery/discovery-domain-card.css';
+import discoverySidebarCss from '../../addon/content/chat/react/discovery/discovery-sidebar.css';
+import discoveryEntityCss from '../../addon/content/chat/react/discovery/discovery-entity.css';
+import discoveryTimelineCss from '../../addon/content/chat/react/discovery/discovery-timeline.css';
+import discoveryFormsCss from '../../addon/content/chat/react/discovery/discovery-forms.css';
+import discoveryGraphCss from '../../addon/content/chat/react/discovery/discovery-graph.css';
+import discoveryStatesCss from '../../addon/content/chat/react/discovery/discovery-states.css';
 import trackingDashboardCss from '../../addon/content/chat/react/leadero-tracking.css';
 import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
 import markdownCss from '../../addon/content/css/markdown.css';
@@ -62,7 +74,10 @@ try {
     leaderoToolDisplayCss, leaderoInputCss, leaderoSidebarCss,
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
-    leaderoUsageCss, leaderoResearchDashCss, leaderoDiscoveryCss,
+    leaderoUsageCss, leaderoResearchDashCss,
+    discoveryTokensCss, discoveryDashboardCss, discoveryDomainCardCss,
+    discoverySidebarCss, discoveryEntityCss, discoveryTimelineCss,
+    discoveryFormsCss, discoveryGraphCss, discoveryStatesCss,
     trackingDashboardCss, semanticDashboardCss,
     markdownCss, githubCss,
   );
