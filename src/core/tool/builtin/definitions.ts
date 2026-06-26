@@ -24,6 +24,7 @@ import chatHistoryDefs from "./definitions/chat-history";
 import cronDefs from "./definitions/cron";
 import brainDefs from "./definitions/brain";
 import discoveryDefs from "./definitions/discovery";
+import agentDefs from "./definitions/agent";
 
 export const builtinToolDefinitions: ToolConfig[] = [
   ...searchDefs,
@@ -45,4 +46,5 @@ export const builtinToolDefinitions: ToolConfig[] = [
   ...cronDefs,
   ...brainDefs,
   ...discoveryDefs,
+  ...agentDefs,
 ];

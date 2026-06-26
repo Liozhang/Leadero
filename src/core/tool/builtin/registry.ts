@@ -49,6 +49,7 @@ import deepAnalysisHandlers from "./handlers/deep-analysis";
 import feedsForwardingHandlers from "./handlers/feeds-forwarding";
 import languageHandlers from "./handlers/language";
 import undoHandlers from "./handlers/undo";
+import agentHandlers from "./handlers/agent";
 
 /**
  * Feature assignment for skills that need specific AI provider routing.
@@ -158,4 +159,7 @@ export const executeTool = {
 
   // Reader-based annotation creation (gated to iframe/sidebar mode)
   ...readerAnnotationHandlers,
+
+  // Sub-agent dispatch (LLM-driven agent tool)
+  ...agentHandlers,
 };

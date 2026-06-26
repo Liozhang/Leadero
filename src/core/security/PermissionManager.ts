@@ -147,7 +147,12 @@ export class PermissionManager {
   // ── Tool-call approval ──────────────────────────────
 
   /** Skills that have their own permission flow and should not trigger tool approval */
-  static readonly TOOL_APPROVAL_EXCLUDED = new Set<string>();
+  static readonly TOOL_APPROVAL_EXCLUDED = new Set<string>([
+    // Sub-agent dispatch: the agent tool itself is a routing decision, not a
+    // destructive op — per-call approval would block every delegation. The
+    // sub-agent's own tool calls still go through normal approval.
+    "agent",
+  ]);
 
   /**
    * Check whether an agent tool-call (write operation) is approved by the user.
