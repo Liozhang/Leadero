@@ -5,6 +5,7 @@ import { ToolManager } from "../tool/ToolManager";
 import { getString } from "../../utils/locale";
 import { extractErrorMessage } from "./agentErrors";
 import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
+import { SUB_AGENT_DISALLOWED_TOOLS } from "./subAgentConstants";
 
 // ── Tool result truncation ─────────────────────────────
 
@@ -64,7 +65,7 @@ export async function runToolCallsConcurrently(
       // 双层递归防护：子 agent 不允许调用 agent 工具
       // （第一层是 AgentOrchestrator 的工具白名单过滤，这里是兜底，
       //   防止 LLM 幻觉调用或通过 MCP 间接派发）
-      if (engine.isSubAgent?.() && tc.name === 'agent') {
+      if (engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name)) {
         blockedIds.add(tc.id);
         continue;
       }
@@ -91,7 +92,7 @@ export async function runToolCallsConcurrently(
         // agent can see it and choose an alternative approach.
         if (blockedIds.has(tc.id)) {
           // 区分子 agent 递归阻止 vs 用户阻止，便于上游诊断
-          const isSubAgentBlocked = engine.isSubAgent?.() && tc.name === 'agent';
+          const isSubAgentBlocked = engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name);
           const blockedResult = {
             id: tc.id,
             name: tc.name,
