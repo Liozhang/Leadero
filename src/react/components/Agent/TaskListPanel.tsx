@@ -43,6 +43,9 @@ interface TaskListPanelProps {
   parentSessionId?: string | null;
   /** 最大显示任务数（取最近 maxTasks 条，防止超长列表） */
   maxTasks?: number;
+  /** true 时若任务列表为空则返回 null（不渲染 header/empty 提示）。
+   *  用于主 UI 内嵌场景，避免空占位破坏紧凑布局。默认 false（保持原行为）。 */
+  hideWhenEmpty?: boolean;
 }
 
 const DEFAULT_MAX_TASKS = 50;
@@ -54,6 +57,7 @@ const IFETCH_POLL_INTERVAL_MS = 2000;
 export function TaskListPanel({
   parentSessionId = null,
   maxTasks = DEFAULT_MAX_TASKS,
+  hideWhenEmpty = false,
 }: TaskListPanelProps = {}) {
   const api = useLeaderoAPI();
   const [tasks, setTasks] = useState<SubAgentTaskState[]>([]);
@@ -142,6 +146,9 @@ export function TaskListPanel({
   const visible = sortTasksByCreatedAt(
     filterTasksBySession(tasks, parentSessionId),
   ).slice(-maxTasks);
+
+  // 主 UI 内嵌场景：无任务且无错误时不占位
+  if (hideWhenEmpty && visible.length === 0 && !error) return null;
 
   return (
     <div className="task-list-panel" role="list" aria-label="Active tasks">
