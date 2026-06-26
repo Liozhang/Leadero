@@ -11,6 +11,9 @@
 
 import { AgentEngine } from './AgentEngine';
 
+/** 主会话的 sessionId（不允许被 destroy） */
+export const MAIN_SESSION_ID = '__main__';
+
 class AgentEngineFactoryClass {
   private instances = new Map<string, AgentEngine>();
   private mainEngine: AgentEngine;
@@ -18,7 +21,7 @@ class AgentEngineFactoryClass {
   constructor() {
     // 主 engine 在 factory 构造时创建，等价于原 default export 行为
     this.mainEngine = new AgentEngine();
-    this.instances.set('__main__', this.mainEngine);
+    this.instances.set(MAIN_SESSION_ID, this.mainEngine);
   }
 
   /**
@@ -58,13 +61,13 @@ class AgentEngineFactoryClass {
    * @throws 如果试图销毁 main engine
    */
   destroy(sessionId: string): void {
-    if (sessionId === '__main__') {
+    if (sessionId === MAIN_SESSION_ID) {
       throw new Error('Cannot destroy main engine');
     }
     this.instances.delete(sessionId);
   }
 
-  /** 列出所有活跃 sessionId（含 __main__） */
+  /** 列出所有活跃 sessionId（含 MAIN_SESSION_ID） */
   listSessionIds(): string[] {
     return Array.from(this.instances.keys());
   }
@@ -77,7 +80,7 @@ class AgentEngineFactoryClass {
   /** 重置：销毁所有非 main 实例（测试用，生产代码不要调） */
   reset(): void {
     this.instances.clear();
-    this.instances.set('__main__', this.mainEngine);
+    this.instances.set(MAIN_SESSION_ID, this.mainEngine);
   }
 }
 

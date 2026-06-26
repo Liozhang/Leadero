@@ -3,9 +3,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 // 测试 AgentEngineFactory 不实际拉起 AgentEngine 完整依赖链。
 // 用 vi.mock 替换 AgentEngine 模块。
 //
-// vi.mock factory 会被提升到所有 import 之前执行，因此不能直接引用
-// 模块顶层 `let` 变量（TDZ）。用 vi.hoisted 让计数器在提升阶段初始化，
-// 同时暴露 reset 入口给 beforeEach。
+// vi.hoisted 是防御性写法（vitest 通用文档建议），本项目环境实测非必需，
+// 但保留以兼容未来 vitest 版本提升行为变化。
 const counter = vi.hoisted(() => {
   return { value: 0 };
 });
@@ -21,7 +20,7 @@ vi.mock('../../src/core/agent/AgentEngine', () => {
   };
 });
 
-import { AgentEngineFactory } from '../../src/core/agent/AgentEngineFactory';
+import { AgentEngineFactory, MAIN_SESSION_ID } from '../../src/core/agent/AgentEngineFactory';
 
 describe('AgentEngineFactory', () => {
   beforeEach(() => {
@@ -34,7 +33,7 @@ describe('AgentEngineFactory', () => {
     const b = AgentEngineFactory.create('session-b');
     expect(a).not.toBe(b);
     expect((a as any).id).not.toBe((b as any).id);
-    // size() 含 __main__（main 也是一等实例），故 1 main + 2 created = 3
+    // size() 含 main（main 也是一等实例），故 1 main + 2 created = 3
     expect(AgentEngineFactory.size()).toBe(3);
   });
 
@@ -52,7 +51,7 @@ describe('AgentEngineFactory', () => {
   });
 
   it('refuses to destroy main engine', () => {
-    expect(() => AgentEngineFactory.destroy('__main__')).toThrow();
+    expect(() => AgentEngineFactory.destroy(MAIN_SESSION_ID)).toThrow(/Cannot destroy main/);
   });
 
   it('lists active sessions', () => {
@@ -61,7 +60,7 @@ describe('AgentEngineFactory', () => {
     const ids = AgentEngineFactory.listSessionIds();
     expect(ids).toContain('s1');
     expect(ids).toContain('s2');
-    expect(ids).toContain('__main__'); // main engine 总在
+    expect(ids).toContain(MAIN_SESSION_ID); // main engine 总在
   });
 
   it('clears all instances but keeps main', () => {
@@ -81,6 +80,18 @@ describe('AgentEngineFactory', () => {
   });
 
   it('create throws on empty sessionId', () => {
-    expect(() => AgentEngineFactory.create('')).toThrow();
+    expect(() => AgentEngineFactory.create('')).toThrow(/non-empty sessionId/);
+  });
+
+  it('get returns undefined for non-existent session', () => {
+    expect(AgentEngineFactory.get('never-created')).toBeUndefined();
+  });
+
+  it('get returns existing instance without creating', () => {
+    const created = AgentEngineFactory.create('s1');
+    const gotten = AgentEngineFactory.get('s1');
+    expect(gotten).toBe(created);
+    // 没有创建新实例
+    expect(AgentEngineFactory.size()).toBe(2); // main + s1
   });
 });
