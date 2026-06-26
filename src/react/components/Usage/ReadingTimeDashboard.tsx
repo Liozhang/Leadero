@@ -117,7 +117,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
   const streak = useMemo(() => computeStreak(heatmap), [heatmap]);
 
   return (
-    <div style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
+    <div className="usage-tab-panel" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {loading ? (
         <EmptyState icon={<div className="leadero-spinner" />} />
       ) : error ? (
@@ -131,6 +131,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
         <>
           <div className="usage-content-header">
             <h2>{getString('usage-tab-reading')}</h2>
+            <p>{getString('reading-desc')}</p>
           </div>
 
           <Heatmap
@@ -183,7 +184,7 @@ const ReadingStatsCards = React.memo(function ReadingStatsCards({ stats, streak 
   stats: ReadingTimeStats; streak: number;
 }): React.ReactElement {
   return (
-    <div className="reading-stats-grid">
+    <div className="usage-stats-grid">
       <div className="leadero-stat-card primary">
         <span className="stat-label">{getString('reading-total-time')}</span>
         <span className="stat-value">{formatReadingTime(stats.totalMinutes)}</span>
@@ -223,7 +224,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
   }, [rows, hasRows]);
 
   return (
-    <div className="usage-breakdown">
+    <>
       <div className="usage-breakdown-toolbar">
         <div className="usage-options-bar">
           {tabs.map(t => (
@@ -267,7 +268,9 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
                   aria-label={`${label}: ${formatReadingTime(row.minutes ?? 0)}`}
                 >
                   <div
-                    className="reading-bar-segment reading-bar-segment-full"
+                    className="usage-bar-segment"
+                    data-key="reading"
+                    style={{ width: '100%' }}
                   />
                 </div>
               </div>
@@ -277,6 +280,6 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
       ) : (
         <EmptyState className="usage-empty-compact" desc={getString('reading-no-data')} />
       )}
-    </div>
+    </>
   );
 });
