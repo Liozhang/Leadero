@@ -135,22 +135,18 @@ const handlers = {
       }
     }
 
-    const provider = modelRouter.resolve("vision.paper-figures");
-    if (!provider) {
+    // Resolve provider through ImageAnalyzer — centralizes vision.enabled master
+    // switch + ai.selection.vision feature routing in one place (same path as
+    // analyzeImageDeep). Avoids bypassing the user's vision toggle.
+    const { ImageAnalyzer } = await import("../../../vision/ImageAnalyzer");
+    const analyzer = new ImageAnalyzer();
+    let provider;
+    try {
+      provider = await analyzer.ensureProvider();
+    } catch (e: any) {
       return {
         success: false,
-        error: "No AI provider configured. Please set up your API key in Preferences → AI.",
-        itemId: args.itemId,
-        images: imageResult.images.length,
-      };
-    }
-
-    const providerName = (provider as any).name || "";
-    const VISION_UNSUPPORTED = ["Z.ai Coding"];
-    if (VISION_UNSUPPORTED.some(n => providerName.includes(n))) {
-      return {
-        success: false,
-        error: `Current AI provider (${providerName}) does not support vision/image analysis. Please switch to a vision-capable provider (e.g., OpenAI, Anthropic, Gemini).`,
+        error: e?.message || "Vision provider not available",
         itemId: args.itemId,
         images: imageResult.images.length,
       };

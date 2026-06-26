@@ -28,10 +28,6 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   "ctx.summarize": "chat",
   "compact.task": "agent",
 
-  // Vision — requires image input capability
-  "vision.analyze": "vision",
-  "vision.paper-figures": "vision",
-
   // Translation — dedicated language task
   "translate.text": "translation",
   "translate.reader": "translation",
