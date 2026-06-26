@@ -31,7 +31,7 @@
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
-    "test": "echo \"no tests configured\""
+    "test": "zotero-plugin test --exit-on-finish"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.0.4",

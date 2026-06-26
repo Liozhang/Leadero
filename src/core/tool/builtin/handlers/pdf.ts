@@ -52,12 +52,12 @@ const handlers = {
     const sem = new Semaphore(mode === "parallel" ? itemIds.length : concurrency);
 
     const promises = itemIds.map(async (id) => {
-      await sem.acquire();
+      const release = await sem.acquire();
       try {
         const result = await this.downloadForItem(id, args);
         return { itemId: id, success: result.success, reason: result.reason };
       } finally {
-        sem.release();
+        release();
       }
     });
 

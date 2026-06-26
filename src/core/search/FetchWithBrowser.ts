@@ -11,39 +11,7 @@
 
 import { truncate } from '../../utils/truncate';
 import { sleep } from '../../utils/sleep';
-
-/** Counting semaphore, limits concurrent HiddenBrowser instances */
-class Semaphore {
-  private queue: Array<() => void> = [];
-  private running = 0;
-
-  constructor(private readonly max: number) {}
-
-  /** Acquire a slot, returns Promise<release function> */
-  acquire(): Promise<() => void> {
-    return new Promise<() => void>((resolve) => {
-      const tryRun = () => {
-        if (this.running < this.max) {
-          this.running++;
-          let released = false;
-          const release = () => {
-            if (released) return; // idempotent guard
-            released = true;
-            this.running--;
-            if (this.queue.length > 0) {
-              const next = this.queue.shift()!;
-              next();
-            }
-          };
-          resolve(release);
-        } else {
-          this.queue.push(tryRun);
-        }
-      };
-      tryRun();
-    });
-  }
-}
+import { Semaphore } from '../../utils/Semaphore';
 
 /** Global semaphore, max 2 concurrent browser instances */
 const browserSemaphore = new Semaphore(2);

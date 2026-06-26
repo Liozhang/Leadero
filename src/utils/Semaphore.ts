@@ -1,30 +1,37 @@
 /**
  * Async Semaphore for concurrency control.
  * Pure TypeScript, no Zotero dependencies.
+ *
+ * acquire() returns a release function — caller must call it in a finally block.
+ * The release function is idempotent (safe to call multiple times).
  */
 
 export class Semaphore {
   private queue: Array<() => void> = [];
-  private active = 0;
+  private running = 0;
 
   constructor(private max: number) {}
 
-  async acquire(): Promise<void> {
-    if (this.active < this.max) {
-      this.active++;
-      return;
-    }
-    return new Promise<void>((resolve) => {
-      this.queue.push(resolve);
+  /** Acquire a slot. Returns a release function that must be called when done. */
+  acquire(): Promise<() => void> {
+    return new Promise<() => void>((resolve) => {
+      const tryRun = () => {
+        if (this.running < this.max) {
+          this.running++;
+          let released = false;
+          const release = () => {
+            if (released) return;
+            released = true;
+            this.running--;
+            const next = this.queue.shift();
+            if (next) next();
+          };
+          resolve(release);
+        } else {
+          this.queue.push(tryRun);
+        }
+      };
+      tryRun();
     });
-  }
-
-  release(): void {
-    this.active--;
-    if (this.queue.length > 0) {
-      this.active++;
-      const next = this.queue.shift()!;
-      next();
-    }
   }
 }

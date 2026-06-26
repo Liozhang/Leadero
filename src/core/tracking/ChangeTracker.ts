@@ -32,6 +32,7 @@ import {
 import { fetchFullTextWithMetadata } from '../search/scoring/web-content-fetcher';
 import { fetchWithBrowser } from '../search/FetchWithBrowser';
 import { executePromptTool } from '../tool/PromptToolExecutor';
+import { Semaphore } from '../../utils/Semaphore';
 import type { ToolConfig } from '../../types/tool';
 
 // ── Constants ─────────────────────────────────────────────────────────
@@ -69,35 +70,6 @@ async function getScheduler(): Promise<CronSchedulerInstance> {
     _scheduler = CronScheduler;
   }
   return _scheduler;
-}
-
-// ── Simple concurrency limiter ────────────────────────────────────────
-
-class Semaphore {
-  private queue: Array<() => void> = [];
-  private running = 0;
-  constructor(private readonly max: number) {}
-  acquire(): Promise<() => void> {
-    return new Promise((resolve) => {
-      const tryRun = () => {
-        if (this.running < this.max) {
-          this.running++;
-          let released = false;
-          const release = () => {
-            if (released) return;
-            released = true;
-            this.running--;
-            const next = this.queue.shift();
-            if (next) next();
-          };
-          resolve(release);
-        } else {
-          this.queue.push(tryRun);
-        }
-      };
-      tryRun();
-    });
-  }
 }
 
 const checkSemaphore = new Semaphore(MAX_CONCURRENT_CHECKS);

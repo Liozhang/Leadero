@@ -114,4 +114,15 @@ if (typeof Buffer === "undefined") {
     ],
   },
 
+  test: {
+    // 测试目录，scaffold 自动加载所有 *.spec.js
+    entries: "test",
+    // 等 Leadero 加载完毕后才跑测试
+    waitForPlugin: "() => Zotero.Leadero?.data?.initialized === true",
+    // dashboard 加载需要时间，给足超时
+    mocha: { timeout: 30000 },
+    // 默认关闭 watch（用 --no-watch 或开 watch 都可）
+    watch: false,
+  },
+
 });
