@@ -51,6 +51,7 @@ declare namespace _ZoteroTypes {
       "ai.temperature": number;
       "ai.toolConcurrency": number;
       "ai.maxIterations": number;
+      "agent.subAgentMaxConcurrent": number;
       "ai.model.maxContext": number;
       "soul.active": string;
       "mcp.client.enabled": boolean;

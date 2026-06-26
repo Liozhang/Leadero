@@ -535,6 +535,27 @@
 }
 
 /* ── Warnings Panel (Active + Completed) ── */
+.leadero-root .research-dash-paused-banner {
+  margin-top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--accent-blue-ring);
+  border-radius: var(--radius-md);
+  background: var(--accent-blue-bg);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: 1.5;
+}
+.leadero-root .research-dash-paused-banner-icon {
+  color: var(--accent-blue);
+  font-size: var(--text-sm);
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-paused-banner-text {
+  flex: 1;
+}
 .leadero-root .research-dash-warnings {
   margin-top: var(--space-3);
   border: 1px solid var(--fill-quinary);

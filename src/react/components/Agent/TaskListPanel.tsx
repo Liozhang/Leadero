@@ -1,0 +1,179 @@
+/**
+ * TaskListPanel — 子 agent 任务列表面板（容器组件）。
+ *
+ * 数据流：
+ *   iframe 模式：
+ *     - 初次 + 定时轮询 api.tasks.list()（走 PostMessage RPC）
+ *     - 实时更新通过 progress channel 的 tasks_update 事件触发立即刷新
+ *       （subscribeTaskRegistryToBridge 在主进程侧 forward TaskRegistry 事件）
+ *   Legacy 模式：
+ *     - api.tasks.subscribe(callback) 直接订阅 TaskRegistry 事件
+ *     - 收到事件后调用 api.tasks.list() 拉最新快照
+ *
+ * 子组件错误不污染父级：所有数据访问 try/catch，错误限于本组件的 error 态。
+ *
+ * 只渲染任务卡片（TaskCard），不显示消息文本。
+ */
+
+import { useEffect, useState } from 'react';
+import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
+import { runningInIframe } from '../../utils/bridge';
+import { getString } from '../../utils/locale';
+import { TaskCard } from './TaskCard';
+import type { SubAgentTaskState } from '../../../core/agent/TaskState';
+
+// ── 可测纯函数（提取出来便于单元测试，不依赖 React） ──
+
+/** 按 createdAt 升序排序（最早创建的在前），返回新数组不修改输入 */
+export function sortTasksByCreatedAt(tasks: SubAgentTaskState[]): SubAgentTaskState[] {
+  return [...tasks].sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** 按 parentSessionId 过滤；sessionId === null 时返回全部 */
+export function filterTasksBySession(
+  tasks: SubAgentTaskState[],
+  sessionId: string | null,
+): SubAgentTaskState[] {
+  if (sessionId === null) return tasks;
+  return tasks.filter((t) => t.parentSessionId === sessionId);
+}
+
+interface TaskListPanelProps {
+  /** 只显示指定 parentSessionId 的任务；null = 显示全部 */
+  parentSessionId?: string | null;
+  /** 最大显示任务数（取最近 maxTasks 条，防止超长列表） */
+  maxTasks?: number;
+  /** true 时若任务列表为空则返回 null（不渲染 header/empty 提示）。
+   *  用于主 UI 内嵌场景，避免空占位破坏紧凑布局。默认 false（保持原行为）。 */
+  hideWhenEmpty?: boolean;
+}
+
+const DEFAULT_MAX_TASKS = 50;
+
+/** iframe 模式下 progress channel 推送的 tasks_update 事件间隔不定，
+ *  此值作为兜底轮询周期保证 UI 最终一致；过低会浪费 RPC，过高延迟感差。 */
+const IFETCH_POLL_INTERVAL_MS = 2000;
+
+export function TaskListPanel({
+  parentSessionId = null,
+  maxTasks = DEFAULT_MAX_TASKS,
+  hideWhenEmpty = false,
+}: TaskListPanelProps = {}) {
+  const api = useLeaderoAPI();
+  const [tasks, setTasks] = useState<SubAgentTaskState[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!api) return;
+
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    // 子组件错误不污染父级：try/catch 包裹订阅过程
+    try {
+      /** 从 api.tasks.list 拉最新快照写入 state。错误限于本组件 error 态。 */
+      const refresh = async () => {
+        try {
+          if (!api.tasks?.list) return;
+          // tasks.list() 返回 SubAgentTaskState[] 直接数组（非 { tasks }）
+          const list = await api.tasks.list();
+          if (cancelled) return;
+          setTasks(Array.isArray(list) ? list : []);
+          if (error) setError(null);
+        } catch (e: any) {
+          if (!cancelled) setError(e?.message ?? 'Failed to load tasks');
+        }
+      };
+
+      void refresh();
+
+      if (runningInIframe()) {
+        // iframe 模式：tasks_update 通过 progress channel 推送
+        // （subscribeTaskRegistryToBridge 在 ChatWindowBridge/SidebarBridge
+        //  中订阅 TaskRegistry，forward 为 progress 事件）
+        // 这里直接监听 window.__bridge 的 progress 通道做即时刷新触发，
+        // 兜底轮询保证 bridge.on 不可用时仍最终一致。
+        const bridge = (window as any).__bridge as
+          | { on?: (ch: string, cb: (e: any) => void) => () => void }
+          | undefined;
+        if (bridge && typeof bridge.on === 'function') {
+          unsubscribe = bridge.on('progress', (event: any) => {
+            const detail = (event as any)?.detail ?? event;
+            if (detail?.type === 'tasks_update' && !cancelled) {
+              void refresh();
+            }
+          });
+        }
+        pollTimer = setInterval(() => {
+          if (!cancelled) void refresh();
+        }, IFETCH_POLL_INTERVAL_MS);
+      } else if (api.tasks?.subscribe) {
+        // Legacy 模式：直接订阅 TaskRegistry 事件流
+        unsubscribe = api.tasks.subscribe(() => {
+          if (!cancelled) void refresh();
+        });
+      }
+
+      return () => {
+        cancelled = true;
+        if (pollTimer) clearInterval(pollTimer);
+        if (unsubscribe) {
+          try {
+            unsubscribe();
+          } catch {
+            /* ignore: best-effort cleanup */
+          }
+        }
+      };
+    } catch (e: any) {
+      setError(e?.message ?? 'subscribe failed');
+      return () => {
+        cancelled = true;
+        if (pollTimer) clearInterval(pollTimer);
+        if (unsubscribe) {
+          try {
+            unsubscribe();
+          } catch {
+            /* ignore */
+          }
+        }
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- api ref stable from useLeaderoAPI memo; error reset handled inside refresh
+  }, [api]);
+
+  const visible = sortTasksByCreatedAt(
+    filterTasksBySession(tasks, parentSessionId),
+  ).slice(-maxTasks);
+
+  // 主 UI 内嵌场景：无任务且无错误时不占位
+  if (hideWhenEmpty && visible.length === 0 && !error) return null;
+
+  return (
+    <div className="task-list-panel" role="list" aria-label="Active tasks">
+      <div className="task-list-panel-header">
+        <h3>{getString('multi-agent-task-list-title')}</h3>
+        {tasks.length > 0 && (
+          <span className="task-list-panel-count">{tasks.length}</span>
+        )}
+      </div>
+
+      {error ? (
+        <div className="task-list-panel task-list-panel--error" role="alert">
+          {error}
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="task-list-panel-empty">
+          {getString('multi-agent-task-list-empty')}
+        </div>
+      ) : (
+        <div className="task-list-panel-items">
+          {visible.map((task) => (
+            <TaskCard key={task.id} task={task} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

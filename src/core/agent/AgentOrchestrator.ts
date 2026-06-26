@@ -1,0 +1,195 @@
+/**
+ * AgentOrchestrator — 子 agent 派发器（高层 API）。
+ *
+ * 职责：
+ * 1. 创建子 AgentEngine（通过 AgentEngineFactory），标记 isSubAgent=true
+ * 2. 注册 task 到 TaskRegistry
+ * 3. 通过 ConcurrencyQueue 控制并发（上限从 pref 动态读取）
+ * 4. 派发任务进度/完成/失败事件
+ * 5. 返回结果给调用方（AgentTool）
+ *
+ * 子 agent 配置来源：
+ * - 预设：调用方传 subagent_type，由 AgentTool 通过 AgentRouter.getAgent() 查找
+ * - 从头配置：调用方直接传完整 AgentConfig（level='custom'）
+ *
+ * 不直接暴露给 LLM——LLM 通过 agent tool 调用。
+ */
+
+import agentEngineFactory from './AgentEngineFactory';
+import { TaskRegistry } from './TaskRegistry';
+import { ConcurrencyQueue } from './ConcurrencyQueue';
+import { MAX_TASK_RESULT_CHARS } from './TaskState';
+import type { SubAgentTaskState } from './TaskState';
+import { emitTaskProgress, emitTaskCompleted, emitTaskFailed } from './taskEvents';
+import { SUB_AGENT_DISALLOWED_TOOLS } from './subAgentConstants';
+// Re-export for convenience（外部使用 orchestrator 时不需要单独 import 常量）
+export { SUB_AGENT_DISALLOWED_TOOLS };
+import type { AgentConfig } from '../routing/types';
+
+export interface DispatchInput {
+  description: string;
+  prompt: string;
+  parentSessionId: string;
+  /** 子 agent 配置（预设或自定义，由 AgentTool 准备好） */
+  agentConfig: AgentConfig;
+  /** 父 agent 当前 feature（子 agent 继承） */
+  feature?: string;
+}
+
+export interface DispatchResult {
+  taskId: string;
+  status: 'completed' | 'failed' | 'cancelled';
+  content: string;
+  iterations: number;
+  error?: string;
+}
+
+export class AgentOrchestrator {
+  private queue: ConcurrencyQueue;
+
+  constructor(
+    private readonly registry: TaskRegistry,
+  ) {
+    this.queue = new ConcurrencyQueue();
+  }
+
+  async dispatch(input: DispatchInput): Promise<DispatchResult> {
+    const taskId = `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const childSessionId = `child_${taskId}`;
+
+    const task: SubAgentTaskState = {
+      id: taskId,
+      type: 'sub_agent',
+      status: 'pending',
+      description: input.description,
+      prompt: input.prompt,
+      parentSessionId: input.parentSessionId,
+      childSessionId,
+      agentConfigId: input.agentConfig.id,
+      agentConfigName: input.agentConfig.name,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    this.registry.register(task);
+
+    try {
+      return await this.queue.enqueue(taskId, () => this.runSubAgent(taskId, childSessionId, input));
+    } catch (e: unknown) {
+      const errorMsg = e instanceof Error ? e.message : String(e);
+      this.registry.update(taskId, { status: 'failed', error: errorMsg });
+      emitTaskFailed(taskId, input.parentSessionId, errorMsg);
+      return { taskId, status: 'failed', content: '', iterations: 0, error: errorMsg };
+    }
+  }
+
+  private async runSubAgent(
+    taskId: string,
+    childSessionId: string,
+    input: DispatchInput,
+  ): Promise<DispatchResult> {
+    this.registry.update(taskId, {
+      status: 'running',
+      progress: {
+        iteration: 0,
+        toolUseCount: 0,
+        tokenCount: 0,
+        startedAt: Date.now(),
+      },
+    });
+
+    const engine = agentEngineFactory.create(childSessionId);
+
+    // 标记为子 agent（toolExecutor 会基于此拒绝 agent 工具调用 — 双层防护）
+    engine.setIsSubAgent?.(true);
+
+    // 过滤工具集（第一层：白名单过滤）
+    const configTools = input.agentConfig.tools ?? [];
+    const allowedTools = configTools.filter(t => !SUB_AGENT_DISALLOWED_TOOLS.has(t));
+
+    // 构造 system prompt（从 AgentConfig.soul.systemPrompt）
+    const customInstructions = input.agentConfig.soul?.systemPrompt ?? '';
+
+    let output;
+    try {
+      output = await engine.execute({
+        message: input.prompt,
+        soulId: input.agentConfig.soulId,
+        mode: 'agent',
+        conversationHistory: [],
+        customInstructions,
+        context: { sessionId: childSessionId },
+        feature: input.feature ?? 'subagent',
+        allowedTools: allowedTools.length > 0 ? allowedTools : undefined,
+        agentAutoApprove: input.agentConfig.permissions?.autoApprove,
+        agentAlwaysConfirm: input.agentConfig.permissions?.alwaysConfirm,
+        ...(input.agentConfig.temperature !== undefined ? { agentTemperature: input.agentConfig.temperature } : {}),
+        onIteration: (iteration, info) => {
+          this.registry.update(taskId, {
+            progress: {
+              iteration,
+              toolUseCount: info.tools?.length ?? 0,
+              tokenCount: 0,
+              startedAt: Date.now(),
+              lastActivity: info.tools?.[info.tools.length - 1]?.name,
+            },
+          });
+          emitTaskProgress(taskId, input.parentSessionId, {
+            iteration,
+            toolUseCount: info.tools?.length ?? 0,
+            tokenCount: 0,
+          });
+        },
+      });
+    } catch (e: unknown) {
+      // engine.execute 抛出（非 AgentEngine 内部捕获的错误）
+      const errorMsg = e instanceof Error ? e.message : String(e);
+      this.registry.update(taskId, { status: 'failed', error: errorMsg });
+      emitTaskFailed(taskId, input.parentSessionId, errorMsg);
+      agentEngineFactory.destroy(childSessionId);
+      return { taskId, status: 'failed', content: '', iterations: 0, error: errorMsg };
+    }
+
+    if (output.cancelled) {
+      this.registry.update(taskId, { status: 'cancelled', userCancelled: true });
+      emitTaskFailed(taskId, input.parentSessionId, 'Task cancelled');
+      agentEngineFactory.destroy(childSessionId);
+      return { taskId, status: 'cancelled', content: '', iterations: output.iterations };
+    }
+
+    if (output.error) {
+      this.registry.update(taskId, { status: 'failed', error: output.error });
+      emitTaskFailed(taskId, input.parentSessionId, output.error);
+      agentEngineFactory.destroy(childSessionId);
+      return { taskId, status: 'failed', content: '', iterations: output.iterations, error: output.error };
+    }
+
+    const result = (output.content ?? '').slice(0, MAX_TASK_RESULT_CHARS);
+
+    this.registry.update(taskId, {
+      status: 'completed',
+      result,
+      progress: {
+        iteration: output.iterations,
+        toolUseCount: 0,
+        tokenCount: output.usage?.totalTokens ?? 0,
+        startedAt: Date.now(),
+      },
+    });
+
+    emitTaskCompleted(taskId, input.parentSessionId, result);
+    agentEngineFactory.destroy(childSessionId);
+
+    return { taskId, status: 'completed', content: result, iterations: output.iterations };
+  }
+}
+
+// 默认单例 orchestrator
+let defaultOrchestrator: AgentOrchestrator | null = null;
+
+export function getDefaultOrchestrator(registry: TaskRegistry): AgentOrchestrator {
+  if (!defaultOrchestrator) {
+    defaultOrchestrator = new AgentOrchestrator(registry);
+  }
+  return defaultOrchestrator;
+}

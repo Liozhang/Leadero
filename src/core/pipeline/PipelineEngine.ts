@@ -186,16 +186,11 @@ class PipelineEngine {
       await savePhaseState(sessionId, state, 0, 0);
 
       this.checkCancel(sessionId);
+      // report() emits an onProgress event with sessionId attached, which the
+      // bridge captures to route subsequent events. The previous extra empty
+      // detail event below overwrote this text with '', leaving the UI showing
+      // a bare spinner until the next phase event arrived.
       report('Starting pipeline...');
-
-      // ── Emit sessionId so bridge can capture it ──
-      onProgress?.({
-        pipelineType: preset.definition.type,
-        stage: 'executing',
-        type: 'detail',
-        detail: '',
-        sessionId,
-      });
 
       // ── Run all phases ──
       const result = await this.runPhases(agent, preset, state, 0, 0);
@@ -331,13 +326,10 @@ class PipelineEngine {
       // ── Update session status ──
       await saveSession(sessionId, { status: 'executing', error: undefined, updatedAt: Date.now() });
 
-      onProgress?.({
-        pipelineType,
-        stage: 'executing',
-        type: 'detail',
-        detail: '',
-        sessionId,
-      });
+      // report() carries sessionId so the bridge can route subsequent events;
+      // using a real label here (instead of an empty detail that overwrites
+      // prior progress text) keeps the UI informative on resume.
+      report('Resuming pipeline...');
 
       // ── Continue from checkpoint ──
       const result = await this.runPhases(

@@ -1,0 +1,91 @@
+/*
+ * leadero-task-card.css — TaskCard (single-row sub_agent task display).
+ * 设计参考 Claude Code BackgroundTask.tsx local_agent 分支：紧凑单行布局，
+ * description + status pill + counters。使用 leadero-tokens（无硬编码颜色/间距）。
+ */
+
+.leadero-root .task-card {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--stroke-secondary);
+}
+
+.leadero-root .task-card:last-child {
+  border-bottom: none;
+}
+
+.leadero-root .task-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.leadero-root .task-card-description {
+  flex: 1;
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .task-card-activity {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  font-style: italic;
+}
+
+.leadero-root .task-card-status {
+  font-size: var(--text-xs);
+  padding: var(--space-0-5) var(--space-1);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.leadero-root .task-card-status--running {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+}
+
+.leadero-root .task-card-status--completed {
+  background: var(--accent-green-bg);
+  color: var(--accent-green);
+}
+
+.leadero-root .task-card-status--failed {
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+}
+
+.leadero-root .task-card-status--cancelled,
+.leadero-root .task-card-status--pending {
+  background: var(--fill-quinary);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .task-card-meta {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-0-5);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .task-card-agent-name {
+  font-weight: 500;
+}
+
+.leadero-root .task-card-counter {
+  opacity: 0.85;
+}
+
+.leadero-root .task-card-done {
+  color: var(--accent-green);
+}
+
+.leadero-root .task-card-error-inline {
+  color: var(--accent-red);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}

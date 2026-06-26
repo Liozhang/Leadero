@@ -51,6 +51,10 @@ class AgentEngine {
   private readonly stateMachine = new AgentStateMachine();
   private readonly approvalManager = new AgentApprovalManager();
 
+  /** 标记此 engine 是否运行在子 agent 上下文中（由 AgentOrchestrator 设置）。
+   *  子 agent 不允许调用 agent 工具（递归防护）。 */
+  private _isSubAgent = false;
+
   private cancelToken: { aborted: boolean } | null = null;
   private executionLock: Promise<void> | null = null;
   /** Reference to the provider currently being used for streaming, so cancelExecution()
@@ -85,6 +89,17 @@ class AgentEngine {
   /** Used by toolExecutor to access the approval callback without exposing the field. */
   getApprovalUICallback(): ((skillId: string, argsSummary: string) => Promise<"block" | "allow_once" | "allow_session">) | undefined {
     return this.currentApprovalUICallback;
+  }
+
+  /** 标记此 engine 为子 agent（由 AgentOrchestrator 在派发时设置）。
+   *  toolExecutor 会据此阻止子 agent 调用 `agent` 工具（递归防护兜底）。 */
+  setIsSubAgent(value: boolean): void {
+    this._isSubAgent = value;
+  }
+
+  /** 是否运行在子 agent 上下文。 */
+  isSubAgent(): boolean {
+    return this._isSubAgent;
   }
 
   /** Used by errorRecovery.emergencyCompact to access current iteration. */
@@ -342,9 +357,13 @@ class AgentEngine {
       currentIteration: 0,
     });
 
-    // Set leaderId context for follower event routing
-    const leaderId = input.context?.sessionId || null;
-    agentSessionManager.setCurrentLeaderId(leaderId);
+    // Set leaderId context for follower event routing.
+    // Multi-agent support: leaderId is tracked per-session so concurrent
+    // executions do not overwrite each other's leader context.
+    const sessionId = input.context?.sessionId;
+    if (sessionId) {
+      agentSessionManager.setCurrentLeaderId(sessionId, sessionId);
+    }
 
     let totalUsage = {
       promptTokens: 0,
@@ -969,7 +988,9 @@ class AgentEngine {
       usage: totalUsage,
     };
     } finally {
-      agentSessionManager.setCurrentLeaderId(null);
+      if (input.context?.sessionId) {
+        agentSessionManager.clearCurrentLeaderId(input.context.sessionId);
+      }
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
       this.compactionPersistedSummary.clear();
       this.claimVerifier = null;

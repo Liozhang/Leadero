@@ -14,13 +14,15 @@ class AgentSessionManager {
   private static instance: AgentSessionManager;
   private initialized = false;
 
-  // Current execution context (set by AgentEngine before tool execution)
-  private currentLeaderId: string | null = null;
+  // Per-session leader context (set by AgentEngine before tool execution).
+  // Keyed by sessionId so concurrent sessions can each carry their own leaderId
+  // without overwriting each other.
+  private currentLeaders = new Map<string, string>();
 
   // Cleanup timer
   private cleanupInterval: any = null;
 
-  private constructor() {}
+  constructor() {}
 
   static getInstance(): AgentSessionManager {
     if (!AgentSessionManager.instance) {
@@ -30,15 +32,30 @@ class AgentSessionManager {
   }
 
   /**
-   * Set/get current execution context leaderId (chat session ID)
-   * Set by AgentEngine before tool execution, used for event routing
+   * Set/clear leaderId for a given session. Passing null clears the entry,
+   * keeping the Map free of stale keys.
    */
-  setCurrentLeaderId(id: string | null): void {
-    this.currentLeaderId = id;
+  setCurrentLeaderId(sessionId: string, leaderId: string | null): void {
+    if (leaderId === null) {
+      this.currentLeaders.delete(sessionId);
+    } else {
+      this.currentLeaders.set(sessionId, leaderId);
+    }
   }
 
-  getCurrentLeaderId(): string | null {
-    return this.currentLeaderId;
+  getCurrentLeaderId(sessionId: string): string | null {
+    return this.currentLeaders.get(sessionId) ?? null;
+  }
+
+  clearCurrentLeaderId(sessionId: string): void {
+    this.currentLeaders.delete(sessionId);
+  }
+
+  listActiveLeaderSessions(): Array<{ sessionId: string; leaderId: string }> {
+    return Array.from(this.currentLeaders.entries()).map(([sessionId, leaderId]) => ({
+      sessionId,
+      leaderId,
+    }));
   }
 
   /**

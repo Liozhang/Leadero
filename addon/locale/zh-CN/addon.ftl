@@ -2102,3 +2102,18 @@ embedding-not-indexed = PDF 内容尚未建立索引，语义搜索不可用
 embedding-index-init = 正在准备集合索引...
 embedding-index-done = 集合索引完成：共 { $count } 篇
 
+# Multi-agent tasks
+multi-agent-task-list-title = 活动任务
+multi-agent-task-list-empty = 暂无活动任务
+multi-agent-task-status-pending = 等待中
+multi-agent-task-status-running = 执行中
+multi-agent-task-status-completed = 已完成
+multi-agent-task-status-failed = 已失败
+multi-agent-task-status-cancelled = 已取消
+multi-agent-task-progress-iteration = 第 { $current } 轮迭代
+multi-agent-task-progress-tools = { $count } 次工具调用
+multi-agent-task-progress-tokens = { $count } tokens
+multi-agent-task-queued = 排队中
+multi-agent-task-done = 完成
+multi-agent-busy-in-session = Agent 正在该会话中执行任务，请等待当前任务完成。
+

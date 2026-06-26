@@ -1,5 +1,6 @@
 
 import { isRateLimitError } from '../agent/agentErrors';
+import { getSubAgentMaxConcurrent } from '../agent/constants';
 
 interface QueueItem {
   id: string;
@@ -13,11 +14,6 @@ interface QueueItem {
 class RequestQueue {
   private queue: QueueItem[] = [];
   private activeCount = 0;
-  private maxConcurrent = 3;
-
-  constructor() {
-    this.maxConcurrent = 3;
-  }
 
   async enqueue<T>(execute: () => Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -35,7 +31,7 @@ class RequestQueue {
   }
 
   private async process() {
-    while (this.queue.length > 0 && this.activeCount < this.maxConcurrent) {
+    while (this.queue.length > 0 && this.activeCount < getSubAgentMaxConcurrent()) {
       const item = this.queue.shift();
       if (!item) break;
 
@@ -90,6 +86,10 @@ class RequestQueue {
 
   getActiveCount(): number {
     return this.activeCount;
+  }
+
+  getMaxConcurrent(): number {
+    return getSubAgentMaxConcurrent();
   }
 
   clear(): void {

@@ -105,6 +105,17 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
         ))}
       </div>
 
+      {/* Pause banner — shown when pipeline is waiting for user confirmation.
+          Explains *why* the pipeline stopped so users don't read it as "stuck". */}
+      {isPaused && (
+        <div className="research-dash-paused-banner" role="status">
+          <span className="research-dash-paused-banner-icon" aria-hidden="true">{'\u23F8'}</span>
+          <span className="research-dash-paused-banner-text">
+            {getString('research-paused-can-resume')}
+          </span>
+        </div>
+      )}
+
       {/* Detail text */}
       {progress.latestDetail && (
         <div className="research-detail">

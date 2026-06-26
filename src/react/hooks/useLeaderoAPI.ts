@@ -62,6 +62,7 @@ const SINGLE_ARG: Record<string, string> = {
   'citation.resolve': 'itemId',
   'citation.buildGraph': 'itemId',
   'citation.buildCollectionGraph': 'itemIds',
+  'tasks.list': '',
 };
 
 // ── Exception: groups handled locally (no bridge roundtrip) ──
@@ -251,6 +252,15 @@ function createIframeAPI(): LeaderoAPI {
       resolve: null,
       buildGraph: null,
       buildCollectionGraph: null,
+    },
+    tasks: {
+      // list: one-shot RPC via postMessage transport
+      list: null,
+      // subscribe: iframe receives via useProgressEvents' 'progress' channel
+      // (tasks_update event). This stub returns a no-op unsubscribe to satisfy
+      // the typed API contract; actual subscription is handled centrally by
+      // useProgressEvents listening on bridge.on('progress', ...).
+      subscribe: () => () => {},
     },
   };
 

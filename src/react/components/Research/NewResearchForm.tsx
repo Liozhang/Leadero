@@ -79,11 +79,12 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
           placeholder={getString('research-form-topic-name-placeholder')}
           value={topicName}
           onChange={e => setTopicName(e.target.value)}
+          autoFocus
         />
       </div>
 
       {/* Question */}
-      <div className="research-dash-form-group">
+      <div className="research-dash-form-group research-dash-form-group-spaced">
         <label className="leadero-form-label research-dash-form-label">{getString('research-form-question')}</label>
         <textarea
           className="leadero-form-textarea"
@@ -97,12 +98,11 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
               handleStart();
             }
           }}
-          autoFocus
         />
       </div>
 
       {/* Keywords */}
-      <div className="research-dash-form-group">
+      <div className="research-dash-form-group research-dash-form-group-spaced">
         <TagInput
           values={keywords}
           onAdd={kw => setKeywords(prev => [...prev, kw])}

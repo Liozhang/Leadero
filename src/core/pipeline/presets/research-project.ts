@@ -361,6 +361,14 @@ export const researchProjectPreset: PipelinePreset = {
     if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
     if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
 
+    // Stagnation warnings are per-execution diagnostics. Mutable is serialized
+    // as a whole on checkpoint, so warnings from a prior phase survive the
+    // pause and resurface as a "stuck" hint on resume. Reset both the
+    // accumulated warnings and per-subtask baselines so the next phase starts
+    // with a clean slate (mirrors research-task preset).
+    state.mutable._stagnationWarnings = [];
+    state.mutable._stagnation = {};
+
     // Rebuild evidence adapter and await its init so archive() is ready
     // before any tool result arrives. Without the await, the archiver may
     // still be null (dynamic import in flight) and evidence is dropped.
@@ -707,6 +715,12 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
     if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
     if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
     if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
+
+    // Stagnation warnings are per-execution diagnostics. Reset on resume so
+    // prior-phase warnings don't resurface as a "stuck" hint before the next
+    // phase runs (mirrors research-task preset).
+    state.mutable._stagnationWarnings = [];
+    state.mutable._stagnation = {};
 
     // F7: guard against duplicate instantiation — if afterInit already
     // created the adapter (e.g. resume path), skip rebuilding.

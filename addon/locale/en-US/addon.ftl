@@ -2117,3 +2117,18 @@ embedding-fallback-semantic-memory = Semantic memory retrieval unavailable, fell
 embedding-not-indexed = PDF content not indexed, semantic search unavailable
 embedding-index-init = Preparing collection index...
 embedding-index-done = Collection index complete: { $count } items
+
+# Multi-agent tasks
+multi-agent-task-list-title = Active Tasks
+multi-agent-task-list-empty = No active tasks
+multi-agent-task-status-pending = Pending
+multi-agent-task-status-running = Running
+multi-agent-task-status-completed = Completed
+multi-agent-task-status-failed = Failed
+multi-agent-task-status-cancelled = Cancelled
+multi-agent-task-progress-iteration = Iteration { $current }
+multi-agent-task-progress-tools = { $count } tool calls
+multi-agent-task-progress-tokens = { $count } tokens
+multi-agent-task-queued = Queued
+multi-agent-task-done = done
+multi-agent-busy-in-session = Agent is busy in this session. Please wait for the current task to finish.

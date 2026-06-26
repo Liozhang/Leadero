@@ -699,3 +699,7 @@ pref-api-key-elsevier-placeholder =
 pref-api-key-wiley = Wiley TDM 客户端令牌
 pref-api-key-wiley-placeholder =
     .placeholder = https://onlinelibrary.wiley.com/tdm（通过 TDM 表单申请）
+
+# ========== 子 agent 并发上限 ==========
+pref-agent-subagent-max-concurrent-label = 最大并发子 agent
+pref-agent-subagent-max-concurrent-desc = 同时运行子 agent 的数量上限（1-10），同时限制 AI 请求并发。默认：3。

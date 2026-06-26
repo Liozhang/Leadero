@@ -5,6 +5,7 @@ import { ToolManager } from "../tool/ToolManager";
 import { getString } from "../../utils/locale";
 import { extractErrorMessage } from "./agentErrors";
 import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
+import { SUB_AGENT_DISALLOWED_TOOLS } from "./subAgentConstants";
 
 // ── Tool result truncation ─────────────────────────────
 
@@ -61,6 +62,13 @@ export async function runToolCallsConcurrently(
     const blockedIds = new Set<string>();
     for (const tc of batch) {
       if (engine.isCancelled()) break;
+      // 双层递归防护：子 agent 不允许调用 agent 工具
+      // （第一层是 AgentOrchestrator 的工具白名单过滤，这里是兜底，
+      //   防止 LLM 幻觉调用或通过 MCP 间接派发）
+      if (engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name)) {
+        blockedIds.add(tc.id);
+        continue;
+      }
       if (
         ToolManager.isWriteTool(tc.name) &&
         !PermissionManager.TOOL_APPROVAL_EXCLUDED.has(tc.name)
@@ -80,14 +88,18 @@ export async function runToolCallsConcurrently(
       batch.map(async (tc, batchIdx) => {
         const globalIdx = i + batchIdx;
 
-        // Tool was blocked by user — return rejection as tool result so the
+        // Tool was blocked — return rejection as tool result so the
         // agent can see it and choose an alternative approach.
         if (blockedIds.has(tc.id)) {
+          // 区分子 agent 递归阻止 vs 用户阻止，便于上游诊断
+          const isSubAgentBlocked = engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name);
           const blockedResult = {
             id: tc.id,
             name: tc.name,
             arguments: {},
-            result: `[permission_denied] User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
+            result: isSubAgentBlocked
+              ? `[permission_denied] sub-agent cannot dispatch further sub-agents.`
+              : `[permission_denied] User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
             success: false,
           };
           let parsedArgs;
