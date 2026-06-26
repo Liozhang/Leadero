@@ -55,6 +55,7 @@ import discoveryGraphCss from '../../addon/content/chat/react/discovery/discover
 import discoveryStatesCss from '../../addon/content/chat/react/discovery/discovery-states.css';
 import trackingDashboardCss from '../../addon/content/chat/react/leadero-tracking.css';
 import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
+import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 
@@ -80,6 +81,7 @@ try {
     discoveryFormsCss, discoveryGraphCss, discoveryStatesCss,
     trackingDashboardCss, semanticDashboardCss,
     markdownCss, githubCss,
+    taskCardCss,
   );
 } catch { /* non-critical */ }
 
