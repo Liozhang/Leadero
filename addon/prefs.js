@@ -58,6 +58,9 @@ pref("ai.temperature", 0.7);
 pref("ai.toolConcurrency", 3);
 pref("ai.maxIterations", 100);
 
+// Multi-agent concurrency (shared by RequestQueue and AgentOrchestrator)
+pref("agent.subAgentMaxConcurrent", 3);
+
 // Context management
 pref("ai.model.maxContext", 128000);
 
