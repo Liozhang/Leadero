@@ -11,6 +11,8 @@ import type { AgentOutput } from '../types/agent';
 import type { ResearchConfig, ResearchResult, ResearchProgressEvent } from '../core/research/types';
 import type { ResolutionSummary } from '../core/citation/CitationResolver';
 import type { PaperGraphData, CollectionGraphData } from '../core/citation/CitationGraphBuilder';
+import type { TaskState } from '../core/agent/TaskState';
+import type { TaskEvent } from '../core/agent/TaskRegistry';
 
 export interface LeaderoAPI {
   chat: {
@@ -139,6 +141,12 @@ export interface LeaderoAPI {
     resolve(itemId: number, force?: boolean): Promise<ResolutionSummary>;
     buildGraph(itemId: number, depth?: number): Promise<PaperGraphData>;
     buildCollectionGraph(itemIds: number[], depth?: number): Promise<CollectionGraphData>;
+  };
+  tasks: {
+    /** 一次性查询：返回当前所有任务的快照 */
+    list(): Promise<TaskState[]>;
+    /** 订阅任务事件流（register/update/delete）。返回取消订阅函数 */
+    subscribe(callback: (event: TaskEvent) => void): () => void;
   };
 }
 

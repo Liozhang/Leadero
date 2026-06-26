@@ -20,6 +20,7 @@
 import { BridgeTransport } from './BridgeTransport';
 import AgentEngine from '../core/agent/AgentEngine';
 import { registerHandlers } from './handlers/index';
+import { subscribeTaskRegistryToBridge } from './handlers/tasks';
 import type { BridgeContext } from './handlers/BridgeContext';
 import { startZoteroMonitors } from './zoteroMonitors';
 
@@ -92,6 +93,10 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     getSessionId: () => state.sessionId,
     addCleanup: (fn) => cleanupCallbacks.push(fn),
   });
+
+  // Forward TaskRegistry events to React via progress channel as tasks_update.
+  // Unsub is added to cleanupCallbacks so it unwires on window unload.
+  cleanupCallbacks.push(subscribeTaskRegistryToBridge(ctx));
 
   // Clean up pending approvals, monitors, and transport when the window closes
   win.addEventListener('unload', () => {

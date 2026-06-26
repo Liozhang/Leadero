@@ -24,6 +24,7 @@ import { exportToFile, FileFilters } from '../utils/filePicker';
 import { truncate } from '../utils/truncate';
 import noteVersionStore from '../core/notes/NoteVersionStore';
 import modelRouter from '../core/ai/ModelRouter';
+import taskRegistry from '../core/agent/TaskRegistry';
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -538,6 +539,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const { default: builder } = await import('../core/citation/CitationGraphBuilder');
         return builder.buildCollectionGraph(itemIds, depth ?? 2);
       },
+    },
+    tasks: {
+      list: async () => taskRegistry.listAll(),
+      subscribe: (callback: (event: any) => void) => taskRegistry.subscribe(callback),
     },
   };
 }

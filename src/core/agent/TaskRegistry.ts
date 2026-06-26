@@ -64,6 +64,11 @@ class TaskRegistryImpl {
     return result;
   }
 
+  /** 列出所有任务（快照数组，调用方不可突变 registry 内部状态） */
+  listAll(): TaskState[] {
+    return Array.from(this.tasks.values());
+  }
+
   /** 列出所有 running 任务 */
   getRunning(): TaskState[] {
     return this.filterByStatus('running');

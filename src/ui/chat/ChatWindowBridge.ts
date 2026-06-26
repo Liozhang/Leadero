@@ -21,6 +21,7 @@ import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
 import { BridgeTransport } from '../../bridge/BridgeTransport';
 import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 import { buildHandlerMap } from '../../bridge/handlers/index';
+import { subscribeTaskRegistryToBridge } from '../../bridge/handlers/tasks';
 import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
@@ -121,6 +122,11 @@ export class ChatWindowBridge {
       getSessionId: () => this.sessionId,
       addCleanup: (fn) => this.destroyCallbacks.push(fn),
     });
+
+    // Forward TaskRegistry events to React via progress channel as tasks_update.
+    // Unsub is added to destroyCallbacks so it unwires on bridge destroy.
+    const unsubTasks = subscribeTaskRegistryToBridge(this.ctx);
+    this.destroyCallbacks.push(unsubTasks);
   }
 
   /** Set iframe window reference (called after iframe loads) */
@@ -432,6 +438,10 @@ export class ChatWindowBridge {
           result = resolveAllLocaleKeys();
           break;
         }
+        // tasks.*
+        case 'tasks.list':
+          result = await api.tasks.list();
+          break;
         // Toast — forward to React iframe as a leadero-toast event
         case 'toast': {
           // Forward the toast notification into the iframe via CustomEvent
