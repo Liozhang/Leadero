@@ -543,6 +543,14 @@ export function buildLeaderoAPI(): LeaderoAPI {
     tasks: {
       list: async () => taskRegistry.listAll(),
       subscribe: (callback: (event: any) => void) => taskRegistry.subscribe(callback),
+      cancel: async (taskId: string) => {
+        const { getDefaultOrchestrator } = await import('../core/agent/AgentOrchestrator');
+        return getDefaultOrchestrator(taskRegistry).cancel(taskId);
+      },
+      markNotified: async (taskId: string) => {
+        taskRegistry.update(taskId, { notified: true });
+        return { marked: true };
+      },
     },
   };
 }

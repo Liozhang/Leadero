@@ -147,6 +147,10 @@ export interface LeaderoAPI {
     list(): Promise<TaskState[]>;
     /** 订阅任务事件流（register/update/delete）。返回取消订阅函数 */
     subscribe(callback: (event: TaskEvent) => void): () => void;
+    /** 用户取消任务（running/pending 都可取消；终态返回 reason） */
+    cancel(taskId: string): Promise<{ cancelled: boolean; reason?: string }>;
+    /** 标记任务为已读（清除 unread 标记） */
+    markNotified(taskId: string): Promise<{ marked: boolean }>;
   };
 }
 

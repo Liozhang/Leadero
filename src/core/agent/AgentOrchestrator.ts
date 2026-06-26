@@ -88,6 +88,12 @@ export class AgentOrchestrator {
     childSessionId: string,
     input: DispatchInput,
   ): Promise<DispatchResult> {
+    // 用户在 pending 阶段已 cancel：runSubAgent 被拉起时跳过执行
+    const current = this.registry.get(taskId);
+    if (current?.status === 'cancelled') {
+      return { taskId, status: 'cancelled', content: '', iterations: 0 };
+    }
+
     this.registry.update(taskId, {
       status: 'running',
       progress: {
@@ -151,14 +157,14 @@ export class AgentOrchestrator {
     }
 
     if (output.cancelled) {
-      this.registry.update(taskId, { status: 'cancelled', userCancelled: true });
+      this.registry.update(taskId, { status: 'cancelled', userCancelled: true, notified: false });
       emitTaskFailed(taskId, input.parentSessionId, 'Task cancelled');
       agentEngineFactory.destroy(childSessionId);
       return { taskId, status: 'cancelled', content: '', iterations: output.iterations };
     }
 
     if (output.error) {
-      this.registry.update(taskId, { status: 'failed', error: output.error });
+      this.registry.update(taskId, { status: 'failed', error: output.error, notified: false });
       emitTaskFailed(taskId, input.parentSessionId, output.error);
       agentEngineFactory.destroy(childSessionId);
       return { taskId, status: 'failed', content: '', iterations: output.iterations, error: output.error };
@@ -169,6 +175,7 @@ export class AgentOrchestrator {
     this.registry.update(taskId, {
       status: 'completed',
       result,
+      notified: false,
       progress: {
         iteration: output.iterations,
         toolUseCount: 0,
@@ -181,6 +188,46 @@ export class AgentOrchestrator {
     agentEngineFactory.destroy(childSessionId);
 
     return { taskId, status: 'completed', content: result, iterations: output.iterations };
+  }
+
+  /**
+   * 取消任务（用户主动操作）。
+   *
+   * - running：通过子 engine.cancelExecution() 触发主循环退出
+   * - pending：直接标记 cancelled，runSubAgent 拉起时跳过执行
+   * - 已终态：拒绝（返回 reason）
+   *
+   * @returns cancelled=true 表示已成功标记取消；cancelled=false 时 reason 说明原因
+   */
+  cancel(taskId: string): { cancelled: boolean; reason?: string } {
+    const task = this.registry.get(taskId);
+    if (!task) {
+      return { cancelled: false, reason: 'Task not found' };
+    }
+
+    if (task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled') {
+      return { cancelled: false, reason: `Task already ${task.status}` };
+    }
+
+    if (task.status === 'running') {
+      // 通过 childSessionId 找到子 engine，调 cancelExecution
+      const engine = agentEngineFactory.get(task.childSessionId);
+      if (engine) {
+        engine.cancelExecution();
+        // 状态由 AgentEngine.execute 返回后由 runSubAgent 的 output.cancelled 分支设置
+        return { cancelled: true };
+      }
+      // engine 已不存在（异常），强制标记
+    }
+
+    // pending 或 engine 已失效：直接标记 cancelled（runSubAgent guard 会跳过）
+    this.registry.update(taskId, {
+      status: 'cancelled',
+      userCancelled: true,
+      notified: false,
+    });
+    emitTaskFailed(taskId, task.parentSessionId, 'Task cancelled by user');
+    return { cancelled: true };
   }
 }
 

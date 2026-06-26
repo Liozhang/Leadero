@@ -123,11 +123,87 @@
   white-space: nowrap;
 }
 
+/* ── MVP 三件套：unread 标记 ── */
+.leadero-root .task-card-unread-dot {
+  display: inline-block;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: var(--accent-blue);
+  flex-shrink: 0;
+  /* 轻微 pulse 提示用户"未读" */
+  animation: leadero-task-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes leadero-task-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ── MVP 三件套：cancel 按钮 ── */
+.leadero-root .task-card-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto; /* 推到行尾 */
+}
+
+.leadero-root .task-card-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-0-5);
+  font-size: var(--text-base);
+  line-height: 1;
+  color: var(--fill-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.leadero-root .task-card-cancel-btn:hover {
+  color: var(--fill-primary);
+  background: var(--fill-quinary);
+}
+
+.leadero-root .task-card-cancel-btn--yes {
+  color: var(--accent-red);
+  font-weight: 600;
+}
+
+.leadero-root .task-card-cancel-btn--yes:hover {
+  background: var(--accent-red-bg);
+}
+
+.leadero-root .task-card-cancel-btn--no {
+  color: var(--fill-secondary);
+}
+
+.leadero-root .task-card-cancel-text {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+/* ── MVP 三件套：evict fade-out ── */
+.leadero-root .task-card--evict {
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity 0.3s var(--ease-decelerate), transform 0.3s var(--ease-decelerate);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .task-card-spinner {
     animation-duration: 1.5s;
   }
   .leadero-root .task-card {
     animation: none;
+  }
+  .leadero-root .task-card-unread-dot {
+    animation: none;
+  }
+  .leadero-root .task-card--evict {
+    transform: none;
   }
 }

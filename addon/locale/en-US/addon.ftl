@@ -2132,3 +2132,7 @@ multi-agent-task-progress-tokens = { $count } tokens
 multi-agent-task-queued = Queued
 multi-agent-task-done = done
 multi-agent-busy-in-session = Agent is busy in this session. Please wait for the current task to finish.
+multi-agent-task-cancel = Cancel task
+multi-agent-task-cancel-confirm = Cancel?
+multi-agent-task-cancel-yes = Yes
+multi-agent-task-cancel-no = No

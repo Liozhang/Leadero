@@ -54,6 +54,12 @@ const DEFAULT_MAX_TASKS = 50;
  *  此值作为兜底轮询周期保证 UI 最终一致；过低会浪费 RPC，过高延迟感差。 */
 const IFETCH_POLL_INTERVAL_MS = 2000;
 
+/** 终态任务自动 evict 延迟（参考 Claude Code STOPPED_DISPLAY_MS=3s，
+ *  leadero 是常驻 GUI 应用，60s 更适合用户看完结果）。 */
+const EVICT_DELAY_MS = 60_000;
+/** evict 扫描间隔（30s 一次足够，不需要每秒扫）。 */
+const EVICT_SCAN_INTERVAL_MS = 30_000;
+
 export function TaskListPanel({
   parentSessionId = null,
   maxTasks = DEFAULT_MAX_TASKS,
@@ -62,6 +68,10 @@ export function TaskListPanel({
   const api = useLeaderoAPI();
   const [tasks, setTasks] = useState<SubAgentTaskState[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // 已 evict 的 task ID（终态 + notified + 超过 EVICT_DELAY_MS 后加入）
+  const [evictedIds, setEvictedIds] = useState<Set<string>>(new Set());
+  // 正在 evict 过渡（fade-out 动画期间）的 task ID
+  const [evictingIds, setEvictingIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!api) return;
@@ -145,8 +155,78 @@ export function TaskListPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- api ref stable from useLeaderoAPI memo; error reset handled inside refresh
   }, [api]);
 
+  // 自动 evict：扫描终态 + notified + 超 EVICT_DELAY_MS 的任务
+  useEffect(() => {
+    const scan = () => {
+      const now = Date.now();
+      const toEvict: string[] = [];
+      for (const t of tasks) {
+        if (evictedIds.has(t.id)) continue;
+        const isTerminal = t.status === 'completed' || t.status === 'failed' || t.status === 'cancelled';
+        // 仅 notified===true 的终态任务才 evict（unread 任务保留给用户看）
+        if (isTerminal && t.notified === true && now - t.updatedAt > EVICT_DELAY_MS) {
+          toEvict.push(t.id);
+        }
+      }
+      if (toEvict.length > 0) {
+        // 先触发 fade-out 动画
+        setEvictingIds((prev) => {
+          const next = new Set(prev);
+          for (const id of toEvict) next.add(id);
+          return next;
+        });
+        // 动画结束后真正移除（300ms 与 CSS transition 对齐）
+        setTimeout(() => {
+          setEvictedIds((prev) => {
+            const next = new Set(prev);
+            for (const id of toEvict) next.add(id);
+            return next;
+          });
+          setEvictingIds((prev) => {
+            const next = new Set(prev);
+            for (const id of toEvict) next.delete(id);
+            return next;
+          });
+        }, 300);
+      }
+    };
+    const timer = setInterval(scan, EVICT_SCAN_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [tasks, evictedIds]);
+
+  // 用户操作：取消任务
+  const handleCancelTask = async (taskId: string) => {
+    try {
+      if (!api?.tasks?.cancel) return;
+      const result = await api.tasks.cancel(taskId);
+      if (!result.cancelled && result.reason) {
+        // 取消失败：setError 显示原因（不阻塞用户继续操作）
+        setError(result.reason);
+      }
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to cancel task');
+    }
+  };
+
+  // 用户操作：标记已读（hover 终态任务时触发）
+  const handleMarkNotified = async (taskId: string) => {
+    try {
+      if (!api?.tasks?.markNotified) return;
+      await api.tasks.markNotified(taskId);
+      // 乐观更新本地 state（避免等 RPC 往返才看到 dot 消失）
+      setTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? { ...t, notified: true } : t)),
+      );
+    } catch {
+      /* best-effort: 失败不影响主流程 */
+    }
+  };
+
   const visible = sortTasksByCreatedAt(
-    filterTasksBySession(tasks, parentSessionId),
+    filterTasksBySession(
+      tasks.filter((t) => !evictedIds.has(t.id)),
+      parentSessionId,
+    ),
   ).slice(-maxTasks);
 
   // 主 UI 内嵌场景：无任务且无错误时不占位
@@ -172,7 +252,13 @@ export function TaskListPanel({
       ) : (
         <div className="task-list-panel-items">
           {visible.map((task) => (
-            <TaskCard key={task.id} task={task} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              onCancelTask={handleCancelTask}
+              onMarkNotified={handleMarkNotified}
+              evicting={evictingIds.has(task.id)}
+            />
           ))}
         </div>
       )}

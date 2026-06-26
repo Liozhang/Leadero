@@ -66,6 +66,10 @@ export interface SubAgentTaskState {
 
   /** 是否由用户手动取消（区分系统自动取消） */
   userCancelled?: boolean;
+
+  /** 用户是否已"消费"完成通知（unread 标记，参考 Claude Code `notified` flag）。
+   *  完成时由 Orchestrator 设为 false；UI hover/可见时通过 tasks.markNotified 设为 true。 */
+  notified?: boolean;
 }
 
 /** 任务类型联合（当前只有 sub_agent，预留扩展） */

@@ -63,6 +63,8 @@ const SINGLE_ARG: Record<string, string> = {
   'citation.buildGraph': 'itemId',
   'citation.buildCollectionGraph': 'itemIds',
   'tasks.list': '',
+  'tasks.cancel': 'taskId',
+  'tasks.markNotified': 'taskId',
 };
 
 // ── Exception: groups handled locally (no bridge roundtrip) ──
@@ -256,6 +258,9 @@ function createIframeAPI(): LeaderoAPI {
     tasks: {
       // list: one-shot RPC via postMessage transport
       list: null,
+      // cancel / markNotified: same RPC transport
+      cancel: null,
+      markNotified: null,
       // subscribe: iframe receives via useProgressEvents' 'progress' channel
       // (tasks_update event). This stub returns a no-op unsubscribe to satisfy
       // the typed API contract; actual subscription is handled centrally by

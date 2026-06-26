@@ -2116,4 +2116,8 @@ multi-agent-task-progress-tokens = { $count } tokens
 multi-agent-task-queued = 排队中
 multi-agent-task-done = 完成
 multi-agent-busy-in-session = Agent 正在该会话中执行任务，请等待当前任务完成。
+multi-agent-task-cancel = 取消任务
+multi-agent-task-cancel-confirm = 确认取消？
+multi-agent-task-cancel-yes = 是
+multi-agent-task-cancel-no = 否
 

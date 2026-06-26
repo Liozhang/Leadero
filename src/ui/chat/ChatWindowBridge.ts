@@ -22,6 +22,8 @@ import { BridgeTransport } from '../../bridge/BridgeTransport';
 import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
 import { buildHandlerMap } from '../../bridge/handlers/index';
 import { subscribeTaskRegistryToBridge } from '../../bridge/handlers/tasks';
+import taskRegistry from '../../core/agent/TaskRegistry';
+import { getDefaultOrchestrator } from '../../core/agent/AgentOrchestrator';
 import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
@@ -442,6 +444,16 @@ export class ChatWindowBridge {
         case 'tasks.list':
           result = await api.tasks.list();
           break;
+        case 'tasks.cancel': {
+          const orch = getDefaultOrchestrator(taskRegistry);
+          result = orch.cancel(payload.taskId);
+          break;
+        }
+        case 'tasks.markNotified': {
+          taskRegistry.update(payload.taskId, { notified: true });
+          result = { marked: true };
+          break;
+        }
         // Toast — forward to React iframe as a leadero-toast event
         case 'toast': {
           // Forward the toast notification into the iframe via CustomEvent
