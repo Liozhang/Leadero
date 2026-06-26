@@ -385,6 +385,8 @@ var CronDialog = (function () {
     applyFormL10n();
 
     form.style.display = "block";
+    $("cron-empty").style.display = "none";
+    $("cron-list").style.display = "none";
     form.scrollIntoView({ behavior: "smooth", block: "nearest" });
     $("cron-form-name").focus();
   }
@@ -448,6 +450,7 @@ var CronDialog = (function () {
     $("cron-form").style.display = "none";
     editingJobId = null;
     clearFeedback();
+    renderJobList();
   }
 
   // ── Save ──
