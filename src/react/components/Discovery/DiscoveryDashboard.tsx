@@ -11,6 +11,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { DomainList } from './DomainList';
 import { DomainCreateWizard } from './DomainCreateWizard';
 import { DomainDetail } from './DomainDetail';
+import { MiningConfigModal } from './MiningConfigModal';
 import { getString } from '../../utils/locale';
 import type { ResearchDomain } from '../../../types/discovery';
 import { discRequest } from '../../utils/discoveryBridge';
@@ -25,6 +26,7 @@ export const DiscoveryDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [miningWarning, setMiningWarning] = useState<string | null>(null);
+  const [configModalDomainId, setConfigModalDomainId] = useState<string | null>(null);
 
   const fetchDomains = useCallback(async () => {
     setLoading(true);
@@ -106,6 +108,10 @@ export const DiscoveryDashboard: React.FC = () => {
     }
   }, [fetchDomains]);
 
+  const handleOpenConfig = useCallback((domainId: string) => {
+    setConfigModalDomainId(domainId);
+  }, []);
+
   // ── Error state ──
   if (error) {
     return (
@@ -147,15 +153,29 @@ export const DiscoveryDashboard: React.FC = () => {
     );
   }
 
+  const configDomain = configModalDomainId ? domains.find(d => d.id === configModalDomainId) : null;
+
   return (
-    <DomainList
-      domains={domains}
-      loading={loading}
-      onCreateClick={() => setView('create')}
-      onSelectDomain={handleSelectDomain}
-      onRefresh={fetchDomains}
-      onDeleteDomain={handleDeleteDomain}
-    />
+    <>
+      <DomainList
+        domains={domains}
+        loading={loading}
+        onCreateClick={() => setView('create')}
+        onSelectDomain={handleSelectDomain}
+        onRefresh={fetchDomains}
+        onDeleteDomain={handleDeleteDomain}
+        onOpenConfig={handleOpenConfig}
+      />
+      {configModalDomainId && configDomain && (
+        <MiningConfigModal
+          domainId={configModalDomainId}
+          domainConfig={configDomain.config}
+          domainStatus={configDomain.status}
+          onClose={() => setConfigModalDomainId(null)}
+          onConfigChanged={fetchDomains}
+        />
+      )}
+    </>
   );
 };
 

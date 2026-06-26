@@ -82,12 +82,24 @@
   color: var(--accent-red);
 }
 
-.leadero-root .discovery-card-delete-btn.confirming {
-  opacity: 1;
-  color: var(--accent-red);
-  background: var(--accent-red-bg);
-  border-radius: var(--radius-sm);
+.leadero-root .discovery-card-config-btn {
+  background: none;
+  border: none;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  cursor: pointer;
   padding: 0 var(--space-1);
+  line-height: 1;
+  opacity: 0;
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.leadero-root .discovery-domain-card:hover .discovery-card-config-btn {
+  opacity: 1;
+}
+
+.leadero-root .discovery-card-config-btn:hover {
+  color: var(--fill-primary);
 }
 
 /* ══════════════════════════════════════════════════════════════

@@ -7,7 +7,7 @@
  * @module react/components/Discovery/DomainList
  */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
 import { MicroscopeIcon } from '../../utils/icons';
@@ -23,36 +23,21 @@ interface Props {
   onSelectDomain: (id: string) => void;
   onRefresh: () => void;
   onDeleteDomain?: (id: string) => void;
+  onOpenConfig?: (id: string) => void;
 }
 
-export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh, onDeleteDomain }) => {
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const confirmTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (confirmTimerRef.current !== null) {
-        clearTimeout(confirmTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleDeleteClick = (e: React.MouseEvent, domainId: string) => {
+export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh, onDeleteDomain, onOpenConfig }) => {
+  const handleDeleteClick = (e: React.MouseEvent, domain: ResearchDomain) => {
     e.stopPropagation();
-    if (pendingDeleteId === domainId) {
-      if (confirmTimerRef.current !== null) {
-        clearTimeout(confirmTimerRef.current);
-        confirmTimerRef.current = null;
-      }
-      setPendingDeleteId(null);
-      onDeleteDomain?.(domainId);
-    } else {
-      setPendingDeleteId(domainId);
-      confirmTimerRef.current = window.setTimeout(() => {
-        confirmTimerRef.current = null;
-        setPendingDeleteId(null);
-      }, 3000);
+    const msg = getString('discovery-delete-domain-confirm', { name: domain.name });
+    if (window.confirm(msg)) {
+      onDeleteDomain?.(domain.id);
     }
+  };
+
+  const handleConfigClick = (e: React.MouseEvent, domainId: string) => {
+    e.stopPropagation();
+    onOpenConfig?.(domainId);
   };
 
   return (
@@ -112,11 +97,20 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                   <span className="discovery-domain-name">{d.name || '(unnamed)'}</span>
                   <div className="discovery-domain-card-actions">
                     <StatusBadge status={d.status} />
+                    {onOpenConfig && (
+                      <button
+                        className="discovery-card-config-btn"
+                        title={getString('discovery-mining-config')}
+                        onClick={(e) => handleConfigClick(e, d.id)}
+                      >
+                        ⚙
+                      </button>
+                    )}
                     {onDeleteDomain && (
                       <button
-                        className={`discovery-card-delete-btn${pendingDeleteId === d.id ? ' confirming' : ''}`}
-                        title={pendingDeleteId === d.id ? getString('discovery-delete-domain-confirm-again') : getString('discovery-delete-domain')}
-                        onClick={(e) => handleDeleteClick(e, d.id)}
+                        className="discovery-card-delete-btn"
+                        title={getString('discovery-delete-domain')}
+                        onClick={(e) => handleDeleteClick(e, d)}
                       >
                         ×
                       </button>
