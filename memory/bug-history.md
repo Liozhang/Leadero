@@ -48,3 +48,10 @@
 - **ResearchClarification tag 选择无 re-render**: 加 forceUpdate
 - **ImageAnalyzer initPromise 失败后永久缓存**: 初始化失败后所有后续调用都返回缓存的失败 Promise
 - **handleLoadSession 不清除 activeResearchSessionId**: 切 session 时 research 状态泄漏
+
+## Window Manager 设计原则（重要）
+- **Gecko openDialog 同名窗口机制(2026-06-26)**: `mainWindow.openDialog(url, name, ...)` 当 name 已存在时（如 'leadero-brain-window'），Gecko 会在新窗口创建过程中**同步分发** unload 事件。此时如果 Manager 的 unload handler 调 `this.bridge?.destroy()`，会 destroy 刚创建的新 bridge。
+- **bridge.destroyed=true 导致 iframe 裸 key(2026-06-26)**: `BaseWindowBridge.handleIframeMessage` 首行 `if (this.destroyed) return;` 静默丢弃 iframe 请求（包括 locale.getAll），iframe 的 `_localeCache` 永远为 null → getString 返回 key 本身（裸 key）。Brain/Discovery/Research 三个窗口同时坏，Usage 不受影响。
+- **正确模式（UsageWindowManager 一直对）**: Manager 的 unload handler 只清空 Manager 状态（`this.xxxWin = null; this.bridge = null`），**不调 destroy**。bridge.destroy 由 XUL 入口文件的 onUnload 用**模块级 `_bridge` 变量**处理（不跨窗口混淆）。新增 Manager 必须遵循此模式。
+- **复制-演进反模式代价**: Brain/Discovery/Research 三个 Manager 从 Usage 复制，但复制时引入了 `bridge?.destroy()` 调用，导致 race。UsageWindowManager 的"正确设计"没有回流到其他三个。
+- **诊断方法**: 用集成测试 hook `BaseWindowBridge.prototype.destroy`（capture stack trace），比 Zotero.debug 可靠——scaffold stdout 不抓 Zotero.debug 输出，但抓测试 `debug()` 调用。`test/i18n-flow.spec.js` 是本次定位的核心工具，未来类似 bug 可参考其 hook 模式。
