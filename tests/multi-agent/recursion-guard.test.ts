@@ -1,19 +1,38 @@
 import { describe, it, expect, vi } from 'vitest';
-import { SUB_AGENT_DISALLOWED_TOOLS } from '../../src/core/agent/subAgentConstants';
 
-// __buildVersion__, _globalThis, addon and Zotero are normally injected by
-// webpack (zotero-plugin.config.ts) or by the Zotero bootstrap runtime. Define
-// minimal stubs for vitest so transitive imports (utils/httpHeaders,
-// AIProviderRegistry, utils/locale.getString -> addon.data.locale, and various
-// Zotero.debug references) don't throw ReferenceError when the test pulls in
-// the full AgentEngine dependency chain.
+// Mock AgentEngine 模块避免拉起完整依赖链（与 AgentEngineFactory.test.ts 同模式）。
+vi.mock('../../src/core/agent/AgentEngine', () => ({
+  AgentEngine: class MockAgentEngine {
+    private _isSubAgent = false;
+    setIsSubAgent(v: boolean) { this._isSubAgent = v; }
+    isSubAgent() { return this._isSubAgent; }
+  },
+}));
+
+// Mock AgentEngineFactory 防止 AgentOrchestrator 加载链触发副作用
+vi.mock('../../src/core/agent/AgentEngineFactory', () => ({
+  default: {
+    create: () => ({
+      setIsSubAgent: () => {},
+      isSubAgent: () => false,
+      execute: () => Promise.resolve({ content: '', iterations: 0, actions: [], soulId: '' }),
+      getState: () => ({ status: 'idle' }),
+    }),
+    destroy: () => {},
+    getMain: () => ({}),
+  },
+  AgentEngineFactory: { create: () => ({}) },
+}));
+
+// __buildVersion__, _globalThis, addon and Zotero are normally injected by webpack
+// or by the Zotero bootstrap runtime. Define minimal stubs so transitive imports
+// (utils/httpHeaders, AIProviderRegistry, utils/locale.getString -> addon.data.locale)
+// don't throw ReferenceError when toolExecutor pulls in its dependency chain.
 (globalThis as any).__buildVersion__ = (globalThis as any).__buildVersion__ ?? 'test';
 (globalThis as any)._globalThis = (globalThis as any)._globalThis ?? globalThis;
 if (!(globalThis as any).addon) {
   (globalThis as any).addon = { data: {} };
 }
-// Zotero is a deep runtime object — a Proxy that returns no-op functions for
-// any property access avoids per-field stubbing.
 if (!(globalThis as any).Zotero) {
   (globalThis as any).Zotero = new Proxy({}, {
     get: () => new Proxy(function () {}, {
@@ -23,6 +42,8 @@ if (!(globalThis as any).Zotero) {
     }),
   });
 }
+
+import { SUB_AGENT_DISALLOWED_TOOLS } from '../../src/core/agent/subAgentConstants';
 
 describe('Recursion guard (sub-agent cannot dispatch)', () => {
   it('SUB_AGENT_DISALLOWED_TOOLS includes agent', () => {
@@ -35,7 +56,7 @@ describe('Recursion guard (sub-agent cannot dispatch)', () => {
     expect(engine.isSubAgent()).toBe(false); // 默认非子 agent
     engine.setIsSubAgent(true);
     expect(engine.isSubAgent()).toBe(true);
-  }, 20000); // AgentEngine 构造拉起整条依赖链，vitest 默认 5s 不够
+  });
 
   it('toolExecutor rejects agent tool call when engine.isSubAgent', async () => {
     const { runToolCallsConcurrently } = await import('../../src/core/agent/toolExecutor');
