@@ -9,6 +9,12 @@ class Addon {
     initialized?: boolean;
     locale?: {
       current: any;
+      /**
+       * 全量 locale 缓存快照，由 onStartup 预热一次（resolveAllLocaleKeys 同步结果）。
+       * 子窗口的 bridge 调用 resolveAllLocaleKeys 时优先返回此快照，
+       * 避免每次打开 dashboard 都重新加载 FTL + 解析 2290 个 key。
+       */
+      cacheSnapshot?: Record<string, string>;
     };
     /** Optional dialog reference (set at runtime) */
     dialog?: {

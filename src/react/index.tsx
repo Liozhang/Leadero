@@ -97,13 +97,30 @@ function mountDashboard(
     </Provider>
   );
 
-  // Wait for locale cache before rendering so the first paint has all strings.
-  // initLocaleCache is fast (<100ms typically — single postMessage round-trip),
-  // and the 5s timeout is just a safety net for bridge failure.
-  const localeTimeout = new Promise<void>(resolve => setTimeout(resolve, 5000));
-  Promise.race([initLocaleCache(), localeTimeout])
-    .then(() => root.render(wrapped))
-    .catch(() => root.render(wrapped));
+  // Render 策略（修复 dashboard key 裸露）：
+  // 1. 5s 内 cache 完成 → 立即 render（cache 满，不裸露）
+  // 2. 5s 超时 → 强制 render 兜底（避免无限白屏），但 cache 仍在后台加载
+  // 3. 关键：超时分支触发 render 后，cache 后续完成时再 render 一次，确保
+  //    getString 拿到正确翻译。BrainDashboard 等立即渲染型组件在 5s 超时
+  //    render 时 cache 还空，原实现 race 完成后不再监听 cache → key 永久裸露。
+  // 用状态机避免重复 reconciliation：cache 在 5s 内完成时只 render 一次。
+  const render = () => {
+    try { root.render(wrapped); } catch { /* 容器可能已脱离 DOM（窗口关闭） */ }
+  };
+  const cachePromise = initLocaleCache();
+  const timeoutPromise = new Promise<'timeout'>(resolve =>
+    setTimeout(() => resolve('timeout'), 5000),
+  );
+  Promise.race([
+    cachePromise.then(() => 'cache' as const),
+    timeoutPromise,
+  ]).then((winner) => {
+    render();
+    if (winner === 'timeout') {
+      // 超时分支：cache 后续完成时强制 re-render
+      cachePromise.then(render).catch(() => {});
+    }
+  }).catch(render);
 }
 
 let roots = new Map<HTMLElement, Root>();
