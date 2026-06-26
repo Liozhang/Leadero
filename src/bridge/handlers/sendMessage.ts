@@ -201,8 +201,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       });
       ctx.notify('progress', { type: 'user_message_added', sessionId: activeSid });
     } catch { /* best-effort save */ }
-    // TODO(Task 4.2): replace with getString('multi-agent-busy-in-session')
-    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: 'Agent is busy in this session. Please wait for the current task to finish.' });
+    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: getString('multi-agent-busy-in-session') });
     return;
   }
 
