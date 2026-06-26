@@ -7,10 +7,11 @@
 import chatHistoryStore from '../../core/memory/ChatHistoryStore';
 import PermissionManager from '../../core/security/PermissionManager';
 import agentRouter from '../../core/routing/AgentRouter';
-import agentEngine from '../../core/agent/AgentEngine';
+import agentEngineFactory from '../../core/agent/AgentEngineFactory';
 import { getString } from '../../utils/locale';
 import { truncate } from '../../utils/truncate';
 import type { ChatMessage } from '../../types/chat';
+import type { AIMessage } from '../../types/ai';
 import type { BridgeContext } from './BridgeContext';
 
 /** Build interleaved timeline from actions and thinking steps */
@@ -134,13 +135,20 @@ export async function executeAgent(
   if (sessionContext?.itemId) agentContext.itemId = sessionContext.itemId;
   if (sessionContext?.collectionId) agentContext.collectionId = sessionContext.collectionId;
 
-  return api.agent.execute({
+  // Route to per-session engine via Factory (Task 1.4).
+  // context.sessionId is required so AgentEngine.executeInternal can register
+  // this engine as leader for the session (Task 1.3).
+  const engine = agentEngineFactory.create(sid);
+  // Callers filter history to 'user'|'assistant' roles, which is a valid
+  // subset of AIMessage.role; cast to satisfy AgentInput typing.
+  const conversationHistory = history as AIMessage[];
+  return engine.execute({
     message,
     soulId: routedSoulId || ctx.getState().soulId,
     mode: 'agent',
-    conversationHistory: history,
+    conversationHistory,
     customInstructions: customInstructions || '',
-    context: agentContext,
+    context: { ...agentContext, sessionId: sid },
     feature: feature || 'chat',
     ...(images?.length ? { images } : {}),
     ...(routedAllowedTools?.length ? { allowedTools: routedAllowedTools } : {}),
@@ -175,9 +183,11 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
   // Reject empty messages (allow attachment-only sends)
   if (!content?.trim() && !(attachments?.length)) return;
 
-  // Reject if agent is already executing (prevents queue buildup)
-  // But save the user message to DB first so input is not lost
-  if (agentEngine.getState().status === "executing") {
+  // Reject if this session's engine is already executing (prevents queue buildup).
+  // Per-session check (Task 1.4): other sessions can still run concurrently.
+  // But save the user message to DB first so input is not lost.
+  const engine = agentEngineFactory.create(activeSid);
+  if (engine.getState().status === "executing") {
     try {
       if (activeSid !== state.sessionId) {
         ctx.setState({ sessionId: activeSid });
@@ -191,7 +201,8 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       });
       ctx.notify('progress', { type: 'user_message_added', sessionId: activeSid });
     } catch { /* best-effort save */ }
-    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: `Agent is busy in another session. Please wait for the current task to finish.` });
+    // TODO(Task 4.2): replace with getString('multi-agent-busy-in-session')
+    ctx.notify('progress', { type: 'error', sessionId: activeSid, error: 'Agent is busy in this session. Please wait for the current task to finish.' });
     return;
   }
 
