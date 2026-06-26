@@ -51,11 +51,9 @@ export function TaskCard({ task }: TaskCardProps) {
   return (
     <div className="task-card" role="listitem" data-task-id={task.id} data-status={task.status}>
       <div className="task-card-row">
-        {/* Spinner 始终占位防 layout shift；CSS visibility 控制可见 */}
-        <span
-          className={`task-card-spinner${isRunning ? ' task-card-spinner--visible' : ''}`}
-          aria-label="loading"
-        />
+        {isRunning && (
+          <span className="task-card-spinner" aria-label="loading" />
+        )}
 
         <span className="task-card-description" title={task.description}>
           {truncateDescription(task.description)}
@@ -70,7 +68,7 @@ export function TaskCard({ task }: TaskCardProps) {
         <span className="task-card-agent-name">{task.agentConfigName}</span>
 
         {isPending && (
-          <span className="task-card-queued">
+          <span className="task-card-counter">
             {getString('multi-agent-task-queued')}
           </span>
         )}
@@ -88,11 +86,12 @@ export function TaskCard({ task }: TaskCardProps) {
             </span>
           </>
         )}
-
-        {task.status === 'failed' && task.error && (
-          <span className="task-card-error-inline" title={task.error}>{task.error}</span>
-        )}
       </div>
+
+      {/* Error 独立第 3 行（块级 accent-red-bg），避免 meta 行信息过密 */}
+      {task.status === 'failed' && task.error && (
+        <div className="task-card-error" title={task.error}>{task.error}</div>
+      )}
     </div>
   );
 }

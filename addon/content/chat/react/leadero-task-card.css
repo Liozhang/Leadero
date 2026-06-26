@@ -1,12 +1,15 @@
 /*
- * leadero-task-card.css — TaskCard (single-row sub_agent task display).
- * 设计参考 Claude Code BackgroundTask.tsx local_agent 分支：紧凑单行布局，
- * description + status pill + counters。使用 leadero-tokens（无硬编码颜色/间距）。
+ * leadero-task-card.css — TaskCard (single-row sub_agent task display)。
+ * 设计参考 leadero 对话窗行列表惯例：连续 border-bottom 分隔、fill-senary 最浅分隔线、
+ * 状态 pill 用"状态色 dot + 中性 bg + 中性文字"模式（学术文雅、克制用色）。
+ * 字体层级：description --text-base（行内主标题），meta --text-xs。
  */
 
+/* 行列表项：连续 border-bottom 分隔（最后一项无） */
 .leadero-root .task-card {
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--stroke-secondary);
+  border-bottom: 1px solid var(--fill-senary);
+  animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
 .leadero-root .task-card:last-child {
@@ -19,64 +22,74 @@
   gap: var(--space-2);
 }
 
-/* Spinner 始终占位防 layout shift；默认隐藏，--visible 时显示并旋转。
+/* Spinner 对齐 leadero 对话窗标准：icon-sm (12px) + 2px border。
  * 复用全局 @keyframes leadero-spin（leadero-agent.css）。 */
 .leadero-root .task-card-spinner {
   display: inline-block;
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-  margin-right: var(--space-1);
-  border: 1.5px solid var(--fill-quinary);
-  border-radius: 50%;
-  flex-shrink: 0;
-  visibility: hidden; /* 默认隐藏，保留占位防 layout shift */
-}
-
-.leadero-root .task-card-spinner--visible {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border: 2px solid var(--fill-quinary);
   border-top-color: var(--accent-blue);
+  border-radius: 50%;
   animation: leadero-spin 0.8s linear infinite;
-  visibility: visible;
+  flex-shrink: 0;
 }
 
 .leadero-root .task-card-description {
   flex: 1;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Status pill：中性 bg + 状态色 dot + 中性文字（学术文雅，克制用色）。
+ * dot 用 ::before 实现，颜色通过父级 status class 控制。 */
 .leadero-root .task-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: var(--text-xs);
-  padding: var(--space-0-5) var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-sm);
+  background: var(--fill-quinary);
+  color: var(--fill-secondary);
   white-space: nowrap;
 }
 
+.leadero-root .task-card-status::before {
+  content: "";
+  display: inline-block;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .leadero-root .task-card-status--running {
-  background: var(--accent-blue-bg);
   color: var(--accent-blue);
 }
 
 .leadero-root .task-card-status--completed {
-  background: var(--accent-green-bg);
   color: var(--accent-green);
 }
 
 .leadero-root .task-card-status--failed {
-  background: var(--accent-red-bg);
   color: var(--accent-red);
 }
 
 .leadero-root .task-card-status--pending {
-  background: var(--accent-yellow-bg);
   color: var(--accent-yellow-text);
 }
 
+/* cancelled 保持纯中性（无状态色 dot 暗示） */
 .leadero-root .task-card-status--cancelled {
-  background: var(--fill-quinary);
-  color: var(--fill-secondary);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .task-card-status--cancelled::before {
+  background: var(--fill-tertiary);
 }
 
 .leadero-root .task-card-meta {
@@ -88,23 +101,33 @@
 }
 
 .leadero-root .task-card-agent-name {
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--fill-primary);
 }
 
 .leadero-root .task-card-counter {
   opacity: 0.85;
 }
 
-.leadero-root .task-card-error-inline {
+/* Error 块级（独立第 3 行），对齐 leadero 对话窗 error-banner 模式：
+ * accent-red-bg + padding + radius，避免 meta 行信息过密。 */
+.leadero-root .task-card-error {
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-1-5);
+  font-size: var(--text-xs);
   color: var(--accent-red);
+  background: var(--accent-red-bg);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leadero-root .task-card-spinner--visible {
+  .leadero-root .task-card-spinner {
     animation-duration: 1.5s;
+  }
+  .leadero-root .task-card {
+    animation: none;
   }
 }
