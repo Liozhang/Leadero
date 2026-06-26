@@ -39,8 +39,9 @@ class TaskRegistryImpl {
     return this.tasks.get(taskId);
   }
 
-  /** 不可变更新：总是创建新对象，updatedAt 单调递增 */
-  update(taskId: string, patch: Partial<SubAgentTaskState>): void {
+  /** 不可变更新：总是创建新对象，updatedAt 单调递增。
+   *  patch 排除 type/id（这些字段创建后不可变） */
+  update(taskId: string, patch: Omit<Partial<SubAgentTaskState>, 'type' | 'id'>): void {
     const current = this.tasks.get(taskId);
     if (!current) {
       throw new Error(`TaskRegistry.update: task ${taskId} not found`);
