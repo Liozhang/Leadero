@@ -357,9 +357,13 @@ class AgentEngine {
       currentIteration: 0,
     });
 
-    // Set leaderId context for follower event routing
-    const leaderId = input.context?.sessionId || null;
-    agentSessionManager.setCurrentLeaderId(leaderId);
+    // Set leaderId context for follower event routing.
+    // Multi-agent support: leaderId is tracked per-session so concurrent
+    // executions do not overwrite each other's leader context.
+    const sessionId = input.context?.sessionId;
+    if (sessionId) {
+      agentSessionManager.setCurrentLeaderId(sessionId, sessionId);
+    }
 
     let totalUsage = {
       promptTokens: 0,
@@ -984,7 +988,9 @@ class AgentEngine {
       usage: totalUsage,
     };
     } finally {
-      agentSessionManager.setCurrentLeaderId(null);
+      if (input.context?.sessionId) {
+        agentSessionManager.clearCurrentLeaderId(input.context.sessionId);
+      }
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
       this.compactionPersistedSummary.clear();
       this.claimVerifier = null;
