@@ -61,15 +61,3 @@ export interface EnrichedTrackedItem {
   changeCount: number;
   unreadCount: number;
 }
-
-/** Response shape for `tracking.listTrackedItems`. */
-export interface ListTrackedItemsResult {
-  total: number;
-  items: EnrichedTrackedItem[];
-}
-
-/** Response shape for `tracking.listItemChanges`. */
-export interface ListItemChangesResult {
-  items: ItemChangeEvent[];
-  total: number;
-}

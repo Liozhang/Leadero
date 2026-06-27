@@ -16,7 +16,7 @@ import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
-import type { EnrichedTrackedItem, ListTrackedItemsResult } from '../../../types/tracking';
+import type { EnrichedTrackedItem } from '../../../types/tracking';
 
 export const TrackingDashboard: React.FC = () => {
   const [view, setView] = useState<'list' | 'detail'>('list');
@@ -30,11 +30,11 @@ export const TrackingDashboard: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await trackRequest<ListTrackedItemsResult>('list-tracked-items', { limit: 50 }, 8000);
-      if (result && Array.isArray(result.items)) {
-        setItems(result.items);
+      const list = await trackRequest<EnrichedTrackedItem[]>('tracking.getTargets', undefined, 8000);
+      if (Array.isArray(list)) {
+        setItems(list);
         // Derive unread count from enriched items
-        setUnreadCount(result.items.reduce((sum, it) => sum + (it.unreadCount ?? 0), 0));
+        setUnreadCount(list.reduce((sum, it) => sum + (it.unreadCount ?? 0), 0));
       } else {
         setItems([]);
         setUnreadCount(0);
@@ -66,7 +66,7 @@ export const TrackingDashboard: React.FC = () => {
     if (!itemId) return;
     setError(null);
     try {
-      await trackRequest('untrack-item', { itemId });
+      await trackRequest('tracking.removeTarget', { id: itemId });
       if (view === 'detail') {
         setView('list');
         setSelectedItemId(null);

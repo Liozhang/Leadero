@@ -31,8 +31,8 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
     setLoading(true);
     try {
       const result = await trackRequest<{ events: ItemChangeEvent[]; total: number }>(
-        'list-item-changes',
-        { itemId: targetId, offset: (page - 1) * maxItems, limit: maxItems },
+        'tracking.getEvents',
+        { itemId: targetId, page, pageSize: maxItems },
       );
       if (result) {
         setEvents((prev) => page === 1 ? result.events : [...prev, ...result.events]);
