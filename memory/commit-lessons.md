@@ -272,6 +272,7 @@ Claw → Leadero 全量重命名（涉及 50+ 文件），一次性完成优于�
 | React | hooks 顺序 = state 声明顺序；事件必须清理，高频必须节流 |
 | CSS | 所有选择器加 `.leadero-root` 前缀；token 必须定义禁止 fallback 写法 |
 | XUL | HTML 元素用 `createElementNS`；XML 内容转义 `&`；menulist 子项需 `label` |
+| XPCOM | 接口常量直接用 `Ci.nsIPrompt.XXX`，禁止硬编码数字（`BUTTON_TITLE_IS_STRING = 2` 错误地等于 `BUTTON_TITLE_CANCEL`，导致 XUL dialog 3 个按钮都显示 cancel） |
 | Pref | 三处声明必须同步（defaults + XUL + PluginPrefsMap） |
 | Pipeline | 异步状态机加锁防 double-start；共享状态用事务保护；undefined 防御 |
 | UI 反馈 | 用户操作必须有成功/失败反馈，不允许静默失败 |
