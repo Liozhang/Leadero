@@ -27,6 +27,7 @@ import { registerPrefs, registerNotifier } from "../modules/basic";
 import { registerItemTreeColumns } from "../modules/itemTree";
 import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import { ChangeTracker } from "../core/tracking/ChangeTracker";
+import * as TrackingStore from "../core/tracking/TrackingStore";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import { getPref, getPrefDynamic } from "../utils/prefs";
 
@@ -427,6 +428,12 @@ export async function servicesInit(): Promise<void> {
   } catch (e) {
     Zotero.debug(`[Item Tracker] initialize failed: ${e}`);
   }
+
+  // Expose tracking classes on addon for test access (Zotero.Leadero.tracking)
+  (_globalThis as any).addon.tracking = {
+    ChangeTracker,
+    Store: TrackingStore,
+  };
 
   registerItemDeleteObserver();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)

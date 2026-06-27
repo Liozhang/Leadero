@@ -219,12 +219,18 @@ export async function deleteTrack(itemId: number): Promise<boolean> {
   await initialize();
   let changed = false;
   await Zotero.DB.executeTransaction(async () => {
-    const res = (await Zotero.DB.queryAsync(
+    // Zotero.DB.queryAsync returns undefined for non-SELECT statements,
+    // so use SELECT COUNT to check existence before deleting.
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) AS cnt FROM ${TRACKS_TABLE} WHERE item_id = ?`,
+      [itemId],
+    ) as Array<{ cnt: number }>;
+    changed = rows.length > 0 && rows[0].cnt > 0;
+
+    await Zotero.DB.queryAsync(
       `DELETE FROM ${TRACKS_TABLE} WHERE item_id = ?`,
       [itemId],
-    )) as { changes?: number } | undefined;
-    changed = (res?.changes ?? 0) > 0;
-
+    );
     await Zotero.DB.queryAsync(
       `DELETE FROM ${EVENTS_TABLE} WHERE item_id = ?`,
       [itemId],

@@ -32,6 +32,12 @@ class Addon {
   public hooks: typeof hooks;
   public api: object;
 
+  /** Test/debug entry points for Item Tracker. Loaded after servicesInit. */
+  public tracking?: {
+    ChangeTracker: typeof import('./core/tracking/ChangeTracker').default;
+    Store: typeof import('./core/tracking/TrackingStore');
+  };
+
   constructor() {
     this.data = {
       alive: true,

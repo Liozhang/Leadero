@@ -3,10 +3,19 @@
  *
  * 在真实 Zotero 内运行（通过 `npx zotero-plugin test`）。
  * 验证 track → check → change detected → event persisted → untrack 全流程。
+ *
+ * 访问 backend 通过 Zotero.Leadero.tracking 全局命名空间
+ * (在 servicesInit 中暴露)，不走 ES import。
  */
 
 const expect = window.expect;
 const assert = window.assert;
+
+function getTracker() {
+  const t = Zotero.Leadero?.tracking;
+  if (!t) throw new Error('Zotero.Leadero.tracking not exposed — servicesInit may have failed');
+  return t;
+}
 
 describe('Item Tracker', function () {
   this.timeout(60000);
@@ -14,7 +23,6 @@ describe('Item Tracker', function () {
   let testItemId = null;
 
   before(async function () {
-    // 创建一个测试用 Zotero Item，url 指向稳定可访问的页面。
     const item = new Zotero.Item('webpage');
     item.setField('title', 'Item Tracker Test Page');
     item.setField('url', 'https://example.com/');
@@ -24,15 +32,21 @@ describe('Item Tracker', function () {
   });
 
   after(async function () {
-    // 清理：取消追踪 + 删除测试 Item。
     try {
-      const { ChangeTracker } = await import('../src/core/tracking/ChangeTracker');
+      const { ChangeTracker } = getTracker();
       await ChangeTracker.untrackItem(testItemId);
     } catch { /* ignore */ }
     if (testItemId) {
       const item = await Zotero.Items.getAsync(testItemId);
       if (item) await item.eraseTx();
     }
+  });
+
+  it('Zotero.Leadero.tracking namespace is exposed', function () {
+    const t = getTracker();
+    expect(t.ChangeTracker, 'ChangeTracker should be exposed').to.exist;
+    expect(t.Store, 'Store should be exposed').to.exist;
+    expect(t.ChangeTracker.trackItem, 'trackItem method').to.be.a('function');
   });
 
   it('schema v2: legacy tables dropped, new tables exist', async function () {
@@ -53,77 +67,74 @@ describe('Item Tracker', function () {
   });
 
   it('trackItem creates a TrackedItem row and seeds baseline', async function () {
-    const { ChangeTracker } = await import('../src/core/tracking/ChangeTracker');
+    const { ChangeTracker } = getTracker();
     const result = await ChangeTracker.trackItem({
       itemId: testItemId,
-      mode: 'passive',  // passive to avoid scheduled cron firing
+      mode: 'passive',
       frequency: 'daily',
     });
-    expect(result).to.exist;
+    expect(result, 'trackItem should return a TrackedItem').to.exist;
     expect(result.itemId).to.equal(testItemId);
     expect(result.monitoringMode).to.equal('passive');
   });
 
-  it('checkItem with isInitial seeds lastHash without firing event', async function () {
-    const { ChangeTracker } = await import('../src/core/tracking/ChangeTracker');
-    const Store = await import('../src/core/tracking/TrackingStore');
+  it('checkItem with isInitial updates lastChecked without firing event', async function () {
+    const { ChangeTracker, Store } = getTracker();
     await ChangeTracker.checkItem(testItemId, { isInitial: true });
     const track = await Store.getTrack(testItemId);
-    expect(track).to.exist;
-    expect(track.lastChecked).to.be.greaterThan(0);
-    // lastHash may be empty if fetch failed in test env (no network), so don't assert > 0
-    expect(track.changeCount).to.equal(0);
+    expect(track, 'track should exist after checkItem').to.exist;
+    expect(track.lastChecked, 'lastChecked should be > 0').to.be.greaterThan(0);
+    expect(track.changeCount, 'changeCount should still be 0 (initial)').to.equal(0);
   });
 
   it('listAllTracks returns the tracked item', async function () {
-    const Store = await import('../src/core/tracking/TrackingStore');
+    const { Store } = getTracker();
     const all = await Store.listAllTracks();
     const found = all.find((t) => t.itemId === testItemId);
-    expect(found).to.exist;
+    expect(found, 'should find tracked item in list').to.exist;
   });
 
   it('countUnreadEvents returns a number', async function () {
-    const Store = await import('../src/core/tracking/TrackingStore');
+    const { Store } = getTracker();
     const count = await Store.countUnreadEvents(testItemId);
     expect(count).to.be.a('number');
     expect(count).to.be.at.least(0);
   });
 
   it('untrackItem removes tracking state and events', async function () {
-    const { ChangeTracker } = await import('../src/core/tracking/ChangeTracker');
-    const Store = await import('../src/core/tracking/TrackingStore');
+    const { ChangeTracker, Store } = getTracker();
     const removed = await ChangeTracker.untrackItem(testItemId);
-    expect(removed).to.be.true;
+    expect(removed, 'untrackItem should return true').to.be.true;
     const track = await Store.getTrack(testItemId);
-    expect(track).to.be.null;
+    expect(track, 'track should be null after untrack').to.be.null;
   });
 
   it('trackItem rejects Item without URL', async function () {
+    const { ChangeTracker } = getTracker();
     const item = new Zotero.Item('journalArticle');
     item.setField('title', 'No URL');
     await item.saveTx();
     try {
-      const { ChangeTracker } = await import('../src/core/tracking/ChangeTracker');
       const result = await ChangeTracker.trackItem({
         itemId: item.id,
       });
-      expect(result).to.be.null;
+      expect(result, 'trackItem should return null when Item has no URL').to.be.null;
     } finally {
       await item.eraseTx();
     }
   });
 
   it('trackItem rejects file:// URLs', async function () {
+    const { ChangeTracker } = getTracker();
     const item = new Zotero.Item('webpage');
     item.setField('title', 'Local file');
     item.setField('url', 'file:///tmp/foo.html');
     await item.saveTx();
     try {
-      const { ChangeTracker } = await import('../src/core/tracking/ChangeTracker');
       const result = await ChangeTracker.trackItem({
         itemId: item.id,
       });
-      expect(result).to.be.null;
+      expect(result, 'trackItem should return null for file:// URLs').to.be.null;
     } finally {
       await item.eraseTx();
     }
