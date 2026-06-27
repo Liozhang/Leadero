@@ -2,7 +2,7 @@
  * ModelResponse.tsx — Extracted from AgentRunView.tsx
  *
  * Contains assistant-side rendering:
- *   - ModelResponseView — model response bubble (timeline / legacy paths)
+ *   - ModelResponseView — unified model response via LiveProgress + normalizeSteps
  *   - ModelResponseActions — copy / source / regenerate / save-as-note buttons
  *   - renderContent — markdown vs source-mode renderer
  *   - renderTokenFooter — token usage footer
@@ -10,19 +10,66 @@
 
 import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import type { ChatMessage } from '../../../types/chat';
+import type { ChatMessage, ChatMessageMetadata, ProgressStep } from '../../../types/chat';
 import {
   CopyIcon, CodeIcon, RefreshIcon, NoteIcon,
 } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { showSourceMessageIdAtom } from '../../atoms/chat';
+import { LiveProgress } from '../Agent/LiveProgress';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
-import { ToolCallDisplay } from './ToolCallDisplay/ToolCallDisplay';
 import { TokenUsageDisplay } from './TokenUsageDisplay';
-import { TimelineView } from './Timeline';
-import { ThinkingPartView } from './Thinking';
 import Button from '../ui/Button';
+
+/* ==================== normalizeSteps (lazy migration) ==================== */
+
+/**
+ * Convert persisted metadata into a unified ProgressStep[] for LiveProgress.
+ * Handles three historical shapes: progressSteps (new) / timeline (Phase 4) /
+ * thinkingSteps + toolCalls (legacy).
+ */
+function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep[] {
+  if (!metadata) return [];
+
+  // New field — direct return
+  if (metadata.progressSteps?.length) return metadata.progressSteps;
+
+  // Phase 4 timeline (DB may store legacy `arguments` or new `args`)
+  if (metadata.timeline?.length) {
+    return metadata.timeline.map((t: any) => ({
+      type: t.type,
+      content: t.content || '',
+      name: t.name,
+      args: t.args ?? t.arguments,
+      result: t.result,
+      success: t.success,
+      status: t.success ? 'done' : 'error',
+    }));
+  }
+
+  // Legacy: thinkingSteps + toolCalls (parallel arrays, no interleaving)
+  const steps: ProgressStep[] = [];
+  if (metadata.thinkingSteps?.length) {
+    for (const t of metadata.thinkingSteps) {
+      steps.push({ type: 'thinking', content: t });
+    }
+  }
+  if (metadata.toolCalls?.length) {
+    for (const c of metadata.toolCalls) {
+      steps.push({
+        type: 'tool',
+        content: c.name,
+        name: c.name,
+        args: typeof c.arguments === 'string' ? c.arguments : JSON.stringify(c.arguments),
+        result: c.result,
+        success: c.success,
+        status: c.success ? 'done' : 'error',
+      });
+    }
+  }
+  return steps;
+}
 
 /* ==================== ModelResponseView ==================== */
 
@@ -37,55 +84,33 @@ export function ModelResponseView({ message, sessionId, onAction, searchQuery }:
   const showSourceId = useAtomValue(showSourceMessageIdAtom);
   const showSource = showSourceId === message.id;
 
-  const timeline = message.metadata?.timeline;
-  const thinkingSteps = message.metadata?.thinkingSteps;
-  const toolCalls = message.metadata?.toolCalls;
-  const hasTimeline = timeline && timeline.length > 0;
+  const steps = normalizeSteps(message.metadata);
   const hasContent = message.content.trim().length > 0;
+  const hasSteps = steps.length > 0;
 
-  // Timeline + content → two separate bubbles
-  if (hasTimeline && hasContent) {
-    return (
-      <>
-        <div className="leadero-model-response">
-          <TimelineView timeline={timeline} messageId={message.id} />
-        </div>
-        <div className="leadero-model-response">
-          {renderContent(message, showSource, searchQuery)}
-          {renderTokenFooter(message, sessionId)}
-        </div>
-      </>
-    );
-  }
+  // Edge case: nothing to render
+  if (!hasSteps && !hasContent) return null;
 
-  // Timeline only (no final content)
-  if (hasTimeline) {
+  // Main path: agent run with thinking/tools — render as narrative stream
+  // (steps + final content as one flow, matching RunStatusIndicator visuals).
+  // Source mode falls back to renderContent for raw markdown inspection.
+  if (hasSteps && !showSource) {
     return (
       <div className="leadero-model-response">
-        <TimelineView timeline={timeline} messageId={message.id} />
+        <LiveProgress
+          steps={steps}
+          streamingText={hasContent ? message.content : ''}
+          isStreaming={false}
+        />
+        {renderTokenFooter(message, sessionId)}
       </div>
     );
   }
 
-  // No timeline — legacy path (single bubble)
+  // Plain conversation (no tools) OR source mode — single content bubble
   return (
     <div className="leadero-model-response">
-      {thinkingSteps && (
-        <ThinkingPartView
-          messageId={message.id}
-          thinkingSteps={thinkingSteps}
-        />
-      )}
-
       {renderContent(message, showSource, searchQuery)}
-
-      {toolCalls && (
-        <ToolCallDisplay
-          messageId={message.id}
-          toolCalls={toolCalls}
-        />
-      )}
-
       {renderTokenFooter(message, sessionId)}
     </div>
   );
