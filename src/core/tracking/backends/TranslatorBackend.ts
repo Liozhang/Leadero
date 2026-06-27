@@ -84,13 +84,16 @@ export class TranslatorBackend implements ResourceBackend {
 
       // Wait for the document to be ready
       await browser.waitForDocument({ allowInteractiveAfter: 2000 });
-      await new Promise((r) => setTimeout(r, 1000)); // brief hydration delay
+      // SPA hydration delay — some sites populate content after DOMContentLoaded
+      // (React/Vue hydration). Without this, getDocument() captures pre-hydration DOM.
+      await new Promise((r) => setTimeout(r, 1000));
 
-      const doc = browser._browser?.contentDocument || browser.doc;
-      if (!doc) return null;
+      // HiddenBrowser is remote (cross-process) — must use getDocument() to
+      // serialize DOM across the boundary. Direct contentDocument access
+      // returns null on remote browsers.
+      const wrappedDoc = await browser.getDocument();
+      if (!wrappedDoc) return null;
 
-      // Wrap document for translator (same pattern as web-content-fetcher.ts)
-      const wrappedDoc = (Zotero as any).HTTP.wrapDocument(doc, item.url);
       const translate = new (Zotero as any).Translate.Web();
       translate.setDocument(wrappedDoc);
 
