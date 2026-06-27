@@ -1,8 +1,7 @@
 /**
  * ExecutionPanel — Unified execution display during agent run.
- * Integrates LiveProgress (tool progress), StreamingMessage (token output),
- * and a "Generating..." shimmer into a single visual container that sits
- * directly below the user message inside AgentRunView.
+ * Single LiveProgress container renders thinking + tool steps + streaming text
+ * as one narrative stream. Falls back to shimmer only when nothing to show.
  */
 
 import React from 'react';
@@ -11,7 +10,6 @@ import Spinner from '../ui/Spinner';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { progressStepsAtom, streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
-import { StreamingMessage } from './StreamingMessage';
 import { LiveProgress } from '../Agent/LiveProgress';
 
 export const RunStatusIndicator: React.FC = () => {
@@ -21,28 +19,33 @@ export const RunStatusIndicator: React.FC = () => {
   const hasProgress = progressSteps.length > 0;
   const hasStream = (isStreaming || streamingContent) && streamingContent.length > 0;
 
+  // Single LiveProgress stream: steps + streaming text rendered together.
+  if (hasProgress || hasStream) {
+    return (
+      <div className="leadero-assistant-row execution-panel">
+        <LiveProgress
+          steps={progressSteps}
+          streamingText={streamingContent}
+          isStreaming={isStreaming}
+        />
+      </div>
+    );
+  }
+
+  // Shimmer when nothing else to show yet.
   return (
     <div className="leadero-assistant-row execution-panel">
-      {/* Tool progress (if any) */}
-      {hasProgress && <LiveProgress steps={progressSteps} />}
-
-      {/* Streaming text (if any) */}
-      {hasStream && <StreamingMessage />}
-
-      {/* Shimmer when nothing else to show yet */}
-      {!hasProgress && !hasStream && (
-        <div className="run-status-indicator">
-          <button
-            className="variant-ghost-secondary disabled-but-styled"
-            disabled
-            aria-busy="true"
-            aria-live="polite"
-          >
-            <Spinner size={ICON.lg} />
-            <span className="shimmer-text">{getString('chat-status-generating')}</span>
-          </button>
-        </div>
-      )}
+      <div className="run-status-indicator">
+        <button
+          className="variant-ghost-secondary disabled-but-styled"
+          disabled
+          aria-busy="true"
+          aria-live="polite"
+        >
+          <Spinner size={ICON.lg} />
+          <span className="shimmer-text">{getString('chat-status-generating')}</span>
+        </button>
+      </div>
     </div>
   );
 };
