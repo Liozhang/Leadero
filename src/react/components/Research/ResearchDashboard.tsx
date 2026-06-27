@@ -66,6 +66,13 @@ export function ResearchDashboard(): React.ReactElement {
   const [filter, setFilter] = useState<ResearchDashFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ResearchSessionSummary[]>([]);
+  // Track sessions that have already triggered a refresh on their first
+  // progress event. Without this, a freshly started session doesn't appear
+  // in the task list / active view because handleStartResearch's loadSessions
+  // races ahead of the backend's saveSession (bridge responds immediately,
+  // startPipeline is fire-and-forget). The first 'research.progress' event
+  // is emitted only after saveSession completes — a reliable readiness signal.
+  const sessionFirstLoadDoneRef = useRef<Set<string>>(new Set());
   const [progress, setProgress] = useState<{
     version: number;
     phaseEvents: any[];
@@ -141,6 +148,16 @@ export function ResearchDashboard(): React.ReactElement {
   /* ── Subscribe to notifications ── */
   useEffect(() => {
     const mergeProgress = (info: any) => {
+      // First progress event for a session implies the backend has finished
+      // saveSession (PipelineEngine emits 'Starting pipeline...' right after).
+      // Refresh once so the new session shows up in the task list and the
+      // active view's selectedSession resolves, ending the bare-spinner state.
+      const sid = info?.sessionId;
+      if (sid && typeof sid === 'string' && !sessionFirstLoadDoneRef.current.has(sid)) {
+        sessionFirstLoadDoneRef.current.add(sid);
+        loadSessions();
+      }
+
       setProgress(prev => {
         const next = { ...prev, version: prev.version + 1 };
 
