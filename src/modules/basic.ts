@@ -123,6 +123,17 @@ export function registerNotifier() {
                   }
                 } catch { /* item may be unloaded on delete */ }
               }
+              // ─── Orphan sweep: covers timing-race failures from per-note loop ───
+              // Zotero deletes child notes BEFORE firing parent's delete notification,
+              // so getNotes() returns empty and per-note cleanup silently skips.
+              try {
+                const removed = await noteVersionStore.deleteOrphans();
+                if (removed > 0) {
+                  Zotero.debug(`[Leadero] note version orphan sweep removed ${removed} rows`);
+                }
+              } catch (e) {
+                Zotero.debug(`[Leadero] note version orphan sweep failed: ${e}`);
+              }
             } catch (e) {
               Zotero.debug(`[Leadero] NoteVersion cleanup failed: ${e}`);
             }

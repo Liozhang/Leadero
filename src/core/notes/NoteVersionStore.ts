@@ -184,6 +184,40 @@ class NoteVersionStore {
   }
 
   /**
+   * Remove orphaned versions: rows whose note_id no longer exists in
+   * Zotero's itemNotes table.
+   *
+   * This is the safety net for the timing race in basic.ts item-delete
+   * handler: Zotero deletes child notes BEFORE firing the parent's
+   * delete notification, so getNotes() returns empty and per-note
+   * cleanup silently skips. Without this sweep, leadero_note_versions
+   * accumulates orphans forever.
+   *
+   * Modeled on PdfChunkStore.deleteOrphans.
+   *
+   * @returns Number of rows removed (for debug logging).
+   */
+  async deleteOrphans(): Promise<number> {
+    await this.initialize();
+    try {
+      const countRows = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS cnt FROM ${TABLE}
+         WHERE note_id NOT IN (SELECT itemID FROM itemNotes)`,
+      );
+      const count = (countRows as any[])?.[0]?.cnt ?? 0;
+      if (count === 0) return 0;
+      await Zotero.DB.queryAsync(
+        `DELETE FROM ${TABLE}
+         WHERE note_id NOT IN (SELECT itemID FROM itemNotes)`,
+      );
+      return count;
+    } catch (e) {
+      Zotero.debug(`[Leadero] NoteVersionStore.deleteOrphans failed: ${e}`);
+      return 0;
+    }
+  }
+
+  /**
    * Cleanup: keep at most maxVersions per note (FIFO — delete oldest).
    */
   async cleanupOldVersions(
