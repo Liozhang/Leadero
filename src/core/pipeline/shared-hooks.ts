@@ -158,11 +158,43 @@ export function createExplorationHooks(
         );
       }
 
-      parts.push(
-        '\nConduct a broad survey to identify the key dimensions of this research topic.',
-        'Focus on breadth, not depth. Identify 3-8 major dimensions for investigation.',
-        'List each dimension as a numbered header: `### 1. Dimension Title`',
-      );
+      // Resume / re-execution guard: when substantial learnings already
+      // exist (from a prior truncated run), the dedup machinery
+      // (_readNoteIds + appendStructuredLearning) causes new searches to
+      // return mostly duplicates. The agent then loops — search → dedup
+      // → no new finding → search again — until it re-truncates, creating
+      // an infinite stop→resume→stop cycle. Break this by directing the
+      // agent to synthesize existing learnings into dimensions instead of
+      // searching more. Threshold 20 balances breadth vs. cycle prevention.
+      //
+      // NOTE: _cognitiveResumeSummary only embeds the 5 most recent
+      // learnings, which is insufficient to synthesize dimensions. Inject
+      // a larger sample here so the agent has real material to work from.
+      const existingLearnings = Array.isArray(mutable.learnings) ? mutable.learnings.length : 0;
+      if (existingLearnings >= 20) {
+        const learningsList = (mutable.learnings as StructuredLearning[]) ?? [];
+        const recentLearnings = learningsList.slice(-30);
+        const learningsBlock = recentLearnings
+          .map((l, idx) => `${idx + 1}. [${l.source || '?'}] ${l.query || ''}: ${(l.finding || '').slice(0, 150)}`)
+          .join('\n');
+
+        parts.push(
+          `\n## ⚠ OVERRIDE: Sufficient Data Already Collected`,
+          `Prior exploration gathered ${existingLearnings} learnings. This section SUPERSEDES the "MANDATORY: call search tools" instruction — further searches will mostly return duplicates (already deduped by query fingerprinting).`,
+          `\n### Already-Gathered Learnings (most recent ${recentLearnings.length}, synthesize these into dimensions):`,
+          learningsBlock,
+          `\nYour task NOW:`,
+          `1. Group the above learnings into 3-8 key dimensions`,
+          `2. Output in EXACT format: \`### 1. Dimension Title\` with why-it-matters and initial findings`,
+          `3. Do NOT call more than 1 additional search — prioritize outputting dimensions now`,
+        );
+      } else {
+        parts.push(
+          '\nConduct a broad survey to identify the key dimensions of this research topic.',
+          'Focus on breadth, not depth. Identify 3-8 major dimensions for investigation.',
+          'List each dimension as a numbered header: `### 1. Dimension Title`',
+        );
+      }
 
       return parts.join('\n\n');
     },
