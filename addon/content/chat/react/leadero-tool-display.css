@@ -3,116 +3,6 @@
  * Tool call display (rich), diff display, search/key-value/note/image/code/PDF result displays.
  */
 
-.leadero-root .leadero-thinking-part-label {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  font-weight: 500;
-}
-
-.leadero-root .leadero-tool-call-part-label {
-  font-size: var(--text-2xs);
-  color: var(--fill-secondary);
-  font-weight: 500;
-}
-
-.leadero-root .leadero-thinking-part-content,
-.leadero-root .leadero-tool-call-part-content {
-  transition: max-height var(--transition-normal);
-  overflow: hidden;
-  padding: var(--space-1) var(--space-3) var(--space-2);
-}
-
-.leadero-root .leadero-thinking-part-item {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  line-height: 1.5;
-  padding: var(--space-0-5) 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* ==================== ToolCallDisplay (rich) ==================== */
-.leadero-root .tool-call-display {
-  margin: var(--space-1) 0;
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-.leadero-root .tool-call-display-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-3);
-  background: var(--fill-senary);
-  cursor: pointer;
-  user-select: none;
-}
-.leadero-root .tool-call-display-header:hover {
-  background: var(--fill-quinary);
-}
-.leadero-root .tool-call-display-label {
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  color: var(--fill-secondary);
-}
-.leadero-root .tool-call-display-content {
-  padding: var(--space-0-5) 0;
-}
-
-/* ToolCallItem */
-.leadero-root .tool-call-item {
-  border-bottom: 1px solid var(--fill-senary);
-}
-.leadero-root .tool-call-item:last-child {
-  border-bottom: none;
-}
-.leadero-root .tool-call-item-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-3);
-  cursor: pointer;
-  user-select: none;
-}
-.leadero-root .tool-call-item-header:hover {
-  background: var(--fill-quinary);
-}
-.leadero-root .tool-call-item-icon {
-  flex-shrink: 0;
-  color: var(--fill-tertiary);
-  display: flex;
-  align-items: center;
-}
-.leadero-root .tool-call-item-name {
-  font-weight: 600;
-  font-size: var(--text-xs);
-  color: var(--fill-primary);
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.leadero-root .tool-call-item-status {
-  flex-shrink: 0;
-  color: var(--accent-green);
-  display: flex;
-  align-items: center;
-}
-.leadero-root .tool-call-item-chevron {
-  flex-shrink: 0;
-  color: var(--fill-tertiary);
-}
-.leadero-root .tool-call-item.failed {
-  opacity: 0.8;
-}
-.leadero-root .tool-call-item.failed .tool-call-item-status {
-  color: var(--accent-red);
-}
-.leadero-root .tool-call-item-body {
-  padding: var(--space-0-5) var(--space-3) var(--space-1-5) var(--indent-tool-icon);
-}
-
 /* ArgumentDisplay */
 .leadero-root .tool-call-args {
   margin-top: var(--space-0-5);
@@ -188,10 +78,6 @@
   font-size: var(--text-2xs);
   max-height: 250px;
   overflow-y: auto;
-}
-.leadero-root .tool-call-item.failed .tool-call-result {
-  background-color: var(--tag-red-quinary);
-  border: 1px solid var(--tag-red-quarternary);
 }
 
 /* SearchResultDisplay */
