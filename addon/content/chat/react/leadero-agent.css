@@ -328,12 +328,35 @@
 }
 
 /* LiveProgress v2 — thinking step */
+.leadero-root .live-progress-v2-step.thinking {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
 .leadero-root .live-progress-v2-step.thinking .lpv2-icon.thinking-icon {
   background-color: var(--fill-quinary);
 }
-.leadero-root .live-progress-v2-step.thinking .lpv2-text {
+.leadero-root .live-progress-v2-step.thinking .lpv2-thinking-content {
+  flex: 1;
   color: var(--fill-tertiary);
-  font-style: italic;
+  font-size: var(--text-xs);
+  max-height: calc(2 * var(--text-xs) * 1.5);
+  overflow: hidden;
+  position: relative;
+  transition: max-height 0.2s ease;
+}
+.leadero-root .live-progress-v2-step.thinking.expanded .lpv2-thinking-content {
+  max-height: none;
+}
+.leadero-root .live-progress-v2-step.thinking .lpv2-thinking-toggle {
+  background: none;
+  border: none;
+  color: var(--fill-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  padding: var(--space-1) 0;
+  flex-shrink: 0;
 }
 
 /* LiveProgress v2 — tool step */

@@ -739,6 +739,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "leadero-usage-window",
   "live-progress-done",
   "live-progress-running",
+  "live-thinking-collapse",
+  "live-thinking-expand",
   "markdown-copied",
   "markdown-doi-prefix",
   "markdown-error",

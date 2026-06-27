@@ -8,12 +8,43 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ProgressStep } from '../../atoms/chat';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { getString } from '../../utils/locale';
-import { truncate } from '../../../utils/truncate';
 import { getToolInfo } from '../AgentRun/ToolCallDisplay/ToolIconMap';
+import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
 import { CheckIcon, CancelIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+
+/**
+ * ThinkingBlock — Expandable thinking step with full Markdown rendering.
+ * Defaults to 2-line collapsed view; toggle button expands/collapses.
+ */
+const ThinkingBlock = React.memo(function ThinkingBlock({
+  content,
+  isLast,
+}: {
+  content: string;
+  isLast: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className={`live-progress-v2-step thinking${expanded ? ' expanded' : ''}`}>
+      <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
+      <div className="lpv2-thinking-content">
+        <MarkdownRenderer content={content} />
+        {isLast && <span className="live-progress-v2-spinner lpv2-inline-spinner" />}
+      </div>
+      <button
+        type="button"
+        className="lpv2-thinking-toggle"
+        onClick={() => setExpanded((p) => !p)}
+        aria-expanded={expanded}
+      >
+        {expanded ? getString('live-thinking-collapse') : getString('live-thinking-expand')}
+      </button>
+    </div>
+  );
+});
 
 export interface LiveProgressProps {
   steps: ProgressStep[];
@@ -117,14 +148,12 @@ export function LiveProgress({ steps }: LiveProgressProps) {
       <div className="live-progress-v2-steps" aria-live="polite" aria-label={getString('live-progress-running')}>
         {steps.map((step, i) => {
           if (step.type === 'thinking') {
-            const isLast = i === lastStepIndex;
-            const text = truncate(step.content, 60, { tail: true });
             return (
-              <div key={i} className="live-progress-v2-step thinking">
-                <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
-                <span className="lpv2-text shimmer-text">{escapeHtml(text)}</span>
-                {isLast && <span className="live-progress-v2-spinner lpv2-inline-spinner" />}
-              </div>
+              <ThinkingBlock
+                key={i}
+                content={step.content}
+                isLast={i === lastStepIndex}
+              />
             );
           }
 
