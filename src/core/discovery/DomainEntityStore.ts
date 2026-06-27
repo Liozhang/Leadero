@@ -816,6 +816,66 @@ class DomainEntityStore {
 
     return result;
   }
+
+  // ═══════════════════════════════════════════════════════════════
+  // Cleanup: remove item references from entities
+  // ═══════════════════════════════════════════════════════════════
+
+  /**
+   * Remove the given item IDs from all entities' related_item_ids JSON arrays.
+   *
+   * Modeled on AcademicBrainStore.cleanupForItems:
+   *   1. SELECT all rows with non-null related_item_ids (one query)
+   *   2. Application-layer JSON parse + filter (avoids LIKE '%id%' false positives)
+   *   3. Batch UPDATE; empty arrays set to NULL
+   *
+   * Entities themselves are preserved — concepts are shared across items.
+   * Only the link is removed.
+   */
+  async removeItemReferences(itemIds: number[]): Promise<void> {
+    if (itemIds.length === 0) return;
+    try {
+      // Step 1: fetch all candidate rows
+      const rows = await queryPlain(
+        `SELECT id, related_item_ids FROM leadero_domain_entities
+         WHERE related_item_ids IS NOT NULL`,
+      );
+      if (!rows || rows.length === 0) return;
+
+      // Step 2: filter in application layer
+      const idSet = new Set(itemIds);
+      const updates: Array<{ id: number; newValue: string | null }> = [];
+      for (const row of rows) {
+        try {
+          let ids: number[] = row.related_item_ids ? JSON.parse(row.related_item_ids) : [];
+          if (!Array.isArray(ids)) continue;
+          const before = ids.length;
+          ids = ids.filter((id: number) => !idSet.has(id));
+          if (ids.length !== before) {
+            updates.push({
+              id: row.id,
+              newValue: ids.length > 0 ? JSON.stringify(ids) : null,
+            });
+          }
+        } catch {
+          // Corrupted JSON — leave untouched, don't propagate
+        }
+      }
+      if (updates.length === 0) return;
+
+      // Step 3: batch UPDATE in a transaction
+      await Zotero.DB.executeTransaction(async () => {
+        for (const u of updates) {
+          await Zotero.DB.queryAsync(
+            `UPDATE leadero_domain_entities SET related_item_ids = ? WHERE id = ?`,
+            [u.newValue, u.id],
+          );
+        }
+      });
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainEntityStore.removeItemReferences failed: ${e}`);
+    }
+  }
 }
 
 export default new DomainEntityStore();
