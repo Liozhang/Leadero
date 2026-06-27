@@ -8,7 +8,7 @@
  * @module core/reading/ReadingTimeStore
  */
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /** Flush every N records */
 const FLUSH_THRESHOLD = 30;
@@ -98,7 +98,7 @@ class ReadingTimeStore {
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_reading_time (
             id               INTEGER PRIMARY KEY AUTOINCREMENT,
-            item_id          INTEGER NOT NULL,
+            item_id          INTEGER,
             collection_id    INTEGER,
             duration_minutes INTEGER NOT NULL DEFAULT 1,
             started_at       INTEGER NOT NULL,
@@ -106,7 +106,34 @@ class ReadingTimeStore {
           )
         `);
 
-        // Ensure all indexes exist
+        // ── v1 → v2: relax item_id NOT NULL constraint ──
+        // SQLite cannot directly remove NOT NULL; rebuild the table.
+        // Guarded by currentVersion check so fresh installs (which created
+        // the nullable-column version above) skip the rebuild.
+        if (currentVersion === 1) {
+          await Zotero.DB.queryAsync(`
+            CREATE TABLE leadero_reading_time_v2 (
+              id               INTEGER PRIMARY KEY AUTOINCREMENT,
+              item_id          INTEGER,
+              collection_id    INTEGER,
+              duration_minutes INTEGER NOT NULL DEFAULT 1,
+              started_at       INTEGER NOT NULL,
+              recorded_at      INTEGER NOT NULL
+            )
+          `);
+          await Zotero.DB.queryAsync(`
+            INSERT INTO leadero_reading_time_v2
+              (id, item_id, collection_id, duration_minutes, started_at, recorded_at)
+            SELECT id, item_id, collection_id, duration_minutes, started_at, recorded_at
+            FROM leadero_reading_time
+          `);
+          await Zotero.DB.queryAsync(`DROP TABLE leadero_reading_time`);
+          await Zotero.DB.queryAsync(
+            `ALTER TABLE leadero_reading_time_v2 RENAME TO leadero_reading_time`,
+          );
+        }
+
+        // Ensure all indexes exist (rebuild after table rename)
         await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_rt_item ON leadero_reading_time(item_id)");
         await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_rt_collection ON leadero_reading_time(collection_id)");
         await Zotero.DB.queryAsync("CREATE INDEX IF NOT EXISTS idx_rt_recorded ON leadero_reading_time(recorded_at)");
@@ -325,10 +352,13 @@ class ReadingTimeStore {
   }
 
   /**
-   * Delete records associated with the given item IDs.
-   * Batched to respect SQLite variable limit.
+   * Clear item_id references for the given item IDs (set to NULL).
+   *
+   * Preserves row for historical reading-time stats. Requires v2 schema
+   * (item_id nullable). If called on v1 schema (NOT NULL), the UPDATE
+   * will silently fail due to constraint and be caught — no data loss.
    */
-  async deleteByItemIds(itemIds: number[]): Promise<void> {
+  async clearItemIds(itemIds: number[]): Promise<void> {
     if (itemIds.length === 0) return;
     return this._withDbLock(async () => {
       try {
@@ -337,7 +367,7 @@ class ReadingTimeStore {
           const batch = itemIds.slice(i, i + BATCH);
           const placeholders = batch.map(() => '?').join(',');
           await Zotero.DB.queryAsync(
-            `DELETE FROM leadero_reading_time WHERE item_id IN (${placeholders})`,
+            `UPDATE leadero_reading_time SET item_id = NULL WHERE item_id IN (${placeholders})`,
             batch,
           );
         }
@@ -346,10 +376,10 @@ class ReadingTimeStore {
   }
 
   /**
-   * Delete records associated with the given collection IDs.
-   * Batched to respect SQLite variable limit.
+   * Clear collection_id references for the given collection IDs (set to NULL).
+   * collection_id is already nullable; no migration needed for this column.
    */
-  async deleteByCollectionIds(collectionIds: number[]): Promise<void> {
+  async clearCollectionIds(collectionIds: number[]): Promise<void> {
     if (collectionIds.length === 0) return;
     return this._withDbLock(async () => {
       try {
@@ -358,7 +388,7 @@ class ReadingTimeStore {
           const batch = collectionIds.slice(i, i + BATCH);
           const placeholders = batch.map(() => '?').join(',');
           await Zotero.DB.queryAsync(
-            `DELETE FROM leadero_reading_time WHERE collection_id IN (${placeholders})`,
+            `UPDATE leadero_reading_time SET collection_id = NULL WHERE collection_id IN (${placeholders})`,
             batch,
           );
         }
