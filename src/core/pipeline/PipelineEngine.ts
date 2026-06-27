@@ -481,10 +481,17 @@ class PipelineEngine {
         }
 
         // ── Execute phase ──
-        const phaseResult = await this.runPhase(agent, phase, phaseHooks, state, i, preset);
+        // (with resume optimization — see runPhaseWithResumeReuse)
+        const phaseResult = await this.runPhaseWithResumeReuse(
+          agent, phase, phaseHooks, state, i, preset, startPhase,
+        );
 
         // ── Handle runtime truncation pause ──
         if (phaseResult.truncated) {
+          // Preserve partial output so resume can attempt to reuse it
+          // (see resume optimization above) instead of blindly re-running
+          // the entire phase.
+          state.phaseOutputs[phase.id] = phaseResult.output;
           await savePhaseState(state.sessionId, state, i, 0);
           await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
           completeQueue(state.queueId, 'Paused — context limit');
@@ -614,11 +621,12 @@ class PipelineEngine {
           } catch { /* quality gate must be non-blocking */ }
         }
 
-        // ── Save checkpoint ──
-        await savePhaseState(state.sessionId, state, i, 0);
-
         // ── Pause after if requested ──
         if (phase.pauseAfter) {
+          // Checkpoint must point to the NEXT phase (i+1). This phase is
+          // fully complete (including subtasks); saving i would cause
+          // resume to re-run the entire phase in an infinite loop.
+          await savePhaseState(state.sessionId, state, i + 1, 0);
           await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
           state.onProgress?.({
             pipelineType: definition.type,
@@ -636,6 +644,9 @@ class PipelineEngine {
             completedAt: Date.now(),
           };
         }
+
+        // ── Save checkpoint ──
+        await savePhaseState(state.sessionId, state, i, 0);
 
         this.checkCancel(state.sessionId);
       } catch (error) {
@@ -733,6 +744,50 @@ class PipelineEngine {
           });
       }
     };
+  }
+
+  /**
+   * Execute a phase with resume optimization.
+   *
+   * When re-entering a phase that already has partial output from a prior
+   * truncated pause, try to parseOutput it directly. If subTasks can be
+   * extracted, skip the expensive agent.execute (which would otherwise
+   * re-collect everything and re-truncate, causing an infinite
+   * stop→resume→stop loop). If parsing yields no subTasks, fall back to
+   * full re-execution via runPhase.
+   */
+  private async runPhaseWithResumeReuse(
+    agent: any,
+    phase: PhaseDefinition,
+    hooks: PhaseHooks,
+    state: RunState,
+    phaseIndex: number,
+    preset: PipelinePreset,
+    startPhase: number,
+  ): Promise<{ output: any; subTasks?: SubTaskDef[]; truncated?: boolean }> {
+    const partialOutput = (phaseIndex === startPhase && phase.hasSubTasks)
+      ? state.phaseOutputs[phase.id]
+      : null;
+
+    if (partialOutput) {
+      try {
+        const ctx: PhaseContext = {
+          config: state.config, phase, phaseOutputs: state.phaseOutputs,
+          subTaskOutputs: state.subTaskOutputs,
+          evidenceManifest: state.evidenceStore.getManifestSummary(),
+          mutable: state.mutable,
+        };
+        const parsed = hooks.parseOutput(partialOutput, ctx);
+        if (parsed.subTasks && parsed.subTasks.length > 0) {
+          state.report(`Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`);
+          return { output: partialOutput, subTasks: parsed.subTasks };
+        }
+      } catch {
+        // parseOutput threw — fall through to full re-execution
+      }
+    }
+
+    return this.runPhase(agent, phase, hooks, state, phaseIndex, preset);
   }
 
   /**
