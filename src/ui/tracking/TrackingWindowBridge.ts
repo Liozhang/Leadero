@@ -124,13 +124,13 @@ export class TrackingWindowBridge extends BaseWindowBridge {
         case 'tracking.getEvents': {
           const itemId = Number(payload?.targetId ?? payload?.itemId);
           if (!itemId) { error = 'getEvents: missing itemId'; break; }
-          const { listEvents, countUnreadEvents } = await import('../../core/tracking/TrackingStore');
+          const { listEvents, countEvents } = await import('../../core/tracking/TrackingStore');
           const pageSize = Math.max(1, payload?.pageSize ?? payload?.limit ?? 50);
           const page = Math.max(1, payload?.page ?? 1);
           const offset = (page - 1) * pageSize;
           const [list, total] = await Promise.all([
             listEvents({ itemId, limit: pageSize, offset }),
-            countUnreadEvents(itemId),
+            countEvents(itemId),
           ]);
           result = { items: list, events: list, total };
           break;

@@ -313,6 +313,20 @@ export async function countUnreadEvents(itemId?: number): Promise<number> {
   return rows?.[0]?.n ?? 0;
 }
 
+/** Total event count for a given item (or all items when itemId is omitted). */
+export async function countEvents(itemId?: number): Promise<number> {
+  await initialize();
+  const rows = itemId
+    ? ((await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS n FROM ${EVENTS_TABLE} WHERE item_id = ?`,
+        [itemId],
+      )) as Array<{ n: number }> | undefined)
+    : ((await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS n FROM ${EVENTS_TABLE}`,
+      )) as Array<{ n: number }> | undefined);
+  return rows?.[0]?.n ?? 0;
+}
+
 export async function markEventRead(eventId: string): Promise<void> {
   await initialize();
   await Zotero.DB.executeTransaction(async () => {
