@@ -34,6 +34,11 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "sep-analysis", type: "separator" },
   // ── Annotations ──
   { id: "sync-annotation-tags", l10n: "menuitem-sync-annotation-tags", action: "syncAnnotationTags", group: "annotations" },
+  { id: "sep-annotations", type: "separator" },
+  // ── Item Tracker ──
+  { id: "track-item", l10n: "menuitem-track-item", action: "trackItem", group: "tracking" },
+  { id: "untrack-item", l10n: "menuitem-untrack-item", action: "untrackItem", group: "tracking" },
+  { id: "check-item-now", l10n: "menuitem-check-item-now", action: "checkItemNow", group: "tracking" },
 ];
 
 /**

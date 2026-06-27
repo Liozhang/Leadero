@@ -29,6 +29,9 @@ menuitem-export-notes = Export Notes
 menuitem-export-bibtex = Export BibTeX
 menuitem-annotation-operations = Annotations
 menuitem-sync-annotation-tags = Sync Annotation Tags
+menuitem-track-item = Track this item...
+menuitem-untrack-item = Untrack
+menuitem-check-item-now = Check now
 menuitem-export-annotations-grouped = Export Annotations (Grouped)
 menuitem-export-image-annotations = Export Image Annotations
 menuitem-export-note-as-docx = Export Note as DOCX
@@ -1927,6 +1930,7 @@ brain-view-card = Card
 brain-view-table = Table
 brain-selected-count = { $count } selected
 brain-remove-selected = Remove Selected
+brain-remove-selected-confirm = Remove { $count } selected concepts? This action cannot be undone.
 
 # Extraction Panel
 brain-extraction-title = Extraction Control

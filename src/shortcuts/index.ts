@@ -13,6 +13,7 @@ import { annotationShortcuts } from "./annotations";
 import { quickActionShortcuts } from "./quickActions";
 import { exportShortcuts } from "./export";
 import { chatShortcuts } from "./chat";
+import { trackingShortcuts } from "./tracking";
 
 export const shortcutHandlers: Record<string, ShortcutHandler> = {
   ...copyShortcuts,
@@ -23,6 +24,7 @@ export const shortcutHandlers: Record<string, ShortcutHandler> = {
   ...quickActionShortcuts,
   ...exportShortcuts,
   ...chatShortcuts,
+  ...trackingShortcuts,
 };
 
 const ctx: ShortcutContext = {
