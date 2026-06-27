@@ -410,7 +410,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
       const timeline = buildTimeline(result!.actions ?? [], result!.thinkingSteps ?? []);
       const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
         type: t.type,
-        content: t.content || '',
+        content: t.content ?? '',
         name: t.name,
         args: t.args,
         result: t.result,
@@ -551,7 +551,7 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
       const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
       const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
         type: t.type,
-        content: t.content || '',
+        content: t.content ?? '',
         name: t.name,
         args: t.args,
         result: t.result,

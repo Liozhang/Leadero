@@ -8,7 +8,6 @@ export interface ProgressStep {
   args?: string;
   result?: string;
   status?: 'running' | 'done' | 'error';
-  iteration?: number;
 }
 
 export interface ChatMessageMetadata {
