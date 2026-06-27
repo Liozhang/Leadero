@@ -13,10 +13,10 @@
  * 不依赖 @testing-library/react 渲染组件。
  */
 
-import { useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { SubAgentTaskState, TaskStatus } from '../../../core/agent/TaskState';
 import { isTerminalStatus } from '../../../core/agent/TaskState';
+import ConfirmButton from '../ui/ConfirmButton';
 
 export interface TaskCardProps {
   task: SubAgentTaskState;
@@ -56,9 +56,6 @@ export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskC
   const unread = terminal && task.notified === false;
   const cancellable = isRunning || isPending;
 
-  // inline cancel confirm state（两击确认模式，复用 ConfirmButton 思路）
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
-
   // 子组件错误不污染父级：i18n 取值失败时回退到原始 status 字符串
   let statusLabel: string;
   try {
@@ -66,15 +63,6 @@ export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskC
   } catch {
     statusLabel = task.status;
   }
-
-  const handleCancelClick = () => {
-    if (confirmingCancel) {
-      onCancelTask?.(task.id);
-      setConfirmingCancel(false);
-    } else {
-      setConfirmingCancel(true);
-    }
-  };
 
   const handleDismissUnread = () => {
     if (unread) onMarkNotified?.(task.id);
@@ -105,34 +93,18 @@ export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskC
 
         {cancellable && onCancelTask && (
           <span className="task-card-cancel">
-            {confirmingCancel ? (
-              <>
-                <span className="task-card-cancel-text">{getString('multi-agent-task-cancel-confirm')}</span>
-                <button
-                  className="task-card-cancel-btn task-card-cancel-btn--yes"
-                  onClick={handleCancelClick}
-                  title={getString('multi-agent-task-cancel-yes')}
-                >
-                  {getString('multi-agent-task-cancel-yes')}
-                </button>
-                <button
-                  className="task-card-cancel-btn task-card-cancel-btn--no"
-                  onClick={() => setConfirmingCancel(false)}
-                  title={getString('multi-agent-task-cancel-no')}
-                >
-                  {getString('multi-agent-task-cancel-no')}
-                </button>
-              </>
-            ) : (
-              <button
-                className="task-card-cancel-btn"
-                onClick={() => setConfirmingCancel(true)}
-                title={getString('multi-agent-task-cancel')}
-                aria-label={getString('multi-agent-task-cancel')}
-              >
-                ×
-              </button>
-            )}
+            <ConfirmButton
+              variant="ghost"
+              size="compact"
+              className="task-card-cancel-btn"
+              title={getString('multi-agent-task-cancel')}
+              confirmMessage={getString('multi-agent-task-cancel-confirm')}
+              confirmLabel={getString('multi-agent-task-cancel-yes')}
+              cancelLabel={getString('multi-agent-task-cancel-no')}
+              onConfirm={() => onCancelTask?.(task.id)}
+            >
+              {'×'}
+            </ConfirmButton>
           </span>
         )}
       </div>

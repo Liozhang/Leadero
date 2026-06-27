@@ -168,24 +168,6 @@
   background: var(--fill-quinary);
 }
 
-.leadero-root .task-card-cancel-btn--yes {
-  color: var(--accent-red);
-  font-weight: 600;
-}
-
-.leadero-root .task-card-cancel-btn--yes:hover {
-  background: var(--accent-red-bg);
-}
-
-.leadero-root .task-card-cancel-btn--no {
-  color: var(--fill-secondary);
-}
-
-.leadero-root .task-card-cancel-text {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-}
-
 /* ── MVP 三件套：evict fade-out ── */
 .leadero-root .task-card--evict {
   opacity: 0;

@@ -14,6 +14,7 @@ import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
 import Button from '../ui/Button';
+import ConfirmButton from '../ui/ConfirmButton';
 import { EvidenceMapTab, type EvidenceMapEntry } from './EvidenceMapTab';
 
 function statusLabel(status: string): string {
@@ -37,7 +38,6 @@ interface CompletedResearchViewProps {
 
 export function CompletedResearchView({ session, onCopy, onExport, onDelete, onRetry }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>('report');
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [addToFollowingState, setAddToFollowingState] = useState<'idle' | 'pending' | 'success'>('idle');
   const report = session.report;
 
@@ -48,19 +48,6 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
   const handleOpenItem = async (itemId: number) => {
     await researchRequest('research.openItem', { itemId });
-  };
-
-  const handleDeleteClick = () => {
-    setConfirmingDelete(true);
-  };
-
-  const handleDeleteConfirm = () => {
-    setConfirmingDelete(false);
-    onDelete();
-  };
-
-  const handleDeleteCancel = () => {
-    setConfirmingDelete(false);
   };
 
   const handleAddToFollowing = async () => {
@@ -156,57 +143,51 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
       {/* Actions */}
       <div className="research-dash-report-actions">
-        {confirmingDelete ? (
-          <div className="research-dash-delete-confirm">
-            <span className="research-dash-delete-confirm-text">{getString('research-delete-confirm')}</span>
-            <Button variant="outline" size="md" className="danger research-dash-delete-confirm-btn" onClick={handleDeleteConfirm}>
-              {getString('research-delete-session')}
-            </Button>
-            <Button variant="outline" size="md" className="research-dash-delete-confirm-btn" onClick={handleDeleteCancel}>
-              {getString('research-delete-cancel')}
-            </Button>
-          </div>
-        ) : (
-          <>
-            <Button variant="outline" size="md" onClick={onCopy}>
-              {getString('research-report-copy')}
-            </Button>
-            <Button variant="outline" size="md" onClick={onExport}>
-              {getString('research-report-export')}
-            </Button>
-            {addToFollowingState === 'idle' && !session.addedToDomainId && (
-              <Button variant="outline" size="md" onClick={handleAddToFollowing}>
-                {getString('research-add-to-following')}
-              </Button>
-            )}
-            {addToFollowingState === 'pending' && (
-              <Button variant="outline" size="md" disabled>
-                {getString('research-add-to-following-pending')}
-              </Button>
-            )}
-            {addToFollowingState === 'success' && (
-              <span
-                className="research-dash-following-success"
-                title={getString('research-following-open-hint')}
-              >
-                {getString('research-add-to-following-success')}
-              </span>
-            )}
-            {session.addedToDomainId && addToFollowingState === 'idle' && (
-              <span className="research-dash-following-success" title={getString('research-following-open-hint')}>
-                {getString('research-add-to-following-success')}
-              </span>
-            )}
-            {session.status === 'failed' && (
-              <Button variant="solid" size="md" onClick={onRetry}>
-                {getString('research-retry')}
-              </Button>
-            )}
-            <Button variant="outline" size="md" className="danger research-dash-delete-auto" onClick={handleDeleteClick}>
-              {getString('research-delete-session')}
-            </Button>
-          </>
+        <Button variant="outline" size="md" onClick={onCopy}>
+          {getString('research-report-copy')}
+        </Button>
+        <Button variant="outline" size="md" onClick={onExport}>
+          {getString('research-report-export')}
+        </Button>
+        {addToFollowingState === 'idle' && !session.addedToDomainId && (
+          <Button variant="outline" size="md" onClick={handleAddToFollowing}>
+            {getString('research-add-to-following')}
+          </Button>
         )}
+        {addToFollowingState === 'pending' && (
+          <Button variant="outline" size="md" disabled>
+            {getString('research-add-to-following-pending')}
+          </Button>
+        )}
+        {addToFollowingState === 'success' && (
+          <span
+            className="research-dash-following-success"
+            title={getString('research-following-open-hint')}
+          >
+            {getString('research-add-to-following-success')}
+          </span>
+        )}
+        {session.addedToDomainId && addToFollowingState === 'idle' && (
+          <span className="research-dash-following-success" title={getString('research-following-open-hint')}>
+            {getString('research-add-to-following-success')}
+          </span>
+        )}
+        {session.status === 'failed' && (
+          <Button variant="solid" size="md" onClick={onRetry}>
+            {getString('research-retry')}
+          </Button>
+        )}
+        <ConfirmButton
+          variant="outline"
+          size="md"
+          className="danger research-dash-delete-auto"
+          confirmMessage={getString('research-delete-confirm')}
+          confirmLabel={getString('research-delete-session')}
+          cancelLabel={getString('research-delete-cancel')}
+          onConfirm={onDelete}
+        >
+          {getString('research-delete-session')}
+        </ConfirmButton>
       </div>
     </div>
   );

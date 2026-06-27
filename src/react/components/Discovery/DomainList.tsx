@@ -14,6 +14,7 @@ import { MicroscopeIcon } from '../../utils/icons';
 import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchDomain } from '../../../types/discovery';
 import Button from '../ui/Button';
+import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
 
 interface Props {
@@ -27,14 +28,6 @@ interface Props {
 }
 
 export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, onSelectDomain, onRefresh, onDeleteDomain, onOpenConfig }) => {
-  const handleDeleteClick = (e: React.MouseEvent, domain: ResearchDomain) => {
-    e.stopPropagation();
-    const msg = getString('discovery-delete-domain-confirm', { name: domain.name });
-    if (window.confirm(msg)) {
-      onDeleteDomain?.(domain.id);
-    }
-  };
-
   const handleConfigClick = (e: React.MouseEvent, domainId: string) => {
     e.stopPropagation();
     onOpenConfig?.(domainId);
@@ -107,13 +100,18 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                       </button>
                     )}
                     {onDeleteDomain && (
-                      <button
+                      <ConfirmButton
+                        variant="ghost"
+                        size="compact"
                         className="discovery-card-delete-btn"
                         title={getString('discovery-delete-domain')}
-                        onClick={(e) => handleDeleteClick(e, d)}
+                        confirmMessage={getString('discovery-delete-domain-confirm', { name: d.name })}
+                        confirmLabel={getString('discovery-delete')}
+                        cancelLabel={getString('discovery-cancel')}
+                        onConfirm={() => onDeleteDomain(d.id)}
                       >
-                        ×
-                      </button>
+                        {'×'}
+                      </ConfirmButton>
                     )}
                   </div>
                 </div>

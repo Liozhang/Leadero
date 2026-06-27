@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { SearchableSelect } from '../../ui/SearchableSelect';
 import Button from '../../ui/Button';
+import ConfirmButton from '../../ui/ConfirmButton';
 import {
   GridViewIconSvg, ListViewIconSvg, XIconSvg,
 } from '../../../utils/icons';
@@ -208,9 +209,17 @@ export function BrainConceptsTab(): React.ReactElement {
             <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
             {getString('brain-selected-count', { count: selected.size })}
           </label>
-          <Button size="md" variant="outline" className="danger" onClick={deleteSelected}>
+          <ConfirmButton
+            variant="outline"
+            size="md"
+            className="danger"
+            confirmMessage={getString('brain-remove-selected-confirm', { count: selected.size })}
+            confirmLabel={getString('brain-remove-selected')}
+            cancelLabel={getString('discovery-cancel')}
+            onConfirm={deleteSelected}
+          >
             {getString('brain-remove-selected')}
-          </Button>
+          </ConfirmButton>
           <Button size="md" variant="outline" onClick={exportSelected}>
             {getString('brain-export')}
           </Button>

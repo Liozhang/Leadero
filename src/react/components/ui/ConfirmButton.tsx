@@ -64,7 +64,7 @@ export function ConfirmButton({
 
   if (confirming) {
     return (
-      <span className="leadero-confirm-inline">
+      <span className={`leadero-confirm-inline ${className}`}>
         <span className="leadero-confirm-inline-text">{confirmMessage}</span>
         <Button
           variant="outline"
@@ -78,7 +78,6 @@ export function ConfirmButton({
           <Button
             variant="outline"
             size={size}
-            className="leadero-confirm-inline-cancel"
             onClick={handleCancel}
           >
             {cancelLabel}

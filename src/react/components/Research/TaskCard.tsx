@@ -3,14 +3,14 @@
  * Shows status icon, question text, meta info, and a hover delete button.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { getString } from '../../utils/locale';
 import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { PHASE_ORDER } from './SubtaskList';
 import { XIconSvg, CheckIconSvg } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/Button';
+import ConfirmButton from '../ui/ConfirmButton';
 
 interface TaskCardProps {
   session: ResearchSessionSummary;
@@ -32,56 +32,11 @@ function statusLabel(status: string): string {
 }
 
 export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardProps): React.ReactElement {
-  const [confirming, setConfirming] = useState(false);
   const status = session.status;
   const isRunning = status === 'executing';
   const isPaused = status === 'paused';
   const isCompleted = status === 'completed';
   const isFailed = status === 'failed';
-
-  const handleDeleteClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setConfirming(true);
-  };
-
-  const handleConfirm = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setConfirming(false);
-    onDelete();
-  };
-
-  const handleCancelConfirm = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setConfirming(false);
-  };
-
-  if (confirming) {
-    return (
-      <div className={`research-dash-task${isSelected ? ' selected' : ''} research-dash-delete-confirm`} >
-        <div className="research-dash-delete-confirm-text research-dash-delete-confirm-text-full">
-          {getString('research-delete-confirm')}
-        </div>
-        <div className="research-dash-delete-confirm-actions">
-          <Button
-            variant="outline"
-            size="md"
-            className="danger research-dash-delete-confirm-btn"
-            onClick={handleConfirm}
-          >
-            {getString('research-delete-session')}
-          </Button>
-          <Button
-            variant="outline"
-            size="md"
-            className="research-dash-delete-confirm-btn"
-            onClick={handleCancelConfirm}
-          >
-            {getString('research-delete-cancel')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div
@@ -91,13 +46,18 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
       onClick={onClick}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
     >
-      <button
+      <ConfirmButton
+        variant="ghost"
+        size="compact"
         className="research-dash-task-delete"
-        onClick={handleDeleteClick}
         title={getString('research-delete-session')}
+        confirmMessage={getString('research-delete-confirm')}
+        confirmLabel={getString('research-delete-session')}
+        cancelLabel={getString('research-delete-cancel')}
+        onConfirm={onDelete}
       >
         <XIconSvg size={ICON.xs} />
-      </button>
+      </ConfirmButton>
       <div className="research-dash-task-status">
         {isRunning && (
           <span className="research-dash-task-status-running research-dash-task-status-running-layout">

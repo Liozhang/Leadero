@@ -11,6 +11,7 @@ import { activeSessionIdAtom } from '../atoms/chat';
 import { SearchIcon, CloseIcon, TrashIcon, EditIcon, CheckIcon, PinIcon } from '../utils/icons';
 import { ICON } from '../utils/iconSizes';
 import { getString, formatRelativeTime } from '../utils/locale';
+import ConfirmButton from './ui/ConfirmButton';
 
 export interface ThreadListViewProps {
   onSelectSession?: (sessionId: string) => void;
@@ -256,9 +257,18 @@ export function ThreadListView({
                         <span onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }} title={session.pinned ? getString('chat-sidebar-action-unpin') : getString('chat-sidebar-action-pin')}>
                           <PinIcon size={ICON.sm} />
                         </span>
-                        <span onClick={(e) => { e.stopPropagation(); onDeleteSession?.(session.id); }} title={getString('chat-sidebar-action-delete')}>
+                        <ConfirmButton
+                          variant="ghost"
+                          size="compact"
+                          className="thread-list-item-delete"
+                          title={getString('chat-sidebar-action-delete')}
+                          confirmMessage={getString('chat-sidebar-delete-confirm')}
+                          confirmLabel={getString('chat-sidebar-action-delete')}
+                          cancelLabel={getString('chat-msg-action-cancel')}
+                          onConfirm={() => onDeleteSession?.(session.id)}
+                        >
                           <TrashIcon size={ICON.sm} />
-                        </span>
+                        </ConfirmButton>
                       </div>
                     </>
                   )}
