@@ -3,6 +3,7 @@ import { getPref } from "../utils/prefs";
 
 import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
+import type { EmbeddingProgressHandle } from "../core/progress/ProgressWindowManager";
 
 export function registerPrefs() {
   Zotero.PreferencePanes.register({
@@ -153,37 +154,55 @@ export function registerNotifier() {
       // PDF chunk index maintenance (fire-and-forget, never blocks notifier)
       if (type === 'item') {
         if (event === 'add') {
+          // Collect all PDF attachments from this notification batch and
+          // index them in one sequential job:
+          //   - one shared progress window instead of N (Deep Research can
+          //     add a dozen PDFs at once → previously a dozen "Preparing
+          //     embeddings..." popups)
+          //   - sequential SQLite writes avoid PdfChunkStore write-lock
+          //     contention (matches the delete-path style below)
+          const pending: Array<{ parentId: number; title: string }> = [];
           for (const id of ids) {
             const numId = Number(id);
             if (!numId) continue;
             const item = Zotero.Items.get(numId);
-            // Trigger indexing when a PDF attachment lands; delay so the
-            // file has time to settle before text extraction
             if (item && item.isPDFAttachment() && item.parentID) {
-              const parentId = item.parentID;
-              const parentItem = Zotero.Items.get(parentId);
-              const itemTitle = parentItem ? (parentItem.getField("title") || "Untitled") : "Unknown";
-              setTimeout(() => {
-                (async () => {
-                  try {
-                    const { default: progressWindowManager } = await import('../core/progress/ProgressWindowManager');
-                    const handle = progressWindowManager.showEmbeddingProgress({ title: "Leadero" });
-                    if (handle) {
-                      handle.updateProgress(0, 1, itemTitle);
-                    }
-                    const { default: PdfChunkIndexer } = await import('../core/search/PdfChunkIndexer');
-                    await PdfChunkIndexer.buildIndexForItem(parentId);
-                    if (handle) {
-                      if (handle.isCancelled()) { handle.close(); return; }
-                      handle.updateProgress(1, 1, itemTitle);
-                      handle.done();
-                    }
-                  } catch (e) {
-                    Zotero.debug(`[Leadero] incremental chunk index failed: ${e}`);
-                  }
-                })();
-              }, 5000);
+              const parentItem = Zotero.Items.get(item.parentID);
+              const title = parentItem ? (parentItem.getField("title") || "Untitled") : "Unknown";
+              pending.push({ parentId: item.parentID, title });
             }
+          }
+          if (pending.length > 0) {
+            // Delay so the files have time to settle before text extraction
+            setTimeout(() => {
+              (async () => {
+                let handle: EmbeddingProgressHandle | null = null;
+                try {
+                  const { default: progressWindowManager } = await import('../core/progress/ProgressWindowManager');
+                  const { default: PdfChunkIndexer } = await import('../core/search/PdfChunkIndexer');
+                  handle = progressWindowManager.showEmbeddingProgress({ title: "Leadero" });
+                  const total = pending.length;
+                  let current = 0;
+                  for (const { parentId, title } of pending) {
+                    if (handle?.isCancelled()) { handle.close(); return; }
+                    handle?.updateProgress(current, total, title);
+                    try {
+                      await PdfChunkIndexer.buildIndexForItem(parentId);
+                    } catch (e) {
+                      Zotero.debug(`[Leadero] chunk index failed for ${parentId}: ${e}`);
+                    }
+                    current++;
+                  }
+                  if (handle && !handle.isCancelled()) {
+                    handle.updateProgress(current, total);
+                    handle.done();
+                  }
+                } catch (e) {
+                  Zotero.debug(`[Leadero] batch chunk index failed: ${e}`);
+                  handle?.close();
+                }
+              })();
+            }, 5000);
           }
         } else if (event === 'delete') {
           // Process deletions sequentially in one async chain — avoids
