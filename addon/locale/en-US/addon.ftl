@@ -1478,6 +1478,8 @@ btn-scroll-to-bottom = Scroll to bottom
 # Live Progress
 live-progress-done = Done
 live-progress-running = Running...
+live-thinking-expand = Show more
+live-thinking-collapse = Show less
 
 # Research Progress
 research-progress-title = Deep Research

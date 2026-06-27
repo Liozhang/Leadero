@@ -244,7 +244,7 @@ export function useProgressEvents(sessionId: string) {
         } else if (!endResearch) {
           store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
         }
-        // Reload messages in the background — TimelineView tool cards will
+        // Reload messages in the background — LiveProgress tool cards will
         // appear on the next render cycle, which is still fast enough to
         // avoid the "disappear → reappear" flash.
         reloadMessages(store, sessionIdRef.current);
@@ -499,7 +499,7 @@ export function useProgressEvents(sessionId: string) {
 
   // Token buffer: accumulate tokens in a closure variable and flush to atom
   // at ~150ms intervals. This prevents 30-50 full markdown parses/sec that
-  // occur when every token triggers a React re-render of StreamingMessage.
+  // occur when every token triggers a React re-render of LiveProgress streaming text.
   const tokenBufferRef = useRef('');
   const flushTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 

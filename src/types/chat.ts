@@ -1,4 +1,15 @@
 
+/** Progress step during agent execution (shared between runtime and persistence) */
+export interface ProgressStep {
+  type: 'thinking' | 'tool' | 'system';
+  content: string;
+  name?: string;
+  success?: boolean;
+  args?: string;
+  result?: string;
+  status?: 'running' | 'done' | 'error';
+}
+
 export interface ChatMessageMetadata {
   /** Message type classification */
   type?: string;
@@ -31,7 +42,7 @@ export interface ChatMessageMetadata {
   /** Interleaved timeline of thinking + tool calls in chronological order */
   timeline?: Array<
     | { type: "thinking"; content: string }
-    | { type: "tool"; id: string; name: string; arguments: any; result?: any; success?: boolean; _preState?: any }
+    | { type: "tool"; id: string; name: string; args: any; result?: any; success?: boolean; status?: 'running' | 'done' | 'error'; _preState?: any }
   >;
 
   /** File, Zotero item, or quote attachments */
@@ -40,6 +51,9 @@ export interface ChatMessageMetadata {
     content: string;
     name?: string;
   }>;
+
+  /** Progress steps snapshot for instant restoration on page load */
+  progressSteps?: ProgressStep[];
 }
 
 export interface ChatMessage {

@@ -1450,6 +1450,8 @@ btn-scroll-to-bottom = 滚动到底部
 # Live Progress
 live-progress-done = 完成
 live-progress-running = 执行中...
+live-thinking-expand = 展开更多
+live-thinking-collapse = 收起
 
 # Research Progress
 research-progress-title = 深度研究
