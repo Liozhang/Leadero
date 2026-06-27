@@ -13,6 +13,7 @@ import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
 import ReaderIntegration from "../ui/ReaderIntegration";
 import { unregisterNotifierObserver } from "../modules/basic";
+import { unregisterItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import { unregisterMenus } from "../modules/menuManager";
 import { unregisterStyleSheet } from "../modules/ui";
 
@@ -146,6 +147,7 @@ async function onShutdown(): Promise<void> {
 
   // Remove Plugins observer to prevent zombie callback
   try { unregisterNotifierObserver(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+  try { unregisterItemDeleteObserver(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   // Destroy BrainTriggers (unregister notifier observer + cancel timers)
   try {

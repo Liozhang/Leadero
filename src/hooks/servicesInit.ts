@@ -25,6 +25,7 @@ import agentRouter from "../core/routing/AgentRouter";
 import cronScheduler from "../core/cron/CronScheduler";
 import { registerPrefs, registerNotifier } from "../modules/basic";
 import { registerItemTreeColumns } from "../modules/itemTree";
+import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import { getPref, getPrefDynamic } from "../utils/prefs";
 
@@ -418,6 +419,7 @@ export async function servicesInit(): Promise<void> {
   }
 
   registerNotifier();
+  registerItemDeleteObserver();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerItemTreeColumns();
 
