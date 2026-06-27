@@ -358,11 +358,10 @@ export class PermissionManager {
     const Ci = Components.interfaces as any;
     const Services = (globalThis as any).Services as any;
 
-    const BUTTON_TITLE_IS_STRING = 2;
     const flags =
-      Ci.nsIPrompt.BUTTON_POS_0 * BUTTON_TITLE_IS_STRING +
-      Ci.nsIPrompt.BUTTON_POS_1 * BUTTON_TITLE_IS_STRING +
-      Ci.nsIPrompt.BUTTON_POS_2 * BUTTON_TITLE_IS_STRING;
+      Ci.nsIPrompt.BUTTON_POS_0 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_1 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_2 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING;
 
     const description = PermissionManager.TOOL_DESCRIPTIONS[skillId] || skillId;
     const argsSummary = this.summarizeArgs(skillId, argsJson);
@@ -477,11 +476,10 @@ export class PermissionManager {
     const Services = (globalThis as any).Services as any;
 
     // Build button flags: 3 custom string buttons
-    const BUTTON_TITLE_IS_STRING = 2;
     const flags =
-      Ci.nsIPrompt.BUTTON_POS_0 * BUTTON_TITLE_IS_STRING +
-      Ci.nsIPrompt.BUTTON_POS_1 * BUTTON_TITLE_IS_STRING +
-      Ci.nsIPrompt.BUTTON_POS_2 * BUTTON_TITLE_IS_STRING;
+      Ci.nsIPrompt.BUTTON_POS_0 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_1 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING +
+      Ci.nsIPrompt.BUTTON_POS_2 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING;
 
     // Truncate display command for readability
     const truncated = truncate(displayCommand, 500, { suffix: '\n...' });
