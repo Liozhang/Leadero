@@ -1,63 +1,53 @@
 /**
- * ChangeTracker — core Page Monitor engine.
+ * ChangeTracker — Item Tracker engine.
  *
  * Responsibilities:
- *   • Map human-readable frequencies to 5-field cron expressions and manage
- *     the backing CronJob via CronScheduler.
- *   • Fetch target content via `fetchFullTextWithMetadata`, falling back to
- *     HiddenBrowser rendering when static extraction yields nothing.
- *   • Hash observed content with `Zotero.Utilities.Internal.md5` and detect
- *     changes against the previously stored hash.
- *   • On change: ask the AI (via PromptToolExecutor with a synthetic
- *     read-only tool) for a plain-language diff summary.
- *   • Persist results to TrackingStore and surface user notifications.
+ *   • Map frequencies to cron expressions and register CronJobs.
+ *   • Resolve the right ResourceBackend per Item (auto-routing).
+ *   • On check: fetch + detectChange, persist event on change, notify.
+ *   • Handle url changes by resetting the hash baseline.
+ *   • Cascade-delete tracking state when Zotero Items are deleted.
  *
- * All public methods catch their own errors and never throw to callers;
- * failures are recorded on the target itself via `updateTarget`.
+ * All public methods catch their own errors and never throw to callers.
  *
  * @module core/tracking/ChangeTracker
  */
 
 import type {
-  TrackingTarget,
-  ChangeEvent,
+  TrackedItem,
+  ItemChangeEvent,
+  MonitoringMode,
   TrackingFrequency,
-  TrackingTargetCreate,
+  TrackItemInput,
 } from './types';
 import * as Store from './TrackingStore';
 import {
   showDesktopNotification,
   showProgressNotification,
 } from './NotificationHelper';
-import { fetchFullTextWithMetadata } from '../search/scoring/web-content-fetcher';
-import { fetchWithBrowser } from '../search/FetchWithBrowser';
-import { executePromptTool } from '../tool/PromptToolExecutor';
 import { Semaphore } from '../../utils/Semaphore';
-import type { ToolConfig } from '../../types/tool';
+import type {
+  ResourceBackend,
+  ZoteroItemRef,
+  BackendSnapshot,
+} from './backends/ResourceBackend';
+import { BackendError } from './backends/ResourceBackend';
+import { selectBackend, getFallbackBackend } from './backends/selectBackend';
 
 // ── Constants ─────────────────────────────────────────────────────────
 
-/** Marker embedded in CronJob.description so we can re-discover tracking jobs. */
-const CRON_MARKER = '__page_monitor_track__:';
+const CRON_MARKER = '__item_track__:';
 
-/** Map human-readable frequencies to sensible default cron expressions. */
 const FREQ_TO_CRON: Record<TrackingFrequency, string> = {
-  hourly: '0 * * * *',     // top of every hour
-  daily: '0 9 * * *',      // 09:00 daily
-  weekly: '0 9 * * 1',     // 09:00 every Monday
-  monthly: '0 9 1 * *',    // 09:00 on the 1st
+  hourly: '0 * * * *',
+  daily: '0 9 * * *',
+  weekly: '0 9 * * 1',
+  monthly: '0 9 1 * *',
 };
 
-/** Max concurrent checks (semaphore-equivalent). */
 const MAX_CONCURRENT_CHECKS = 2;
 
-/** Soft cap on content length fed to hashing + AI (chars). */
-const MAX_CONTENT_FOR_HASH = 20_000;
-
-/** Hard cap on content length fed to the AI diff prompt (chars). */
-const MAX_CONTENT_FOR_AI = 8_000;
-
-// ── Scheduler accessor (lazy singleton, mirrors DiscoveryCronManager) ──
+// ── Scheduler accessor ────────────────────────────────────────────────
 
 import type CronSchedulerModule from '../cron/CronScheduler';
 type CronSchedulerInstance = typeof CronSchedulerModule;
@@ -74,136 +64,33 @@ async function getScheduler(): Promise<CronSchedulerInstance> {
 
 const checkSemaphore = new Semaphore(MAX_CONCURRENT_CHECKS);
 
+// In-memory log of last error per itemId (not persisted).
+const _lastErrors = new Map<number, { error: string; at: number }>();
+const FAILURE_NOTIFY_THRESHOLD = 3;
+const _failureCounts = new Map<number, number>();
+
 // ── Helpers ───────────────────────────────────────────────────────────
 
-function md5(text: string): string {
+async function getItemRef(itemId: number): Promise<ZoteroItemRef | null> {
   try {
-    return (Zotero as any).Utilities.Internal.md5(text);
+    const item = await Zotero.Items.getAsync(itemId);
+    if (!item) return null;
+    const url = (item.getField?.('url') as string) || '';
+    const itemType = (item as any).itemType || '';
+    const title = (item.getField?.('title') as string) || undefined;
+    if (!url) return null;
+    return { itemId, itemType, url, title };
   } catch {
-    return '';
+    return null;
   }
 }
 
-/**
- * Extract a stable substring for hashing.
- * When a CSS selector is configured, the caller is expected to have applied
- * it already (via HiddenBrowser); for the static path the whole main-content
- * text is used.
- */
-function hashContent(text: string): string {
-  if (!text) return '';
-  const slice = text.slice(0, MAX_CONTENT_FOR_HASH);
-  return md5(slice);
+function describeJob(itemId: number, title?: string): string {
+  return `Item Tracker: ${title ?? `#${itemId}`}. ${CRON_MARKER}${itemId}`;
 }
 
-/**
- * Build a synthetic read-only ToolConfig that drives PromptToolExecutor
- * to produce a short plain-language diff summary.
- */
-function buildDiffTool(
-  oldContent: string,
-  newContent: string,
-  targetName: string,
-): ToolConfig {
-  const promptBody =
-    'You are a change-detection assistant for a webpage monitoring tool.\n' +
-    `The monitored page is: "${targetName}".\n` +
-    'Below are the OLD and NEW snapshots of the page text (truncated).\n' +
-    'Identify the substantive changes a human reader would care about — ' +
-    'new content, removed content, or edits to existing content.\n' +
-    'Ignore whitespace, formatting, and minor punctuation differences.\n' +
-    'Respond in 1–3 concise sentences in the user\'s language.\n\n' +
-    '--- OLD ---\n$oldContent\n\n--- NEW ---\n$newContent';
-
-  return {
-    id: 'page-monitor-diff',
-    name: 'Page Monitor Diff',
-    description:
-      'Internal read-only tool: generates a plain-language diff summary ' +
-      'for a tracked page. Does not invoke any other tools.',
-    category: 'internal',
-    parameters: [
-      {
-        name: 'oldContent',
-        type: 'string',
-        description: 'Previous page content snapshot',
-        required: true,
-      },
-      {
-        name: 'newContent',
-        type: 'string',
-        description: 'Current page content snapshot',
-        required: true,
-      },
-    ],
-    isPreset: true,
-    createdAt: 0,
-    updatedAt: 0,
-    format: 'prompt',
-    promptBody,
-    argNames: ['oldContent', 'newContent'],
-  };
-}
-
-async function summarizeChange(
-  oldContent: string,
-  newContent: string,
-  targetName: string,
-): Promise<string> {
-  try {
-    const oldSlice = oldContent.slice(0, MAX_CONTENT_FOR_AI);
-    const newSlice = newContent.slice(0, MAX_CONTENT_FOR_AI);
-    const tool = buildDiffTool(oldSlice, newSlice, targetName);
-    const result = await executePromptTool(tool, {
-      oldContent: oldSlice,
-      newContent: newSlice,
-      query: '',
-    });
-    if (result.success && result.data) {
-      return result.data.trim().slice(0, 1000);
-    }
-  } catch {
-    // fall through to fallback
-  }
-  return 'Content changed.';
-}
-
-/**
- * Fetch the canonical text for a target.
- * Tries static HTTP extraction first; if that yields nothing (common for
- * SPAs) and the page looks JS-rendered, retries via HiddenBrowser.
- */
-async function fetchTargetContent(
-  url: string,
-): Promise<{ text: string; title: string } | null> {
-  const staticResult = await fetchFullTextWithMetadata(url);
-  if (staticResult && staticResult.text) {
-    return {
-      text: staticResult.text,
-      title: staticResult.metadata.ogTitle || url,
-    };
-  }
-
-  // SPA fallback.
-  try {
-    const browserResult = await fetchWithBrowser(url, MAX_CONTENT_FOR_HASH);
-    if (browserResult && browserResult.text) {
-      return { text: browserResult.text, title: browserResult.title || url };
-    }
-  } catch {
-    // ignore — handled by caller
-  }
-  return null;
-}
-
-// ── Cron job bridge ───────────────────────────────────────────────────
-
-function describeJob(target: TrackingTarget): string {
-  return `Page Monitor: ${target.name}. ${CRON_MARKER}${target.id}`;
-}
-
-async function findJobForTarget(
-  targetId: string,
+async function findJobForItem(
+  itemId: number,
 ): Promise<{ id: string } | null> {
   try {
     const scheduler = await getScheduler();
@@ -211,44 +98,45 @@ async function findJobForTarget(
       id: string;
       description?: string;
     }>;
-    const marker = `${CRON_MARKER}${targetId}`;
+    const marker = `${CRON_MARKER}${itemId}`;
     return jobs.find((j) => j.description?.includes(marker)) ?? null;
   } catch {
     return null;
   }
 }
 
-async function registerCron(target: TrackingTarget): Promise<void> {
+async function registerCron(track: TrackedItem): Promise<void> {
   try {
     const scheduler = await getScheduler();
-    const existing = await findJobForTarget(target.id);
+    const existing = await findJobForItem(track.itemId);
+    const description = describeJob(track.itemId, undefined);
     if (existing) {
       await scheduler.updateJob(existing.id, {
-        schedule: { kind: 'cron', expr: target.schedule },
-        enabled: target.enabled,
-        description: describeJob(target),
+        schedule: { kind: 'cron', expr: track.schedule },
+        enabled: track.monitoringMode === 'active',
+        description,
       });
       return;
     }
     await scheduler.addJob({
-      name: `Page Monitor: ${target.name}`,
-      description: describeJob(target),
-      enabled: target.enabled,
-      schedule: { kind: 'cron', expr: target.schedule },
+      name: `Item Tracker: #${track.itemId}`,
+      description,
+      enabled: track.monitoringMode === 'active',
+      schedule: { kind: 'cron', expr: track.schedule },
       payload: {
         kind: 'systemEvent',
-        text: `[PageMonitor] Check target ${target.id}`,
+        text: `[ItemTracker] Check ${track.itemId}`,
       },
       context: 'command',
       deleteAfterRun: false,
     });
   } catch {
-    // Scheduler unavailable — target still stored, just unscheduled.
+    // Scheduler unavailable — track still stored, just unscheduled.
   }
 }
 
-async function unregisterCron(targetId: string): Promise<void> {
-  const existing = await findJobForTarget(targetId);
+async function unregisterCron(itemId: number): Promise<void> {
+  const existing = await findJobForItem(itemId);
   if (!existing) return;
   try {
     const scheduler = await getScheduler();
@@ -258,157 +146,196 @@ async function unregisterCron(targetId: string): Promise<void> {
   }
 }
 
+// ── Core check logic ─────────────────────────────────────────────────
+
+async function runCheck(
+  track: TrackedItem,
+  options: { isInitial?: boolean; manual?: boolean } = {},
+): Promise<ItemChangeEvent | null> {
+  const itemRef = await getItemRef(track.itemId);
+  if (!itemRef) {
+    // Item missing or has no URL.
+    await Store.upsertTrack(track.itemId, { lastChecked: Date.now() });
+    return null;
+  }
+
+  // URL change detection — reset baseline.
+  if (track.lastSeenUrl && itemRef.url !== track.lastSeenUrl) {
+    await Store.upsertTrack(track.itemId, {
+      lastHash: '',
+      lastContent: '',
+      lastSeenUrl: itemRef.url,
+    });
+    return runCheck({ ...track, lastHash: '', lastSeenUrl: itemRef.url }, {
+      isInitial: true,
+      manual: options.manual,
+    });
+  }
+
+  const backend = selectBackend(itemRef);
+  let snapshot: BackendSnapshot | null = null;
+  try {
+    snapshot = await backend.fetch(itemRef);
+  } catch (err) {
+    if (err instanceof BackendError && !err.retryable) {
+      // Non-retryable — record and bail without retry.
+      _lastErrors.set(track.itemId, {
+        error: err.message,
+        at: Date.now(),
+      });
+      await Store.upsertTrack(track.itemId, { lastChecked: Date.now() });
+      return null;
+    }
+    // retryable error — try fallback
+  }
+
+  if (!snapshot) {
+    const fallback = getFallbackBackend();
+    try {
+      snapshot = await fallback.fetch(itemRef);
+    } catch {
+      // both failed
+    }
+  }
+
+  if (!snapshot || !snapshot.hash) {
+    const count = (_failureCounts.get(track.itemId) ?? 0) + 1;
+    _failureCounts.set(track.itemId, count);
+    if (count >= FAILURE_NOTIFY_THRESHOLD) {
+      showDesktopNotification(
+        `Item Tracker: ${itemRef.title ?? `#${track.itemId}`}`,
+        `Failed ${count} consecutive checks`,
+      );
+      _failureCounts.set(track.itemId, 0);
+    }
+    await Store.upsertTrack(track.itemId, { lastChecked: Date.now() });
+    return null;
+  }
+  _failureCounts.set(track.itemId, 0);
+
+  const oldSnapshot: BackendSnapshot = {
+    hash: track.lastHash,
+    content: track.lastContent,
+    metadata: undefined,
+    releaseTags: undefined,
+  };
+  const result = backend.detectChange(oldSnapshot, snapshot);
+
+  // Persist new baseline.
+  const updated = await Store.upsertTrack(track.itemId, {
+    lastHash: snapshot.hash,
+    lastContent: snapshot.content ?? '',
+    lastSeenUrl: itemRef.url,
+    lastChecked: Date.now(),
+  });
+
+  if (!updated) return null;
+  if (options.isInitial || !result.changed) return null;
+
+  const event: ItemChangeEvent = {
+    id: Store.generateEventId(),
+    itemId: track.itemId,
+    detectedAt: Date.now(),
+    changeType: result.changeType,
+    oldHash: track.lastHash,
+    newHash: snapshot.hash,
+    fieldChanges: result.fieldChanges,
+    releaseTags: result.releaseTags,
+    read: false,
+  };
+
+  await Store.addEvent(event);
+  await Store.upsertTrack(track.itemId, {
+    changeCount: (updated.changeCount ?? 0) + 1,
+  });
+
+  const title = `Item Tracker: ${itemRef.title ?? `#${track.itemId}`}`;
+  const body = formatChangeBody(event);
+  showDesktopNotification(title, body);
+  showProgressNotification(title, body);
+
+  return event;
+}
+
+function formatChangeBody(event: ItemChangeEvent): string {
+  if (event.changeType === 'release' && event.releaseTags?.length) {
+    return `New release(s): ${event.releaseTags.slice(0, 3).join(', ')}`;
+  }
+  if (event.fieldChanges?.length) {
+    const top = event.fieldChanges.slice(0, 2);
+    return top.map((c) => `${c.field}: ${c.from || '∅'} → ${c.to || '∅'}`).join('; ');
+  }
+  if (event.changeType === 'metadata') return 'Metadata changed';
+  return 'Content changed';
+}
+
 // ── Public API ────────────────────────────────────────────────────────
 
 export class ChangeTracker {
-  /**
-   * Create a new tracking target, persist it, and register a backing cron job.
-   * Returns the created target or null on validation/storage failure.
-   */
-  static async addTarget(
-    input: TrackingTargetCreate,
-  ): Promise<TrackingTarget | null> {
-    if (!input.url || !/^https?:\/\//i.test(input.url)) return null;
+  static async trackItem(
+    input: TrackItemInput,
+  ): Promise<TrackedItem | null> {
+    const itemRef = await getItemRef(input.itemId);
+    if (!itemRef) return null;
 
-    const schedule = FREQ_TO_CRON[input.frequency ?? 'daily'];
-    let target: TrackingTarget | null = null;
-    try {
-      target = await Store.createTarget({
-        url: input.url,
-        name: input.name || input.url,
-        selector: input.selector,
-        frequency: input.frequency ?? 'daily',
-        schedule,
-      });
-    } catch {
-      return null;
+    const frequency = input.frequency ?? 'daily';
+    const mode: MonitoringMode = input.mode ?? 'active';
+    const schedule = FREQ_TO_CRON[frequency];
+
+    const track = await Store.upsertTrack(input.itemId, {
+      schedule,
+      frequency,
+      monitoringMode: mode,
+      lastSeenUrl: itemRef.url,
+    });
+    if (!track) return null;
+
+    if (mode === 'active') {
+      await registerCron(track);
+    } else {
+      await unregisterCron(input.itemId);
     }
 
-    await registerCron(target);
+    // Seed baseline.
+    ChangeTracker.checkItem(input.itemId, { isInitial: true }).catch(
+      () => {},
+    );
 
-    // Seed baseline state by running an immediate check (fire-and-forget;
-    // the first run establishes lastHash without emitting a change event).
-    ChangeTracker.checkTarget(target.id, { isInitial: true }).catch(() => {});
-
-    return target;
+    return track;
   }
 
-  /**
-   * Remove a target and its associated cron job + change history.
-   */
-  static async removeTarget(id: string): Promise<boolean> {
-    await unregisterCron(id);
+  static async untrackItem(itemId: number): Promise<boolean> {
+    await unregisterCron(itemId);
     try {
-      return await Store.deleteTarget(id);
+      return await Store.deleteTrack(itemId);
     } catch {
       return false;
     }
   }
 
-  /**
-   * Enable or disable a target. Updates storage and the cron job's enabled
-   * flag so the scheduler picks it up (or skips it) on its next tick.
-   */
-  static async toggleTarget(
-    id: string,
-    enabled: boolean,
-  ): Promise<TrackingTarget | null> {
-    const updated = await Store.updateTarget(id, { enabled });
+  static async toggleMode(
+    itemId: number,
+    mode: MonitoringMode,
+  ): Promise<TrackedItem | null> {
+    const updated = await Store.upsertTrack(itemId, { monitoringMode: mode });
     if (!updated) return null;
-
-    const existing = await findJobForTarget(id);
-    if (existing) {
-      try {
-        const scheduler = await getScheduler();
-        await scheduler.updateJob(existing.id, { enabled });
-      } catch {
-        // best-effort
-      }
-    } else if (enabled) {
+    if (mode === 'active') {
       await registerCron(updated);
+    } else {
+      await unregisterCron(itemId);
     }
     return updated;
   }
 
-  /**
-   * Check a single target for changes.
-   *
-   * Flow:
-   *   1. acquire semaphore slot (rate-limited)
-   *   2. fetch content (static → SPA fallback)
-   *   3. hash + compare to stored baseline
-   *   4. on change: generate AI diff summary, persist ChangeEvent,
-   *      bump changeCount, surface notifications
-   *   5. on initial seed: just persist baseline, no event / no notification
-   *
-   * @param targetId   Target to check.
-   * @param options    `isInitial` suppresses the change-event + notifications
-   *                   (used right after `addTarget` to seed the baseline).
-   */
-  static async checkTarget(
-    targetId: string,
-    options: { isInitial?: boolean } = {},
-  ): Promise<ChangeEvent | null> {
+  static async checkItem(
+    itemId: number,
+    options: { isInitial?: boolean; manual?: boolean } = {},
+  ): Promise<ItemChangeEvent | null> {
     const release = await checkSemaphore.acquire();
     try {
-      const target = await Store.getTarget(targetId);
-      if (!target) return null;
-
-      const fetched = await fetchTargetContent(target.url);
-      if (!fetched || !fetched.text) {
-        await Store.updateTarget(targetId, {
-          lastChecked: Date.now(),
-        });
-        return null;
-      }
-
-      const newHash = hashContent(fetched.text);
-      if (!newHash) {
-        await Store.updateTarget(targetId, {
-          lastChecked: Date.now(),
-        });
-        return null;
-      }
-
-      const changed =
-        target.lastHash.length > 0 && newHash !== target.lastHash;
-
-      // Always refresh stored snapshot (keeps lastContent meaningful).
-      const updated = await Store.updateTarget(targetId, {
-        lastHash: newHash,
-        lastContent: fetched.text,
-        lastChecked: Date.now(),
-      });
-
-      if (!changed || options.isInitial || !updated) return null;
-
-      // Generate + persist the change event.
-      const summary = await summarizeChange(
-        target.lastContent,
-        fetched.text,
-        target.name,
-      );
-      const event: ChangeEvent = {
-        id: Store.generateEventId(),
-        trackId: targetId,
-        detectedAt: Date.now(),
-        diffSummary: summary,
-        oldHash: target.lastHash,
-        newHash: newHash,
-        read: false,
-      };
-
-      await Store.addEvent(event);
-      await Store.updateTarget(targetId, {
-        changeCount: (updated.changeCount ?? 0) + 1,
-      });
-
-      // Surface the change to the user (best-effort, non-blocking).
-      const title = `Page Monitor: ${target.name}`;
-      showDesktopNotification(title, summary);
-      showProgressNotification(title, summary);
-
-      return event;
+      const track = await Store.getTrack(itemId);
+      if (!track) return null;
+      return await runCheck(track, options);
     } catch {
       return null;
     } finally {
@@ -416,30 +343,21 @@ export class ChangeTracker {
     }
   }
 
-  /**
-   * Iterate all enabled targets and check each. Rate-limited by the shared
-   * semaphore. Safe to call from the scheduler tick; failures on one target
-   * do not affect the others.
-   */
-  static async checkAll(): Promise<void> {
-    let targets: TrackingTarget[] = [];
+  static async checkAllActive(): Promise<void> {
+    let tracks: TrackedItem[] = [];
     try {
-      targets = await Store.listEnabledTargets();
+      tracks = await Store.listActiveTracks();
     } catch {
       return;
     }
-    if (targets.length === 0) return;
-
+    if (tracks.length === 0) return;
     await Promise.all(
-      targets.map((t) =>
-        ChangeTracker.checkTarget(t.id).catch(() => null),
+      tracks.map((t) =>
+        ChangeTracker.checkItem(t.itemId).catch(() => null),
       ),
     );
   }
 
-  /**
-   * Initialize the store. Safe to call multiple times.
-   */
   static async initialize(): Promise<void> {
     await Store.initialize();
   }
