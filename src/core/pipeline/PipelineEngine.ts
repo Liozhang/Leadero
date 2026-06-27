@@ -894,6 +894,24 @@ class PipelineEngine {
       },
     });
 
+    // DIAGNOSTIC (temporary — remove after verifying truncation root cause):
+    // Emit BEFORE checkCancel — idle timeout makes checkCancel throw
+    // 'cancelled', which would bypass this signal and fall into the catch
+    // block (PipelineEngine.ts:199). Surfacing here captures both paths.
+    //   - needsMore && !cancelled → iteration_limit (500 hard cap)
+    //   - needsMore &&  cancelled → idle_timeout
+    if (result.needsMore) {
+      const diagReason = result.cancelled ? 'idle_timeout' : 'iteration_limit';
+      state.onProgress?.({
+        pipelineType: state.definition.type,
+        stage: 'executing',
+        type: 'detail',
+        detail: `[diagnostic] Phase ${phaseIndex + 1} (${phase.id}) truncated: ${diagReason}, iterations=${result.iterations ?? '?'}`,
+        iteration: result.iterations,
+        sessionId: state.sessionId,
+      });
+    }
+
     this.checkCancel(state.sessionId);
 
     const content = result.content || '';
@@ -987,6 +1005,21 @@ class PipelineEngine {
 
       // Index assignment (not push) — avoids duplicate accumulation on resume
       state.subTaskOutputs[phase.id][i] = result.content || '';
+
+      // DIAGNOSTIC (temporary — remove after verifying truncation root cause):
+      // Sub-task path does NOT pause on needsMore (unlike phase-level path above),
+      // so truncation here is silent. Surface it for diagnosis.
+      if (result.needsMore) {
+        const subDiagReason = result.cancelled ? 'idle_timeout' : 'iteration_limit';
+        state.onProgress?.({
+          pipelineType: state.definition.type,
+          stage: 'executing',
+          type: 'detail',
+          detail: `[diagnostic] Subtask #${i + 1} (${phase.id}) truncated: ${subDiagReason}, iterations=${result.iterations ?? '?'}`,
+          iteration: result.iterations,
+          sessionId: state.sessionId,
+        });
+      }
 
       // P0-A: Stagnation detection — compare against baseline
       const baseline = state.mutable._stagnation?.[i];
