@@ -83,6 +83,7 @@ export function registerNotifier() {
               const { default: noteLinker } = await import("../core/notes/NoteLinker");
               const { default: pendingRefStore } = await import("../core/citation/PendingRefStore");
               const { default: domainEntityStore } = await import("../core/discovery/DomainEntityStore");
+              const { removeItemFromContext } = await import("../core/memory/chat/SessionRepo");
 
               await Promise.allSettled([
                 ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
@@ -94,6 +95,7 @@ export function registerNotifier() {
                 ...itemIDs.map((id) => pendingRefStore.deleteBySourceItemId(id).catch(() => {})),
                 domainEntityStore.removeItemReferences(itemIDs),
                 domainEntityStore.clearParentItemIds(itemIDs),
+                removeItemFromContext(itemIDs),
               ]);
             } catch (e) {
               Zotero.debug(`[Leadero] Item cleanup failed: ${e}`);
@@ -154,9 +156,11 @@ export function registerNotifier() {
             try {
               const { default: tokenUsageStore } = await import("../core/ai/TokenUsageStore");
               const { default: readingTimeStore } = await import("../core/reading/ReadingTimeStore");
+              const { removeCollectionFromContext } = await import("../core/memory/chat/SessionRepo");
               await Promise.allSettled([
                 tokenUsageStore.clearCollectionIds(collectionIDs),
                 readingTimeStore.clearCollectionIds(collectionIDs),
+                removeCollectionFromContext(collectionIDs),
               ]);
             } catch (e) {
               Zotero.debug(`[Leadero] Collection cleanup failed: ${e}`);

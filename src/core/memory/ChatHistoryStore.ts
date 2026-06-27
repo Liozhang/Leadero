@@ -370,6 +370,22 @@ class ChatHistoryStore {
   async clearAllHistory(): Promise<void> {
     return ChatCleanup.clearAllHistory();
   }
+
+  /**
+   * Remove given item IDs from all chat session context JSON.
+   * Called by item-delete cleanup. See SessionRepo.removeItemFromContext.
+   */
+  async removeItemFromContext(itemIds: number[]): Promise<void> {
+    return SessionRepo.removeItemFromContext(itemIds);
+  }
+
+  /**
+   * Remove given collection IDs from all chat session context JSON.
+   * Called by collection-delete cleanup.
+   */
+  async removeCollectionFromContext(collectionIds: number[]): Promise<void> {
+    return SessionRepo.removeCollectionFromContext(collectionIds);
+  }
 }
 
 const chatHistoryStore = new ChatHistoryStore();

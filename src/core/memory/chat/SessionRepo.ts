@@ -196,3 +196,104 @@ export async function updateSessionTimestamp(id: string): Promise<void> {
     [now, messageCount, id],
   );
 }
+
+// ─── Item/Collection delete cleanup ────────────────────────────────
+//
+// When a Zotero item or collection is deleted, scrub its ID from chat
+// session context JSON. We delete only the specific field(s) — context
+// as a whole is preserved (selectedText, customInstructions, etc.).
+//
+// Strategy:
+//   1. Construct OR-of-LIKEs across (field x id) combinations — cheap prefilter
+//      on TEXT column, narrows candidate rows before JSON parse
+//   2. Application-layer JSON parse + delete specific field
+//   3. UPDATE only changed rows in a transaction
+//   4. Corrupted JSON rows are skipped (we don't try to fix user data)
+
+const CONTEXT_ITEM_FIELDS = ['itemId', 'paperItemId'] as const;
+const CONTEXT_COLLECTION_FIELDS = ['collectionId'] as const;
+
+/**
+ * Remove any of the given item IDs from chat session context.
+ * Deletes `itemId` and `paperItemId` fields if they match.
+ */
+export async function removeItemFromContext(itemIds: number[]): Promise<void> {
+  if (itemIds.length === 0) return;
+  await _scrubContextFields(itemIds, CONTEXT_ITEM_FIELDS);
+}
+
+/**
+ * Remove any of the given collection IDs from chat session context.
+ * Deletes `collectionId` field if it matches.
+ */
+export async function removeCollectionFromContext(collectionIds: number[]): Promise<void> {
+  if (collectionIds.length === 0) return;
+  await _scrubContextFields(collectionIds, CONTEXT_COLLECTION_FIELDS);
+}
+
+async function _scrubContextFields(
+  ids: number[],
+  fields: readonly string[],
+): Promise<void> {
+  try {
+    const idSet = new Set(ids);
+
+    // Construct OR-of-LIKEs across (field x id) combinations.
+    // For typical small batches (1-10 items), this is fast.
+    const conditions: string[] = [];
+    const params: string[] = [];
+    for (const field of fields) {
+      for (const id of ids) {
+        conditions.push('context LIKE ?');
+        params.push(`%"${field}":${id}%`);
+      }
+    }
+    if (conditions.length === 0) return;
+
+    const whereClause = conditions.join(' OR ');
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT id, context FROM leadero_chat_sessions WHERE ${whereClause}`,
+      params,
+    )) as Array<{ id: string; context: string | null }>;
+
+    const updates: Array<{ id: string; newContext: string | null }> = [];
+    const processedIds = new Set<string>();
+    for (const row of rows) {
+      if (processedIds.has(row.id)) continue; // avoid double-update if multiple LIKEs matched
+      if (!row.context) continue;
+      try {
+        const ctx = JSON.parse(row.context);
+        if (!ctx || typeof ctx !== 'object') continue;
+        let changed = false;
+        for (const f of fields) {
+          if (ctx[f] !== undefined && idSet.has(ctx[f])) {
+            delete ctx[f];
+            changed = true;
+          }
+        }
+        if (changed) {
+          processedIds.add(row.id);
+          updates.push({
+            id: row.id,
+            newContext: JSON.stringify(ctx),
+          });
+        }
+      } catch {
+        // Corrupted JSON — skip
+      }
+    }
+
+    if (updates.length === 0) return;
+
+    await Zotero.DB.executeTransaction(async () => {
+      for (const u of updates) {
+        await Zotero.DB.queryAsync(
+          `UPDATE leadero_chat_sessions SET context = ? WHERE id = ?`,
+          [u.newContext, u.id],
+        );
+      }
+    });
+  } catch (e) {
+    Zotero.debug(`[Leadero] SessionRepo._scrubContextFields failed: ${e}`);
+  }
+}
