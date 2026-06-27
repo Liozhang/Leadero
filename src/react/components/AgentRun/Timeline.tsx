@@ -24,7 +24,7 @@ import { ThinkingChip } from './Thinking';
 
 export type TimelineEntry =
   | { type: 'thinking'; content: string }
-  | { type: 'tool'; id?: string; name?: string; arguments?: any; result?: any; success?: boolean; _preState?: any };
+  | { type: 'tool'; id?: string; name?: string; args?: any; result?: any; success?: boolean; status?: 'running' | 'done' | 'error'; _preState?: any };
 
 /* ==================== TimelineView ==================== */
 
@@ -78,7 +78,7 @@ function InlineToolCall({ entry, toolKey }: InlineToolCallProps) {
 
   const { icon: ToolIcon, label } = getToolInfo(entry.name || '');
   const failed = entry.success === false;
-  const args = parseArgs(entry.arguments);
+  const args = parseArgs(entry.args);
 
   return (
     <div className={`inline-tool-call${failed ? ' failed' : ''}`} role="region" aria-label={label}>

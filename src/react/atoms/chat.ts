@@ -6,7 +6,7 @@
  */
 
 import { atom } from 'jotai';
-import type { ChatMessage } from '../../types/chat';
+import type { ChatMessage, ProgressStep } from '../../types/chat';
 
 /** Current session messages */
 export const messagesAtom = atom<ChatMessage[]>([]);
@@ -30,14 +30,7 @@ if (typeof window !== 'undefined') {
 export const isExecutingAtom = atom<boolean>(false);
 
 /** Live progress steps during agent execution */
-export interface ProgressStep {
-  type: 'thinking' | 'tool' | 'system';
-  content: string;
-  name?: string;
-  success?: boolean;
-  args?: string;
-  result?: string;
-}
+export { type ProgressStep } from '../../types/chat';
 export const progressStepsAtom = atom<ProgressStep[]>([]);
 
 /** Message ID currently showing raw source (markdown) */

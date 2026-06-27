@@ -10,7 +10,7 @@ import agentRouter from '../../core/routing/AgentRouter';
 import agentEngineFactory from '../../core/agent/AgentEngineFactory';
 import { getString } from '../../utils/locale';
 import { truncate } from '../../utils/truncate';
-import type { ChatMessage } from '../../types/chat';
+import type { ChatMessage, ProgressStep } from '../../types/chat';
 import type { AIMessage } from '../../types/ai';
 import type { BridgeContext } from './BridgeContext';
 
@@ -33,9 +33,10 @@ export function buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
         type: 'tool',
         id: a.toolCallId,
         name: a.toolName,
-        arguments: a.arguments,
+        args: a.arguments,
         result: a.result,
         success: a.success,
+        status: a.success ? 'done' : 'error',
         _preState: a._preState,
       });
     }
@@ -407,6 +408,15 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     }
     if (saveContent) {
       const timeline = buildTimeline(result!.actions ?? [], result!.thinkingSteps ?? []);
+      const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
+        type: t.type,
+        content: t.content || '',
+        name: t.name,
+        args: t.args,
+        result: t.result,
+        success: t.success,
+        status: t.status,
+      }));
       await api.chat.addMessage(activeSid, ctx.getState().soulId, 'assistant', saveContent, {
         model: result!.modelId || undefined,
         tokens: result!.usage ? {
@@ -418,6 +428,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
           reasoning: (result!.usage as any).reasoningTokens,
         } : undefined,
         timeline,
+        progressSteps,
       });
     }
 
@@ -538,6 +549,15 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
 
     if (result?.content) {
       const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
+      const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
+        type: t.type,
+        content: t.content || '',
+        name: t.name,
+        args: t.args,
+        result: t.result,
+        success: t.success,
+        status: t.status,
+      }));
       await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', result.content, {
         model: result.modelId || undefined,
         tokens: result.usage ? {
@@ -549,6 +569,7 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
           reasoning: (result.usage as any).reasoningTokens,
         } : undefined,
         timeline,
+        progressSteps,
       });
     }
 

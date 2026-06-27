@@ -22,7 +22,7 @@ function stepsToTimeline(steps: ProgressStep[]) {
       type: 'tool' as const,
       id: step.name ? `pending-${i}` : undefined,
       name: step.name,
-      arguments: step.args,
+      args: step.args,
       result: step.result,
       success: step.success,
     };
