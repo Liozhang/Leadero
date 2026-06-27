@@ -26,6 +26,7 @@ import cronScheduler from "../core/cron/CronScheduler";
 import { registerPrefs, registerNotifier } from "../modules/basic";
 import { registerItemTreeColumns } from "../modules/itemTree";
 import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
+import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import { getPref, getPrefDynamic } from "../utils/prefs";
 
@@ -419,6 +420,14 @@ export async function servicesInit(): Promise<void> {
   }
 
   registerNotifier();
+
+  // Initialize Item Tracker schema migration
+  try {
+    await ChangeTracker.initialize();
+  } catch (e) {
+    Zotero.debug(`[Item Tracker] initialize failed: ${e}`);
+  }
+
   registerItemDeleteObserver();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
   registerItemTreeColumns();
