@@ -113,10 +113,6 @@ function modeToFlag(mode: MonitoringMode): number {
   return mode === 'active' ? 1 : 0;
 }
 
-function flagToMode(flag: number): MonitoringMode {
-  return flag === 1 ? 'active' : 'passive';
-}
-
 // ── Tracks CRUD ──────────────────────────────────────────────────────
 
 export async function getTrack(itemId: number): Promise<TrackedItem | null> {
@@ -200,20 +196,23 @@ export async function upsertTrack(
         updatedAt: now,
       };
 
-  await Zotero.DB.queryAsync(
-    `INSERT OR REPLACE INTO ${TRACKS_TABLE} ` +
-      `(item_id, monitoring_mode, last_checked, updated_at, data) ` +
-      `VALUES (?, ?, ?, ?, ?)`,
-    [
-      next.itemId,
-      modeToFlag(next.monitoringMode),
-      next.lastChecked,
-      next.updatedAt,
-      JSON.stringify(next),
-    ],
-  );
-
-  return next;
+  try {
+    await Zotero.DB.queryAsync(
+      `INSERT OR REPLACE INTO ${TRACKS_TABLE} ` +
+        `(item_id, monitoring_mode, last_checked, updated_at, data) ` +
+        `VALUES (?, ?, ?, ?, ?)`,
+      [
+        next.itemId,
+        modeToFlag(next.monitoringMode),
+        next.lastChecked,
+        next.updatedAt,
+        JSON.stringify(next),
+      ],
+    );
+    return next;
+  } catch {
+    return null;
+  }
 }
 
 export async function deleteTrack(itemId: number): Promise<boolean> {
@@ -310,8 +309,25 @@ export async function countUnreadEvents(itemId?: number): Promise<number> {
 
 export async function markEventRead(eventId: string): Promise<void> {
   await initialize();
-  await Zotero.DB.queryAsync(
-    `UPDATE ${EVENTS_TABLE} SET read = 1 WHERE id = ?`,
-    [eventId],
-  );
+  await Zotero.DB.executeTransaction(async () => {
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT data FROM ${EVENTS_TABLE} WHERE id = ?`,
+      [eventId],
+    )) as Array<{ data: string }> | undefined;
+    if (!rows || rows.length === 0) return;
+    try {
+      const event = JSON.parse(rows[0].data) as ItemChangeEvent;
+      event.read = true;
+      await Zotero.DB.queryAsync(
+        `UPDATE ${EVENTS_TABLE} SET read = 1, data = ? WHERE id = ?`,
+        [JSON.stringify(event), eventId],
+      );
+    } catch {
+      // corrupted JSON — just update the column
+      await Zotero.DB.queryAsync(
+        `UPDATE ${EVENTS_TABLE} SET read = 1 WHERE id = ?`,
+        [eventId],
+      );
+    }
+  });
 }
