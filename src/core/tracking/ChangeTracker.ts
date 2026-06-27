@@ -45,6 +45,7 @@ const FREQ_TO_CRON: Record<TrackingFrequency, string> = {
   monthly: '0 9 1 * *',
 };
 
+// Per spec §9.2: signal-slot limit to avoid HiddenBrowser / network saturation.
 const MAX_CONCURRENT_CHECKS = 2;
 
 // ── Scheduler accessor ────────────────────────────────────────────────
@@ -64,8 +65,7 @@ async function getScheduler(): Promise<CronSchedulerInstance> {
 
 const checkSemaphore = new Semaphore(MAX_CONCURRENT_CHECKS);
 
-// In-memory log of last error per itemId (not persisted).
-const _lastErrors = new Map<number, { error: string; at: number }>();
+// Per spec §9.1: surface chronic failures to user without spamming on transient errors.
 const FAILURE_NOTIFY_THRESHOLD = 3;
 const _failureCounts = new Map<number, number>();
 
@@ -76,9 +76,11 @@ async function getItemRef(itemId: number): Promise<ZoteroItemRef | null> {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return null;
     const url = (item.getField?.('url') as string) || '';
+    if (!url) return null;
+    // Per spec §9.2: reject local files and non-http(s) URLs
+    if (!/^https?:\/\//i.test(url)) return null;
     const itemType = (item as any).itemType || '';
     const title = (item.getField?.('title') as string) || undefined;
-    if (!url) return null;
     return { itemId, itemType, url, title };
   } catch {
     return null;
@@ -178,11 +180,7 @@ async function runCheck(
     snapshot = await backend.fetch(itemRef);
   } catch (err) {
     if (err instanceof BackendError && !err.retryable) {
-      // Non-retryable — record and bail without retry.
-      _lastErrors.set(track.itemId, {
-        error: err.message,
-        at: Date.now(),
-      });
+      // Non-retryable — bail without fallback.
       await Store.upsertTrack(track.itemId, { lastChecked: Date.now() });
       return null;
     }
