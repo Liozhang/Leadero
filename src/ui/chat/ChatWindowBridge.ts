@@ -38,6 +38,9 @@ export class ChatWindowBridge {
   private sessionId!: string;
   private soulId!: string;
   private destroyCallbacks: Array<() => void> = [];
+  /** selection/collection monitor cleanup（仅这些会在切换到 standalone 模式时清掉，
+   *  其他 destroyCallbacks 如 TaskRegistry subscribe 在 iframe 模式下需要保留）。 */
+  private selectionCleanupCallbacks: Array<() => void> = [];
   private transport: BridgeTransport | null = null;
   private steeringQueue: string[] = [];
   private activeResearchSessionId: string | null = null;
@@ -118,11 +121,13 @@ export class ChatWindowBridge {
     // Initialize renderers for React's useRenderers hook (legacy mode)
     await this.initRenderers(win);
 
-    // Monitor Zotero item/collection selection — push chips to React via progress channel
+    // Monitor Zotero item/collection selection — push chips to React via progress channel.
+    // Cleanup 放入独立的 selectionCleanupCallbacks，setIframeWindow 时仅清这个数组，
+    // 不影响 TaskRegistry subscribe 等需要跨模式保留的 destroyCallbacks。
     startZoteroMonitors({
       notify: (ch, ev) => this.notify(ch, ev),
       getSessionId: () => this.sessionId,
-      addCleanup: (fn) => this.destroyCallbacks.push(fn),
+      addCleanup: (fn) => this.selectionCleanupCallbacks.push(fn),
     });
 
     // Forward TaskRegistry events to React via progress channel as tasks_update.
@@ -188,12 +193,13 @@ export class ChatWindowBridge {
     }
   }
 
-  /** Stop selection and collection monitors when switching to standalone window mode */
+  /** Stop selection and collection monitors when switching to standalone window mode.
+   *  仅清 selectionCleanupCallbacks — TaskRegistry subscribe 等其他 destroyCallbacks 保留。 */
   private stopSelectionAndCollectionMonitors(): void {
-    for (const cb of this.destroyCallbacks) {
+    for (const cb of this.selectionCleanupCallbacks) {
       try { cb(); } catch { /* cleanup */ }
     }
-    this.destroyCallbacks.length = 0;
+    this.selectionCleanupCallbacks.length = 0;
   }
 
   destroy(): void {
@@ -227,6 +233,11 @@ export class ChatWindowBridge {
       cb();
     }
     this.destroyCallbacks = [];
+    // selection cleanup 也可能在 destroy 时仍未清理（如从未切到 standalone 模式）
+    for (const cb of this.selectionCleanupCallbacks) {
+      try { cb(); } catch { /* cleanup */ }
+    }
+    this.selectionCleanupCallbacks = [];
 
     // Clear iframe reference so postMessage is never sent to a closed window
     this.iframeWin = null;
