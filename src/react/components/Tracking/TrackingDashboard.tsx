@@ -1,7 +1,7 @@
 /**
- * TrackingDashboard — Main entry component for Page Monitor.
+ * TrackingDashboard — Main entry component for Item Tracker.
  *
- * Manages view state: 'list' | 'detail' | 'add'
+ * Manages view state: 'list' | 'detail'.
  * Communicates with TrackingWindowBridge via PostMessageBridge.
  * Shows a top notification banner when there are unread change events.
  *
@@ -11,98 +11,71 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { TargetList } from './TargetList';
 import { TargetDetail } from './TargetDetail';
-import { AddTargetForm } from './AddTargetForm';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
-import type { TrackingTarget } from '../../../types/tracking';
+import type { EnrichedTrackedItem, ListTrackedItemsResult } from '../../../types/tracking';
 
 export const TrackingDashboard: React.FC = () => {
-  const [view, setView] = useState<'list' | 'detail' | 'add'>('list');
-  const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [targets, setTargets] = useState<TrackingTarget[]>([]);
+  const [view, setView] = useState<'list' | 'detail'>('list');
+  const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
+  const [items, setItems] = useState<EnrichedTrackedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const fetchTargets = useCallback(async () => {
+  const fetchItems = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await trackRequest<TrackingTarget[]>('tracking.getTargets', undefined, 8000);
-      if (result && Array.isArray(result)) {
-        setTargets(result);
+      const result = await trackRequest<ListTrackedItemsResult>('list-tracked-items', { limit: 50 }, 8000);
+      if (result && Array.isArray(result.items)) {
+        setItems(result.items);
+        // Derive unread count from enriched items
+        setUnreadCount(result.items.reduce((sum, it) => sum + (it.unreadCount ?? 0), 0));
       } else {
-        setTargets([]);
+        setItems([]);
+        setUnreadCount(0);
       }
     } catch (e: any) {
-      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to load targets'));
+      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to load tracked items'));
     }
     setLoading(false);
   }, []);
 
-  const fetchUnreadCount = useCallback(async () => {
-    try {
-      const count = await trackRequest<number>('tracking.getUnreadCount', null);
-      // Numeric guard: use ?? not ||
-      setUnreadCount(typeof count === 'number' ? count : 0);
-    } catch { /* best-effort */ }
-  }, []);
-
   useEffect(() => {
-    fetchTargets();
-    fetchUnreadCount();
-  }, [fetchTargets, fetchUnreadCount]);
+    fetchItems();
+  }, [fetchItems]);
 
-  const handleAddTarget = useCallback(async (payload: {
-    url: string;
-    name?: string;
-    frequency: string;
-  }) => {
+  const handleSelectItem = useCallback((itemId: number) => {
     setError(null);
-    try {
-      const target = await trackRequest<TrackingTarget>('tracking.addTarget', payload);
-      if (target) {
-        await fetchTargets();
-        setSelectedTargetId(target.id);
-        setView('detail');
-      }
-      return target;
-    } catch (e: any) {
-      // Re-throw: form's handleSubmit catch displays the specific error
-      throw e;
-    }
-  }, [fetchTargets]);
-
-  const handleSelectTarget = useCallback((targetId: string) => {
-    setError(null);
-    setSelectedTargetId(targetId);
+    setSelectedItemId(itemId);
     setView('detail');
   }, []);
 
   const handleBackToList = useCallback(() => {
     setError(null);
     setView('list');
-    setSelectedTargetId(null);
-    fetchTargets();
-    fetchUnreadCount();
-  }, [fetchTargets, fetchUnreadCount]);
+    setSelectedItemId(null);
+    fetchItems();
+  }, [fetchItems]);
 
-  const handleDeleteTarget = useCallback(async (targetId: string) => {
-    if (!targetId) return;
+  const handleDeleteItem = useCallback(async (itemId: number) => {
+    if (!itemId) return;
     setError(null);
     try {
-      await trackRequest('tracking.removeTarget', { id: targetId });
-      setView('list');
-      setSelectedTargetId(null);
-      fetchTargets();
-      fetchUnreadCount();
+      await trackRequest('untrack-item', { itemId });
+      if (view === 'detail') {
+        setView('list');
+        setSelectedItemId(null);
+      }
+      fetchItems();
     } catch (e: any) {
       setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('tracking-delete-target-error') || 'Failed to delete target'));
     }
-  }, [fetchTargets, fetchUnreadCount]);
+  }, [view, fetchItems]);
 
   // ── Error state ──
   if (error && view === 'list') {
@@ -115,7 +88,7 @@ export const TrackingDashboard: React.FC = () => {
         </div>
         <EmptyState>
           <ErrorBanner message={error} />
-          <Button variant="outline" size="md" onClick={fetchTargets}>
+          <Button variant="outline" size="md" onClick={fetchItems}>
             {getString('tracking-refresh')}
           </Button>
         </EmptyState>
@@ -125,21 +98,12 @@ export const TrackingDashboard: React.FC = () => {
 
   // ── View routing ──
 
-  if (view === 'add') {
-    return (
-      <AddTargetForm
-        onAdd={handleAddTarget}
-        onCancel={() => setView('list')}
-      />
-    );
-  }
-
-  if (view === 'detail' && selectedTargetId) {
+  if (view === 'detail' && selectedItemId != null) {
     return (
       <TargetDetail
-        targetId={selectedTargetId}
+        targetId={String(selectedItemId)}
         onBack={handleBackToList}
-        onDeleteTarget={handleDeleteTarget}
+        onDeleteTarget={(id) => handleDeleteItem(Number(id))}
       />
     );
   }
@@ -154,19 +118,18 @@ export const TrackingDashboard: React.FC = () => {
           <Button
             variant="ghost"
             size="compact"
-            onClick={() => { fetchTargets(); fetchUnreadCount(); }}
+            onClick={fetchItems}
           >
             {getString('tracking-view-all')}
           </Button>
         </div>
       )}
       <TargetList
-        targets={targets}
+        targets={items}
         loading={loading}
-        onCreateClick={() => setView('add')}
-        onSelectTarget={handleSelectTarget}
-        onRefresh={() => { fetchTargets(); fetchUnreadCount(); }}
-        onDeleteTarget={handleDeleteTarget}
+        onSelectTarget={(id) => handleSelectItem(Number(id))}
+        onRefresh={fetchItems}
+        onDeleteTarget={(id) => handleDeleteItem(Number(id))}
       />
     </>
   );

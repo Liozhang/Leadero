@@ -13,13 +13,13 @@ import { getString } from '../../utils/locale';
 import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
+import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
-import type { TrackingTarget } from '../../../types/tracking';
+import type { EnrichedTrackedItem } from '../../../types/tracking';
 
 interface Props {
-  targets: TrackingTarget[];
+  targets: EnrichedTrackedItem[];
   loading: boolean;
-  onCreateClick: () => void;
   onSelectTarget: (id: string) => void;
   onRefresh: () => void;
   onDeleteTarget?: (id: string) => void;
@@ -33,38 +33,25 @@ function getStatusLabel(enabled: boolean): string {
 }
 
 export const TargetList: React.FC<Props> = ({
-  targets, loading, onCreateClick, onSelectTarget, onRefresh, onDeleteTarget,
+  targets, loading, onSelectTarget, onRefresh, onDeleteTarget,
 }) => {
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  const handleDeleteClick = (e: React.MouseEvent, targetId: string) => {
+  const handleToggle = async (e: React.MouseEvent, target: EnrichedTrackedItem) => {
     e.stopPropagation();
-    if (pendingDeleteId === targetId) {
-      setPendingDeleteId(null);
-      onDeleteTarget?.(targetId);
-    } else {
-      setPendingDeleteId(targetId);
-      setTimeout(() => setPendingDeleteId(null), 3000);
-    }
-  };
-
-  const handleToggle = async (e: React.MouseEvent, target: TrackingTarget) => {
-    e.stopPropagation();
-    setTogglingId(target.id);
+    setTogglingId(String(target.itemId));
     try {
-      // Toggle current enabled state
-      const enabled = !target.enabled;
-      await trackRequest('tracking.toggleTarget', { id: target.id, enabled });
+      const enabled = target.mode !== 'active';
+      await trackRequest('tracking.toggleTarget', { id: target.itemId, enabled });
       onRefresh();
     } catch { /* best-effort; refresh will reset visual state */ }
     setTogglingId(null);
   };
 
-  const handleCheckNow = async (e: React.MouseEvent, target: TrackingTarget) => {
+  const handleCheckNow = async (e: React.MouseEvent, target: EnrichedTrackedItem) => {
     e.stopPropagation();
     try {
-      await trackRequest('tracking.checkNow', { targetId: target.id });
+      await trackRequest('tracking.checkNow', { targetId: target.itemId });
       onRefresh();
     } catch { /* best-effort */ }
   };
@@ -84,9 +71,6 @@ export const TargetList: React.FC<Props> = ({
           >
             ↻
           </Button>
-          <Button variant="solid" size="md" onClick={onCreateClick}>
-            + {getString('tracking-add-btn')}
-          </Button>
         </div>
       </div>
 
@@ -97,46 +81,42 @@ export const TargetList: React.FC<Props> = ({
           <EmptyState
             title={getString('tracking-empty-title')}
             desc={getString('tracking-empty-desc')}
-          >
-            <Button variant="solid" size="md" onClick={onCreateClick}>
-              {getString('tracking-create-first')}
-            </Button>
-          </EmptyState>
+          />
         ) : (
           <div className="tracking-target-list">
             {targets.map((t) => {
-              const isPaused = !t.enabled;
+              const isActive = t.mode === 'active';
               const changeCount = t.changeCount ?? 0;
-              const statusClass = t.enabled ? 'active' : 'paused';
+              const statusClass = isActive ? 'active' : 'paused';
               return (
                 <div
-                  key={t.id}
+                  key={t.itemId}
                   className="tracking-target-card"
                   role="button"
                   tabIndex={0}
-                  onClick={() => onSelectTarget(t.id)}
+                  onClick={() => onSelectTarget(String(t.itemId))}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onSelectTarget(t.id);
+                      onSelectTarget(String(t.itemId));
                     }
                   }}
                 >
                   <div className="tracking-target-card-header">
                     <span className="tracking-target-name">
-                      {t.name || t.url}
+                      {t.title || t.url}
                     </span>
                     <div className="tracking-target-card-actions">
                       <span className={`tracking-status-badge ${statusClass}`}>
-                        {getStatusLabel(t.enabled)}
+                        {getStatusLabel(isActive)}
                       </span>
                       <button
                         className="tracking-card-action-btn"
-                        title={isPaused ? getString('tracking-resume') : getString('tracking-pause')}
+                        title={!isActive ? getString('tracking-resume') : getString('tracking-pause')}
                         onClick={(e) => handleToggle(e, t)}
-                        disabled={togglingId === t.id}
+                        disabled={togglingId === String(t.itemId)}
                       >
-                        {isPaused ? '▶' : '❚❚'}
+                        {!isActive ? '▶' : '❚❚'}
                       </button>
                       <button
                         className="tracking-card-action-btn"
@@ -146,15 +126,18 @@ export const TargetList: React.FC<Props> = ({
                         ⟳
                       </button>
                       {onDeleteTarget && (
-                        <button
-                          className={`tracking-card-delete-btn${pendingDeleteId === t.id ? ' confirming' : ''}`}
-                          title={pendingDeleteId === t.id
-                            ? getString('tracking-delete-target-confirm')
-                            : getString('tracking-delete-target')}
-                          onClick={(e) => handleDeleteClick(e, t.id)}
+                        <ConfirmButton
+                          variant="ghost"
+                          size="compact"
+                          className="tracking-card-delete-btn"
+                          title={getString('tracking-delete-target')}
+                          confirmMessage={getString('tracking-delete-target-confirm')}
+                          confirmLabel={getString('tracking-delete-target-confirm')}
+                          cancelLabel={getString('tracking-cancel')}
+                          onConfirm={() => onDeleteTarget(String(t.itemId))}
                         >
-                          ×
-                        </button>
+                          {'×'}
+                        </ConfirmButton>
                       )}
                     </div>
                   </div>
@@ -165,7 +148,7 @@ export const TargetList: React.FC<Props> = ({
                   )}
                   <div className="tracking-target-meta">
                     <span>
-                      {getString('tracking-frequency-label')}: {getString(`tracking-frequency-${t.frequency ?? 'manual'}`) || t.frequency}
+                      {getString('tracking-frequency-label')}: {getString(`tracking-frequency-${t.frequency ?? 'daily'}`) || t.frequency}
                     </span>
                     <span>
                       {getString('tracking-changes-count')}: {changeCount}

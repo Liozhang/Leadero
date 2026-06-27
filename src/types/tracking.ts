@@ -49,6 +49,25 @@ export interface ItemChangeEvent {
   read: boolean;
 }
 
+/** Enriched tracked item as returned by `list-tracked-items` tool. */
+export interface EnrichedTrackedItem {
+  itemId: number;
+  title: string;
+  itemType: string;
+  url: string;
+  mode: MonitoringMode;
+  frequency: TrackingFrequency;
+  lastChecked: number;
+  changeCount: number;
+  unreadCount: number;
+}
+
+/** Response shape for `tracking.listTrackedItems`. */
+export interface ListTrackedItemsResult {
+  total: number;
+  items: EnrichedTrackedItem[];
+}
+
 /** Response shape for `tracking.listItemChanges`. */
 export interface ListItemChangesResult {
   items: ItemChangeEvent[];

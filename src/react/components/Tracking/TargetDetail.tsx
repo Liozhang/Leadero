@@ -13,9 +13,10 @@ import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
 import { ChangeTimeline } from './ChangeTimeline';
 import Button from '../ui/Button';
+import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
-import type { TrackingTarget } from '../../../types/tracking';
+import type { TrackedItem } from '../../../types/tracking';
 
 interface Props {
   targetId: string;
@@ -31,18 +32,17 @@ function getStatusLabel(enabled: boolean): string {
 }
 
 export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget }) => {
-  const [target, setTarget] = useState<TrackingTarget | null>(null);
+  const [target, setTarget] = useState<TrackedItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState(false);
 
   const fetchTarget = useCallback(async () => {
     setError(null);
     try {
-      const list = await trackRequest<TrackingTarget[]>('tracking.getTargets', undefined, 8000);
+      const list = await trackRequest<TrackedItem[]>('tracking.getTargets', undefined, 8000);
       if (list && Array.isArray(list)) {
-        const found = list.find((t) => t.id === targetId) ?? null;
+        const found = list.find((t) => String(t.itemId) === targetId) ?? null;
         setTarget(found);
         if (!found) {
           setError(getString('tracking-target-error') || 'Target not found');
@@ -62,8 +62,8 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     if (!target) return;
     setToggling(true);
     try {
-      const enabled = !target.enabled;
-      await trackRequest('tracking.toggleTarget', { id: target.id, enabled });
+      const enabled = target.monitoringMode === 'active';
+      await trackRequest('tracking.toggleTarget', { id: target.itemId, enabled });
       await fetchTarget();
     } catch (e: any) {
       setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Toggle failed'));
@@ -71,21 +71,10 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     setToggling(false);
   }, [target, fetchTarget]);
 
-  const handleDeleteClick = useCallback(() => {
-    if (!target) return;
-    if (pendingDelete) {
-      setPendingDelete(false);
-      onDeleteTarget?.(target.id);
-    } else {
-      setPendingDelete(true);
-      setTimeout(() => setPendingDelete(false), 3000);
-    }
-  }, [target, pendingDelete, onDeleteTarget]);
-
   const handleCheckNow = useCallback(async () => {
     if (!target) return;
     try {
-      await trackRequest('tracking.checkNow', { targetId: target.id });
+      await trackRequest('tracking.checkNow', { targetId: target.itemId });
       await fetchTarget();
     } catch (e: any) {
       setError(typeof e?.message === 'string' ? e.message : String(e));
@@ -93,9 +82,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
   }, [target, fetchTarget]);
 
   const handleOpenUrl = useCallback(() => {
-    if (!target?.url) return;
+    if (!target?.lastSeenUrl) return;
     try {
-      const url = target.url;
+      const url = target.lastSeenUrl;
       // Open external via Zotero (same pattern as discovery.openItem in bridge)
       const zp = (Zotero as any).getActiveZoteroPane?.();
       if (zp && zp.launchURL) {
@@ -139,8 +128,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
 
   if (!target) return null;
 
-  const isPaused = !target.enabled;
-  const statusClass = target.enabled ? 'active' : 'paused';
+  const isActive = target.monitoringMode === 'active';
+  const isPaused = !isActive;
+  const statusClass = isActive ? 'active' : 'paused';
   const changeCount = target.changeCount ?? 0;
 
   return (
@@ -150,7 +140,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
           ← {getString('tracking-back')}
         </Button>
         <div className="tracking-header-title">
-          {target.name || target.url}
+          {getString('tracking-title')}
         </div>
         <div className="tracking-header-actions">
           <Button
@@ -170,19 +160,18 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             {isPaused ? getString('tracking-resume-target') : getString('tracking-pause-target')}
           </Button>
           {onDeleteTarget && (
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="compact"
-              className={pendingDelete ? 'confirming' : ''}
-              title={pendingDelete
-                ? getString('tracking-delete-target-confirm')
-                : getString('tracking-delete-target')}
-              onClick={handleDeleteClick}
+              className="tracking-card-delete-btn"
+              title={getString('tracking-delete-target')}
+              confirmMessage={getString('tracking-delete-target-confirm')}
+              confirmLabel={getString('tracking-delete-target-confirm')}
+              cancelLabel={getString('tracking-cancel')}
+              onConfirm={() => onDeleteTarget(String(target.itemId))}
             >
-              {pendingDelete
-                ? getString('tracking-delete-target-confirm')
-                : getString('tracking-delete-target')}
-            </Button>
+              {getString('tracking-delete-target')}
+            </ConfirmButton>
           )}
         </div>
       </div>
@@ -203,9 +192,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
               type="button"
               className="tracking-url-link"
               onClick={handleOpenUrl}
-              title={target.url || ''}
+              title={target.lastSeenUrl || ''}
             >
-              {target.url || '—'}
+              {target.lastSeenUrl || '—'}
             </button>
           </dd>
 
@@ -218,12 +207,12 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
           </dt>
           <dd>
             <span className={`tracking-status-badge ${statusClass}`}>
-              {getStatusLabel(target.enabled)}
+              {getStatusLabel(isActive)}
             </span>
           </dd>
 
           <dt>{getString('tracking-frequency-label')}</dt>
-          <dd>{getString(`tracking-frequency-${target.frequency ?? 'manual'}`) || target.frequency}</dd>
+          <dd>{getString(`tracking-frequency-${target.frequency ?? 'daily'}`) || target.frequency}</dd>
 
           <dt>{getString('tracking-changes-count')}</dt>
           <dd>{changeCount}</dd>
@@ -242,7 +231,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
         <h3 className="tracking-section-title">
           {getString('tracking-recent-changes')}
         </h3>
-        <ChangeTimeline targetId={target.id} />
+        <ChangeTimeline targetId={String(target.itemId)} />
       </section>
     </div>
   );

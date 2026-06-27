@@ -13,7 +13,7 @@ import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
-import type { TrackingEvent } from '../../../types/tracking';
+import type { ItemChangeEvent } from '../../../types/tracking';
 
 interface Props {
   targetId: string;
@@ -21,7 +21,7 @@ interface Props {
 }
 
 export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => {
-  const [events, setEvents] = useState<TrackingEvent[]>([]);
+  const [events, setEvents] = useState<ItemChangeEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -30,12 +30,12 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await trackRequest<{ items: TrackingEvent[]; total: number }>(
-        'tracking.getEvents',
-        { targetId, page, pageSize: maxItems },
+      const result = await trackRequest<{ events: ItemChangeEvent[]; total: number }>(
+        'list-item-changes',
+        { itemId: targetId, offset: (page - 1) * maxItems, limit: maxItems },
       );
       if (result) {
-        setEvents((prev) => page === 1 ? result.items : [...prev, ...result.items]);
+        setEvents((prev) => page === 1 ? result.events : [...prev, ...result.events]);
         setTotal(result.total ?? 0);
       }
     } catch { /* ignore */ }
@@ -87,9 +87,9 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
                   {!ev.read && <span className="tracking-unread-dot" aria-hidden />}
                 </div>
 
-                {ev.diffSummary && (
+                {ev.fieldChanges && ev.fieldChanges.length > 0 && (
                   <div className="tracking-timeline-desc">
-                    {ev.diffSummary}
+                    {ev.fieldChanges.map((fc) => `${fc.field}: ${fc.from} -> ${fc.to}`).join('; ')}
                   </div>
                 )}
 
