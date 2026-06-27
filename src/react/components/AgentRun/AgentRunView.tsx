@@ -17,8 +17,7 @@
  *   │  └──────────────────────────────────────────┘ │
  *   └──────────────────────────────────────────────┘
  *
- * NOTE: Sub-components live in split files. This file re-exports
- * TimelineView so existing imports (PendingAssistantView) keep working.
+ * NOTE: Sub-components live in split files.
  */
 
 import React from 'react';
@@ -28,10 +27,6 @@ import { RunStatusIndicator } from './RunStatusIndicator';
 import { RunErrorDisplay } from './RunErrorDisplay';
 import { UserRequestView, UserRequestActions } from './UserRequest';
 import { ModelResponseView, ModelResponseActions } from './ModelResponse';
-
-// Re-export for backwards compatibility (PendingAssistantView imports from here).
-export { TimelineView } from './Timeline';
-export type { TimelineEntry } from './Timeline';
 
 export interface AgentRunViewProps {
   userMessage: ChatMessage;

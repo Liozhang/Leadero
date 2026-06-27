@@ -244,7 +244,7 @@ export function useProgressEvents(sessionId: string) {
         } else if (!endResearch) {
           store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
         }
-        // Reload messages in the background — TimelineView tool cards will
+        // Reload messages in the background — LiveProgress tool cards will
         // appear on the next render cycle, which is still fast enough to
         // avoid the "disappear → reappear" flash.
         reloadMessages(store, sessionIdRef.current);
