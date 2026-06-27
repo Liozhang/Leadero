@@ -105,6 +105,52 @@ class ProgressWindowManager {
     }
   }
 
+  /**
+   * Create a single ItemProgress row (Zotero's "update-in-place" model).
+   * Use {@link setItemProgressText} to update its label without accumulating rows.
+   * Returns false if the window or ItemProgress could not be created.
+   */
+  createItemProgress(windowID: number, text: string, itemType?: string): boolean {
+    const win = this.activeWindows.get(windowID);
+    if (!win) return false;
+    try {
+      const ip = new (win as any).ItemProgress(itemType, text);
+      this.itemProgress.set(windowID, ip);
+      return true;
+    } catch (e) {
+      Zotero.debug('[Leadero] createItemProgress failed: ' + e);
+      return false;
+    }
+  }
+
+  /**
+   * Update the text of the window's ItemProgress row (created via
+   * {@link createItemProgress}). No-op if the row doesn't exist.
+   */
+  setItemProgressText(windowID: number, text: string): void {
+    const ip = this.itemProgress.get(windowID);
+    if (!ip) return;
+    try {
+      ip.setText(text);
+    } catch (e) {
+      Zotero.debug('[Leadero] setItemProgressText failed: ' + e);
+    }
+  }
+
+  /**
+   * Mark the window's ItemProgress row as failed (red text + cross icon).
+   * No-op if the row doesn't exist.
+   */
+  setItemProgressError(windowID: number): void {
+    const ip = this.itemProgress.get(windowID);
+    if (!ip) return;
+    try {
+      ip.setError();
+    } catch (e) {
+      Zotero.debug('[Leadero] setItemProgressError failed: ' + e);
+    }
+  }
+
   startLoading(windowID: number): void {
     this.addLines(windowID, [{
       type: "default",
@@ -238,12 +284,10 @@ class ProgressWindowManager {
     let lastTotal = 0;
     let cancelled = false;
 
-    const initLine: ProgressLine = {
-      type: "default",
-      text: getString("embedding-progress-init"),
-      icon: "⏳",
-    };
-    progressWindowManager.addLines(windowID, [initLine]);
+    // Single ItemProgress row that gets updated in place (Zotero's
+    // ItemProgress model) — avoids the previous bug where every updateProgress
+    // call addLines'd a new row, producing N stacked rows for N items.
+    progressWindowManager.createItemProgress(windowID, getString("embedding-progress-init"));
     progressWindowManager.setProgress(windowID, 0);
 
     // Detect user-initiated close (X button). Hold the cancel handle so
@@ -289,9 +333,8 @@ class ProgressWindowManager {
         if (remaining > 0 && etaSec > 0) {
           parts.push(getString("embedding-progress-eta", { args: { eta: String(etaSec) } }));
         }
-        progressWindowManager.addLines(windowID, [
-          { type: "default", text: parts.join(" "), icon: "📄" },
-        ]);
+        // Update the single ItemProgress row in place — no row accumulation.
+        progressWindowManager.setItemProgressText(windowID, parts.join(" "));
 
         return true;
       },
