@@ -754,9 +754,15 @@ export const researchTaskPreset: PipelinePreset = {
     const initialState: Record<string, any> = {};
 
     try {
-      // Create output collection
+      // Create output collection. Prefer topicName (short, user-authored)
+      // and fall back to the question text — matches the active-view
+      // display order in ActiveResearchView (session.topicName || session.question).
+      // topicName lives on ResearchConfig (frontend contract); the preset hook
+      // is typed against the generic PipelineConfig, so narrow locally.
+      const topicName = (config as { topicName?: string }).topicName;
+      const collectionTitle = (topicName || config.question || '').slice(0, 60);
       const collection = new Zotero.Collection();
-      collection.name = `Research: ${(config.question || '').slice(0, 60)}`;
+      collection.name = `Research: ${collectionTitle}`;
       await collection.saveTx();
       outputCollectionId = collection.id;
 
