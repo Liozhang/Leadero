@@ -1,55 +1,66 @@
 /**
- * Page Monitor — Type definitions
+ * Item Tracker — Type definitions
+ *
+ * Leadero 表只存「追踪状态」，资源元数据从 Zotero.Item 实时读。
  *
  * @module core/tracking/types
  */
 
 export type TrackingFrequency = 'hourly' | 'daily' | 'weekly' | 'monthly';
 
-export type TrackingStatus = 'idle' | 'checking' | 'changed' | 'error';
+export type MonitoringMode = 'active' | 'passive';
 
-export interface TrackingTarget {
-  id: string;
-  url: string;
-  name: string;
-  /** Optional CSS selector for targeted content comparison (whole page if omitted). */
-  selector?: string;
-  /** Cron expression (5-field) controlling the registered CronJob. */
-  schedule: string;
-  /** Human-readable frequency hint for UI grouping. */
+export type ChangeType = 'metadata' | 'content' | 'release';
+
+export interface TrackedItem {
+  itemId: number;              // PK，关联 Zotero items.itemID
+  schedule: string;            // cron 表达式（5 字段）
   frequency: TrackingFrequency;
-  /** md5 hash of last observed content (empty until first successful check). */
-  lastHash: string;
-  /** Truncated snapshot of last observed content (max 2000 chars). */
-  lastContent: string;
-  /** Timestamp (ms) of last check, or 0 if never checked. */
-  lastChecked: number;
-  /** Number of detected changes since target creation. */
+  lastHash: string;            // md5 指纹，空串表示未播种 baseline
+  lastContent: string;         // ≤10k 截断快照
+  lastSeenUrl: string;         // 上次检查时观察到的 item.url 快照
+  lastChecked: number;         // ms timestamp，0 = 从未
   changeCount: number;
-  enabled: boolean;
+  monitoringMode: MonitoringMode;
   createdAt: number;
   updatedAt: number;
 }
 
-export interface ChangeEvent {
+export interface FieldChange {
+  field: string;
+  from: string;
+  to: string;
+}
+
+export interface ItemChangeEvent {
   id: string;
-  trackId: string;
+  itemId: number;
   detectedAt: number;
-  /** AI-generated plain-language summary of what changed. */
-  diffSummary: string;
+  changeType: ChangeType;
   oldHash: string;
   newHash: string;
-  /** Whether the user has acknowledged this event. */
+  fieldChanges?: FieldChange[];
+  releaseTags?: string[];      // RepoBackend 新增 tag 列表
   read: boolean;
 }
 
-export interface TrackingTargetCreate {
-  url: string;
-  name: string;
-  selector?: string;
+export interface TrackItemInput {
+  itemId: number;
+  mode?: MonitoringMode;
   frequency?: TrackingFrequency;
 }
 
-export type TrackingTargetPatch = Partial<
-  Omit<TrackingTarget, 'id' | 'createdAt'>
->;
+export interface ListTrackedItemsFilter {
+  mode?: MonitoringMode;
+  itemType?: string;
+  hasUnreadChanges?: boolean;
+  limit?: number;
+}
+
+export interface ListItemChangesFilter {
+  itemId?: number;
+  changeType?: ChangeType;
+  unreadOnly?: boolean;
+  limit?: number;
+  offset?: number;
+}
