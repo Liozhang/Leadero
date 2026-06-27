@@ -470,16 +470,7 @@
 .leadero-root .message-edit-btn.cancel { color: var(--fill-tertiary); }
 
 /* ── Migrated from utilities.css ── */
-/* ==================== Streaming Message ==================== */
-.leadero-root .streaming-message {
-  padding: var(--space-3) var(--space-4);
-  line-height: 1.6;
-}
-
-.leadero-root .streaming-content {
-  max-width: var(--bubble-max-width);
-}
-
+/* ==================== Streaming Cursor (used by LiveProgress streaming text) ==================== */
 .leadero-root .streaming-cursor {
   display: inline-block;
   width: 2px;

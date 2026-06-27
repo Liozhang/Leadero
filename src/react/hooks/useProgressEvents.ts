@@ -499,7 +499,7 @@ export function useProgressEvents(sessionId: string) {
 
   // Token buffer: accumulate tokens in a closure variable and flush to atom
   // at ~150ms intervals. This prevents 30-50 full markdown parses/sec that
-  // occur when every token triggers a React re-render of StreamingMessage.
+  // occur when every token triggers a React re-render of LiveProgress streaming text.
   const tokenBufferRef = useRef('');
   const flushTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
