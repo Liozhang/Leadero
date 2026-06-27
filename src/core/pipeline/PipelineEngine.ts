@@ -331,6 +331,22 @@ class PipelineEngine {
       // prior progress text) keeps the UI informative on resume.
       report('Resuming pipeline...');
 
+      // ── Replay phase events for already-completed phases ──
+      // The UI derives phase completion from the phaseEvents history
+      // (ActiveResearchView: last = active, earlier ones with smaller
+      // index = completed). On resume, both entry points reset that
+      // history — the Research Dashboard on session switch / retry
+      // (ResearchDashboard.tsx handleTaskClick/handleRetry), and the
+      // Sidebar hook on execution_end (useProgressEvents.ts). Since
+      // runPhases below starts from currentPhaseIndex, phases [0..i-1]
+      // would never emit again, leaving them as neither completed nor
+      // active. emitPhase is a pure onProgress emission (no state
+      // mutation), so replay is safe.
+      const phasesToReplay = preset.definition.phases;
+      for (let i = 0; i < phaseState.currentPhaseIndex && i < phasesToReplay.length; i++) {
+        this.emitPhase(state, phasesToReplay[i], i, phasesToReplay.length);
+      }
+
       // ── Continue from checkpoint ──
       const result = await this.runPhases(
         agent, preset, state,
