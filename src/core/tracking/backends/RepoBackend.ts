@@ -17,8 +17,10 @@ import type {
 import { md5Hash, BackendError } from './ResourceBackend';
 import { LEADERO_HTTP_HEADERS } from '../../../utils/httpHeaders';
 
-// itemId → ETag cache (in-memory only; rebuilt on restart).
-const _etagCache = new Map<number, string>();
+// itemId → cached { etag, tags } (in-memory only; rebuilt on restart).
+// ETag is an opaque HTTP string (not JSON), so we store the tag list
+// alongside it to reuse on 304 responses.
+const _etagCache = new Map<number, { etag: string; tags: string[] }>();
 
 function parseOwnerRepo(url: string): { owner: string; repo: string } | null {
   const m = url.match(/github\.com\/([^/]+)\/([^/]+)/i);
@@ -36,8 +38,8 @@ export class RepoBackend implements ResourceBackend {
       Accept: 'application/vnd.github+json',
       ...LEADERO_HTTP_HEADERS,
     };
-    const etag = _etagCache.get(item.itemId);
-    if (etag) headers['If-None-Match'] = etag;
+    const cached = _etagCache.get(item.itemId);
+    if (cached) headers['If-None-Match'] = cached.etag;
 
     try {
       const resp = await Zotero.HTTP.request('GET', apiUrl, {
@@ -48,9 +50,9 @@ export class RepoBackend implements ResourceBackend {
 
       // 304 = no change. Reuse previously observed tags.
       if (resp.status === 304) {
-        const cachedTags = (JSON.parse(etag || '[]') as string[]).slice();
-        return cachedTags.length
-          ? { hash: md5Hash(cachedTags.join('|')), releaseTags: cachedTags }
+        if (!cached) return null;
+        return cached.tags.length
+          ? { hash: md5Hash(cached.tags.join('|')), releaseTags: cached.tags.slice() }
           : null;
       }
 
@@ -76,7 +78,7 @@ export class RepoBackend implements ResourceBackend {
       const releases = (resp.response || []) as Array<{ tag_name?: string }>;
       const tags = releases.map((r) => r.tag_name || '').filter(Boolean);
 
-      if (newEtag) _etagCache.set(item.itemId, newEtag);
+      if (newEtag) _etagCache.set(item.itemId, { etag: newEtag, tags });
 
       return {
         hash: md5Hash(tags.join('|')),
