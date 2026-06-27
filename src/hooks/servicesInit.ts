@@ -28,6 +28,8 @@ import { registerItemTreeColumns } from "../modules/itemTree";
 import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
+import noteVersionStore from "../core/notes/NoteVersionStore";
+import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import { getPref, getPrefDynamic } from "../utils/prefs";
 
@@ -433,6 +435,15 @@ export async function servicesInit(): Promise<void> {
   (_globalThis as any).addon.tracking = {
     ChangeTracker,
     Store: TrackingStore,
+  };
+
+  // Expose cleanup stores on addon for test access (Zotero.Leadero.cleanup)
+  (_globalThis as any).addon.cleanup = {
+    noteVersionStore,
+    tokenUsageStore,
+    readingTimeStore,
+    domainEntityStore,
+    SessionRepo,
   };
 
   registerItemDeleteObserver();
