@@ -48,6 +48,9 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
 
 export interface LiveProgressProps {
   steps: ProgressStep[];
+  streamingText?: string;
+  isStreaming?: boolean;
+  showHeader?: boolean;
 }
 
 /** Parse JSON string args into an object; fall back gracefully. */
@@ -117,8 +120,15 @@ const LiveToolCard = React.memo(function LiveToolCard({
   );
 });
 
-export function LiveProgress({ steps }: LiveProgressProps) {
-  if (steps.length === 0) return null;
+export function LiveProgress({
+  steps,
+  streamingText = '',
+  isStreaming = false,
+  showHeader = false,
+}: LiveProgressProps) {
+  const hasSteps = steps.length > 0;
+  const hasStream = (isStreaming || streamingText) && streamingText.length > 0;
+  if (!hasSteps && !hasStream) return null;
 
   // Find the index of the most recently completed tool step
   let latestCompletedToolIndex = -1;
@@ -137,14 +147,16 @@ export function LiveProgress({ steps }: LiveProgressProps) {
 
   return (
     <div className="live-progress-v2">
-      <div className="live-progress-v2-header">
-        {!isLastStepDone && (
-          <span className="live-progress-v2-spinner" />
-        )}
-        <span className="live-progress-v2-label">
-          {isLastStepDone ? getString('live-progress-done') : getString('live-progress-running')}
-        </span>
-      </div>
+      {showHeader && (
+        <div className="live-progress-v2-header">
+          {!isLastStepDone && (
+            <span className="live-progress-v2-spinner" />
+          )}
+          <span className="live-progress-v2-label">
+            {isLastStepDone ? getString('live-progress-done') : getString('live-progress-running')}
+          </span>
+        </div>
+      )}
       <div className="live-progress-v2-steps" aria-live="polite" aria-label={getString('live-progress-running')}>
         {steps.map((step, i) => {
           if (step.type === 'thinking') {
@@ -193,6 +205,12 @@ export function LiveProgress({ steps }: LiveProgressProps) {
           );
         })}
       </div>
+      {hasStream && (
+        <div className="live-progress-v2-streaming">
+          <MarkdownRenderer content={streamingText} streaming={isStreaming} />
+          {isStreaming && <span className="streaming-cursor" />}
+        </div>
+      )}
     </div>
   );
 }

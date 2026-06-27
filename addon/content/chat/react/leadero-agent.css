@@ -413,6 +413,13 @@
   vertical-align: middle;
 }
 
+/* LiveProgress v2 — streaming text segment */
+.leadero-root .live-progress-v2-streaming {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-primary);
+}
+
 /* ── Migrated from utilities.css ── */
 /* ==================== RunStatusIndicator ==================== */
 .leadero-root .run-status-indicator {
