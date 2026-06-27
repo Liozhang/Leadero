@@ -82,15 +82,18 @@ export function registerNotifier() {
               const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
               const { default: noteLinker } = await import("../core/notes/NoteLinker");
               const { default: pendingRefStore } = await import("../core/citation/PendingRefStore");
+              const { default: domainEntityStore } = await import("../core/discovery/DomainEntityStore");
 
               await Promise.allSettled([
                 ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
                 ...itemIDs.map((id) => readingProgress.deleteEntry(id).catch(() => {})),
                 tokenUsageStore.clearItemIds(itemIDs),
-                readingTimeStore.deleteByItemIds(itemIDs),
+                readingTimeStore.clearItemIds(itemIDs),
                 brainStore.cleanupForItems(itemIDs),
                 ...itemIDs.map((id) => noteLinker.deleteLinksForItem(id).catch(() => {})),
                 ...itemIDs.map((id) => pendingRefStore.deleteBySourceItemId(id).catch(() => {})),
+                domainEntityStore.removeItemReferences(itemIDs),
+                domainEntityStore.clearParentItemIds(itemIDs),
               ]);
             } catch (e) {
               Zotero.debug(`[Leadero] Item cleanup failed: ${e}`);
@@ -153,7 +156,7 @@ export function registerNotifier() {
               const { default: readingTimeStore } = await import("../core/reading/ReadingTimeStore");
               await Promise.allSettled([
                 tokenUsageStore.clearCollectionIds(collectionIDs),
-                readingTimeStore.deleteByCollectionIds(collectionIDs),
+                readingTimeStore.clearCollectionIds(collectionIDs),
               ]);
             } catch (e) {
               Zotero.debug(`[Leadero] Collection cleanup failed: ${e}`);

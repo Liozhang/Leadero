@@ -876,6 +876,31 @@ class DomainEntityStore {
       Zotero.debug(`[Leadero] DomainEntityStore.removeItemReferences failed: ${e}`);
     }
   }
+
+  /**
+   * Set parent_item_id to NULL for evidence entries pointing to deleted items.
+   *
+   * Preserves all content fields (excerpt, title, source, note_id, etc.).
+   * The evidence record remains valid — it just loses its item backlink.
+   * Batched to respect SQLite's 999-variable IN clause limit.
+   */
+  async clearParentItemIds(itemIds: number[]): Promise<void> {
+    if (itemIds.length === 0) return;
+    try {
+      const BATCH = 900;
+      for (let i = 0; i < itemIds.length; i += BATCH) {
+        const batch = itemIds.slice(i, i + BATCH);
+        const placeholders = batch.map(() => '?').join(',');
+        await Zotero.DB.queryAsync(
+          `UPDATE leadero_entity_evidence SET parent_item_id = NULL
+           WHERE parent_item_id IN (${placeholders})`,
+          batch,
+        );
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainEntityStore.clearParentItemIds failed: ${e}`);
+    }
+  }
 }
 
 export default new DomainEntityStore();
