@@ -86,7 +86,7 @@ export function registerNotifier() {
               await Promise.allSettled([
                 ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
                 ...itemIDs.map((id) => readingProgress.deleteEntry(id).catch(() => {})),
-                tokenUsageStore.deleteByItemIds(itemIDs),
+                tokenUsageStore.clearItemIds(itemIDs),
                 readingTimeStore.deleteByItemIds(itemIDs),
                 brainStore.cleanupForItems(itemIDs),
                 ...itemIDs.map((id) => noteLinker.deleteLinksForItem(id).catch(() => {})),
@@ -152,7 +152,7 @@ export function registerNotifier() {
               const { default: tokenUsageStore } = await import("../core/ai/TokenUsageStore");
               const { default: readingTimeStore } = await import("../core/reading/ReadingTimeStore");
               await Promise.allSettled([
-                tokenUsageStore.deleteByCollectionIds(collectionIDs),
+                tokenUsageStore.clearCollectionIds(collectionIDs),
                 readingTimeStore.deleteByCollectionIds(collectionIDs),
               ]);
             } catch (e) {

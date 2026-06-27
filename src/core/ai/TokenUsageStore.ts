@@ -500,10 +500,16 @@ class TokenUsageStore {
   }
 
   /**
-   * Delete records associated with the given item IDs.
-   * Batched to respect SQLite variable limit.
+   * Clear item_id references for the given item IDs (set to NULL).
+   *
+   * Unlike physical DELETE, this preserves the row so historical token
+   * statistics (SUM aggregates) remain stable. Used when Zotero items
+   * are deleted — the token consumption is a historical fact and should
+   * not be retroactively erased from "monthly usage" views.
+   *
+   * Schema note: item_id is already nullable in leadero_token_usage.
    */
-  async deleteByItemIds(itemIds: number[]): Promise<void> {
+  async clearItemIds(itemIds: number[]): Promise<void> {
     if (itemIds.length === 0) return;
     return this._withDbLock(async () => {
       try {
@@ -512,7 +518,7 @@ class TokenUsageStore {
           const batch = itemIds.slice(i, i + BATCH);
           const placeholders = batch.map(() => '?').join(',');
           await Zotero.DB.queryAsync(
-            `DELETE FROM leadero_token_usage WHERE item_id IN (${placeholders})`,
+            `UPDATE leadero_token_usage SET item_id = NULL WHERE item_id IN (${placeholders})`,
             batch,
           );
         }
@@ -521,10 +527,10 @@ class TokenUsageStore {
   }
 
   /**
-   * Delete records associated with the given collection IDs.
-   * Batched to respect SQLite variable limit.
+   * Clear collection_id references for the given collection IDs (set to NULL).
+   * Same rationale as clearItemIds — preserve historical stats.
    */
-  async deleteByCollectionIds(collectionIds: number[]): Promise<void> {
+  async clearCollectionIds(collectionIds: number[]): Promise<void> {
     if (collectionIds.length === 0) return;
     return this._withDbLock(async () => {
       try {
@@ -533,7 +539,7 @@ class TokenUsageStore {
           const batch = collectionIds.slice(i, i + BATCH);
           const placeholders = batch.map(() => '?').join(',');
           await Zotero.DB.queryAsync(
-            `DELETE FROM leadero_token_usage WHERE collection_id IN (${placeholders})`,
+            `UPDATE leadero_token_usage SET collection_id = NULL WHERE collection_id IN (${placeholders})`,
             batch,
           );
         }
