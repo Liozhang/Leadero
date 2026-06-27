@@ -195,6 +195,17 @@ Leadero is built with support from:
 
 ---
 
+> 🙋 **蹲队友拼智谱 Coding Plan！**
+>
+> 🧩 国内顶流编程大模型，20+ 主流工具全适配，性价比拉满，
+> 👉 立即参与「拼好模」：[https://www.bigmodel.cn/glm-coding?ic=6DYUJQOZ0B](https://www.bigmodel.cn/glm-coding?ic=6DYUJQOZ0B)
+>
+> 🤖 **阶跃星辰 StepPlan**：一站式 AI 开发与运营平台
+>
+> 👉 立即体验：[https://platform.stepfun.com?invite_code=RNJVIZZL](https://platform.stepfun.com?invite_code=RNJVIZZL)
+
+---
+
 ## License
 
 [MIT](LICENSE)
