@@ -50,6 +50,7 @@ import feedsForwardingHandlers from "./handlers/feeds-forwarding";
 import languageHandlers from "./handlers/language";
 import undoHandlers from "./handlers/undo";
 import agentHandlers from "./handlers/agent";
+import trackingHandlers from "./handlers/tracking";
 
 /**
  * Feature assignment for skills that need specific AI provider routing.
@@ -162,4 +163,7 @@ export const executeTool = {
 
   // Sub-agent dispatch (LLM-driven agent tool)
   ...agentHandlers,
+
+  // Item Tracker (deterministic CRUD + check)
+  ...trackingHandlers,
 };

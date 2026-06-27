@@ -25,6 +25,7 @@ import cronDefs from "./definitions/cron";
 import brainDefs from "./definitions/brain";
 import discoveryDefs from "./definitions/discovery";
 import agentDefs from "./definitions/agent";
+import trackingDefs from "./definitions/tracking";
 
 export const builtinToolDefinitions: ToolConfig[] = [
   ...searchDefs,
@@ -47,4 +48,5 @@ export const builtinToolDefinitions: ToolConfig[] = [
   ...brainDefs,
   ...discoveryDefs,
   ...agentDefs,
+  ...trackingDefs,
 ];
