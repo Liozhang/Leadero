@@ -2106,3 +2106,15 @@ embedding-not-indexed = PDF 內容尚未建立索引，語意搜尋不可用
 embedding-index-init = 正在準備集合索引...
 embedding-index-done = 集合索引完成：共 { $count } 篇
 
+tracker-mode-active = 主動監控
+tracker-mode-passive = 被動（僅手動）
+tracker-change-type-metadata = 元資料已變化
+tracker-change-type-content = 內容已變化
+tracker-change-type-release = 新版本發布
+tracker-state-up-to-date = 已是最新
+tracker-state-n-unread = { $count ->
+    [other] { $count } 條未讀變化
+   *[other] { $count } 條未讀變化
+}
+tracker-confirm-untrack = 停止追蹤此條目？變化歷史將被刪除。
+

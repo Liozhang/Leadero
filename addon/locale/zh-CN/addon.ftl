@@ -2126,3 +2126,15 @@ multi-agent-task-cancel-confirm = 确认取消？
 multi-agent-task-cancel-yes = 是
 multi-agent-task-cancel-no = 否
 
+tracker-mode-active = 主动监控
+tracker-mode-passive = 被动（仅手动）
+tracker-change-type-metadata = 元数据已变化
+tracker-change-type-content = 内容已变化
+tracker-change-type-release = 新版本发布
+tracker-state-up-to-date = 已是最新
+tracker-state-n-unread = { $count ->
+    [other] { $count } 条未读变化
+   *[other] { $count } 条未读变化
+}
+tracker-confirm-untrack = 停止追踪此条目？变化历史将被删除。
+

@@ -2142,3 +2142,15 @@ multi-agent-task-cancel = Cancel task
 multi-agent-task-cancel-confirm = Cancel?
 multi-agent-task-cancel-yes = Yes
 multi-agent-task-cancel-no = No
+
+tracker-mode-active = Active monitoring
+tracker-mode-passive = Passive (manual only)
+tracker-change-type-metadata = Metadata changed
+tracker-change-type-content = Content changed
+tracker-change-type-release = New release
+tracker-state-up-to-date = Up to date
+tracker-state-n-unread = { $count ->
+    [one] { $count } unread change
+   *[other] { $count } unread changes
+}
+tracker-confirm-untrack = Stop tracking this item? Its change history will be deleted.
