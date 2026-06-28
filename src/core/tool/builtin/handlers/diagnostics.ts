@@ -92,8 +92,6 @@ const SKIP_TOOLS = new Set([
   "read-clipboard", "translate-text",
   // Self-referential
   "smoke-test-tools",
-  // Legacy experience/memory diagnostics (need session context)
-  "diagnose-tool-health",
   // Index building — very slow, should not run in diagnostic loop
   "build-index", "embedding-status",
   // Network-dependent search — may hang without API key
