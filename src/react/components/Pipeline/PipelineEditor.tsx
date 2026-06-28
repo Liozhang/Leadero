@@ -1,44 +1,90 @@
+/**
+ * PipelineEditor — Center editor for a single Pipeline.
+ *
+ * Markdown textarea on the left, live parse preview on the right.
+ * Debounced parse + validate (Promise.all). Errors surface to UI + toast.
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
+import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { addToastAtom } from '../../atoms/chat';
 
 interface Props {
   pipelineId: string;
   onSave: () => void;
 }
 
+type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
+
 export default function PipelineEditor({ pipelineId, onSave }: Props) {
   const [pipeline, setPipeline] = useState<any>(null);
   const [markdown, setMarkdown] = useState('');
   const [parsed, setParsed] = useState<any>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
   const [validation, setValidation] = useState<{ valid: boolean; warnings: string[] } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [saving, setSaving] = useState(false);
-  const debounceRef = useRef<any>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const addToast = useSetAtom(addToastAtom);
 
+  // Load pipeline
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
+    setLoadState('loading');
+    setPipeline(null);
     bridgeRequest('pipeline.get', { id: pipelineId }).then(p => {
-      setPipeline(p);
-      setMarkdown(p?.markdownSource || '');
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [pipelineId]);
+      if (cancelled) return;
+      if (p) {
+        setPipeline(p);
+        setMarkdown(p?.markdownSource ?? '');
+        setLoadState('ready');
+      } else {
+        setLoadState('not-found');
+      }
+    }).catch(e => {
+      if (cancelled) return;
+      setLoadState('error');
+      addToast({
+        message: friendlyErrorMessage(e?.message ?? 'Failed to load pipeline'),
+        severity: 'error',
+      });
+    });
+    return () => { cancelled = true; };
+  }, [pipelineId, addToast, retryCount]);
 
-  // debounce 解析 + 验证
+  // Debounced parse + validate (Promise.all for parallelism)
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (!markdown.trim()) {
+      setParsed(null);
+      setParseError(null);
+      setValidation(null);
+      return;
+    }
+    let cancelled = false;
     debounceRef.current = setTimeout(async () => {
-      if (!markdown) return;
       try {
-        const parseResult = await bridgeRequest('pipeline.parseMarkdown', { markdown });
-        const validateResult = await bridgeRequest('pipeline.validate', { markdown });
+        const [parseResult, validateResult] = await Promise.all([
+          bridgeRequest('pipeline.parseMarkdown', { markdown }),
+          bridgeRequest('pipeline.validate', { markdown }),
+        ]);
+        if (cancelled) return;
         setParsed(parseResult);
+        setParseError(null);
         setValidation(validateResult);
-      } catch {
-        // 解析失败保持上次状态
+      } catch (e: any) {
+        if (cancelled) return;
+        setParsed(null);
+        setParseError(e?.message ?? getString('pipeline-parse-failed'));
       }
     }, 300);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    return () => {
+      cancelled = true;
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [markdown]);
 
   const handleSave = async () => {
@@ -47,18 +93,54 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       await bridgeRequest('pipeline.update', {
         id: pipelineId,
         markdown,
-        changeSummary: 'UI 编辑',
+        changeSummary: getString('pipeline-editor-change-summary'),
       });
+      addToast({ message: getString('pipeline-pipeline-saved'), severity: 'success' });
       onSave();
-    } catch {
-      // 错误由 bridge 层处理
+    } catch (e: any) {
+      addToast({
+        message: friendlyErrorMessage(e?.message ?? 'Failed to save pipeline'),
+        severity: 'error',
+      });
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <div>加载中...</div>;
-  if (!pipeline) return <div>未找到 Pipeline</div>;
+  if (loadState === 'loading') {
+    return <div>{getString('pipeline-loading')}</div>;
+  }
+  if (loadState === 'error') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
+        <div style={{ color: 'var(--accent-red)' }}>{getString('pipeline-load-failed')}</div>
+        <button
+          onClick={() => setRetryCount(c => c + 1)}
+          style={{
+            padding: '4px 12px', cursor: 'pointer',
+            border: '1px solid var(--fill-quinary)', borderRadius: '4px',
+            background: 'var(--fill-secondary)', color: 'var(--text-primary)',
+            fontSize: '12px',
+          }}
+        >
+          {getString('pipeline-retry')}
+        </button>
+      </div>
+    );
+  }
+  if (loadState === 'not-found' || !pipeline) {
+    return (
+      <div style={{ color: 'var(--text-secondary)' }}>
+        {getString('pipeline-pipeline-not-found')}
+      </div>
+    );
+  }
+
+  const panelStyle: React.CSSProperties = {
+    padding: '8px', fontFamily: 'monospace', fontSize: '12px',
+    border: '1px solid var(--fill-quinary)', borderRadius: '4px',
+    background: 'var(--material-sidepane)', color: 'var(--text-primary)',
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' }}>
@@ -66,8 +148,18 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--text-secondary)' }}>
         <span>v{pipeline.version}</span>
         <span>·</span>
-        <span>{pipeline.category}</span>
+        <span>{pipeline.category ?? '-'}</span>
       </div>
+
+      {parseError && (
+        <div style={{
+          padding: '6px 8px', background: 'var(--accent-red-bg)',
+          border: '1px solid var(--accent-red)', borderRadius: '4px',
+          fontSize: '11px', color: 'var(--accent-red)',
+        }}>
+          {getString('pipeline-parse-error-prefix')}: {parseError}
+        </div>
+      )}
 
       {validation && validation.warnings.length > 0 && (
         <div style={{
@@ -79,34 +171,36 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '12px', flex: 1 }}>
+      <div style={{ display: 'flex', gap: '12px', flex: 1, minHeight: '300px' }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: '11px', marginBottom: '4px' }}>Markdown 源</div>
+          <div style={{ fontSize: '11px', marginBottom: '4px' }}>
+            {getString('pipeline-markdown-source')}
+          </div>
           <textarea
             value={markdown}
             onChange={e => setMarkdown(e.target.value)}
             style={{
-              flex: 1, padding: '8px', fontFamily: 'monospace',
-              fontSize: '12px', resize: 'none',
-              border: '1px solid var(--fill-quinary)', borderRadius: '4px',
-              background: 'var(--material-sidepane)',
-              color: 'var(--text-primary)',
+              ...panelStyle,
+              flex: 1, resize: 'none',
             }}
-            placeholder={'# Pipeline 名称\n\n## 步骤\n1. 步骤一 @protocol[protocol-id] {key: value}\n2. 步骤二'}
+            placeholder={getString('pipeline-markdown-placeholder')}
           />
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: '11px', marginBottom: '4px' }}>解析预览</div>
+          <div style={{ fontSize: '11px', marginBottom: '4px' }}>
+            {getString('pipeline-parse-preview')}
+          </div>
           <div style={{
-            flex: 1, padding: '8px', overflow: 'auto',
-            border: '1px solid var(--fill-quinary)', borderRadius: '4px',
-            background: 'var(--fill-quinary)',
+            ...panelStyle,
+            flex: 1, overflow: 'auto', background: 'var(--fill-quaternary)',
           }}>
             {parsed ? (
               <>
-                <div style={{ fontWeight: 600, marginBottom: '8px' }}>{parsed.name || '(未命名)'}</div>
-                {parsed.steps.map((s: any, i: number) => (
+                <div style={{ fontWeight: 600, marginBottom: '8px' }}>
+                  {parsed.name || getString('pipeline-untitled')}
+                </div>
+                {(parsed.steps ?? []).map((s: any, i: number) => (
                   <div key={i} style={{ marginBottom: '4px', fontSize: '12px' }}>
                     <strong>{s.order}.</strong> {s.rawText}
                     {s.protocolId && (
@@ -128,7 +222,11 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
                 )}
               </>
             ) : (
-              <div style={{ color: 'var(--text-secondary)' }}>解析中...</div>
+              <div style={{ color: 'var(--text-secondary)' }}>
+                {parseError
+                  ? getString('pipeline-parse-failed-preview')
+                  : getString('pipeline-empty-markdown')}
+              </div>
             )}
           </div>
         </div>
@@ -138,9 +236,15 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
         <button
           onClick={handleSave}
           disabled={saving}
-          style={{ padding: '6px 16px', cursor: saving ? 'not-allowed' : 'pointer' }}
+          style={{
+            padding: '6px 16px',
+            cursor: saving ? 'not-allowed' : 'pointer',
+            opacity: saving ? 0.6 : 1,
+            border: '1px solid var(--fill-quinary)', borderRadius: '4px',
+            background: 'var(--fill-secondary)', color: 'var(--text-primary)',
+          }}
         >
-          {saving ? '保存中...' : '保存（创建版本快照）'}
+          {saving ? getString('pipeline-saving') : getString('pipeline-save-with-snapshot')}
         </button>
       </div>
     </div>

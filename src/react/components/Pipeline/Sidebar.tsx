@@ -48,7 +48,11 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
     onNew,
   } = props;
 
-  const items = section === 'protocol' ? protocols : pipelines;
+  const items = section === 'protocol'
+    ? protocols
+    : section === 'pipeline'
+      ? pipelines
+      : []; // template section uses EmptyState, no list
 
   /* Group items by category */
   const grouped = items.reduce<Record<string, typeof items>>((acc, item) => {
