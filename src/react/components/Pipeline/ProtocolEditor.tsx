@@ -138,18 +138,19 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
 
   const handleSave = async () => {
     if (!protocol) return;
+    const snapshot = protocol; // freeze state at click time, isolate from in-flight edits
     setSaving(true);
     try {
       await bridgeRequest('protocol.update', {
         id: protocolId,
         changes: {
-          name: protocol.name,
-          category: protocol.category,
-          subcategory: protocol.subcategory,
-          purpose: protocol.purpose,
-          parameters: protocol.parameters,
-          steps: protocol.steps,
-          tags: protocol.tags,
+          name: snapshot.name,
+          category: snapshot.category,
+          subcategory: snapshot.subcategory,
+          purpose: snapshot.purpose,
+          parameters: snapshot.parameters,
+          steps: snapshot.steps,
+          tags: snapshot.tags,
         },
         changeSummary: getString('pipeline-editor-change-summary'),
       });
@@ -164,7 +165,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         version: prev.version + 1,
         updatedAt: newUpdatedAt,
       } : prev);
-      onSave({ name: protocol.name, updatedAt: newUpdatedAt });
+      onSave({ name: snapshot.name, updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
         message: friendlyErrorMessage(e?.message ?? 'Failed to save protocol'),
@@ -252,9 +253,9 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
             const textValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
             return (
               <div key={key} style={{ display: 'flex', gap: '4px', marginBottom: '4px' }}>
-                <input
-                  value={key}
-                  onChange={e => handleParamKeyChange(key, e.target.value)}
+                <ParamKeyInput
+                  keyText={key}
+                  onCommit={newKey => handleParamKeyChange(key, newKey)}
                   style={{ ...inputStyle, flex: 1 }}
                 />
                 <ParamValueInput
@@ -382,6 +383,33 @@ function ParamValueInput({
       onBlur={() => onCommit(buffer)}
       style={style}
       aria-label={`value (${originalType})`}
+    />
+  );
+}
+
+/**
+ * ParamKeyInput — local buffer for parameter key, commits on blur.
+ * Avoids onChange-time conflict checks during intermediate typing states.
+ */
+function ParamKeyInput({
+  keyText,
+  onCommit,
+  style,
+}: {
+  keyText: string;
+  onCommit: (newKey: string) => void;
+  style: React.CSSProperties;
+}) {
+  const [buffer, setBuffer] = useState(keyText);
+  useEffect(() => { setBuffer(keyText); }, [keyText]);
+
+  return (
+    <input
+      value={buffer}
+      onChange={e => setBuffer(e.target.value)}
+      onBlur={() => { if (buffer !== keyText) onCommit(buffer); }}
+      style={style}
+      aria-label="parameter key"
     />
   );
 }

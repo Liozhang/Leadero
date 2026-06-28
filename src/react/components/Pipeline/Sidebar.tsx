@@ -8,6 +8,7 @@
 
 import React from 'react';
 import EmptyState from '../ui/EmptyState';
+import { getString } from '../../utils/locale';
 
 export type SidebarSection = 'protocol' | 'pipeline' | 'template';
 
@@ -29,10 +30,32 @@ interface SidebarProps {
   onNew: () => void;
 }
 
-const SECTION_LABELS: Record<SidebarSection, string> = {
-  protocol: 'Protocol',
-  pipeline: 'Pipeline',
-  template: 'Template',
+const SECTION_LABEL_KEYS: Record<SidebarSection, string> = {
+  protocol: 'pipeline-sidebar-section-protocol',
+  pipeline: 'pipeline-sidebar-section-pipeline',
+  template: 'pipeline-sidebar-section-template',
+};
+
+/* Shared button styles (M2: extract repeated inline style) */
+const actionBtnStyle: React.CSSProperties = {
+  flex: 1,
+  fontSize: '11px',
+  padding: '4px 8px',
+  background: 'transparent',
+  border: '1px solid var(--fill-quinary)',
+  borderRadius: '4px',
+  cursor: 'pointer',
+  color: 'var(--text-primary)',
+};
+
+const tabBtnBase: React.CSSProperties = {
+  flex: 1,
+  padding: '4px 8px',
+  border: '1px solid var(--fill-quinary)',
+  borderRadius: '4px',
+  cursor: 'pointer',
+  fontSize: '11px',
+  color: 'var(--text-primary)',
 };
 
 export default function Sidebar(props: SidebarProps): React.ReactElement {
@@ -72,25 +95,24 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
       flexDirection: 'column',
     }}>
       {/* Section tabs */}
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
-        {(['protocol', 'pipeline', 'template'] as const).map(s => (
-          <button
-            key={s}
-            onClick={() => onSectionChange(s)}
-            style={{
-              flex: 1,
-              padding: '4px 8px',
-              background: section === s ? 'var(--fill-secondary)' : 'transparent',
-              border: '1px solid var(--fill-quinary)',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '11px',
-              color: 'var(--text-primary)',
-            }}
-          >
-            {SECTION_LABELS[s]}
-          </button>
-        ))}
+      <div role="tablist" style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
+        {(['protocol', 'pipeline', 'template'] as const).map(s => {
+          const active = section === s;
+          return (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={active}
+              onClick={() => onSectionChange(s)}
+              style={{
+                ...tabBtnBase,
+                background: active ? 'var(--fill-secondary)' : 'transparent',
+              }}
+            >
+              {getString(SECTION_LABEL_KEYS[s])}
+            </button>
+          );
+        })}
       </div>
 
       {/* Action buttons */}
@@ -98,43 +120,37 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
         <button
           onClick={onRefresh}
           disabled={loading}
+          aria-label={getString('pipeline-sidebar-refresh')}
           style={{
-            flex: 1,
-            fontSize: '11px',
-            padding: '4px 8px',
-            background: 'transparent',
-            border: '1px solid var(--fill-quinary)',
-            borderRadius: '4px',
+            ...actionBtnStyle,
             cursor: loading ? 'not-allowed' : 'pointer',
             opacity: loading ? 0.5 : 1,
           }}
         >
-          {loading ? '...' : 'Refresh'}
+          {loading ? '…' : getString('pipeline-sidebar-refresh')}
         </button>
         <button
           onClick={onNew}
-          style={{
-            flex: 1,
-            fontSize: '11px',
-            padding: '4px 8px',
-            background: 'transparent',
-            border: '1px solid var(--fill-quinary)',
-            borderRadius: '4px',
-            cursor: 'pointer',
-          }}
+          aria-label={getString('pipeline-sidebar-new')}
+          style={actionBtnStyle}
         >
-          + New
+          {getString('pipeline-sidebar-new')}
         </button>
       </div>
 
       {/* Content area */}
       <div style={{ flex: 1, overflow: 'auto' }}>
         {section === 'template' ? (
-          <EmptyState title="Templates (Phase 3)" desc="Preset templates coming soon" />
+          <EmptyState
+            title={getString('pipeline-sidebar-templates-title')}
+            desc={getString('pipeline-sidebar-templates-desc')}
+          />
         ) : items.length === 0 ? (
           <EmptyState
-            title="No items"
-            desc={`Click + New to create a ${SECTION_LABELS[section]}`}
+            title={getString('pipeline-sidebar-no-items')}
+            desc={getString('pipeline-sidebar-no-items-desc', {
+              type: getString(SECTION_LABEL_KEYS[section]),
+            })}
           />
         ) : (
           Object.entries(grouped).map(([category, list]) => (
@@ -151,21 +167,27 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
               {list.map(item => {
                 const isSelected = selection?.id === item.id;
                 return (
-                  <div
+                  <button
                     key={item.id}
                     onClick={() => onSelect({ kind: section, id: item.id })}
+                    aria-pressed={isSelected}
+                    aria-label={item.name}
                     style={{
+                      display: 'block',
+                      width: '100%',
+                      textAlign: 'left',
                       padding: '6px 8px',
                       cursor: 'pointer',
                       borderRadius: '4px',
                       background: isSelected ? 'var(--fill-secondary)' : 'transparent',
+                      border: 'none',
                       fontSize: '12px',
                       color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
                       transition: 'background 0.15s',
                     }}
                   >
                     {item.name}
-                  </div>
+                  </button>
                 );
               })}
             </div>

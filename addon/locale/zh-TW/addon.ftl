@@ -323,6 +323,15 @@ pipeline-field-tags = 標籤
 pipeline-tags-placeholder = 逗號分隔的標籤
 pipeline-section-parameters = 參數字典
 pipeline-section-steps = 步驟
+pipeline-sidebar-new = + 新建
+pipeline-sidebar-no-items = 暂无条目
+pipeline-sidebar-no-items-desc = 點擊 + 新建創建{ $type }
+pipeline-sidebar-refresh = 重新整理
+pipeline-sidebar-section-pipeline = Pipeline
+pipeline-sidebar-section-protocol = Protocol
+pipeline-sidebar-section-template = Template
+pipeline-sidebar-templates-desc = 預設模板即將到來
+pipeline-sidebar-templates-title = 模板（Phase 3）
 pipeline-add-param = + 新增參數
 pipeline-remove-param = 移除參數
 pipeline-add-step = + 新增步驟
@@ -2156,9 +2165,6 @@ tracker-change-type-metadata = 元資料已變化
 tracker-change-type-content = 內容已變化
 tracker-change-type-release = 新版本發布
 tracker-state-up-to-date = 已是最新
-tracker-state-n-unread = { $count ->
-    [other] { $count } 條未讀變化
-   *[other] { $count } 條未讀變化
-}
+tracker-state-n-unread = { $count } 條未讀變化
 tracker-confirm-untrack = 停止追蹤此條目？變化歷史將被刪除。
 
