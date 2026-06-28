@@ -126,7 +126,9 @@ export function serializeStepsToMarkdown(name: string, steps: PipelineStep[], no
   for (const step of steps) {
     let line = `${step.order}. ${step.rawText}`;
     if (step.protocolId) {
-      line = `${step.order}. ${step.rawText.replace(`[${step.protocolId}]`, '')} @protocol[${step.protocolId}]`.replace(/\s+/g, ' ').trim();
+      // Remove [protocolId] from rawText if present (idempotent)
+      const textWithoutProtocolRef = step.rawText.replace(`[${step.protocolId}]`, '').trim();
+      line = `${step.order}. ${textWithoutProtocolRef} @protocol[${step.protocolId}]`.replace(/\s+/g, ' ').trim();
     }
     if (step.parametersOverride && Object.keys(step.parametersOverride).length > 0) {
       const paramsStr = Object.entries(step.parametersOverride)
