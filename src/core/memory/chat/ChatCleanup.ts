@@ -2,7 +2,7 @@
  * Session / soul / global cleanup operations.
  *
  * These cascade deletes across multiple Leadero tables that reference chat
- * sessions (agent_sessions, experience_log, reflections, summary-tier memory,
+ * sessions (agent_sessions, reflections, summary-tier memory,
  * token_usage). The related-table ensure step dynamically imports sibling
  * stores so initialization happens lazily and only when a cleanup is requested.
  */
@@ -14,24 +14,21 @@ import { SAFE_BATCH_SIZE } from "../../../utils/constants";
  * Ensure all related stores are initialized before cascading deletes.
  *
  * This is required because the related tables (leadero_agent_sessions,
- * leadero_experience_log, etc.) may not exist yet if a cleanup runs before
+ * leadero_memory, etc.) may not exist yet if a cleanup runs before
  * those stores have been initialized. We dynamically import + initialize
  * them on demand rather than at module load (avoids circular import issues).
  */
 export async function ensureRelatedTables(): Promise<void> {
   const [
-    { default: experienceStore },
     { default: agentSessionStore },
     { default: memoryStore },
     { default: tokenUsageStore },
   ] = await Promise.all([
-    import("../../experience/ExperienceStore"),
     import("../../agent/AgentSessionStore"),
     import("../MemoryStore"),
     import("../../ai/TokenUsageStore"),
   ]);
   await Promise.all([
-    experienceStore.initialize(),
     agentSessionStore.initialize(),
     memoryStore.initialize(),
     tokenUsageStore.initialize(),
@@ -57,10 +54,6 @@ export async function deleteSession(id: string): Promise<void> {
     );
     await Zotero.DB.queryAsync(
       "DELETE FROM leadero_agent_sessions WHERE leader_session_id = ?",
-      [id],
-    );
-    await Zotero.DB.queryAsync(
-      "DELETE FROM leadero_experience_log WHERE session_id = ?",
       [id],
     );
     await Zotero.DB.queryAsync(
@@ -119,10 +112,6 @@ export async function clearSoulHistory(soulId: string): Promise<void> {
           batch,
         );
         await Zotero.DB.queryAsync(
-          `DELETE FROM leadero_experience_log WHERE session_id IN (${placeholders}) AND soul_id = ?`,
-          [...batch, soulId],
-        );
-        await Zotero.DB.queryAsync(
           `DELETE FROM leadero_memory WHERE tier = 'summary' AND key IN (${placeholders})`,
           batch,
         );
@@ -152,7 +141,6 @@ export async function clearAllHistory(): Promise<void> {
     // Clear related tables that reference chat sessions
     await Zotero.DB.queryAsync("DELETE FROM leadero_agent_permissions");
     await Zotero.DB.queryAsync("DELETE FROM leadero_agent_sessions");
-    await Zotero.DB.queryAsync("DELETE FROM leadero_experience_log");
     await Zotero.DB.queryAsync("DELETE FROM leadero_memory WHERE tier = 'summary'");
 
     // Clear primary chat tables

@@ -32,7 +32,7 @@ import { MetadataVerifier } from "../verification/MetadataVerifier";
 
 import { AgentApprovalManager } from "./AgentApprovalManager";
 import { AgentStateMachine } from "./AgentStateMachine";
-import { isRecoverableError, isContextOverflowError, extractErrorMessage, getRetryDelay, classifyAIProviderError } from "./agentErrors";
+import { isRecoverableError, isContextOverflowError, extractErrorMessage, getRetryDelay } from "./agentErrors";
 
 // Extracted sub-modules
 import { buildInitialMessages, appendUserMessageWithContext } from "./initialContextBuilder";
@@ -69,8 +69,6 @@ class AgentEngine {
   private _contextWarningSent = false;
   private consecutiveErrorInjections = 0;
   private http500RetryCount = 0;
-  /** Throttle: last time an AI provider error was recorded to tool_metrics. */
-  private _lastAIErrorRecordAt = 0;
   /** Last known real promptTokens from API response, for accurate context trigger. */
   private _lastPromptTokens = 0;
   private _lastTotalChars = 0;
@@ -201,7 +199,6 @@ class AgentEngine {
     this._contextWarningSent = false;
     this.consecutiveErrorInjections = 0;
     this.http500RetryCount = 0;
-    this._lastAIErrorRecordAt = 0;
     this._lastPromptTokens = 0;
     this._lastTotalChars = 0;
 
@@ -544,26 +541,6 @@ class AgentEngine {
           role: "user",
           content: "The previous API call failed. Please decide whether to retry with different parameters, try an alternative approach, or summarize what you have so far.",
         });
-
-        // Record AI provider failure to tool_metrics for diagnostics (fire-and-forget, throttled)
-        const aiErrorType = classifyAIProviderError(e);
-        const now = Date.now();
-        // Throttle: only record once per second per feature to avoid DB write amplification
-        // during rapid consecutive errors (e.g. MAX_ERROR_INJECTIONS loop).
-        if (!this._lastAIErrorRecordAt || now - this._lastAIErrorRecordAt > 1000) {
-          this._lastAIErrorRecordAt = now;
-          (async () => {
-            try {
-              const { default: toolMetricsManager } = await import("../experience/ToolMetricsManager");
-              await toolMetricsManager.recordCall({
-                toolId: `__ai_provider__:${feature}`,
-                success: false,
-                durationMs: 0,
-                errorType: aiErrorType,
-              });
-            } catch { /* non-critical */ }
-          })();
-        }
 
         continue;
       }
@@ -1007,8 +984,7 @@ class AgentEngine {
   }
 
   /**
-   * Trigger post-session cleanup — fire-and-forget, must not block the response.
-   * Probabilistic cleanup of old experience_log entries (~1/20 sessions).
+   * Trigger post-session summary generation — fire-and-forget, must not block the response.
    */
   private triggerSessionReflection(
     sessionId: string,
@@ -1020,19 +996,6 @@ class AgentEngine {
 
     (async () => {
       try {
-        // Cleanup old experience_log entries
-        {
-          const { default: experienceStore } = await import("../experience/ExperienceStore");
-          const rowCount = await experienceStore.count();
-          // Force cleanup when table exceeds 50,000 rows
-          if (rowCount > 50_000) {
-            await experienceStore.cleanupOlderThan(60);
-          } else if (Math.random() < 0.1) {
-            // ~1/10 sessions: standard 90-day cleanup
-            await experienceStore.cleanupOlderThan(90);
-          }
-        }
-
         // Generate session summary for long sessions (>6 user/assistant messages)
         // Skip if compaction already persisted a summary this execution
         const dialogMsgs = messages.filter(m => m.role === "user" || m.role === "assistant");
@@ -1052,17 +1015,6 @@ class AgentEngine {
           } catch {
             // Summary generation must not throw to the caller
           }
-        }
-
-        // P3-#18: Experience reflection — statistical analysis of tool usage patterns
-        try {
-          const { reflect } = await import("../experience/ExperienceReflector");
-          const insights = await reflect({ sessionId });
-          if (insights.length > 0) {
-            Zotero.debug(`[Leadero] ExperienceReflector: ${insights.length} insights generated`);
-          }
-        } catch {
-          // Reflection must not throw to the caller
         }
       } catch {
         // Cleanup must never throw to the caller

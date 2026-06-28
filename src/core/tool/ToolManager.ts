@@ -19,7 +19,6 @@ import { getString } from "../../utils/locale";
 import { truncate } from "../../utils/truncate";
 import toolResultCache from "../cache/ToolResultCache";
 import providerHealthChecker from "../search/ProviderHealthChecker";
-import type { ErrorType } from "../../types/experience";
 import {
   translateAndSummarize,
   deepLiteratureReview,
@@ -604,23 +603,16 @@ export class ToolManager {
     const toolArgs = toolCall.function.arguments;
     const isWrite = ToolManager.isWriteTool(toolName);
 
-    // Skip experience recording for cache hits — they were already recorded
-    // when the original execution happened.
+    // Read tools: return cached result if available (write tools bypass cache)
     if (!isWrite) {
       const cached = toolResultCache.get(toolName, toolArgs);
       if (cached) return cached;
     }
 
-    const start = Date.now();
     const result = await this.executeToolCallInternal(toolCall, sessionId);
-    const durationMs = Date.now() - start;
-    this.recordExperience(toolName, toolArgs, result, durationMs, sessionId);
     return result;
   }
 
-  /**
-   * Internal execution logic — separated so experience recording wraps it cleanly.
-   */
   private async executeToolCallInternal(
     toolCall: AIToolCall,
     sessionId?: string,
@@ -785,77 +777,6 @@ export class ToolManager {
     }
   }
 
-  // ── Experience recording ─────────────────────────────
-
-  /**
-   * Record tool execution to experience_log and update tool_metrics.
-   * Fire-and-forget: errors here must not propagate to the caller.
-   */
-  private async recordExperience(
-    toolName: string,
-    toolArgs: string,
-    result: ToolExecutionResult,
-    durationMs: number,
-    sessionId?: string,
-  ): Promise<void> {
-    try {
-      const { default: experienceStore } = await import("../experience/ExperienceStore");
-      const { default: toolMetricsManager } = await import("../experience/ToolMetricsManager");
-
-      const errorType = this.classifyError(result);
-      const resultData = result.data;
-      const resultSize = typeof resultData === "string"
-        ? resultData.length
-        : resultData ? JSON.stringify(resultData).length : 0;
-
-      // Truncate input summary to avoid flooding the DB
-      let inputSummary = "";
-      try {
-        inputSummary = truncate(toolArgs, 200);
-      } catch { /* ignore */ }
-
-      await experienceStore.record({
-        sessionId: sessionId || "",
-        soulId: "__global__",
-        toolId: toolName,
-        inputSummary,
-        success: result.success,
-        errorType: result.success ? undefined : errorType,
-        errorDetail: result.success ? undefined : (result.error || "").slice(0, 500),
-        durationMs,
-        tokensUsed: 0,
-        resultSize,
-      });
-
-      await toolMetricsManager.recordCall({
-        toolId: toolName,
-        success: result.success,
-        durationMs,
-        errorType: result.success ? undefined : errorType,
-        resultSize,
-      });
-    } catch {
-      // Experience recording must never propagate to the caller
-    }
-  }
-
-  /**
-   * Classify execution errors into the ErrorType taxonomy.
-   */
-  private classifyError(result: ToolExecutionResult): ErrorType {
-    if (result.success) return "unknown"; // shouldn't be called for successes
-    const msg = (result.error || "").toLowerCase();
-
-    if (msg.includes("validation") || msg.includes("missing required") || msg.includes("must be")) return "validation";
-    if (msg.includes("timeout") || msg.includes("timed out")) return "timeout";
-    if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("429")) return "rate_limit";
-    if (msg.includes("unauthorized") || msg.includes("auth") || msg.includes("permission") || msg.includes("403") || msg.includes("401")) return "auth_error";
-    if (msg.includes("no result") || msg.includes("empty") || msg.includes("not found") || msg.includes("no item")) return "empty_result";
-    if (msg.includes("api") || msg.includes("network") || msg.includes("fetch") || msg.includes("request failed")) return "api_error";
-
-    return "unknown";
-  }
-
   /**
    * Sanitize preState for diff display — truncate large content
    * (full note HTML) to keep timeline metadata compact.
@@ -875,18 +796,6 @@ export class ToolManager {
 
     // Arrays (tags, collections, etc.) — keep as-is
     return preState;
-  }
-
-  /**
-   * Get effectiveness stats for a tool from the experience system.
-   */
-  async getEffectiveness(toolId: string): Promise<{ successRate: number; avgDurationMs: number; totalCalls: number } | null> {
-    try {
-      const { default: toolMetricsManager } = await import("../experience/ToolMetricsManager");
-      return await toolMetricsManager.getEffectiveness(toolId);
-    } catch {
-      return null;
-    }
   }
 }
 

@@ -25,10 +25,6 @@ export const TABLE_GROUPS: Record<string, string[]> = {
     "leadero_agents",
     "leadero_routes",
   ],
-  experience: [
-    "leadero_experience_log",
-    "leadero_tool_metrics",
-  ],
   token: ["leadero_token_usage"],
   embeddings: ["leadero_embeddings"],
   reading: ["leadero_reading_time", "leadero_reading_progress"],
