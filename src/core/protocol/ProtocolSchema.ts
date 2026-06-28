@@ -1,10 +1,27 @@
-// src/core/protocol/ProtocolSchema.ts
+/**
+ * ProtocolSchema - Database schema initialization for Protocol/Pipeline Manager
+ *
+ * Creates and migrates five tables:
+ * - leadero_protocols: Protocol metadata + flexible parameter dictionary
+ * - leadero_pipelines: Pipeline metadata + markdown source
+ * - leadero_pipeline_steps: Parsed step sequence per pipeline
+ * - leadero_protocol_versions: Protocol version snapshots (audit trail)
+ * - leadero_pipeline_versions: Pipeline version snapshots
+ *
+ * Schema version is persisted in leadero_schema_versions (per-module row "protocol"),
+ * shared pattern with BrainSchema.
+ *
+ * @module core/protocol/ProtocolSchema
+ */
 
 const SCHEMA_VERSION = 1;
 const SCHEMA_NAME = 'protocol';
 
 class ProtocolSchema {
+  private initialized = false;
+
   async initialize(): Promise<void> {
+    if (this.initialized) return;
     let currentVersion = 0;
     try {
       const versionRows = await Zotero.DB.queryAsync(
@@ -18,7 +35,8 @@ class ProtocolSchema {
 
     if (currentVersion >= SCHEMA_VERSION) return;
 
-    await Zotero.DB.executeTransaction(async () => {
+    try {
+      await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
         `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
       );
@@ -129,6 +147,12 @@ class ProtocolSchema {
         [SCHEMA_NAME, SCHEMA_VERSION]
       );
     });
+
+      this.initialized = true;
+    } catch (e) {
+      Zotero.debug("[Leadero] ProtocolSchema initialize error: " + e);
+      throw e;
+    }
   }
 }
 
