@@ -35,3 +35,6 @@ test_out.json
 /AUDIT_*.md
 *.bak
 tmp/
+
+# Visual Companion (brainstorming mockups)
+.superpowers/
