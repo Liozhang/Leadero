@@ -1,7 +1,17 @@
 // src/core/protocol/ProtocolVersionStore.ts
 
 import type { ProtocolVersion } from './types';
+import type { Protocol } from './types';
 import ProtocolStore from './ProtocolStore';
+
+function safeJsonParse<T>(value: string | null | undefined, fallback: T): T {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
 
 class ProtocolVersionStoreClass {
   async list(protocolId: string): Promise<ProtocolVersion[]> {
@@ -13,7 +23,7 @@ class ProtocolVersionStoreClass {
       id: r.id,
       protocolId: r.protocol_id,
       version: r.version,
-      snapshot: JSON.parse(r.snapshot),
+      snapshot: safeJsonParse<Protocol>(r.snapshot, {} as Protocol),
       changeSummary: r.change_summary || undefined,
       changedBy: r.changed_by,
       createdAt: r.created_at,
@@ -27,7 +37,8 @@ class ProtocolVersionStoreClass {
     )) as any[];
     if (rows.length === 0) return false;
 
-    const snapshot = JSON.parse(rows[0].snapshot);
+    const snapshot = safeJsonParse<Protocol | null>(rows[0].snapshot, null);
+    if (!snapshot) return false;
     await ProtocolStore.update(protocolId, {
       name: snapshot.name,
       category: snapshot.category,

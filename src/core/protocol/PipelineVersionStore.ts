@@ -1,7 +1,17 @@
 // src/core/protocol/PipelineVersionStore.ts
 
 import type { PipelineVersion } from './types';
+import type { Pipeline } from './types';
 import PipelineStore from './PipelineStore';
+
+function safeJsonParse<T>(value: string | null | undefined, fallback: T): T {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
 
 class PipelineVersionStoreClass {
   async list(pipelineId: string): Promise<PipelineVersion[]> {
@@ -13,7 +23,7 @@ class PipelineVersionStoreClass {
       id: r.id,
       pipelineId: r.pipeline_id,
       version: r.version,
-      snapshot: JSON.parse(r.snapshot),
+      snapshot: safeJsonParse<Pipeline>(r.snapshot, {} as Pipeline),
       changeSummary: r.change_summary || undefined,
       changedBy: r.changed_by,
       createdAt: r.created_at,
@@ -27,7 +37,9 @@ class PipelineVersionStoreClass {
     )) as any[];
     if (rows.length === 0) return false;
 
-    const snapshot = JSON.parse(rows[0].snapshot);
+    const snapshot = safeJsonParse<Pipeline | null>(rows[0].snapshot, null);
+    if (!snapshot || !snapshot.markdownSource) return false;
+
     await PipelineStore.updateMarkdown(pipelineId, snapshot.markdownSource, `恢复到 v${version}`);
     return true;
   }
