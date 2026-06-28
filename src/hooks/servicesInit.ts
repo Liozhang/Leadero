@@ -31,6 +31,8 @@ import * as TrackingStore from "../core/tracking/TrackingStore";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
+import ProtocolStore from "../core/protocol/ProtocolStore";
+import PipelineStore from "../core/protocol/PipelineStore";
 import { getPref, getPrefDynamic } from "../utils/prefs";
 
 export async function servicesInit(): Promise<void> {
@@ -447,6 +449,8 @@ export async function servicesInit(): Promise<void> {
     readingTimeStore,
     domainEntityStore,
     SessionRepo,
+    protocolStore: ProtocolStore,
+    pipelineStore: PipelineStore,
   };
 
   registerItemDeleteObserver();
