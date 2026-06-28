@@ -308,6 +308,7 @@ tools-open-prefs = Leadero Preferences
 reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Cron Messages
+tools-open-pipeline-manager = Protocol/Pipeline Manager
 tools-cron-enable = Enable Cron
 tools-cron-disable = Disable Cron
 
@@ -2109,6 +2110,8 @@ leadero-semantic-search-window =
     .title = Leadero Semantic Search
 leadero-usage-window =
     .title = Leadero Usage Statistics
+leadero-pipeline-window =
+    .title = Leadero Protocol/Pipeline Manager
 leadero-chat-window =
     .title = Leadero Chat
 

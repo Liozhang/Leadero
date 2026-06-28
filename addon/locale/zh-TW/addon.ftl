@@ -309,6 +309,7 @@ tools-open-prefs = Leadero 偏好設置
 reader-explain = 解釋選中文本
 reader-translate = 翻譯選中文本
 tools-open-cron-manager = Cron 定時訊息
+tools-open-pipeline-manager = Protocol/Pipeline 管理器
 tools-cron-enable = 啓用定時任務
 tools-cron-disable = 禁用定時任務
 
@@ -2091,6 +2092,8 @@ leadero-semantic-search-window =
     .title = Leadero 語義搜索
 leadero-usage-window =
     .title = Leadero 用量統計
+leadero-pipeline-window =
+    .title = Leadero Protocol/Pipeline 管理器
 leadero-chat-window =
     .title = Leadero 對話
 
