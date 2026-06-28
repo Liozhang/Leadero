@@ -55,3 +55,22 @@
 - **正确模式（UsageWindowManager 一直对）**: Manager 的 unload handler 只清空 Manager 状态（`this.xxxWin = null; this.bridge = null`），**不调 destroy**。bridge.destroy 由 XUL 入口文件的 onUnload 用**模块级 `_bridge` 变量**处理（不跨窗口混淆）。新增 Manager 必须遵循此模式。
 - **复制-演进反模式代价**: Brain/Discovery/Research 三个 Manager 从 Usage 复制，但复制时引入了 `bridge?.destroy()` 调用，导致 race。UsageWindowManager 的"正确设计"没有回流到其他三个。
 - **诊断方法**: 用集成测试 hook `BaseWindowBridge.prototype.destroy`（capture stack trace），比 Zotero.debug 可靠——scaffold stdout 不抓 Zotero.debug 输出，但抓测试 `debug()` 调用。`test/i18n-flow.spec.js` 是本次定位的核心工具，未来类似 bug 可参考其 hook 模式。
+
+## Cleanup / Notifier 时序（重要）
+- **Zotero 删除 regular item 时先递归删子 items 再触发父 delete 通知(2026-06-28)**: `zotero/xpcom/data/item.js:5538-5548` 显示 erase regular item 时先用 SQL 查所有子 notes/attachments itemID，递归调用每个子的 `erase()`（每个子触发独立 delete 通知），最后才删父 item + 触发父 delete 通知。**后果**：Leadero 的 `basic.ts:111-124` 在收到父 delete 通知时调 `item.getNotes()` 想拿子 noteID 来清版本，但此时子 notes 已从 DB 删除，`getNotes()` 返回空数组，**笔记版本清理静默失效**，`leadero_note_versions` 累积孤儿。第 124 行 `catch { /* item may be unloaded on delete */ }` 静默吞错掩盖了问题。
+- **修复方案（orphan sweep 兜底）**: 模仿 `PdfChunkStore.deleteOrphans`，给 `NoteVersionStore` 加 `deleteOrphans()` 方法（`DELETE FROM ... WHERE note_id NOT IN (SELECT itemID FROM itemNotes)`），在 item delete 处理末尾扫一次。即使 per-note 清理因时序竞争失效，orphan sweep 也能兜底。**新代码遇到依赖 Zotero 数据完整性的清理时，必须配 orphan sweep，不能假设 `getNotes()`/`getAttachments()` 在 delete 事件里还能正常工作**。
+- **Notifier 监听选择（trash vs delete）**: `Zotero.Items.trashTx()` 触发 `'trash'` 事件 + `'modify'` 事件，`eraseTx()` 触发 `'delete'` 事件。Leadero 的 `basic.ts:71` 只监听 `event === "delete"`（不监听 trash）——用户从垃圾桶恢复时不会因提前清理丢数据。`ItemMetricsTracker` 监听 `delete || trash` 是例外（metrics 是缓存，可以更激进清）。**新加清理逻辑默认监听 delete-only**，除非有明确理由提前到 trash。
+
+## Cleanup / 统计数据保留（重要）
+- **`DELETE FROM ... WHERE item_id IN (...)` 会追溯改写历史统计(2026-06-28)**: `TokenUsageStore.getStats` 用 `SELECT SUM(total_tokens) FROM leadero_token_usage WHERE created_at BETWEEN ...` 实时聚合现存记录。删 item 时 `DELETE FROM leadero_token_usage WHERE item_id = ?` 物理删除行 → 历史月份的"本月 token 用量"立刻减少。`ReadingTimeStore` 同模式,`getHeatmapData` 也会出现历史日期变空白。**用户直觉**：账单 = 历史事实，不应被追溯改写（电信/信用卡/云服务账单都是只追加）。
+- **修复方案（UPDATE NULL 替代 DELETE）**: 改名 `deleteByItemIds → clearItemIds`，SQL 改为 `UPDATE ... SET item_id = NULL WHERE item_id IN (...)`。行保留，SUM 不变，只是 `byItem` breakdown 多一个"未知条目"分桶。**规则：账单/统计类数据（token 用量、阅读时间、引用数）必须保留行；索引/缓存类数据（embedding、pdf chunks、metrics）可以物理删除**。
+- **SQLite NOT NULL → NULL 必须 CREATE-new + INSERT + DROP + RENAME(2026-06-28)**: `leadero_reading_time.item_id` 是 NOT NULL（旧 schema），要支持 UPDATE NULL 必须先改 nullable。SQLite 不能直接 ALTER NOT NULL，标准迁移：CREATE TABLE _v2 (nullable) → INSERT INTO _v2 SELECT 所有字段 FROM 旧表 → DROP TABLE 旧表 → ALTER TABLE _v2 RENAME TO 旧表名 → 重建索引。整个流程必须在 `executeTransaction` 内（失败回滚不丢数据）。用 `if (currentVersion === 1)` 守护，fresh install（currentVersion=0）直接 CREATE v2 schema 跳过重建。
+- **清理指针 vs 清理内容**：itemID 是"指针"，description/excerpt/消息是"内容"。删除 item 时，**只清指针，保留内容**。概念跨 item 共享时尤其重要——`leadero_academic_knowledge.source_item_ids` JSON 数组里只移除被删 itemID，concept 本身保留（因为同一概念被 N 篇论文共享）。`DomainEntityStore.related_item_ids`、`entity_evidence.parent_item_id`、`chat_sessions.context.itemId` 都遵循此模式。参照 `AcademicBrainStore.cleanupForItems`（已正确实现）作为模板。
+- **JSON 数组里的 itemID 不能用 SQL LIKE 删除(2026-06-28)**: `LIKE '%"itemId":123%'` 会误匹配字符串内容里的相同数字。正确做法：`SELECT 所有候选行 → 应用层 JSON.parse + Array.filter + Set.has → 事务批量 UPDATE`。损坏 JSON 的行 try/catch 跳过，不"修复"用户数据。`AcademicBrainStore.cleanupForItems`、`DomainEntityStore.removeItemReferences`、`SessionRepo._scrubContextFields` 都是此模式。
+
+## Cleanup / 反复出现的模式（重要）
+- **新加 itemID 关联数据时必须同步加 delete 清理**: 每次给 Leadero 加新表/字段引用 Zotero itemID 时，必须在 `basic.ts` 的 item delete `Promise.allSettled` 数组里同步加清理调用。否则就累积孤儿引用，长期导致 UI 跳转失败、统计错乱。`getUnifiedItemView` 这类视图会暴露悬空引用给用户。
+- **清理方法必须失败容错**: 用 `Promise.allSettled`（不是 `Promise.all`）+ 每个 store 内部 try/catch + `Zotero.debug` log。一个 store 失败不能阻塞其他清理。但 fire-and-forget IIFE 的代价是失败被静默吞掉——配 orphan sweep 兜底，或加自检脚本定期扫描。
+- **测试基础设施前置**: 新加 store 方法时，先在 `servicesInit.ts` 的 `(_globalThis as any).addon.<namespace>` 暴露（参照 tracking、cleanup 两个 namespace），集成测试通过 `Zotero.Leadero.<namespace>.<store>` 访问，不依赖 ES import（spec.js 在 Zotero 内不一定支持）。
+- **commit 时 `git status` 自检**: subagent commit 时容易把工作区无关文件（如 tracking 修改）一起 commit。实施者必须 `git status` 确认只 add 本任务相关文件。本次 Task 0 implementer 把工作区遗留的 tracking 修改 split 成 2 个 commit 混入 feature branch——虽然内容是真实 bug fix 不算坏，但 branch 历史不纯净。
+
