@@ -145,6 +145,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "sep-4", type: "separator" },
     // ── System ──
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
+    { id: "open-pipeline-manager", l10n: "tools-open-pipeline-manager", action: "openPipelineManager" },
   ];
 
   for (const item of items) {
