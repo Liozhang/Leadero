@@ -61,6 +61,7 @@ export async function servicesInit(): Promise<void> {
     "ItemMetricsSchema", "CASSSchema", "CASSStore",
     "WarningListSchema", "WarningListStore",
     "BeallsListSchema",
+    "ProtocolSchema",
   ];
 
   // F1: Recover stale 'mining' domains left from a previous unclean shutdown.
@@ -99,7 +100,7 @@ export async function servicesInit(): Promise<void> {
   const [brainSchema, academicBrainStore, tokenUsageStore, domainSchema,
     domainEntityStore, readingTimeStore, pendingRefStore, jcrSchema,
     jcrStore, itemMetricsSchema, cassSchema, cassStore,
-    warningListSchema, warningListStore, beallsListSchema] =
+    warningListSchema, warningListStore, beallsListSchema, protocolSchema] =
     await Promise.all([
       import("../core/brain/schema"),
       import("../core/brain/AcademicBrainStore"),
@@ -116,6 +117,7 @@ export async function servicesInit(): Promise<void> {
       import("../core/data/WarningListSchema"),
       import("../core/data/WarningListStore"),
       import("../core/data/BeallsListSchema"),
+      import("../core/protocol/ProtocolSchema"),
     ]).then(modules => modules.map(m => m.default));
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
@@ -150,6 +152,7 @@ export async function servicesInit(): Promise<void> {
     warningListSchema.initialize(),
     warningListStore.initialize(),
     beallsListSchema.initialize(),
+    protocolSchema.initialize(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
