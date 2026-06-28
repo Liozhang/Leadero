@@ -25,6 +25,9 @@ import { truncate } from '../utils/truncate';
 import noteVersionStore from '../core/notes/NoteVersionStore';
 import modelRouter from '../core/ai/ModelRouter';
 import taskRegistry from '../core/agent/TaskRegistry';
+import ProtocolStore from '../core/protocol/ProtocolStore';
+import PipelineStore from '../core/protocol/PipelineStore';
+import { parseMarkdown, validateMarkdown } from '../core/protocol/MarkdownPipelineParser';
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -550,6 +553,46 @@ export function buildLeaderoAPI(): LeaderoAPI {
       markNotified: async (taskId: string) => {
         taskRegistry.update(taskId, { notified: true });
         return { marked: true };
+      },
+    },
+    protocol: {
+      list: async (filter?: any) => {
+        return ProtocolStore.list(filter || {});
+      },
+      get: async (id: string) => {
+        return ProtocolStore.get(id);
+      },
+      create: async (data: any) => {
+        return ProtocolStore.create(data);
+      },
+      update: async (id: string, changes: any, changeSummary?: string) => {
+        return ProtocolStore.update(id, changes, changeSummary);
+      },
+      delete: async (id: string) => {
+        await ProtocolStore.softDelete(id);
+      },
+    },
+    pipeline: {
+      list: async (filter?: any) => {
+        return PipelineStore.list(filter || {});
+      },
+      get: async (id: string) => {
+        return PipelineStore.get(id);
+      },
+      create: async (data: any) => {
+        return PipelineStore.create(data);
+      },
+      update: async (id: string, markdown: string, changeSummary?: string) => {
+        return PipelineStore.updateMarkdown(id, markdown, changeSummary);
+      },
+      delete: async (id: string) => {
+        await PipelineStore.softDelete(id);
+      },
+      parseMarkdown: async (markdown: string) => {
+        return parseMarkdown(markdown);
+      },
+      validate: async (markdown: string) => {
+        return validateMarkdown(markdown);
       },
     },
   };

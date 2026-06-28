@@ -152,6 +152,22 @@ export interface LeaderoAPI {
     /** 标记任务为已读（清除 unread 标记） */
     markNotified(taskId: string): Promise<{ marked: boolean }>;
   };
+  protocol: {
+    list(filter?: any): Promise<any[]>;
+    get(id: string): Promise<any | null>;
+    create(data: any): Promise<any>;
+    update(id: string, changes: any, changeSummary?: string): Promise<any | null>;
+    delete(id: string): Promise<void>;
+  };
+  pipeline: {
+    list(filter?: any): Promise<any[]>;
+    get(id: string): Promise<any | null>;
+    create(data: any): Promise<any>;
+    update(id: string, markdown: string, changeSummary?: string): Promise<any | null>;
+    delete(id: string): Promise<void>;
+    parseMarkdown(markdown: string): Promise<any>;
+    validate(markdown: string): Promise<any>;
+  };
 }
 
 /** Events dispatched by React → Main bundle */

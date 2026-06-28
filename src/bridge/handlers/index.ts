@@ -18,6 +18,17 @@ import { handleResearchStart, handleResearchCancel, handleResumeResearch, handle
 import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
 import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage, handleCompactSession } from './session';
 import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleGetUndoState, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './sharedActions';
+import {
+  handleProtocolList, handleProtocolGet, handleProtocolCreate,
+  handleProtocolUpdate, handleProtocolDelete, handleProtocolSearchParams,
+  handleProtocolVersionList, handleProtocolVersionRestore, handleProtocolRelateToPaper
+} from './protocols';
+import {
+  handlePipelineList, handlePipelineGet, handlePipelineCreate,
+  handlePipelineUpdate, handlePipelineDelete, handlePipelineParseMarkdown,
+  handlePipelineSerialize, handlePipelineValidate,
+  handlePipelineVersionList, handlePipelineVersionRestore
+} from './pipelines';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
@@ -123,6 +134,27 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     restoreNoteVersion: (p) => handleRestoreNoteVersion(ctx, p),
     getRecommendations: (p) => handleGetRecommendations(ctx, p),
     cancelRecommendations: () => handleCancelRecommendations(ctx, {}),
+    // Protocol handlers
+    protocolList: (p) => handleProtocolList(ctx, p),
+    protocolGet: (p) => handleProtocolGet(ctx, p),
+    protocolCreate: (p) => handleProtocolCreate(ctx, p),
+    protocolUpdate: (p) => handleProtocolUpdate(ctx, p),
+    protocolDelete: (p) => handleProtocolDelete(ctx, p),
+    protocolSearchParams: (p) => handleProtocolSearchParams(ctx, p),
+    protocolVersionList: (p) => handleProtocolVersionList(ctx, p),
+    protocolVersionRestore: (p) => handleProtocolVersionRestore(ctx, p),
+    protocolRelateToPaper: (p) => handleProtocolRelateToPaper(ctx, p),
+    // Pipeline handlers
+    pipelineList: (p) => handlePipelineList(ctx, p),
+    pipelineGet: (p) => handlePipelineGet(ctx, p),
+    pipelineCreate: (p) => handlePipelineCreate(ctx, p),
+    pipelineUpdate: (p) => handlePipelineUpdate(ctx, p),
+    pipelineDelete: (p) => handlePipelineDelete(ctx, p),
+    pipelineParseMarkdown: (p) => handlePipelineParseMarkdown(ctx, p),
+    pipelineSerialize: (p) => handlePipelineSerialize(ctx, p),
+    pipelineValidate: (p) => handlePipelineValidate(ctx, p),
+    pipelineVersionList: (p) => handlePipelineVersionList(ctx, p),
+    pipelineVersionRestore: (p) => handlePipelineVersionRestore(ctx, p),
   };
 }
 
