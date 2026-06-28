@@ -664,7 +664,7 @@ const handlers = {
           await tokenStore.clearAll();
           results.push({ scope: 'token', success: true, detail: 'Cleared all token usage records' });
         } else if (s === 'research') {
-          const engine = (await import("../../../pipeline/PipelineEngine")).default.getInstance();
+          const engine = (await import("../../../pipeline/ResearchWorkflowEngine")).default.getInstance();
           const count = await engine.clearAllSessions();
           results.push({ scope: 'research', success: true, detail: `Cleared ${count} research sessions` });
         } else if (s === 'orphans') {

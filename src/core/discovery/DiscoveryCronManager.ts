@@ -54,7 +54,7 @@ export class DiscoveryCronManager {
 
   /**
    * Enable cron tracking for a domain.
-   * Creates a cron job for scheduling; actual mining runs via PipelineEngine tick.
+   * Creates a cron job for scheduling; actual mining runs via ResearchWorkflowEngine tick.
    */
   static async enableTracking(
     domainId: string,
@@ -147,7 +147,7 @@ export class DiscoveryCronManager {
   }
 
   /**
-   * Poll enabled discovery jobs and run PipelineEngine incremental mining for overdue ones.
+   * Poll enabled discovery jobs and run ResearchWorkflowEngine incremental mining for overdue ones.
    * Runs every 60s (aligned with CronScheduler's pollInterval).
    */
   private static ensureTickLoop(): void {
@@ -217,10 +217,10 @@ export class DiscoveryCronManager {
         continue;
       }
 
-      // PipelineEngine singleton mutual exclusion — skip if busy
+      // ResearchWorkflowEngine singleton mutual exclusion — skip if busy
       let pipelineEngine: any = null;
       try {
-        const mod = await import('../pipeline/PipelineEngine') as any;
+        const mod = await import('../pipeline/ResearchWorkflowEngine') as any;
         pipelineEngine = mod.default.getInstance();
       } catch { continue; }
       if (pipelineEngine.isRunning()) {
@@ -236,7 +236,7 @@ export class DiscoveryCronManager {
         miningStartedAt: now,
       });
 
-      // Run incremental mining via PipelineEngine (fire-and-forget)
+      // Run incremental mining via ResearchWorkflowEngine (fire-and-forget)
       try {
         const domainConfig = JSON.parse(domain.config || '{}');
         const miningMode = domainConfig.miningMode || 'quick-scan';

@@ -1,7 +1,7 @@
 /**
  * Research Task Preset — 5-phase deep research for one-shot reports.
  *
- * Migrated from ResearchOrchestrator.ts. Uses PipelineEngine as executor.
+ * Migrated from ResearchOrchestrator.ts. Uses ResearchWorkflowEngine as executor.
  * Phases: exploration → investigation(dim×N) → outline → writing(sec×N) → review
  *
  * Key differences from Orchestrator:
@@ -151,7 +151,7 @@ const writingHooks: PhaseHooks = {
   },
 
   parseOutput: (content: string, _ctx: PhaseContext) => {
-    // prevDraftEnding is updated in PipelineEngine.runSubTasks (both main loop
+    // prevDraftEnding is updated in ResearchWorkflowEngine.runSubTasks (both main loop
     // and subtask loop), not here. This parseOutput may be overridden by the
     // section-writing hooks in research-task.ts hooks map.
     return { output: content };
@@ -783,7 +783,7 @@ export const researchTaskPreset: PipelinePreset = {
     if (brainContext) initialState.brainContext = brainContext;
     initialState.learnings = [];
 
-    // EvidenceAdapter will be created by PipelineEngine before phase loop
+    // EvidenceAdapter will be created by ResearchWorkflowEngine before phase loop
     // Store adapter creation info
     initialState._adapterConfig = { sessionId, outputCollectionId, subCollectionId };
 
@@ -821,7 +821,7 @@ export const researchTaskPreset: PipelinePreset = {
 
     // ── P2-#8: HypothesisTree — initialize with research question as root hypothesis ──
     // Stored in mutable._hypothesisTree; serialized to mutable._hypothesisTreeSerialized
-    // on checkpoint save (see PipelineEngine.buildPhaseState).
+    // on checkpoint save (see ResearchWorkflowEngine.buildPhaseState).
     // All failures are non-blocking: a missing tree only degrades branch tracking,
     // not pipeline correctness.
     try {
@@ -1002,7 +1002,7 @@ export const researchTaskPreset: PipelinePreset = {
     // ── P2-#8: HypothesisTree restore ──
     // Tree was serialized as JSON at checkpoint time (HypothesisTree instances
     // are not directly JSON-serializable). Rebuild from the serialized blob.
-    // The serialized blob is consumed by PipelineEngine.buildPhaseState on the
+    // The serialized blob is consumed by ResearchWorkflowEngine.buildPhaseState on the
     // next checkpoint save, so we re-derive it here for consistency.
     try {
       const treeSerialized = state.mutable._hypothesisTreeSerialized as string | undefined;

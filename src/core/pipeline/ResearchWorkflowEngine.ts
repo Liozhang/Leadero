@@ -1,5 +1,5 @@
 /**
- * PipelineEngine — Generic multi-phase pipeline executor
+ * ResearchWorkflowEngine — Generic multi-phase research workflow executor
  *
  * Extracted from ResearchOrchestrator patterns. Runs any PipelinePreset
  * with checkpoint/resume, evidence persistence, tool restrictions,
@@ -68,8 +68,8 @@ import type {
 
 // ── Singleton ──
 
-class PipelineEngine {
-  private static instance: PipelineEngine;
+class ResearchWorkflowEngine {
+  private static instance: ResearchWorkflowEngine;
   /** Per-session cancel tokens */
   private cancelTokens = new Map<string, { aborted: boolean }>();
   /** Per-session running guard — replaces single boolean (P3-#16). */
@@ -79,11 +79,11 @@ class PipelineEngine {
 
   private constructor() {}
 
-  static getInstance(): PipelineEngine {
-    if (!PipelineEngine.instance) {
-      PipelineEngine.instance = new PipelineEngine();
+  static getInstance(): ResearchWorkflowEngine {
+    if (!ResearchWorkflowEngine.instance) {
+      ResearchWorkflowEngine.instance = new ResearchWorkflowEngine();
     }
-    return PipelineEngine.instance;
+    return ResearchWorkflowEngine.instance;
   }
 
   // ────────────────────────────────────────────
@@ -897,7 +897,7 @@ class PipelineEngine {
     // DIAGNOSTIC (temporary — remove after verifying truncation root cause):
     // Emit BEFORE checkCancel — idle timeout makes checkCancel throw
     // 'cancelled', which would bypass this signal and fall into the catch
-    // block (PipelineEngine.ts:199). Surfacing here captures both paths.
+    // block (ResearchWorkflowEngine.ts:199). Surfacing here captures both paths.
     //   - needsMore && !cancelled → iteration_limit (500 hard cap)
     //   - needsMore &&  cancelled → idle_timeout
     if (result.needsMore) {
@@ -1193,4 +1193,4 @@ class PipelineEngine {
   }
 }
 
-export default PipelineEngine;
+export default ResearchWorkflowEngine;

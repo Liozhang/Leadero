@@ -40,7 +40,7 @@ export async function servicesInit(): Promise<void> {
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
     "ToolManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
-    "ProviderHealthChecker", "MCPClient", "PipelineEngine",
+    "ProviderHealthChecker", "MCPClient", "ResearchWorkflowEngine",
     "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers",
     "AgentRouter", "CronScheduler", "RemoteExecutor",
   ];
@@ -327,13 +327,13 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
-  // 4.2 Research system (PipelineEngine)
+  // 4.2 Research system (ResearchWorkflowEngine)
   try {
-    const PipelineEngineModule = await import("../core/pipeline/PipelineEngine");
-    await PipelineEngineModule.default.getInstance().initialize();
+    const ResearchWorkflowEngineModule = await import("../core/pipeline/ResearchWorkflowEngine");
+    await ResearchWorkflowEngineModule.default.getInstance().initialize();
   } catch (e) {
     Zotero.debug("[Leadero] Research system init failed: " + e);
-    appStateManager.setServiceStatus("PipelineEngine", "failed");
+    appStateManager.setServiceStatus("ResearchWorkflowEngine", "failed");
   }
 
   // 6.5 Initialize AI enhancements

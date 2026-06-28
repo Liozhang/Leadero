@@ -114,7 +114,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
 
         // === Mining ===
         case 'discovery.startMining': {
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
           const pipelineEngine = engine.getInstance();
 
           if (pipelineEngine.isRunning()) {
@@ -175,7 +175,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
                 },
                 sessionId,
               );
-              // M1: PipelineEngine returns a fake-success result with
+              // M1: ResearchWorkflowEngine returns a fake-success result with
               // data.error='already_running' when another pipeline is busy.
               // The pre-check `isRunning()` above can race with another
               // caller between the check and startPipeline. Detect the
@@ -205,7 +205,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           if (!domainId) { error = 'domainId is required'; break; }
           const session = this.miningSessions.get(domainId);
           if (session) {
-            const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+            const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
             await engine.getInstance().cancel(session.sessionId);
             // H1: mark the MiningRun as cancelled via completeMiningRun so it
             // doesn't stay 'running' forever.
@@ -363,7 +363,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
         case 'discovery.startDeepResearch': {
           // Launch Deep Research (task mode) from Discovery context.
           // Non-blocking: progress forwarded as discovery.taskProgress events.
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
           const pipelineEngine = engine.getInstance();
 
           if (pipelineEngine.isRunning()) {
@@ -409,11 +409,11 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           return; // Skip unified sendResponse
         }
 
-        // === Task Session (PipelineEngine delegation) ===
+        // === Task Session (ResearchWorkflowEngine delegation) ===
         case 'discovery.getTaskSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
           const session = await engine.getInstance().getSession(sid);
           if (!session) { error = `Session ${sid} not found`; break; }
           result = {
@@ -431,7 +431,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
         case 'discovery.resumeTask': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
           const pipelineEngine = engine.getInstance();
           if (pipelineEngine.isRunning()) {
             this.sendNotifyToIframe('discovery.taskProgress', { error: 'already_running' });
@@ -457,7 +457,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
         case 'discovery.cancelTask': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
           await engine.getInstance().cancel(sid);
           result = { success: true };
           break;
@@ -544,7 +544,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
     for (const [domainId, session] of this.miningSessions.entries()) {
       (async () => {
         try {
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
+          const { default: engine } = await import('../../core/pipeline/ResearchWorkflowEngine');
           await engine.getInstance().cancel(session.sessionId);
         } catch { /* already stopping */ }
         // H1: also close MiningRun + H3 restore previousStatus

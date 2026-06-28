@@ -1,7 +1,7 @@
 /**
  * Research Project Preset — 4-phase domain mining for persistent entity graphs.
  *
- * Uses PipelineEngine as executor.
+ * Uses ResearchWorkflowEngine as executor.
  * Phases: exploration → investigation(dim×N) → relation-building → domain-synthesis
  *
  * Key features:
@@ -327,7 +327,7 @@ export const researchProjectPreset: PipelinePreset = {
       } catch (rollbackErr) {
         Zotero.debug(`[Leadero] research-project beforePipeline: rollback status failed: ${rollbackErr}`);
       }
-      // M3: re-throw so PipelineEngine enters its catch path instead of
+      // M3: re-throw so ResearchWorkflowEngine enters its catch path instead of
       // continuing with a half-initialized initialState.
       throw e;
     }
@@ -687,7 +687,7 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
       } catch (rollbackErr) {
         Zotero.debug(`[Leadero] incremental-project beforePipeline: rollback status failed: ${rollbackErr}`);
       }
-      // M3: re-throw so PipelineEngine enters its catch path instead of
+      // M3: re-throw so ResearchWorkflowEngine enters its catch path instead of
       // continuing with a half-initialized initialState.
       throw e;
     }
