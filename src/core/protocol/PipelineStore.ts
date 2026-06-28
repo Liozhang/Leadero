@@ -3,6 +3,15 @@
 import type { Pipeline, PipelineFilter, PipelineStep } from './types';
 import { parseMarkdownToSteps } from './MarkdownPipelineParser';
 
+function safeJsonParse<T>(value: string | null, fallback: T): T {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 function generateId(): string {
   return `pipeline_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -40,7 +49,7 @@ function rowToPipeline(row: PipelineRow, steps: PipelineStep[]): Pipeline {
     },
     version: row.version,
     isPreset: row.is_preset === 1,
-    tags: row.tags ? JSON.parse(row.tags) : [],
+    tags: safeJsonParse(row.tags, []),
     executionCount: row.execution_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -92,7 +101,7 @@ class PipelineStoreClass {
     const steps: PipelineStep[] = stepRows.map(r => ({
       id: r.id, order: r.step_order, protocolId: r.protocol_id || undefined,
       rawText: r.raw_text,
-      parametersOverride: r.parameters_override ? JSON.parse(r.parameters_override) : undefined,
+      parametersOverride: safeJsonParse(r.parameters_override, undefined),
       branchLabel: r.branch_label || undefined,
     }));
 
@@ -121,7 +130,7 @@ class PipelineStoreClass {
       const steps: PipelineStep[] = stepRows.map(r => ({
         id: r.id, order: r.step_order, protocolId: r.protocol_id || undefined,
         rawText: r.raw_text,
-        parametersOverride: r.parameters_override ? JSON.parse(r.parameters_override) : undefined,
+        parametersOverride: safeJsonParse(r.parameters_override, undefined),
         branchLabel: r.branch_label || undefined,
       }));
       result.push(rowToPipeline(row, steps));
