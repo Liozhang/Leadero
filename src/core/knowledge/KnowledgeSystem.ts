@@ -1,6 +1,6 @@
 /**
  * KnowledgeSystem — unified entry point for querying knowledge across
- * MemoryManager, ProfileManager, AcademicBrainStore, ExperienceStore,
+ * MemoryManager, ProfileManager, AcademicBrainStore,
  * and SemanticMemoryRetriever.
  *
  * Basic version (P3-#13): thin proxy. Only delegates to existing managers —
@@ -14,7 +14,7 @@
  * "what do I know relevant to this query?".
  *
  * Rationale: callers currently need to know which manager handles which
- * knowledge type (facts vs. profile vs. brain vs. experience). This class
+ * knowledge type (facts vs. profile vs. brain). This class
  * is the gradual-migration path — adoption is opt-in, no breaking changes.
  *
  * @module core/knowledge/KnowledgeSystem
@@ -87,9 +87,9 @@ class KnowledgeSystem {
    *
    * Basic version: delegates to {@link SemanticMemoryRetriever.search},
    * which itself searches facts, profile observations, session summaries,
-   * and (optionally) pipeline evidence entries. Brain concepts and
-   * experience entries are not yet wired in here — they remain accessible
-   * via AcademicBrainStore and ExperienceStore directly. This keeps the
+   * and (optionally) pipeline evidence entries. Brain concepts are not
+   * yet wired in here — they remain accessible via AcademicBrainStore
+   * directly. This keeps the
    * basic proxy truthful about its current coverage.
    *
    * @returns Array of {@link KnowledgeHit}, sorted by score descending.
