@@ -15,6 +15,7 @@ import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
 import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
+import PipelineDashboard from './components/Pipeline/PipelineDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { loadKatexStyles } from './utils/loadKatexStyles';
 
@@ -283,6 +284,12 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       if (e.data?.type === 'leadero-semantic-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-semantic-init',
           <SemanticDashboard />, 'Semantic Search failed to render');
+        return;
+      }
+      // Pipeline Manager init
+      if (e.data?.type === 'leadero-pipeline-init') {
+        mountDashboard(root, store, cleanup, e, 'leadero-pipeline-init',
+          <PipelineDashboard />, 'Pipeline Manager failed to render');
         return;
       }
       // Chat init
