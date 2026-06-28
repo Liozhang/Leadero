@@ -309,6 +309,8 @@ reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Cron Messages
 tools-open-pipeline-manager = Protocol/Pipeline Manager
+pipeline-dashboard-empty-title = Select a Protocol or Pipeline from the left
+pipeline-dashboard-empty-desc = Or click + to create new
 tools-cron-enable = Enable Cron
 tools-cron-disable = Disable Cron
 

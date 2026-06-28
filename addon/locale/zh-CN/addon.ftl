@@ -306,6 +306,8 @@ reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
 tools-open-cron-manager = Cron 定时消息
 tools-open-pipeline-manager = Protocol/Pipeline 管理器
+pipeline-dashboard-empty-title = 选择左侧的 Protocol 或 Pipeline
+pipeline-dashboard-empty-desc = 或点击 + 新建
 tools-cron-enable = 启用定时任务
 tools-cron-disable = 禁用定时任务
 

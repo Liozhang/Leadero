@@ -863,6 +863,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "pdf-captcha-cancelled",
   "pdf-captcha-not-pdf",
   "pdf-captcha-timeout",
+  "pipeline-dashboard-empty-desc",
+  "pipeline-dashboard-empty-title",
   "pref-about",
   "pref-about-copyright",
   "pref-about-description",
