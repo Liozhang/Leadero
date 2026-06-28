@@ -38,6 +38,7 @@ export default function PipelineDashboard(): React.ReactElement {
   const [pipelines, setPipelines] = useState<ListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   /* ── Load items for the active section ── */
   const refresh = useCallback(async () => {
@@ -66,6 +67,20 @@ export default function PipelineDashboard(): React.ReactElement {
   const handleSectionChange = useCallback((s: SidebarSection) => {
     setSection(s);
     setSelection(null);
+  }, []);
+
+  /* ── Local refresh after save: update single list item + bump DetailPanel ── */
+  const handleSaved = useCallback((
+    kind: 'protocol' | 'pipeline',
+    id: string,
+    changes: Partial<ListItem>,
+  ) => {
+    if (kind === 'protocol') {
+      setProtocols(prev => prev.map(p => p.id === id ? { ...p, ...changes } : p));
+    } else if (kind === 'pipeline') {
+      setPipelines(prev => prev.map(p => p.id === id ? { ...p, ...changes } : p));
+    }
+    setRefreshNonce(n => n + 1);
   }, []);
 
   /* ── Create new item (Protocol/Pipeline) ── */
@@ -136,16 +151,22 @@ export default function PipelineDashboard(): React.ReactElement {
         )}
 
         {selection?.kind === 'protocol' && (
-          <ProtocolEditor protocolId={selection.id} onSave={refresh} />
+          <ProtocolEditor
+            protocolId={selection.id}
+            onSave={(changes) => handleSaved('protocol', selection.id, changes)}
+          />
         )}
 
         {selection?.kind === 'pipeline' && (
-          <PipelineEditor pipelineId={selection.id} onSave={refresh} />
+          <PipelineEditor
+            pipelineId={selection.id}
+            onSave={(changes) => handleSaved('pipeline', selection.id, changes)}
+          />
         )}
       </main>
 
-      {/* Right: DetailPanel */}
-      <DetailPanel selection={selection} />
+      {/* Right: DetailPanel — refreshNonce triggers reload after save */}
+      <DetailPanel selection={selection} refreshNonce={refreshNonce} />
 
       {/* Toast notifications */}
       <ToastContainer />

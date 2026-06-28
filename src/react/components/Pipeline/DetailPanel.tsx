@@ -6,16 +6,22 @@
 import React, { useState, useEffect } from 'react';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
+import type { Protocol, Pipeline, ProtocolVersion, PipelineVersion } from '../../../core/protocol/types';
 
 interface Props {
   selection: { kind: string; id: string } | null;
+  /** Bumped by parent after a save to trigger reload without remount. */
+  refreshNonce?: number;
 }
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'not-found';
 
-export default function DetailPanel({ selection }: Props) {
-  const [item, setItem] = useState<any>(null);
-  const [versions, setVersions] = useState<any[]>([]);
+type DetailItem = Protocol | Pipeline;
+type DetailVersion = ProtocolVersion | PipelineVersion;
+
+export default function DetailPanel({ selection, refreshNonce }: Props) {
+  const [item, setItem] = useState<DetailItem | null>(null);
+  const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('idle');
 
   useEffect(() => {
@@ -35,8 +41,8 @@ export default function DetailPanel({ selection }: Props) {
     const versionMethod = selection.kind === 'protocol' ? 'protocol.versions' : 'pipeline.versions';
 
     Promise.all([
-      bridgeRequest(method, { id: selection.id }).catch(() => null),
-      bridgeRequest(versionMethod, { id: selection.id }).catch(() => []),
+      bridgeRequest<DetailItem>(method, { id: selection.id }).catch(() => null),
+      bridgeRequest<DetailVersion[]>(versionMethod, { id: selection.id }).catch(() => []),
     ]).then(([itemResult, versionsResult]) => {
       if (cancelled) return;
       setItem(itemResult);
@@ -45,7 +51,7 @@ export default function DetailPanel({ selection }: Props) {
     });
 
     return () => { cancelled = true; };
-  }, [selection]);
+  }, [selection, refreshNonce]);
 
   return (
     <aside style={{
@@ -77,7 +83,7 @@ export default function DetailPanel({ selection }: Props) {
             <div>{getString('pipeline-detail-executions')}: {(item.executionCount ?? 0)}</div>
           </div>
 
-          {selection?.kind === 'protocol' && item.parameters && (
+          {selection?.kind === 'protocol' && 'parameters' in item && item.parameters && (
             <div style={{ marginBottom: '12px' }}>
               <div style={{ fontSize: '11px', marginBottom: '4px' }}>
                 {getString('pipeline-section-parameters')}

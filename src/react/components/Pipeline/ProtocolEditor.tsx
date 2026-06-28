@@ -8,19 +8,20 @@
 import React, { useState, useEffect } from 'react';
 import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { addToastAtom } from '../../atoms/chat';
-import { friendlyErrorMessage } from '../../utils/locale';
+import type { Protocol, ProtocolStep } from '../../../core/protocol/types';
 
 interface Props {
   protocolId: string;
-  onSave: () => void;
+  /** Called with changed fields after a successful save (local refresh, no full reload). */
+  onSave: (changes: { name?: string; updatedAt?: number }) => void;
 }
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
 export default function ProtocolEditor({ protocolId, onSave }: Props) {
-  const [protocol, setProtocol] = useState<any>(null);
+  const [protocol, setProtocol] = useState<Protocol | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [saving, setSaving] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -30,7 +31,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
     let cancelled = false;
     setLoadState('loading');
     setProtocol(null);
-    bridgeRequest('protocol.get', { id: protocolId }).then(p => {
+    bridgeRequest<Protocol>('protocol.get', { id: protocolId }).then(p => {
       if (cancelled) return;
       if (p) {
         setProtocol(p);
@@ -49,13 +50,14 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
     return () => { cancelled = true; };
   }, [protocolId, addToast, retryCount]);
 
-  const handleFieldChange = (field: string, value: any) => {
-    setProtocol((prev: any) => ({ ...prev, [field]: value }));
+  const handleFieldChange = (field: string, value: unknown) => {
+    setProtocol(prev => prev ? { ...prev, [field]: value } : prev);
   };
 
   /* ── Parameters: key is editable, value preserves original type on blur ── */
   const handleParamKeyChange = (oldKey: string, newKey: string) => {
-    setProtocol((prev: any) => {
+    setProtocol(prev => {
+      if (!prev) return prev;
       const params = { ...prev.parameters };
       if (oldKey === newKey || params[newKey] !== undefined) return prev;
       const value = params[oldKey];
@@ -66,20 +68,21 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   const handleParamValueCommit = (key: string, text: string, originalType: string) => {
-    let parsed: any = text;
+    let parsed: unknown = text;
     if (originalType === 'number' && text.trim() !== '' && !isNaN(Number(text))) {
       parsed = Number(text);
     } else if (originalType === 'object' || originalType === 'boolean') {
       try { parsed = JSON.parse(text); } catch { parsed = text; }
     }
-    setProtocol((prev: any) => ({
+    setProtocol(prev => prev ? {
       ...prev,
       parameters: { ...prev.parameters, [key]: parsed },
-    }));
+    } : prev);
   };
 
   const handleParamRemove = (key: string) => {
-    setProtocol((prev: any) => {
+    setProtocol(prev => {
+      if (!prev) return prev;
       const params = { ...prev.parameters };
       delete params[key];
       return { ...prev, parameters: params };
@@ -87,7 +90,8 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   const handleParamAdd = () => {
-    setProtocol((prev: any) => {
+    setProtocol(prev => {
+      if (!prev) return prev;
       let n = 1;
       while (prev.parameters[`param-${n}`] !== undefined) n++;
       return {
@@ -99,7 +103,8 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
 
   /* ── Steps: text + duration two fields (decision: middle-ground) ── */
   const handleStepChange = (index: number, field: 'text' | 'duration', value: string) => {
-    setProtocol((prev: any) => {
+    setProtocol(prev => {
+      if (!prev) return prev;
       const steps = (prev.steps ?? []).slice();
       steps[index] = { ...steps[index], order: index + 1, [field]: value };
       return { ...prev, steps };
@@ -107,16 +112,18 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   const handleStepRemove = (index: number) => {
-    setProtocol((prev: any) => {
+    setProtocol(prev => {
+      if (!prev) return prev;
       const steps = (prev.steps ?? [])
-        .filter((_: any, i: number) => i !== index)
-        .map((s: any, i: number) => ({ ...s, order: i + 1 }));
+        .filter((_: ProtocolStep, i: number) => i !== index)
+        .map((s: ProtocolStep, i: number) => ({ ...s, order: i + 1 }));
       return { ...prev, steps };
     });
   };
 
   const handleStepAdd = () => {
-    setProtocol((prev: any) => {
+    setProtocol(prev => {
+      if (!prev) return prev;
       const steps = (prev.steps ?? []).slice();
       steps.push({ order: steps.length + 1, text: '', duration: '' });
       return { ...prev, steps };
@@ -126,10 +133,11 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   /* ── Tags: comma-separated input → array ── */
   const handleTagsChange = (text: string) => {
     const tags = text.split(',').map(t => t.trim()).filter(Boolean);
-    setProtocol((prev: any) => ({ ...prev, tags }));
+    setProtocol(prev => prev ? { ...prev, tags } : prev);
   };
 
   const handleSave = async () => {
+    if (!protocol) return;
     setSaving(true);
     try {
       await bridgeRequest('protocol.update', {
@@ -149,7 +157,14 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         message: getString('pipeline-protocol-saved'),
         severity: 'success',
       });
-      onSave();
+      // Optimistic local update: backend created a new version snapshot.
+      const newUpdatedAt = Date.now();
+      setProtocol(prev => prev ? {
+        ...prev,
+        version: prev.version + 1,
+        updatedAt: newUpdatedAt,
+      } : prev);
+      onSave({ name: protocol.name, updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
         message: friendlyErrorMessage(e?.message ?? 'Failed to save protocol'),
@@ -273,7 +288,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
           {getString('pipeline-section-steps')}
         </div>
         <div style={{ border: '1px solid var(--fill-quinary)', borderRadius: '4px', padding: '8px' }}>
-          {(protocol.steps ?? []).map((step: any, index: number) => (
+          {(protocol.steps ?? []).map((step: ProtocolStep, index: number) => (
             <div key={index} style={{ display: 'flex', gap: '4px', marginBottom: '4px', alignItems: 'center' }}>
               <span style={{ fontSize: '11px', color: 'var(--text-secondary)', minWidth: '20px' }}>
                 {index + 1}.

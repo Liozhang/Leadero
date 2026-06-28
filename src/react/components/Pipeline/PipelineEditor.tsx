@@ -10,18 +10,21 @@ import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { addToastAtom } from '../../atoms/chat';
+import type { Pipeline } from '../../../core/protocol/types';
+import type { ParsedPipeline } from '../../../core/protocol/MarkdownPipelineParser';
 
 interface Props {
   pipelineId: string;
-  onSave: () => void;
+  /** Called with changed fields after a successful save (local refresh, no full reload). */
+  onSave: (changes: { updatedAt?: number }) => void;
 }
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 
 export default function PipelineEditor({ pipelineId, onSave }: Props) {
-  const [pipeline, setPipeline] = useState<any>(null);
+  const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [markdown, setMarkdown] = useState('');
-  const [parsed, setParsed] = useState<any>(null);
+  const [parsed, setParsed] = useState<ParsedPipeline | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [validation, setValidation] = useState<{ valid: boolean; warnings: string[] } | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('loading');
@@ -35,7 +38,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
     let cancelled = false;
     setLoadState('loading');
     setPipeline(null);
-    bridgeRequest('pipeline.get', { id: pipelineId }).then(p => {
+    bridgeRequest<Pipeline>('pipeline.get', { id: pipelineId }).then(p => {
       if (cancelled) return;
       if (p) {
         setPipeline(p);
@@ -88,6 +91,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
   }, [markdown]);
 
   const handleSave = async () => {
+    if (!pipeline) return;
     setSaving(true);
     try {
       await bridgeRequest('pipeline.update', {
@@ -96,7 +100,14 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
         changeSummary: getString('pipeline-editor-change-summary'),
       });
       addToast({ message: getString('pipeline-pipeline-saved'), severity: 'success' });
-      onSave();
+      const newUpdatedAt = Date.now();
+      setPipeline(prev => prev ? {
+        ...prev,
+        version: prev.version + 1,
+        markdownSource: markdown,
+        updatedAt: newUpdatedAt,
+      } : prev);
+      onSave({ updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
         message: friendlyErrorMessage(e?.message ?? 'Failed to save pipeline'),
@@ -200,7 +211,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
                 <div style={{ fontWeight: 600, marginBottom: '8px' }}>
                   {parsed.name || getString('pipeline-untitled')}
                 </div>
-                {(parsed.steps ?? []).map((s: any, i: number) => (
+                {(parsed.steps ?? []).map((s, i) => (
                   <div key={i} style={{ marginBottom: '4px', fontSize: '12px' }}>
                     <strong>{s.order}.</strong> {s.rawText}
                     {s.protocolId && (
