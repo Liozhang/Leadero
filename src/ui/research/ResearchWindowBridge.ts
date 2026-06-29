@@ -77,6 +77,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           // to top-level so React components can access them directly.
           result = (sessions as any[]).map((s: any) => ({
             ...s,
+            researchCollectionId: s.outputCollectionId,
             topicName: s.config?.topicName,
             keywords: s.config?.keywords,
             field: s.config?.field,
@@ -285,6 +286,18 @@ export class ResearchWindowBridge extends BaseWindowBridge {
               seedKeywords: keywords,
               scope,
             });
+            // Reparent research collection under domain collection
+            if (domain.collection_id && payload?.researchCollectionId) {
+              try {
+                const researchCol = Zotero.Collections.get(payload.researchCollectionId);
+                if (researchCol) {
+                  researchCol.parentID = domain.collection_id;
+                  await researchCol.saveTx();
+                }
+              } catch (e) {
+                Zotero.debug(`[Leadero] addToFollowing: reparent collection failed: ${e}`);
+              }
+            }
             // Persist domainId back to session config so it survives refresh
             const engine = await getEngine();
             const session = await engine.getSession(sessionId);

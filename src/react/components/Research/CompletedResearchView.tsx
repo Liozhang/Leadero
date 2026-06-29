@@ -58,6 +58,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
         topicName: session.topicName,
         keywords: session.keywords,
         field: session.field,
+        researchCollectionId: session.researchCollectionId,
       });
       setAddToFollowingState('success');
     } catch (e: any) {
