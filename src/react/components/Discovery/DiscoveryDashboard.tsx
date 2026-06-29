@@ -67,7 +67,7 @@ export const DiscoveryDashboard: React.FC = () => {
           await discRequest('discovery.startMining', { domainId: domain.id });
         } catch (mineErr: any) {
           const mineMsg = typeof mineErr?.message === 'string' ? mineErr.message
-            : String(mineErr?.message || mineErr || getString('discovery-mining-start-failed') || 'Mining failed to start');
+            : String(mineErr?.message || mineErr || getString('discovery-mining-start-failed'));
           setMiningWarning(mineMsg);
         }
         setSelectedDomainId(domain.id);

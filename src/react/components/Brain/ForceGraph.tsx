@@ -198,8 +198,9 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       .force('collide', forceCollide<SimNode>().radius(NODE_R + 10))
       .alphaDecay(0.02)
       .on('tick', () => {
-        // RAF throttle: coalesce physics ticks into one setTick per frame,
-        // matching PaperGraph.tsx pattern.
+        // RAF throttle via cancel-and-reschedule: each tick cancels any pending
+        // frame and re-requests, so only the final tick per frame reaches setTick.
+        // (PaperGraph.tsx uses skip-if-pending instead — both yield ≤1 setTick/frame.)
         if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
         tickRafRef.current = requestAnimationFrame(() => {
           setTick(t => t + 1);
