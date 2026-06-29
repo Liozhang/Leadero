@@ -15,7 +15,7 @@
  * 只渲染任务卡片（TaskCard），不显示消息文本。
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { runningInIframe } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
@@ -72,6 +72,8 @@ export function TaskListPanel({
   const [evictedIds, setEvictedIds] = useState<Set<string>>(new Set());
   // 正在 evict 过渡（fade-out 动画期间）的 task ID
   const [evictingIds, setEvictingIds] = useState<Set<string>>(new Set());
+  // evict 动画 setTimeout 句柄，cleanup 时需 clearTimeout 防止卸载后 setState
+  const evictTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!api) return;
@@ -176,7 +178,9 @@ export function TaskListPanel({
           return next;
         });
         // 动画结束后真正移除（300ms 与 CSS transition 对齐）
-        setTimeout(() => {
+        // 用 ref 持有句柄，cleanup 时 clearTimeout 防止卸载后 setState
+        if (evictTimeoutRef.current) clearTimeout(evictTimeoutRef.current);
+        evictTimeoutRef.current = setTimeout(() => {
           setEvictedIds((prev) => {
             const next = new Set(prev);
             for (const id of toEvict) next.add(id);
@@ -187,11 +191,18 @@ export function TaskListPanel({
             for (const id of toEvict) next.delete(id);
             return next;
           });
+          evictTimeoutRef.current = null;
         }, 300);
       }
     };
     const timer = setInterval(scan, EVICT_SCAN_INTERVAL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (evictTimeoutRef.current) {
+        clearTimeout(evictTimeoutRef.current);
+        evictTimeoutRef.current = null;
+      }
+    };
   }, [tasks, evictedIds]);
 
   // 用户操作：取消任务

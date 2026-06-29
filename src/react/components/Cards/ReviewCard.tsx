@@ -7,6 +7,7 @@ import { useSetAtom } from 'jotai';
 import type { ArticleResult } from '../../atoms/agent';
 import { addToastAtom } from '../../atoms/chat';
 import { getString } from '../../utils/locale';
+import { formatAuthors } from '../../utils/formatAuthors';
 import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import Button from '../ui/Button';
@@ -116,7 +117,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
               <div className="review-title">{article.title || getString('fallback-untitled')}</div>
               <div className="review-meta">
                 {[
-                  article.authors?.slice(0, 3).join(', '),
+                  formatAuthors(article.authors),
                   article.year,
                   article.source,
                 ]

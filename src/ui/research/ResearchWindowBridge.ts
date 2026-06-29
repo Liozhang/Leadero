@@ -101,7 +101,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
 
           // Early reject if already running
           if (engine.isRunning()) {
-            this.sendNotifyToIframe('research.error', { error: 'already_running' });
+            this.sendNotifyToIframe('research.error', { sessionId: this.activeResearchSessionId, error: 'already_running' });
             result = { rejected: true };
             break;
           }
@@ -159,7 +159,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           const engine = await getEngine();
 
           if (engine.isRunning()) {
-            this.sendNotifyToIframe('research.error', { error: 'already_running' });
+            this.sendNotifyToIframe('research.error', { sessionId: this.activeResearchSessionId, error: 'already_running' });
             result = { rejected: true };
             break;
           }

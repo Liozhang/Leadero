@@ -7,6 +7,7 @@ import { ChevronDownIcon } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
 import { getString } from '../../../utils/locale';
 import { truncate } from '../../../../utils/truncate';
+import { formatAuthors } from '../../../utils/formatAuthors';
 
 interface SearchResultDisplayProps {
   results: any[];
@@ -76,13 +77,3 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
     </div>
   );
 };
-
-function formatAuthors(authors: any): string {
-  if (!authors) return '';
-  if (typeof authors === 'string') return authors;
-  if (Array.isArray(authors)) {
-    if (authors.length <= 3) return authors.join(', ');
-    return `${authors[0]}${getString('search-result-et-al')}`;
-  }
-  return String(authors);
-}

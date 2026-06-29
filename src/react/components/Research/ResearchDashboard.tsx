@@ -26,6 +26,7 @@ import { CompletedResearchView } from './CompletedResearchView';
 import { researchRequest } from './researchRequest';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
+import ErrorBoundary from '../ui/ErrorBoundary';
 
 const bridge = (): any => (window as any).__bridge;
 
@@ -147,7 +148,11 @@ export function ResearchDashboard(): React.ReactElement {
 
   /* ── Subscribe to notifications ── */
   useEffect(() => {
+    // cancelled flag: async 订阅回调在 await 后须检查，防止卸载后 setState
+    let cancelled = false;
+
     const mergeProgress = (info: any) => {
+      if (cancelled) return;
       // First progress event for a session implies the backend has finished
       // saveSession (PipelineEngine emits 'Starting pipeline...' right after).
       // Refresh once so the new session shows up in the task list and the
@@ -195,6 +200,7 @@ export function ResearchDashboard(): React.ReactElement {
     const unsubDedicated = bridge().on('research.progress', mergeProgress);
     // Generic progress channel from ChatWindowBridge (chat-initiated research)
     const unsubGeneric = bridge().on('progress', (event: any) => {
+      if (cancelled) return;
       if (event?.type === 'research_progress' && event?.info) {
         mergeProgress(event.info);
       }
@@ -207,6 +213,7 @@ export function ResearchDashboard(): React.ReactElement {
     const unsubCompleted = bridge().on('research.completed', async (payload: any) => {
       // Refresh sessions list, switch selected session to completed view
       await loadSessions();
+      if (cancelled) return;
       if (payload?.sessionId) {
         setSelectedId(payload.sessionId);
         setView('completed');
@@ -219,6 +226,7 @@ export function ResearchDashboard(): React.ReactElement {
 
     const unsubError = bridge().on('research.error', async (payload: any) => {
       await loadSessions();
+      if (cancelled) return;
       if (payload?.sessionId) {
         setSelectedId(payload.sessionId);
         setView('completed');
@@ -226,6 +234,7 @@ export function ResearchDashboard(): React.ReactElement {
     });
 
     return () => {
+      cancelled = true;
       unsubDedicated();
       unsubGeneric();
       unsubCompleted();
@@ -365,104 +374,106 @@ export function ResearchDashboard(): React.ReactElement {
   /* ── Render ── */
 
   return (
-    <div className="research-dash">
-      {/* Notification banner (success / error) */}
-      {notification && (
-        <div className={`research-dash-notification research-dash-notification-${notification.type}`}>
-          <span>{notification.message}</span>
-          <button
-            className="research-dash-notification-close"
-            onClick={dismissNotification}
-            title={getString('research-dash-notification-close')}
-          >
-            {'\u2715'}
-          </button>
-        </div>
-      )}
-
-      {/* Left nav panel */}
-      <nav className="research-dash-nav">
-        <div className="research-dash-nav-header">
-          <span>{getString('research-dash-title')}</span>
-          <Button variant="solid" size="md" onClick={handleNewResearch} title={getString('research-start-new')}>
-            +
-          </Button>
-        </div>
-
-        {/* Filter tabs */}
-        <div className="research-dash-filters">
-          {FILTER_TABS.map(tab => (
+    <ErrorBoundary>
+      <div className="research-dash">
+        {/* Notification banner (success / error) */}
+        {notification && (
+          <div className={`research-dash-notification research-dash-notification-${notification.type}`}>
+            <span>{notification.message}</span>
             <button
-              key={tab.id}
-              className={`research-dash-filter${filter === tab.id ? ' active' : ''}`}
-              onClick={() => handleFilterChange(tab.id)}
+              className="research-dash-notification-close"
+              onClick={dismissNotification}
+              title={getString('research-dash-notification-close')}
             >
-              {getString(tab.labelKey)}
+              {'\u2715'}
             </button>
-          ))}
-        </div>
+          </div>
+        )}
 
-        {/* Task list */}
-        <div className="research-dash-tasks">
+        {/* Left nav panel */}
+        <nav className="research-dash-nav">
+          <div className="research-dash-nav-header">
+            <span>{getString('research-dash-title')}</span>
+            <Button variant="solid" size="md" onClick={handleNewResearch} title={getString('research-start-new')}>
+              +
+            </Button>
+          </div>
+
+          {/* Filter tabs */}
+          <div className="research-dash-filters">
+            {FILTER_TABS.map(tab => (
+              <button
+                key={tab.id}
+                className={`research-dash-filter${filter === tab.id ? ' active' : ''}`}
+                onClick={() => handleFilterChange(tab.id)}
+              >
+                {getString(tab.labelKey)}
+              </button>
+            ))}
+          </div>
+
+          {/* Task list */}
+          <div className="research-dash-tasks">
+            {loading ? (
+              <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
+            ) : filteredSessions.length === 0 ? (
+              <EmptyState desc={getString('research-no-sessions')} />
+            ) : (
+              filteredSessions.map(session => (
+                <TaskCard
+                  key={session.sessionId}
+                  session={session}
+                  isSelected={selectedId === session.sessionId}
+                  onClick={() => handleTaskClick(session)}
+                  onDelete={() => handleDelete(session.sessionId)}
+                />
+              ))
+            )}
+          </div>
+        </nav>
+
+        {/* Right content panel */}
+        <main className="research-dash-content">
           {loading ? (
-            <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
-          ) : filteredSessions.length === 0 ? (
-            <EmptyState desc={getString('research-no-sessions')} />
-          ) : (
-            filteredSessions.map(session => (
-              <TaskCard
-                key={session.sessionId}
-                session={session}
-                isSelected={selectedId === session.sessionId}
-                onClick={() => handleTaskClick(session)}
-                onDelete={() => handleDelete(session.sessionId)}
+            <div className="leadero-spinner" style={{ margin: 'auto' }} />
+          ) : view === 'empty' ? (
+            <EmptyResearchState onStartNew={handleNewResearch} />
+          ) : view === 'new' ? (
+            <NewResearchForm
+              onStart={handleStartResearch}
+              onCancel={() => {
+                if (sessions.length > 0) {
+                  setView('empty');
+                }
+              }}
+            />
+          ) : view === 'active' ? (
+            selectedSession ? (
+              <ActiveResearchView
+                key={selectedSession.sessionId}
+                session={selectedSession}
+                isPaused={selectedSession.status === 'paused'}
+                progress={progress}
+                warnings={progress.warnings}
+                onCancel={handleCancel}
+                onResume={handleResume}
               />
-            ))
-          )}
-        </div>
-      </nav>
-
-      {/* Right content panel */}
-      <main className="research-dash-content">
-        {loading ? (
-          <div className="leadero-spinner" style={{ margin: 'auto' }} />
-        ) : view === 'empty' ? (
-          <EmptyResearchState onStartNew={handleNewResearch} />
-        ) : view === 'new' ? (
-          <NewResearchForm
-            onStart={handleStartResearch}
-            onCancel={() => {
-              if (sessions.length > 0) {
-                setView('empty');
-              }
-            }}
-          />
-        ) : view === 'active' ? (
-          selectedSession ? (
-            <ActiveResearchView
-              key={selectedSession.sessionId}
+            ) : (
+              <div className="leadero-spinner" style={{ margin: 'auto' }} />
+            )
+          ) : view === 'completed' && selectedSession ? (
+            <CompletedResearchView
               session={selectedSession}
-              isPaused={selectedSession.status === 'paused'}
-              progress={progress}
-              warnings={progress.warnings}
-              onCancel={handleCancel}
-              onResume={handleResume}
+              onCopy={handleCopy}
+              onExport={handleExport}
+              onDelete={() => handleDelete(selectedSession.sessionId)}
+              onRetry={handleRetry}
             />
           ) : (
-            <div className="leadero-spinner" style={{ margin: 'auto' }} />
-          )
-        ) : view === 'completed' && selectedSession ? (
-          <CompletedResearchView
-            session={selectedSession}
-            onCopy={handleCopy}
-            onExport={handleExport}
-            onDelete={() => handleDelete(selectedSession.sessionId)}
-            onRetry={handleRetry}
-          />
-        ) : (
-          <EmptyResearchState onStartNew={handleNewResearch} />
-        )}
-      </main>
-    </div>
+            <EmptyResearchState onStartNew={handleNewResearch} />
+          )}
+        </main>
+      </div>
+    </ErrorBoundary>
   );
 }
