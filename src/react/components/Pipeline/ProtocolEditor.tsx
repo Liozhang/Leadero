@@ -177,20 +177,15 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   if (loadState === 'loading') {
-    return <div>{getString('pipeline-loading')}</div>;
+    return <div className="pipeline-loading">{getString('pipeline-loading')}</div>;
   }
   if (loadState === 'error') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
-        <div style={{ color: 'var(--accent-red)' }}>{getString('pipeline-load-failed')}</div>
+      <div className="pipeline-error-row">
+        <div className="pipeline-error">{getString('pipeline-load-failed')}</div>
         <button
           onClick={() => setRetryCount(c => c + 1)}
-          style={{
-            padding: '4px 12px', cursor: 'pointer',
-            border: '1px solid var(--fill-quinary)', borderRadius: '4px',
-            background: 'var(--fill-secondary)', color: 'var(--text-primary)',
-            fontSize: '12px',
-          }}
+          className="pipeline-retry-btn"
         >
           {getString('pipeline-retry')}
         </button>
@@ -199,22 +194,14 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   }
   if (loadState === 'not-found' || !protocol) {
     return (
-      <div style={{ color: 'var(--text-secondary)' }}>
-        {getString('pipeline-protocol-not-found')}
-      </div>
+      <div className="pipeline-empty">{getString('pipeline-protocol-not-found')}</div>
     );
   }
 
-  const inputStyle: React.CSSProperties = {
-    padding: '4px 8px', fontSize: '12px',
-    border: '1px solid var(--fill-quinary)', borderRadius: '4px',
-    background: 'var(--material-sidepane)', color: 'var(--text-primary)',
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <h2 style={{ margin: 0 }}>{protocol.name}</h2>
-      <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+    <div className="pipeline-section">
+      <h2 className="pipeline-editor-title">{protocol.name}</h2>
+      <div className="pipeline-editor-meta">
         <span>v{protocol.version}</span>
         <span>·</span>
         <span>{protocol.category}</span>
@@ -223,50 +210,50 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         <span>{getString('pipeline-source-label')}: {protocol.source?.type ?? '-'}</span>
       </div>
 
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '11px' }}>{getString('pipeline-field-name')}</span>
+      <label className="pipeline-field">
+        <span className="pipeline-field-label">{getString('pipeline-field-name')}</span>
         <input
           value={protocol.name ?? ''}
           onChange={e => handleFieldChange('name', e.target.value)}
-          style={inputStyle}
+          className="pipeline-input"
         />
       </label>
 
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '11px' }}>{getString('pipeline-field-purpose')}</span>
+      <label className="pipeline-field">
+        <span className="pipeline-field-label">{getString('pipeline-field-purpose')}</span>
         <textarea
           value={protocol.purpose ?? ''}
           onChange={e => handleFieldChange('purpose', e.target.value)}
           rows={2}
-          style={inputStyle}
+          className="pipeline-textarea"
         />
       </label>
 
       {/* Parameters */}
       <div>
-        <div style={{ fontSize: '11px', marginBottom: '4px' }}>
+        <div className="pipeline-section-title">
           {getString('pipeline-section-parameters')}
         </div>
-        <div style={{ border: '1px solid var(--fill-quinary)', borderRadius: '4px', padding: '8px' }}>
-          {Object.entries(protocol.parameters ?? {}).map(([key, value]: [string, any]) => {
+        <div className="pipeline-block">
+          {Object.entries(protocol.parameters ?? {}).map(([key, value]: [string, any], index: number) => {
             const originalType = Array.isArray(value) ? 'object' : typeof value;
             const textValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
             return (
-              <div key={key} style={{ display: 'flex', gap: '4px', marginBottom: '4px' }}>
+              <div key={index} className="pipeline-param-row">
                 <ParamKeyInput
                   keyText={key}
                   onCommit={newKey => handleParamKeyChange(key, newKey)}
-                  style={{ ...inputStyle, flex: 1 }}
+                  styleClassName="pipeline-input pipeline-param-key"
                 />
                 <ParamValueInput
                   text={textValue}
                   originalType={originalType}
                   onCommit={text => handleParamValueCommit(key, text, originalType)}
-                  style={{ ...inputStyle, flex: 2 }}
+                  styleClassName="pipeline-input pipeline-param-value"
                 />
                 <button
                   onClick={() => handleParamRemove(key)}
-                  style={{ ...inputStyle, flex: '0 0 auto', cursor: 'pointer' }}
+                  className="pipeline-icon-btn"
                   aria-label={getString('pipeline-remove-param')}
                 >
                   ×
@@ -274,10 +261,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
               </div>
             );
           })}
-          <button
-            onClick={handleParamAdd}
-            style={{ ...inputStyle, marginTop: '4px', cursor: 'pointer' }}
-          >
+          <button onClick={handleParamAdd} className="pipeline-add-btn">
             {getString('pipeline-add-param')}
           </button>
         </div>
@@ -285,53 +269,48 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
 
       {/* Steps */}
       <div>
-        <div style={{ fontSize: '11px', marginBottom: '4px' }}>
+        <div className="pipeline-section-title">
           {getString('pipeline-section-steps')}
         </div>
-        <div style={{ border: '1px solid var(--fill-quinary)', borderRadius: '4px', padding: '8px' }}>
+        <div className="pipeline-block">
           {(protocol.steps ?? []).map((step: ProtocolStep, index: number) => (
-            <div key={index} style={{ display: 'flex', gap: '4px', marginBottom: '4px', alignItems: 'center' }}>
-              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', minWidth: '20px' }}>
-                {index + 1}.
-              </span>
+            <div key={index} className="pipeline-step-row">
+              <span className="pipeline-step-index">{index + 1}.</span>
               <input
                 value={step.text ?? ''}
                 onChange={e => handleStepChange(index, 'text', e.target.value)}
                 placeholder={getString('pipeline-step-text-placeholder')}
-                style={{ ...inputStyle, flex: 1 }}
+                className="pipeline-input pipeline-step-text"
               />
               <input
                 value={step.duration ?? ''}
                 onChange={e => handleStepChange(index, 'duration', e.target.value)}
                 placeholder={getString('pipeline-step-duration-placeholder')}
-                style={{ ...inputStyle, flex: '0 0 100px' }}
+                className="pipeline-input pipeline-step-duration"
               />
               <button
                 onClick={() => handleStepRemove(index)}
-                style={{ ...inputStyle, flex: '0 0 auto', cursor: 'pointer' }}
+                className="pipeline-icon-btn"
                 aria-label={getString('pipeline-remove-step')}
               >
                 ×
               </button>
             </div>
           ))}
-          <button
-            onClick={handleStepAdd}
-            style={{ ...inputStyle, marginTop: '4px', cursor: 'pointer' }}
-          >
+          <button onClick={handleStepAdd} className="pipeline-add-btn">
             {getString('pipeline-add-step')}
           </button>
         </div>
       </div>
 
       {/* Tags */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        <span style={{ fontSize: '11px' }}>{getString('pipeline-field-tags')}</span>
+      <label className="pipeline-field">
+        <span className="pipeline-field-label">{getString('pipeline-field-tags')}</span>
         <input
           value={(protocol.tags ?? []).join(', ')}
           onChange={e => handleTagsChange(e.target.value)}
           placeholder={getString('pipeline-tags-placeholder')}
-          style={inputStyle}
+          className="pipeline-input"
         />
       </label>
 
@@ -339,15 +318,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         <button
           onClick={handleSave}
           disabled={saving}
-          style={{
-            padding: '6px 16px',
-            cursor: saving ? 'not-allowed' : 'pointer',
-            opacity: saving ? 0.6 : 1,
-            border: '1px solid var(--fill-quinary)',
-            borderRadius: '4px',
-            background: 'var(--fill-secondary)',
-            color: 'var(--text-primary)',
-          }}
+          className="pipeline-save-btn"
         >
           {saving ? getString('pipeline-saving') : getString('pipeline-save-with-snapshot')}
         </button>
@@ -364,12 +335,12 @@ function ParamValueInput({
   text,
   originalType,
   onCommit,
-  style,
+  styleClassName,
 }: {
   text: string;
   originalType: string;
   onCommit: (text: string) => void;
-  style: React.CSSProperties;
+  styleClassName: string;
 }) {
   const [buffer, setBuffer] = useState(text);
 
@@ -381,8 +352,8 @@ function ParamValueInput({
       value={buffer}
       onChange={e => setBuffer(e.target.value)}
       onBlur={() => onCommit(buffer)}
-      style={style}
-      aria-label={`value (${originalType})`}
+      className={styleClassName}
+      aria-label={getString('pipeline-param-value-aria', { type: originalType })}
     />
   );
 }
@@ -394,11 +365,11 @@ function ParamValueInput({
 function ParamKeyInput({
   keyText,
   onCommit,
-  style,
+  styleClassName,
 }: {
   keyText: string;
   onCommit: (newKey: string) => void;
-  style: React.CSSProperties;
+  styleClassName: string;
 }) {
   const [buffer, setBuffer] = useState(keyText);
   useEffect(() => { setBuffer(keyText); }, [keyText]);
@@ -408,8 +379,8 @@ function ParamKeyInput({
       value={buffer}
       onChange={e => setBuffer(e.target.value)}
       onBlur={() => { if (buffer !== keyText) onCommit(buffer); }}
-      style={style}
-      aria-label="parameter key"
+      className={styleClassName}
+      aria-label={getString('pipeline-param-key-aria')}
     />
   );
 }

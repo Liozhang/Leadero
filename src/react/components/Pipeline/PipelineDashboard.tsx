@@ -1,5 +1,5 @@
 /**
- * PipelineDashboard — Root component for Protocol/Pipeline Manager window.
+ * PipelineDashboard — Root component for Methods window.
  *
  * Three-pane layout: Sidebar (left) + editor area (center) + DetailPanel (right).
  * Sidebar: section tabs (Protocol/Pipeline/Template), item list grouped by category.
@@ -11,8 +11,10 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { addToastAtom } from '../../atoms/chat';
 import { ToastContainer } from '../Toast/ToastContainer';
 
 import Sidebar, { type SidebarSection, type SelectionType } from './Sidebar';
@@ -20,6 +22,8 @@ import ProtocolEditor from './ProtocolEditor';
 import PipelineEditor from './PipelineEditor';
 import DetailPanel from './DetailPanel';
 import EmptyState from '../ui/EmptyState';
+import ErrorBoundary from '../ui/ErrorBoundary';
+import type { Protocol, Pipeline } from '../../../core/protocol/types';
 
 /* ── Item shape expected from bridge handlers ── */
 interface ListItem {
@@ -39,6 +43,7 @@ export default function PipelineDashboard(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const addToast = useSetAtom(addToastAtom);
 
   /* ── Load items for the active section ── */
   const refresh = useCallback(async () => {
@@ -54,10 +59,14 @@ export default function PipelineDashboard(): React.ReactElement {
       }
     } catch (e: any) {
       setError(e?.message ?? getString('chat-error-generic'));
+      addToast({
+        message: friendlyErrorMessage(e instanceof Error ? e.message : String(e)),
+        severity: 'error',
+      });
     } finally {
       setLoading(false);
     }
-  }, [section]);
+  }, [section, addToast]);
 
   useEffect(() => {
     refresh();
@@ -89,19 +98,21 @@ export default function PipelineDashboard(): React.ReactElement {
     try {
       let newId: string | null = null;
       if (section === 'protocol') {
-        newId = await bridgeRequest<string>('protocol.create', {
+        const created = await bridgeRequest<Protocol | null>('protocol.create', {
           name: 'Untitled Protocol',
           category: 'custom',
           parameters: {},
           steps: [],
           sourceType: 'manual',
         });
+        newId = created?.id ?? null;
       } else if (section === 'pipeline') {
-        newId = await bridgeRequest<string>('pipeline.create', {
+        const created = await bridgeRequest<Pipeline | null>('pipeline.create', {
           name: 'Untitled Pipeline',
           markdownSource: '# Untitled Pipeline\n\n## 步骤\n',
           sourceType: 'manual',
         });
+        newId = created?.id ?? null;
       } else {
         return; // template section: Phase 3
       }
@@ -111,65 +122,63 @@ export default function PipelineDashboard(): React.ReactElement {
       }
     } catch (e: any) {
       setError(e?.message ?? getString('chat-error-generic'));
+      addToast({
+        message: friendlyErrorMessage(e instanceof Error ? e.message : String(e)),
+        severity: 'error',
+      });
     }
-  }, [section, refresh]);
+  }, [section, refresh, addToast]);
 
   return (
-    <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
-      {/* Left: Sidebar */}
-      <Sidebar
-        section={section}
-        onSectionChange={handleSectionChange}
-        protocols={protocols}
-        pipelines={pipelines}
-        selection={selection}
-        onSelect={setSelection}
-        loading={loading}
-        onRefresh={refresh}
-        onNew={handleNew}
-      />
+    <ErrorBoundary>
+      <div className="pipeline-dash">
+        {/* Left: Sidebar */}
+        <Sidebar
+          section={section}
+          onSectionChange={handleSectionChange}
+          protocols={protocols}
+          pipelines={pipelines}
+          selection={selection}
+          onSelect={setSelection}
+          loading={loading}
+          onRefresh={refresh}
+          onNew={handleNew}
+        />
 
-      {/* Center: Editor area */}
-      <main style={{
-        flex: 1,
-        padding: '16px',
-        overflow: 'auto',
-        borderLeft: '1px solid var(--fill-quaternary)',
-        borderRight: '1px solid var(--fill-quaternary)',
-      }}>
-        {error && (
-          <div style={{ color: 'var(--accent-red)', marginBottom: '12px' }}>
-            {error}
-          </div>
-        )}
+        {/* Center: Editor area */}
+        <main className="pipeline-dash-main">
+          {error && (
+            <div className="pipeline-error">{error}</div>
+          )}
 
-        {!selection && (
-          <EmptyState
-            title={getString('pipeline-dashboard-empty-title')}
-            desc={getString('pipeline-dashboard-empty-desc')}
-          />
-        )}
+          {!selection && (
+            <EmptyState
+              title={getString('pipeline-dashboard-empty-title')}
+              desc={getString('pipeline-dashboard-empty-desc')}
+            />
+          )}
 
-        {selection?.kind === 'protocol' && (
-          <ProtocolEditor
-            protocolId={selection.id}
-            onSave={(changes) => handleSaved('protocol', selection.id, changes)}
-          />
-        )}
+          {selection?.kind === 'protocol' && (
+            <ProtocolEditor
+              protocolId={selection.id}
+              onSave={(changes) => handleSaved('protocol', selection.id, changes)}
+            />
+          )}
 
-        {selection?.kind === 'pipeline' && (
-          <PipelineEditor
-            pipelineId={selection.id}
-            onSave={(changes) => handleSaved('pipeline', selection.id, changes)}
-          />
-        )}
-      </main>
+          {selection?.kind === 'pipeline' && (
+            <PipelineEditor
+              pipelineId={selection.id}
+              onSave={(changes) => handleSaved('pipeline', selection.id, changes)}
+            />
+          )}
+        </main>
 
-      {/* Right: DetailPanel — refreshNonce triggers reload after save */}
-      <DetailPanel selection={selection} refreshNonce={refreshNonce} />
+        {/* Right: DetailPanel — refreshNonce triggers reload after save */}
+        <DetailPanel selection={selection} refreshNonce={refreshNonce} />
 
-      {/* Toast notifications */}
-      <ToastContainer />
-    </div>
+        {/* Toast notifications */}
+        <ToastContainer />
+      </div>
+    </ErrorBoundary>
   );
 }

@@ -7,9 +7,10 @@ import React, { useState, useEffect } from 'react';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import type { Protocol, Pipeline, ProtocolVersion, PipelineVersion } from '../../../core/protocol/types';
+import type { SelectionType } from './Sidebar';
 
 interface Props {
-  selection: { kind: string; id: string } | null;
+  selection: SelectionType;
   /** Bumped by parent after a save to trigger reload without remount. */
   refreshNonce?: number;
 }
@@ -54,67 +55,50 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
   }, [selection, refreshNonce]);
 
   return (
-    <aside style={{
-      width: '280px', minWidth: '280px',
-      padding: '16px', overflow: 'auto',
-      borderLeft: '1px solid var(--fill-quaternary)',
-    }}>
+    <aside className="pipeline-dash-detail">
       {loadState === 'idle' && (
-        <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+        <div className="pipeline-empty">
           {getString('pipeline-detail-select-prompt')}
         </div>
       )}
       {loadState === 'loading' && (
-        <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-          {getString('pipeline-loading')}
-        </div>
+        <div className="pipeline-loading">{getString('pipeline-loading')}</div>
       )}
       {loadState === 'not-found' && (
-        <div style={{ fontSize: '11px', color: 'var(--accent-red)' }}>
-          {getString('pipeline-detail-not-found')}
-        </div>
+        <div className="pipeline-error">{getString('pipeline-detail-not-found')}</div>
       )}
       {loadState === 'ready' && item && (
         <>
-          <h3 style={{ margin: '0 0 8px' }}>{getString('pipeline-detail-title')}</h3>
-          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+          <h3 className="pipeline-detail-title">{getString('pipeline-detail-title')}</h3>
+          <div className="pipeline-detail-meta">
             <div>{getString('pipeline-detail-created')}: {new Date(item.createdAt).toLocaleDateString()}</div>
             <div>{getString('pipeline-detail-updated')}: {new Date(item.updatedAt).toLocaleDateString()}</div>
             <div>{getString('pipeline-detail-executions')}: {(item.executionCount ?? 0)}</div>
           </div>
 
           {selection?.kind === 'protocol' && 'parameters' in item && item.parameters && (
-            <div style={{ marginBottom: '12px' }}>
-              <div style={{ fontSize: '11px', marginBottom: '4px' }}>
+            <div>
+              <div className="pipeline-detail-section-label">
                 {getString('pipeline-section-parameters')}
               </div>
-              <pre style={{
-                fontSize: '10px', background: 'var(--fill-quinary)',
-                padding: '8px', borderRadius: '4px', overflow: 'auto',
-                margin: 0,
-              }}>
+              <pre className="pipeline-detail-params">
                 {JSON.stringify(item.parameters, null, 2)}
               </pre>
             </div>
           )}
 
           <div>
-            <div style={{ fontSize: '11px', marginBottom: '4px' }}>
+            <div className="pipeline-detail-section-label">
               {getString('pipeline-detail-version-history')}
             </div>
             {versions.length === 0 ? (
-              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                {getString('pipeline-detail-no-versions')}
-              </div>
+              <div className="pipeline-empty">{getString('pipeline-detail-no-versions')}</div>
             ) : (
               versions.map(v => (
-                <div key={v.id} style={{
-                  fontSize: '11px', padding: '4px 0',
-                  borderBottom: '1px solid var(--fill-quinary)',
-                }}>
+                <div key={v.id} className="pipeline-version-item">
                   v{v.version} · {new Date(v.createdAt).toLocaleDateString()}
                   {v.changeSummary && (
-                    <div style={{ color: 'var(--text-secondary)' }}>{v.changeSummary}</div>
+                    <div className="pipeline-version-summary">{v.changeSummary}</div>
                   )}
                 </div>
               ))

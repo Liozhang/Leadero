@@ -1,5 +1,5 @@
 /**
- * PipelineWindowManager - Singleton manager for the Protocol/Pipeline Manager standalone window
+ * PipelineWindowManager - Singleton manager for the Methods standalone window
  *
  * Follows the BrainWindowManager pattern exactly.
  *
@@ -13,7 +13,7 @@ class PipelineWindowManagerClass {
   private bridge: PipelineWindowBridge | null = null;
 
   /**
-   * Open the Pipeline Manager window (or focus if already open)
+   * Open the Methods window (or focus if already open)
    */
   async openPipeline(): Promise<void> {
     // If window exists, focus it — unless previous init failed

@@ -1,5 +1,5 @@
 /**
- * ProtocolSchema - Database schema initialization for Protocol/Pipeline Manager
+ * ProtocolSchema - Database schema initialization for Methods
  *
  * Creates and migrates five tables:
  * - leadero_protocols: Protocol metadata + flexible parameter dictionary

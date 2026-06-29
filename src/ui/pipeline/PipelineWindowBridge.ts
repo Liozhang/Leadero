@@ -1,5 +1,5 @@
 /**
- * PipelineWindowBridge - Communication bridge for Pipeline Manager iframe
+ * PipelineWindowBridge - Communication bridge for Methods iframe
  *
  * Handles protocol.* and pipeline.* method routing for the independent window.
  * Uses dot notation (e.g., 'protocol.list') vs camelCase in chat sidebar.
