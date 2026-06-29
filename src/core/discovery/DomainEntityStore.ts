@@ -176,6 +176,19 @@ class DomainEntityStore {
       [id, payload.name, keywords, paperIds, payload.scope || '', config, now, now],
     );
 
+    // Create Zotero collection for this domain (name = domain name, no prefix)
+    try {
+      const col = new Zotero.Collection();
+      col.name = payload.name;
+      await col.saveTx();
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_domains SET collection_id = ? WHERE id = ?`,
+        [col.id, id],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] createDomain: collection creation failed: ${e}`);
+    }
+
     return (await this.getDomain(id))!;
   }
 
@@ -214,6 +227,31 @@ class DomainEntityStore {
 
   async deleteDomain(id: string): Promise<void> {
     if (!id) throw new Error('deleteDomain: id is required');
+    // Clean up Zotero collection — detach children first to prevent cascade-delete
+    try {
+      const domain = await this.getDomain(id);
+      if (domain?.collection_id) {
+        const col = Zotero.Collections.get(domain.collection_id);
+        if (col) {
+          // Reparent any child collections to root before erasing.
+          // Zotero's _setParentID treats any falsy value (0/null/false) as "no parent".
+          // Using 0 satisfies the (incorrect) zotero-types declaration of `parentID: number`.
+          const descendents = col.getDescendents(false, 'collection', true);
+          for (const d of descendents) {
+            if (d.type === 'collection') {
+              const child = Zotero.Collections.get(d.id);
+              if (child) {
+                child.parentID = 0;
+                await child.saveTx();
+              }
+            }
+          }
+          await col.eraseTx();
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] deleteDomain: collection cleanup failed: ${e}`);
+    }
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(`DELETE FROM leadero_domain_activities WHERE domain_id = ?`, [id]);
       await Zotero.DB.queryAsync(`DELETE FROM leadero_entity_relations WHERE domain_id = ?`, [id]);
