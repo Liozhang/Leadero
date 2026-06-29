@@ -10,7 +10,7 @@
  * @module core/discovery/DomainSchema
  */
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 class DomainSchema {
   private initialized = false;
@@ -205,6 +205,21 @@ class DomainSchema {
               updated_at  INTEGER NOT NULL
             )
           `);
+        }
+
+        // ── v4: collection_id on leadero_domains ──
+        if (currentVersion < 4) {
+          const cols = await Zotero.DB.queryAsync(
+            "PRAGMA table_info(leadero_domains)"
+          );
+          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          if (!colNames.has("collection_id")) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_domains ADD COLUMN collection_id INTEGER"
+            );
+          }
+          const { invalidateTableColumnsCache } = await import('./DomainEntityStore');
+          invalidateTableColumnsCache('leadero_domains');
         }
 
         // Persist schema version in DB (transactional with schema changes)
