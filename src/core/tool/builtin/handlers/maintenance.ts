@@ -15,7 +15,7 @@ const handlers = {
         JOIN items i ON it.itemID = i.itemID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
         GROUP BY t.name
         ORDER BY count DESC
       `;
@@ -112,7 +112,7 @@ const handlers = {
           WHERE t.tagID NOT IN (
             SELECT it.tagID FROM itemTags it
             JOIN items i ON it.itemID = i.itemID
-            WHERE i.deleted = 0 AND i.itemTypeID NOT IN (1, 14)
+            WHERE NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID) AND i.itemTypeID NOT IN (1, 14)
           )
           AND t.type = 0
         `;
@@ -196,7 +196,7 @@ const handlers = {
               JOIN items i ON it.itemID = i.itemID
               JOIN tags t ON it.tagID = t.tagID
               WHERE t.name = ?
-                AND i.deleted = 0
+                AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
                 AND i.itemTypeID NOT IN (1, 14)
             `;
             const rows = await Zotero.DB.queryAsync(countSql, [sourceTag]) as Array<{ count: number }>;
@@ -215,7 +215,7 @@ const handlers = {
               JOIN items i ON it.itemID = i.itemID
               JOIN tags t ON it.tagID = t.tagID
               WHERE t.name = ?
-                AND i.deleted = 0
+                AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
               LIMIT 1
             `;
             const libRows = await Zotero.DB.queryAsync(libSql, [sourceTag]) as Array<{ libraryID: number }>;
@@ -228,7 +228,7 @@ const handlers = {
               JOIN items i ON it.itemID = i.itemID
               JOIN tags t ON it.tagID = t.tagID
               WHERE t.name = ?
-                AND i.deleted = 0
+                AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
             `;
             const countRows = await Zotero.DB.queryAsync(countSql, [sourceTag]) as Array<{ count: number }>;
             const affectedItems = countRows[0]?.count ?? 0;
@@ -282,10 +282,10 @@ const handlers = {
       // 1. Total items count (exclude notes=1 and attachments=14)
       const totalSql = `
         SELECT COUNT(*) as count
-        FROM items
-        WHERE libraryID = ?
-          AND itemTypeID NOT IN (1, 14)
-          AND deleted = 0
+        FROM items i
+        WHERE i.libraryID = ?
+          AND i.itemTypeID NOT IN (1, 14)
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
       `;
       const totalRows = await Zotero.DB.queryAsync(totalSql, [libraryID]) as Array<{ count: number }>;
       const totalItems = totalRows[0]?.count ?? 0;
@@ -297,7 +297,7 @@ const handlers = {
         JOIN itemTypes it ON i.itemTypeID = it.itemTypeID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
         GROUP BY it.typeName
         ORDER BY count DESC
       `;
@@ -315,7 +315,7 @@ const handlers = {
         JOIN itemDataValues idv ON id.valueID = idv.valueID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND f.fieldName = 'date'
           AND substr(idv.value, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'
           AND CAST(substr(idv.value, 1, 4) AS INTEGER) >= ?
@@ -333,7 +333,7 @@ const handlers = {
         JOIN fields f ON id.fieldID = f.fieldID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND f.fieldName = 'DOI'
           AND idv.value != ''
       `;
@@ -348,7 +348,7 @@ const handlers = {
         JOIN fields f ON id.fieldID = f.fieldID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND f.fieldName = 'abstractNote'
           AND idv.value != ''
       `;
@@ -361,7 +361,7 @@ const handlers = {
         FROM itemAttachments ia
         JOIN items i ON ia.parentItemID = i.itemID
         WHERE i.libraryID = ?
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND ia.contentType = 'application/pdf'
           AND ia.linkMode IN (0, 1)
       `;
@@ -374,7 +374,7 @@ const handlers = {
         FROM collectionItems ci
         JOIN items i ON ci.itemID = i.itemID
         WHERE i.libraryID = ?
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND i.itemTypeID NOT IN (1, 14)
       `;
       const collCovRows = await Zotero.DB.queryAsync(collCovSql, [libraryID]) as Array<{ count: number }>;
@@ -387,7 +387,7 @@ const handlers = {
         JOIN itemTags it ON t.tagID = it.tagID
         JOIN items i ON it.itemID = i.itemID
         WHERE i.libraryID = ?
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND i.itemTypeID NOT IN (1, 14)
       `;
       const tagCountRows = await Zotero.DB.queryAsync(tagCountSql, [libraryID]) as Array<{ count: number }>;
@@ -395,8 +395,8 @@ const handlers = {
 
       const collCountSql = `
         SELECT COUNT(*) as count
-        FROM collections
-        WHERE libraryID = ? AND deleted = 0
+        FROM collections c
+        WHERE c.libraryID = ? AND NOT EXISTS (SELECT 1 FROM deletedCollections dc WHERE dc.collectionID = c.collectionID)
       `;
       const collCountRows = await Zotero.DB.queryAsync(collCountSql, [libraryID]) as Array<{ count: number }>;
       const totalCollections = collCountRows[0]?.count ?? 0;
@@ -409,7 +409,7 @@ const handlers = {
         JOIN items i ON ic.itemID = i.itemID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND ic.orderIndex = 0
         GROUP BY c.creatorID
         ORDER BY count DESC
@@ -430,7 +430,7 @@ const handlers = {
         JOIN fields f ON id.fieldID = f.fieldID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND f.fieldName = 'publicationTitle'
           AND idv.value != ''
         GROUP BY idv.value
@@ -517,7 +517,7 @@ const handlers = {
         JOIN fields f ON id.fieldID = f.fieldID
         WHERE i.libraryID = ?
           AND i.itemTypeID NOT IN (1, 14)
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND f.fieldName = 'title'
           AND idv.value != ''
         GROUP BY normTitle
@@ -575,7 +575,7 @@ const handlers = {
         FROM itemAttachments ia
         JOIN items i ON ia.itemID = i.itemID
         WHERE i.libraryID = ?
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND ia.linkMode = 2
           AND ia.contentType = 'application/pdf'
           AND (ia.path IS NULL OR ia.path = '')

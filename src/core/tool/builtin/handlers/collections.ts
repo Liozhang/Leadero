@@ -66,11 +66,20 @@ const handlers = {
     };
   },
 
-  async getCollections(args: { includeItemCount?: boolean }): Promise<any> {
-    const sql = "SELECT collectionID FROM collections WHERE deleted = 0";
-    const rows = (await Zotero.DB.queryAsync(sql)) as Array<{ collectionID: number }>;
+  async getCollections(args: { includeItemCount?: boolean; parentCollectionId?: number; recursive?: boolean }): Promise<any> {
+    let sql = `SELECT collectionID FROM collections c
+      WHERE NOT EXISTS (SELECT 1 FROM deletedCollections dc WHERE dc.collectionID = c.collectionID)`;
+    const params: number[] = [];
+
+    if (args.parentCollectionId) {
+      sql += " AND parentCollectionID = ?";
+      params.push(args.parentCollectionId);
+    }
+
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as Array<{ collectionID: number }>;
 
     const result = [];
+    const MAX_RECURSIVE_ITEMS = 500;
 
     for (const row of rows) {
       const collection = await Zotero.Collections.getAsync(row.collectionID);
@@ -85,6 +94,38 @@ const handlers = {
       if (args.includeItemCount) {
         const childIds = collection.getChildItems();
         info.itemCount = childIds.length;
+      }
+
+      if (args.recursive) {
+        // Collect all descendant collections (excluding trashed)
+        const descendants = collection.getDescendents(false, 'collection', false);
+        const treeIds = [collection.id, ...descendants.map((c: any) => c.id)];
+
+        const allItems: any[] = [];
+        for (const colId of treeIds) {
+          if (allItems.length >= MAX_RECURSIVE_ITEMS) break;
+          const col = await Zotero.Collections.getAsync(colId);
+          if (!col) continue;
+          const childItems = col.getChildItems();
+          for (const item of childItems) {
+            if (allItems.length >= MAX_RECURSIVE_ITEMS) break;
+            const zItem = Zotero.Items.get(item.id);
+            if (!zItem || zItem.isNote() || zItem.isAttachment()) continue;
+            allItems.push({
+              id: zItem.id,
+              title: zItem.getField("title") || "",
+              firstCreator: zItem.getField("firstCreator") || "",
+              date: zItem.getField("date") || "",
+              itemType: zItem.itemType,
+              collectionId: colId,
+            });
+          }
+        }
+
+        if (allItems.length > 0) {
+          info.items = allItems;
+          info.totalItemsInTree = allItems.length;
+        }
       }
 
       result.push(info);

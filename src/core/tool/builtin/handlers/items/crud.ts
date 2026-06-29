@@ -67,7 +67,7 @@ const crud = {
       let sql = `
         SELECT i.itemID FROM items i
         WHERE i.libraryID = ?
-          AND i.deleted = 0
+          AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
           AND i.itemTypeID NOT IN (1, 14)
       `;
       const params: any[] = [libraryID];
