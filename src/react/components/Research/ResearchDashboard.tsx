@@ -149,7 +149,7 @@ export function ResearchDashboard(): React.ReactElement {
   useEffect(() => {
     const mergeProgress = (info: any) => {
       // First progress event for a session implies the backend has finished
-      // saveSession (ResearchWorkflowEngine emits 'Starting pipeline...' right after).
+      // saveSession (PipelineEngine emits 'Starting pipeline...' right after).
       // Refresh once so the new session shows up in the task list and the
       // active view's selectedSession resolves, ending the bare-spinner state.
       const sid = info?.sessionId;

@@ -59,7 +59,7 @@ export class TaskEvidenceAdapter implements EvidenceAdapter {
     return this.store?.getEntries?.() || [];
   }
 
-  /** Expose underlying EvidenceStore for ResearchWorkflowEngine checkpoint integration */
+  /** Expose underlying EvidenceStore for PipelineEngine checkpoint integration */
   getStore(): any { return this.store; }
 
   /** Explicitly initialize store — call from preset's beforePipeline */

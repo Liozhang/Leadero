@@ -1,7 +1,7 @@
 /**
  * PipelineStateBuilder — RunState / PhaseState construction
  *
- * Extracted from ResearchWorkflowEngine to keep file under 1000 lines.
+ * Extracted from PipelineEngine to keep file under 1000 lines.
  * Pure functions: take inputs, return RunState / PipelinePhaseState.
  * No MemoryStore access, no side effects beyond HypothesisTree serialization
  * (which mutates state.mutable._hypothesisTreeSerialized in-place, matching

@@ -1,13 +1,13 @@
 /**
- * ResearchProgressManager — Semantic progress indicators for ResearchWorkflowEngine.
+ * PipelineProgressManager — Semantic progress indicators for PipelineEngine.
  *
- * ResearchWorkflowEngine emits PipelineProgressEvent with phase/subtask/warnings info,
+ * PipelineEngine emits PipelineProgressEvent with phase/subtask/warnings info,
  * but lacks semantic indicators: evidence sufficiency, dimension coverage,
  * and directional hints (on_track / exploring / narrowing / stuck / pivoting).
  *
  * This module is PURE COMPUTATION — it reads RunState and returns a report.
  * It never mutates state. All calls are wrapped in try/catch by the caller
- * (ResearchWorkflowEngine) to ensure pipeline execution is never blocked.
+ * (PipelineEngine) to ensure pipeline execution is never blocked.
  *
  * Mutable fields read (set by presets):
  *   - _evidence           : TaskEvidenceAdapter | ProjectEvidenceAdapter (has getEntries())

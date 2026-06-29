@@ -5,7 +5,7 @@
  * Does NOT depend on chat sessions — research runs independently.
  * Protocol: request/response + notify (same as BrainWindowBridge).
  *
- * Delegates to ResearchWorkflowEngine (research-task preset).
+ * Delegates to PipelineEngine (research-task preset).
  *
  * @module ui/research/ResearchWindowBridge
  */
@@ -14,14 +14,14 @@ import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
-/** Lazy-loaded ResearchWorkflowEngine singleton */
+/** Lazy-loaded PipelineEngine singleton */
 function getEngine(): Promise<any> {
-  return import('../../core/pipeline/ResearchWorkflowEngine').then(m => m.default.getInstance());
+  return import('../../core/pipeline/PipelineEngine').then(m => m.default.getInstance());
 }
 
 /**
- * Adapt ResearchWorkflowEngine progress events to the format expected by the Research Dashboard UI.
- * ResearchWorkflowEngine emits: { stage, type, detail, pipelineType, sessionId, phase?, ...extra }
+ * Adapt PipelineEngine progress events to the format expected by the Research Dashboard UI.
+ * PipelineEngine emits: { stage, type, detail, pipelineType, sessionId, phase?, ...extra }
  * Research Dashboard expects: { stage: 'researching'|'done'|'error', type, detail, sessionId, ... }
  */
 function adaptProgressEvent(event: any): any {

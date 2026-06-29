@@ -1,5 +1,5 @@
 /**
- * ResearchWorkflowEngine — Generic multi-phase research workflow executor
+ * PipelineEngine — Generic multi-phase research workflow executor
  *
  * Extracted from ResearchOrchestrator patterns. Runs any PipelinePreset
  * with checkpoint/resume, evidence persistence, tool restrictions,
@@ -68,8 +68,8 @@ import type {
 
 // ── Singleton ──
 
-class ResearchWorkflowEngine {
-  private static instance: ResearchWorkflowEngine;
+class PipelineEngine {
+  private static instance: PipelineEngine;
   /** Per-session cancel tokens */
   private cancelTokens = new Map<string, { aborted: boolean }>();
   /** Per-session running guard — replaces single boolean (P3-#16). */
@@ -79,11 +79,11 @@ class ResearchWorkflowEngine {
 
   private constructor() {}
 
-  static getInstance(): ResearchWorkflowEngine {
-    if (!ResearchWorkflowEngine.instance) {
-      ResearchWorkflowEngine.instance = new ResearchWorkflowEngine();
+  static getInstance(): PipelineEngine {
+    if (!PipelineEngine.instance) {
+      PipelineEngine.instance = new PipelineEngine();
     }
-    return ResearchWorkflowEngine.instance;
+    return PipelineEngine.instance;
   }
 
   // ────────────────────────────────────────────
@@ -736,7 +736,7 @@ class ResearchWorkflowEngine {
       // Pure read of RunState; never blocks. Dynamic import avoids any circular dep risk.
       // Throttled at the bridge layer (200ms for non-phase events), so this is cheap.
       if (state.onProgress) {
-        import('./ResearchProgressManager')
+        import('./PipelineProgressManager')
           .then(({ getProgressReport }) => {
             try {
               const report = getProgressReport(state);
@@ -897,7 +897,7 @@ class ResearchWorkflowEngine {
     // DIAGNOSTIC (temporary — remove after verifying truncation root cause):
     // Emit BEFORE checkCancel — idle timeout makes checkCancel throw
     // 'cancelled', which would bypass this signal and fall into the catch
-    // block (ResearchWorkflowEngine.ts:199). Surfacing here captures both paths.
+    // block (PipelineEngine.ts:199). Surfacing here captures both paths.
     //   - needsMore && !cancelled → iteration_limit (500 hard cap)
     //   - needsMore &&  cancelled → idle_timeout
     if (result.needsMore) {
@@ -1193,4 +1193,4 @@ class ResearchWorkflowEngine {
   }
 }
 
-export default ResearchWorkflowEngine;
+export default PipelineEngine;

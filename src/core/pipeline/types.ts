@@ -404,7 +404,7 @@ export interface PipelineProgressEvent {
   sections?: string[];
   /**
    * Semantic progress snapshot — emitted on iteration/subtask events.
-   * Computed by ResearchProgressManager from RunState (pure read).
+   * Computed by PipelineProgressManager from RunState (pure read).
    * Optional: only present when pipeline emits semantic updates.
    */
   semanticProgress?: {

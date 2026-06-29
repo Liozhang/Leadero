@@ -1,7 +1,7 @@
 /**
  * PipelinePersistence — MemoryStore-backed session / phase-state persistence
  *
- * Extracted from ResearchWorkflowEngine to keep file under 1000 lines.
+ * Extracted from PipelineEngine to keep file under 1000 lines.
  * All MemoryStore access for pipeline sessions lives here.
  *
  * Functions are pure with respect to the engine: they take explicit

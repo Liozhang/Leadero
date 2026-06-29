@@ -13,7 +13,7 @@ import { getPrefDynamic, setPrefDynamic } from '../utils/prefs';
 import { formatRelativeTime } from '../utils/locale';
 import ConfigManager from '../utils/config/ConfigManager';
 import AgentEngine from '../core/agent/AgentEngine';
-import ResearchWorkflowEngine from '../core/pipeline/ResearchWorkflowEngine';
+import PipelineEngine from '../core/pipeline/PipelineEngine';
 import { MathRenderer } from '../core/utils/MathRenderer';
 import { DiagramRenderer } from '../core/utils/DiagramRenderer';
 import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
@@ -103,7 +103,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     research: {
       start: async (config: any, onProgress?: any) => {
-        const engine = ResearchWorkflowEngine.getInstance();
+        const engine = PipelineEngine.getInstance();
         if (engine.isRunning()) {
           return { sessionId: '', report: null, critique: null, paused: false, cancelled: false };
         }
@@ -122,10 +122,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }
       },
       cancel: (sessionId?: string) => {
-        ResearchWorkflowEngine.getInstance().cancel(sessionId);
+        PipelineEngine.getInstance().cancel(sessionId);
       },
       resume: async (sessionId: string, onProgress?: any) => {
-        const result = await ResearchWorkflowEngine.getInstance().resumePipeline(sessionId, onProgress);
+        const result = await PipelineEngine.getInstance().resumePipeline(sessionId, onProgress);
         return {
           sessionId: result.sessionId,
           report: result.data?.report || null,
@@ -135,11 +135,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
         };
       },
       listPausedSessions: async () => {
-        const sessions = await ResearchWorkflowEngine.getInstance().listSessions('research-task');
+        const sessions = await PipelineEngine.getInstance().listSessions('research-task');
         return sessions.filter((s: any) => s.status === 'paused' || s.status === 'executing');
       },
       deleteSession: async (sessionId: string) => {
-        return ResearchWorkflowEngine.getInstance().deleteSession(sessionId);
+        return PipelineEngine.getInstance().deleteSession(sessionId);
       },
     },
     soul: {
