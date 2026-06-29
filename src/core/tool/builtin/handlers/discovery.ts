@@ -95,6 +95,7 @@ const handlers = {
     confidence?: number;
     sourceUrls?: string[];
     aliases?: string[];
+    relatedItemIds?: number[];
   }): Promise<{ success: boolean; entity?: any; error?: string }> {
     try {
       const { default: store } = await import("../../../discovery/DomainEntityStore");
@@ -122,7 +123,7 @@ const handlers = {
         description: args.description,
         metadata: args.metadata || {},
         aliases: args.aliases || [],
-        relatedItemIds: [],
+        relatedItemIds: args.relatedItemIds ?? [],
         source: 'ai',
       });
 
@@ -246,6 +247,7 @@ const handlers = {
     confidence?: number;
     relevanceScore?: number;
     isInLibrary?: boolean;
+    relatedItemIds?: number[];
   }): Promise<{ success: boolean; error?: string }> {
     try {
       const { default: store } = await import("../../../discovery/DomainEntityStore");
@@ -255,6 +257,7 @@ const handlers = {
       if (args.confidence !== undefined) patch.confidence = args.confidence;
       if (args.relevanceScore !== undefined) patch.relevance_score = args.relevanceScore;
       if (args.isInLibrary !== undefined) patch.is_in_library = args.isInLibrary ? 1 : 0;
+      if (args.relatedItemIds !== undefined) patch.related_item_ids = JSON.stringify(args.relatedItemIds);
 
       await store.updateEntity(args.entityId, patch);
       return { success: true };
