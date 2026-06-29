@@ -985,7 +985,7 @@ export class EvidenceStore {
     const escapedSource = escapeHtml(source);
     const escapedType = escapeHtml(type);
 
-    const header = `<h1>[Evidence] ${escapedTitle}</h1>` +
+    const header = `<h1>${escapedTitle}</h1>` +
       `<p><b>Source:</b> ${escapedSource} | <b>Type:</b> ${escapedType} | <b>Archived:</b> ${timestamp}</p><hr/>`;
 
     const body = contentHtml ?? (isHtmlFragment ? content : `<div>${escapeHtml(content).replace(/\n/g, "<br/>")}</div>`);
