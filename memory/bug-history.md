@@ -43,6 +43,8 @@
 - 最常见的遗漏是 Bridge LOCALE_KEYS 数组，因为它是独立维护的预取列表
 - 每次添加新 UI 组件或新 getString key 时，必须检查三层是否都覆盖
 - **2026-06-25 根本解决**: 通过 `scripts/gen-locale-keys.cjs` 从 typings/i10n.d.ts 自动派生 `ALL_LOCALE_KEYS`，废弃全部 7 个 Bridge 的手工 XXX_LOCALE_KEYS 数组。三层一致性降级为两层（FTL ↔ i10n.d.ts，scaffold 保证）。新增 getString key 只需保证 FTL 和 i10n.d.ts 有定义，Bridge 自动覆盖。
+- **window.js formatValueSync 不自动加前缀(2026-06-29)**: window.js 用 `document.l10n.formatValueSync("leadero-window-init-failed")`（带前缀），但 FTL 定义是 `window-init-failed`（无前缀）。`formatValueSync` 是 Zotero/Firefox 原生 Fluent API，**不像 Leadero 的 `getString` 自动加 `leadero-` 前缀**，调用方必须用 FTL 完整 key 名。后果：key 找不到返回 null → `||` 兜底走英文 → "声称修复却无变化"。**规则：FTL 多数业务 key 无前缀（multi-agent-*/brain-*/window-init-failed 等），只有 `leadero-xxx-window` 这类 window title key 有前缀。window.js 调用方必须和 FTL 定义完全一致**。此 bug 由修复后独立审核发现，印证"修改完成后必须用不同子 agent 审核"——第一轮实施+自检都漏了。
+- **三层 agent 压力测试方法论(2026-06-29)**: 排查任务用三轮 agent，每轮角色不同：① Explore 排查（倾向多报）→ ② 审核问题真实性（倾向证伪，本轮推翻了 3 个误报 + 补漏 2 个真 P1）→ ③ 审核修复正确性（发现 key 前缀真 bug）。跳过任何一轮都会出错：只做①会过度工程（修假问题），只做①②会 ship 失效修复（key 不匹配）。审核必须用不同 agent，禁止自写自审。
 
 ## Agent / Research / Session
 - **ResearchClarification tag 选择无 re-render**: 加 forceUpdate

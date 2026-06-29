@@ -47,7 +47,7 @@ export const DEFAULT_TYPE = 'method';
 
 /** Top-level navigation items rendered in the dashboard sidebar. */
 export const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
-  { id: 'overview', icon: BarChartIconSvg, labelKey: 'brain-nav-overview' },
+  { id: 'overview', icon: BarChartIconSvg, labelKey: 'common-overview' },
   { id: 'concepts', icon: LightbulbIconSvg, labelKey: 'brain-nav-concepts' },
   { id: 'insights', icon: ShareNetworkIconSvg, labelKey: 'brain-nav-insights' },
 ];

@@ -55,6 +55,7 @@ if (runningInIframe()) {
 - `getString(key)` — 自动加 `config.addonRef` 前缀 ("leadero-")，返回翻译值
 - `getLocaleID(key)` — 自动加前缀，返回完整键名
 - FTL 源文件: `addon/locale/{en-US,zh-CN,zh-TW}/addon.ftl`（键无前缀）
+- **`document.l10n.formatValueSync(key, args)`** — XUL 文档级 Fluent 同步 API，window.js 可直接用（各窗口已在用取 title 如 `formatValueSync("leadero-brain-window.title")`）。**不自动加 `leadero-` 前缀**（与 getString 的关键区别），调用方必须用 FTL 完整 key 名。返回 `string | null`，key 找不到返回 null（falsy，可用 `|| fallback` 兜底）。window.js 的英文硬编码兜底页可用此 API i18n。注意：FTL 多数业务 key 无前缀（window-init-failed/multi-agent-*/brain-* 等），只有 `leadero-xxx-window` 这类 title key 有前缀。
 
 ## Zotero 8 API Pitfalls (2026-04-16)
 
