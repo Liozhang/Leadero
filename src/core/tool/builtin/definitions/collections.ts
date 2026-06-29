@@ -88,7 +88,7 @@ const definitions: ToolConfig[] = [
       {
         id: "list-collections",
         name: "Get Collections",
-        description: "List all collections with optional item counts. Used to look up collection IDs before performing collection operations (add-to-collection, delete-collection, move-items-to-collection) or when the user asks about their collection structure. Enable includeItemCount when you need to assess collection size before destructive actions.",
+        description: "List collections with optional item counts. Use parentCollectionId to filter to subcollections of a specific collection. Use recursive=true to also include all items from descendant collections (up to 500 items).",
         category: "collections",
         parameters: [
           {
@@ -97,6 +97,18 @@ const definitions: ToolConfig[] = [
             description: "Whether to include item count for each collection",
             required: false,
             default: false,
+          },
+          {
+            name: "parentCollectionId",
+            type: "number",
+            description: "If provided, return only direct subcollections of this collection",
+            required: false,
+          },
+          {
+            name: "recursive",
+            type: "boolean",
+            description: "When true, include all items from descendant collections in the result (capped at 500 items)",
+            required: false,
           },
         ],
         handler: "getCollections",
