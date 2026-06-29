@@ -762,7 +762,7 @@ export const researchTaskPreset: PipelinePreset = {
       const topicName = (config as { topicName?: string }).topicName;
       const collectionTitle = (topicName || config.question || '').slice(0, 60);
       const collection = new Zotero.Collection();
-      collection.name = `Research: ${collectionTitle}`;
+      collection.name = collectionTitle;
       await collection.saveTx();
       outputCollectionId = collection.id;
 
