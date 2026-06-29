@@ -198,6 +198,26 @@ const writingHooks: PhaseHooks = {
       }
     }
 
+    // Auto-add imported items to research output collection
+    if (toolName === 'import-article') {
+      try {
+        const parsed = JSON.parse(text);
+        const itemIds: number[] = (parsed?.results || [])
+          .filter((r: any) => r.success && r.itemId)
+          .map((r: any) => r.itemId);
+        const outputColId = state.mutable._adapterConfig?.outputCollectionId;
+        if (outputColId && itemIds.length > 0) {
+          try {
+            const col = Zotero.Collections.get(outputColId);
+            if (col) {
+              // Fire-and-forget; addItems calls saveTx internally.
+              Promise.resolve(col.addItems(itemIds)).catch(() => {});
+            }
+          } catch { /* best effort */ }
+        }
+      } catch { /* skip */ }
+    }
+
     // CitationNetwork metadata relations
     if (toolName === 'import-article') {
       try {
