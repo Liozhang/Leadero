@@ -108,6 +108,11 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   const dragId = useRef<string | null>(null);
   const sizeRef = useRef({ w: 600, h: 420 });
 
+  // RAF throttle refs — declared at top level (NOT inside useEffect) so they
+  // persist across effect re-runs and aren't recreated on each graph change.
+  const pendingTickRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+
   // ── Fetch graph data ──
   const fetchGraph = useCallback(async () => {
     setLoading(true);
@@ -166,14 +171,13 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       .force('collide', forceCollide<SimNode>().radius(d => nodeRadius(d.confidence) + 4))
       .alphaDecay(0.02);
 
-    // RAF throttle: avoid multiple setTick calls per frame
-    const pendingTick = useRef(false);
-    const rafRef = useRef<number | null>(null);
+    // RAF throttle: avoid multiple setTick calls per frame.
+    // pendingTickRef/rafRef are top-level refs (see component body).
     const scheduleRender = () => {
-      if (pendingTick.current) return;
-      pendingTick.current = true;
+      if (pendingTickRef.current) return;
+      pendingTickRef.current = true;
       rafRef.current = requestAnimationFrame(() => {
-        pendingTick.current = false;
+        pendingTickRef.current = false;
         setTick(t => t + 1);
       });
     };
@@ -183,7 +187,11 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
     setTransform({ x: 0, y: 0, k: 1 });
     return () => {
       sim.stop();
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      pendingTickRef.current = false;
     };
   }, [graph]);
 

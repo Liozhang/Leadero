@@ -156,6 +156,9 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
   const lastPos = useRef({ x: 0, y: 0 });
   const dragId = useRef<number | null>(null);
 
+  // RAF throttle ref — coalesce physics ticks into one setTick per frame.
+  const tickRafRef = useRef(0);
+
   // ── Measure container ──
   const sizeRef = useRef({ w: 800, h: 480 });
   useEffect(() => {
@@ -194,11 +197,25 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
       .force('collide', forceCollide<SimNode>().radius(NODE_R + 10))
       .alphaDecay(0.02)
-      .on('tick', () => setTick(t => t + 1));
+      .on('tick', () => {
+        // RAF throttle: coalesce physics ticks into one setTick per frame,
+        // matching PaperGraph.tsx pattern.
+        if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
+        tickRafRef.current = requestAnimationFrame(() => {
+          setTick(t => t + 1);
+          tickRafRef.current = 0;
+        });
+      });
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => { sim.stop(); };
+    return () => {
+      sim.stop();
+      if (tickRafRef.current) {
+        cancelAnimationFrame(tickRafRef.current);
+        tickRafRef.current = 0;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges]);
 

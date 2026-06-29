@@ -64,8 +64,10 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
               ),
             ]);
           } catch (dbErr: any) {
-            // DB query failed or timed out — return empty instead of hanging
-            result = [];
+            // DB query failed or timed out — surface the error to the UI
+            // rather than silently returning an empty list. Users must see
+            // feedback when their data can't be loaded.
+            error = dbErr?.message || 'Failed to load domains';
           }
           break;
         }
@@ -187,9 +189,8 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
                   error: 'Mining already running (pipeline busy)',
                 });
                 this.miningSessions.delete(domainId);
-                this.handleMiningFailure(domainId, 'already_running').catch((e) => {
-                  Zotero.debug(`[Leadero] startMining already_running rollback failed: ${e}`);
-                });
+                // best-effort rollback; ignored on failure
+                this.handleMiningFailure(domainId, 'already_running').catch(() => { /* best effort */ });
               }
             } catch (e: any) {
               this.sendNotifyToIframe('discovery.miningError', { domainId, error: e.message });
@@ -514,8 +515,8 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
             await domainEntityStore.completeMiningRun(run.id, { error: errorDetail });
           }
         }
-      } catch (e) {
-        Zotero.debug('[Leadero] handleMiningFailure: close mining runs failed: ' + e);
+      } catch {
+        // best-effort cleanup of orphaned runs; ignored
       }
 
       // H3: restore previousStatus (avoid hardcoded 'active').
@@ -532,8 +533,8 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           await domainEntityStore.updateDomainStatus(domainId, targetStatus);
         }
       }
-    } catch (e) {
-      Zotero.debug('[Leadero] handleMiningFailure failed: ' + e);
+    } catch {
+      // best-effort cleanup; ignored
     }
   }
 

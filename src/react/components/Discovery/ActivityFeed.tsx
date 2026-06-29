@@ -7,7 +7,7 @@
  * @module react/components/Discovery/ActivityFeed
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
 import Button from '../ui/Button';
@@ -36,6 +36,14 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
 
+  // Hold latest activities.length in a ref so fetchActivities doesn't depend
+  // on it. Without this, page>1 fetches change activities.length → refetch →
+  // length changes again → infinite loop.
+  const activitiesLengthRef = useRef(0);
+  useEffect(() => {
+    activitiesLengthRef.current = activities.length;
+  }, [activities.length]);
+
   const fetchActivities = useCallback(async () => {
     setLoading(true);
     try {
@@ -44,13 +52,13 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
         { domainId, page, pageSize: maxItems },
       );
       if (result) {
-        const cumulativeLen = (page === 1 ? 0 : activities.length) + result.items.length;
+        const cumulativeLen = (page === 1 ? 0 : activitiesLengthRef.current) + result.items.length;
         setActivities(prev => page === 1 ? result.items : [...prev, ...result.items]);
         setHasMore(cumulativeLen < result.total);
       }
     } catch { /* ignore */ }
     setLoading(false);
-  }, [domainId, page, maxItems, activities.length]);
+  }, [domainId, page, maxItems]);
 
   useEffect(() => { fetchActivities(); }, [fetchActivities]);
 

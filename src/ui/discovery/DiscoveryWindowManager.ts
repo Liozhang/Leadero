@@ -77,7 +77,6 @@ class DiscoveryWindowManager {
         // Ignore
       }
     }
-    try { this.bridge?.destroy(); } catch { /* ignore */ }
     this.discoveryWin = null;
     this.bridge = null;
   }
