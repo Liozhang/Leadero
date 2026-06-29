@@ -104,7 +104,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
           <div className="leadero-homepage">
             <div className="leadero-homepage-scroll scrollbar">
               <div className="leadero-homepage-spacer" />
-              <div className="leadero-greeting" style={{ color: 'var(--fill-tertiary)' }}>{getString('chat-loading')}</div>
+              <div className="leadero-greeting" style={{ color: 'var(--fill-tertiary)' }}>{getString('common-loading')}</div>
               <div className="leadero-agent-run-shimmer">
                 <div className="leadero-shimmer-line" style={{ width: '80%' }} />
                 <div className="leadero-shimmer-line" style={{ width: '60%' }} />

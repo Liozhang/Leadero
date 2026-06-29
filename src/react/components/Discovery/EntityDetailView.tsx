@@ -103,12 +103,12 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
   if (loading) {
     return (
       <div className="discovery-entity-detail-view">
-        <div className="discovery-entity-detail-back">
+        <div className="btn-back">
           <button onClick={onBack} className="discovery-back-btn">
-            ← {getString('discovery-entity-detail-back')}
+            ← {getString('btn-back')}
           </button>
         </div>
-        <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
+        <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
       </div>
     );
   }
@@ -116,9 +116,9 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
   if (error || !entity) {
     return (
       <div className="discovery-entity-detail-view">
-        <div className="discovery-entity-detail-back">
+        <div className="btn-back">
           <button onClick={onBack} className="discovery-back-btn">
-            ← {getString('discovery-entity-detail-back')}
+            ← {getString('btn-back')}
           </button>
         </div>
         <div className="discovery-error-state">{error || 'Entity not found'}</div>
@@ -138,9 +138,9 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
   return (
     <div className="discovery-entity-detail-view">
       {/* Header with back + menu */}
-      <div className="discovery-entity-detail-back">
+      <div className="btn-back">
         <button onClick={onBack} className="discovery-back-btn">
-          ← {getString('discovery-entity-detail-back')}
+          ← {getString('btn-back')}
         </button>
         <div className="discovery-header-actions">
           <button
@@ -275,7 +275,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       {/* Evidence Timeline */}
       <div className="discovery-entity-detail-section">
         <div className="discovery-section-heading">
-          {getString('discovery-entity-evidence-title')}
+          {getString('common-evidence')}
         </div>
         <EvidenceList evidence={evidence} />
       </div>

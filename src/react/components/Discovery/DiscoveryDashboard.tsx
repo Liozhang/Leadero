@@ -126,7 +126,7 @@ export const DiscoveryDashboard: React.FC = () => {
           <EmptyState>
             <ErrorBanner message={error} />
             <Button variant="outline" size="md" onClick={fetchDomains}>
-              {getString('discovery-refresh')}
+              {getString('btn-refresh')}
             </Button>
           </EmptyState>
         </div>

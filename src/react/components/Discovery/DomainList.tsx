@@ -44,7 +44,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             variant="outline"
             size="md"
             onClick={onRefresh}
-            title={getString('discovery-refresh')}
+            title={getString('btn-refresh')}
           >
             ↻
           </Button>
@@ -60,7 +60,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
 
       <div className="discovery-content-area">
         {loading ? (
-          <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
+          <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
         ) : domains.length === 0 ? (
           <EmptyState
             icon={<MicroscopeIcon size={32} />}
@@ -106,8 +106,8 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                         className="discovery-card-delete-btn"
                         title={getString('discovery-delete-domain')}
                         confirmMessage={getString('discovery-delete-domain-confirm', { name: d.name })}
-                        confirmLabel={getString('discovery-delete')}
-                        cancelLabel={getString('discovery-cancel')}
+                        confirmLabel={getString('btn-delete')}
+                        cancelLabel={getString('btn-cancel')}
                         onConfirm={() => onDeleteDomain(d.id)}
                       >
                         {'×'}

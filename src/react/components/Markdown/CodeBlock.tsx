@@ -61,7 +61,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
             )}
             <button className="md-code-block-btn" onClick={handleCopy}>
               {copied ? <CheckIcon size={ICON.xs} /> : <CopyIcon size={ICON.xs} />}
-              {copied ? getString('codeblock-copied') : getString('codeblock-copy')}
+              {copied ? getString('common-copied') : getString('btn-copy')}
             </button>
           </div>
         </div>

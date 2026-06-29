@@ -72,7 +72,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
             <div className="discovery-evidence-header">
               <span className="discovery-evidence-icon">{evidenceTypeIcon(ev.evidence_type)}</span>
               <div className="discovery-evidence-info">
-                <div className="discovery-evidence-title">{ev.title}</div>
+                <div className="common-evidence">{ev.title}</div>
                 <div className="discovery-evidence-meta">
                   <span className="discovery-evidence-type-label">{evidenceTypeLabel(ev.evidence_type)}</span>
                   <span className="discovery-evidence-sep">·</span>

@@ -88,7 +88,7 @@ export function BrainDashboard(): React.ReactElement {
         <main className="brain-content">
           {loading ? (
             <EmptyState icon={<div className="leadero-spinner" />}>
-              <div className="brain-loading-text">{getString('brain-loading')}</div>
+              <div className="brain-loading-text">{getString('common-loading')}</div>
             </EmptyState>
           ) : (
             <>

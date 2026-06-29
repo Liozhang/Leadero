@@ -158,7 +158,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
         <div className="research-dash-form-hint">{getString('research-form-hint')}</div>
         <div className="research-dash-form-actions-buttons">
           <Button variant="outline" size="md" onClick={onCancel}>
-            {getString('research-form-cancel')}
+            {getString('btn-cancel')}
           </Button>
           <Button
             variant="solid"

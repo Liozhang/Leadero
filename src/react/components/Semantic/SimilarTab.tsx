@@ -35,14 +35,14 @@ export function SimilarTab({
         size="md"
         onClick={onFindSimilar}
       >
-        {getString('semantic-btn-search')}
+        {getString('common-search')}
       </Button>
 
       {isSearching ? (
         <EmptyState icon={<div className="leadero-spinner" />} />
       ) : results.length === 0 ? (
         <div className="semantic-empty">
-          <div className="leadero-empty-desc">{getString('semantic-no-item-selected')}</div>
+          <div className="leadero-empty-desc">{getString('common-no-selection')}</div>
         </div>
       ) : (
         <div className="semantic-results-list">

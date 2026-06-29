@@ -32,10 +32,10 @@ const bridge = (): any => (window as any).__bridge;
 
 /* ── Filter tab definitions ── */
 const FILTER_TABS: { id: ResearchDashFilter; labelKey: string }[] = [
-  { id: 'all', labelKey: 'research-filter-all' },
+  { id: 'all', labelKey: 'common-all' },
   { id: 'running', labelKey: 'research-filter-running' },
-  { id: 'paused', labelKey: 'research-filter-paused' },
-  { id: 'completed', labelKey: 'research-filter-completed' },
+  { id: 'paused', labelKey: 'status-paused' },
+  { id: 'completed', labelKey: 'status-completed' },
 ];
 
 /* ── Helpers ── */

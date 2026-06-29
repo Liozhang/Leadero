@@ -98,7 +98,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           disabled={isSearching || !searchQuery.trim()}
           onClick={onSearchSubmit}
         >
-          {isSearching ? getString('semantic-searching') : getString('semantic-btn-search')}
+          {isSearching ? getString('common-searching') : getString('common-search')}
         </Button>
         <Button
           variant="outline"
@@ -163,7 +163,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           size="md"
           confirmMessage={getString('semantic-build-confirm')}
           confirmLabel={getString('semantic-build-confirm-label')}
-          cancelLabel={getString('semantic-build-cancel-confirm')}
+          cancelLabel={getString('btn-cancel')}
           onConfirm={onBuildIndex}
         >
           {getString('semantic-build-index')}
@@ -179,7 +179,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
             size="md"
             onClick={onCancelBuild}
           >
-            {getString('semantic-build-cancel')}
+            {getString('btn-cancel')}
           </Button>
         )}
       </div>
@@ -193,7 +193,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
             size="md"
             confirmMessage={getString('semantic-build-confirm')}
             confirmLabel={getString('semantic-rebuild-confirm-label')}
-            cancelLabel={getString('semantic-build-cancel-confirm')}
+            cancelLabel={getString('btn-cancel')}
             onConfirm={onRebuildIndex}
           >
             {getString('semantic-rebuild')}

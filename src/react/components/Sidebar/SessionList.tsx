@@ -92,7 +92,7 @@ function groupSessions(
     const groupsMap = new Map<string, ChatSession[]>();
     for (const session of sorted) {
       const paperId = session.context?.paperItemId || session.context?.itemId;
-      const paperTitle = paperId ? `Item ${paperId}` : getString('chat-sidebar-group-all');
+      const paperTitle = paperId ? `Item ${paperId}` : getString('common-all');
       if (!groupsMap.has(paperTitle)) groupsMap.set(paperTitle, []);
       groupsMap.get(paperTitle)!.push(session);
     }
@@ -107,8 +107,8 @@ function groupSessions(
   for (const session of sorted) {
     const daysDiff = Math.floor((now - session.updatedAt) / oneDay);
     let label: string;
-    if (daysDiff === 0) label = getString('chat-sidebar-group-today');
-    else if (daysDiff === 1) label = getString('chat-sidebar-group-yesterday');
+    if (daysDiff === 0) label = getString('common-today');
+    else if (daysDiff === 1) label = getString('common-yesterday');
     else if (daysDiff < 7) label = getString('chat-sidebar-group-this-week');
     else if (daysDiff < 30) label = getString('chat-sidebar-group-this-month');
     else label = getString('chat-sidebar-group-earlier');

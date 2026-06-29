@@ -58,8 +58,8 @@ export function RecommendCategory({ category }: RecommendCategoryProps) {
             </div>
           )}
           {isEmpty && !isLoading && (
-            <div className="recommend-category-empty">
-              {getString('recommend-category-empty')}
+            <div className="common-no-results">
+              {getString('common-no-results')}
             </div>
           )}
           {!isLoading && category.papers.map((paper, i) => (

@@ -103,7 +103,7 @@ export const TrackingDashboard: React.FC = () => {
           <EmptyState>
             <ErrorBanner message={error} />
             <Button variant="outline" size="md" onClick={fetchItems}>
-              {getString('tracking-refresh')}
+              {getString('btn-refresh')}
             </Button>
           </EmptyState>
         </div>

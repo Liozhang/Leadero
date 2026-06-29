@@ -97,7 +97,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Explain Text in Context': 'tool-label-explain',
   'Summarize Paper Section': 'tool-label-summarize-section',
   'Read Clipboard': 'tool-label-clipboard',
-  'Translate Text': 'tool-label-translate',
+  'Translate Text': 'translate-action',
   'Execute Code': 'tool-label-execute-code',
   // Export
   'Export Notes': 'tool-label-export-notes',

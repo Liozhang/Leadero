@@ -64,7 +64,7 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
 
   if (loading && activities.length === 0) {
     return (
-      <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
     );
   }
 
@@ -112,8 +112,8 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
           className="discovery-activity-load-more"
         >
           {loading
-            ? getString('discovery-loading')
-            : getString('discovery-load-more')}
+            ? getString('common-loading')
+            : getString('common-load-more')}
         </Button>
       )}
     </div>

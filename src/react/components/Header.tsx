@@ -65,8 +65,8 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             variant="ghost"
             className="header-btn"
             icon={backButton ? <ArrowLeftIcon size={ICON.lg} /> : <CloseIcon size={ICON.lg} />}
-            ariaLabel={backButton ? getString('header-back') : getString('header-close')}
-            title={backButton ? getString('header-back') : getString('header-close')}
+            ariaLabel={backButton ? getString('btn-back') : getString('btn-close')}
+            title={backButton ? getString('btn-back') : getString('btn-close')}
             onClick={onClose}
           />
         )}
@@ -86,12 +86,12 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
           variant="ghost"
           className="header-btn"
           icon={<PlusIcon size={ICON.lg} />}
-          title={creating ? getString('header-creating') : getString('header-new-session')}
-          ariaLabel={creating ? getString('header-creating') : getString('header-new-session')}
+          title={creating ? getString('progress-creating') : getString('header-new-session')}
+          ariaLabel={creating ? getString('progress-creating') : getString('header-new-session')}
           onClick={() => onNewSession?.()}
           disabled={creating}
           loading={creating}
-          loadingText={getString('header-creating')}
+          loadingText={getString('progress-creating')}
         >
           <span className="header-btn-label">{getString('header-new')}</span>
         </Button>
@@ -104,8 +104,8 @@ const Header: React.FC<HeaderProps> = ({ onClose, onNewSession, onToggleSearch, 
             variant="ghost"
             className="header-btn"
             icon={<SearchIcon size={ICON.lg} />}
-            title={getString('header-search')}
-            ariaLabel={getString('header-search')}
+            title={getString('common-search')}
+            ariaLabel={getString('common-search')}
             onClick={onToggleSearch}
           />
         )}

@@ -29,8 +29,8 @@ interface Props {
 /** Get localized status label without module-top getString. */
 function getStatusLabel(enabled: boolean): string {
   return enabled
-    ? getString('tracking-status-active')
-    : getString('tracking-status-paused');
+    ? getString('status-active')
+    : getString('status-paused');
 }
 
 export const TargetList: React.FC<Props> = ({
@@ -100,7 +100,7 @@ export const TargetList: React.FC<Props> = ({
             variant="outline"
             size="md"
             onClick={onRefresh}
-            title={getString('tracking-refresh')}
+            title={getString('btn-refresh')}
           >
             ↻
           </Button>
@@ -115,7 +115,7 @@ export const TargetList: React.FC<Props> = ({
 
       <div className="tracking-content-area">
         {loading ? (
-          <EmptyState icon={<div className="leadero-spinner" />} title={getString('tracking-loading')} />
+          <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
         ) : targets.length === 0 ? (
           <EmptyState
             title={getString('tracking-empty-title')}
@@ -151,7 +151,7 @@ export const TargetList: React.FC<Props> = ({
                       </span>
                       <button
                         className="tracking-card-action-btn"
-                        title={!isActive ? getString('tracking-resume') : getString('tracking-pause')}
+                        title={!isActive ? getString('tracking-resume') : getString('action-pause')}
                         onClick={(e) => handleToggle(e, t)}
                         disabled={togglingId === String(t.itemId)}
                       >
@@ -173,7 +173,7 @@ export const TargetList: React.FC<Props> = ({
                           title={getString('tracking-delete-target')}
                           confirmMessage={getString('tracking-delete-target-confirm')}
                           confirmLabel={getString('tracking-delete-target-confirm')}
-                          cancelLabel={getString('tracking-cancel')}
+                          cancelLabel={getString('btn-cancel')}
                           onConfirm={() => onDeleteTarget(String(t.itemId))}
                         >
                           {'×'}

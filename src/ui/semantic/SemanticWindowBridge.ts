@@ -82,7 +82,7 @@ export class SemanticWindowBridge extends BaseWindowBridge {
             }
             const selected = zoteroPane.getSelectedItems?.() ?? [];
             if (selected.length === 0) {
-              error = getString('semantic-no-item-selected' as FluentMessageId);
+              error = getString('common-no-selection' as FluentMessageId);
               break;
             }
             itemID = selected[0].id;

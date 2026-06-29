@@ -208,7 +208,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
           title={getString('usage-load-error')}
           desc={error}
         >
-          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('usage-retry')}</Button>
+          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('btn-retry')}</Button>
         </EmptyState>
       ) : stats != null ? (
         <>

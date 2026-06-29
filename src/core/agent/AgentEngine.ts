@@ -825,7 +825,7 @@ class AgentEngine {
               messages.push({
                 role: "user" as const,
                 content: "Context is approaching the limit. Your research materials have been " +
-                  "automatically archived to Zotero notes (prefixed with [Evidence]). " +
+                  "automatically archived to Zotero notes. " +
                   "You may continue researching if needed, or if you have gathered sufficient " +
                   "evidence, provide your final comprehensive answer without calling any more tools.",
               });

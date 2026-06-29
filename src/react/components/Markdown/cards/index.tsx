@@ -38,7 +38,7 @@ function renderPaperCard(data: CardData): React.ReactNode {
   const meta = [authors, year].filter(Boolean).join(' · ');
   return (
     <div className="structured-card paper-card">
-      <div className="sc-title">{data.title || getString('fallback-untitled')}</div>
+      <div className="sc-title">{data.title || getString('common-untitled')}</div>
       {meta && <div className="sc-meta">{meta}</div>}
       {data.abstract && <div className="sc-abstract">{data.abstract.slice(0, 300)}</div>}
       {data.doi && <div className="sc-doi">{getString('markdown-doi-prefix')} {data.doi}</div>}

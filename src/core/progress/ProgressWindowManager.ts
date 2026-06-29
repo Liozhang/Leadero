@@ -197,7 +197,7 @@ class ProgressWindowManager {
 
     try {
       await operation(windowID);
-      this.showSuccess(windowID, getString("progress-status-completed"));
+      this.showSuccess(windowID, getString("status-completed"));
     } catch (e) {
       this.showError(windowID, getString("progress-error-prefix", {
         args: { message: (e as Error).message ?? String(e) },

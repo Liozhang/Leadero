@@ -253,7 +253,7 @@ function SemanticProgressBar({ hint, description, semantic }: {
       {hasMetrics && (
         <div className="research-semantic-metrics">
           <MetricChip
-            label={getString('research-metric-evidence')}
+            label={getString('common-evidence')}
             value={semantic!.evidenceCount}
             show={semantic!.evidenceCount > 0}
           />

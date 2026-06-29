@@ -92,14 +92,14 @@ export function EvidenceMapTab({
         </div>
         <div className="research-dash-evidence-map-stat">
           <span className="research-dash-evidence-map-stat-value">{contradictions.length}</span>
-          <span className="research-dash-evidence-map-stat-label">{getString('research-evidence-map-stat-contradictions')}</span>
+          <span className="research-dash-evidence-map-stat-label">{getString('common-conflict')}</span>
         </div>
       </div>
 
       {/* Contradictions (only when present) */}
       {contradictions.length > 0 && (
         <section className="research-dash-evidence-map-section research-dash-evidence-map-contradictions">
-          <h3 className="research-dash-evidence-map-section-title">{getString('research-evidence-map-contradictions-title')}</h3>
+          <h3 className="research-dash-evidence-map-section-title">{getString('common-conflict')}</h3>
           <ul className="research-dash-evidence-map-contradiction-list">
             {contradictions.map((c, i) => (
               <li key={i} className="research-dash-evidence-map-contradiction-item">
@@ -113,10 +113,10 @@ export function EvidenceMapTab({
       {/* Evidence list */}
       {entries.length > 0 && (
         <section className="research-dash-evidence-map-section">
-          <h3 className="research-dash-evidence-map-section-title">{getString('research-evidence-map-list-title')}</h3>
+          <h3 className="research-dash-evidence-map-section-title">{getString('common-evidence')}</h3>
           <ul className="research-dash-evidence-map-list">
             {entries.map((entry, i) => {
-              const title = entry.title?.trim() || getString('research-evidence-map-untitled');
+              const title = entry.title?.trim() || getString('common-untitled');
               return (
                 <li key={i} className="research-dash-evidence-map-item">
                   <div className="research-dash-evidence-map-item-header">

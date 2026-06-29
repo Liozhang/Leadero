@@ -177,7 +177,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   if (loadState === 'loading') {
-    return <div className="pipeline-loading">{getString('pipeline-loading')}</div>;
+    return <div className="common-loading">{getString('common-loading')}</div>;
   }
   if (loadState === 'error') {
     return (
@@ -187,7 +187,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
           onClick={() => setRetryCount(c => c + 1)}
           className="pipeline-retry-btn"
         >
-          {getString('pipeline-retry')}
+          {getString('btn-retry')}
         </button>
       </div>
     );
@@ -207,11 +207,11 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         <span>{protocol.category}</span>
         {protocol.subcategory && <span>· {protocol.subcategory}</span>}
         <span>·</span>
-        <span>{getString('pipeline-source-label')}: {protocol.source?.type ?? '-'}</span>
+        <span>{getString('common-source')}: {protocol.source?.type ?? '-'}</span>
       </div>
 
       <label className="pipeline-field">
-        <span className="pipeline-field-label">{getString('pipeline-field-name')}</span>
+        <span className="pipeline-field-label">{getString('common-name')}</span>
         <input
           value={protocol.name ?? ''}
           onChange={e => handleFieldChange('name', e.target.value)}

@@ -40,7 +40,7 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
         onClick={() => setExpanded((p) => !p)}
         aria-expanded={expanded}
       >
-        {expanded ? getString('live-thinking-collapse') : getString('live-thinking-expand')}
+        {expanded ? getString('btn-show-less') : getString('btn-show-more')}
       </button>
     </div>
   );
@@ -153,7 +153,7 @@ export function LiveProgress({
             <span className="live-progress-v2-spinner" />
           )}
           <span className="live-progress-v2-label">
-            {isLastStepDone ? getString('live-progress-done') : getString('live-progress-running')}
+            {isLastStepDone ? getString('common-done') : getString('live-progress-running')}
           </span>
         </div>
       )}

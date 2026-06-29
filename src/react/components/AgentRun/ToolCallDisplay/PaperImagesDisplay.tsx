@@ -156,7 +156,7 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }
               {getString('btn-save')}
             </button>
             <button className="tool-result-image-btn" onClick={() => setExpandedIdx(null)}>
-              {getString('header-close')}
+              {getString('btn-close')}
             </button>
           </div>
         </div>

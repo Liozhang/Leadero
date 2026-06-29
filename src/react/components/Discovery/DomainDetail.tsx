@@ -96,7 +96,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
     const items: ContextMenuItem[] = [];
     if (domain.status === 'active') {
       items.push({
-        label: getString('discovery-pause'),
+        label: getString('action-pause'),
         onClick: () => { discRequest('discovery.pauseDomain', { id: domainId }); fetchDomain(); },
       });
     }
@@ -119,7 +119,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       <div className="leadero-chat-root bg-sidepane h-full display-flex flex-col" data-window="">
         <div className="discovery-header">
           <button onClick={onBack} className="discovery-back-btn">←</button>
-          <div className="discovery-header-title">{getString('discovery-loading')}</div>
+          <div className="discovery-header-title">{getString('common-loading')}</div>
         </div>
       </div>
     );
@@ -141,7 +141,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
             role="tab" aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
           >
-            {getString('discovery-tab-overview')}
+            {getString('common-overview')}
           </button>
 
           {/* Entity groups */}
@@ -303,11 +303,11 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   <div className="discovery-error-state">
                     <div className="discovery-error-text">{entityError}</div>
                     <Button size="md" onClick={fetchEntities} variant="outline">
-                      {getString('discovery-refresh')}
+                      {getString('btn-refresh')}
                     </Button>
                   </div>
                 ) : loading ? (
-                  <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
+                  <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
                 ) : entities.length === 0 ? (
                   <EmptyState desc={getString('discovery-no-entities')} />
                 ) : (

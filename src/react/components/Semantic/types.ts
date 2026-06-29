@@ -57,7 +57,7 @@ export const SECTION_OPTIONS: { value: string | undefined; labelKey: string }[] 
   { value: undefined, labelKey: 'semantic-section-any' },
   { value: 'introduction', labelKey: 'semantic-section-intro' },
   { value: 'method', labelKey: 'semantic-section-method' },
-  { value: 'results', labelKey: 'semantic-section-results' },
+  { value: 'results', labelKey: 'common-results' },
   { value: 'discussion', labelKey: 'semantic-section-discussion' },
   { value: 'conclusion', labelKey: 'semantic-section-conclusion' },
 ];

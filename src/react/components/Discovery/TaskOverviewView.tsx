@@ -162,7 +162,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
 
   if (!session) {
     return (
-      <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
     );
   }
 
@@ -197,7 +197,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
               className="discovery-task-back"
               onClick={onCancel}
             >
-              {getString('discovery-back')}
+              {getString('btn-back')}
             </Button>
           )}
         </div>

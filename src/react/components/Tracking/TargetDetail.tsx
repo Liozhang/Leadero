@@ -28,8 +28,8 @@ interface Props {
 /** Get localized status label without module-top getString. */
 function getStatusLabel(enabled: boolean): string {
   return enabled
-    ? getString('tracking-status-active')
-    : getString('tracking-status-paused');
+    ? getString('status-active')
+    : getString('status-paused');
 }
 
 export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget }) => {
@@ -140,10 +140,10 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       <div className="tracking-dashboard" data-window="">
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
-            ← {getString('tracking-back')}
+            ← {getString('btn-back')}
           </Button>
         </div>
-        <EmptyState icon={<div className="leadero-spinner" />} title={getString('tracking-loading')} />
+        <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
       </div>
     );
   }
@@ -153,13 +153,13 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       <div className="tracking-dashboard" data-window="">
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
-            ← {getString('tracking-back')}
+            ← {getString('btn-back')}
           </Button>
         </div>
         <EmptyState>
           <ErrorBanner message={error} />
           <Button variant="outline" size="md" onClick={fetchTarget}>
-            {getString('tracking-refresh')}
+            {getString('btn-refresh')}
           </Button>
         </EmptyState>
       </div>
@@ -177,7 +177,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     <div className="tracking-dashboard tracking-detail" data-window="">
       <div className="tracking-header">
         <Button variant="ghost" size="compact" onClick={onBack}>
-          ← {getString('tracking-back')}
+          ← {getString('btn-back')}
         </Button>
         <div className="tracking-header-title">
           {getString('tracking-title')}
@@ -208,7 +208,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
               title={getString('tracking-delete-target')}
               confirmMessage={getString('tracking-delete-target-confirm')}
               confirmLabel={getString('tracking-delete-target-confirm')}
-              cancelLabel={getString('tracking-cancel')}
+              cancelLabel={getString('btn-cancel')}
               onConfirm={() => onDeleteTarget(String(target.itemId))}
             >
               {getString('tracking-delete-target')}
@@ -222,12 +222,12 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       )}
 
       {/* ── Overview section ── */}
-      <section className="tracking-overview">
+      <section className="common-overview">
         <h3 className="tracking-section-title">
-          {getString('tracking-overview')}
+          {getString('common-overview')}
         </h3>
         <dl className="tracking-overview-grid">
-          <dt>{getString('tracking-url-label')}</dt>
+          <dt>{getString('common-url')}</dt>
           <dd>
             <button
               type="button"
@@ -242,8 +242,8 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
           <dt>
             {getString(
               isPaused
-                ? 'tracking-status-paused'
-                : 'tracking-status-active',
+                ? 'status-paused'
+                : 'status-active',
             )}
           </dt>
           <dd>

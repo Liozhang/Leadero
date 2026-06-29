@@ -158,7 +158,7 @@ export function BrainConceptsTab(): React.ReactElement {
       <div className="brain-search-bar">
         <input
           className="brain-search-input"
-          placeholder={getString('brain-search-placeholder')}
+          placeholder={getString('common-search-placeholder')}
           value={query}
           onChange={e => { setQuery(e.target.value); setPage(1); }}
         />
@@ -215,7 +215,7 @@ export function BrainConceptsTab(): React.ReactElement {
             className="danger"
             confirmMessage={getString('brain-remove-selected-confirm', { count: selected.size })}
             confirmLabel={getString('brain-remove-selected')}
-            cancelLabel={getString('discovery-cancel')}
+            cancelLabel={getString('btn-cancel')}
             onConfirm={deleteSelected}
           >
             {getString('brain-remove-selected')}
@@ -258,12 +258,12 @@ export function BrainConceptsTab(): React.ReactElement {
                   </span>
                 )}
                 {c.sourceTitle && (
-                  <span className="brain-concept-source">{getString('brain-source')}: {c.sourceTitle}</span>
+                  <span className="brain-concept-source">{getString('common-source')}: {c.sourceTitle}</span>
                 )}
               </div>
               <div className="brain-concept-actions" onClick={e => e.stopPropagation()}>
                 <Button size="md" variant="outline" onClick={() => handleToggleHidden(c.id, !c.isHidden)}>
-                  {c.isHidden ? getString('brain-unhide') : getString('brain-hide')}
+                  {c.isHidden ? getString('brain-unhide') : getString('common-hide')}
                 </Button>
               </div>
             </div>
@@ -312,7 +312,7 @@ export function BrainConceptsTab(): React.ReactElement {
           <div className="leadero-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
             <div className="brain-row-between">
               <h3 className="brain-flex-1">{detailTarget.concept}</h3>
-              <Button variant="outline" className="brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('brain-detail-close')}><XIconSvg size={ICON.sm} /></Button>
+              <Button variant="outline" className="brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('btn-close')}><XIconSvg size={ICON.sm} /></Button>
             </div>
             <div className="brain-concept-stats">
               <span className={`brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>

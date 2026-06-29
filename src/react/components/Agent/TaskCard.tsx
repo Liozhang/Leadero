@@ -42,9 +42,9 @@ export function getStatusI18nKey(status: TaskStatus): string {
   const map: Record<TaskStatus, string> = {
     pending: 'multi-agent-task-status-pending',
     running: 'multi-agent-task-status-running',
-    completed: 'multi-agent-task-status-completed',
+    completed: 'status-completed',
     failed: 'multi-agent-task-status-failed',
-    cancelled: 'multi-agent-task-status-cancelled',
+    cancelled: 'status-cancelled',
   };
   return map[status];
 }

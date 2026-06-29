@@ -84,10 +84,10 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
         <button
           onClick={onRefresh}
           disabled={loading}
-          aria-label={getString('pipeline-sidebar-refresh')}
+          aria-label={getString('btn-refresh')}
           className="pipeline-action-btn"
         >
-          {loading ? '…' : getString('pipeline-sidebar-refresh')}
+          {loading ? '…' : getString('btn-refresh')}
         </button>
         <button
           onClick={onNew}

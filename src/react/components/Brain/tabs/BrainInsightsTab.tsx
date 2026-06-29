@@ -18,7 +18,7 @@ import EmptyState from '../../ui/EmptyState';
 const DIGEST_PAGE_SIZE = 50;
 
 const TIME_RANGE_OPTIONS: { id: 'all' | '7d' | '30d'; labelKey: string }[] = [
-  { id: 'all', labelKey: 'brain-filter-time-all' },
+  { id: 'all', labelKey: 'common-all' },
   { id: '7d', labelKey: 'brain-filter-time-7d' },
   { id: '30d', labelKey: 'brain-filter-time-30d' },
 ];
@@ -171,7 +171,7 @@ export function BrainInsightsTab(): React.ReactElement {
 
       const stats = result.stats;
       if (stats) {
-        lines.push(`## ${getString('brain-digest-overview')}`);
+        lines.push(`## ${getString('common-overview')}`);
         lines.push(`${getString('brain-digest-summary', { total: result.total || 0, shown: concepts.length })}\n`);
       }
 
@@ -277,7 +277,7 @@ export function BrainInsightsTab(): React.ReactElement {
             </div>
             <input
               className="brain-search-input brain-seed-search-input"
-              placeholder={getString('brain-seed-search-placeholder')}
+              placeholder={getString('common-search-placeholder')}
               value={seedQuery}
               onChange={e => setSeedQuery(e.target.value)}
             />
@@ -302,7 +302,7 @@ export function BrainInsightsTab(): React.ReactElement {
           </div>
           <div className="brain-graph-toolbar">
             <Button size="md" variant="solid" onClick={buildGraph} disabled={netLoading}>
-              {netLoading ? getString('brain-generating') : getString('brain-generate-graph')}
+              {netLoading ? getString('progress-generating') : getString('brain-generate-graph')}
             </Button>
           </div>
           {graphData ? (
@@ -365,7 +365,7 @@ export function BrainInsightsTab(): React.ReactElement {
               </Button>
             ))}
             <Button size="md" variant="solid" onClick={() => generateDigest(1)} disabled={digestLoading}>
-              {digestLoading ? getString('brain-generating') : getString('brain-generate-digest')}
+              {digestLoading ? getString('progress-generating') : getString('brain-generate-digest')}
             </Button>
           </div>
           {digestError && (

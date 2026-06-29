@@ -146,7 +146,7 @@ export async function runToolCallsConcurrently(
             }),
           ]);
           clearTimeout(timeoutId!);
-          progressTracker.complete(progressId, result.success ? getString("agent-complete") : undefined);
+          progressTracker.complete(progressId, result.success ? getString("common-done") : undefined);
 
           let parsedArgs;
           try {

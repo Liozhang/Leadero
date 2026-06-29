@@ -128,8 +128,8 @@ export function ChatInputToolbar({
             className="send-btn stop"
             type="button"
             onClick={onCancel}
-            title={getString('chat-action-stop')}
-            aria-label={getString('chat-action-stop')}
+            title={getString('action-stop')}
+            aria-label={getString('action-stop')}
           >
             <StopIcon size={ICON.lg} />
           </button>

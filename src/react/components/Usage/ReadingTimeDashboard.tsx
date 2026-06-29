@@ -125,7 +125,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
           title={getString('reading-load-error')}
           desc={error}
         >
-          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('reading-retry')}</Button>
+          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('btn-retry')}</Button>
         </EmptyState>
       ) : stats != null ? (
         <>
@@ -190,7 +190,7 @@ const ReadingStatsCards = React.memo(function ReadingStatsCards({ stats, streak 
         <span className="stat-value">{formatReadingTime(stats.totalMinutes)}</span>
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">{getString('reading-today-time')}</span>
+        <span className="stat-label">{getString('common-today')}</span>
         <span className="stat-value">{formatReadingTime(stats.todayMinutes)}</span>
       </div>
       <div className="leadero-stat-card">

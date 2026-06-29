@@ -180,8 +180,8 @@ export function ModelResponseActions({ message, onAction }: ModelResponseActions
       <Button
         variant="ghost-tertiary"
         className="action-btn"
-        tooltip={getString('chat-action-regenerate')}
-        ariaLabel={getString('chat-action-regenerate')}
+        tooltip={getString('action-regenerate')}
+        ariaLabel={getString('action-regenerate')}
         icon={<RefreshIcon size={ICON.sm} />}
         onClick={() => onAction(message.id, 'regenerate')}
       />

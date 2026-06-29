@@ -119,7 +119,7 @@ export function SessionItem({
             e.stopPropagation();
             onDelete(session.id);
           }}
-          title={getString('chat-sidebar-action-delete')}
+          title={getString('btn-delete')}
         >
           <CloseIcon size={ICON.sm} />
         </span>

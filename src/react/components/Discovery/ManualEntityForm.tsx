@@ -97,7 +97,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
               ? getString('discovery-edit-entity')
               : getString('discovery-add-entity')}
           </span>
-          <button onClick={onCancel} className="discovery-form-close">
+          <button onClick={onCancel} className="btn-close">
             ×
           </button>
         </div>
@@ -107,7 +107,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
           {/* Entity Type */}
           <div className="discovery-form-group">
             <label className="leadero-form-label">
-              {getString('discovery-entity-type')}
+              {getString('common-type')}
             </label>
             <select
               value={entityType}
@@ -123,7 +123,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
 
           {/* Name */}
           <FormInput
-            label={getString('discovery-entity-name')}
+            label={getString('common-name')}
             value={name}
             onChange={setName}
             placeholder={getString('discovery-entity-name-placeholder')}
@@ -169,7 +169,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         {/* Footer */}
         <div className="leadero-dialog-actions discovery-form-actions">
           <Button onClick={onCancel} variant="outline" size="md">
-            {getString('discovery-cancel')}
+            {getString('btn-cancel')}
           </Button>
           <Button
             onClick={handleSave}
@@ -178,8 +178,8 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
             size="md"
           >
             {saving
-              ? getString('discovery-saving')
-              : getString('discovery-save')}
+              ? getString('progress-saving')
+              : getString('btn-save')}
           </Button>
         </div>
       </div>

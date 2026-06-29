@@ -301,7 +301,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   // ── Loading ──
   if (loading) {
     return (
-      <EmptyState icon={<div className="leadero-spinner" />} title={getString('discovery-loading')} />
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
     );
   }
 

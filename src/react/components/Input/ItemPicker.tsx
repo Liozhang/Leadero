@@ -150,7 +150,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
         {/* Header */}
         <div className="item-picker-header">
           <span className="item-picker-title">{getString('item-picker-title')}</span>
-          <button className="item-picker-close" type="button" onClick={onClose} aria-label={getString('item-picker-cancel')}>
+          <button className="item-picker-close" type="button" onClick={onClose} aria-label={getString('btn-cancel')}>
             <CloseIcon size={ICON.base} />
           </button>
         </div>
@@ -171,7 +171,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
         {/* Results list */}
         <div className="item-picker-list scrollbar">
           {loading && (
-            <div className="item-picker-status">{getString('item-picker-loading')}</div>
+            <div className="item-picker-status">{getString('common-searching')}</div>
           )}
           {!loading && query && results.length === 0 && (
             <div className="item-picker-status">{getString('item-picker-no-results')}</div>
@@ -209,7 +209,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
           </span>
           <div className="item-picker-actions">
             <button className="item-picker-btn cancel" onClick={onClose}>
-              {getString('item-picker-cancel')}
+              {getString('btn-cancel')}
             </button>
             <button
               className="item-picker-btn confirm"

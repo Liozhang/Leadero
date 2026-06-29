@@ -231,7 +231,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
             setGroupBy(next);
           }}>
             <span>
-              {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('chat-sidebar-group-all')}
+              {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('common-all')}
             </span>
           </div>
           <div className="sidebar-action-btns">
@@ -302,7 +302,7 @@ export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
                 batchOps.handleToggleBatchMode();
               }
             }}>
-              {getString('session-batch-cancel')}
+              {getString('btn-cancel')}
             </button>
           </div>
         </div>

@@ -50,8 +50,8 @@ export const NAV_GROUPS: { id: string; labelKey: string; types: EntityType[] }[]
 export const STATUS_KEYS: Record<string, string> = {
   draft: 'discovery-status-draft',
   mining: 'discovery-status-mining',
-  active: 'discovery-status-active',
-  paused: 'discovery-status-paused',
+  active: 'status-active',
+  paused: 'status-paused',
   archived: 'discovery-status-archived',
 };
 
@@ -128,7 +128,7 @@ export const ENTITY_EXTRA_FIELDS: Record<string, { key: string; labelKey: string
   ],
   institution: [
     { key: 'country', labelKey: 'discovery-field-country', type: 'text' },
-    { key: 'type', labelKey: 'discovery-field-type', type: 'text' },
+    { key: 'type', labelKey: 'common-type', type: 'text' },
   ],
   company: [
     { key: 'industry', labelKey: 'discovery-field-industry', type: 'text' },
@@ -149,7 +149,7 @@ export const ENTITY_EXTRA_FIELDS: Record<string, { key: string; labelKey: string
     { key: 'repoUrl', labelKey: 'discovery-field-repository-url', type: 'text' },
   ],
   key_paper: [
-    { key: 'doi', labelKey: 'discovery-field-doi', type: 'text' },
+    { key: 'doi', labelKey: 'common-doi', type: 'text' },
     { key: 'year', labelKey: 'discovery-field-year', type: 'number' },
     { key: 'citations', labelKey: 'discovery-field-citations', type: 'number' },
   ],

@@ -56,11 +56,11 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
 
   const menuItems = useMemo(() => [
     ...(onEdit ? [{
-      label: getString('discovery-edit'),
+      label: getString('btn-edit'),
       onClick: () => onEdit(entity),
     }] : []),
     ...(onDelete ? [{
-      label: getString('discovery-delete'),
+      label: getString('btn-delete'),
       onClick: () => onDelete(entity),
       danger: true,
     }] : []),
@@ -76,7 +76,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
               {getEntityTypeLabel(entity.entity_type)}
             </span>
             <span
-              className="discovery-entity-name"
+              className="common-name"
               onClick={onViewDetail ? () => onViewDetail(entity) : undefined}
               role={onViewDetail ? 'button' : undefined}
               tabIndex={onViewDetail ? 0 : undefined}
@@ -154,8 +154,8 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
           className="entity-card-expand-btn"
         >
           {expanded
-            ? getString('discovery-show-less')
-            : getString('discovery-show-more')}
+            ? getString('btn-show-less')
+            : getString('btn-show-more')}
         </button>
       )}
     </div>

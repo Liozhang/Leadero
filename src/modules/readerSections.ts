@@ -67,7 +67,7 @@ export function registerReaderSections(win: Window): void {
       paneID: 'leadero-translate',
       pluginID,
       header: {
-        l10nID: getLocaleID('translate-section-header'),
+        l10nID: getLocaleID('translate-action'),
         icon: 'chrome://leadero/content/icons/translate.svg',
       },
       sidenav: {

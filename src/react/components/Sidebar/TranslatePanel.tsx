@@ -193,15 +193,15 @@ export function TranslatePanel({ itemId }: TranslatePanelProps) {
         {status === 'loading' && (
           <div className="translate-panel-loading">
             <Spinner size={20} />
-            <span>{getString('translate-panel-translating')}</span>
+            <span>{getString('progress-translating')}</span>
           </div>
         )}
 
         {status === 'error' && (
           <div className="translate-panel-error">
             <span>{error}</span>
-            <button className="translate-panel-retry" onClick={handleRetry}>
-              {getString('translate-panel-retry')}
+            <button className="btn-retry" onClick={handleRetry}>
+              {getString('btn-retry')}
             </button>
           </div>
         )}
@@ -210,9 +210,9 @@ export function TranslatePanel({ itemId }: TranslatePanelProps) {
           <div className="translate-panel-result">
             <div className="translate-panel-result-text">{result}</div>
             <div className="translate-panel-actions">
-              <button className="translate-panel-copy" onClick={handleCopy}>
+              <button className="btn-copy" onClick={handleCopy}>
                 <CopyIcon size={ICON.xs} />
-                <span>{copied ? getString('translate-panel-copied') : getString('translate-panel-copy')}</span>
+                <span>{copied ? getString('common-copied') : getString('btn-copy')}</span>
               </button>
             </div>
           </div>

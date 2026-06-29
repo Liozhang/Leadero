@@ -78,7 +78,7 @@ export function PaperGraphSection({ itemId }: Props) {
       <div className="pg-section-error">
         <span>{error}</span>
         <button className="pg-section-retry" onClick={handleRetry}>
-          {getString('paper-graph-retry' as any)}
+          {getString('btn-retry' as any)}
         </button>
       </div>
     );

@@ -23,10 +23,10 @@ interface TaskCardProps {
 function statusLabel(status: string): string {
   switch (status) {
     case 'executing': return 'research-status-running';
-    case 'paused': return 'research-status-paused';
-    case 'completed': return 'research-status-completed';
+    case 'paused': return 'status-paused';
+    case 'completed': return 'status-completed';
     case 'failed': return 'research-status-failed';
-    case 'cancelled': return 'research-status-cancelled';
+    case 'cancelled': return 'status-cancelled';
     default: return 'research-status-' + status;
   }
 }
@@ -53,7 +53,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         title={getString('research-delete-session')}
         confirmMessage={getString('research-delete-confirm')}
         confirmLabel={getString('research-delete-session')}
-        cancelLabel={getString('research-delete-cancel')}
+        cancelLabel={getString('btn-cancel')}
         onConfirm={onDelete}
       >
         <XIconSvg size={ICON.xs} />

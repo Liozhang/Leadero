@@ -62,7 +62,7 @@ export function ResearchResumeCard({
                 icon={<TrashIcon size={ICON.base} />}
                 confirmMessage={getString('research-delete-confirm')}
                 confirmLabel={getString('research-discard')}
-                cancelLabel={getString('research-delete-cancel')}
+                cancelLabel={getString('btn-cancel')}
                 onConfirm={() => onDiscard(s.sessionId)}
               >
                 {getString('research-discard')}

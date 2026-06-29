@@ -106,8 +106,8 @@ export function ThreadListView({
   const groupLabel = useCallback((key: string): string => {
     switch (key) {
       case '__pinned__': return getString('chat-sidebar-group-pinned');
-      case 'today': return getString('chat-sidebar-group-today');
-      case 'yesterday': return getString('chat-sidebar-group-yesterday');
+      case 'today': return getString('common-today');
+      case 'yesterday': return getString('common-yesterday');
       case 'this_week': return getString('chat-sidebar-group-this-week');
       case 'this_month': return getString('chat-sidebar-group-this-month');
       case 'older': return getString('chat-sidebar-group-earlier');
@@ -238,7 +238,7 @@ export function ThreadListView({
                         <div className="thread-list-item-name-row">
                           <span className="thread-list-item-name truncate">
                             {session.pinned && <PinIcon size={ICON.xs} />}
-                            {highlightMatch(session.title || getString('fallback-untitled'), debouncedQuery)}
+                            {highlightMatch(session.title || getString('common-untitled'), debouncedQuery)}
                           </span>
                           <span className="thread-list-item-time">
                             {formatRelativeTime(session.updatedAt)}
@@ -261,10 +261,10 @@ export function ThreadListView({
                           variant="ghost"
                           size="compact"
                           className="thread-list-item-delete"
-                          title={getString('chat-sidebar-action-delete')}
+                          title={getString('btn-delete')}
                           confirmMessage={getString('chat-sidebar-delete-confirm')}
-                          confirmLabel={getString('chat-sidebar-action-delete')}
-                          cancelLabel={getString('chat-msg-action-cancel')}
+                          confirmLabel={getString('btn-delete')}
+                          cancelLabel={getString('btn-cancel')}
                           onConfirm={() => onDeleteSession?.(session.id)}
                         >
                           <TrashIcon size={ICON.sm} />

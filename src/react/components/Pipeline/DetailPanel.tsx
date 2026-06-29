@@ -62,7 +62,7 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
         </div>
       )}
       {loadState === 'loading' && (
-        <div className="pipeline-loading">{getString('pipeline-loading')}</div>
+        <div className="common-loading">{getString('common-loading')}</div>
       )}
       {loadState === 'not-found' && (
         <div className="pipeline-error">{getString('pipeline-detail-not-found')}</div>

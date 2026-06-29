@@ -171,7 +171,7 @@ const Heatmap = React.memo(function Heatmap({
           </div>
         </div>
         <div className="usage-heatmap-legend">
-          <span>{getString('usage-legend-less')}</span>
+          <span>{getString('common-legend-less')}</span>
           {[0, 1, 2, 3, 4].map(level => (
             <div
               key={level}
@@ -182,7 +182,7 @@ const Heatmap = React.memo(function Heatmap({
               }}
             />
           ))}
-          <span>{getString('usage-legend-more')}</span>
+          <span>{getString('common-legend-more')}</span>
         </div>
       </div>
     </div>

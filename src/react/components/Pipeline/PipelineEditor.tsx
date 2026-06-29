@@ -119,7 +119,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
   };
 
   if (loadState === 'loading') {
-    return <div className="pipeline-loading">{getString('pipeline-loading')}</div>;
+    return <div className="common-loading">{getString('common-loading')}</div>;
   }
   if (loadState === 'error') {
     return (
@@ -129,7 +129,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
           onClick={() => setRetryCount(c => c + 1)}
           className="pipeline-retry-btn"
         >
-          {getString('pipeline-retry')}
+          {getString('btn-retry')}
         </button>
       </div>
     );

@@ -133,7 +133,7 @@ export function MessageSearch() {
         )}
         {count === 0 && query && (
           <span className="leadero-message-search-count leadero-message-search-no-results">
-            {getString('chat-search-no-results')}
+            {getString('common-no-results')}
           </span>
         )}
         <div className="leadero-message-search-nav">

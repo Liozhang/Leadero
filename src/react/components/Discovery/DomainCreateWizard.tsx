@@ -113,7 +113,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         <div className="leadero-header">
           <button
             onClick={onCancel}
-            className="discovery-form-close"
+            className="btn-close"
           >
             ←
           </button>
@@ -156,7 +156,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
                 variant={keywordInput.trim() ? 'solid' : 'outline'}
                 size="md"
               >
-                {getString('discovery-add')}
+                {getString('btn-add')}
               </Button>
             </div>
             {keywords.length > 0 && (
@@ -193,7 +193,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         {/* Footer */}
         <div className="discovery-wizard-footer">
           <Button onClick={onCancel} variant="outline" size="md">
-            {getString('discovery-cancel')}
+            {getString('btn-cancel')}
           </Button>
           <Button onClick={handleNext} variant="solid" size="md">
             {getString('discovery-next')} →
@@ -210,7 +210,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         <div className="leadero-header">
           <button
             onClick={() => setStep(1)}
-            className="discovery-form-close"
+            className="btn-close"
           >
             ←
           </button>
@@ -324,7 +324,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
         {/* Footer */}
         <div className="discovery-wizard-footer">
           <Button onClick={() => setStep(1)} variant="outline" size="md">
-            ← {getString('discovery-back')}
+            ← {getString('btn-back')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -333,7 +333,7 @@ export const DomainCreateWizard: React.FC<Props> = ({ onCreate, onCancel }) => {
             size="md"
           >
             {submitting
-              ? getString('discovery-creating')
+              ? getString('progress-creating')
               : getString('discovery-start-mining')}
           </Button>
         </div>

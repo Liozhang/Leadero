@@ -54,7 +54,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
       try {
         await onImport([items[i]]);
       } catch {
-        failed.push(items[i].title || getString('fallback-untitled'));
+        failed.push(items[i].title || getString('common-untitled'));
       }
     }
     setFailedItems(failed);
@@ -114,7 +114,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
               }}
             />
             <div className="review-info">
-              <div className="review-title">{article.title || getString('fallback-untitled')}</div>
+              <div className="review-title">{article.title || getString('common-untitled')}</div>
               <div className="review-meta">
                 {[
                   formatAuthors(article.authors),
@@ -161,7 +161,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
             onCancel();
           }}
         >
-          {getString('review-card-cancel')}
+          {getString('btn-cancel')}
         </Button>
       </div>
     </div>

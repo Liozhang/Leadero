@@ -107,7 +107,7 @@ export const MiningConfigModal: React.FC<Props> = ({
           <span className="discovery-form-title">
             {getString('discovery-mining-config-title')}
           </span>
-          <button onClick={onClose} className="discovery-form-close" title={getString('discovery-mining-config-close')}>×</button>
+          <button onClick={onClose} className="btn-close" title={getString('btn-close')}>×</button>
         </div>
 
         {/* Body */}

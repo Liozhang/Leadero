@@ -121,13 +121,13 @@ export function ProfileDashboard(): React.ReactElement {
             <>
               <span className="profile-phase-label-inline">{phaseLabel}</span>
               <Button size="md" variant="outline" onClick={handleCancel}>
-                {getString('profile-btn-cancel')}
+                {getString('btn-cancel')}
               </Button>
             </>
           ) : (
             <>
               <Button size="md" variant="solid" onClick={handleExtract}>
-                {getString(hasData ? 'profile-btn-refresh' : 'profile-btn-extract')}
+                {getString(hasData ? 'btn-refresh' : 'profile-btn-extract')}
               </Button>
               {hasData && (
                 <Button size="md" variant="outline" className="danger" onClick={handleClear}>
@@ -145,7 +145,7 @@ export function ProfileDashboard(): React.ReactElement {
           <div className="profile-error-text">
             {getString('profile-extraction-failed', { args: { error: errorMsg } })}
           </div>
-          <Button size="md" variant="outline" onClick={handleExtract}>{getString('usage-retry')}</Button>
+          <Button size="md" variant="outline" onClick={handleExtract}>{getString('btn-retry')}</Button>
         </div>
       )}
 
@@ -155,7 +155,7 @@ export function ProfileDashboard(): React.ReactElement {
           <div className="profile-error-text">{getString('profile-clear-confirm')}</div>
           <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
             <Button size="md" variant="outline" onClick={handleClearConfirm}>{getString('profile-btn-clear')}</Button>
-            <Button size="md" variant="outline" onClick={() => setClearConfirmOpen(false)}>{getString('profile-btn-cancel')}</Button>
+            <Button size="md" variant="outline" onClick={() => setClearConfirmOpen(false)}>{getString('btn-cancel')}</Button>
           </div>
         </div>
       )}

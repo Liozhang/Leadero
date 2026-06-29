@@ -139,7 +139,7 @@ export function ExtractionPanel({
         {isRunning ? (
           <Button size="md" variant="outline" className="danger" onClick={handleCancel}>
             <StopCircleIconSvg size={ICON.sm} />
-            {getString('brain-extraction-stop')}
+            {getString('action-stop')}
           </Button>
         ) : (
           <Button

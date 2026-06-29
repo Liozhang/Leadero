@@ -69,7 +69,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
   if (loading && events.length === 0) {
     return (
-      <EmptyState icon={<div className="leadero-spinner" />} title={getString('tracking-loading')} />
+      <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
     );
   }
 
@@ -131,9 +131,9 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
           variant="outline"
           onClick={() => setPage((p) => p + 1)}
           disabled={loading}
-          className="tracking-load-more"
+          className="common-load-more"
         >
-          {loading ? getString('tracking-loading') : getString('tracking-load-more')}
+          {loading ? getString('common-loading') : getString('common-load-more')}
         </Button>
       )}
     </div>
