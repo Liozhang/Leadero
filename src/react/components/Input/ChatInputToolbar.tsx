@@ -1,10 +1,9 @@
 /** Extracted from ChatInput.tsx */
 import React, { useState, useEffect, useRef } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import {
   isExecutingAtom,
   activeSessionIdAtom,
-  addToastAtom,
 } from '../../atoms/chat';
 import { undoStateAtom } from '../../atoms/agent';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
@@ -43,7 +42,6 @@ export function ChatInputToolbar({
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
   const undoState = useAtomValue(undoStateAtom);
-  const addToast = useSetAtom(addToastAtom);
   const [undoing, setUndoing] = useState(false);
 
   // Capture depth at the moment undo was triggered; reset spinner when depth
@@ -59,12 +57,15 @@ export function ChatInputToolbar({
     }
   }, [undoing, undoState.depth]);
 
-  // Timeout fallback — clean up on unmount or when undoing flips
+  // Timeout fallback — clear spinner only. Toast for undo failure is
+  // already emitted by useProgressEvents on the `undo_failed` event;
+  // duplicating it here caused double toasts when the event arrived
+  // but depth didn't change within the 30s window.
   useEffect(() => {
     if (!undoing) return;
     undoTimeoutRef.current = setTimeout(() => {
       setUndoing(false);
-      addToast({ message: getString('undo-failed'), severity: 'error' });
+      undoBaselineDepthRef.current = 0;
     }, UNDO_TIMEOUT_MS);
     return () => {
       if (undoTimeoutRef.current) {
@@ -72,7 +73,7 @@ export function ChatInputToolbar({
         undoTimeoutRef.current = null;
       }
     };
-  }, [undoing, addToast]);
+  }, [undoing]);
 
   return (
     <div className="chat-input-float">

@@ -153,11 +153,8 @@ export function SearchableSelect({ options, value, onChange, placeholder, classN
     <div
       className={`searchable-select${className ? ` ${className}` : ''}`}
       ref={containerRef}
-      role="combobox"
       aria-expanded={isOpen}
       aria-haspopup="listbox"
-      aria-controls={listboxId}
-      aria-owns={listboxId}
     >
       <div className="searchable-select-input-row">
         <input

@@ -57,11 +57,13 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
     setMarkingId(eventId);
     try {
       await trackRequest('tracking.markEventRead', { eventId });
+      if (!mountedRef.current) return;
       // Update local state to reflect read flag without full refetch
       setEvents((prev) => prev.map((ev) =>
         ev.id === eventId ? { ...ev, read: true } : ev,
       ));
     } catch { /* best-effort */ }
+    if (!mountedRef.current) return;
     setMarkingId(null);
   };
 

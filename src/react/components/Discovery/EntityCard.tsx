@@ -10,7 +10,7 @@
  * @module react/components/Discovery/EntityCard
  */
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
 import { ContextMenu } from '../ui/ContextMenu';
@@ -54,7 +54,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
     ([, v]) => v != null && v !== '' && (!Array.isArray(v) || v.length > 0),
   );
 
-  const menuItems = [
+  const menuItems = useMemo(() => [
     ...(onEdit ? [{
       label: getString('discovery-edit'),
       onClick: () => onEdit(entity),
@@ -64,7 +64,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
       onClick: () => onDelete(entity),
       danger: true,
     }] : []),
-  ];
+  ], [onEdit, onDelete, entity]);
 
   return (
     <div className="discovery-entity-card">

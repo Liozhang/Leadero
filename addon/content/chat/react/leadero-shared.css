@@ -876,10 +876,6 @@
   background: var(--accent-blue-bg);
 }
 
-.leadero-root .searchable-select-option.highlighted {
-  background: var(--fill-senary);
-}
-
 .leadero-root .searchable-select-option-label {
   overflow: hidden;
   text-overflow: ellipsis;

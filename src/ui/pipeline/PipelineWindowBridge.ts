@@ -97,7 +97,7 @@ export class PipelineWindowBridge extends BaseWindowBridge {
           error = `Unknown pipeline method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = e instanceof Error ? e.message : String(e);
     }
 
     this.sendResponse(id, result, error, source);
