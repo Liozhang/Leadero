@@ -1,3 +1,57 @@
+## [Auto-merged] Common keys consolidated from module-specific duplicates.
+## Source: tmp/merge-map.py. Do not re-split unless adding language that needs context-specific override.
+
+btn-cancel = 取消
+btn-close = 关闭
+btn-delete = 删除
+btn-edit = 编辑
+btn-copy = 复制
+btn-back = 返回
+btn-refresh = 刷新
+btn-add = 添加
+btn-retry = 重试
+btn-save = 保存
+btn-show-more = 展开更多
+btn-show-less = 收起
+action-stop = 停止
+action-pause = 暂停
+action-regenerate = 重新生成
+status-active = 活跃
+status-paused = 已暂停
+status-completed = 已完成
+status-cancelled = 已取消
+common-loading = 加载中...
+common-copied = 已复制
+common-hide = 隐藏
+common-done = 完成
+common-load-more = 加载更多
+common-untitled = 无标题
+common-all = 全部
+common-name = 名称
+common-overview = 概览
+common-evidence = 证据
+common-doi = DOI
+common-url = 网址
+common-yesterday = 昨天
+common-no-results = 无结果
+common-no-selection = 请先选择一个条目
+common-conflict = 矛盾
+common-type = 类型
+common-source = 来源
+common-searching = 搜索中...
+common-today = 今天
+common-search = 搜索
+common-search-placeholder = 搜索概念...
+common-results = 结果
+common-reanalyze = 重新分析
+common-legend-less = 少
+common-legend-more = 多
+progress-creating = 创建中...
+progress-generating = 生成中...
+progress-saving = 保存中...
+progress-translating = 翻译中...
+translate-action = 翻译
+
 # ============================================================
 # Auto-generated i18n entries for tools and prompts
 # DO NOT EDIT manually - use consistent naming: tool-{id}-{field}
@@ -48,8 +102,6 @@ item-section-reader-sidenav-tooltip =
 reader-hint = 在阅读器中选择文本以与 Leadero 交互。
 reader-send-selection = 发送选中文本到对话
 reader-ask-about-paper = 关于论文提问
-error-no-selection = 请先选择一个条目
-error-boundary-retry = 重试
 error-boundary-message = 出错了
 
 # Relative time
@@ -57,49 +109,34 @@ time-just-now = 刚刚
 time-minutes-ago = { $count } 分钟前
 time-hours-ago = { $count } 小时前
 time-days-ago = { $count } 天前
-time-yesterday = 昨天
 
 # Chat Sidebar
 chat-sidebar-search-placeholder = 搜索对话...
 chat-sidebar-group-date = 按日期
 chat-sidebar-group-soul = 按 Soul
-chat-sidebar-group-all = 全部
 chat-sidebar-new-session = 新对话
 recommend-panel-button = 相关文献
 recommend-panel-title = 相关文献
 recommend-panel-loading = 正在加载推荐...
 recommend-panel-empty = 此条目暂无推荐。
 recommend-category-error = 加载失败
-recommend-category-empty = 无结果
 recommend-item-in-library = 已在库中
-recommend-item-doi = DOI
 recommend-category-citations = 引用文献
 recommend-category-cited-by = 被引用
 recommend-category-similar = 相似文献
 recommend-category-in-library = 已在库中
-chat-sidebar-action-save = 保存
-chat-sidebar-action-cancel = 取消
 chat-sidebar-action-export = 导出
 chat-sidebar-action-rename = 重命名
 chat-sidebar-action-pin = 置顶
 chat-sidebar-action-unpin = 取消置顶
-chat-sidebar-action-delete = 删除
 chat-sidebar-no-results = 没有找到匹配的对话
 chat-sidebar-empty = 暂无对话记录
 chat-sidebar-delete-confirm = 确定要删除这个对话吗？此操作无法撤销。
-chat-sidebar-group-today = 今天
-chat-sidebar-group-yesterday = 昨天
 chat-sidebar-group-this-week = 本周
 chat-sidebar-group-this-month = 本月
 chat-sidebar-group-earlier = 更早
 
 # Chat Message List
-chat-msg-action-save = 保存
-chat-msg-action-cancel = 取消
-chat-msg-action-copy = 复制
-chat-msg-action-edit = 编辑
-chat-msg-action-regenerate = 重新生成
-chat-msg-action-delete = 删除
 chat-msg-role-user = 你
 chat-msg-role-assistant = Leadero
 chat-msg-role-system = 系统
@@ -135,11 +172,8 @@ chat-prompt-toggle = 自定义指令
 chat-attach-item = 附加 Zotero 条目
 chat-action-copy-markdown = 复制 Markdown
 chat-action-quote = 引用此消息
-chat-action-edit = 编辑
-chat-action-regenerate = 重新生成
 chat-action-save-as-note = 保存为笔记
 chat-action-view-source = 查看源码
-chat-action-stop = 停止
 chat-action-undo = 撤销
 chat-action-send-steering = 发送引导
 chat-input-steer-placeholder = 输入消息引导 Agent...
@@ -176,9 +210,7 @@ collection-chip-items-count = { $count } 篇文献
 item-picker-title = 选择文献条目
 item-picker-search-placeholder = 搜索标题或作者...
 item-picker-attach = 附加 { $count } 个条目
-item-picker-cancel = 取消
 item-picker-no-results = 未找到匹配条目
-item-picker-loading = 搜索中...
 item-picker-selected-count = 已选 { $count } 个条目
 
 # Model Quick Switch
@@ -189,15 +221,12 @@ model-switch-loading = 加载模型中...
 
 # Progress Bar
 progress-working = AI 正在工作...
-progress-hide = 隐藏
 progress-failed = 执行失败
 progress-error-prefix = 错误: { $message }
 progress-status-processing = 正在处理...
-progress-status-completed = 已完成
 
 # Export Dialog
 export-title = 导出聊天
-export-close = 关闭
 export-select-session = 选择会话
 export-all-sessions = 全部会话 ({ $count })
 export-messages-count = { $count } 条消息
@@ -213,7 +242,6 @@ export-include-timestamps = 包含时间戳
 export-preparing = 正在准备导出...
 export-complete = 导出完成！
 export-exporting = 导出中...
-export-cancel = 取消
 export-export-btn = 导出
 export-no-sessions-error = 没有可导出的会话
 export-load-failed = 加载会话失败，请重试。
@@ -222,7 +250,6 @@ export-close-confirm = 导出正在进行中，确定要关闭吗？
 
 # Agent & Progress
 agent-executing = 正在执行 { $name }...
-agent-complete = 完成
 agent-max-iterations-reached = 已达到最大迭代次数，任务可能尚未完成。如需继续，请发送指令。
 agent-tool-only-response = 已执行工具操作，但模型未提供文字总结。你可以追问细节或继续对话。
 progress-executing = 正在执行 { $name }...
@@ -258,7 +285,6 @@ context-pane-chat-open = 打开对话
 context-pane-no-summary = 暂无摘要
 context-pane-summary-heading = AI 摘要
 context-pane-keywords-heading = 关键词
-context-pane-reanalyze = 重新分析
 context-pane-copy-summary = 复制摘要
 context-pane-placeholder-text = 获取此条目的 AI 分析
 context-pane-abstract-heading = 摘要预览
@@ -275,18 +301,15 @@ ai-pane-has-note = AI 摘要
 ai-pane-summarize = 摘要
 ai-pane-open-chat = 打开对话
 ai-pane-generate-note = 生成笔记
-ai-pane-generating = 生成中...
 ai-pane-disabled-item = 请选择常规条目以查看 AI 洞察。
 context-pane-related-heading = { $count } 个相关条目
 context-pane-show-all = 显示全部 { $count } 个
-context-pane-searching = 搜索中...
 
 # Item Tree
 itemtree-status-label = AI 状态
 itemtree-keywords-label = AI 关键词
 itemtree-analyzing = AI 分析中...
 itemtree-analysis-failed = 分析失败
-itemtree-re-analyze = 重新分析
 itemtree-view-details = 查看详情
 itemtree-show-all = 显示全部
 itemtree-status-analyzed = 已分析
@@ -309,11 +332,8 @@ tools-open-pipeline-manager = 方法库
 pipeline-dashboard-empty-title = 选择左侧的 Protocol 或 Pipeline
 pipeline-dashboard-empty-desc = 或点击 + 新建
 pipeline-load-failed = 加载失败
-pipeline-loading = 加载中…
 pipeline-protocol-not-found = 未找到 Protocol
 pipeline-pipeline-not-found = 未找到 Pipeline
-pipeline-source-label = 来源
-pipeline-field-name = 名称
 pipeline-field-purpose = 目的
 pipeline-field-tags = 标签
 pipeline-tags-placeholder = 逗号分隔的标签
@@ -322,7 +342,6 @@ pipeline-section-steps = 步骤
 pipeline-sidebar-new = + 新建
 pipeline-sidebar-no-items = 暂无条目
 pipeline-sidebar-no-items-desc = 点击 + 新建创建{ $type }
-pipeline-sidebar-refresh = 刷新
 pipeline-sidebar-section-pipeline = Pipeline
 pipeline-sidebar-section-protocol = Protocol
 pipeline-sidebar-section-template = Template
@@ -332,7 +351,6 @@ pipeline-add-param = + 添加参数
 pipeline-remove-param = 移除参数
 pipeline-add-step = + 添加步骤
 pipeline-remove-step = 移除步骤
-pipeline-retry = 重试
 pipeline-step-text-placeholder = 步骤描述
 pipeline-step-duration-placeholder = 时长
 pipeline-saving = 保存中…
@@ -366,9 +384,7 @@ cron-dialog-title = Leadero — Cron 定时消息
 cron-btn-add = + 新建任务
 cron-btn-enable = 启用
 cron-btn-disable = 停用
-cron-btn-edit = 编辑
 cron-btn-run = 立即运行
-cron-btn-delete = 删除
 cron-empty-title = 暂无定时任务
 cron-empty-desc = 点击「新建任务」创建第一个定时消息，让 Agent 定期为你检索最新文献
 cron-form-title-new = 新建任务
@@ -388,13 +404,10 @@ cron-form-interval-suffix = 小时
 cron-form-message-label = 消息内容（Agent 将执行此指令）
 cron-form-message-placeholder = 例如：检索过去24小时 ArXiv 上 cs.CL 分类的新论文，用中文总结摘要
 cron-form-soul-label = 执行身份
-cron-form-save = 保存
-cron-form-cancel = 取消
 cron-form-test = 测试运行
 cron-feedback-api-unavailable = API 不可用
 cron-feedback-name-required = 请输入任务名称
 cron-feedback-message-required = 请输入消息内容
-cron-feedback-saving = 保存中...
 cron-feedback-save-success = 保存成功 ✓
 cron-feedback-save-failed = 保存失败
 cron-feedback-test-running = 测试运行中...
@@ -435,7 +448,6 @@ clipboard-error = 无法访问剪贴板
 
 # Translation (P0-2)
 translate-text = 翻译文本
-translating = 翻译中...
 translate-complete = 翻译完成
 translate-error = 翻译失败
 translate-quota-error = AI API 配额已超限。请检查你的 API 密钥或账单。
@@ -445,15 +457,9 @@ language-auto = 自动检测
 
 # Translate panel
 translate-panel-title = 翻译
-translate-panel-translating = 翻译中...
-translate-panel-copy = 复制
-translate-panel-copied = 已复制
-translate-panel-retry = 重试
-translate-panel-close = 关闭
 translate-panel-error = 翻译失败
 
 # Reader sections (native Zotero sidebar)
-translate-section-header = 翻译
 translate-section-tooltip = 翻译选中文本
 translate-select-text = 在 PDF 中选择要翻译的文本
 translate-source-label = 原文
@@ -474,7 +480,6 @@ paper-graph-resolved-remote = S2 已匹配
 paper-graph-relations-created = 已创建关系
 paper-graph-no-pdf = 阅读器中未打开 PDF
 paper-graph-no-relations = 未找到该论文的引用关系
-paper-graph-retry = 重试
 
 # ============================================================
 # Tools (65 builtin) - Auto-generated i18n entries
@@ -715,7 +720,6 @@ prompt-manage-citations-name = 引文管理
 prompt-manage-citations-desc = 检查并完善文献元数据，修复不完整的引用信息。
 
 
-
 prompt-new-paper-triage-name = 新论文分类
 prompt-new-paper-triage-desc = 评估 Zotero 库中新添加的论文，自动分类和优先级排序。
 
@@ -870,10 +874,7 @@ research-iteration = 迭代
 research-status-executing = 执行工具
 research-status-responding = 生成回复
 research-status-running = 运行中
-research-status-paused = 已暂停
-research-status-completed = 已完成
 research-status-failed = 失败
-research-status-cancelled = 已取消
 research-collection-prefix = [研究]
 research-sub-collection-name = DeepResearchMaterial
 research-paused-resumable = 研究已暂停（可继续）
@@ -926,7 +927,6 @@ undo-action-undone = { $description } — 已撤销
 chat-error-load-image = 图片加载失败
 chat-error-file-too-large = 文件过大（上限 { $size }）
 chat-error-drop-items = 加载 Zotero 条目失败
-header-creating = 创建中...
 
 # Citation Jump Navigation
 citation-not-found = 无法找到引用的论文或PDF页面
@@ -948,7 +948,6 @@ review-card-select-all = 全选
 review-card-deselect-all = 取消全选
 review-card-import = 导入选中
 review-card-save-note = 保存为笔记
-review-card-cancel = 取消
 review-card-importing = 正在导入
 review-card-import-summary = 已导入 { $success }/{ $total } 项
 review-card-import-failed = 导入失败
@@ -979,7 +978,6 @@ note-version-restored = 版本已恢复
 note-version-restore-failed = 恢复版本失败
 note-version-source-ai = AI 编辑
 note-version-source-restore = 已恢复
-note-version-close = 关闭
 note-version-preview = 预览
 note-version-loading = 正在加载版本...
 
@@ -1008,21 +1006,15 @@ leadero-tracking-window =
 tracking-title = 页面监控
 tracking-empty-title = 还有没监控的页面
 tracking-empty-desc = 添加一个网址，开始追踪页面内容变化
-tracking-refresh = 刷新
-tracking-loading = 加载中…
 tracking-create-first = 添加第一个页面
 tracking-targets-title = 监控目标
 tracking-no-targets = 暂无监控目标
-tracking-status-active = 活跃
-tracking-status-paused = 已暂停
 tracking-status-error = 出错
 tracking-status-checking = 检查中
 tracking-last-checked = 上次检查
 tracking-never-checked = 从未检查
 tracking-changes-count = 变更次数
-tracking-url-label = 网址
 tracking-frequency-label = 频率
-tracking-pause = 暂停
 tracking-resume = 恢复
 tracking-check-now = 立即检查
 tracking-check-failed = 检查失败
@@ -1031,15 +1023,10 @@ tracking-delete-target-confirm = 再次点击确认删除
 tracking-delete-target-error = 删除目标失败
 tracking-delete-target-success = 已删除目标
 tracking-add-title = 添加监控页面
-tracking-add-btn = 添加
-tracking-cancel = 取消
-tracking-back = 返回
 tracking-creating = 添加中…
 tracking-create-error = 添加失败
-tracking-url = 网址
 tracking-url-placeholder = https://example.com/page
 tracking-url-required = 请输入有效的 http(s) 网址
-tracking-name = 名称
 tracking-name-placeholder = 可选，便于识别的名称
 tracking-frequency = 检查频率
 tracking-frequency-manual = 仅手动
@@ -1051,7 +1038,6 @@ tracking-frequency-hourly-hint = 每小时检查一次
 tracking-frequency-daily-hint = 每天 9:00 检查
 tracking-frequency-weekly-hint = 每周一 9:00 检查
 tracking-detail-title = 监控详情
-tracking-overview = 概览
 tracking-changes = 变更
 tracking-pause-target = 暂停监控
 tracking-resume-target = 恢复监控
@@ -1059,7 +1045,6 @@ tracking-url-open = 打开网址
 tracking-target-error = 未找到该监控目标
 tracking-no-changes = 尚未检测到变化
 tracking-recent-changes = 最近变更
-tracking-load-more = 加载更多
 tracking-change-severity-major = 重大变更
 tracking-change-severity-minor = 一般变更
 tracking-change-severity-trivial = 微小变更
@@ -1077,10 +1062,7 @@ discovery-no-domains = 暂无研究领域
 discovery-create-first = 创建第一个领域
 discovery-status-draft = 草稿
 discovery-status-mining = 挖掘中
-discovery-status-active = 活跃
-discovery-status-paused = 已暂停
 discovery-status-archived = 已归档
-discovery-refresh = 刷新
 
 discovery-create-title = 创建研究领域
 discovery-step1-name = 第一步：命名领域
@@ -1095,21 +1077,17 @@ discovery-step-mining = 挖掘
 discovery-name-placeholder = 例如：RNA 修饰、量子计算
 discovery-seed-keywords = 种子关键词
 discovery-keyword-placeholder = 输入关键词后按回车
-discovery-add = 添加
 discovery-scope = 范围说明（可选）
 discovery-scope-placeholder = 描述该领域的研究范围。你对哪些方面感兴趣？有什么具体限制？
 discovery-review-title = 确认并提交
 discovery-create-btn = 创建
-discovery-cancel = 取消
 discovery-next = 下一步
-discovery-back = 返回
 
 discovery-group-academic = 学术
 discovery-group-industry = 产业
 discovery-group-resources = 资源
 discovery-entity-total = { $count } 个实体
 
-discovery-tab-overview = 概览
 discovery-tab-researcher = 研究者
 discovery-tab-journal = 期刊
 discovery-tab-technology = 技术
@@ -1133,21 +1111,12 @@ discovery-source-manual = 手动添加
 discovery-entity-deep-research = 深度调查
 discovery-entity-deep-research-starting = 启动中...
 discovery-action-failed = 操作失败
-discovery-edit = 编辑
-discovery-delete = 删除
-discovery-show-more = 展开更多
-discovery-show-less = 收起
 
 discovery-add-entity = 添加实体
 discovery-edit-entity = 编辑实体
-discovery-entity-name = 名称
 discovery-entity-name-placeholder = 实体名称
-discovery-entity-type = 类型
-discovery-entity-detail-back = 返回
 discovery-entity-relations-title = 关联
-discovery-entity-evidence-title = 证据
 
-discovery-evidence-title = 证据
 discovery-no-evidence = 暂无证据记录
 discovery-evidence-open-source = 查看来源
 discovery-evidence-confidence-high = 高置信度
@@ -1160,7 +1129,6 @@ discovery-evidence-type-imported = 导入
 discovery-evidence-type-ai-reasoning = AI 推理
 discovery-evidence-excerpt = 摘录
 discovery-evidence-time = 时间
-discovery-evidence-source = 来源
 
 # Discovery Mining Mode + Follow Frequency
 discovery-mining-mode-label = 挖掘模式
@@ -1185,8 +1153,6 @@ discovery-entity-description = 描述
 discovery-entity-desc-placeholder = 简要描述此实体
 discovery-entity-details = 更多详情
 discovery-description-required = 请输入描述
-discovery-save = 保存
-discovery-saving = 保存中...
 discovery-save-error = 保存失败
 
 discovery-start-mining = 开始挖掘
@@ -1196,7 +1162,6 @@ discovery-mining-phase-search = 搜索
 discovery-mining-phase-relations = 建立关系
 discovery-mining-phase-synthesis = 综合分析
 
-discovery-pause = 暂停
 discovery-resume = 恢复
 discovery-delete-domain = 删除领域
 discovery-delete-confirm = 删除"{ $name }"？
@@ -1205,7 +1170,6 @@ discovery-delete-domain-confirm-again = 再次点击确认删除
 
 discovery-search-placeholder = 搜索实体...
 
-discovery-loading = 加载中...
 discovery-entities = 实体
 discovery-no-entities = 暂无实体
 
@@ -1213,7 +1177,6 @@ discovery-entity-graph = 实体关系图
 discovery-no-relations = 暂无关系
 discovery-recent-activity = 最近活动
 discovery-no-activity = 暂无活动
-discovery-load-more = 加载更多
 
 discovery-mining-title = 知识挖掘
 discovery-mining-domain = 挖掘领域：{ $name }
@@ -1223,7 +1186,6 @@ discovery-mining-info-desc = AI 将自动搜索、识别和关联该领域的研
 discovery-name-required = 请输入领域名称
 discovery-keywords-required = 请输入至少一个关键词
 discovery-create-error = 创建失败
-discovery-creating = 创建中...
 
 discovery-updated = 已更新
 discovery-detail-title = 领域详情
@@ -1232,7 +1194,6 @@ discovery-detail-title = 领域详情
 usage-title = Token 用量统计
 usage-desc = 追踪你在所有功能中的 AI API 消耗
 usage-total-tokens = 总 Token 数
-usage-today-tokens = 今日
 usage-total-calls = API 调用
 usage-by-model = 按模型
 usage-by-feature = 按功能
@@ -1253,15 +1214,11 @@ usage-thinking = 思考
 
 # Usage Dashboard — Error & Retry
 usage-load-error = 加载用量数据失败
-usage-retry = 重试
 
 # Usage Dashboard — Heatmap
 usage-heatmap-title = Token 用量
-usage-legend-less = 少
-usage-legend-more = 多
 
 # Usage Dashboard — Table Headers
-usage-col-name = 名称
 usage-col-calls = 调用
 usage-col-input = 输入
 usage-col-output = 输出
@@ -1319,8 +1276,6 @@ markdown-expand-full = 展开全文
 # Code Block
 codeblock-show-all = 显示全部 ({ $count })
 codeblock-collapse = 收起
-codeblock-copied = 已复制
-codeblock-copy = 复制
 
 # Mermaid Toolbar
 mermaid-btn-diagram = 图表
@@ -1340,11 +1295,7 @@ mermaid-tooltip-copy-svg = 复制 SVG 到剪贴板
 mermaid-tooltip-download-svg = 下载 SVG 文件
 
 # Agent Run
-btn-retry = 重试
 btn-open = 打开
-btn-save = 保存
-btn-show-less = 收起
-btn-show-more = 展开更多
 btn-show-more-results = 显示更多 { $count } 条结果
 chat-status-generating = 生成中
 
@@ -1416,7 +1367,6 @@ tool-label-synthesize = 综合笔记
 tool-label-explain = 解释文本
 tool-label-summarize-section = 总结章节
 tool-label-clipboard = 读取剪贴板
-tool-label-translate = 翻译
 tool-label-execute-code = 执行代码
 tool-label-export-notes = 导出笔记
 tool-label-export-docx = 导出 DOCX
@@ -1452,9 +1402,6 @@ header-chat-history = 聊天记录
 header-history = 记录
 header-new-session = 新会话
 header-new = 新建
-header-search = 搜索
-header-back = 返回
-header-close = 关闭
 header-agent-mode = 智能体模式
 header-chat-mode = 聊天模式
 header-export-chat = 导出对话
@@ -1491,7 +1438,6 @@ drop-item-count = { $count } 项
 
 # In-Conversation Search
 chat-search-placeholder = 在对话中搜索...
-chat-search-no-results = 无结果
 chat-search-prev = 上一个匹配
 chat-search-next = 下一个匹配
 chat-search-close = 关闭搜索
@@ -1506,10 +1452,7 @@ search-clear = 清除
 btn-scroll-to-bottom = 滚动到底部
 
 # Live Progress
-live-progress-done = 完成
 live-progress-running = 执行中...
-live-thinking-expand = 展开更多
-live-thinking-collapse = 收起
 
 # Research Progress
 research-progress-title = 深度研究
@@ -1533,7 +1476,6 @@ research-sections-title = 报告章节
 homepage-tagline = 知识无界，科研自由
 
 # Shared fallbacks
-fallback-untitled = 无标题
 
 # Markdown Renderer
 markdown-doi-prefix = DOI:
@@ -1584,11 +1526,8 @@ semantic-tab-search = 语义搜索
 semantic-tab-similar = 查找相似
 semantic-tab-duplicates = 重复检测
 semantic-placeholder = 输入搜索查询...
-semantic-btn-search = 搜索
 semantic-btn-clear = 清除
-semantic-searching = 搜索中...
 semantic-threshold-label = 相似度阈值：
-semantic-results-label = 结果
 semantic-results-header-search = 搜索结果
 semantic-results-header-similar = 相似条目
 semantic-results-header-duplicates = 重复检测
@@ -1603,11 +1542,9 @@ semantic-scope-fulltext = 全文
 semantic-section-any = 全部章节
 semantic-section-method = 方法
 semantic-section-intro = 引言
-semantic-section-results = 结果
 semantic-section-discussion = 讨论
 semantic-section-conclusion = 结论
 semantic-build-index = 构建全文索引
-semantic-build-cancel = 取消
 semantic-build-confirm = 将对全库 PDF 构建全文索引，可能需要较长时间。继续？
 semantic-build-done = 完成：成功 { $processed } 篇，跳过 { $skipped } 篇，失败 { $errors } 篇
 semantic-build-failed = 构建失败：{ $error }
@@ -1615,7 +1552,6 @@ semantic-building = 构建中… { $current } / { $total }
 semantic-rebuild = 重建
 semantic-rebuild-confirm-label = 确认重建
 semantic-build-confirm-label = 确认构建
-semantic-build-cancel-confirm = 取消
 semantic-model-changed-warning = embedding 模型已变更，全文索引需重建
 semantic-search-failed = 搜索失败：{ $error }
 semantic-duplicate-groups = 重复组 ({ $count })
@@ -1625,7 +1561,6 @@ semantic-results-count = 结果 ({ $count })
 semantic-merge-confirm-title = 确认合并
 semantic-merge-confirm-message = 将"{ $secondary }"合并到"{ $primary }"？附件、笔记和标签将被迁移，辅助条目将被删除。此操作不可撤销。
 semantic-no-active-pane = 没有活跃的 Zotero 面板
-semantic-no-item-selected = 请先选择一个条目
 semantic-init-failed = 语义搜索初始化失败：{ $error }
 semantic-limit-label = 结果数：
 semantic-onboarding-title = 构建索引以开始使用
@@ -1633,11 +1568,8 @@ semantic-onboarding-desc = 你的文库尚未建立索引。请在"搜索"标签
 
 # Profile Window
 profile-title = 用户模型
-profile-btn-refresh = 刷新
 profile-btn-extracting = 提取中...
-profile-btn-cancel = 取消
 profile-btn-clear = 清除画像
-profile-btn-close = 关闭
 profile-section-summary = 总体概要
 profile-section-dimensions = 维度
 profile-section-facts = 关键信息
@@ -1657,7 +1589,6 @@ profile-dim-output-preference = 输出偏好
 profile-dim-tool-preference = 工具偏好
 profile-dim-language-style = 语言风格
 
-chat-loading = 加载中...
 
 # Toolbar
 toolbar-tools = 工具
@@ -1684,7 +1615,6 @@ chat-sidebar-group-pinned = 已置顶
 
 # 会话批量操作
 session-batch-select = 选择
-session-batch-cancel = 取消
 session-batch-select-all = 全选
 session-batch-deselect-all = 取消全选
 session-batch-delete = 删除 ({ $count })
@@ -1725,16 +1655,13 @@ chat-load-more = 加载更早的消息（{ $count } 条）
 chat-init-timeout = 聊天未能在 30 秒内完成初始化。
 
 # Markdown Renderer
-markdown-untitled = 无标题
 
 # Search Result
-search-result-untitled = 无标题
 
 # Slash Menu Commands
 slash-summarize = 总结
 slash-notes = 笔记
 slash-explain = 解释
-slash-translate = 翻译
 slash-translate-desc = 翻译文本
 slash-find = 查找
 slash-find-desc = 搜索学术文献
@@ -1781,10 +1708,7 @@ soul-name-organization-master = 文献管理大师
 
 # ── Research Dashboard UI ──
 research-dash-title = 深度研究
-research-filter-all = 全部
 research-filter-running = 进行中
-research-filter-paused = 已暂停
-research-filter-completed = 已完成
 research-no-sessions = 暂无研究任务
 research-empty-title = 开始深度研究
 research-empty-desc = 对你的问题进行多源学术分析，自动生成结构化报告
@@ -1796,7 +1720,6 @@ research-form-scope = 研究范围（可选）
 research-form-scope-placeholder = 指定时间范围、方法论、特定领域等限制条件...
 research-form-collection = 文献集（可选）
 research-form-collection-all = 全部文献库
-research-form-cancel = 取消
 research-form-topic-name = 主题名称
 research-form-topic-name-placeholder = 例如：RNA m6A 甲基化在癌症中的作用
 research-form-keywords = 关键词
@@ -1808,7 +1731,6 @@ research-form-starting = 正在启动...
 research-form-hint = Ctrl+Enter 快速提交
 research-report-date = 完成于 { $date }
 research-report-confidence = 置信度 { $confidence }%
-research-report-copy = 复制
 research-report-export = 导出 Markdown
 research-report-empty = 暂无报告内容
 research-export-success = 报告已导出
@@ -1818,7 +1740,6 @@ research-bibliography-empty = 暂无参考文献
 research-report-tab-report = 报告
 research-report-tab-bibliography = 参考文献
 research-delete-confirm = 确认删除
-research-delete-cancel = 取消
 research-delete-success = 研究已删除
 research-open-collection = 打开文献集
 research-delete-session = 删除研究
@@ -1832,10 +1753,6 @@ research-report-tab-evidence-map = 证据图
 research-evidence-map-empty = 本次研究未收集到任何证据条目。
 research-evidence-map-stat-entries = 证据条目
 research-evidence-map-stat-linked = 已关联条目
-research-evidence-map-stat-contradictions = 矛盾
-research-evidence-map-contradictions-title = 矛盾
-research-evidence-map-list-title = 证据
-research-evidence-map-untitled = 无标题
 research-evidence-map-warnings-title = 警告
 
 # 语义进度方向提示 (ActiveResearchView)
@@ -1844,7 +1761,6 @@ research-direction-exploring = 探索中
 research-direction-narrowing = 收敛中
 research-direction-stuck = 受阻
 research-direction-pivoting = 调整方向
-research-metric-evidence = 证据
 research-metric-dimensions = 维度
 research-metric-learnings = 发现
 
@@ -1861,27 +1777,22 @@ discovery-start-research = 启动深度研究
 research-dash-notification-close = 关闭通知
 
 # ── Brain Dashboard Tooltips ──
-brain-detail-close = 关闭
 
 # ── Discovery Dashboard Tooltips ──
 discovery-domain-menu = 领域操作
 discovery-error-close = 关闭
 discovery-entity-menu = 实体操作
-discovery-mining-config-close = 关闭
-discovery-form-close = 关闭
 discovery-entity-card-menu = 实体操作
 
 # ── Toolbar Tooltips ──
 toolbar-agent-trigger-desc = AI Agent 选择器 — { $name }
 
 # ── Brain Dashboard UI ──
-brain-nav-overview = 概览
 brain-nav-concepts = 概念浏览
 brain-nav-insights = 洞察分析
 brain-stats-concepts = 概念
 brain-stats-relations = 关系
 brain-stats-domains = 领域
-brain-loading = 加载中...
 brain-overview-title = 学术脑概览
 brain-overview-desc = 从你的文库中自动提取的可迁移学术知识
 brain-stat-total = 总概念
@@ -1897,13 +1808,10 @@ brain-no-extractions = 暂无知识提取记录
 brain-browse-all = 浏览所有概念
 brain-concepts-title = 概念浏览
 brain-concepts-desc = 搜索和浏览已提取的学术概念
-brain-search-placeholder = 搜索概念...
 brain-all-domains = 全部领域
 brain-no-concepts = 暂无概念
 brain-no-concepts-desc = 在对话中使用"提取论文知识"或让 Agent 自动学习来积累学术概念
 brain-confidence = 置信度
-brain-source = 来源
-brain-hide = 隐藏
 brain-unhide = 取消隐藏
 brain-show-hidden = 显示已隐藏
 brain-hidden-label = 已隐藏
@@ -1911,9 +1819,7 @@ brain-network-title = 知识图谱
 brain-network-desc = 可视化概念之间的关系网络
 brain-seed-label = 选择种子概念（留空则使用 Top 5）：
 brain-seed-selected = 已选 { $count } 个
-brain-seed-search-placeholder = 搜索概念...
 brain-seed-search-empty = 未找到匹配的概念
-brain-generating = 生成中...
 brain-generate-graph = 生成图谱
 brain-network-empty-title = 选择概念并生成图谱
 brain-network-empty-desc = 图谱将展示概念之间的关系、延伸和依赖
@@ -1941,7 +1847,6 @@ brain-generate-digest = 生成摘要
 brain-digest-empty-title = 选择类型并生成摘要
 brain-digest-empty-desc = 基于你积累的学术概念自动生成综述
 brain-digest-weekly-title = 学术知识周报
-brain-digest-overview = 概览
 brain-digest-summary = 共 { $total } 个概念，本次展示 { $shown } 个。
 brain-digest-overview-title = 学术知识总览
 brain-insights-title = 知识洞察
@@ -1959,7 +1864,6 @@ brain-remove-selected-confirm = 移除选中的 { $count } 个概念？此操作
 # Extraction Panel
 brain-extraction-title = 提取控制
 brain-extraction-start = 开始提取
-brain-extraction-stop = 停止
 brain-extraction-mode-all = 全部文献库
 brain-extraction-mode-collection = 选择文献集
 brain-extraction-mode-unprocessed = 仅未处理
@@ -2006,7 +1910,6 @@ brain-diag-no-content = 无可用内容
 
 # Brain Insights browser
 brain-insights-opt-browser = 概念浏览
-brain-filter-time-all = 全部
 brain-filter-time-7d = 近7天
 brain-filter-time-30d = 近30天
 brain-filter-all = 全部条目
@@ -2053,7 +1956,6 @@ discovery-field-category = 类别
 discovery-field-parent-institution = 上级机构
 discovery-field-principal-investigator = 主要研究者
 discovery-field-country = 国家
-discovery-field-type = 类型
 discovery-field-industry = 行业
 discovery-field-location = 地点
 discovery-field-ccf-level = CCF 等级
@@ -2061,7 +1963,6 @@ discovery-field-size = 规模
 discovery-field-format = 格式
 discovery-field-language = 语言
 discovery-field-repository-url = 仓库地址
-discovery-field-doi = DOI
 discovery-field-year = 年份
 discovery-field-citations = 引用次数
 # New fields for 15-dimension expansion
@@ -2120,7 +2021,6 @@ usage-tab-reading = 阅读时间
 reading-desc = 追踪你的阅读时长和阅读习惯
 
 reading-total-time = 总阅读时间
-reading-today-time = 今日
 reading-total-sessions = 阅读次数
 reading-streak = 连续阅读
 reading-by-item = 按文献
@@ -2130,12 +2030,9 @@ reading-minutes = 分钟
 reading-no-data = 暂无阅读数据
 reading-no-data-desc = 在 Zotero PDF 阅读器中阅读文献后，阅读时间将显示在此处。
 reading-load-error = 加载阅读数据失败
-reading-retry = 重试
 reading-time-hours = { $hours }小时{ $minutes }分钟
 reading-time-minutes-only = { $count }分钟
 reading-empty-tab = 该视图暂无数据
-reading-legend-less = 少
-reading-legend-more = 多
 
 leadero-brain-window =
     .title = Leadero 学术脑
@@ -2174,9 +2071,7 @@ multi-agent-task-list-title = 活动任务
 multi-agent-task-list-empty = 暂无活动任务
 multi-agent-task-status-pending = 等待中
 multi-agent-task-status-running = 执行中
-multi-agent-task-status-completed = 已完成
 multi-agent-task-status-failed = 已失败
-multi-agent-task-status-cancelled = 已取消
 multi-agent-task-progress-iteration = 第 { $current } 轮迭代
 multi-agent-task-progress-tools = { $count } 次工具调用
 multi-agent-task-progress-tokens = { $count } tokens
