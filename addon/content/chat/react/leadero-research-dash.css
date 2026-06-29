@@ -563,7 +563,7 @@
   cursor: pointer;
 }
 .leadero-root .research-dash-warnings-toggle:hover {
-  background: var(--fill-quaternary);
+  background: var(--fill-quarternary);
 }
 .leadero-root .research-dash-warnings-icon {
   color: var(--accent-orange);

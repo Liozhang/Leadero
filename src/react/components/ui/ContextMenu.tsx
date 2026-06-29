@@ -3,11 +3,13 @@
  *
  * Renders a fixed overlay + absolutely positioned menu panel.
  * Supports danger highlighting and disabled state per item.
+ * Full keyboard navigation: ArrowUp/Down to move highlight,
+ * Escape to close, Enter/Space to trigger current item.
  *
  * @module react/components/ui/ContextMenu
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface ContextMenuItem {
   label: string;
@@ -28,6 +30,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   position,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -43,6 +46,56 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     };
   }, [onClose]);
 
+  // Auto-focus menu container on mount so keyboard events are captured.
+  // Initial highlight goes to the first enabled item (if any).
+  useEffect(() => {
+    menuRef.current?.focus();
+    const firstEnabled = items.findIndex(it => !it.disabled);
+    setHighlightedIndex(firstEnabled);
+  }, [items]);
+
+  const moveHighlight = (delta: number) => {
+    if (items.length === 0) return;
+    const len = items.length;
+    // Start search from current index (or -1) and walk in `delta` direction
+    // skipping disabled items, looping at most `len` times.
+    let next = highlightedIndex;
+    for (let i = 0; i < len; i++) {
+      next = (next + delta + len) % len;
+      if (!items[next].disabled) {
+        setHighlightedIndex(next);
+        return;
+      }
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        moveHighlight(1);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        moveHighlight(-1);
+        break;
+      case 'Escape':
+        e.preventDefault();
+        onClose();
+        break;
+      case 'Enter':
+      case ' ':
+        e.preventDefault();
+        if (highlightedIndex >= 0 && !items[highlightedIndex].disabled) {
+          items[highlightedIndex].onClick();
+          onClose();
+        }
+        break;
+      default:
+        break;
+    }
+  };
+
   // Use provided position or fall back to a sensible default
   const menuStyle: React.CSSProperties = position
     ? { position: 'fixed', top: position.top, left: position.left }
@@ -50,17 +103,20 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
   return (
     <>
-      <div className="discovery-context-overlay" onClick={onClose} />
+      <div className="leadero-context-overlay" onClick={onClose} />
       <div
         ref={menuRef}
-        className="discovery-context-menu"
+        className="leadero-context-menu"
         style={menuStyle}
         role="menu"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
       >
         {items.map((item, index) => {
           const itemClasses = [
-            'discovery-context-item',
+            'leadero-context-item',
             item.danger ? 'danger' : '',
+            index === highlightedIndex ? 'highlighted' : '',
           ].filter(Boolean).join(' ');
 
           return (
@@ -68,6 +124,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               key={index}
               className={itemClasses}
               role="menuitem"
+              tabIndex={-1}
               disabled={item.disabled}
               style={item.disabled ? { pointerEvents: 'none' as const, opacity: 0.5 } : undefined}
               onClick={() => {
@@ -76,6 +133,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                   onClose();
                 }
               }}
+              onMouseEnter={() => setHighlightedIndex(index)}
             >
               {item.label}
             </button>

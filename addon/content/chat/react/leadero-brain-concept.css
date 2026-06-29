@@ -382,7 +382,7 @@
 }
 
 .leadero-root .brain-extraction-mode:hover {
-  border-color: var(--fill-quaternary);
+  border-color: var(--fill-quarternary);
 }
 
 .leadero-root .brain-extraction-mode.active {

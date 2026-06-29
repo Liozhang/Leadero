@@ -1,52 +1,7 @@
 /*
- * Discovery — Context Menu, Warning/Error Banners, Error State.
+ * Discovery — Warning/Error Banners, Error State.
+ * Context Menu styles moved to leadero-shared.css (renamed to leadero-context-*).
  */
-
-/* ══════════════════════════════════════════════════════════════
-   Context Menu
-   ══════════════════════════════════════════════════════════════ */
-.leadero-root .discovery-context-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-}
-
-.leadero-root .discovery-context-menu {
-  position: absolute;
-  z-index: var(--z-dropdown);
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-1);
-  min-width: var(--context-menu-min-width);
-  overflow: hidden;
-}
-
-.leadero-root .discovery-context-item {
-  display: block;
-  width: 100%;
-  padding: var(--space-2) var(--space-3-5);
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-size: var(--text-xs);
-  color: var(--fill-primary);
-  text-align: left;
-  transition: background-color var(--transition-fast);
-}
-
-.leadero-root .discovery-context-item:hover {
-  background: var(--fill-senary);
-}
-
-.leadero-root .discovery-context-item.danger {
-  color: var(--accent-red);
-}
-
-.leadero-root .discovery-context-item.danger:hover {
-  background: var(--accent-red-bg);
-}
 
 /* ══════════════════════════════════════════════════════════════
    Warning / Error Banners (inline)

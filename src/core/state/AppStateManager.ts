@@ -284,11 +284,6 @@ class AppStateManager {
     this.serviceStatuses.set(name, status);
   }
 
-  /** Get the current status, or undefined if never registered. */
-  getServiceStatus(name: string): ServiceStatus | undefined {
-    return this.serviceStatuses.get(name);
-  }
-
   /** Return all services currently in "failed" state. */
   getFailedServices(): string[] {
     const failed: string[] = [];
@@ -304,12 +299,6 @@ class AppStateManager {
       if (this.serviceStatuses.get(name) === "failed") return false;
     }
     return true;
-  }
-
-  /** Check whether a specific service is available for use. */
-  isServiceReady(name: string): boolean {
-    const status = this.serviceStatuses.get(name);
-    return status === "healthy" || status === "degraded";
   }
 
   // ========================================================================

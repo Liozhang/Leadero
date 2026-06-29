@@ -14,6 +14,7 @@ import { BrainOverview } from './tabs/BrainOverview';
 import { BrainConceptsTab } from './tabs/BrainConceptsTab';
 import { BrainInsightsTab } from './tabs/BrainInsightsTab';
 import EmptyState from '../ui/EmptyState';
+import ErrorBoundary from '../ui/ErrorBoundary';
 
 /** Brain Dashboard: navigation shell + view switcher.
  *
@@ -56,58 +57,60 @@ export function BrainDashboard(): React.ReactElement {
   }, [fetchStats]);
 
   return (
-    <div className="brain-dashboard">
-      <nav className="brain-nav">
-        <div className="brain-nav-header">{getString('brain-dash-title')}</div>
-        {NAV_ITEMS.map(item => (
-          <button
-            key={item.id}
-            className={`brain-nav-item ${view === item.id ? 'active' : ''}`}
-            onClick={() => setView(item.id)}
-          >
-            <item.icon />
-            <span>{getString(item.labelKey)}</span>
-          </button>
-        ))}
-        <div className="brain-nav-spacer" />
-        {stats && (
-          <div className="brain-nav-stats">
-            {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
-          </div>
-        )}
-        {extractionStatus === 'running' && (
-          <div className="brain-nav-extraction-badge">
-            <div className="leadero-spinner leadero-spinner-sm" />
-            {extractionProgress.done}/{extractionProgress.total}
-          </div>
-        )}
-      </nav>
+    <ErrorBoundary>
+      <div className="brain-dashboard">
+        <nav className="brain-nav">
+          <div className="brain-nav-header">{getString('brain-dash-title')}</div>
+          {NAV_ITEMS.map(item => (
+            <button
+              key={item.id}
+              className={`brain-nav-item ${view === item.id ? 'active' : ''}`}
+              onClick={() => setView(item.id)}
+            >
+              <item.icon />
+              <span>{getString(item.labelKey)}</span>
+            </button>
+          ))}
+          <div className="brain-nav-spacer" />
+          {stats && (
+            <div className="brain-nav-stats">
+              {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
+            </div>
+          )}
+          {extractionStatus === 'running' && (
+            <div className="brain-nav-extraction-badge">
+              <div className="leadero-spinner leadero-spinner-sm" />
+              {extractionProgress.done}/{extractionProgress.total}
+            </div>
+          )}
+        </nav>
 
-      <main className="brain-content">
-        {loading ? (
-          <EmptyState icon={<div className="leadero-spinner" />}>
-            <div className="brain-loading-text">{getString('brain-loading')}</div>
-          </EmptyState>
-        ) : (
-          <>
-            {view === 'overview' && (
-              <BrainOverview
-                stats={stats}
-                onNavigate={setView}
-                onRefresh={fetchStats}
-                extractionStatus={extractionStatus}
-                extractionProgress={extractionProgress}
-                extractionResult={extractionResult}
-                onSetExtractionStatus={setExtractionStatus}
-                onSetExtractionProgress={setExtractionProgress}
-                onSetExtractionResult={setExtractionResult}
-              />
-            )}
-            {view === 'concepts' && <BrainConceptsTab />}
-            {view === 'insights' && <BrainInsightsTab />}
-          </>
-        )}
-      </main>
-    </div>
+        <main className="brain-content">
+          {loading ? (
+            <EmptyState icon={<div className="leadero-spinner" />}>
+              <div className="brain-loading-text">{getString('brain-loading')}</div>
+            </EmptyState>
+          ) : (
+            <>
+              {view === 'overview' && (
+                <BrainOverview
+                  stats={stats}
+                  onNavigate={setView}
+                  onRefresh={fetchStats}
+                  extractionStatus={extractionStatus}
+                  extractionProgress={extractionProgress}
+                  extractionResult={extractionResult}
+                  onSetExtractionStatus={setExtractionStatus}
+                  onSetExtractionProgress={setExtractionProgress}
+                  onSetExtractionResult={setExtractionResult}
+                />
+              )}
+              {view === 'concepts' && <BrainConceptsTab />}
+              {view === 'insights' && <BrainInsightsTab />}
+            </>
+          )}
+        </main>
+      </div>
+    </ErrorBoundary>
   );
 }

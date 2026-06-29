@@ -99,7 +99,7 @@
   color: var(--fill-secondary);
   text-align: left;
   background: var(--fill-senary);
-  border-left: 3px solid var(--fill-quaternary);
+  border-left: 3px solid var(--fill-quarternary);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   margin: var(--space-2) 0;
 }

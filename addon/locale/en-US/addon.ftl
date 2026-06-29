@@ -308,7 +308,7 @@ tools-open-prefs = Leadero Preferences
 reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Cron Messages
-tools-open-pipeline-manager = Protocol/Pipeline Manager
+tools-open-pipeline-manager = Methods
 pipeline-dashboard-empty-title = Select a Protocol or Pipeline from the left
 pipeline-dashboard-empty-desc = Or click + to create new
 pipeline-load-failed = Failed to load
@@ -348,7 +348,7 @@ pipeline-parse-failed = Failed to parse markdown
 pipeline-parse-failed-preview = Parse failed — fix the markdown on the left
 pipeline-empty-markdown = Empty markdown — start typing on the left
 pipeline-markdown-source = Markdown source
-pipeline-markdown-placeholder = # Pipeline name    ## Steps    1. Step one @protocol[protocol-id] {key: value}    2. Step two
+pipeline-markdown-placeholder = # Pipeline name    ## Steps    1. Step one @protocol[protocol-id] params: key=value    2. Step two
 pipeline-parse-preview = Parsed preview
 pipeline-untitled = (untitled)
 pipeline-detail-title = Details
@@ -359,6 +359,8 @@ pipeline-detail-updated = Updated
 pipeline-detail-executions = Executions
 pipeline-detail-version-history = Version history
 pipeline-detail-no-versions = No history yet
+pipeline-param-value-aria = Value ({ $type })
+pipeline-param-key-aria = Parameter key
 tools-cron-enable = Enable Cron
 tools-cron-disable = Disable Cron
 
@@ -1028,9 +1030,11 @@ tracking-frequency-label = Frequency
 tracking-pause = Pause
 tracking-resume = Resume
 tracking-check-now = Check now
+tracking-check-failed = Check failed
 tracking-delete-target = Delete target
 tracking-delete-target-confirm = Click again to confirm
 tracking-delete-target-error = Failed to delete target
+tracking-delete-target-success = Target deleted
 tracking-add-title = Add tracked page
 tracking-add-btn = Add
 tracking-cancel = Cancel
@@ -2161,9 +2165,13 @@ leadero-semantic-search-window =
 leadero-usage-window =
     .title = Leadero Usage Statistics
 leadero-pipeline-window =
-    .title = Leadero Protocol/Pipeline Manager
+    .title = Leadero Methods
 leadero-chat-window =
     .title = Leadero Chat
+
+# Window initialization failure (shown when iframe fails to init within 10s)
+window-init-failed = { $name } failed to initialize.
+window-init-failed-retry = Please try closing and reopening the window.
 
 # Embedding Progress
 embedding-progress-init = Preparing embeddings...

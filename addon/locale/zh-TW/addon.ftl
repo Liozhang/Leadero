@@ -309,7 +309,7 @@ tools-open-prefs = Leadero 偏好設置
 reader-explain = 解釋選中文本
 reader-translate = 翻譯選中文本
 tools-open-cron-manager = Cron 定時訊息
-tools-open-pipeline-manager = Protocol/Pipeline 管理器
+tools-open-pipeline-manager = 方法庫
 pipeline-dashboard-empty-title = 選擇左側的 Protocol 或 Pipeline
 pipeline-dashboard-empty-desc = 或點擊 + 新建
 pipeline-load-failed = 載入失敗
@@ -349,7 +349,7 @@ pipeline-parse-failed = 解析 markdown 失敗
 pipeline-parse-failed-preview = 解析失敗 — 請修正左側 markdown
 pipeline-empty-markdown = Markdown 為空 — 請在左側輸入
 pipeline-markdown-source = Markdown 源
-pipeline-markdown-placeholder = # Pipeline 名稱    ## 步驟    1. 步驟一 @protocol[protocol-id] {key: value}    2. 步驟二
+pipeline-markdown-placeholder = # Pipeline 名稱    ## 步驟    1. 步驟一 @protocol[protocol-id] 參數: 鍵=值    2. 步驟二
 pipeline-parse-preview = 解析預覽
 pipeline-untitled = （未命名）
 pipeline-detail-title = 詳情
@@ -360,6 +360,8 @@ pipeline-detail-updated = 更新
 pipeline-detail-executions = 執行
 pipeline-detail-version-history = 版本歷史
 pipeline-detail-no-versions = 暫無歷史
+pipeline-param-value-aria = 參數值 ({ $type })
+pipeline-param-key-aria = 參數名
 tools-cron-enable = 啓用定時任務
 tools-cron-disable = 禁用定時任務
 
@@ -1003,9 +1005,11 @@ tracking-frequency-label = 頻率
 tracking-pause = 暫停
 tracking-resume = 恢復
 tracking-check-now = 立即檢查
+tracking-check-failed = 檢查失敗
 tracking-delete-target = 刪除目標
 tracking-delete-target-confirm = 再次點擊確認刪除
 tracking-delete-target-error = 刪除目標失敗
+tracking-delete-target-success = 已刪除目標
 tracking-add-title = 新增監控頁面
 tracking-add-btn = 新增
 tracking-cancel = 取消
@@ -1619,6 +1623,27 @@ semantic-no-active-pane = 沒有活躍的 Zotero 面板
 semantic-no-item-selected = 請先選擇一個條目
 semantic-init-failed = 語義搜尋初始化失敗：{ $error }
 semantic-limit-label = 結果數：
+semantic-onboarding-title = 建立索引以開始使用
+semantic-onboarding-desc = 你的文庫尚未建立索引。點選「搜尋」分頁中的「建立全文索引」以啟用語義搜尋、相似文獻與重複偵測。
+
+# Multi-agent tasks
+multi-agent-task-list-title = 進行中任務
+multi-agent-task-list-empty = 暫無進行中任務
+multi-agent-task-status-pending = 等待中
+multi-agent-task-status-running = 執行中
+multi-agent-task-status-completed = 已完成
+multi-agent-task-status-failed = 已失敗
+multi-agent-task-status-cancelled = 已取消
+multi-agent-task-progress-iteration = 第 { $current } 輪迭代
+multi-agent-task-progress-tools = { $count } 次工具呼叫
+multi-agent-task-progress-tokens = { $count } tokens
+multi-agent-task-queued = 排隊中
+multi-agent-task-done = 完成
+multi-agent-busy-in-session = Agent 正在該工作階段中執行任務，請等待目前任務完成。
+multi-agent-task-cancel = 取消任務
+multi-agent-task-cancel-confirm = 確認取消？
+multi-agent-task-cancel-yes = 是
+multi-agent-task-cancel-no = 否
 
 # Profile Window
 profile-title = 使用者模型
@@ -1964,6 +1989,7 @@ brain-view-card = 卡片
 brain-view-table = 表格
 brain-selected-count = 已選擇 { $count } 項
 brain-remove-selected = 移除選取
+brain-remove-selected-confirm = 移除選取的 { $count } 個概念？此操作無法復原。
 
 # Extraction Panel
 brain-extraction-title = 提取控制
@@ -2143,9 +2169,13 @@ leadero-semantic-search-window =
 leadero-usage-window =
     .title = Leadero 用量統計
 leadero-pipeline-window =
-    .title = Leadero Protocol/Pipeline 管理器
+    .title = Leadero 方法庫
 leadero-chat-window =
     .title = Leadero 對話
+
+# Window initialization failure (shown when iframe fails to init within 10s)
+window-init-failed = { $name } 初始化失敗。
+window-init-failed-retry = 請嘗試關閉並重新開啟視窗。
 
 # Embedding Progress
 embedding-progress-init = 正在準備嵌入...

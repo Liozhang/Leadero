@@ -79,7 +79,7 @@
   flex-shrink: 0;
   padding: var(--space-2) var(--space-3);
   background-color: var(--fill-quinary);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
 }
 
@@ -98,7 +98,7 @@
   font-weight: 500;
   color: var(--fill-primary);
   background-color: var(--fill-senary);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
   cursor: pointer;
   user-select: none;
@@ -113,7 +113,7 @@
 }
 
 .leadero-root .leadero-no-model-banner-btn:active {
-  background-color: var(--fill-quaternary);
+  background-color: var(--fill-quarternary);
 }
 
 .leadero-root .leadero-no-model-banner-btn:focus-visible {
@@ -174,7 +174,7 @@
 
 .leadero-root .leadero-action-card:hover {
   background-color: var(--fill-quinary);
-  border-color: var(--fill-quaternary);
+  border-color: var(--fill-quarternary);
   color: var(--fill-primary);
 }
 .leadero-root .leadero-action-card:active {

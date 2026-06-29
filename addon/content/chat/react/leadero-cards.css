@@ -36,7 +36,7 @@
 /* ==================== ApprovalCard ==================== */
 .leadero-root .approval-card {
   padding: var(--space-3);
-  border: 2px solid var(--fill-quaternary); border-radius: var(--radius-lg);
+  border: 2px solid var(--fill-quarternary); border-radius: var(--radius-lg);
   background-color: var(--fill-quinary); box-shadow: var(--shadow-sm);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }

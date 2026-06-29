@@ -41,6 +41,7 @@ import leaderoBrainConceptCss from '../../addon/content/chat/react/leadero-brain
 import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-graph.css';
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
+import leaderoPipelineCss from '../../addon/content/chat/react/leadero-pipeline.css';
 // Discovery styles are split into 9 sub-files; load each directly because
 // webpack asset/source does NOT resolve @import — injecting <style>@import url("./discovery/...")</style>
 // fails on chrome:// iframes (relative path resolves to .../discovery/discovery/* which doesn't exist,
@@ -77,7 +78,7 @@ try {
     leaderoToolDisplayCss, leaderoInputCss, leaderoSidebarCss,
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
-    leaderoUsageCss, leaderoResearchDashCss,
+    leaderoUsageCss, leaderoResearchDashCss, leaderoPipelineCss,
     discoveryTokensCss, discoveryDashboardCss, discoveryDomainCardCss,
     discoverySidebarCss, discoveryEntityCss, discoveryTimelineCss,
     discoveryFormsCss, discoveryGraphCss, discoveryStatesCss,
@@ -286,10 +287,10 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
           <SemanticDashboard />, 'Semantic Search failed to render');
         return;
       }
-      // Pipeline Manager init
+      // Methods init
       if (e.data?.type === 'leadero-pipeline-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-pipeline-init',
-          <PipelineDashboard />, 'Pipeline Manager failed to render');
+          <PipelineDashboard />, 'Methods failed to render');
         return;
       }
       // Chat init

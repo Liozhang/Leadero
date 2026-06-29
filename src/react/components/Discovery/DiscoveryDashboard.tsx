@@ -18,6 +18,7 @@ import { discRequest } from '../../utils/discoveryBridge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import ErrorBoundary from '../ui/ErrorBoundary';
 
 export const DiscoveryDashboard: React.FC = () => {
   const [view, setView] = useState<'list' | 'create' | 'detail'>('list');
@@ -115,19 +116,21 @@ export const DiscoveryDashboard: React.FC = () => {
   // ── Error state ──
   if (error) {
     return (
-      <div className="discovery-dashboard" data-window="">
-        <div className="discovery-header">
-          <div className="discovery-header-title">
-            {getString('discovery-title')}
+      <ErrorBoundary>
+        <div className="discovery-dashboard" data-window="">
+          <div className="discovery-header">
+            <div className="discovery-header-title">
+              {getString('discovery-title')}
+            </div>
           </div>
+          <EmptyState>
+            <ErrorBanner message={error} />
+            <Button variant="outline" size="md" onClick={fetchDomains}>
+              {getString('discovery-refresh')}
+            </Button>
+          </EmptyState>
         </div>
-        <EmptyState>
-          <ErrorBanner message={error} />
-          <Button variant="outline" size="md" onClick={fetchDomains}>
-            {getString('discovery-refresh')}
-          </Button>
-        </EmptyState>
-      </div>
+      </ErrorBoundary>
     );
   }
 
@@ -135,47 +138,53 @@ export const DiscoveryDashboard: React.FC = () => {
 
   if (view === 'create') {
     return (
-      <DomainCreateWizard
-        onCreate={handleCreateDomain}
-        onCancel={() => setView('list')}
-      />
+      <ErrorBoundary>
+        <DomainCreateWizard
+          onCreate={handleCreateDomain}
+          onCancel={() => setView('list')}
+        />
+      </ErrorBoundary>
     );
   }
 
   if (view === 'detail' && selectedDomainId) {
     return (
-      <DomainDetail
-        domainId={selectedDomainId}
-        onBack={handleBackToList}
-        onDeleteDomain={handleDeleteDomain}
-        miningWarning={miningWarning}
-      />
+      <ErrorBoundary>
+        <DomainDetail
+          domainId={selectedDomainId}
+          onBack={handleBackToList}
+          onDeleteDomain={handleDeleteDomain}
+          miningWarning={miningWarning}
+        />
+      </ErrorBoundary>
     );
   }
 
   const configDomain = configModalDomainId ? domains.find(d => d.id === configModalDomainId) : null;
 
   return (
-    <>
-      <DomainList
-        domains={domains}
-        loading={loading}
-        onCreateClick={() => setView('create')}
-        onSelectDomain={handleSelectDomain}
-        onRefresh={fetchDomains}
-        onDeleteDomain={handleDeleteDomain}
-        onOpenConfig={handleOpenConfig}
-      />
-      {configModalDomainId && configDomain && (
-        <MiningConfigModal
-          domainId={configModalDomainId}
-          domainConfig={configDomain.config}
-          domainStatus={configDomain.status}
-          onClose={() => setConfigModalDomainId(null)}
-          onConfigChanged={fetchDomains}
+    <ErrorBoundary>
+      <>
+        <DomainList
+          domains={domains}
+          loading={loading}
+          onCreateClick={() => setView('create')}
+          onSelectDomain={handleSelectDomain}
+          onRefresh={fetchDomains}
+          onDeleteDomain={handleDeleteDomain}
+          onOpenConfig={handleOpenConfig}
         />
-      )}
-    </>
+        {configModalDomainId && configDomain && (
+          <MiningConfigModal
+            domainId={configModalDomainId}
+            domainConfig={configDomain.config}
+            domainStatus={configDomain.status}
+            onClose={() => setConfigModalDomainId(null)}
+            onConfigChanged={fetchDomains}
+          />
+        )}
+      </>
+    </ErrorBoundary>
   );
 };
 

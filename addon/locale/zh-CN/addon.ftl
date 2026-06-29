@@ -305,7 +305,7 @@ tools-open-prefs = Leadero 偏好设置
 reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
 tools-open-cron-manager = Cron 定时消息
-tools-open-pipeline-manager = Protocol/Pipeline 管理器
+tools-open-pipeline-manager = 方法库
 pipeline-dashboard-empty-title = 选择左侧的 Protocol 或 Pipeline
 pipeline-dashboard-empty-desc = 或点击 + 新建
 pipeline-load-failed = 加载失败
@@ -345,7 +345,7 @@ pipeline-parse-failed = 解析 markdown 失败
 pipeline-parse-failed-preview = 解析失败 — 请修正左侧 markdown
 pipeline-empty-markdown = Markdown 为空 — 请在左侧输入
 pipeline-markdown-source = Markdown 源
-pipeline-markdown-placeholder = # Pipeline 名称    ## 步骤    1. 步骤一 @protocol[protocol-id] {key: value}    2. 步骤二
+pipeline-markdown-placeholder = # Pipeline 名称    ## 步骤    1. 步骤一 @protocol[protocol-id] 参数: 键=值    2. 步骤二
 pipeline-parse-preview = 解析预览
 pipeline-untitled = （未命名）
 pipeline-detail-title = 详情
@@ -356,6 +356,8 @@ pipeline-detail-updated = 更新
 pipeline-detail-executions = 执行
 pipeline-detail-version-history = 版本历史
 pipeline-detail-no-versions = 暂无历史
+pipeline-param-value-aria = 参数值 ({ $type })
+pipeline-param-key-aria = 参数名
 tools-cron-enable = 启用定时任务
 tools-cron-disable = 禁用定时任务
 
@@ -1023,9 +1025,11 @@ tracking-frequency-label = 频率
 tracking-pause = 暂停
 tracking-resume = 恢复
 tracking-check-now = 立即检查
+tracking-check-failed = 检查失败
 tracking-delete-target = 删除目标
 tracking-delete-target-confirm = 再次点击确认删除
 tracking-delete-target-error = 删除目标失败
+tracking-delete-target-success = 已删除目标
 tracking-add-title = 添加监控页面
 tracking-add-btn = 添加
 tracking-cancel = 取消
@@ -1950,6 +1954,7 @@ brain-view-card = 卡片
 brain-view-table = 表格
 brain-selected-count = 已选择 { $count } 项
 brain-remove-selected = 移除选中
+brain-remove-selected-confirm = 移除选中的 { $count } 个概念？此操作无法撤销。
 
 # Extraction Panel
 brain-extraction-title = 提取控制
@@ -2144,9 +2149,13 @@ leadero-semantic-search-window =
 leadero-usage-window =
     .title = Leadero 用量统计
 leadero-pipeline-window =
-    .title = Leadero Protocol/Pipeline 管理器
+    .title = Leadero 方法库
 leadero-chat-window =
     .title = Leadero 对话
+
+# Window initialization failure (shown when iframe fails to init within 10s)
+window-init-failed = { $name } 初始化失败。
+window-init-failed-retry = 请尝试关闭并重新打开窗口。
 
 # Embedding Progress
 embedding-progress-init = 正在准备嵌入...

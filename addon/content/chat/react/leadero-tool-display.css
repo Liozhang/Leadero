@@ -311,7 +311,7 @@
 /* Deleted item in delete card */
 .leadero-root .diff-deleted-item {
   padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--fill-quaternary);
+  border-bottom: 1px solid var(--fill-quarternary);
 }
 .leadero-root .diff-deleted-item:last-child {
   border-bottom: none;
@@ -365,7 +365,7 @@
   width: var(--icon-base);
   height: var(--icon-base);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   vertical-align: middle;
 }
 
@@ -510,7 +510,7 @@
   gap: var(--space-1-5);
 }
 .leadero-root .tool-result-paper-images-card {
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
   overflow: hidden;
   cursor: pointer;

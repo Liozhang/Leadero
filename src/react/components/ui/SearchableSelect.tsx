@@ -8,7 +8,7 @@
  * @module react/components/ui/SearchableSelect
  */
 
-import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback, useId } from 'react';
 import { getString } from '../../utils/locale';
 
 interface SearchableSelectProps {
@@ -26,6 +26,9 @@ export function SearchableSelect({ options, value, onChange, placeholder, classN
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Stable ARIA id roots; option ids derived from index.
+  const listboxId = useId();
+  const optionIdPrefix = useId();
 
   // Sync display text with selected value
   const displayLabel = useMemo(() => {
@@ -141,8 +144,21 @@ export function SearchableSelect({ options, value, onChange, placeholder, classN
     if (!isOpen) open();
   }, [isOpen, open]);
 
+  // Active descendant id: only set when highlight is valid
+  const activeOptionId = highlightIndex >= 0 && highlightIndex < filteredOptions.length
+    ? `${optionIdPrefix}-${highlightIndex}`
+    : undefined;
+
   return (
-    <div className={`searchable-select${className ? ` ${className}` : ''}`} ref={containerRef}>
+    <div
+      className={`searchable-select${className ? ` ${className}` : ''}`}
+      ref={containerRef}
+      role="combobox"
+      aria-expanded={isOpen}
+      aria-haspopup="listbox"
+      aria-controls={listboxId}
+      aria-owns={listboxId}
+    >
       <div className="searchable-select-input-row">
         <input
           ref={inputRef}
@@ -154,6 +170,11 @@ export function SearchableSelect({ options, value, onChange, placeholder, classN
           onKeyDown={handleKeyDown}
           onFocus={handleInputFocus}
           onBlur={() => { /* blur is handled by mousedown preventDefault + outside click */ }}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls={listboxId}
+          aria-activedescendant={activeOptionId}
+          aria-expanded={isOpen}
         />
         {value != null && (
           <button
@@ -167,11 +188,19 @@ export function SearchableSelect({ options, value, onChange, placeholder, classN
         )}
       </div>
       {isOpen && filteredOptions.length > 0 && (
-        <div className="searchable-select-dropdown" ref={scrollRef}>
+        <div
+          className="searchable-select-dropdown"
+          ref={scrollRef}
+          id={listboxId}
+          role="listbox"
+        >
           {filteredOptions.map((opt, i) => (
             <div
               key={String(opt.id)}
+              id={`${optionIdPrefix}-${i}`}
               className={`searchable-select-option${i === highlightIndex ? ' highlighted' : ''}`}
+              role="option"
+              aria-selected={opt.id === value}
               onMouseDown={e => handleOptionMouseDown(e, opt.id)}
             >
               <span className="searchable-select-option-label">{opt.label}</span>

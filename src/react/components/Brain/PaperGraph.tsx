@@ -56,7 +56,7 @@ function cssVar(varName: string): string {
 
 const accentBlue = () => cssVar('--accent-blue');
 const accentRed  = () => cssVar('--accent-red');
-const edgeGray   = () => cssVar('--fill-quaternary');
+const edgeGray   = () => cssVar('--fill-quarternary');
 
 function getEdgeStyle(type: string): { color: string; dash: string; directed: boolean } {
   switch (type) {

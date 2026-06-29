@@ -883,6 +883,8 @@ export type FluentMessageId =
   | 'pipeline-loading'
   | 'pipeline-markdown-placeholder'
   | 'pipeline-markdown-source'
+  | 'pipeline-param-key-aria'
+  | 'pipeline-param-value-aria'
   | 'pipeline-parse-error-prefix'
   | 'pipeline-parse-failed'
   | 'pipeline-parse-failed-preview'
@@ -2227,6 +2229,7 @@ export type FluentMessageId =
   | 'tracking-change-severity-trivial'
   | 'tracking-changes'
   | 'tracking-changes-count'
+  | 'tracking-check-failed'
   | 'tracking-check-now'
   | 'tracking-create-error'
   | 'tracking-create-first'
@@ -2234,6 +2237,7 @@ export type FluentMessageId =
   | 'tracking-delete-target'
   | 'tracking-delete-target-confirm'
   | 'tracking-delete-target-error'
+  | 'tracking-delete-target-success'
   | 'tracking-detail-title'
   | 'tracking-empty-desc'
   | 'tracking-empty-title'
@@ -2378,4 +2382,6 @@ export type FluentMessageId =
   | 'usage-tokens'
   | 'usage-tokens-label'
   | 'usage-total-calls'
-  | 'usage-total-tokens';
+  | 'usage-total-tokens'
+  | 'window-init-failed'
+  | 'window-init-failed-retry';
