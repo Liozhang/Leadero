@@ -166,15 +166,21 @@ export function MessageList({
     isExecuting,
   );
 
-  // Compute total match count across all messages for in-conversation search
-  useMemo(() => {
-    if (!searchQuery) { setMatchCount(0); return; }
+  // Compute total match count across all messages for in-conversation search.
+  // Pure computation — side effect (setState) is forwarded to a separate
+  // useEffect to avoid calling setState during render.
+  const matchCount = useMemo(() => {
+    if (!searchQuery) return 0;
     let total = 0;
     for (const msg of messages) {
       total += countMatches(msg.content, searchQuery);
     }
-    setMatchCount(total);
-  }, [messages, searchQuery, setMatchCount]);
+    return total;
+  }, [messages, searchQuery]);
+
+  useEffect(() => {
+    setMatchCount(matchCount);
+  }, [matchCount, setMatchCount]);
 
   const visibleRuns = runs.length > visibleCount ? runs.slice(-visibleCount) : runs;
 

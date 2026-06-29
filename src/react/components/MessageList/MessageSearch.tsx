@@ -20,6 +20,7 @@ import {
 import { SearchIcon, CloseIcon, ChevronUpIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
+import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
 
 export function MessageSearch() {
   const [active, setActive] = useAtom(inChatSearchActiveAtom);
@@ -29,7 +30,13 @@ export function MessageSearch() {
 
   const [inputValue, setInputValue] = useState(query);
   const inputRef = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Debounced setter for query+index — empty value flushes immediately via
+  // handleInputChange (no debounce on clear).
+  const debouncedApplyQuery = useDebouncedCallback((val: string) => {
+    setQuery(val);
+    setIndex(0);
+  }, 300);
 
   // Focus input when search becomes active
   useEffect(() => {
@@ -57,25 +64,21 @@ export function MessageSearch() {
     const val = e.target.value;
     setInputValue(val);
 
-    // Debounce query update
-    if (timerRef.current) clearTimeout(timerRef.current);
     if (val.trim()) {
-      timerRef.current = setTimeout(() => {
-        setQuery(val.trim());
-        setIndex(0);
-      }, 300);
+      // Debounce query update
+      debouncedApplyQuery(val.trim());
     } else {
+      // Empty input — clear immediately (bypass debounce)
       setQuery('');
       setIndex(0);
     }
-  }, [setQuery, setIndex]);
+  }, [debouncedApplyQuery, setQuery, setIndex]);
 
   const handleClose = useCallback(() => {
     setActive(false);
     setQuery('');
     setInputValue('');
     setIndex(0);
-    if (timerRef.current) clearTimeout(timerRef.current);
   }, [setActive, setQuery, setIndex]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {

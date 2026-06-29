@@ -256,9 +256,29 @@ class ChatWindowManager {
     bridge.initialize(chatWin, managedWindow.sessionId, managedWindow.soulId, undefined, managedWindow.pendingContext, !managedWindow.isNewSession);
     managedWindow.chatWindow = bridge;
 
-    // Listen for window close to clean up
+    // Clean up Manager state on window close.
+    // 注意：不在 Manager 的 beforeunload handler 里 destroy bridge——
+    // Gecko openDialog 同名窗口机制会让 unload 事件在新窗口创建过程中同步触发，
+    // 此时 destroy 会误杀刚创建的新 bridge，导致 handleIframeMessage 静默丢弃请求
+    // → iframe 裸 key。bridge.destroy 由 chatWindow.js 的 onUnload 处理
+    // （模块级 _bridge 变量，不会跨窗口混淆）。
     chatWin.addEventListener("beforeunload", () => {
-      this.closeChat(managedWindow.id);
+      // Only clean up Manager-side state; do NOT call closeChat()/destroy()
+      // (those would tear down the bridge prematurely).
+      if (managedWindow.safetyTimer) {
+        clearTimeout(managedWindow.safetyTimer);
+        managedWindow.safetyTimer = null;
+      }
+      if (managedWindow.readyDelayTimer) {
+        clearTimeout(managedWindow.readyDelayTimer);
+        managedWindow.readyDelayTimer = null;
+      }
+      managedWindow.chatWindow = null;
+      managedWindow.nativeWindow = null;
+      this.windows.delete(managedWindow.id);
+      if (this.activeWindowId === managedWindow.id) {
+        this.activeWindowId = null;
+      }
     });
   }
 }

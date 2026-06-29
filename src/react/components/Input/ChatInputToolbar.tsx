@@ -1,9 +1,10 @@
 /** Extracted from ChatInput.tsx */
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   isExecutingAtom,
   activeSessionIdAtom,
+  addToastAtom,
 } from '../../atoms/chat';
 import { undoStateAtom } from '../../atoms/agent';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
@@ -11,6 +12,10 @@ import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
 import { getString } from '../../utils/locale';
 import { sendToBackend } from '../../utils/bridge';
+
+/** Undo timeout fallback (ms) — if depth doesn't drop within this window,
+ * assume the undo failed and surface a toast. */
+const UNDO_TIMEOUT_MS = 30000;
 
 interface ChatInputToolbarProps {
   /** Non-executing mode: whether send is allowed */
@@ -38,7 +43,36 @@ export function ChatInputToolbar({
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
   const undoState = useAtomValue(undoStateAtom);
-  const [undoing, setUndoing] = React.useState(false);
+  const addToast = useSetAtom(addToastAtom);
+  const [undoing, setUndoing] = useState(false);
+
+  // Capture depth at the moment undo was triggered; reset spinner when depth
+  // drops below that baseline (undo applied) or after a 30s timeout.
+  const undoBaselineDepthRef = useRef<number>(0);
+  const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!undoing) return;
+    // Undo completed: depth decreased from the baseline value
+    if (undoState.depth < undoBaselineDepthRef.current) {
+      setUndoing(false);
+    }
+  }, [undoing, undoState.depth]);
+
+  // Timeout fallback — clean up on unmount or when undoing flips
+  useEffect(() => {
+    if (!undoing) return;
+    undoTimeoutRef.current = setTimeout(() => {
+      setUndoing(false);
+      addToast({ message: getString('undo-failed'), severity: 'error' });
+    }, UNDO_TIMEOUT_MS);
+    return () => {
+      if (undoTimeoutRef.current) {
+        clearTimeout(undoTimeoutRef.current);
+        undoTimeoutRef.current = null;
+      }
+    };
+  }, [undoing, addToast]);
 
   return (
     <div className="chat-input-float">
@@ -49,9 +83,12 @@ export function ChatInputToolbar({
           disabled={undoing || undoState.depth === 0}
           onClick={() => {
             if (undoing || undoState.depth === 0) return;
+            // Snapshot depth so the effect above can detect when the backend
+            // has applied the undo (depth will drop after the next progress event).
+            undoBaselineDepthRef.current = undoState.depth;
             setUndoing(true);
+            // Fire-and-forget; spinner clears via depth effect or 30s timeout.
             sendToBackend('executeUndo', { sessionId });
-            setTimeout(() => setUndoing(false), 2000);
           }}
           title={undoState.description
             ? `${getString('chat-action-undo')}: ${undoState.description}`

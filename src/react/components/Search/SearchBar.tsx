@@ -9,6 +9,7 @@ import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { useSearchHistory } from '../../hooks/useSearchHistory';
+import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
 
 export interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -24,20 +25,21 @@ export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
   const { history, add, remove, clear } = useSearchHistory();
   const [showHistory, setShowHistory] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<any>(null);
+
+  // Debounced search execution — fires onSearch + records history entry.
+  // Stays latest via callbackRef so props/state captures remain fresh.
+  const debouncedSearch = useDebouncedCallback((val: string) => {
+    onSearch(val);
+    add(val, 0); // count updated after results
+  }, 300);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = e.target.value;
     setQuery(val);
     setShowHistory(val.length === 0 && history.length > 0);
 
-    // Debounce search
-    if (timerRef.current) clearTimeout(timerRef.current);
     if (val.trim()) {
-      timerRef.current = setTimeout(() => {
-        onSearch(val.trim());
-        add(val.trim(), 0); // count updated after results
-      }, 300);
+      debouncedSearch(val.trim());
     }
   }
 

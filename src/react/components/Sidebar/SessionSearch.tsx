@@ -2,9 +2,10 @@
  * SessionSearch — Search input with debounced filtering.
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState } from 'react';
 import { SearchIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
 
 export interface SessionSearchProps {
   value: string;
@@ -14,14 +15,12 @@ export interface SessionSearchProps {
 
 export function SessionSearch({ value, onChange, placeholder = 'Search sessions...' }: SessionSearchProps) {
   const [localValue, setLocalValue] = useState(value);
-  const timerRef = useRef<any>(null);
+  const debouncedOnChange = useDebouncedCallback(onChange, 300);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = e.target.value;
     setLocalValue(val);
-    // Debounce: 300ms
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onChange(val), 300);
+    debouncedOnChange(val);
   }
 
   function handleClear() {
