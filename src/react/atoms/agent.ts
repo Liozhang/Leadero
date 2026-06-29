@@ -71,10 +71,16 @@ export const DEFAULT_CONTINUATION_STATE: ContinuationState = {
   continuationId: '',
 };
 
-/** Literature search review card state */
+/** Literature search review card state.
+ *
+ * `authors` may arrive as either a pre-split array (`["Liao, Z.", "Smith"]`)
+ * or a delimiter-joined string (`"Liao, Z.; Smith"`) depending on the upstream
+ * tool — `EvidenceStore.ts:864-866` already defends against both shapes, and
+ * `formatAuthors` accepts `unknown`. Consumers that need a string[] should
+ * normalize via `Array.isArray(a) ? a : String(a).split(/[,;]/)`. */
 export interface ArticleResult {
   title?: string;
-  authors?: string;
+  authors?: string | string[];
   year?: string;
   source?: string;
   doi?: string;

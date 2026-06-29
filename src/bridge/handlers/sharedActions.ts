@@ -66,7 +66,12 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
         const item = new (Zotero as any).Item('journalArticle');
         if (article.title) item.setField('title', article.title);
         if (article.authors) {
-          const creators = article.authors.split(/[,;]/).map((name: string) => {
+          // authors can be string ("Liao; Smith") or string[] (["Liao", "Smith"])
+          // depending on the upstream tool — normalize before splitting.
+          const rawList: string[] = Array.isArray(article.authors)
+            ? article.authors
+            : String(article.authors).split(/[,;]/);
+          const creators = rawList.map((name: string) => {
             const parts = name.trim().split(/\s+/);
             const lastName = parts.pop() || name.trim();
             const firstName = parts.join(' ');
