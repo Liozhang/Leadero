@@ -8,10 +8,11 @@
  * @module react/components/Tracking/TargetList
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
+import { onBackendEvent } from '../../utils/bridge';
 import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
@@ -36,6 +37,32 @@ export const TargetList: React.FC<Props> = ({
   targets, loading, onSelectTarget, onRefresh, onDeleteTarget,
 }) => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+
+  // Subscribe to async check completion/error so refresh fires after the
+  // fire-and-forget check finishes (Bridge responds {started:true} early).
+  useEffect(() => {
+    const unsubComplete = onBackendEvent('tracking.checkComplete', () => {
+      setCheckingId(null);
+      onRefresh();
+    });
+    const unsubError = onBackendEvent('tracking.checkError', (payload: { itemId?: number; error?: string }) => {
+      setCheckingId(null);
+      setCheckError(payload?.error || getString('tracking-check-failed'));
+    });
+    return () => {
+      unsubComplete();
+      unsubError();
+    };
+  }, [onRefresh]);
+
+  // Auto-clear check error banner after a few seconds
+  useEffect(() => {
+    if (!checkError) return;
+    const t = window.setTimeout(() => setCheckError(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [checkError]);
 
   const handleToggle = async (e: React.MouseEvent, target: EnrichedTrackedItem) => {
     e.stopPropagation();
@@ -50,10 +77,16 @@ export const TargetList: React.FC<Props> = ({
 
   const handleCheckNow = async (e: React.MouseEvent, target: EnrichedTrackedItem) => {
     e.stopPropagation();
+    setCheckError(null);
+    setCheckingId(String(target.itemId));
     try {
+      // Bridge responds immediately with {started:true}; refresh happens on
+      // tracking.checkComplete event (see useEffect above).
       await trackRequest('tracking.checkNow', { targetId: target.itemId });
-      onRefresh();
-    } catch { /* best-effort */ }
+    } catch (e: any) {
+      setCheckingId(null);
+      setCheckError(typeof e?.message === 'string' ? e.message : String(e?.message || e));
+    }
   };
 
   return (
@@ -73,6 +106,12 @@ export const TargetList: React.FC<Props> = ({
           </Button>
         </div>
       </div>
+
+      {checkError && (
+        <div className="tracking-check-error-banner" role="alert">
+          {checkError}
+        </div>
+      )}
 
       <div className="tracking-content-area">
         {loading ? (
@@ -122,6 +161,7 @@ export const TargetList: React.FC<Props> = ({
                         className="tracking-card-action-btn"
                         title={getString('tracking-check-now')}
                         onClick={(e) => handleCheckNow(e, t)}
+                        disabled={checkingId === String(t.itemId)}
                       >
                         ⟳
                       </button>

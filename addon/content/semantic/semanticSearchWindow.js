@@ -112,19 +112,22 @@ function createSemanticIframe() {
     }
     var container = document.getElementById("leadero-semantic-iframe-container");
     try {
+      var winName = document.l10n.formatValueSync("leadero-semantic-search-window.title") || "Leadero";
+      var failMsg = document.l10n.formatValueSync("window-init-failed", { name: winName }) || (winName + " failed to initialize.");
+      var retryMsg = document.l10n.formatValueSync("window-init-failed-retry") || "Please try closing and reopening the window.";
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
         var detail = _initError ? '<br><br>Error: ' + _initError : '';
         root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
-          '<b>Semantic Search failed to initialize</b>' +
+          '<b>' + failMsg + '</b>' +
           detail +
-          '<br><br>Please try closing and reopening the window.</div>';
+          '<br><br>' + retryMsg + '</div>';
       } else if (container) {
         var errorDiv = container.ownerDocument.createElementNS(_XHTML, "div");
         errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;");
         errorDiv.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;">' +
-          '<b style="font-size:18px;">Failed to initialize</b>' +
-          '<br><br><span>Please try closing and reopening the window.</span></div>';
+          '<b style="font-size:18px;">' + failMsg + '</b>' +
+          '<br><br><span>' + retryMsg + '</span></div>';
         container.appendChild(errorDiv);
       }
     } catch { /* cross-origin or destroyed */ }

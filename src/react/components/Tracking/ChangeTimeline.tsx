@@ -8,7 +8,7 @@
  * @module react/components/Tracking/ChangeTimeline
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
@@ -27,6 +27,14 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
   const [total, setTotal] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
 
+  // T-I1: mounted guard — prevent setState after unmount (e.g. user hits Back
+  // immediately after entering the detail view).
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
@@ -34,12 +42,13 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
         'tracking.getEvents',
         { itemId: targetId, page, pageSize: maxItems },
       );
+      if (!mountedRef.current) return;
       if (result) {
         setEvents((prev) => page === 1 ? result.events : [...prev, ...result.events]);
         setTotal(result.total ?? 0);
       }
     } catch { /* ignore */ }
-    setLoading(false);
+    if (mountedRef.current) setLoading(false);
   }, [targetId, page, maxItems]);
 
   useEffect(() => { fetchEvents(); }, [fetchEvents]);

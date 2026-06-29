@@ -16,6 +16,7 @@ import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
 import ErrorBanner from '../ui/ErrorBanner';
+import ErrorBoundary from '../ui/ErrorBoundary';
 import { SearchTab } from './SearchTab';
 import { SimilarTab } from './SimilarTab';
 import { DuplicatesTab } from './DuplicatesTab';
@@ -36,7 +37,9 @@ export function SemanticDashboard(): React.ReactElement {
   const [sectionCategory, setSectionCategory] = useState<string | undefined>(undefined);
 
   const [isSearching, setIsSearching] = useState(false);
+  const [isFindingSimilar, setIsFindingSimilar] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [similarResults, setSimilarResults] = useState<SearchResult[]>([]);
   const [resultsHeader, setResultsHeader] = useState('');
 
   const [error, setError] = useState<string | null>(null);
@@ -211,21 +214,20 @@ export function SemanticDashboard(): React.ReactElement {
     const myId = ++similarRequestId.current;
 
     setError(null);
-    setSearchResults([]);
-    setIsSearching(true);
-    setResultsHeader(getString('semantic-results-header-similar'));
+    setSimilarResults([]);
+    setIsFindingSimilar(true);
     try {
       const results = await semanticRequest<SearchResult[]>('semantic.findSimilar', {
         threshold: 0.80,
         limit: 10,
       }, 30000);
       if (myId !== similarRequestId.current) return;
-      if (results) setSearchResults(results);
+      if (results) setSimilarResults(results);
     } catch (e: unknown) {
       if (myId !== similarRequestId.current) return;
       setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
     } finally {
-      if (myId === similarRequestId.current) setIsSearching(false);
+      if (myId === similarRequestId.current) setIsFindingSimilar(false);
     }
   }, []);
 
@@ -284,98 +286,100 @@ export function SemanticDashboard(): React.ReactElement {
   }, []);
 
   return (
-    <div className="semantic-dashboard">
-      {/* Tab bar */}
-      <div className="semantic-tabs" role="tablist" aria-label={getString('semantic-tab-search')}>
-        {TAB_OPTIONS.map(t => (
-          <Button
-            key={t.id}
-            variant="outline"
-            size="md"
-            className={`semantic-tab ${activeTab === t.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(t.id)}
-            role="tab"
-            aria-selected={activeTab === t.id}
-          >
-            {getString(t.labelKey)}
-          </Button>
-        ))}
-      </div>
-
-      {/* Error banner */}
-      {error && (
-        <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      )}
-
-      {/* Onboarding card — only when both indexes are empty and nothing is
-          in flight. Helps users understand they need to build an index before
-          search/similar/duplicates can return anything meaningful. */}
-      {indexStatus
-        && indexStatus.metadataCount === 0
-        && indexStatus.chunkCount === 0
-        && !isBuilding
-        && !isScanning && (
-        <div className="semantic-onboarding-card">
-          <div className="semantic-onboarding-title">
-            {getString('semantic-onboarding-title')}
-          </div>
-          <div className="semantic-onboarding-desc">
-            {getString('semantic-onboarding-desc')}
-          </div>
+    <ErrorBoundary>
+      <div className="semantic-dashboard">
+        {/* Tab bar */}
+        <div className="semantic-tabs" role="tablist" aria-label={getString('semantic-tab-search')}>
+          {TAB_OPTIONS.map(t => (
+            <Button
+              key={t.id}
+              variant="outline"
+              size="md"
+              className={`semantic-tab ${activeTab === t.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(t.id)}
+              role="tab"
+              aria-selected={activeTab === t.id}
+            >
+              {getString(t.labelKey)}
+            </Button>
+          ))}
         </div>
-      )}
 
-      {/* Search tab */}
-      {activeTab === 'search' && (
-        <SearchTab
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
-          onSearchSubmit={handleSearch}
-          onClear={handleClear}
-          threshold={threshold}
-          onThresholdChange={setThreshold}
-          limit={limit}
-          onLimitChange={setLimit}
-          useFullText={useFullText}
-          onUseFullTextChange={setUseFullText}
-          sectionCategory={sectionCategory}
-          onSectionCategoryChange={setSectionCategory}
-          isSearching={isSearching}
-          searchResults={searchResults}
-          resultsHeader={resultsHeader}
-          isBuilding={isBuilding}
-          buildProgress={buildProgress}
-          buildResult={buildResult}
-          onBuildIndex={handleBuildIndex}
-          onCancelBuild={handleCancelBuild}
-          onRebuildIndex={handleRebuildIndex}
-          modelInfo={modelInfo}
-          onOpenItem={handleOpenItem}
-        />
-      )}
+        {/* Error banner */}
+        {error && (
+          <ErrorBanner message={error} onDismiss={() => setError(null)} />
+        )}
 
-      {/* Similar tab */}
-      {activeTab === 'similar' && (
-        <SimilarTab
-          results={searchResults}
-          isSearching={isSearching}
-          onFindSimilar={handleFindSimilar}
-          onOpenItem={handleOpenItem}
-        />
-      )}
+        {/* Onboarding card — only when both indexes are empty and nothing is
+            in flight. Helps users understand they need to build an index before
+            search/similar/duplicates can return anything meaningful. */}
+        {indexStatus
+          && indexStatus.metadataCount === 0
+          && indexStatus.chunkCount === 0
+          && !isBuilding
+          && !isScanning && (
+          <div className="semantic-onboarding-card">
+            <div className="semantic-onboarding-title">
+              {getString('semantic-onboarding-title')}
+            </div>
+            <div className="semantic-onboarding-desc">
+              {getString('semantic-onboarding-desc')}
+            </div>
+          </div>
+        )}
 
-      {/* Duplicates tab */}
-      {activeTab === 'duplicates' && (
-        <DuplicatesTab
-          duplicateResults={duplicateResults}
-          isScanning={isScanning}
-          scanProgress={scanProgress}
-          hasScanned={hasScanned}
-          onScanStart={handleScanDuplicates}
-          onOpenItem={handleOpenItem}
-        />
-      )}
-    </div>
+        {/* Search tab */}
+        {activeTab === 'search' && (
+          <SearchTab
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            onSearchSubmit={handleSearch}
+            onClear={handleClear}
+            threshold={threshold}
+            onThresholdChange={setThreshold}
+            limit={limit}
+            onLimitChange={setLimit}
+            useFullText={useFullText}
+            onUseFullTextChange={setUseFullText}
+            sectionCategory={sectionCategory}
+            onSectionCategoryChange={setSectionCategory}
+            isSearching={isSearching}
+            searchResults={searchResults}
+            resultsHeader={resultsHeader}
+            isBuilding={isBuilding}
+            buildProgress={buildProgress}
+            buildResult={buildResult}
+            onBuildIndex={handleBuildIndex}
+            onCancelBuild={handleCancelBuild}
+            onRebuildIndex={handleRebuildIndex}
+            modelInfo={modelInfo}
+            onOpenItem={handleOpenItem}
+          />
+        )}
+
+        {/* Similar tab */}
+        {activeTab === 'similar' && (
+          <SimilarTab
+            results={similarResults}
+            isSearching={isFindingSimilar}
+            onFindSimilar={handleFindSimilar}
+            onOpenItem={handleOpenItem}
+          />
+        )}
+
+        {/* Duplicates tab */}
+        {activeTab === 'duplicates' && (
+          <DuplicatesTab
+            duplicateResults={duplicateResults}
+            isScanning={isScanning}
+            scanProgress={scanProgress}
+            hasScanned={hasScanned}
+            onScanStart={handleScanDuplicates}
+            onOpenItem={handleOpenItem}
+          />
+        )}
+      </div>
+    </ErrorBoundary>
   );
 }
 

@@ -194,6 +194,21 @@
   font-weight: 500;
 }
 
+/* ─── Success/error banner (delete + check feedback) ─── */
+.leadero-root .tracking-success-banner,
+.leadero-root .tracking-check-error-banner {
+  padding: var(--space-2) var(--space-6);
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .tracking-success-banner {
+  background: var(--accent-green-bg);
+}
+.leadero-root .tracking-check-error-banner {
+  background: var(--accent-red-bg);
+}
+
 /* ─── Add target form ─── */
 .leadero-root .tracking-add-form {
   display: flex;

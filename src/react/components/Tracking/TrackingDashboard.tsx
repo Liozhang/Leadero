@@ -16,6 +16,7 @@ import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import ErrorBoundary from '../ui/ErrorBoundary';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 
 export const TrackingDashboard: React.FC = () => {
@@ -24,6 +25,7 @@ export const TrackingDashboard: React.FC = () => {
   const [items, setItems] = useState<EnrichedTrackedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchItems = useCallback(async () => {
@@ -65,34 +67,47 @@ export const TrackingDashboard: React.FC = () => {
   const handleDeleteItem = useCallback(async (itemId: number) => {
     if (!itemId) return;
     setError(null);
+    setSuccessMessage(null);
     try {
       await trackRequest('tracking.removeTarget', { id: itemId });
+      // Visible success feedback — user clicked twice (ConfirmButton) and the
+      // delete succeeded; without this, the row simply disappears silently.
+      setSuccessMessage(getString('tracking-delete-target-success'));
       if (view === 'detail') {
         setView('list');
         setSelectedItemId(null);
       }
       fetchItems();
     } catch (e: any) {
-      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || getString('tracking-delete-target-error') || 'Failed to delete target'));
+      setError(typeof e?.message === 'string' ? e.message : getString('tracking-delete-target-error'));
     }
   }, [view, fetchItems]);
+
+  // Auto-dismiss success banner after a few seconds
+  useEffect(() => {
+    if (!successMessage) return;
+    const t = window.setTimeout(() => setSuccessMessage(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [successMessage]);
 
   // ── Error state ──
   if (error && view === 'list') {
     return (
-      <div className="tracking-dashboard" data-window="">
-        <div className="tracking-header">
-          <div className="tracking-header-title">
-            {getString('tracking-title')}
+      <ErrorBoundary>
+        <div className="tracking-dashboard" data-window="">
+          <div className="tracking-header">
+            <div className="tracking-header-title">
+              {getString('tracking-title')}
+            </div>
           </div>
+          <EmptyState>
+            <ErrorBanner message={error} />
+            <Button variant="outline" size="md" onClick={fetchItems}>
+              {getString('tracking-refresh')}
+            </Button>
+          </EmptyState>
         </div>
-        <EmptyState>
-          <ErrorBanner message={error} />
-          <Button variant="outline" size="md" onClick={fetchItems}>
-            {getString('tracking-refresh')}
-          </Button>
-        </EmptyState>
-      </div>
+      </ErrorBoundary>
     );
   }
 
@@ -100,38 +115,47 @@ export const TrackingDashboard: React.FC = () => {
 
   if (view === 'detail' && selectedItemId != null) {
     return (
-      <TargetDetail
-        targetId={String(selectedItemId)}
-        onBack={handleBackToList}
-        onDeleteTarget={(id) => handleDeleteItem(Number(id))}
-      />
+      <ErrorBoundary>
+        <TargetDetail
+          targetId={String(selectedItemId)}
+          onBack={handleBackToList}
+          onDeleteTarget={(id) => handleDeleteItem(Number(id))}
+        />
+      </ErrorBoundary>
     );
   }
 
   return (
-    <>
-      {unreadCount > 0 && (
-        <div className="tracking-unread-banner" role="status">
-          <span className="tracking-unread-text">
-            {getString('tracking-unread-changes')}: {unreadCount}
-          </span>
-          <Button
-            variant="ghost"
-            size="compact"
-            onClick={fetchItems}
-          >
-            {getString('tracking-view-all')}
-          </Button>
-        </div>
-      )}
-      <TargetList
-        targets={items}
-        loading={loading}
-        onSelectTarget={(id) => handleSelectItem(Number(id))}
-        onRefresh={fetchItems}
-        onDeleteTarget={(id) => handleDeleteItem(Number(id))}
-      />
-    </>
+    <ErrorBoundary>
+      <>
+        {successMessage && (
+          <div className="tracking-success-banner" role="status">
+            {successMessage}
+          </div>
+        )}
+        {unreadCount > 0 && (
+          <div className="tracking-unread-banner" role="status">
+            <span className="tracking-unread-text">
+              {getString('tracking-unread-changes')}: {unreadCount}
+            </span>
+            <Button
+              variant="ghost"
+              size="compact"
+              onClick={fetchItems}
+            >
+              {getString('tracking-view-all')}
+            </Button>
+          </div>
+        )}
+        <TargetList
+          targets={items}
+          loading={loading}
+          onSelectTarget={(id) => handleSelectItem(Number(id))}
+          onRefresh={fetchItems}
+          onDeleteTarget={(id) => handleDeleteItem(Number(id))}
+        />
+      </>
+    </ErrorBoundary>
   );
 };
 

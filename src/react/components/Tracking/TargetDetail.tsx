@@ -7,10 +7,11 @@
  * @module react/components/Tracking/TargetDetail
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
+import { onBackendEvent } from '../../utils/bridge';
 import { ChangeTimeline } from './ChangeTimeline';
 import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
@@ -36,27 +37,60 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
+  const [checking, setChecking] = useState(false);
+
+  // T-I1: mounted guard — prevent setState after unmount
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const fetchTarget = useCallback(async () => {
     setError(null);
     try {
       const list = await trackRequest<TrackedItem[]>('tracking.getTargets', undefined, 8000);
+      if (!mountedRef.current) return;
       if (list && Array.isArray(list)) {
         const found = list.find((t) => String(t.itemId) === targetId) ?? null;
         setTarget(found);
         if (!found) {
-          setError(getString('tracking-target-error') || 'Target not found');
+          setError(getString('tracking-target-error'));
         }
       } else {
-        setError(getString('tracking-target-error') || 'Target not found');
+        setError(getString('tracking-target-error'));
       }
     } catch (e: any) {
-      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Failed to load target'));
+      if (!mountedRef.current) return;
+      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e));
     }
-    setLoading(false);
+    if (mountedRef.current) setLoading(false);
   }, [targetId]);
 
   useEffect(() => { fetchTarget(); }, [fetchTarget]);
+
+  // T-C2: subscribe to async check completion — Bridge responds {started:true}
+  // immediately, real completion arrives via tracking.checkComplete / checkError.
+  useEffect(() => {
+    const expectedId = target?.itemId;
+    const unsubComplete = onBackendEvent('tracking.checkComplete', (payload: { itemId?: number }) => {
+      // Only refresh when the event concerns this target (or no id provided).
+      if (expectedId == null || payload?.itemId == null || payload.itemId === expectedId) {
+        setChecking(false);
+        fetchTarget();
+      }
+    });
+    const unsubError = onBackendEvent('tracking.checkError', (payload: { itemId?: number; error?: string }) => {
+      if (expectedId == null || payload?.itemId == null || payload.itemId === expectedId) {
+        setChecking(false);
+        setError(payload?.error || getString('tracking-check-failed'));
+      }
+    });
+    return () => {
+      unsubComplete();
+      unsubError();
+    };
+  }, [target, fetchTarget]);
 
   const handleToggle = useCallback(async () => {
     if (!target) return;
@@ -64,22 +98,28 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     try {
       const enabled = target.monitoringMode === 'active';
       await trackRequest('tracking.toggleTarget', { id: target.itemId, enabled });
+      if (!mountedRef.current) return;
       await fetchTarget();
     } catch (e: any) {
-      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e || 'Toggle failed'));
+      if (!mountedRef.current) return;
+      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e));
     }
-    setToggling(false);
+    if (mountedRef.current) setToggling(false);
   }, [target, fetchTarget]);
 
   const handleCheckNow = useCallback(async () => {
     if (!target) return;
+    setChecking(true);
+    setError(null);
     try {
+      // Bridge responds immediately; refresh happens on tracking.checkComplete.
       await trackRequest('tracking.checkNow', { targetId: target.itemId });
-      await fetchTarget();
     } catch (e: any) {
+      if (!mountedRef.current) return;
+      setChecking(false);
       setError(typeof e?.message === 'string' ? e.message : String(e));
     }
-  }, [target, fetchTarget]);
+  }, [target]);
 
   const handleOpenUrl = useCallback(() => {
     if (!target?.lastSeenUrl) return;
@@ -147,6 +187,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             variant="outline"
             size="compact"
             onClick={handleCheckNow}
+            disabled={checking}
             title={getString('tracking-check-now')}
           >
             ⟳
