@@ -259,10 +259,12 @@ class ChatWindowManager {
       throw new Error("No Zotero window found");
     }
 
-    // openDialog — no window.arguments needed
+    // openDialog — 用唯一 name 避免 Gecko 同名窗口复用 reload 清除 window 属性
+    // (详见 BrainWindowManager 注释). 即使有 focus+return 保护,程序化调用或
+    // 边缘时序仍可能走到这里,唯一 name 是防御性兜底.
     const chatWin = mainWindow.openDialog(
       "chrome://leadero/content/chat/chatWindow.xhtml",
-      "leadero-chat-window",
+      `leadero-chat-window-${Date.now()}`,
       "chrome,resizable,centerscreen,dialog=false"
     );
 
