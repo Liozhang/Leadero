@@ -253,7 +253,7 @@ export const citationTracePreset: PipelinePreset = {
 
     return {
       initialState: {
-        traceDepth: config.params?.traceDepth || 2,
+        traceDepth: config.params?.traceDepth ?? 2,
         discoveredPapers: [],
         citationEdges: [],
       },
