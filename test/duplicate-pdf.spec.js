@@ -75,4 +75,37 @@ describe("Duplicate PDF detection", function () {
       await singlePdfItem.eraseTx();
     }
   });
+
+  it("executeDedupePlan migrates annotations and trashes new PDF", async function () {
+    // 在新 PDF 上加一个标注(模拟用户标注)
+    const annot = new Zotero.Item("annotation");
+    annot.libraryID = pdfAttachment2.libraryID;
+    annot.parentID = pdfAttachment2.id;
+    annot.annotationType = 1; // highlight
+    annot.annotationText = "highlighted text";
+    annot.annotationPosition = '{"pageIndex":0,"rects":[[100,100,200,120]]}';
+    annot.annotationSortIndex = "00000|000001|00010";
+    await annot.saveTx();
+
+    const { scanDuplicatePdfsInItem, executeDedupePlan } =
+      await import("../../src/core/zotero/attachmentDedupe");
+    const plan = await scanDuplicatePdfsInItem(parentItem.id);
+    window.expect(plan).to.not.be.null;
+
+    const result = await executeDedupePlan(plan);
+    window.expect(result.errors).to.deep.equal([]);
+
+    // 验证标注已迁移到 pdfAttachment1
+    const keepAnns = pdfAttachment1.getAnnotations(false);
+    window.expect(keepAnns.length).to.be.at.least(1);
+    const migrated = keepAnns.find(
+      (a) => a.annotationText === "highlighted text",
+    );
+    window.expect(migrated).to.not.be.undefined;
+    window.expect(migrated.parentItemID).to.equal(pdfAttachment1.id);
+
+    // 验证新 PDF 已 trash
+    const trashedPdf = await Zotero.Items.getAsync(pdfAttachment2.id);
+    window.expect(trashedPdf.deleted).to.equal(true);
+  });
 });

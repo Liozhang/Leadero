@@ -245,3 +245,43 @@ export async function scanDuplicatePdfsInItem(
   if (plan.sets.length === 0) return null;
   return plan;
 }
+
+// ────────────────────────────────────────────────────────────
+// 执行(副作用:迁移标注 + trash PDF)
+// ────────────────────────────────────────────────────────────
+
+/**
+ * 执行 DedupePlan:迁移标注 + trash 新 PDF。
+ *
+ * 失败隔离:每个 set 独立 try-catch,单个失败不影响其他。
+ * 关键约束:迁移阶段任何错误都会让该 set 跳过 trash 步骤
+ * (保留 remove PDF 在原位,用户可重试)。
+ *
+ * @returns 原 plan,在每个 set 上附加 error 字段(若有失败);plan.errors 收集所有错误
+ */
+export async function executeDedupePlan(
+  plan: DedupePlan,
+): Promise<DedupePlan & { errors: string[] }> {
+  const errors: string[] = [];
+
+  for (const set of plan.sets) {
+    try {
+      // 1. 迁移标注(改 parentID,保留 tags/relations/缓存图片)
+      for (const annot of set.migrated) {
+        (annot as any).parentID = set.keep.id;
+        await (annot as any).saveTx();
+      }
+
+      // 2. trash 新 PDF — 跳过的标注随 PDF 进回收站,可恢复
+      //    必须在所有标注迁移完成后才 trash(CASCADE 否则误删)
+      await Z.Items.trash([set.remove.id]);
+    } catch (e: any) {
+      const msg = `Item ${plan.itemID} set failed: ${e?.message || String(e)}`;
+      (set as any).error = msg;
+      errors.push(msg);
+      Z.debug(`[Leadero] attachmentDedupe: ${msg}`);
+    }
+  }
+
+  return { ...plan, errors };
+}
