@@ -62,15 +62,22 @@ class BrainWindowManager {
     this.bridge.initialize(brainWin);
 
     // Clean up Manager state on window close.
-    // 注意：不在 Manager 的 unload handler 里 destroy bridge——
-    // Gecko openDialog 同名窗口机制会让 unload 事件在新窗口创建过程中同步触发，
-    // 此时 destroy 会误杀刚创建的新 bridge。bridge.destroy 由 brainWindow.js 的
-    // onUnload 处理（模块级 _bridge 变量，不会跨窗口混淆）。
+    // 不在 Manager 的 unload handler 里 destroy bridge——Gecko openDialog 同名窗口
+    // 机制会让 unload 事件在新窗口创建过程中同步触发,此时 destroy 会误杀刚创建的
+    // 新 bridge。bridge.destroy 由 brainWindow.js 的 onUnload 处理(模块级 _bridge
+    // 变量,不会跨窗口混淆)。
+    //
+    // 同时:只有当 unload 的窗口仍是当前管理的窗口时才清空状态.否则在 reopen 路径
+    // (focus 失败或 _initFailed)中,旧窗口的 unload 会在新窗口创建过程中同步触发,
+    // 此时 this.brainWin/this.bridge 已指向新窗口,清空会误杀新 bridge
+    // → 下次 initialize() TypeError → 新窗口 __bridge 从未设置 → loading 卡死.
     brainWin.addEventListener(
       'unload',
       () => {
-        this.brainWin = null;
-        this.bridge = null;
+        if (this.brainWin === brainWin) {
+          this.brainWin = null;
+          this.bridge = null;
+        }
       },
       { once: true },
     );

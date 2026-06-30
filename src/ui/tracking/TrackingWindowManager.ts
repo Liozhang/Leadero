@@ -57,13 +57,18 @@ class TrackingWindowManager {
     this.bridge.initialize(trackingWin);
 
     // Clean up Manager state on window close.
-    // 不在 Manager 的 unload handler 里 destroy bridge（详见 BrainWindowManager 注释）。
+    // 不在 Manager 的 unload handler 里 destroy bridge(详见 BrainWindowManager 注释)。
     // bridge.destroy 由 trackingWindow.js 的 onUnload 处理。
+    //
+    // 只有当 unload 的窗口仍是当前管理的窗口时才清空状态——否则 reopen 路径中
+    // 旧窗口 unload 同步触发时会误杀刚创建的新 bridge(详见 BrainWindowManager 注释)。
     trackingWin.addEventListener(
       'unload',
       () => {
-        this.trackingWin = null;
-        this.bridge = null;
+        if (this.trackingWin === trackingWin) {
+          this.trackingWin = null;
+          this.bridge = null;
+        }
       },
       { once: true },
     );

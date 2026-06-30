@@ -58,11 +58,15 @@ class SemanticWindowManager {
     (searchWin as any).__semanticBridge = bridge;
 
     // Clean up references on window close; XUL onUnload handles bridge.destroy()
+    // 只有当 unload 的窗口仍是当前管理的窗口时才清空状态——否则 reopen 路径中
+    // 旧窗口 unload 同步触发时会误杀刚创建的新 bridge(详见 BrainWindowManager 注释)。
     searchWin.addEventListener(
       'unload',
       () => {
-        this.searchWin = null;
-        this.bridgeInstance = null;
+        if (this.searchWin === searchWin) {
+          this.searchWin = null;
+          this.bridgeInstance = null;
+        }
       },
       { once: true },
     );

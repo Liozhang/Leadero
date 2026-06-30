@@ -99,6 +99,19 @@ class ChatWindowManager {
       return existingWindow.chatWindow;
     }
 
+    // Chat 不支持多开:有任何已开的 Chat 窗口则复用.每次 openChat 生成新 sessionId,
+    // 若放任创建会重复调 openDialog('leadero-chat-window') 触发 Gecko 同名窗口机制
+    // (复用/关闭已有窗口的不确定行为导致 loading 卡死).命中已有窗口时:若调用方传了
+    // 不同 sessionId 则切换会话,否则纯 focus.
+    const anyOpen = this.findAnyOpenWindow();
+    if (anyOpen) {
+      if (finalSessionId && anyOpen.sessionId !== finalSessionId) {
+        await this.switchSession(anyOpen.id, finalSessionId);
+      }
+      this.focusWindow(anyOpen.id);
+      return anyOpen.chatWindow;
+    }
+
     const windowId = `chat-window-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const managedWindow = new ManagedChatWindow(
       windowId,
@@ -226,6 +239,14 @@ class ChatWindowManager {
       if (window.sessionId === sessionId) {
         return window;
       }
+    }
+    return null;
+  }
+
+  /** Find any currently-open chat window (regardless of session). */
+  private findAnyOpenWindow(): ManagedChatWindow | null {
+    for (const w of this.windows.values()) {
+      if (w.nativeWindow && !(w.nativeWindow as any).closed) return w;
     }
     return null;
   }
