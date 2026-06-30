@@ -27,6 +27,7 @@ const MENU_ITEMS: MenuItemDef[] = [
   // ── Batch ──
   { id: "batch-normalize", l10n: "menuitem-batch-normalize", action: "batchNormalize", group: "batch" },
   { id: "batch-format-creators", l10n: "menuitem-batch-format-creators", action: "batchFormatCreators", group: "batch" },
+  { id: "deduplicate-pdfs", l10n: "menuitem-deduplicate-pdfs", action: "deduplicatePdfs", group: "batch" },
   { id: "sep-batch", type: "separator" },
   // ── Analysis & Actions ──
   { id: "extract-references", l10n: "menuitem-extract-references", action: "extractReferences", group: "analysis" },
