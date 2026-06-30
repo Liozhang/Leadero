@@ -14,54 +14,55 @@
 
 ## 关键 API 速查(任务中频繁引用)
 
-| 操作 | API | 文件:行号 |
-|------|------|-----------|
-| 列出 item 的 PDF attachment | `parentItem.getFileAttachmentsWithContentType('application/pdf')` | Zotero 源码 `xpcom/data/item.js:2841` |
-| 算文件 MD5 | `await attachmentItem.attachmentHash`(返回 hex 字符串或 `false`) | `xpcom/data/item.js:4080` |
-| 获取 attachment 文件大小 | `attachmentItem.attachmentFileSize`(同步属性) | Zotero item.js |
-| 获取 attachment 添加时间 | `attachmentItem.dateAdded`(ISO 字符串) | Zotero item.js |
-| 列出 attachment 的标注 | `attachmentItem.getAnnotations(includeTrashed=false, asIDs=false)` | `xpcom/data/item.js:4617` |
-| 标注 position 字符串 | `annotationItem.annotationPosition` | Zotero item.js |
-| 修改标注 parent | `annotationItem.parentID = X; await annotationItem.saveTx()` | `xpcom/data/item.js:147` |
-| 软删除(进回收站) | `await Zotero.Items.trash([id1, id2])` | `xpcom/data/items.js:1013` |
-| XUL confirm 对话框 | `Services.prompt.confirm(window, title, text)` 返回 0/1 | Mozilla XPCOM |
+| 操作                        | API                                                                | 文件:行号                             |
+| --------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| 列出 item 的 PDF attachment | `parentItem.getFileAttachmentsWithContentType('application/pdf')`  | Zotero 源码 `xpcom/data/item.js:2841` |
+| 算文件 MD5                  | `await attachmentItem.attachmentHash`(返回 hex 字符串或 `false`)   | `xpcom/data/item.js:4080`             |
+| 获取 attachment 文件大小    | `attachmentItem.attachmentFileSize`(同步属性)                      | Zotero item.js                        |
+| 获取 attachment 添加时间    | `attachmentItem.dateAdded`(ISO 字符串)                             | Zotero item.js                        |
+| 列出 attachment 的标注      | `attachmentItem.getAnnotations(includeTrashed=false, asIDs=false)` | `xpcom/data/item.js:4617`             |
+| 标注 position 字符串        | `annotationItem.annotationPosition`                                | Zotero item.js                        |
+| 修改标注 parent             | `annotationItem.parentID = X; await annotationItem.saveTx()`       | `xpcom/data/item.js:147`              |
+| 软删除(进回收站)            | `await Zotero.Items.trash([id1, id2])`                             | `xpcom/data/items.js:1013`            |
+| XUL confirm 对话框          | `Services.prompt.confirm(window, title, text)` 返回 0/1            | Mozilla XPCOM                         |
 
 ## 验证命令速查
 
-| 命令 | 用途 |
-|------|------|
-| `npx tsc --noEmit` | TypeScript 类型检查 |
-| `npm run lint` | Prettier + ESLint 检查 |
-| `npm run lint:fix` | 自动修复 lint 问题 |
-| `npm test` | 跑集成测试(真实 Zotero,需要环境) |
-| `npx vitest run tests/core/zotero/attachmentDedupe.test.ts` | 跑指定单元测试 |
-| `npm run build` | 完整构建(自动生成 i18n 类型 + locale keys) |
-| `npm run update:xul` | 仅更新 XUL(快速迭代 UI) |
+| 命令                                                        | 用途                                       |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| `npx tsc --noEmit`                                          | TypeScript 类型检查                        |
+| `npm run lint`                                              | Prettier + ESLint 检查                     |
+| `npm run lint:fix`                                          | 自动修复 lint 问题                         |
+| `npm test`                                                  | 跑集成测试(真实 Zotero,需要环境)           |
+| `npx vitest run tests/core/zotero/attachmentDedupe.test.ts` | 跑指定单元测试                             |
+| `npm run build`                                             | 完整构建(自动生成 i18n 类型 + locale keys) |
+| `npm run update:xul`                                        | 仅更新 XUL(快速迭代 UI)                    |
 
 ---
 
 ## 文件结构
 
-| 文件 | 操作 | 责任 |
-|------|------|------|
-| `src/core/zotero/attachmentDedupe.ts` | **新建** | 纯函数(分组/排序/冲突分类)+ `scanDuplicatePdfsInItem` + `executeDedupePlan` |
-| `tests/core/zotero/attachmentDedupe.test.ts` | **新建** | 纯函数单元测试(Vitest) |
-| `test/duplicate-pdf.spec.js` | **新建** | 真实 Zotero 内的端到端集成测试 |
-| `src/core/tool/builtin/handlers/batch.ts` | **修改** | 加 `batchDeduplicatePdfs` handler |
-| `src/core/tool/builtin/definitions/batch.ts` | **修改** | 加 `batch-deduplicate-pdfs` 工具定义 |
-| `src/shortcuts/batch.ts` | **修改** | 加 `deduplicatePdfs` shortcut orchestrator |
-| `src/modules/menuManager.ts` | **修改** | MENU_ITEMS 加一行 |
-| `addon/locale/en-US/addon.ftl` | **修改** | 加 7 个 i18n key |
-| `addon/locale/zh-CN/addon.ftl` | **修改** | 加 7 个 i18n key(简中) |
-| `addon/locale/zh-TW/addon.ftl` | **修改** | 加 7 个 i18n key(繁中) |
-| `typings/i10n.d.ts` | **自动生成** | `npm run build` 时从 FTL 生成 |
-| `src/locale-keys.generated.ts` | **自动生成** | `npm run build` 时从 typings 生成 |
+| 文件                                         | 操作         | 责任                                                                        |
+| -------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| `src/core/zotero/attachmentDedupe.ts`        | **新建**     | 纯函数(分组/排序/冲突分类)+ `scanDuplicatePdfsInItem` + `executeDedupePlan` |
+| `tests/core/zotero/attachmentDedupe.test.ts` | **新建**     | 纯函数单元测试(Vitest)                                                      |
+| `test/duplicate-pdf.spec.js`                 | **新建**     | 真实 Zotero 内的端到端集成测试                                              |
+| `src/core/tool/builtin/handlers/batch.ts`    | **修改**     | 加 `batchDeduplicatePdfs` handler                                           |
+| `src/core/tool/builtin/definitions/batch.ts` | **修改**     | 加 `batch-deduplicate-pdfs` 工具定义                                        |
+| `src/shortcuts/batch.ts`                     | **修改**     | 加 `deduplicatePdfs` shortcut orchestrator                                  |
+| `src/modules/menuManager.ts`                 | **修改**     | MENU_ITEMS 加一行                                                           |
+| `addon/locale/en-US/addon.ftl`               | **修改**     | 加 7 个 i18n key                                                            |
+| `addon/locale/zh-CN/addon.ftl`               | **修改**     | 加 7 个 i18n key(简中)                                                      |
+| `addon/locale/zh-TW/addon.ftl`               | **修改**     | 加 7 个 i18n key(繁中)                                                      |
+| `typings/i10n.d.ts`                          | **自动生成** | `npm run build` 时从 FTL 生成                                               |
+| `src/locale-keys.generated.ts`               | **自动生成** | `npm run build` 时从 typings 生成                                           |
 
 ---
 
 ## Task 1: 纯函数实现 + 单元测试(TDD)
 
 **Files:**
+
 - Create: `src/core/zotero/attachmentDedupe.ts`
 - Create: `tests/core/zotero/attachmentDedupe.test.ts`
 
@@ -91,8 +92,8 @@ describe("groupByFileSize", () => {
     ];
     const groups = groupByFileSize(items);
     expect(groups.size).toBe(2);
-    expect(groups.get(100)!.map(i => i.id)).toEqual([1, 3]);
-    expect(groups.get(200)!.map(i => i.id)).toEqual([2]);
+    expect(groups.get(100)!.map((i) => i.id)).toEqual([1, 3]);
+    expect(groups.get(200)!.map((i) => i.id)).toEqual([2]);
   });
 
   it("returns empty map for empty input", () => {
@@ -110,7 +111,7 @@ describe("groupByHash", () => {
     ];
     const groups = groupByHash(items);
     expect(groups.size).toBe(2);
-    expect(groups.get("aaa")!.map(i => i.id)).toEqual([1, 3]);
+    expect(groups.get("aaa")!.map((i) => i.id)).toEqual([1, 3]);
     expect(groups.has("bbb")).toBe(true);
     // false-hash items excluded
     expect(groups.get("aaa")!.length + groups.get("bbb")!.length).toBe(3);
@@ -126,7 +127,7 @@ describe("pickKeepByDateAdded", () => {
     ];
     const result = pickKeepByDateAdded(items);
     expect(result.keep.id).toBe(2);
-    expect(result.remove.map(i => i.id)).toEqual([1, 3]);
+    expect(result.remove.map((i) => i.id)).toEqual([1, 3]);
   });
 
   it("returns null for empty input", () => {
@@ -148,17 +149,21 @@ describe("partitionAnnotationsByConflict", () => {
       { id: 2, position: '{"pageIndex":1,"rects":[[5,6,7,8]]}' }, // collides
       { id: 3, position: '{"pageIndex":2,"rects":[[9,10,11,12]]}' },
     ];
-    const existing = new Set([
-      '{"pageIndex":1,"rects":[[5,6,7,8]]}',
-    ]);
-    const { migrated, skipped } = partitionAnnotationsByConflict(candidates, existing);
-    expect(migrated.map(a => a.id)).toEqual([1, 3]);
-    expect(skipped.map(a => a.id)).toEqual([2]);
+    const existing = new Set(['{"pageIndex":1,"rects":[[5,6,7,8]]}']);
+    const { migrated, skipped } = partitionAnnotationsByConflict(
+      candidates,
+      existing,
+    );
+    expect(migrated.map((a) => a.id)).toEqual([1, 3]);
+    expect(skipped.map((a) => a.id)).toEqual([2]);
   });
 
   it("migrates all when no existing positions", () => {
     const candidates = [{ id: 1, position: "X" }];
-    const { migrated, skipped } = partitionAnnotationsByConflict(candidates, new Set());
+    const { migrated, skipped } = partitionAnnotationsByConflict(
+      candidates,
+      new Set(),
+    );
     expect(migrated.length).toBe(1);
     expect(skipped.length).toBe(0);
   });
@@ -214,7 +219,9 @@ export interface AnnotationCandidate {
  * 按文件大小分组。
  * 第一级预筛:只有同大小的 PDF 才可能内容相同(MD5 相同 → 大小必然相同)。
  */
-export function groupByFileSize<T extends HasFileSize>(items: T[]): Map<number, T[]> {
+export function groupByFileSize<T extends HasFileSize>(
+  items: T[],
+): Map<number, T[]> {
   const map = new Map<number, T[]>();
   for (const item of items) {
     const size = item.fileSize;
@@ -323,6 +330,7 @@ EOF
 ## Task 2: 扫描函数 `scanDuplicatePdfsInItem`
 
 **Files:**
+
 - Modify: `src/core/zotero/attachmentDedupe.ts`(追加扫描函数 + 类型定义)
 - Create: `test/duplicate-pdf.spec.js`(端到端集成测试骨架)
 
@@ -385,16 +393,17 @@ export async function scanDuplicatePdfsInItem(
   if (!parentItem.isRegularItem()) return null;
 
   // 第一级筛选:PDF 数量
-  const pdfs: Zotero.Item[] = parentItem.getFileAttachmentsWithContentType("application/pdf");
+  const pdfs: Zotero.Item[] =
+    parentItem.getFileAttachmentsWithContentType("application/pdf");
   if (pdfs.length < 2) return null;
 
   // 第二级筛选:文件大小分组,只对 size ≥ 2 的组继续
-  const pdfsWithSize = pdfs.map(p => ({
+  const pdfsWithSize = pdfs.map((p) => ({
     item: p,
     fileSize: (p as any).attachmentFileSize ?? 0,
   }));
   const bySize = groupByFileSize(pdfsWithSize);
-  const candidateGroups = [...bySize.values()].filter(g => g.length >= 2);
+  const candidateGroups = [...bySize.values()].filter((g) => g.length >= 2);
   if (candidateGroups.length === 0) return null;
 
   const plan: DedupePlan = {
@@ -421,33 +430,44 @@ export async function scanDuplicatePdfsInItem(
 
       // 保留 dateAdded 最早
       const pick = pickKeepByDateAdded(
-        hashGroup.map(p => ({
+        hashGroup.map((p) => ({
           item: p.item,
           dateAdded: p.item.dateAdded,
         })),
       );
       if (!pick) continue;
       const keep = pick.keep.item;
-      const removePdfs = pick.remove.map(r => r.item);
+      const removePdfs = pick.remove.map((r) => r.item);
 
       // 收集 keep 现有的标注位置集合(用于冲突检测)
-      const keepAnnotations = keep.getAnnotations(false, false) as unknown as Zotero.Item[];
+      const keepAnnotations = keep.getAnnotations(
+        false,
+        false,
+      ) as unknown as Zotero.Item[];
       const keepPositions = new Set<string>(
-        (keepAnnotations || []).map(a => (a as any).annotationPosition || ""),
+        (keepAnnotations || []).map((a) => (a as any).annotationPosition || ""),
       );
 
       // 每个 remove PDF 单独成 set(因为标注归属不同 PDF)
       for (const removePdf of removePdfs) {
-        const anns = removePdf.getAnnotations(false, false) as unknown as Zotero.Item[];
-        const candidates = (anns || []).map(a => ({
+        const anns = removePdf.getAnnotations(
+          false,
+          false,
+        ) as unknown as Zotero.Item[];
+        const candidates = (anns || []).map((a) => ({
           id: a.id,
           position: (a as any).annotationPosition || "",
         }));
-        const { migrated, skipped } = partitionAnnotationsByConflict(candidates, keepPositions);
+        const { migrated, skipped } = partitionAnnotationsByConflict(
+          candidates,
+          keepPositions,
+        );
 
         // 通过 id 还原回 Zotero.Item
         const findById = (arr: Array<{ id: number; position: string }>) =>
-          arr.map(c => (anns || []).find(a => a.id === c.id)!).filter(Boolean);
+          arr
+            .map((c) => (anns || []).find((a) => a.id === c.id)!)
+            .filter(Boolean);
 
         plan.sets.push({
           keep,
@@ -499,8 +519,14 @@ describe("Duplicate PDF detection", function () {
       this.skip();
     }
 
-    pdfAttachment1 = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parentItem.id });
-    pdfAttachment2 = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parentItem.id });
+    pdfAttachment1 = await Zotero.Attachments.importFromFile({
+      file: pdfPath,
+      parentItemID: parentItem.id,
+    });
+    pdfAttachment2 = await Zotero.Attachments.importFromFile({
+      file: pdfPath,
+      parentItemID: parentItem.id,
+    });
   });
 
   after(async function () {
@@ -511,7 +537,8 @@ describe("Duplicate PDF detection", function () {
 
   it("scanDuplicatePdfsInItem detects two same-content PDFs", async function () {
     // 通过 Leadero 模块系统拿到函数
-    const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+    const { scanDuplicatePdfsInItem } =
+      await import("../../src/core/zotero/attachmentDedupe");
     // 注:实际路径取决于 Leadero 在 Zotero 内的模块解析方式,
     // 可能需要从 Zotero.Leadero 命名空间取,实施时确认入口
 
@@ -530,9 +557,13 @@ describe("Duplicate PDF detection", function () {
     try {
       const pdfPath = await window.getTestPDFPath?.();
       if (!pdfPath) this.skip();
-      await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: singlePdfItem.id });
+      await Zotero.Attachments.importFromFile({
+        file: pdfPath,
+        parentItemID: singlePdfItem.id,
+      });
 
-      const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+      const { scanDuplicatePdfsInItem } =
+        await import("../../src/core/zotero/attachmentDedupe");
       const plan = await scanDuplicatePdfsInItem(singlePdfItem.id);
       window.expect(plan).to.be.null;
     } finally {
@@ -543,6 +574,7 @@ describe("Duplicate PDF detection", function () {
 ```
 
 **注**:集成测试依赖一个 `window.getTestPDFPath` 辅助,如果项目没有,实施时需要:
+
 - 检查 `test/` 目录现有 spec 是否有类似 fixture 机制
 - 或者把一个小 PDF(几 KB)放进 `test/fixtures/`,在 spec 里用相对路径 `PathUtils.join(Zotero.DataDirectory.dir, "extensions", "leadero@zotero", "test", "fixtures", "small.pdf")` 拼路径
 - 实施时确认 Leadero 在 Zotero 内的 import 方式(可能是 `Zotero.Leadero.[module]` 或 ESM import)
@@ -558,7 +590,9 @@ Expected: 集成测试在 Zotero 内启动,如果 fixture 就绪,测试通过;�
 
 ```javascript
 const id = Zotero.getActiveZoteroPane().getSelectedItems()[0].id;
-const { scanDuplicatePdfsInItem } = Components.utils.import("chrome://leadero/content/core/zotero/attachmentDedupe.js");
+const { scanDuplicatePdfsInItem } = Components.utils.import(
+  "chrome://leadero/content/core/zotero/attachmentDedupe.js",
+);
 const plan = await scanDuplicatePdfsInItem(id);
 console.log(JSON.stringify(plan, null, 2));
 ```
@@ -593,6 +627,7 @@ EOF
 ## Task 3: 执行函数 `executeDedupePlan`
 
 **Files:**
+
 - Modify: `src/core/zotero/attachmentDedupe.ts`(追加执行函数)
 - Modify: `test/duplicate-pdf.spec.js`(追加执行测试)
 
@@ -662,7 +697,8 @@ it("executeDedupePlan migrates annotations and trashes new PDF", async function 
   annot.annotationSortIndex = "00000|000001|00010";
   await annot.saveTx();
 
-  const { scanDuplicatePdfsInItem, executeDedupePlan } = await import("../../src/core/zotero/attachmentDedupe");
+  const { scanDuplicatePdfsInItem, executeDedupePlan } =
+    await import("../../src/core/zotero/attachmentDedupe");
   const plan = await scanDuplicatePdfsInItem(parentItem.id);
   window.expect(plan).to.not.be.null;
 
@@ -672,7 +708,9 @@ it("executeDedupePlan migrates annotations and trashes new PDF", async function 
   // 验证标注已迁移到 pdfAttachment1
   const keepAnns = pdfAttachment1.getAnnotations(false, false);
   window.expect(keepAnns.length).to.be.at.least(1);
-  const migrated = keepAnns.find(a => a.annotationText === "highlighted text");
+  const migrated = keepAnns.find(
+    (a) => a.annotationText === "highlighted text",
+  );
   window.expect(migrated).to.not.be.undefined;
   window.expect(migrated.parentItemID).to.equal(pdfAttachment1.id);
 
@@ -691,7 +729,9 @@ Expected: 无错误
 
 ```javascript
 const id = Zotero.getActiveZoteroPane().getSelectedItems()[0].id;
-const mod = Components.utils.import("chrome://leadero/content/core/zotero/attachmentDedupe.js");
+const mod = Components.utils.import(
+  "chrome://leadero/content/core/zotero/attachmentDedupe.js",
+);
 const plan = await mod.scanDuplicatePdfsInItem(id);
 const result = await mod.executeDedupePlan(plan);
 console.log("Errors:", result.errors);
@@ -726,6 +766,7 @@ EOF
 ## Task 4: Batch Handler + Tool Definition
 
 **Files:**
+
 - Modify: `src/core/tool/builtin/handlers/batch.ts:639`(在 `batchMoveAttachments` handler 之后、`}` 闭合前追加)
 - Modify: `src/core/tool/builtin/definitions/batch.ts:134`(在 `batch-merge-duplicates` 定义之后、数组 `];` 前追加)
 
@@ -838,7 +879,10 @@ Expected: 无错误
 // 先选中一个有重复 PDF 的 item
 const id = Zotero.getActiveZoteroPane().getSelectedItems()[0].id;
 const { executeTool } = Zotero.Leadero.core.tool.builtin.registry;
-const result = await executeTool.batchDeduplicatePdfs({ itemIds: [id], dryRun: true });
+const result = await executeTool.batchDeduplicatePdfs({
+  itemIds: [id],
+  dryRun: true,
+});
 console.log(JSON.stringify(result, null, 2));
 ```
 
@@ -866,6 +910,7 @@ EOF
 ## Task 5: Shortcut Orchestrator(扫描 → confirm → 执行 → 报告)
 
 **Files:**
+
 - Modify: `src/shortcuts/batch.ts:74`(在 `batchShortcuts` 对象内追加 `deduplicatePdfs`)
 
 **目标**:右键菜单触发 → 扫描所有选中 item → 若发现重复弹 XUL confirm → 用户确认后批量执行 → 聊天窗口报告结果。
@@ -1004,6 +1049,7 @@ EOF
 ## Task 6: 菜单注册
 
 **Files:**
+
 - Modify: `src/modules/menuManager.ts:29`(MENU_ITEMS 数组,batch 组内追加一项)
 
 **目标**:在 Leadero 右键子菜单 batch 组加一项"检测/清理重复 PDF"。
@@ -1015,6 +1061,7 @@ EOF
 修改 `src/modules/menuManager.ts:24-42` 的 MENU_ITEMS。在 `batch-format-creators` 之后、`sep-batch` 之前(即原第 29 行之前)追加一行:
 
 把:
+
 ```typescript
   // ── Batch ──
   { id: "batch-normalize", l10n: "menuitem-batch-normalize", action: "batchNormalize", group: "batch" },
@@ -1023,6 +1070,7 @@ EOF
 ```
 
 改成:
+
 ```typescript
   // ── Batch ──
   { id: "batch-normalize", l10n: "menuitem-batch-normalize", action: "batchNormalize", group: "batch" },
@@ -1057,6 +1105,7 @@ EOF
 ## Task 7: i18n 三层同步
 
 **Files:**
+
 - Modify: `addon/locale/en-US/addon.ftl`(在 batch 相关 key 之后追加)
 - Modify: `addon/locale/zh-CN/addon.ftl`(同上)
 - Modify: `addon/locale/zh-TW/addon.ftl`(同上)
@@ -1152,6 +1201,7 @@ import { getString } from "../utils/locale";
 
 Run: `npm run build`
 Expected:
+
 - `zotero-plugin build --dev` 完成,`typings/i10n.d.ts` 自动包含新 key
 - `node scripts/gen-locale-keys.cjs` 完成,`src/locale-keys.generated.ts` 包含新 key
 - `npx tsc --noEmit` 通过(若失败,通常是 key 拼写不一致,对照 FTL 修正)
@@ -1192,6 +1242,7 @@ EOF
 ## Task 8: 端到端验证 + 集成测试完善
 
 **Files:**
+
 - Modify: `test/duplicate-pdf.spec.js`(补充多组重复场景、3+ PDF 场景、冲突跳过场景)
 
 **目标**:跑通完整流程,覆盖 spec §5 测试策略中列的所有手动验证场景。
@@ -1218,17 +1269,30 @@ describe("Multi-group duplicates", function () {
 
     try {
       // 导入 a 两次、b 两次 → 两组重复
-      const a1 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent.id });
-      const a2 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent.id });
-      const b1 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
-      const b2 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
+      const a1 = await Zotero.Attachments.importFromFile({
+        file: pdfA,
+        parentItemID: parent.id,
+      });
+      const a2 = await Zotero.Attachments.importFromFile({
+        file: pdfA,
+        parentItemID: parent.id,
+      });
+      const b1 = await Zotero.Attachments.importFromFile({
+        file: pdfB,
+        parentItemID: parent.id,
+      });
+      const b2 = await Zotero.Attachments.importFromFile({
+        file: pdfB,
+        parentItemID: parent.id,
+      });
 
-      const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+      const { scanDuplicatePdfsInItem } =
+        await import("../../src/core/zotero/attachmentDedupe");
       const plan = await scanDuplicatePdfsInItem(parent.id);
       window.expect(plan).to.not.be.null;
       window.expect(plan.sets.length).to.equal(2);
       // 两组的 keep 应该分别是 a1 和 b1(dateAdded 最早)
-      const keepIds = plan.sets.map(s => s.keep.id).sort();
+      const keepIds = plan.sets.map((s) => s.keep.id).sort();
       window.expect(keepIds).to.deep.equal([a1.id, b1.id].sort());
     } finally {
       await parent.eraseTx();
@@ -1242,14 +1306,24 @@ describe("Multi-group duplicates", function () {
     const parent = new Zotero.Item("journalArticle");
     await parent.saveTx();
     try {
-      const p1 = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
+      const p1 = await Zotero.Attachments.importFromFile({
+        file: pdfPath,
+        parentItemID: parent.id,
+      });
       // 稍等一下确保 dateAdded 顺序
-      await new Promise(r => setTimeout(r, 100));
-      const p2 = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
-      await new Promise(r => setTimeout(r, 100));
-      const p3 = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
+      await new Promise((r) => setTimeout(r, 100));
+      const p2 = await Zotero.Attachments.importFromFile({
+        file: pdfPath,
+        parentItemID: parent.id,
+      });
+      await new Promise((r) => setTimeout(r, 100));
+      const p3 = await Zotero.Attachments.importFromFile({
+        file: pdfPath,
+        parentItemID: parent.id,
+      });
 
-      const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+      const { scanDuplicatePdfsInItem } =
+        await import("../../src/core/zotero/attachmentDedupe");
       const plan = await scanDuplicatePdfsInItem(parent.id);
       window.expect(plan.sets.length).to.equal(2); // 2 个 set,分别对应 p2、p3
       window.expect(plan.sets[0].keep.id).to.equal(p1.id);
@@ -1269,8 +1343,14 @@ describe("Annotation conflict skipping", function () {
     const parent = new Zotero.Item("journalArticle");
     await parent.saveTx();
     try {
-      const keep = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
-      const remove = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
+      const keep = await Zotero.Attachments.importFromFile({
+        file: pdfPath,
+        parentItemID: parent.id,
+      });
+      const remove = await Zotero.Attachments.importFromFile({
+        file: pdfPath,
+        parentItemID: parent.id,
+      });
 
       const conflictPos = '{"pageIndex":0,"rects":[[100,100,200,120]]}';
       const uniquePos = '{"pageIndex":1,"rects":[[100,100,200,120]]}';
@@ -1304,7 +1384,8 @@ describe("Annotation conflict skipping", function () {
       removeAnnot2.annotationSortIndex = "00000|000001|00030";
       await removeAnnot2.saveTx();
 
-      const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+      const { scanDuplicatePdfsInItem } =
+        await import("../../src/core/zotero/attachmentDedupe");
       const plan = await scanDuplicatePdfsInItem(parent.id);
       const set = plan.sets[0];
       window.expect(set.migrated.length).to.equal(1);
@@ -1367,6 +1448,7 @@ EOF
 ## Self-Review Checklist(plan 写完后自检)
 
 **Spec 覆盖**:
+
 - ✅ §1 三级筛选 → Task 1 纯函数 + Task 2 scan
 - ✅ §2 多组重复 → Task 2 scan 用嵌套循环 + Task 8 测试
 - ✅ §3 保留 dateAdded 最早 → Task 1 `pickKeepByDateAdded`
@@ -1379,6 +1461,7 @@ EOF
 - ✅ §10 测试策略 → Task 1 单元 + Task 2/3/8 集成
 
 **类型一致性**:
+
 - `DedupePlan`、`DedupePlanSet`、`AnnotationCandidate` 在 Task 1/2/3 定义和使用一致
 - `scanDuplicatePdfsInItem`、`executeDedupePlan` 函数名在 Task 2/3 定义,Task 4/5 引用,一致
 - `batchDeduplicatePdfs` handler 名在 Task 4 定义,Task 5 通过 `ctx.executeTool.batchDeduplicatePdfs` 调用,一致
