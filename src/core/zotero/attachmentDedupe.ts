@@ -125,6 +125,8 @@ export interface DedupePlanSet {
   migrated: Zotero.Item[];
   /** 冲突跳过的标注(将随 remove 一起 trash) */
   skipped: Zotero.Item[];
+  /** 执行阶段的错误信息(若有); undefined 表示该 set 成功 */
+  error?: string;
 }
 
 /** 单个 item 的扫描结果 */
@@ -257,6 +259,11 @@ export async function scanDuplicatePdfsInItem(
  * 关键约束:迁移阶段任何错误都会让该 set 跳过 trash 步骤
  * (保留 remove PDF 在原位,用户可重试)。
  *
+ * 部分迁移语义:标注逐个 saveTx 落库,不打包在大事务里。若中途失败,
+ * 已迁移的标注会留在 keep 上(不可回滚),未迁移的仍在 remove 上。
+ * 重跑安全:再次 scan 时已迁移的标注 parentID 已是 keep,会被识别为
+ * keep 的标注而不再进入迁移候选,所以重试是幂等的。
+ *
  * @returns 原 plan,在每个 set 上附加 error 字段(若有失败);plan.errors 收集所有错误
  */
 export async function executeDedupePlan(
@@ -268,16 +275,16 @@ export async function executeDedupePlan(
     try {
       // 1. 迁移标注(改 parentID,保留 tags/relations/缓存图片)
       for (const annot of set.migrated) {
-        (annot as any).parentID = set.keep.id;
-        await (annot as any).saveTx();
+        annot.parentID = set.keep.id;
+        await annot.saveTx();
       }
 
       // 2. trash 新 PDF — 跳过的标注随 PDF 进回收站,可恢复
       //    必须在所有标注迁移完成后才 trash(CASCADE 否则误删)
       await Z.Items.trash([set.remove.id]);
-    } catch (e: any) {
-      const msg = `Item ${plan.itemID} set failed: ${e?.message || String(e)}`;
-      (set as any).error = msg;
+    } catch (e: unknown) {
+      const msg = `Item ${plan.itemID} set failed: ${e instanceof Error ? e.message : String(e)}`;
+      set.error = msg;
       errors.push(msg);
       Z.debug(`[Leadero] attachmentDedupe: ${msg}`);
     }
