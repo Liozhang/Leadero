@@ -78,84 +78,96 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     // 进度反馈:先发"正在扫描"消息
     const cw0 = await ctx.openChatAndReady();
     if (!cw0) return;
-    await cw0.addSystemMessage(`正在扫描 ${ids.length} 个 item 中的重复 PDF...`);
 
-    // 扫描(用 dryRun=true 走 tool 路径,统一返回结构)
-    const scanResult = await ctx.executeTool.batchDeduplicatePdfs({ itemIds: ids, dryRun: true });
+    try {
+      await cw0.addSystemMessage(`正在扫描 ${ids.length} 个 item 中的重复 PDF...`);
 
-    // 收集所有 set
-    const allSets: Array<{ itemId: number; itemTitle: string; set: any }> = [];
-    for (const r of scanResult.results) {
-      if (r.dryRun && r.sets) {
-        for (const set of r.sets) {
-          allSets.push({ itemId: r.itemId, itemTitle: r.itemTitle || "", set });
+      // 扫描(用 dryRun=true 走 tool 路径,统一返回结构)
+      const scanResult = await ctx.executeTool.batchDeduplicatePdfs({ itemIds: ids, dryRun: true });
+
+      // 收集所有 set
+      const allSets: Array<{ itemId: number; itemTitle: string; set: any }> = [];
+      for (const r of scanResult.results) {
+        if (r.dryRun && r.sets) {
+          for (const set of r.sets) {
+            allSets.push({ itemId: r.itemId, itemTitle: r.itemTitle || "", set });
+          }
         }
       }
-    }
 
-    if (allSets.length === 0) {
-      await cw0.addSystemMessage(
-        `**重复 PDF 扫描**\n\n扫描了 ${ids.length} 个 item,未发现重复 PDF。`,
-      );
-      return;
-    }
-
-    // 构造 confirm 对话框文本
-    const totalMigrated = allSets.reduce((s, x) => s + x.set.migratedCount, 0);
-    const totalSkipped = allSets.reduce((s, x) => s + x.set.skippedCount, 0);
-    const itemGroups = new Map<string, typeof allSets>();
-    for (const entry of allSets) {
-      const key = entry.itemTitle || `Item ${entry.itemId}`;
-      if (!itemGroups.has(key)) itemGroups.set(key, []);
-      itemGroups.get(key)!.push(entry);
-    }
-
-    const MAX_GROUPS_IN_DIALOG = 20;
-    const groupEntries = [...itemGroups.entries()];
-    const shownGroups = groupEntries.slice(0, MAX_GROUPS_IN_DIALOG);
-    const hiddenCount = groupEntries.length - shownGroups.length;
-
-    const bodyLines: string[] = [
-      `发现 ${allSets.length} 组重复,跨 ${itemGroups.size} 个 item`,
-      `将迁移 ${totalMigrated} 个标注${totalSkipped > 0 ? `,跳过 ${totalSkipped} 个冲突标注` : ""}`,
-      `移除 ${allSets.length} 个 PDF(可从 Zotero 回收站恢复)`,
-      "",
-    ];
-    for (const [itemTitle, entries] of shownGroups) {
-      bodyLines.push(`─ ${itemTitle} ─`);
-      for (const entry of entries) {
-        bodyLines.push(`  保留:${entry.set.keep.title}`);
-        bodyLines.push(`  移除:${entry.set.remove.title}`);
-        bodyLines.push(`    → 迁移 ${entry.set.migratedCount},跳过 ${entry.set.skippedCount} 个冲突`);
+      if (allSets.length === 0) {
+        await cw0.addSystemMessage(
+          `**重复 PDF 扫描**\n\n扫描了 ${ids.length} 个 item,未发现重复 PDF。`,
+        );
+        return;
       }
-    }
-    if (hiddenCount > 0) {
-      bodyLines.push(`...(等共 ${groupEntries.length} 个 item,省略 ${hiddenCount} 个)`);
-    }
 
-    // 弹 XUL confirm
-    const Services = (globalThis as any).Services || (Zotero as any).Services;
-    const win = (Zotero as any).getMainWindow?.() || window;
-    const confirm = Services.prompt.confirm(
-      win,
-      "Leadero — 重复 PDF 清理",
-      bodyLines.join("\n"),
-    );
-    if (!confirm) {
-      await cw0.addSystemMessage("**已取消**:未执行任何清理。");
-      return;
-    }
+      // 构造 confirm 对话框文本
+      const totalMigrated = allSets.reduce((s, x) => s + x.set.migratedCount, 0);
+      const totalSkipped = allSets.reduce((s, x) => s + x.set.skippedCount, 0);
+      const itemGroups = new Map<string, typeof allSets>();
+      for (const entry of allSets) {
+        const key = entry.itemTitle || `Item ${entry.itemId}`;
+        if (!itemGroups.has(key)) itemGroups.set(key, []);
+        itemGroups.get(key)!.push(entry);
+      }
 
-    // 执行
-    const execResult = await ctx.executeTool.batchDeduplicatePdfs({ itemIds: ids, dryRun: false });
-    await showBatchResult("重复 PDF 清理", execResult);
+      const MAX_GROUPS_IN_DIALOG = 20;
+      const groupEntries = [...itemGroups.entries()];
+      const shownGroups = groupEntries.slice(0, MAX_GROUPS_IN_DIALOG);
+      const hiddenCount = groupEntries.length - shownGroups.length;
 
-    // 额外报告错误细节
-    const allErrors = execResult.results.flatMap((r: any) => r.errors || []);
-    if (allErrors.length > 0) {
-      await cw0.addSystemMessage(
-        `**部分失败**:\n${allErrors.slice(0, 10).map((e: string) => `- ${e}`).join("\n")}`,
+      const bodyLines: string[] = [
+        `发现 ${allSets.length} 组重复,跨 ${itemGroups.size} 个 item`,
+        `将迁移 ${totalMigrated} 个标注${totalSkipped > 0 ? `,跳过 ${totalSkipped} 个冲突标注` : ""}`,
+        `移除 ${allSets.length} 个 PDF(可从 Zotero 回收站恢复)`,
+        "",
+      ];
+      for (const [itemTitle, entries] of shownGroups) {
+        bodyLines.push(`─ ${itemTitle} ─`);
+        for (const entry of entries) {
+          bodyLines.push(`  保留:${entry.set.keep.title}`);
+          bodyLines.push(`  移除:${entry.set.remove.title}`);
+          bodyLines.push(`    → 迁移 ${entry.set.migratedCount},跳过 ${entry.set.skippedCount} 个冲突`);
+        }
+      }
+      if (hiddenCount > 0) {
+        bodyLines.push(`...(等共 ${groupEntries.length} 个 item,省略 ${hiddenCount} 个)`);
+      }
+
+      // 弹 XUL confirm
+      const Services = (globalThis as any).Services || (Zotero as any).Services;
+      const win = (Zotero as any).getMainWindow?.() || window;
+      const confirm = Services.prompt.confirm(
+        win,
+        "Leadero — 重复 PDF 清理",
+        bodyLines.join("\n"),
       );
+      if (!confirm) {
+        await cw0.addSystemMessage("**已取消**:未执行任何清理。");
+        return;
+      }
+
+      // 执行 — 结果直接发到 cw0(不用 showBatchResult,因为它会打开新窗口导致消息分叉)
+      const execResult = await ctx.executeTool.batchDeduplicatePdfs({ itemIds: ids, dryRun: false });
+      const failed = execResult.results.filter((r: any) => !r.success).length;
+      await cw0.addSystemMessage(
+        `**重复 PDF 清理**\n\n` +
+        `总计: ${execResult.total} | 成功: ${execResult.succeeded} | 失败: ${execResult.failed}` +
+        (failed > 0
+          ? `\n\n错误:\n${execResult.results.filter((r: any) => !r.success).slice(0, 5).map((r: any) => `- [${r.itemId}] ${r.error}`).join("\n")}`
+          : "\n\n所有操作已完成。"),
+      );
+
+      // 额外报告 set 级错误细节(executeDedupePlan 返回的 errors 数组,与 handler 层的 results.errors 互补)
+      const allErrors = execResult.results.flatMap((r: any) => r.errors || []);
+      if (allErrors.length > 0) {
+        await cw0.addSystemMessage(
+          `**部分失败**:\n${allErrors.slice(0, 10).map((e: string) => `- ${e}`).join("\n")}`,
+        );
+      }
+    } catch (e: any) {
+      await cw0.addSystemMessage(`**操作失败**: ${e?.message ?? String(e)}`);
     }
   },
 
