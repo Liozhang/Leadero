@@ -45,7 +45,7 @@ class DiscoveryWindowManager {
     // Open XUL window
     const discoveryWin = mainWindow.openDialog(
       'chrome://leadero/content/discovery/discoveryWindow.xhtml',
-      'leadero-discovery-window',
+      `leadero-discovery-window-${Date.now()}`,
       'chrome,resizable,centerscreen,dialog=false,width=1100,height=750',
     );
 

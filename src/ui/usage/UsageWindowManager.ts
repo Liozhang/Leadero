@@ -42,7 +42,7 @@ class UsageWindowManager {
 
     const usageWin = mainWindow.openDialog(
       'chrome://leadero/content/usage/usageWindow.xhtml',
-      'leadero-usage-window',
+      `leadero-usage-window-${Date.now()}`,
       'chrome,resizable,centerscreen,dialog=false,width=1000,height=700',
     );
 

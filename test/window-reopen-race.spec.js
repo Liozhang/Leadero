@@ -131,18 +131,14 @@ describe('WindowManager unload race — _initFailed + reopen', function () {
       await waitFor(() => !!getWindowByType(windowType), { timeout: 15000 });
 
       const firstWin = getWindowByType(windowType);
-      expect(firstWin[bridgeKey], `${name} 第一次应注入 bridge`).to.exist;
+      const firstBridge = firstWin[bridgeKey];
+      expect(firstBridge, `${name} 第一次应注入 bridge`).to.exist;
 
       // 模拟 ab010fc4 引入的 _initFailed 路径（强制 Manager 走 close+reopen）
       firstWin._initFailed = true;
 
-      // 再次触发 — 修复前会触发 race:
-      // 1. Manager close() 旧窗口
-      // 2. 创建新 bridge
-      // 3. openDialog 同步分发旧窗口 unload
-      // 4. unload handler 清空 Manager.bridge (实例字段)
-      // 5. bridge.initialize(win) → TypeError
-      // 6. 新窗口 __bridge 从未设置 → loading 卡死
+      // 再次触发 — 修复前 Gecko 复用同名窗口,reload 清除 window 属性,
+      // 导致新窗口 __bridge 缺失 → loading 卡死. 唯一 name 修复后应创建新窗口.
       await Zotero.Leadero.hooks.onShortcuts(shortcut);
       await waitFor(() => !!getWindowByType(windowType), { timeout: 15000 });
 
@@ -157,6 +153,9 @@ describe('WindowManager unload race — _initFailed + reopen', function () {
         reopenedBridgeExists: !!reopenedBridge,
         reopenedBridgeDestroyed: reopenedBridge?.destroyed,
         reopenedInitFailed: reopenedWin?._initFailed,
+        firstWinEqualsReopened: firstWin === reopenedWin,
+        firstWinClosed: firstWin.closed,
+        firstBridgeDestroyed: firstBridge.destroyed,
       };
       debug(`[${name} _initFailed reopen] ${JSON.stringify(diag)}`);
 

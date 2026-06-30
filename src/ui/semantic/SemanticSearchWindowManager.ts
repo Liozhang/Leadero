@@ -45,7 +45,7 @@ class SemanticWindowManager {
     // Open XUL window
     const searchWin = mainWindow.openDialog(
       'chrome://leadero/content/semantic/semanticSearchWindow.xhtml',
-      'leadero-semantic-search-window',
+      `leadero-semantic-search-window-${Date.now()}`,
       'chrome,resizable,centerscreen,dialog=false,width=800,height=650',
     );
 

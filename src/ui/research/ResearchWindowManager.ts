@@ -48,7 +48,7 @@ class ResearchWindowManager {
     // Open XUL window
     const researchWin = mainWindow.openDialog(
       'chrome://leadero/content/research/researchWindow.xhtml',
-      'leadero-research-window',
+      `leadero-research-window-${Date.now()}`,
       'chrome,resizable,centerscreen,dialog=false,width=1100,height=750',
     );
 

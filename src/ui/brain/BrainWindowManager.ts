@@ -45,10 +45,14 @@ class BrainWindowManager {
     // Create bridge
     this.bridge = new BrainWindowBridge();
 
-    // Open XUL window
+    // Open XUL window — 用唯一 name 避免 Gecko 同名窗口复用机制:
+    // 固定 name 时 Gecko 会复用已有同名窗口(异步 reload),reload 完成时清除
+    // window 的所有 expando 属性(包括 __brainBridge) → 新窗口 bridge 缺失 →
+    // loading 卡死. 用唯一 name 强制每次创建新窗口,nsIWindowMediator 仍通过
+    // windowtype='leadero:brain' 查找,不受 name 变化影响.
     const brainWin = mainWindow.openDialog(
       'chrome://leadero/content/brain/brainWindow.xhtml',
-      'leadero-brain-window',
+      `leadero-brain-window-${Date.now()}`,
       'chrome,resizable,centerscreen,dialog=false,width=1100,height=750',
     );
 
@@ -62,15 +66,11 @@ class BrainWindowManager {
     this.bridge.initialize(brainWin);
 
     // Clean up Manager state on window close.
-    // 不在 Manager 的 unload handler 里 destroy bridge——Gecko openDialog 同名窗口
-    // 机制会让 unload 事件在新窗口创建过程中同步触发,此时 destroy 会误杀刚创建的
-    // 新 bridge。bridge.destroy 由 brainWindow.js 的 onUnload 处理(模块级 _bridge
-    // 变量,不会跨窗口混淆)。
+    // 不在 Manager 的 unload handler 里 destroy bridge——bridge.destroy 由
+    // brainWindow.js 的 onUnload 处理(模块级 _bridge 变量,不会跨窗口混淆).
     //
-    // 同时:只有当 unload 的窗口仍是当前管理的窗口时才清空状态.否则在 reopen 路径
-    // (focus 失败或 _initFailed)中,旧窗口的 unload 会在新窗口创建过程中同步触发,
-    // 此时 this.brainWin/this.bridge 已指向新窗口,清空会误杀新 bridge
-    // → 下次 initialize() TypeError → 新窗口 __bridge 从未设置 → loading 卡死.
+    // target 检查(if this.brainWin === brainWin):reopen 路径中旧窗口 unload
+    // 触发时,确保只有当 unload 的窗口仍是当前管理的窗口时才清空状态(防御性).
     brainWin.addEventListener(
       'unload',
       () => {

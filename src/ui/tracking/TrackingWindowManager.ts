@@ -45,7 +45,7 @@ class TrackingWindowManager {
     // Open XUL window
     const trackingWin = mainWindow.openDialog(
       'chrome://leadero/content/tracking/trackingWindow.xhtml',
-      'leadero-tracking-window',
+      `leadero-tracking-window-${Date.now()}`,
       'chrome,resizable,centerscreen,dialog=false,width=1000,height=700',
     );
 
