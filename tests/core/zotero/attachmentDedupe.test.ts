@@ -39,6 +39,14 @@ describe("groupByHash", () => {
     // false-hash items excluded
     expect(groups.get("aaa")!.length + groups.get("bbb")!.length).toBe(3);
   });
+
+  it("returns empty map when all items have missing files (md5=false)", () => {
+    const items = [
+      { id: 1, md5: false as const },
+      { id: 2, md5: false as const },
+    ];
+    expect(groupByHash(items).size).toBe(0);
+  });
 });
 
 describe("pickKeepByDateAdded", () => {
@@ -62,6 +70,17 @@ describe("pickKeepByDateAdded", () => {
     const result = pickKeepByDateAdded(items);
     expect(result!.keep.id).toBe(1);
     expect(result!.remove).toEqual([]);
+  });
+
+  it("breaks ties by array order (keeps first when dateAdded equal)", () => {
+    const items = [
+      { id: 1, dateAdded: "2024-01-01 00:00:00" },
+      { id: 2, dateAdded: "2024-01-01 00:00:00" }, // same timestamp
+      { id: 3, dateAdded: "2024-01-02 00:00:00" },
+    ];
+    const result = pickKeepByDateAdded(items);
+    expect(result!.keep.id).toBe(1); // first-occurring wins
+    expect(result!.remove.map((i) => i.id)).toEqual([2, 3]);
   });
 });
 
@@ -89,5 +108,14 @@ describe("partitionAnnotationsByConflict", () => {
     );
     expect(migrated.length).toBe(1);
     expect(skipped.length).toBe(0);
+  });
+
+  it("returns empty arrays for empty candidates", () => {
+    const { migrated, skipped } = partitionAnnotationsByConflict(
+      [],
+      new Set(["some-position"]),
+    );
+    expect(migrated).toEqual([]);
+    expect(skipped).toEqual([]);
   });
 });

@@ -67,7 +67,11 @@ export function groupByHash<T extends HasHash>(items: T[]): Map<string, T[]> {
  * ISO/SQL datetime 字符串字典序与时间序一致,可直接比较。
  * 其余按原顺序作为 remove 返回。
  *
- * 返回 null 表示输入为空(不应发生,由调用方保证 length ≥ 2)。
+ * 平局处理:若多项共享最早的 dateAdded(例如批量导入同秒完成),
+ * 保留数组中首先出现的那个(用严格 `<` 比较,只更新严格更小者)。
+ * 调用方应保证传入数组顺序的稳定性才能得到确定性结果。
+ *
+ * 返回 null 表示输入为空。length=1 时返回 { keep: 唯一项, remove: [] }。
  */
 export function pickKeepByDateAdded<T extends HasDateAdded>(
   items: T[],
