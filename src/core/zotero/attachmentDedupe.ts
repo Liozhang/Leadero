@@ -207,23 +207,19 @@ export async function scanDuplicatePdfsInItem(
       const removePdfs = pick.remove.map((r) => r.item);
 
       // 收集 keep 现有的标注位置集合(用于冲突检测)
-      const keepAnnotations = keep.getAnnotations(
-        false,
-      ) as unknown as Zotero.Item[];
+      const keepAnnotations = keep.getAnnotations(false);
       const keepPositions = new Set<string>(
         (keepAnnotations || []).map(
-          (a) => ((a as any).annotationPosition as string) || "",
+          (a) => a.annotationPosition || "",
         ),
       );
 
       // 每个 remove PDF 单独成 set(因为标注归属不同 PDF)
       for (const removePdf of removePdfs) {
-        const anns = removePdf.getAnnotations(
-          false,
-        ) as unknown as Zotero.Item[];
+        const anns = removePdf.getAnnotations(false);
         const candidates = (anns || []).map((a) => ({
           id: a.id,
-          position: ((a as any).annotationPosition as string) || "",
+          position: a.annotationPosition || "",
         }));
         const { migrated, skipped } = partitionAnnotationsByConflict(
           candidates,
