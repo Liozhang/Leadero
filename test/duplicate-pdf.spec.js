@@ -1,6 +1,53 @@
 /* eslint-disable no-undef, chai-friendly/no-unused-expressions */
 // 端到端集成测试 — 在真实 Zotero 内通过 `npm test` 运行
 // 框架:Mocha + Chai(由 zotero-plugin-scaffold 注入 window.expect/assert)
+//
+// Fixture:需要在 test/fixtures/ 放 a.pdf 和 b.pdf(两个不同内容的 PDF)。
+// 这些 PDF 已加入 .gitignore,不会 commit。本机验证时手动放置或修改下面路径候选。
+
+// Fixture 路径候选:第一个含 a.pdf 的目录被采用
+// Windows IOUtils 要求反斜杠绝对路径(不接受 D:/... 正斜杠)
+const FIXTURE_DIR_CANDIDATES = [
+  // 本机开发路径(可加更多候选)
+  "D:\\github_code\\leadero\\test\\fixtures",
+];
+
+let _fixtureDirResolved = null; // null=未解析, string=找到, false=未找到
+
+async function findFixtureDir() {
+  if (_fixtureDirResolved !== null) return _fixtureDirResolved;
+  for (const dir of FIXTURE_DIR_CANDIDATES) {
+    try {
+      const probe = dir + "\\a.pdf";
+      // 同时支持 IOUtils(Firefox 115+)和 Zotero.File(legacy)
+      let exists = false;
+      if (typeof IOUtils !== "undefined" && IOUtils.exists) {
+        exists = await IOUtils.exists(probe);
+      } else if (typeof Zotero.File !== "undefined" && Zotero.File.exists) {
+        exists = await Zotero.File.exists(probe);
+      }
+      if (exists) {
+        _fixtureDirResolved = dir;
+        return dir;
+      }
+    } catch (e) {
+      // try next
+    }
+  }
+  _fixtureDirResolved = false;
+  return false;
+}
+
+async function getFixturePath(name = "a") {
+  const dir = await findFixtureDir();
+  if (!dir) return null;
+  return dir + "\\" + name + ".pdf";
+}
+
+// 从 Zotero.Leadero 命名空间取核心函数(servicesInit.ts 挂载)
+function getDedupeModule() {
+  return Zotero.Leadero.attachmentDedupe;
+}
 
 describe("Duplicate PDF deduplication", function () {
   describe("Duplicate PDF detection", function () {
@@ -11,6 +58,11 @@ describe("Duplicate PDF deduplication", function () {
     let pdfAttachment2;
 
     before(async function () {
+      const pdfPath = await getFixturePath("a");
+      if (!pdfPath) {
+        this.skip();
+      }
+
       // 创建一个 regular item(journalArticle)
       parentItem = new Zotero.Item("journalArticle");
       parentItem.setField("title", "Test Paper for Dedupe");
@@ -18,13 +70,6 @@ describe("Duplicate PDF deduplication", function () {
       await parentItem.saveTx();
 
       // 导入同一 PDF 两次(模拟用户重复导入)
-      // 用 Zotero 测试 fixture PDF,或一个最小可读 PDF
-      const pdfPath = await window.getTestPDFPath?.();
-      if (!pdfPath) {
-        // 没有 fixture PDF 时跳过(集成测试环境应提供)
-        this.skip();
-      }
-
       pdfAttachment1 = await Zotero.Attachments.importFromFile({
         file: pdfPath,
         parentItemID: parentItem.id,
@@ -42,11 +87,7 @@ describe("Duplicate PDF deduplication", function () {
     });
 
     it("scanDuplicatePdfsInItem detects two same-content PDFs", async function () {
-      // 通过 Leadero 模块系统拿到函数
-      const { scanDuplicatePdfsInItem } =
-        await import("../../src/core/zotero/attachmentDedupe");
-      // 注:实际路径取决于 Leadero 在 Zotero 内的模块解析方式,
-      // 可能需要从 Zotero.Leadero 命名空间取,实施时确认入口
+      const { scanDuplicatePdfsInItem } = getDedupeModule();
 
       const plan = await scanDuplicatePdfsInItem(parentItem.id);
 
@@ -61,15 +102,14 @@ describe("Duplicate PDF deduplication", function () {
       const singlePdfItem = new Zotero.Item("journalArticle");
       await singlePdfItem.saveTx();
       try {
-        const pdfPath = await window.getTestPDFPath?.();
+        const pdfPath = await getFixturePath("a");
         if (!pdfPath) this.skip();
         await Zotero.Attachments.importFromFile({
           file: pdfPath,
           parentItemID: singlePdfItem.id,
         });
 
-        const { scanDuplicatePdfsInItem } =
-          await import("../../src/core/zotero/attachmentDedupe");
+        const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(singlePdfItem.id);
         window.expect(plan).to.be.null;
       } finally {
@@ -82,14 +122,13 @@ describe("Duplicate PDF deduplication", function () {
       const annot = new Zotero.Item("annotation");
       annot.libraryID = pdfAttachment2.libraryID;
       annot.parentID = pdfAttachment2.id;
-      annot.annotationType = 1; // highlight
+      annot.annotationType = "highlight";
       annot.annotationText = "highlighted text";
       annot.annotationPosition = '{"pageIndex":0,"rects":[[100,100,200,120]]}';
       annot.annotationSortIndex = "00000|000001|00010";
       await annot.saveTx();
 
-      const { scanDuplicatePdfsInItem, executeDedupePlan } =
-        await import("../../src/core/zotero/attachmentDedupe");
+      const { scanDuplicatePdfsInItem, executeDedupePlan } = getDedupeModule();
       const plan = await scanDuplicatePdfsInItem(parentItem.id);
       window.expect(plan).to.not.be.null;
 
@@ -115,9 +154,8 @@ describe("Duplicate PDF deduplication", function () {
     this.timeout(30000);
 
     it("handles multiple groups with different MD5 in same item", async function () {
-      // 需要两个不同的 PDF fixture(实施时准备 test/fixtures/a.pdf, b.pdf)
-      const pdfA = await window.getTestPDFPath?.("a");
-      const pdfB = await window.getTestPDFPath?.("b");
+      const pdfA = await getFixturePath("a");
+      const pdfB = await getFixturePath("b");
       if (!pdfA || !pdfB) this.skip();
 
       const parent = new Zotero.Item("journalArticle");
@@ -131,7 +169,7 @@ describe("Duplicate PDF deduplication", function () {
         const b1 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
         await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
 
-        const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+        const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(parent.id);
         window.expect(plan).to.not.be.null;
         window.expect(plan.sets.length).to.equal(2);
@@ -144,7 +182,7 @@ describe("Duplicate PDF deduplication", function () {
     });
 
     it("handles 3+ PDFs with same MD5", async function () {
-      const pdfPath = await window.getTestPDFPath?.();
+      const pdfPath = await getFixturePath("a");
       if (!pdfPath) this.skip();
 
       const parent = new Zotero.Item("journalArticle");
@@ -157,7 +195,7 @@ describe("Duplicate PDF deduplication", function () {
         await new Promise((r) => setTimeout(r, 100));
         await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
 
-        const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+        const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(parent.id);
         window.expect(plan.sets.length).to.equal(2); // 2 个 set,分别对应 p2、p3
         window.expect(plan.sets[0].keep.id).to.equal(p1.id);
@@ -171,7 +209,7 @@ describe("Duplicate PDF deduplication", function () {
     this.timeout(30000);
 
     it("skips annotations that collide with keep PDF's existing position", async function () {
-      const pdfPath = await window.getTestPDFPath?.();
+      const pdfPath = await getFixturePath("a");
       if (!pdfPath) this.skip();
 
       const parent = new Zotero.Item("journalArticle");
@@ -187,7 +225,7 @@ describe("Duplicate PDF deduplication", function () {
         const keepAnnot = new Zotero.Item("annotation");
         keepAnnot.libraryID = keep.libraryID;
         keepAnnot.parentID = keep.id;
-        keepAnnot.annotationType = 1;
+        keepAnnot.annotationType = "highlight";
         keepAnnot.annotationText = "existing";
         keepAnnot.annotationPosition = conflictPos;
         keepAnnot.annotationSortIndex = "00000|000001|00010";
@@ -197,7 +235,7 @@ describe("Duplicate PDF deduplication", function () {
         const removeAnnot1 = new Zotero.Item("annotation");
         removeAnnot1.libraryID = remove.libraryID;
         removeAnnot1.parentID = remove.id;
-        removeAnnot1.annotationType = 1;
+        removeAnnot1.annotationType = "highlight";
         removeAnnot1.annotationText = "conflicting";
         removeAnnot1.annotationPosition = conflictPos;
         removeAnnot1.annotationSortIndex = "00000|000001|00020";
@@ -206,13 +244,13 @@ describe("Duplicate PDF deduplication", function () {
         const removeAnnot2 = new Zotero.Item("annotation");
         removeAnnot2.libraryID = remove.libraryID;
         removeAnnot2.parentID = remove.id;
-        removeAnnot2.annotationType = 1;
+        removeAnnot2.annotationType = "highlight";
         removeAnnot2.annotationText = "unique";
         removeAnnot2.annotationPosition = uniquePos;
         removeAnnot2.annotationSortIndex = "00000|000001|00030";
         await removeAnnot2.saveTx();
 
-        const { scanDuplicatePdfsInItem } = await import("../../src/core/zotero/attachmentDedupe");
+        const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(parent.id);
         const set = plan.sets[0];
         window.expect(set.migrated.length).to.equal(1);

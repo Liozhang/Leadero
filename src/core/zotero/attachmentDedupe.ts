@@ -273,15 +273,22 @@ export async function executeDedupePlan(
 
   for (const set of plan.sets) {
     try {
-      // 1. 迁移标注(改 parentID,保留 tags/relations/缓存图片)
-      for (const annot of set.migrated) {
-        annot.parentID = set.keep.id;
-        await annot.saveTx();
-      }
+      // 整个迁移 + trash 包在一个事务里(参照 DuplicateAdapter.mergeItems 模式)
+      // Zotero 7+ 修改 annotation parentID / 删除 item 都要求显式事务,
+      // 否则报 "Not in transaction"
+      await Z.DB.executeTransaction(async () => {
+        // 1. 迁移标注(改 parentID,保留 tags/relations/缓存图片)
+        for (const annot of set.migrated) {
+          annot.parentID = set.keep.id;
+          await annot.save();
+        }
 
-      // 2. trash 新 PDF — 跳过的标注随 PDF 进回收站,可恢复
-      //    必须在所有标注迁移完成后才 trash(CASCADE 否则误删)
-      await Z.Items.trash([set.remove.id]);
+        // 2. trash 新 PDF — 跳过的标注随 PDF 进回收站,可恢复
+        //    必须在所有标注迁移完成后才 trash(CASCADE 否则误删)
+        //    用 deleted=true + save() 而非 Zotero.Items.trash,以便在同一事务内
+        set.remove.deleted = true;
+        await set.remove.save();
+      });
     } catch (e: unknown) {
       const msg = `Item ${plan.itemID} set failed: ${e instanceof Error ? e.message : String(e)}`;
       set.error = msg;

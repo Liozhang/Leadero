@@ -38,3 +38,6 @@ tmp/
 
 # Visual Companion (brainstorming mockups)
 .superpowers/
+
+# Test fixture PDFs (third-party content, not committed)
+test/fixtures/*.pdf

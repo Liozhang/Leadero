@@ -1,3 +1,4 @@
+import { scanDuplicatePdfsInItem, executeDedupePlan } from "../core/zotero/attachmentDedupe";
 import appStateManager from "../core/state/AppStateManager";
 import MemoryManager from "../core/memory/MemoryManager";
 import chatHistoryStore from "../core/memory/ChatHistoryStore";
@@ -451,6 +452,12 @@ export async function servicesInit(): Promise<void> {
     SessionRepo,
     protocolStore: ProtocolStore,
     pipelineStore: PipelineStore,
+  };
+
+  // Expose attachmentDedupe for test access (Zotero.Leadero.attachmentDedupe)
+  (_globalThis as any).addon.attachmentDedupe = {
+    scanDuplicatePdfsInItem,
+    executeDedupePlan,
   };
 
   registerItemDeleteObserver();
