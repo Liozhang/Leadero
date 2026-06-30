@@ -1,6 +1,10 @@
 /** batch skill handlers. */
 
 import DuplicateAdapter from "../../../zotero/duplicateAdapter";
+import {
+  scanDuplicatePdfsInItem,
+  executeDedupePlan,
+} from "../../../zotero/attachmentDedupe";
 
 /** Max items per Zotero.DB.executeTransaction to avoid transaction timeouts. */
 const TX_CHUNK = 50;
@@ -624,6 +628,62 @@ const handlers = {
             results.push({ itemId, attachmentId: attId, success: true, mode: "relink", newPath: att.attachmentPath });
           }
         }
+      } catch (e: any) {
+        results.push({ itemId, success: false, error: e.message });
+      }
+    }
+
+    return {
+      total: args.itemIds.length,
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
+    };
+  },
+
+  async batchDeduplicatePdfs(args: {
+    itemIds: number[];
+    dryRun?: boolean;
+  }): Promise<any> {
+    const dryRun = args.dryRun !== false; // 默认 dry-run(只扫描)
+    const results: any[] = [];
+
+    for (const itemId of args.itemIds) {
+      try {
+        const plan = await scanDuplicatePdfsInItem(itemId);
+        if (!plan) {
+          results.push({ itemId, success: true, skipped: true, reason: "No duplicates" });
+          continue;
+        }
+
+        if (dryRun) {
+          results.push({
+            itemId,
+            success: true,
+            dryRun: true,
+            itemTitle: plan.itemTitle,
+            sets: plan.sets.map((s) => ({
+              keep: { id: s.keep.id, title: s.keep.getField("title") || s.keep.attachmentFilename },
+              remove: { id: s.remove.id, title: s.remove.getField("title") || s.remove.attachmentFilename },
+              migratedCount: s.migrated.length,
+              skippedCount: s.skipped.length,
+            })),
+          });
+          continue;
+        }
+
+        // 真执行
+        const executed = await executeDedupePlan(plan);
+        const hasError = executed.errors.length > 0;
+        results.push({
+          itemId,
+          success: !hasError,
+          itemTitle: plan.itemTitle,
+          setsProcessed: plan.sets.length,
+          migratedCount: plan.sets.reduce((sum, s) => sum + s.migrated.length, 0),
+          trashedCount: plan.sets.length,
+          errors: executed.errors,
+        });
       } catch (e: any) {
         results.push({ itemId, success: false, error: e.message });
       }

@@ -132,6 +132,20 @@ const definitions: ToolConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "batch-deduplicate-pdfs",
+        name: "Batch Deduplicate PDF Attachments",
+        description: "Detect duplicate PDF attachments within each item (same MD5), migrate annotations from newer PDFs to the oldest one (by dateAdded), then trash the duplicates. Annotations with conflicting positions on the kept PDF are skipped (they get trashed with the new PDF and remain recoverable from trash). Three-stage filter: only items with ≥2 PDFs are scanned, only PDFs with identical file size are MD5-checked, only PDFs with identical MD5 are grouped. Use dryRun=true (default) to preview the migration plan; dryRun=false to actually migrate and trash. Trashing is reversible via Zotero's trash. Scope: same parent item only — does not detect cross-item duplicates.",
+        category: "batch",
+        parameters: [
+          { name: "itemIds", type: "array", description: "Parent item IDs to scan for duplicate PDFs", items: { type: "number" }, required: true },
+          { name: "dryRun", type: "boolean", description: "Preview mode, no actual changes (default: true)", required: false },
+        ],
+        handler: "batchDeduplicatePdfs",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;
