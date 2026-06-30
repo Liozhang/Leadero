@@ -10,6 +10,7 @@ import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { addToastAtom } from '../../atoms/chat';
+import { formatCategory } from './categories';
 import type { Protocol, ProtocolStep } from '../../../core/protocol/types';
 
 interface Props {
@@ -204,7 +205,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       <div className="pipeline-editor-meta">
         <span>v{protocol.version}</span>
         <span>·</span>
-        <span>{protocol.category}</span>
+        <span>{formatCategory(protocol.category)}</span>
         {protocol.subcategory && <span>· {protocol.subcategory}</span>}
         <span>·</span>
         <span>{getString('common-source')}: {protocol.source?.type ?? '-'}</span>
@@ -235,11 +236,11 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
           {getString('pipeline-section-parameters')}
         </div>
         <div className="pipeline-block">
-          {Object.entries(protocol.parameters ?? {}).map(([key, value]: [string, any], index: number) => {
+          {Object.entries(protocol.parameters ?? {}).map(([key, value]: [string, any]) => {
             const originalType = Array.isArray(value) ? 'object' : typeof value;
             const textValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
             return (
-              <div key={index} className="pipeline-param-row">
+              <div key={key} className="pipeline-param-row">
                 <ParamKeyInput
                   keyText={key}
                   onCommit={newKey => handleParamKeyChange(key, newKey)}

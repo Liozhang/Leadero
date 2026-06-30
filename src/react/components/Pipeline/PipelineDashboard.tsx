@@ -99,7 +99,7 @@ export default function PipelineDashboard(): React.ReactElement {
       let newId: string | null = null;
       if (section === 'protocol') {
         const created = await bridgeRequest<Protocol | null>('protocol.create', {
-          name: 'Untitled Protocol',
+          name: getString('pipeline-default-protocol-name'),
           category: 'custom',
           parameters: {},
           steps: [],
@@ -107,9 +107,10 @@ export default function PipelineDashboard(): React.ReactElement {
         });
         newId = created?.id ?? null;
       } else if (section === 'pipeline') {
+        const pipelineName = getString('pipeline-default-pipeline-name');
         const created = await bridgeRequest<Pipeline | null>('pipeline.create', {
-          name: 'Untitled Pipeline',
-          markdownSource: '# Untitled Pipeline\n\n## 步骤\n',
+          name: pipelineName,
+          markdownSource: `# ${pipelineName}\n\n## ${getString('pipeline-default-pipeline-steps-heading')}\n`,
           sourceType: 'manual',
         });
         newId = created?.id ?? null;

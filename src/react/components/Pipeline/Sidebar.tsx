@@ -9,6 +9,7 @@
 import React from 'react';
 import EmptyState from '../ui/EmptyState';
 import { getString } from '../../utils/locale';
+import { formatCategory } from './categories';
 
 export type SidebarSection = 'protocol' | 'pipeline' | 'template';
 
@@ -115,7 +116,7 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
         ) : (
           Object.entries(grouped).map(([category, list]) => (
             <div key={category}>
-              <div className="pipeline-list-group-title">{category}</div>
+              <div className="pipeline-list-group-title">{formatCategory(category)}</div>
               {list.map(item => {
                 const isSelected = selection?.id === item.id;
                 return (

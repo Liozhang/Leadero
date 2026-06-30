@@ -10,6 +10,7 @@ import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { addToastAtom } from '../../atoms/chat';
+import { formatCategory } from './categories';
 import type { Pipeline } from '../../../core/protocol/types';
 import type { ParsedPipeline } from '../../../core/protocol/MarkdownPipelineParser';
 
@@ -146,7 +147,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       <div className="pipeline-editor-meta">
         <span>v{pipeline.version}</span>
         <span>·</span>
-        <span>{pipeline.category ?? '-'}</span>
+        <span>{pipeline.category ? formatCategory(pipeline.category) : '-'}</span>
       </div>
 
       {parseError && (
