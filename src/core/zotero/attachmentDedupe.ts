@@ -186,10 +186,7 @@ export async function scanDuplicatePdfsInItem(
     for (const p of sizeGroup) {
       try {
         const hash = await (p.item as any).attachmentHash;
-        pdfsWithHash.push({
-          item: p.item,
-          md5: hash === false ? false : hash,
-        });
+        pdfsWithHash.push({ item: p.item, md5: hash ?? false });
       } catch {
         pdfsWithHash.push({ item: p.item, md5: false });
       }
@@ -202,7 +199,7 @@ export async function scanDuplicatePdfsInItem(
       // 保留 dateAdded 最早
       const pdfDates = hashGroup.map((p) => ({
         item: p.item,
-        dateAdded: p.item.dateAdded as unknown as string,
+        dateAdded: String(p.item.dateAdded),
       }));
       const pick = pickKeepByDateAdded(pdfDates);
       if (!pick) continue;
