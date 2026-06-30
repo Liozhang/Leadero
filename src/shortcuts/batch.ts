@@ -1,5 +1,6 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import { showBatchResult } from "./helpers";
+import { getString } from "../utils/locale";
 
 export const batchShortcuts: Record<string, ShortcutHandler> = {
   batchNormalize: async (ctx: ShortcutContext) => {
@@ -80,7 +81,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     if (!cw0) return;
 
     try {
-      await cw0.addSystemMessage(`正在扫描 ${ids.length} 个 item 中的重复 PDF...`);
+      await cw0.addSystemMessage(getString("deduplicate-pdfs-scan-start", { args: { count: ids.length } }));
 
       // 扫描(用 dryRun=true 走 tool 路径,统一返回结构)
       const scanResult = await ctx.executeTool.batchDeduplicatePdfs({ itemIds: ids, dryRun: true });
@@ -97,7 +98,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
 
       if (allSets.length === 0) {
         await cw0.addSystemMessage(
-          `**重复 PDF 扫描**\n\n扫描了 ${ids.length} 个 item,未发现重复 PDF。`,
+          `**${getString("deduplicate-pdfs-result-title")}**\n\n${getString("deduplicate-pdfs-no-duplicates", { args: { count: ids.length } })}`,
         );
         return;
       }
@@ -117,18 +118,26 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       const shownGroups = groupEntries.slice(0, MAX_GROUPS_IN_DIALOG);
       const hiddenCount = groupEntries.length - shownGroups.length;
 
+      const skippedClause = totalSkipped > 0
+        ? `, ${totalSkipped} conflict(s) skipped` : "";
       const bodyLines: string[] = [
-        `发现 ${allSets.length} 组重复,跨 ${itemGroups.size} 个 item`,
-        `将迁移 ${totalMigrated} 个标注${totalSkipped > 0 ? `,跳过 ${totalSkipped} 个冲突标注` : ""}`,
-        `移除 ${allSets.length} 个 PDF(可从 Zotero 回收站恢复)`,
+        getString("deduplicate-pdfs-confirm-summary", {
+          args: {
+            sets: allSets.length,
+            items: itemGroups.size,
+            annots: totalMigrated,
+            skippedClause,
+            pdfs: allSets.length,
+          },
+        }),
         "",
       ];
       for (const [itemTitle, entries] of shownGroups) {
         bodyLines.push(`─ ${itemTitle} ─`);
         for (const entry of entries) {
-          bodyLines.push(`  保留:${entry.set.keep.title}`);
-          bodyLines.push(`  移除:${entry.set.remove.title}`);
-          bodyLines.push(`    → 迁移 ${entry.set.migratedCount},跳过 ${entry.set.skippedCount} 个冲突`);
+          bodyLines.push(getString("deduplicate-pdfs-confirm-row-keep", { args: { name: entry.set.keep.title } }));
+          bodyLines.push(getString("deduplicate-pdfs-confirm-row-remove", { args: { name: entry.set.remove.title } }));
+          bodyLines.push(getString("deduplicate-pdfs-confirm-row-detail", { args: { migrated: entry.set.migratedCount, skipped: entry.set.skippedCount } }));
         }
       }
       if (hiddenCount > 0) {
@@ -140,11 +149,11 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       const win = (Zotero as any).getMainWindow?.() || window;
       const confirm = Services.prompt.confirm(
         win,
-        "Leadero — 重复 PDF 清理",
+        getString("deduplicate-pdfs-confirm-title"),
         bodyLines.join("\n"),
       );
       if (!confirm) {
-        await cw0.addSystemMessage("**已取消**:未执行任何清理。");
+        await cw0.addSystemMessage(`**${getString("deduplicate-pdfs-cancelled")}**`);
         return;
       }
 
@@ -152,7 +161,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       const execResult = await ctx.executeTool.batchDeduplicatePdfs({ itemIds: ids, dryRun: false });
       const failed = execResult.results.filter((r: any) => !r.success).length;
       await cw0.addSystemMessage(
-        `**重复 PDF 清理**\n\n` +
+        `**${getString("deduplicate-pdfs-result-title")}**\n\n` +
         `总计: ${execResult.total} | 成功: ${execResult.succeeded} | 失败: ${execResult.failed}` +
         (failed > 0
           ? `\n\n错误:\n${execResult.results.filter((r: any) => !r.success).slice(0, 5).map((r: any) => `- [${r.itemId}] ${r.error}`).join("\n")}`
@@ -163,7 +172,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       const allErrors = execResult.results.flatMap((r: any) => r.errors || []);
       if (allErrors.length > 0) {
         await cw0.addSystemMessage(
-          `**部分失败**:\n${allErrors.slice(0, 10).map((e: string) => `- ${e}`).join("\n")}`,
+          `**${getString("deduplicate-pdfs-partial-fail")}**\n${allErrors.slice(0, 10).map((e: string) => `- ${e}`).join("\n")}`,
         );
       }
     } catch (e: any) {
