@@ -86,6 +86,7 @@ deduplicate-pdfs-result-summary = 總計: { $total } | 成功: { $succeeded } | 
 deduplicate-pdfs-result-errors-header = 錯誤:
 deduplicate-pdfs-result-all-done = 所有操作已完成。
 deduplicate-pdfs-confirm-groups-overflow = ...(等共 { $total } 個 item,省略 { $hidden } 個)
+deduplicate-pdfs-operation-failed = 操作失敗: { $message }
 menuitem-analysis-operations = 分析
 menuitem-suggest-tags = 推薦標籤
 menuitem-find-backlinks = 查找反向引用

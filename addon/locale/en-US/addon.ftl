@@ -81,6 +81,7 @@ deduplicate-pdfs-result-summary = Total: { $total } | Succeeded: { $succeeded } 
 deduplicate-pdfs-result-errors-header = Errors:
 deduplicate-pdfs-result-all-done = All operations completed successfully.
 deduplicate-pdfs-confirm-groups-overflow = ...(and { $total } items in total, { $hidden } hidden)
+deduplicate-pdfs-operation-failed = Operation failed: { $message }
 menuitem-analysis-operations = Analysis
 menuitem-suggest-tags = Suggest Tags
 menuitem-find-backlinks = Find Backlinks

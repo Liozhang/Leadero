@@ -179,7 +179,9 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
         );
       }
     } catch (e: any) {
-      await cw0.addSystemMessage(`**操作失败**: ${e?.message ?? String(e)}`);
+      await cw0.addSystemMessage(
+        `**${getString("deduplicate-pdfs-operation-failed", { args: { message: e?.message ?? String(e) } })}**`,
+      );
     }
   },
 

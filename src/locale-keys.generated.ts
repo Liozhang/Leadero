@@ -421,6 +421,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "deduplicate-pdfs-confirm-summary",
   "deduplicate-pdfs-confirm-title",
   "deduplicate-pdfs-no-duplicates",
+  "deduplicate-pdfs-operation-failed",
   "deduplicate-pdfs-partial-fail",
   "deduplicate-pdfs-result-all-done",
   "deduplicate-pdfs-result-errors-header",
