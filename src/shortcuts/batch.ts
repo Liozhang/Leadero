@@ -119,7 +119,8 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       const hiddenCount = groupEntries.length - shownGroups.length;
 
       const skippedClause = totalSkipped > 0
-        ? `, ${totalSkipped} conflict(s) skipped` : "";
+        ? getString("deduplicate-pdfs-skipped-clause", { args: { count: totalSkipped } })
+        : "";
       const bodyLines: string[] = [
         getString("deduplicate-pdfs-confirm-summary", {
           args: {
@@ -141,7 +142,9 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
         }
       }
       if (hiddenCount > 0) {
-        bodyLines.push(`...(等共 ${groupEntries.length} 个 item,省略 ${hiddenCount} 个)`);
+        bodyLines.push(
+          getString("deduplicate-pdfs-confirm-groups-overflow", { args: { total: groupEntries.length, hidden: hiddenCount } }),
+        );
       }
 
       // 弹 XUL confirm
@@ -162,10 +165,10 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       const failed = execResult.results.filter((r: any) => !r.success).length;
       await cw0.addSystemMessage(
         `**${getString("deduplicate-pdfs-result-title")}**\n\n` +
-        `总计: ${execResult.total} | 成功: ${execResult.succeeded} | 失败: ${execResult.failed}` +
+        getString("deduplicate-pdfs-result-summary", { args: { total: execResult.total, succeeded: execResult.succeeded, failed: execResult.failed } }) +
         (failed > 0
-          ? `\n\n错误:\n${execResult.results.filter((r: any) => !r.success).slice(0, 5).map((r: any) => `- [${r.itemId}] ${r.error}`).join("\n")}`
-          : "\n\n所有操作已完成。"),
+          ? `\n\n${getString("deduplicate-pdfs-result-errors-header")}\n${execResult.results.filter((r: any) => !r.success).slice(0, 5).map((r: any) => `- [${r.itemId}] ${r.error}`).join("\n")}`
+          : `\n\n${getString("deduplicate-pdfs-result-all-done")}`),
       );
 
       // 额外报告 set 级错误细节(executeDedupePlan 返回的 errors 数组,与 handler 层的 results.errors 互补)
