@@ -110,3 +110,145 @@ export function partitionAnnotationsByConflict(
   }
   return { migrated, skipped };
 }
+
+// ────────────────────────────────────────────────────────────
+// 类型:扫描结果
+// ────────────────────────────────────────────────────────────
+
+/** 单组重复 PDF 的迁移计划 */
+export interface DedupePlanSet {
+  /** 保留的旧 PDF attachment(dateAdded 最早) */
+  keep: Zotero.Item;
+  /** 待移除的新 PDF attachment */
+  remove: Zotero.Item;
+  /** 计划迁移到 keep 的标注(无冲突) */
+  migrated: Zotero.Item[];
+  /** 冲突跳过的标注(将随 remove 一起 trash) */
+  skipped: Zotero.Item[];
+}
+
+/** 单个 item 的扫描结果 */
+export interface DedupePlan {
+  itemID: number;
+  itemTitle: string;
+  /** 同 item 内可能多组(不同 MD5) */
+  sets: DedupePlanSet[];
+}
+
+// ────────────────────────────────────────────────────────────
+// 扫描(副作用,调用 Zotero API)
+// ────────────────────────────────────────────────────────────
+
+const Z = (globalThis as any).Zotero;
+
+/**
+ * 扫描某个 item 内的重复 PDF,返回迁移计划(不修改任何数据)。
+ *
+ * 三级筛选:
+ *   1. item 内 ≥ 2 个 PDF attachment
+ *   2. 文件大小相同的 PDF 才进一步算 MD5
+ *   3. MD5 相同的 PDF 归为一组
+ *
+ * 多组场景:同 item 内可能有多组不同 MD5 的重复,全部进入 plan.sets。
+ *
+ * @returns DedupePlan,或 null 表示该 item 无重复(不报错)
+ */
+export async function scanDuplicatePdfsInItem(
+  itemID: number,
+): Promise<DedupePlan | null> {
+  const parentItem = Z.Items.get(itemID);
+  if (!parentItem) return null;
+  if (!parentItem.isRegularItem()) return null;
+
+  // 第一级筛选:PDF 数量
+  const pdfs: Zotero.Item[] =
+    parentItem.getFileAttachmentsWithContentType("application/pdf");
+  if (pdfs.length < 2) return null;
+
+  // 第二级筛选:文件大小分组,只对 size ≥ 2 的组继续
+  const pdfsWithSize = pdfs.map((p) => ({
+    item: p,
+    fileSize: (p as any).attachmentFileSize ?? 0,
+  }));
+  const bySize = groupByFileSize(pdfsWithSize);
+  const candidateGroups = [...bySize.values()].filter((g) => g.length >= 2);
+  if (candidateGroups.length === 0) return null;
+
+  const plan: DedupePlan = {
+    itemID,
+    itemTitle: parentItem.getField("title") || "",
+    sets: [],
+  };
+
+  for (const sizeGroup of candidateGroups) {
+    // 第三级筛选:逐个算 MD5(串行,避免并发 IO 压力)
+    const pdfsWithHash: Array<{ item: Zotero.Item; md5: string | false }> = [];
+    for (const p of sizeGroup) {
+      try {
+        const hash = await (p.item as any).attachmentHash;
+        pdfsWithHash.push({
+          item: p.item,
+          md5: hash === false ? false : hash,
+        });
+      } catch {
+        pdfsWithHash.push({ item: p.item, md5: false });
+      }
+    }
+
+    const byHash = groupByHash(pdfsWithHash);
+    for (const hashGroup of byHash.values()) {
+      if (hashGroup.length < 2) continue;
+
+      // 保留 dateAdded 最早
+      const pdfDates = hashGroup.map((p) => ({
+        item: p.item,
+        dateAdded: p.item.dateAdded as unknown as string,
+      }));
+      const pick = pickKeepByDateAdded(pdfDates);
+      if (!pick) continue;
+      const keep = pick.keep.item;
+      const removePdfs = pick.remove.map((r) => r.item);
+
+      // 收集 keep 现有的标注位置集合(用于冲突检测)
+      const keepAnnotations = keep.getAnnotations(
+        false,
+      ) as unknown as Zotero.Item[];
+      const keepPositions = new Set<string>(
+        (keepAnnotations || []).map(
+          (a) => ((a as any).annotationPosition as string) || "",
+        ),
+      );
+
+      // 每个 remove PDF 单独成 set(因为标注归属不同 PDF)
+      for (const removePdf of removePdfs) {
+        const anns = removePdf.getAnnotations(
+          false,
+        ) as unknown as Zotero.Item[];
+        const candidates = (anns || []).map((a) => ({
+          id: a.id,
+          position: ((a as any).annotationPosition as string) || "",
+        }));
+        const { migrated, skipped } = partitionAnnotationsByConflict(
+          candidates,
+          keepPositions,
+        );
+
+        // 通过 id 还原回 Zotero.Item
+        const findById = (arr: Array<{ id: number; position: string }>) =>
+          arr
+            .map((c) => (anns || []).find((a) => a.id === c.id)!)
+            .filter(Boolean);
+
+        plan.sets.push({
+          keep,
+          remove: removePdf,
+          migrated: findById(migrated),
+          skipped: findById(skipped),
+        });
+      }
+    }
+  }
+
+  if (plan.sets.length === 0) return null;
+  return plan;
+}
