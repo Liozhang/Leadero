@@ -274,9 +274,9 @@ describe('Dashboard focus+return — 第二次打开应 focus 不重开', functi
       const firstBridgeBefore = firstWin?.[bridgeKey];
       // _initFailed 是 researchWindow.js 的 var(挂 window),Manager 读 this.xxxWin._initFailed
       // 若为 true → Manager 进 _initFailed 路径(close+清状态+继续 openDialog)
-      const firstInitFailedBefore = !!(firstWin && (firstWin as any)._initFailed);
+      const firstInitFailedBefore = !!(firstWin && firstWin._initFailed);
       // 实验:显式重置 _initFailed。若重置后第二次不重开 → 根因是 _initFailed 误判
-      if (firstWin) { (firstWin as any)._initFailed = false; }
+      if (firstWin) { firstWin._initFailed = false; }
       // 验证 focus() 是否抛异常(Manager 用 this.researchWin.focus(),此处用 firstWin 近似)
       let firstFocusError = null;
       try { firstWin && firstWin.focus(); } catch (e) { firstFocusError = (e && e.message) || String(e); }
