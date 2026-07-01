@@ -44,7 +44,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       if (cancelled) return;
       setLoadState('error');
       addToast({
-        message: friendlyErrorMessage(e?.message ?? 'Failed to load protocol'),
+        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-load-failed-protocol'),
         severity: 'error',
       });
     });
@@ -169,7 +169,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       onSave({ name: snapshot.name, updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
-        message: friendlyErrorMessage(e?.message ?? 'Failed to save protocol'),
+        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-save-failed-protocol'),
         severity: 'error',
       });
     } finally {

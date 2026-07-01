@@ -4,8 +4,10 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useSetAtom } from 'jotai';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
+import { addToastAtom } from '../../atoms/chat';
 import type { Protocol, Pipeline, ProtocolVersion, PipelineVersion } from '../../../core/protocol/types';
 import type { SelectionType } from './Sidebar';
 
@@ -24,6 +26,7 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
   const [item, setItem] = useState<DetailItem | null>(null);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('idle');
+  const addToast = useSetAtom(addToastAtom);
 
   useEffect(() => {
     if (!selection) {
@@ -42,7 +45,12 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
     const versionMethod = selection.kind === 'protocol' ? 'protocol.versions' : 'pipeline.versions';
 
     Promise.all([
-      bridgeRequest<DetailItem>(method, { id: selection.id }).catch(() => null),
+      bridgeRequest<DetailItem>(method, { id: selection.id }).catch(() => {
+        if (!cancelled) {
+          addToast({ message: getString('pipeline-detail-load-failed'), severity: 'error' });
+        }
+        return null;
+      }),
       bridgeRequest<DetailVersion[]>(versionMethod, { id: selection.id }).catch(() => []),
     ]).then(([itemResult, versionsResult]) => {
       if (cancelled) return;

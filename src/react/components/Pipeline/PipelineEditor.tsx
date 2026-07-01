@@ -52,7 +52,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       if (cancelled) return;
       setLoadState('error');
       addToast({
-        message: friendlyErrorMessage(e?.message ?? 'Failed to load pipeline'),
+        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-load-failed-pipeline'),
         severity: 'error',
       });
     });
@@ -111,7 +111,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       onSave({ updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
-        message: friendlyErrorMessage(e?.message ?? 'Failed to save pipeline'),
+        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-save-failed-pipeline'),
         severity: 'error',
       });
     } finally {
