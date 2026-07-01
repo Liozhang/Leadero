@@ -162,11 +162,23 @@ export async function servicesInit(): Promise<void> {
       await auditSchema.initialize();
       const crudUtils = await import("../core/data/utils/crud");
       const auditUtils = await import("../core/data/utils/audit");
+      const [jcr, cass, warning, bealls] = await Promise.all([
+        import("../core/data/JCRStore"),
+        import("../core/data/CASSStore"),
+        import("../core/data/WarningListStore"),
+        import("../core/data/BeallsListStore"),
+      ]);
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
         getCrudUtils: () => crudUtils,
         getAuditUtils: () => auditUtils,
+        getStores: () => ({
+          jcrStore: jcr.default,
+          cassStore: cass.default,
+          warningStore: warning.default,
+          beallsStore: bealls.default,
+        }),
       };
     })(),
   ]);

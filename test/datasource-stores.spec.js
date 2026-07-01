@@ -1,0 +1,161 @@
+/**
+ * Per-Store new API integration tests.
+ *
+ * Tests JCRStore first; CASSStore / WarningListStore follow identical pattern;
+ * BeallsListStore has special three-table signature tested separately.
+ */
+const expect = window.expect;
+
+describe('JCRStore new API', function () {
+  this.timeout(30000);
+
+  const TEST_PREFIX = 'TestStoreAPI';
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_impact_factors WHERE journal_name LIKE '${TEST_PREFIX}%'`
+    );
+  });
+
+  async function getStore() {
+    return (await Zotero.Leadero.testAccess.getStores()).jcrStore;
+  }
+
+  it('insert adds a new record', async function () {
+    const store = await getStore();
+    const result = await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Ins A`,
+      issn: '0100-0100',
+      jif: 1.5,
+    });
+    expect(result.status).to.equal('inserted');
+  });
+
+  it('insert returns already-exists when key conflicts', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Ins B`,
+      issn: '0101-0101',
+      jif: 1.0,
+    });
+    const result = await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Ins B`,
+      issn: '0101-0101',
+      jif: 99.9,
+    });
+    expect(result.status).to.equal('already-exists');
+  });
+
+  it('updateByKey modifies content', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Upd A`,
+      issn: '0102-0102',
+      jif: 1.0,
+    });
+    const result = await store.updateByKey(
+      { jcr_year: 2024, journal_name: `${TEST_PREFIX} Upd A` },
+      { jif: 5.5 }
+    );
+    expect(result.status).to.equal('updated');
+  });
+
+  it('deleteByKey removes the record', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Del A`,
+      issn: '0103-0103',
+      jif: 1.0,
+    });
+    const result = await store.deleteByKey({ jcr_year: 2024, journal_name: `${TEST_PREFIX} Del A` });
+    expect(result.status).to.equal('deleted');
+  });
+
+  it('clear removes all rows and returns count (WHERE-scoped to test data)', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Clr A`,
+      issn: '0104-0104',
+    });
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Clr B`,
+      issn: '0105-0105',
+    });
+    // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE
+    const result = await store.clear(`journal_name LIKE '${TEST_PREFIX}%'`);
+    expect(result.deleted).to.equal(2);
+  });
+
+  it('exportData returns JSON with year metadata', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Exp A`,
+      issn: '0106-0106',
+      jif: 1.0,
+    });
+    const result = await store.exportData({
+      year: 2024,
+      format: 'json',
+      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+    });
+    expect(result.format).to.equal('json');
+    expect(result.year).to.equal(2024);
+    expect(result.count).to.be.at.least(1);
+    const parsed = JSON.parse(result.content);
+    expect(parsed.year).to.equal(2024);
+    expect(Array.isArray(parsed.data)).to.equal(true);
+  });
+
+  it('dryRunImport classifies rows correctly', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Dry Exist`,
+      issn: '0107-0107',
+      jif: 1.0,
+    });
+    const report = await store.dryRunImport([
+      {
+        jcr_year: 2024,
+        journal_name: `${TEST_PREFIX} Dry New`,
+        issn: '0108-0108',
+        jif: 1.0,
+      },
+      {
+        jcr_year: 2024,
+        journal_name: `${TEST_PREFIX} Dry Exist`,
+        issn: '0107-0107',
+        jif: 1.0,
+      },
+    ]);
+    expect(report.insertCount).to.equal(1);
+    expect(report.noopCount).to.equal(1);
+  });
+
+  it('importRows bulk-inserts rows', async function () {
+    const store = await getStore();
+    const result = await store.importRows([
+      {
+        jcr_year: 2024,
+        journal_name: `${TEST_PREFIX} ImpA`,
+        issn: '0109-0109',
+        jif: 1.0,
+      },
+      {
+        jcr_year: 2024,
+        journal_name: `${TEST_PREFIX} ImpB`,
+        issn: '0110-0110',
+        jif: 2.0,
+      },
+    ]);
+    expect(result.inserted).to.equal(2);
+  });
+});
