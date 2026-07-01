@@ -118,8 +118,26 @@ export async function getSession(
 
 /**
  * Delete session + phase-state checkpoint together.
+ * Also cleans up Zotero collections (main output + Evidence sub-collection)
+ * created at pipeline start to avoid orphaned empty collections.
  */
 export async function deleteSession(sessionId: string): Promise<void> {
+  // Best-effort Zotero collection cleanup. Sub-collection first (it's a
+  // child of the output collection), then the output collection itself.
+  try {
+    const session = await getSession(sessionId);
+    if (session) {
+      const ids = [session.subCollectionId, session.outputCollectionId];
+      for (const id of ids) {
+        if (typeof id !== "number") continue;
+        const col = Zotero.Collections.get(id);
+        if (col) await col.eraseTx();
+      }
+    }
+  } catch {
+    // Collection cleanup must not block session removal.
+  }
+
   await MemoryStore.deleteMany([
     `pipeline-${sessionId}`,
     `pipeline-${sessionId}-state`,
