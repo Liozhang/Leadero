@@ -245,3 +245,81 @@ describe('crud utils — dryRunImport', function () {
     // No SQL error thrown = IN-clause batching works
   });
 });
+
+describe('crud utils — importRows', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Imp%'`);
+  });
+
+  it('bulk inserts rows atomically in one transaction', async function () {
+    const { importRows } = await Zotero.Leadero.testAccess.getCrudUtils();
+    const rows = [
+      { jcr_year: 2024, journal_name: 'Test Imp A', issn: '0010-0010', jif: 1.0 },
+      { jcr_year: 2024, journal_name: 'Test Imp B', issn: '0011-0011', jif: 2.0 },
+      { jcr_year: 2024, journal_name: 'Test Imp C', issn: '0012-0012', jif: 3.0 },
+    ];
+    const result = await importRows({
+      tableName: 'leadero_impact_factors',
+      columns: ['jcr_year', 'journal_name', 'issn', 'jif'],
+      rows,
+      mode: 'insert-or-ignore', // 不覆盖已有
+    });
+    expect(result.inserted).to.equal(3);
+    expect(result.skipped).to.equal(0);
+
+    const rows2 = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Imp%'`
+    );
+    expect(rows2[0].c).to.equal(3);
+  });
+
+  it('handles IN-clause limit by chunking placeholders (columnCount * rows ≤ 900)', async function () {
+    const { importRows } = await Zotero.Leadero.testAccess.getCrudUtils();
+    const rows = [];
+    for (let i = 0; i < 300; i++) {
+      rows.push({
+        jcr_year: 2024,
+        journal_name: `Test Imp Chunk ${i}`,
+        issn: `00${i}-00${i}`,
+        jif: 1.0,
+      });
+    }
+    // 4 columns × 300 rows = 1200 params → must split into chunks of 225 rows (4 × 225 = 900)
+    const result = await importRows({
+      tableName: 'leadero_impact_factors',
+      columns: ['jcr_year', 'journal_name', 'issn', 'jif'],
+      rows,
+      mode: 'insert-or-ignore',
+    });
+    expect(result.inserted).to.equal(300);
+  });
+
+  it('rollbacks all on failure (atomic)', async function () {
+    const { importRows } = await Zotero.Leadero.testAccess.getCrudUtils();
+    // 第 3 行 journal_name 是 null → 违反 NOT NULL 约束 → 整个事务回滚
+    const rows = [
+      { jcr_year: 2024, journal_name: 'Test Imp OK1', issn: '0013-0013', jif: 1.0 },
+      { jcr_year: 2024, journal_name: 'Test Imp OK2', issn: '0014-0014', jif: 2.0 },
+      { jcr_year: 2024, journal_name: null, issn: '0015-0015', jif: 3.0 }, // 触发 NOT NULL
+    ];
+    let threw = false;
+    try {
+      await importRows({
+        tableName: 'leadero_impact_factors',
+        columns: ['jcr_year', 'journal_name', 'issn', 'jif'],
+        rows,
+        mode: 'insert-or-ignore',
+      });
+    } catch (_e) {
+      threw = true;
+    }
+    expect(threw).to.equal(true);
+
+    const cnt = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Imp OK%'`
+    );
+    expect(cnt[0].c).to.equal(0); // 回滚后所有行都没插入
+  });
+});

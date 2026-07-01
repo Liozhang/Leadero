@@ -278,3 +278,81 @@ export async function dryRunImport(opts: {
 
   return report;
 }
+
+// --- importRows ---
+
+/**
+ * Bulk-insert rows atomically. IN-clause 999 limit handled by chunking
+ * based on columnCount.
+ *
+ * Modes:
+ *   - 'insert-or-ignore': INSERT OR IGNORE, skip conflicts
+ *   - 'upsert': INSERT ... ON CONFLICT(...) DO UPDATE (requires UNIQUE constraint)
+ *
+ * Failure rolls back all rows in this call.
+ */
+export async function importRows(opts: {
+  tableName: string;
+  columns: string[];
+  rows: Array<Record<string, unknown>>;
+  mode: 'insert-or-ignore' | 'upsert';
+  conflictColumns?: string[]; // required for 'upsert'
+}, tx?: any): Promise<{ inserted: number; updated: number; skipped: number }> {
+  const { tableName, columns, rows, mode } = opts;
+  if (rows.length === 0) {
+    return { inserted: 0, updated: 0, skipped: 0 };
+  }
+
+  // Chunk size: ensure columnCount * chunkSize ≤ SAFE_BATCH_SIZE
+  const chunkSize = Math.max(1, Math.floor(SAFE_BATCH_SIZE / columns.length));
+  const colList = columns.join(', ');
+
+  const doImport = async () => {
+    let inserted = 0;
+    let updated = 0;
+    let skipped = 0;
+
+    for (let i = 0; i < rows.length; i += chunkSize) {
+      const batch = rows.slice(i, i + chunkSize);
+      const placeholders = batch
+        .map(() => `(${columns.map(() => '?').join(', ')})`)
+        .join(', ');
+      const params: unknown[] = [];
+      for (const r of batch) {
+        for (const c of columns) params.push(r[c] ?? null);
+      }
+
+      let sql: string;
+      if (mode === 'insert-or-ignore') {
+        sql = `INSERT OR IGNORE INTO ${tableName} (${colList}) VALUES ${placeholders}`;
+      } else if (mode === 'upsert') {
+        const conflictCols = (opts.conflictColumns ?? columns).join(', ');
+        const updateSet = columns
+          .filter((c) => !(opts.conflictColumns ?? columns).includes(c))
+          .map((c) => `${c} = excluded.${c}`)
+          .join(', ');
+        sql = `INSERT INTO ${tableName} (${colList}) VALUES ${placeholders}
+               ON CONFLICT(${conflictCols}) DO UPDATE SET ${updateSet}`;
+      } else {
+        throw new Error(`importRows: unknown mode ${mode}`);
+      }
+
+      await Zotero.DB.queryAsync(sql, params);
+      // SQLite changes() returns the number of rows modified by the most recent
+      // INSERT/UPDATE/DELETE on this connection. For INSERT OR IGNORE, ignored
+      // rows do NOT count toward changes(), so this correctly distinguishes
+      // inserted vs skipped.
+      const changesRow = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
+      const changed = Number(changesRow[0].c ?? 0);
+      inserted += changed;
+      skipped += batch.length - changed;
+    }
+
+    return { inserted, updated, skipped };
+  };
+
+  if (tx) {
+    return doImport();
+  }
+  return Zotero.DB.executeTransaction(doImport);
+}
