@@ -327,3 +327,164 @@ describe('CASSStore new API', function () {
     expect(result.inserted).to.equal(2);
   });
 });
+
+describe('WarningListStore new API', function () {
+  this.timeout(30000);
+
+  const TEST_PREFIX = 'TestStoreAPI-Warn';
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_journal_warnings WHERE journal_name LIKE '${TEST_PREFIX}%'`
+    );
+  });
+
+  async function getStore() {
+    return (await Zotero.Leadero.testAccess.getStores()).warningStore;
+  }
+
+  it('insert adds a new record', async function () {
+    const store = await getStore();
+    const result = await store.insert({
+      journal_name: `${TEST_PREFIX} Ins A`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    expect(result.status).to.equal('inserted');
+  });
+
+  it('insert returns already-exists when key conflicts', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Ins B`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    const result = await store.insert({
+      journal_name: `${TEST_PREFIX} Ins B`,
+      warning_year: 2025,
+      warning_level: 'Medium',
+    });
+    expect(result.status).to.equal('already-exists');
+  });
+
+  it('updateByKey modifies content', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Upd A`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    const result = await store.updateByKey(
+      { journal_name: `${TEST_PREFIX} Upd A`, warning_year: 2025 },
+      { warning_level: 'Medium' }
+    );
+    expect(result.status).to.equal('updated');
+  });
+
+  it('deleteByKey removes the record', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Del A`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    const result = await store.deleteByKey({ journal_name: `${TEST_PREFIX} Del A`, warning_year: 2025 });
+    expect(result.status).to.equal('deleted');
+  });
+
+  it('clear removes all rows and returns count (WHERE-scoped to test data)', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Clr A`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Clr B`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE
+    const result = await store.clear(`journal_name LIKE '${TEST_PREFIX}%'`);
+    expect(result.deleted).to.equal(2);
+  });
+
+  it('exportData returns JSON with year metadata', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Exp A`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    const result = await store.exportData({
+      year: 2025,
+      format: 'json',
+      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+    });
+    expect(result.format).to.equal('json');
+    expect(result.year).to.equal(2025);
+    expect(result.count).to.be.at.least(1);
+    const parsed = JSON.parse(result.content);
+    expect(parsed.year).to.equal(2025);
+    expect(Array.isArray(parsed.data)).to.equal(true);
+  });
+
+  it('exportData returns CSV with rows', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} ExpCsv A`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    const result = await store.exportData({
+      format: 'csv',
+      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+    });
+    expect(result.format).to.equal('csv');
+    expect(result.count).to.be.at.least(1);
+    const lines = result.content.split('\n');
+    expect(lines[0]).to.include('journal_name');
+    expect(lines[1]).to.include(`${TEST_PREFIX} ExpCsv A`);
+  });
+
+  it('dryRunImport classifies rows correctly', async function () {
+    const store = await getStore();
+    await store.insert({
+      journal_name: `${TEST_PREFIX} Dry Exist`,
+      warning_year: 2025,
+      warning_level: 'High',
+    });
+    const report = await store.dryRunImport([
+      {
+        journal_name: `${TEST_PREFIX} Dry New`,
+        warning_year: 2025,
+        warning_level: 'High',
+      },
+      {
+        journal_name: `${TEST_PREFIX} Dry Exist`,
+        warning_year: 2025,
+        warning_level: 'High',
+      },
+    ]);
+    expect(report.insertCount).to.equal(1);
+    expect(report.noopCount).to.equal(1);
+  });
+
+  it('importRows bulk-inserts rows', async function () {
+    const store = await getStore();
+    const result = await store.importRows([
+      {
+        journal_name: `${TEST_PREFIX} ImpA`,
+        warning_year: 2025,
+        warning_level: 'High',
+      },
+      {
+        journal_name: `${TEST_PREFIX} ImpB`,
+        warning_year: 2025,
+        warning_level: 'Medium',
+      },
+    ]);
+    expect(result.inserted).to.equal(2);
+  });
+});
