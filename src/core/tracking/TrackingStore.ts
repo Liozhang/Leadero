@@ -140,7 +140,6 @@ export async function listAllTracks(): Promise<TrackedItem[]> {
     try {
       out.push(JSON.parse(row.data) as TrackedItem);
     } catch {
-      // skip corrupted
     }
   }
   return out;
@@ -157,7 +156,6 @@ export async function listActiveTracks(): Promise<TrackedItem[]> {
     try {
       out.push(JSON.parse(row.data) as TrackedItem);
     } catch {
-      // skip
     }
   }
   return out;
@@ -293,7 +291,6 @@ export async function listEvents(
     try {
       out.push(JSON.parse(row.data) as ItemChangeEvent);
     } catch {
-      // skip
     }
   }
   return out;

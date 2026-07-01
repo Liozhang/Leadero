@@ -13,7 +13,7 @@ export type AgentSessionStatus =
   | "waiting"     // Waiting for dependencies to complete
   | "running"     // Currently executing
   | "completed"   // Executed successfully
-  | "failed"      // Execution failed (max retries exceeded)
+  | "failed"      // Max retries exceeded
   | "timeout"     // Execution timed out
   | "cancelled";  // Cancelled by user
 
