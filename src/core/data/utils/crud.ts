@@ -102,3 +102,53 @@ export async function insertRecord(opts: {
 
   return { status: 'inserted', id: newId };
 }
+
+// --- updateRecord ---
+
+export async function updateRecord(opts: {
+  tableName: string;
+  keyColumns: string[];
+  keyValues: unknown[];
+  changes: Record<string, unknown>;
+  yearColumn?: string;
+}, tx?: any): Promise<UpdateResult> {
+  const { tableName, keyColumns, keyValues, changes } = opts;
+
+  const existing = await queryByKey(tableName, keyColumns, keyValues);
+  if (!existing) {
+    return { status: 'not-found' };
+  }
+
+  // noop detection: every change value matches existing value
+  let allSame = true;
+  for (const [col, val] of Object.entries(changes)) {
+    if (existing[col] !== val) {
+      allSame = false;
+      break;
+    }
+  }
+  if (allSame && Object.keys(changes).length > 0) {
+    return { status: 'noop', before: existing };
+  }
+
+  const setClause = Object.keys(changes)
+    .map((c) => `${c} = ?`)
+    .join(', ');
+  const setValues = Object.values(changes);
+  const whereClause = keyColumns.map((c) => `${c} = ?`).join(' AND ');
+
+  const doUpdate = async () => {
+    await Zotero.DB.queryAsync(
+      `UPDATE ${tableName} SET ${setClause} WHERE ${whereClause}`,
+      [...setValues, ...keyValues],
+    );
+  };
+
+  if (tx) {
+    await doUpdate();
+  } else {
+    await Zotero.DB.executeTransaction(doUpdate);
+  }
+
+  return { status: 'updated', before: existing };
+}
