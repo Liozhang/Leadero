@@ -695,7 +695,9 @@ class PipelineEngine {
       sessionId: state.sessionId,
     });
 
-    MemoryStore.delete(`pipeline-${state.sessionId}-state`).catch(() => {});
+    MemoryStore.delete(`pipeline-${state.sessionId}-state`).catch(e => {
+      Zotero.debug('[Leadero] failed to clean up phase-state after completion: ' + e);
+    });
 
     return result;
   }

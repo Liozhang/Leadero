@@ -125,6 +125,9 @@ export function buildPhaseState(
     currentSubIndex: subIndex,
     evidenceSerialized: state.evidenceStore.serialize(),
     actionLog: state.actionLog.length > 200 ? state.actionLog.slice(-200) : state.actionLog,
-    metadata: state.mutable,
+    // Shallow-copy mutable and drop the HypothesisTree *instance* from the
+    // serialized form — its data is already captured in _hypothesisTreeSerialized.
+    // The instance stays on state.mutable at runtime (buildResult still reads it).
+    metadata: { ...state.mutable, _hypothesisTree: undefined },
   };
 }
