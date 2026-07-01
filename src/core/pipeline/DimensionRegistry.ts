@@ -101,7 +101,10 @@ class DimensionRegistry {
         const parsed = JSON.parse(rows[0].dimensions);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch { /* table may not exist yet */ }
+    } catch (e) {
+      // table may not exist yet on first run; log other DB errors for diagnosis
+      Zotero.debug('[Leadero] DimensionRegistry.load: DB error (falling back to defaults): ' + e);
+    }
     return DEFAULT_DIMENSIONS;
   }
 

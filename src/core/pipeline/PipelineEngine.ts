@@ -377,9 +377,15 @@ class PipelineEngine {
     if (sessionId) {
       const token = this.cancelTokens.get(sessionId);
       if (token) {
+        // Running session: signal via token + active agent.
         token.aborted = true;
+        if (this.activeAgent && typeof this.activeAgent.cancelExecution === 'function') {
+          this.activeAgent.cancelExecution();
+        }
       } else {
-        // Ghost session: no active token — mark as cancelled directly
+        // Ghost session: no active token — mark as cancelled directly.
+        // Do NOT touch activeAgent here: it belongs to whatever session is
+        // currently running (possibly a different one). See H2.
         await saveSession(sessionId, { status: 'cancelled' as PipelineStatus, updatedAt: Date.now() });
         await deletePhaseState(sessionId);
       }
@@ -388,9 +394,9 @@ class PipelineEngine {
       for (const token of this.cancelTokens.values()) {
         token.aborted = true;
       }
-    }
-    if (this.activeAgent && typeof this.activeAgent.cancelExecution === 'function') {
-      this.activeAgent.cancelExecution();
+      if (this.activeAgent && typeof this.activeAgent.cancelExecution === 'function') {
+        this.activeAgent.cancelExecution();
+      }
     }
   }
 
@@ -798,8 +804,9 @@ class PipelineEngine {
           state.report(`Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`);
           return { output: partialOutput, subTasks: parsed.subTasks };
         }
-      } catch {
+      } catch (e) {
         // parseOutput threw — fall through to full re-execution
+        Zotero.debug('[Leadero] runPhaseWithResumeReuse: parseOutput failed, falling back to full re-execution: ' + e);
       }
     }
 
@@ -894,7 +901,7 @@ class PipelineEngine {
       },
     });
 
-    // DIAGNOSTIC (temporary — remove after verifying truncation root cause):
+    // Monitoring: track truncation reasons (iteration_limit / idle_timeout).
     // Emit BEFORE checkCancel — idle timeout makes checkCancel throw
     // 'cancelled', which would bypass this signal and fall into the catch
     // block (PipelineEngine.ts:199). Surfacing here captures both paths.
@@ -1006,7 +1013,7 @@ class PipelineEngine {
       // Index assignment (not push) — avoids duplicate accumulation on resume
       state.subTaskOutputs[phase.id][i] = result.content || '';
 
-      // DIAGNOSTIC (temporary — remove after verifying truncation root cause):
+      // Monitoring: track truncation reasons (iteration_limit / idle_timeout).
       // Sub-task path does NOT pause on needsMore (unlike phase-level path above),
       // so truncation here is silent. Surface it for diagnosis.
       if (result.needsMore) {

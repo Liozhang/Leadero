@@ -12,6 +12,9 @@ import type { PipelinePreset } from '../types';
 const presets = new Map<string, PipelinePreset>();
 
 export function registerPreset(p: PipelinePreset): void {
+  if (presets.has(p.definition.type)) {
+    Zotero.debug(`[Leadero] registerPreset: duplicate type "${p.definition.type}", overwriting previous preset`);
+  }
   presets.set(p.definition.type, p);
 }
 
