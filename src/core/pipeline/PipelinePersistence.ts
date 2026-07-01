@@ -107,14 +107,18 @@ export async function querySessions(): Promise<PipelineSession[]> {
  * Get a single session by ID. Returns null if not found.
  */
 export async function getSession(sessionId: string): Promise<PipelineSession | null> {
-  const sessions = await querySessions();
-  return sessions.find(s => s.sessionId === sessionId) ?? null;
+  const entry = await MemoryStore.get(`pipeline-${sessionId}`);
+  if (!entry) return null;
+  try {
+    return JSON.parse(entry.content) as PipelineSession;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * Delete session + phase-state checkpoint together.
  */
 export async function deleteSession(sessionId: string): Promise<void> {
-  await MemoryStore.delete(`pipeline-${sessionId}`);
-  await MemoryStore.delete(`pipeline-${sessionId}-state`);
+  await MemoryStore.deleteMany([`pipeline-${sessionId}`, `pipeline-${sessionId}-state`]);
 }

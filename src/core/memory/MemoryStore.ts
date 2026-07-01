@@ -127,10 +127,30 @@ class MemoryStore extends VersionedStore {
   }
 
   async delete(id: string): Promise<void> {
-    await Zotero.DB.queryAsync(
-      "DELETE FROM leadero_memory WHERE id = ?",
-      [id],
-    );
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        "DELETE FROM leadero_memory WHERE id = ?",
+        [id],
+      );
+    });
+  }
+
+  /**
+   * Delete multiple entries atomically in a single transaction.
+   * IN clause is batched to respect the 999-host SQLite limit.
+   */
+  async deleteMany(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await Zotero.DB.executeTransaction(async () => {
+      for (let i = 0; i < ids.length; i += 999) {
+        const batch = ids.slice(i, i + 999);
+        const placeholders = batch.map(() => '?').join(',');
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_memory WHERE id IN (${placeholders})`,
+          batch,
+        );
+      }
+    });
   }
 
   // --- Query Operations ---
