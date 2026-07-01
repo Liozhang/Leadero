@@ -208,8 +208,18 @@ export async function servicesInit(): Promise<void> {
       const jcr = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("jcr-2024.json");
       const latestYear = await jcrStore.getLatestYear();
       if (latestYear !== jcr.year) {
-        const count = await jcrStore.importData(jcr.data);
-        Zotero.debug(`[Leadero] JCR data imported: ${count} records (year ${jcr.year})`);
+        // tuple[] → object[] via IMPORT_COLUMNS mapping
+        const JCR_COLUMNS = ['jcr_year', 'journal_name', 'abbreviated_name', 'publisher',
+                             'issn', 'eissn', 'total_cites', 'total_articles', 'citable_items',
+                             'cited_half_life', 'citing_half_life', 'jif', 'five_year_jif',
+                             'jif_without_self', 'jci', 'jif_quartile', 'jif_rank'];
+        const objRows = jcr.data.map((tuple) => {
+          const o: Record<string, unknown> = {};
+          JCR_COLUMNS.forEach((c, i) => { o[c] = tuple[i]; });
+          return o;
+        });
+        const result = await jcrStore.importRows(objRows);
+        Zotero.debug(`[Leadero] JCR data imported: ${result.inserted} records (year ${jcr.year})`);
       }
     } catch (e) { Zotero.debug("[Leadero] JCR data import failed: " + e); }
 
@@ -219,8 +229,17 @@ export async function servicesInit(): Promise<void> {
       const cass = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("cass-2025.json");
       const latestYear = await cassStore.getLatestYear();
       if (latestYear !== cass.year) {
-        const count = await cassStore.importData(cass.data);
-        Zotero.debug(`[Leadero] CASS data imported: ${count} records (year ${cass.year})`);
+        // tuple[] → object[] via IMPORT_COLUMNS mapping
+        const CASS_COLUMNS = ['cass_year', 'journal_name', 'issn', 'eissn', 'is_review', 'is_oa',
+                              'wos_category', 'major_category', 'major_category_en', 'major_quartile',
+                              'major_rank', 'major_total', 'is_top', 'minor_categories'];
+        const objRows = cass.data.map((tuple) => {
+          const o: Record<string, unknown> = {};
+          CASS_COLUMNS.forEach((c, i) => { o[c] = tuple[i]; });
+          return o;
+        });
+        const result = await cassStore.importRows(objRows);
+        Zotero.debug(`[Leadero] CASS data imported: ${result.inserted} records (year ${cass.year})`);
       }
     } catch (e) { Zotero.debug("[Leadero] CASS data import failed: " + e); }
 
@@ -230,8 +249,17 @@ export async function servicesInit(): Promise<void> {
       const warning = await loadDataFile<{ data: (string | number | null)[][] }>("warning.json");
       const count = await warningStore.getCount();
       if (count === 0) {
-        const imported = await warningStore.importData(warning.data);
-        Zotero.debug(`[Leadero] Warning data imported: ${imported} records`);
+        // tuple[] → object[] via IMPORT_COLUMNS mapping
+        const WARNING_COLUMNS = ['journal_name', 'warning_year',
+                                 'warning_level', 'warning_level_en',
+                                 'warning_reason', 'warning_reason_en'];
+        const objRows = warning.data.map((tuple) => {
+          const o: Record<string, unknown> = {};
+          WARNING_COLUMNS.forEach((c, i) => { o[c] = tuple[i]; });
+          return o;
+        });
+        const result = await warningStore.importRows(objRows);
+        Zotero.debug(`[Leadero] Warning data imported: ${result.inserted} records`);
       }
     } catch (e) { Zotero.debug("[Leadero] Warning data import failed: " + e); }
 
@@ -246,12 +274,12 @@ export async function servicesInit(): Promise<void> {
           hijacked: (string | null)[][];
           misleading: (string | null)[][];
         }>("bealls.json");
-        const imported = await beallsStore.importData({
-          standalone: bealls.standalone,
-          publishers: bealls.publishers,
-          hijacked: bealls.hijacked,
-          misleading: bealls.misleading,
-        });
+        // tuple[][] → object[] mapping per segment
+        const standalone = bealls.standalone.map((t) => ({ journal_name: t[0], journal_url: t[1] }));
+        const publishers = bealls.publishers.map((t) => ({ publisher_name: t[0], publisher_url: t[1] }));
+        const hijacked = bealls.hijacked.map((t) => ({ journal_name: t[0], journal_url: t[1], extra: t[2] }));
+        const misleading = bealls.misleading.map((t) => ({ metric_name: t[0], metric_url: t[1] }));
+        const imported = await beallsStore.importRows({ standalone, publishers, hijacked, misleading });
         Zotero.debug(
           `[Leadero] Bealls data imported: ${imported.journals} journals, ${imported.publishers} publishers, ${imported.metrics} misleading metrics`,
         );
