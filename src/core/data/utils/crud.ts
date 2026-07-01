@@ -152,3 +152,34 @@ export async function updateRecord(opts: {
 
   return { status: 'updated', before: existing };
 }
+
+// --- deleteRecord ---
+
+export async function deleteRecord(opts: {
+  tableName: string;
+  keyColumns: string[];
+  keyValues: unknown[];
+}, tx?: any): Promise<DeleteResult> {
+  const { tableName, keyColumns, keyValues } = opts;
+
+  const existing = await queryByKey(tableName, keyColumns, keyValues);
+  if (!existing) {
+    return { status: 'not-found' };
+  }
+
+  const whereClause = keyColumns.map((c) => `${c} = ?`).join(' AND ');
+  const doDelete = async () => {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM ${tableName} WHERE ${whereClause}`,
+      keyValues,
+    );
+  };
+
+  if (tx) {
+    await doDelete();
+  } else {
+    await Zotero.DB.executeTransaction(doDelete);
+  }
+
+  return { status: 'deleted', before: existing };
+}

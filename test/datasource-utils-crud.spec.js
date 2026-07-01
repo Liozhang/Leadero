@@ -131,3 +131,40 @@ describe('crud utils — updateRecord', function () {
     expect(result.status).to.equal('updated');
   });
 });
+
+describe('crud utils — deleteRecord', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Del%'`);
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Del A', '0005-0005')`
+    );
+  });
+
+  it('deletes when key exists', async function () {
+    const { deleteRecord } = await Zotero.Leadero.testAccess.getCrudUtils();
+    const result = await deleteRecord({
+      tableName: 'leadero_impact_factors',
+      keyColumns: ['jcr_year', 'journal_name'],
+      keyValues: [2024, 'Test Del A'],
+    });
+    expect(result.status).to.equal('deleted');
+    expect(result.before.journal_name).to.equal('Test Del A');
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name = 'Test Del A'`
+    );
+    expect(rows.length).to.equal(0);
+  });
+
+  it('returns not-found when key does not exist', async function () {
+    const { deleteRecord } = await Zotero.Leadero.testAccess.getCrudUtils();
+    const result = await deleteRecord({
+      tableName: 'leadero_impact_factors',
+      keyColumns: ['jcr_year', 'journal_name'],
+      keyValues: [2024, 'Test Del NonExist'],
+    });
+    expect(result.status).to.equal('not-found');
+  });
+});
