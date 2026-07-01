@@ -8,39 +8,72 @@
  * Output: structured notes per paper, tags, collection organization, summary report
  */
 
-import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseContext, PhaseHooks, SubTaskDef } from '../types';
-import { createOutputCollections } from '../shared-hooks';
+import type {
+  PipelinePreset,
+  PipelineConfig,
+  PipelineResult,
+  RunState,
+  PhaseContext,
+  PhaseHooks,
+  SubTaskDef,
+} from "../types";
+import { createOutputCollections } from "../shared-hooks";
 
 const MAX_EXTRACT = 30;
 
 const COLLECT_TOOLS = [
-  'search-library', 'get-item', 'list-collections', 'search-online-papers',
-  'recommend-papers', 'rank-items-by-relevance',
+  "search-library",
+  "get-item",
+  "list-collections",
+  "search-online-papers",
+  "recommend-papers",
+  "rank-items-by-relevance",
 ];
 
 const EXTRACT_TOOLS = [
-  'get-item', 'get-pdf-text', 'parse-pdf-to-markdown',
-  'extract-paper-keywords', 'extract-paper-references',
-  'get-annotations', 'get-item-notes', 'get-note-sections',
-  'qa-paper-fulltext', 'summarize-paper', 'summarize-section',
-  'suggest-tags', 'analyze-paper-figures',
+  "get-item",
+  "get-pdf-text",
+  "parse-pdf-to-markdown",
+  "extract-paper-keywords",
+  "extract-paper-references",
+  "get-annotations",
+  "get-item-notes",
+  "get-note-sections",
+  "qa-paper-fulltext",
+  "summarize-paper",
+  "summarize-section",
+  "suggest-tags",
+  "analyze-paper-figures",
 ];
 
 const RELATE_TOOLS = [
-  'recommend-papers', 'find-item-backlinks', 'search-library',
-  'cross-analyze-papers', 'discover-related-papers',
+  "recommend-papers",
+  "find-item-backlinks",
+  "search-library",
+  "cross-analyze-papers",
+  "discover-related-papers",
 ];
 
 const CATEGORIZE_TOOLS = [
-  'suggest-tags', 'add-to-collection', 'list-collections',
-  'modify-tags', 'batch-update-item-fields',
-  'create-collection', 'move-items-to-collection',
+  "suggest-tags",
+  "add-to-collection",
+  "list-collections",
+  "modify-tags",
+  "batch-update-item-fields",
+  "create-collection",
+  "move-items-to-collection",
 ];
 
 const DIGEST_TOOLS = [
-  'create-note', 'append-to-note', 'cross-analyze-papers',
-  'synthesize-notes', 'summarize-paper', 'get-item',
-  'get-pdf-text', 'format-citation', 'generate-bibliography',
+  "create-note",
+  "append-to-note",
+  "cross-analyze-papers",
+  "synthesize-notes",
+  "summarize-paper",
+  "get-item",
+  "get-pdf-text",
+  "format-citation",
+  "generate-bibliography",
 ];
 
 // ── Phase Hooks ──
@@ -49,22 +82,22 @@ const collectHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext): string => {
     const { config } = ctx;
     const parts = [
-      'Scan the target collection and identify all papers to process.',
+      "Scan the target collection and identify all papers to process.",
     ];
     if (config.collectionId) {
       parts.push(`Collection ID: ${config.collectionId}`);
     }
     if (config.selectedItems && config.selectedItems.length > 0) {
-      parts.push(`Selected items: ${config.selectedItems.join(', ')}`);
+      parts.push(`Selected items: ${config.selectedItems.join(", ")}`);
     }
     if (config.question) {
       parts.push(`Focus: ${config.question}`);
     }
     parts.push(
-      '\nList all papers found as numbered items: `### N. Paper Title (Year) — Authors`',
-      'Include the Zotero item ID in parentheses when available.',
+      "\nList all papers found as numbered items: `### N. Paper Title (Year) — Authors`",
+      "Include the Zotero item ID in parentheses when available.",
     );
-    return parts.join('\n\n');
+    return parts.join("\n\n");
   },
 
   parseOutput: (content: string, _ctx: PhaseContext) => {
@@ -73,7 +106,10 @@ const collectHooks: PhaseHooks = {
       output: content,
       subTasks: papers.slice(0, MAX_EXTRACT).map((p, i) => ({
         id: `paper-${i}`,
-        label: p.replace(/###\s+\d+[.)]?\s*/, '').trim().slice(0, 80),
+        label: p
+          .replace(/###\s+\d+[.)]?\s*/, "")
+          .trim()
+          .slice(0, 80),
         payload: { paper: p, index: i },
       })),
     };
@@ -82,16 +118,16 @@ const collectHooks: PhaseHooks = {
 
 const extractHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext, subTask?: SubTaskDef): string => {
-    const paper = subTask?.payload?.paper || 'Unknown paper';
+    const paper = subTask?.payload?.paper || "Unknown paper";
     return [
       `Extract structured information from this paper: ${paper}`,
-      '\nUse available tools to:',
-      '- Read the PDF text or annotations',
-      '- Extract keywords, methodology, key findings',
-      '- Summarize the main contribution',
-      '\nOutput a structured summary in markdown with sections:',
-      '### Title, ### Authors, ### Year, ### Methodology, ### Key Findings, ### Keywords',
-    ].join('\n\n');
+      "\nUse available tools to:",
+      "- Read the PDF text or annotations",
+      "- Extract keywords, methodology, key findings",
+      "- Summarize the main contribution",
+      "\nOutput a structured summary in markdown with sections:",
+      "### Title, ### Authors, ### Year, ### Methodology, ### Key Findings, ### Keywords",
+    ].join("\n\n");
   },
 
   parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
@@ -100,19 +136,17 @@ const extractHooks: PhaseHooks = {
 const relateHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext): string => {
     const { config, phaseOutputs, subTaskOutputs } = ctx;
-    const extractOutputs = subTaskOutputs['extract'] || {};
+    const extractOutputs = subTaskOutputs["extract"] || {};
     const count = Object.keys(extractOutputs).length;
-    const parts = [
-      `Analyze relationships among ${count} extracted papers.`,
-    ];
+    const parts = [`Analyze relationships among ${count} extracted papers.`];
     if (config.question) {
       parts.push(`Focus area: ${config.question}`);
     }
     parts.push(
-      '\nDiscover connections: shared methods, cited works, author overlap, temporal trends.',
-      'Group related papers and describe their relationships.',
+      "\nDiscover connections: shared methods, cited works, author overlap, temporal trends.",
+      "Group related papers and describe their relationships.",
     );
-    return parts.join('\n\n');
+    return parts.join("\n\n");
   },
 
   parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
@@ -121,19 +155,17 @@ const relateHooks: PhaseHooks = {
 const categorizeHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext): string => {
     const { config } = ctx;
-    const parts = [
-      'Categorize the extracted papers and apply tags.',
-    ];
+    const parts = ["Categorize the extracted papers and apply tags."];
     if (config.question) {
       parts.push(`Context: ${config.question}`);
     }
     parts.push(
-      '\nFor each paper:',
-      '- Suggest relevant tags based on methodology, domain, and findings',
-      '- Identify which sub-collection it belongs to',
-      '\nList proposed categorizations clearly.',
+      "\nFor each paper:",
+      "- Suggest relevant tags based on methodology, domain, and findings",
+      "- Identify which sub-collection it belongs to",
+      "\nList proposed categorizations clearly.",
     );
-    return parts.join('\n\n');
+    return parts.join("\n\n");
   },
 
   parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
@@ -142,14 +174,12 @@ const categorizeHooks: PhaseHooks = {
 const digestHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext): string => {
     const { config, phaseOutputs, subTaskOutputs } = ctx;
-    const extractOutputs = subTaskOutputs['extract'] || {};
+    const extractOutputs = subTaskOutputs["extract"] || {};
     const count = Object.keys(extractOutputs).length;
-    const relateOutput = phaseOutputs['relate'] || '';
-    const categorizeOutput = phaseOutputs['categorize'] || '';
+    const relateOutput = phaseOutputs["relate"] || "";
+    const categorizeOutput = phaseOutputs["categorize"] || "";
 
-    const parts = [
-      `Generate a digest report summarizing ${count} papers.`,
-    ];
+    const parts = [`Generate a digest report summarizing ${count} papers.`];
     if (config.question) {
       parts.push(`Focus: ${config.question}`);
     }
@@ -160,13 +190,13 @@ const digestHooks: PhaseHooks = {
       parts.push(`\n## Categorization\n${categorizeOutput.slice(0, 2000)}`);
     }
     parts.push(
-      '\nCreate a structured summary report with:',
-      '- Overview of the collection',
-      '- Key themes and patterns',
-      '- Notable individual papers',
-      '- Suggestions for further reading',
+      "\nCreate a structured summary report with:",
+      "- Overview of the collection",
+      "- Key themes and patterns",
+      "- Notable individual papers",
+      "- Suggestions for further reading",
     );
-    return parts.join('\n\n');
+    return parts.join("\n\n");
   },
 
   parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
@@ -176,50 +206,56 @@ const digestHooks: PhaseHooks = {
 
 export const literatureScanPreset: PipelinePreset = {
   definition: {
-    type: 'literature-scan',
-    label: 'Literature Scan',
-    description: 'Batch extract, classify, and summarize papers from a collection or selection.',
+    type: "literature-scan",
+    label: "Literature Scan",
+    description:
+      "Batch extract, classify, and summarize papers from a collection or selection.",
     phases: [
       {
-        id: 'collect',
-        label: 'Collect',
+        id: "collect",
+        label: "Collect",
         allowedTools: COLLECT_TOOLS,
-        fallbackPrompt: 'You are a literature collection assistant. Identify and list all papers in the target collection or selection.',
+        fallbackPrompt:
+          "You are a literature collection assistant. Identify and list all papers in the target collection or selection.",
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_EXTRACT,
       },
       {
-        id: 'extract',
-        label: 'Extract',
+        id: "extract",
+        label: "Extract",
         allowedTools: EXTRACT_TOOLS,
-        fallbackPrompt: 'You are a paper extraction assistant. Extract structured information from each paper: title, authors, methodology, key findings, keywords.',
+        fallbackPrompt:
+          "You are a paper extraction assistant. Extract structured information from each paper: title, authors, methodology, key findings, keywords.",
         disableForceSynthesis: true,
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_EXTRACT,
       },
       {
-        id: 'relate',
-        label: 'Relate',
+        id: "relate",
+        label: "Relate",
         allowedTools: RELATE_TOOLS,
-        fallbackPrompt: 'You are a literature relationship analyst. Discover connections and patterns among the extracted papers.',
+        fallbackPrompt:
+          "You are a literature relationship analyst. Discover connections and patterns among the extracted papers.",
         disableForceSynthesis: false,
         disableVerification: true,
       },
       {
-        id: 'categorize',
-        label: 'Categorize',
+        id: "categorize",
+        label: "Categorize",
         allowedTools: CATEGORIZE_TOOLS,
-        fallbackPrompt: 'You are a literature classification assistant. Categorize papers by theme, methodology, and domain, and suggest tags.',
+        fallbackPrompt:
+          "You are a literature classification assistant. Categorize papers by theme, methodology, and domain, and suggest tags.",
         disableForceSynthesis: false,
         disableVerification: true,
       },
       {
-        id: 'digest',
-        label: 'Digest',
+        id: "digest",
+        label: "Digest",
         allowedTools: DIGEST_TOOLS,
-        fallbackPrompt: 'You are a literature digest writer. Synthesize all findings into a comprehensive summary report. Create a Zotero note with the report.',
+        fallbackPrompt:
+          "You are a literature digest writer. Synthesize all findings into a comprehensive summary report. Create a Zotero note with the report.",
         disableForceSynthesis: false,
         disableVerification: true,
       },
@@ -235,12 +271,13 @@ export const literatureScanPreset: PipelinePreset = {
   },
 
   beforePipeline: async (config, _sessionId) => {
-    const { outputCollectionId, subCollectionId } = await createOutputCollections({
-      prefix: 'Scan',
-      subName: 'Digest',
-      question: config.question,
-      condition: !config.collectionId && !!config.question,
-    });
+    const { outputCollectionId, subCollectionId } =
+      await createOutputCollections({
+        prefix: "Scan",
+        subName: "Digest",
+        question: config.question,
+        condition: !config.collectionId && !!config.question,
+      });
 
     return {
       initialState: { extractedPapers: [], paperCount: 0 },
@@ -250,18 +287,21 @@ export const literatureScanPreset: PipelinePreset = {
   },
 
   buildResult: async (state: RunState): Promise<PipelineResult> => {
-    const digestContent = state.phaseOutputs['digest'] || '';
-    const extractOutputs = state.subTaskOutputs['extract'] || {};
+    const digestContent = state.phaseOutputs["digest"] || "";
+    const extractOutputs = state.subTaskOutputs["extract"] || {};
 
     return {
       sessionId: state.sessionId,
-      pipelineType: 'literature-scan',
+      pipelineType: "literature-scan",
       data: {
         paperCount: Object.keys(extractOutputs).length,
-        relationships: state.phaseOutputs['relate'] || '',
-        categorization: state.phaseOutputs['categorize'] || '',
+        relationships: state.phaseOutputs["relate"] || "",
+        categorization: state.phaseOutputs["categorize"] || "",
       },
-      reportContent: typeof digestContent === 'string' ? digestContent : String(digestContent),
+      reportContent:
+        typeof digestContent === "string"
+          ? digestContent
+          : String(digestContent),
       completedAt: Date.now(),
     };
   },

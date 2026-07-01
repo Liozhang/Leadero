@@ -15,7 +15,7 @@ import type {
   PipelinePhaseState,
   PipelineProgressEvent,
   RunState,
-} from './types';
+} from "./types";
 
 /** Return type from preset.beforePipeline — duplicated here to avoid coupling. */
 export interface BeforePipelineResult {
@@ -33,7 +33,11 @@ export function buildRunState(
   config: PipelineConfig,
   sessionId: string,
   evidenceStore: any,
-  report: (detail: string, iteration?: number, extra?: Record<string, any>) => void,
+  report: (
+    detail: string,
+    iteration?: number,
+    extra?: Record<string, any>,
+  ) => void,
   onProgress: ((event: PipelineProgressEvent) => void) | undefined,
   agent: any,
   queueId: string,
@@ -69,7 +73,11 @@ export function buildRunStateFromCheckpoint(
   config: PipelineConfig,
   sessionId: string,
   evidenceStore: any,
-  report: (detail: string, iteration?: number, extra?: Record<string, any>) => void,
+  report: (
+    detail: string,
+    iteration?: number,
+    extra?: Record<string, any>,
+  ) => void,
   onProgress: ((event: PipelineProgressEvent) => void) | undefined,
   agent: any,
   queueId: string,
@@ -90,7 +98,10 @@ export function buildRunStateFromCheckpoint(
     outputCollectionId: session.outputCollectionId,
     subCollectionId: session.subCollectionId,
     subIndexTracker: { value: phaseState.currentSubIndex },
-    mutable: { ...(phaseState.metadata || {}), _evidenceSerialized: phaseState.evidenceSerialized },
+    mutable: {
+      ...(phaseState.metadata || {}),
+      _evidenceSerialized: phaseState.evidenceSerialized,
+    },
     runtimeAgent: agent,
   };
 }
@@ -107,8 +118,10 @@ export function buildPhaseState(
   phaseIndex: number,
   subIndex: number,
 ): PipelinePhaseState {
-  const tree = state.mutable._hypothesisTree as { serialize?: () => string } | undefined;
-  if (tree && typeof tree.serialize === 'function') {
+  const tree = state.mutable._hypothesisTree as
+    | { serialize?: () => string }
+    | undefined;
+  if (tree && typeof tree.serialize === "function") {
     try {
       state.mutable._hypothesisTreeSerialized = tree.serialize();
     } catch {
@@ -124,7 +137,10 @@ export function buildPhaseState(
     currentPhaseIndex: phaseIndex,
     currentSubIndex: subIndex,
     evidenceSerialized: state.evidenceStore.serialize(),
-    actionLog: state.actionLog.length > 200 ? state.actionLog.slice(-200) : state.actionLog,
+    actionLog:
+      state.actionLog.length > 200
+        ? state.actionLog.slice(-200)
+        : state.actionLog,
     // Shallow-copy mutable and drop the HypothesisTree *instance* from the
     // serialized form — its data is already captured in _hypothesisTreeSerialized.
     // The instance stays on state.mutable at runtime (buildResult still reads it).

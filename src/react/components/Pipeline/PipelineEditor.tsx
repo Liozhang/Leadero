@@ -5,14 +5,14 @@
  * Debounced parse + validate (Promise.all). Errors surface to UI + toast.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useSetAtom } from 'jotai';
-import { bridgeRequest } from '../../utils/bridge';
-import { getString, friendlyErrorMessage } from '../../utils/locale';
-import { addToastAtom } from '../../atoms/chat';
-import { formatCategory } from './categories';
-import type { Pipeline } from '../../../core/protocol/types';
-import type { ParsedPipeline } from '../../../core/protocol/MarkdownPipelineParser';
+import React, { useState, useEffect, useRef } from "react";
+import { useSetAtom } from "jotai";
+import { bridgeRequest } from "../../utils/bridge";
+import { getString, friendlyErrorMessage } from "../../utils/locale";
+import { addToastAtom } from "../../atoms/chat";
+import { formatCategory } from "./categories";
+import type { Pipeline } from "../../../core/protocol/types";
+import type { ParsedPipeline } from "../../../core/protocol/MarkdownPipelineParser";
 
 interface Props {
   pipelineId: string;
@@ -20,15 +20,18 @@ interface Props {
   onSave: (changes: { updatedAt?: number }) => void;
 }
 
-type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
+type LoadState = "loading" | "ready" | "not-found" | "error";
 
 export default function PipelineEditor({ pipelineId, onSave }: Props) {
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
-  const [markdown, setMarkdown] = useState('');
+  const [markdown, setMarkdown] = useState("");
   const [parsed, setParsed] = useState<ParsedPipeline | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
-  const [validation, setValidation] = useState<{ valid: boolean; warnings: string[] } | null>(null);
-  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [validation, setValidation] = useState<{
+    valid: boolean;
+    warnings: string[];
+  } | null>(null);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
   const [saving, setSaving] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,26 +40,32 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
   // Load pipeline
   useEffect(() => {
     let cancelled = false;
-    setLoadState('loading');
+    setLoadState("loading");
     setPipeline(null);
-    bridgeRequest<Pipeline>('pipeline.get', { id: pipelineId }).then(p => {
-      if (cancelled) return;
-      if (p) {
-        setPipeline(p);
-        setMarkdown(p?.markdownSource ?? '');
-        setLoadState('ready');
-      } else {
-        setLoadState('not-found');
-      }
-    }).catch(e => {
-      if (cancelled) return;
-      setLoadState('error');
-      addToast({
-        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-load-failed-pipeline'),
-        severity: 'error',
+    bridgeRequest<Pipeline>("pipeline.get", { id: pipelineId })
+      .then((p) => {
+        if (cancelled) return;
+        if (p) {
+          setPipeline(p);
+          setMarkdown(p?.markdownSource ?? "");
+          setLoadState("ready");
+        } else {
+          setLoadState("not-found");
+        }
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setLoadState("error");
+        addToast({
+          message: e?.message
+            ? friendlyErrorMessage(e.message)
+            : getString("pipeline-load-failed-pipeline"),
+          severity: "error",
+        });
       });
-    });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [pipelineId, addToast, retryCount]);
 
   // Debounced parse + validate (Promise.all for parallelism)
@@ -72,8 +81,8 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
     debounceRef.current = setTimeout(async () => {
       try {
         const [parseResult, validateResult] = await Promise.all([
-          bridgeRequest('pipeline.parseMarkdown', { markdown }),
-          bridgeRequest('pipeline.validate', { markdown }),
+          bridgeRequest("pipeline.parseMarkdown", { markdown }),
+          bridgeRequest("pipeline.validate", { markdown }),
         ]);
         if (cancelled) return;
         setParsed(parseResult);
@@ -82,7 +91,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       } catch (e: any) {
         if (cancelled) return;
         setParsed(null);
-        setParseError(e?.message ?? getString('pipeline-parse-failed'));
+        setParseError(e?.message ?? getString("pipeline-parse-failed"));
       }
     }, 300);
     return () => {
@@ -95,49 +104,62 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
     if (!pipeline) return;
     setSaving(true);
     try {
-      await bridgeRequest('pipeline.update', {
+      await bridgeRequest("pipeline.update", {
         id: pipelineId,
         markdown,
-        changeSummary: getString('pipeline-editor-change-summary'),
+        changeSummary: getString("pipeline-editor-change-summary"),
       });
-      addToast({ message: getString('pipeline-pipeline-saved'), severity: 'success' });
+      addToast({
+        message: getString("pipeline-pipeline-saved"),
+        severity: "success",
+      });
       const newUpdatedAt = Date.now();
-      setPipeline(prev => prev ? {
-        ...prev,
-        version: prev.version + 1,
-        markdownSource: markdown,
-        updatedAt: newUpdatedAt,
-      } : prev);
+      setPipeline((prev) =>
+        prev
+          ? {
+              ...prev,
+              version: prev.version + 1,
+              markdownSource: markdown,
+              updatedAt: newUpdatedAt,
+            }
+          : prev,
+      );
       onSave({ updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
-        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-save-failed-pipeline'),
-        severity: 'error',
+        message: e?.message
+          ? friendlyErrorMessage(e.message)
+          : getString("pipeline-save-failed-pipeline"),
+        severity: "error",
       });
     } finally {
       setSaving(false);
     }
   };
 
-  if (loadState === 'loading') {
-    return <div className="common-loading">{getString('common-loading')}</div>;
+  if (loadState === "loading") {
+    return <div className="common-loading">{getString("common-loading")}</div>;
   }
-  if (loadState === 'error') {
+  if (loadState === "error") {
     return (
       <div className="pipeline-error-row">
-        <div className="pipeline-error">{getString('pipeline-load-failed')}</div>
+        <div className="pipeline-error">
+          {getString("pipeline-load-failed")}
+        </div>
         <button
-          onClick={() => setRetryCount(c => c + 1)}
+          onClick={() => setRetryCount((c) => c + 1)}
           className="pipeline-retry-btn"
         >
-          {getString('btn-retry')}
+          {getString("btn-retry")}
         </button>
       </div>
     );
   }
-  if (loadState === 'not-found' || !pipeline) {
+  if (loadState === "not-found" || !pipeline) {
     return (
-      <div className="pipeline-empty">{getString('pipeline-pipeline-not-found')}</div>
+      <div className="pipeline-empty">
+        {getString("pipeline-pipeline-not-found")}
+      </div>
     );
   }
 
@@ -147,43 +169,47 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
       <div className="pipeline-editor-meta">
         <span>v{pipeline.version}</span>
         <span>·</span>
-        <span>{pipeline.category ? formatCategory(pipeline.category) : '-'}</span>
+        <span>
+          {pipeline.category ? formatCategory(pipeline.category) : "-"}
+        </span>
       </div>
 
       {parseError && (
         <div className="pipeline-error-block">
-          {getString('pipeline-parse-error-prefix')}: {parseError}
+          {getString("pipeline-parse-error-prefix")}: {parseError}
         </div>
       )}
 
       {validation && validation.warnings.length > 0 && (
         <div className="pipeline-warning-block">
-          {validation.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
+          {validation.warnings.map((w, i) => (
+            <div key={i}>⚠ {w}</div>
+          ))}
         </div>
       )}
 
       <div className="pipeline-markdown-row">
         <div className="pipeline-pane">
           <div className="pipeline-pane-label">
-            {getString('pipeline-markdown-source')}
+            {getString("pipeline-markdown-source")}
           </div>
           <textarea
             value={markdown}
-            onChange={e => setMarkdown(e.target.value)}
+            onChange={(e) => setMarkdown(e.target.value)}
             className="pipeline-markdown-textarea"
-            placeholder={getString('pipeline-markdown-placeholder')}
+            placeholder={getString("pipeline-markdown-placeholder")}
           />
         </div>
 
         <div className="pipeline-pane">
           <div className="pipeline-pane-label">
-            {getString('pipeline-parse-preview')}
+            {getString("pipeline-parse-preview")}
           </div>
           <div className="pipeline-preview-content">
             {parsed ? (
               <>
                 <div className="pipeline-preview-title">
-                  {parsed.name || getString('pipeline-untitled')}
+                  {parsed.name || getString("pipeline-untitled")}
                 </div>
                 {(parsed.steps ?? []).map((s, i) => (
                   <div key={i} className="pipeline-preview-step">
@@ -193,24 +219,27 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
                         → {s.protocolId}
                       </span>
                     )}
-                    {s.parametersOverride && Object.keys(s.parametersOverride).length > 0 && (
-                      <span className="pipeline-preview-step-ref">
-                        {JSON.stringify(s.parametersOverride)}
-                      </span>
-                    )}
+                    {s.parametersOverride &&
+                      Object.keys(s.parametersOverride).length > 0 && (
+                        <span className="pipeline-preview-step-ref">
+                          {JSON.stringify(s.parametersOverride)}
+                        </span>
+                      )}
                   </div>
                 ))}
                 {parsed.notes && parsed.notes.length > 0 && (
                   <div className="pipeline-preview-notes">
-                    {parsed.notes.map((n: string, i: number) => <div key={i}>· {n}</div>)}
+                    {parsed.notes.map((n: string, i: number) => (
+                      <div key={i}>· {n}</div>
+                    ))}
                   </div>
                 )}
               </>
             ) : (
               <div className="pipeline-empty">
                 {parseError
-                  ? getString('pipeline-parse-failed-preview')
-                  : getString('pipeline-empty-markdown')}
+                  ? getString("pipeline-parse-failed-preview")
+                  : getString("pipeline-empty-markdown")}
               </div>
             )}
           </div>
@@ -223,7 +252,9 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
           disabled={saving}
           className="pipeline-save-btn"
         >
-          {saving ? getString('pipeline-saving') : getString('pipeline-save-with-snapshot')}
+          {saving
+            ? getString("pipeline-saving")
+            : getString("pipeline-save-with-snapshot")}
         </button>
       </div>
     </div>

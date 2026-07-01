@@ -16,21 +16,21 @@
  *   - Explicit phase index tracking: loop counter, no heuristic inference
  */
 
-import promptTemplateManager from '../prompt/PromptTemplateManager';
+import promptTemplateManager from "../prompt/PromptTemplateManager";
 import {
   createProgressQueue,
   updateProgress,
   completeQueue,
   failQueue,
-} from '../../utils/progressQueue';
-import { getString } from '../../utils/locale';
-import { truncate } from '../../utils/truncate';
-import MemoryStore from '../memory/MemoryStore';
+} from "../../utils/progressQueue";
+import { getString } from "../../utils/locale";
+import { truncate } from "../../utils/truncate";
+import MemoryStore from "../memory/MemoryStore";
 import {
   buildRunState,
   buildRunStateFromCheckpoint,
-} from './PipelineStateBuilder';
-import type { BeforePipelineResult } from './PipelineStateBuilder';
+} from "./PipelineStateBuilder";
+import type { BeforePipelineResult } from "./PipelineStateBuilder";
 import {
   saveSession,
   savePhaseState,
@@ -39,18 +39,18 @@ import {
   querySessions,
   getSession,
   deleteSession,
-} from './PipelinePersistence';
+} from "./PipelinePersistence";
 
 /** Map backend phase IDs to frontend display names (matches PHASE_ORDER in SubtaskList.tsx) */
 const PHASE_DISPLAY_NAMES: Record<string, string> = {
-  exploration: 'exploration',
-  investigation: 'deep-dive',
-  outline: 'outline',
-  'section-writing': 'writing',
-  review: 'review',
+  exploration: "exploration",
+  investigation: "deep-dive",
+  outline: "outline",
+  "section-writing": "writing",
+  review: "review",
 };
 
-import type { AgentAction } from '../../types/agent';
+import type { AgentAction } from "../../types/agent";
 import type {
   PipelinePreset,
   PipelineConfig,
@@ -64,7 +64,7 @@ import type {
   PhaseContext,
   SubTaskDef,
   PipelineStatus,
-} from './types';
+} from "./types";
 
 // ── Singleton ──
 
@@ -113,32 +113,36 @@ class PipelineEngine {
   ): Promise<PipelineResult> {
     if (this.runningSessions.size > 0) {
       return {
-        sessionId: '',
+        sessionId: "",
         pipelineType: preset.definition.type,
-        data: { error: 'already_running' },
+        data: { error: "already_running" },
         completedAt: Date.now(),
       };
     }
 
-    const sessionId = preassignedSessionId || this.generateSessionId(preset.definition.type);
+    const sessionId =
+      preassignedSessionId || this.generateSessionId(preset.definition.type);
     this.cancelTokens.set(sessionId, { aborted: false });
     this.runningSessions.set(sessionId, true);
 
     let state: RunState | null = null;
-    let queueId: string = '';
+    let queueId: string = "";
 
     // running is set above via runningSessions.set()
 
     try {
       // ── Pre-pipeline setup (preset-specific) ──
-      const setupResult: BeforePipelineResult = await (preset.beforePipeline?.(config, sessionId) ?? Promise.resolve({}));
+      const setupResult: BeforePipelineResult = await (preset.beforePipeline?.(
+        config,
+        sessionId,
+      ) ?? Promise.resolve({}));
 
       // ── Save initial session ──
       await saveSession(sessionId, {
         sessionId,
         pipelineType: preset.definition.type,
         question: config.question,
-        status: 'executing',
+        status: "executing",
         createdAt: Date.now(),
         updatedAt: Date.now(),
         config,
@@ -150,13 +154,18 @@ class PipelineEngine {
       queueId = createProgressQueue(
         `${preset.definition.label}: ${config.question.slice(0, 30)}...`,
         1,
-        'chrome://zotero/skin/16/universal/process.svg',
+        "chrome://zotero/skin/16/universal/process.svg",
       );
 
-      const report = this.createReportFn(queueId, onProgress, preset.definition.type, sessionId);
+      const report = this.createReportFn(
+        queueId,
+        onProgress,
+        preset.definition.type,
+        sessionId,
+      );
 
       // ── Create EvidenceStore ──
-      const { EvidenceStore } = await import('../research/EvidenceStore');
+      const { EvidenceStore } = await import("../research/EvidenceStore");
       const evidenceStore = new EvidenceStore(
         sessionId,
         setupResult.outputCollectionId,
@@ -164,12 +173,23 @@ class PipelineEngine {
       );
 
       // ── Create AgentEngine (isolated from chat singleton) ──
-      const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
+      const { AgentEngine: AgentEngineClass } =
+        await import("../agent/AgentEngine");
       const agent = new AgentEngineClass();
       this.activeAgent = agent;
 
       // ── Build RunState ──
-      state = buildRunState(preset, config, sessionId, evidenceStore, report, onProgress, agent, queueId, setupResult);
+      state = buildRunState(
+        preset,
+        config,
+        sessionId,
+        evidenceStore,
+        report,
+        onProgress,
+        agent,
+        queueId,
+        setupResult,
+      );
 
       // ── Post-init hook (preset-specific, needs evidenceStore) ──
       // Runs after RunState/EvidenceStore exist, before initial checkpoint.
@@ -178,7 +198,9 @@ class PipelineEngine {
         try {
           await preset.afterInit(state);
         } catch (e) {
-          Zotero.debug(`[Leadero] Pipeline afterInit failed (non-blocking): ${e}`);
+          Zotero.debug(
+            `[Leadero] Pipeline afterInit failed (non-blocking): ${e}`,
+          );
         }
       }
 
@@ -190,7 +212,7 @@ class PipelineEngine {
       // bridge captures to route subsequent events. The previous extra empty
       // detail event below overwrote this text with '', leaving the UI showing
       // a bare spinner until the next phase event arrived.
-      report('Starting pipeline...');
+      report("Starting pipeline...");
 
       // ── Run all phases ──
       const result = await this.runPhases(agent, preset, state, 0, 0);
@@ -203,28 +225,40 @@ class PipelineEngine {
         try {
           await state.evidenceStore.flush();
           const currentIdx = Object.keys(state.phaseOutputs).length;
-          await savePhaseState(sessionId, state, currentIdx, state.subIndexTracker.value);
+          await savePhaseState(
+            sessionId,
+            state,
+            currentIdx,
+            state.subIndexTracker.value,
+          );
         } catch {
           // Best effort — don't let flush failure mask original error
         }
       }
 
-      const status: PipelineStatus = errorMsg === 'cancelled' ? 'paused' : 'failed';
+      const status: PipelineStatus =
+        errorMsg === "cancelled" ? "paused" : "failed";
       await saveSession(sessionId, {
         status,
-        error: errorMsg !== 'cancelled' ? errorMsg : undefined,
+        error: errorMsg !== "cancelled" ? errorMsg : undefined,
         updatedAt: Date.now(),
       });
 
       if (queueId) {
-        failQueue(queueId, status === 'paused' ? 'Paused — resumable' : 'Failed');
+        failQueue(
+          queueId,
+          status === "paused" ? "Paused — resumable" : "Failed",
+        );
       }
 
       onProgress?.({
         pipelineType: preset.definition.type,
-        stage: 'error',
-        type: 'detail',
-        detail: errorMsg === 'cancelled' ? 'Paused — can resume' : `Error: ${errorMsg}`,
+        stage: "error",
+        type: "detail",
+        detail:
+          errorMsg === "cancelled"
+            ? "Paused — can resume"
+            : `Error: ${errorMsg}`,
         sessionId,
       });
 
@@ -251,7 +285,7 @@ class PipelineEngine {
     if (this.runningSessions.size > 0) {
       return {
         sessionId,
-        pipelineType: '',
+        pipelineType: "",
         data: {},
         completedAt: Date.now(),
       };
@@ -260,11 +294,16 @@ class PipelineEngine {
     this.runningSessions.set(sessionId, true);
     this.cancelTokens.set(sessionId, { aborted: false });
 
-    let queueId = '';
+    let queueId = "";
 
     try {
       const session = await getSession(sessionId);
-      if (!session || (session.status !== 'paused' && session.status !== 'executing' && session.status !== 'failed')) {
+      if (
+        !session ||
+        (session.status !== "paused" &&
+          session.status !== "executing" &&
+          session.status !== "failed")
+      ) {
         throw new Error(`Session ${sessionId} not found or not resumable`);
       }
 
@@ -283,14 +322,16 @@ class PipelineEngine {
       const pipelineType = session.pipelineType;
 
       // ── Get preset ──
-      const { getPreset } = await import('./presets');
+      const { getPreset } = await import("./presets");
       const preset = getPreset(pipelineType);
       if (!preset) {
-        throw new Error(`No preset registered for pipeline type: ${pipelineType}`);
+        throw new Error(
+          `No preset registered for pipeline type: ${pipelineType}`,
+        );
       }
 
       // ── Restore EvidenceStore ──
-      const { EvidenceStore } = await import('../research/EvidenceStore');
+      const { EvidenceStore } = await import("../research/EvidenceStore");
       const evidenceStore = new EvidenceStore(
         sessionId,
         session.outputCollectionId,
@@ -301,7 +342,8 @@ class PipelineEngine {
       }
 
       // ── Create AgentEngine ──
-      const { AgentEngine: AgentEngineClass } = await import('../agent/AgentEngine');
+      const { AgentEngine: AgentEngineClass } =
+        await import("../agent/AgentEngine");
       const agent = new AgentEngineClass();
       this.activeAgent = agent;
 
@@ -309,27 +351,44 @@ class PipelineEngine {
       queueId = createProgressQueue(
         `Resuming: ${config.question.slice(0, 30)}...`,
         1,
-        'chrome://zotero/skin/16/universal/process.svg',
+        "chrome://zotero/skin/16/universal/process.svg",
       );
 
-      const report = this.createReportFn(queueId, onProgress, pipelineType, sessionId);
+      const report = this.createReportFn(
+        queueId,
+        onProgress,
+        pipelineType,
+        sessionId,
+      );
 
       // ── Build RunState from checkpoint ──
       const state = buildRunStateFromCheckpoint(
-        preset, config, sessionId, evidenceStore, report, onProgress, agent, queueId,
-        session, phaseState,
+        preset,
+        config,
+        sessionId,
+        evidenceStore,
+        report,
+        onProgress,
+        agent,
+        queueId,
+        session,
+        phaseState,
       );
 
       // ── Resume-specific state rebuild (preset hook) ──
       await preset.onResume?.(state);
 
       // ── Update session status ──
-      await saveSession(sessionId, { status: 'executing', error: undefined, updatedAt: Date.now() });
+      await saveSession(sessionId, {
+        status: "executing",
+        error: undefined,
+        updatedAt: Date.now(),
+      });
 
       // report() carries sessionId so the bridge can route subsequent events;
       // using a real label here (instead of an empty detail that overwrites
       // prior progress text) keeps the UI informative on resume.
-      report('Resuming pipeline...');
+      report("Resuming pipeline...");
 
       // ── Replay phase events for already-completed phases ──
       // The UI derives phase completion from the phaseEvents history
@@ -343,13 +402,19 @@ class PipelineEngine {
       // active. emitPhase is a pure onProgress emission (no state
       // mutation), so replay is safe.
       const phasesToReplay = preset.definition.phases;
-      for (let i = 0; i < phaseState.currentPhaseIndex && i < phasesToReplay.length; i++) {
+      for (
+        let i = 0;
+        i < phaseState.currentPhaseIndex && i < phasesToReplay.length;
+        i++
+      ) {
         this.emitPhase(state, phasesToReplay[i], i, phasesToReplay.length);
       }
 
       // ── Continue from checkpoint ──
       const result = await this.runPhases(
-        agent, preset, state,
+        agent,
+        preset,
+        state,
         phaseState.currentPhaseIndex,
         phaseState.currentSubIndex,
       );
@@ -357,11 +422,15 @@ class PipelineEngine {
       return result;
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
-      await saveSession(sessionId, { status: 'paused', error: errorMsg, updatedAt: Date.now() });
-      if (queueId) failQueue(queueId, 'Resumed pipeline failed');
+      await saveSession(sessionId, {
+        status: "paused",
+        error: errorMsg,
+        updatedAt: Date.now(),
+      });
+      if (queueId) failQueue(queueId, "Resumed pipeline failed");
       return {
         sessionId,
-        pipelineType: '',
+        pipelineType: "",
         data: {},
         completedAt: Date.now(),
       };
@@ -379,14 +448,20 @@ class PipelineEngine {
       if (token) {
         // Running session: signal via token + active agent.
         token.aborted = true;
-        if (this.activeAgent && typeof this.activeAgent.cancelExecution === 'function') {
+        if (
+          this.activeAgent &&
+          typeof this.activeAgent.cancelExecution === "function"
+        ) {
           this.activeAgent.cancelExecution();
         }
       } else {
         // Ghost session: no active token — mark as cancelled directly.
         // Do NOT touch activeAgent here: it belongs to whatever session is
         // currently running (possibly a different one). See H2.
-        await saveSession(sessionId, { status: 'cancelled' as PipelineStatus, updatedAt: Date.now() });
+        await saveSession(sessionId, {
+          status: "cancelled" as PipelineStatus,
+          updatedAt: Date.now(),
+        });
         await deletePhaseState(sessionId);
       }
     } else {
@@ -394,7 +469,10 @@ class PipelineEngine {
       for (const token of this.cancelTokens.values()) {
         token.aborted = true;
       }
-      if (this.activeAgent && typeof this.activeAgent.cancelExecution === 'function') {
+      if (
+        this.activeAgent &&
+        typeof this.activeAgent.cancelExecution === "function"
+      ) {
         this.activeAgent.cancelExecution();
       }
     }
@@ -404,7 +482,7 @@ class PipelineEngine {
   async listSessions(pipelineType?: string): Promise<PipelineSession[]> {
     const sessions = await querySessions();
     if (pipelineType) {
-      return sessions.filter(s => s.pipelineType === pipelineType);
+      return sessions.filter((s) => s.pipelineType === pipelineType);
     }
     return sessions;
   }
@@ -423,12 +501,17 @@ class PipelineEngine {
   async initialize(): Promise<void> {
     try {
       const sessions = await this.listSessions();
-      const ghosts = sessions.filter(s => s.status === 'executing');
+      const ghosts = sessions.filter((s) => s.status === "executing");
       for (const session of ghosts) {
-        await saveSession(session.sessionId, { status: 'paused', updatedAt: Date.now() });
+        await saveSession(session.sessionId, {
+          status: "paused",
+          updatedAt: Date.now(),
+        });
       }
       if (ghosts.length > 0) {
-        Zotero.debug(`[Leadero] Pipeline: recovered ${ghosts.length} ghost session(s)`);
+        Zotero.debug(
+          `[Leadero] Pipeline: recovered ${ghosts.length} ghost session(s)`,
+        );
       }
     } catch (e) {
       Zotero.debug(`[Leadero] Pipeline: ghost recovery failed: ${e}`);
@@ -438,7 +521,9 @@ class PipelineEngine {
   /** List paused or executing sessions (resumable candidates). */
   async listPausedSessions(): Promise<PipelineSession[]> {
     const sessions = await this.listSessions();
-    return sessions.filter(s => s.status === 'paused' || s.status === 'executing');
+    return sessions.filter(
+      (s) => s.status === "paused" || s.status === "executing",
+    );
   }
 
   /** Delete all sessions; returns the number of sessions removed. */
@@ -473,27 +558,40 @@ class PipelineEngine {
       const phaseHooks = hooks[phase.id];
 
       if (!phaseHooks) {
-        state.report(`Phase ${i + 1}/${definition.phases.length}: ${phase.label} — no hooks defined, skipping`);
+        state.report(
+          `Phase ${i + 1}/${definition.phases.length}: ${phase.label} — no hooks defined, skipping`,
+        );
         continue;
       }
 
       this.emitPhase(state, phase, i, definition.phases.length);
-      state.report(`Phase ${i + 1}/${definition.phases.length}: ${phase.label}`);
+      state.report(
+        `Phase ${i + 1}/${definition.phases.length}: ${phase.label}`,
+      );
 
       try {
         // ── Pause before if requested ──
         if (phase.pauseBefore) {
           await savePhaseState(state.sessionId, state, i, 0);
-          await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
+          await saveSession(state.sessionId, {
+            status: "paused",
+            updatedAt: Date.now(),
+          });
           state.onProgress?.({
             pipelineType: definition.type,
-            stage: 'waiting_user',
-            type: 'detail',
+            stage: "waiting_user",
+            type: "detail",
             detail: `Waiting for confirmation before ${phase.label}`,
-            phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+            phase: {
+              id: phase.id,
+              name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
+              label: phase.label,
+              index: i + 1,
+              total: definition.phases.length,
+            },
             sessionId: state.sessionId,
           });
-          completeQueue(state.queueId, 'Paused — awaiting confirmation');
+          completeQueue(state.queueId, "Paused — awaiting confirmation");
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
@@ -505,7 +603,13 @@ class PipelineEngine {
         // ── Execute phase ──
         // (with resume optimization — see runPhaseWithResumeReuse)
         const phaseResult = await this.runPhaseWithResumeReuse(
-          agent, phase, phaseHooks, state, i, preset, startPhase,
+          agent,
+          phase,
+          phaseHooks,
+          state,
+          i,
+          preset,
+          startPhase,
         );
 
         // ── Handle runtime truncation pause ──
@@ -515,8 +619,11 @@ class PipelineEngine {
           // the entire phase.
           state.phaseOutputs[phase.id] = phaseResult.output;
           await savePhaseState(state.sessionId, state, i, 0);
-          await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
-          completeQueue(state.queueId, 'Paused — context limit');
+          await saveSession(state.sessionId, {
+            status: "paused",
+            updatedAt: Date.now(),
+          });
+          completeQueue(state.queueId, "Paused — context limit");
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
@@ -528,25 +635,38 @@ class PipelineEngine {
         state.phaseOutputs[phase.id] = phaseResult.output;
 
         // ── Phase-level loop (e.g. outline self-review) ──
-        if (phase.loop && phase.loop.level === 'phase') {
+        if (phase.loop && phase.loop.level === "phase") {
           const loopConfig = phase.loop;
           let loopIter = state.mutable._phaseLoopIteration ?? 0;
           let currentOutput = phaseResult.output;
 
           while (loopIter < loopConfig.maxIterations) {
             try {
-              if (!loopConfig.shouldContinue(currentOutput, state.mutable)) break;
-            } catch { break; }
+              if (!loopConfig.shouldContinue(currentOutput, state.mutable))
+                break;
+            } catch {
+              break;
+            }
             loopIter++;
             state.mutable._phaseLoopIteration = loopIter;
             state.report(
               `${phase.label} improvement round ${loopIter}`,
               loopIter,
-              { phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length } },
+              {
+                phase: {
+                  id: phase.id,
+                  name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
+                  label: phase.label,
+                  index: i + 1,
+                  total: definition.phases.length,
+                },
+              },
             );
 
             const ctx: PhaseContext = {
-              config: state.config, phase, phaseOutputs: state.phaseOutputs,
+              config: state.config,
+              phase,
+              phaseOutputs: state.phaseOutputs,
               subTaskOutputs: state.subTaskOutputs,
               evidenceManifest: state.evidenceStore.getManifestSummary(),
               mutable: state.mutable,
@@ -555,7 +675,15 @@ class PipelineEngine {
               ? await phaseHooks.buildLoopMessage(ctx, currentOutput)
               : await phaseHooks.buildMessage(ctx);
 
-            const loopResult = await this.runPhaseOnce(agent, phase, phaseHooks, state, i, preset, loopMessage);
+            const loopResult = await this.runPhaseOnce(
+              agent,
+              phase,
+              phaseHooks,
+              state,
+              i,
+              preset,
+              loopMessage,
+            );
 
             if (loopResult.truncated) {
               phaseResult.output = loopResult.output;
@@ -581,25 +709,43 @@ class PipelineEngine {
           const maxSub = phase.maxSubTasks ?? phaseResult.subTasks.length;
           const subTasks = phaseResult.subTasks.slice(0, maxSub);
           // startSub > 0 means we're resuming mid-subtask (only relevant when i === startPhase)
-          const resumeFromSub = (i === startPhase && startSub > 0) ? startSub : 0;
+          const resumeFromSub = i === startPhase && startSub > 0 ? startSub : 0;
 
           // Send sub-task labels (dimensions/sections) to frontend for progress display
-          const subTaskLabels = subTasks.map(st => st.label);
-          const subTaskKey = phase.id === 'investigation' ? 'dimensions'
-            : phase.id === 'section-writing' ? 'sections' : null;
+          const subTaskLabels = subTasks.map((st) => st.label);
+          const subTaskKey =
+            phase.id === "investigation"
+              ? "dimensions"
+              : phase.id === "section-writing"
+                ? "sections"
+                : null;
           if (subTaskKey && subTaskLabels.length > 0) {
             state.onProgress?.({
               pipelineType: definition.type,
-              stage: 'executing',
-              type: 'detail',
-              detail: '',
+              stage: "executing",
+              type: "detail",
+              detail: "",
               [subTaskKey]: subTaskLabels,
-              phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+              phase: {
+                id: phase.id,
+                name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
+                label: phase.label,
+                index: i + 1,
+                total: definition.phases.length,
+              },
               sessionId: state.sessionId,
             });
           }
 
-          await this.runSubTasks(agent, phase, phaseHooks, subTasks, state, i, resumeFromSub);
+          await this.runSubTasks(
+            agent,
+            phase,
+            phaseHooks,
+            subTasks,
+            state,
+            i,
+            resumeFromSub,
+          );
         }
 
         // ── Phase complete callback ──
@@ -619,7 +765,8 @@ class PipelineEngine {
             if (!Array.isArray(state.mutable._qualityGateLoggedPhases)) {
               state.mutable._qualityGateLoggedPhases = [];
             }
-            const alreadyLogged = state.mutable._qualityGateLoggedPhases.includes(i);
+            const alreadyLogged =
+              state.mutable._qualityGateLoggedPhases.includes(i);
 
             if (!alreadyLogged) {
               state.mutable._qualityGateLoggedPhases.push(i);
@@ -631,16 +778,24 @@ class PipelineEngine {
                 state.mutable._qualityWarnings.push(...gateWarnings);
                 state.onProgress?.({
                   pipelineType: definition.type,
-                  stage: 'executing',
-                  type: 'detail',
+                  stage: "executing",
+                  type: "detail",
                   detail: `Quality gate: ${gateWarnings.length} warning(s)`,
                   warnings: gateWarnings,
-                  phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+                  phase: {
+                    id: phase.id,
+                    name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
+                    label: phase.label,
+                    index: i + 1,
+                    total: definition.phases.length,
+                  },
                   sessionId: state.sessionId,
                 });
               }
             }
-          } catch { /* quality gate must be non-blocking */ }
+          } catch {
+            /* quality gate must be non-blocking */
+          }
         }
 
         // ── Pause after if requested ──
@@ -649,16 +804,25 @@ class PipelineEngine {
           // fully complete (including subtasks); saving i would cause
           // resume to re-run the entire phase in an infinite loop.
           await savePhaseState(state.sessionId, state, i + 1, 0);
-          await saveSession(state.sessionId, { status: 'paused', updatedAt: Date.now() });
+          await saveSession(state.sessionId, {
+            status: "paused",
+            updatedAt: Date.now(),
+          });
           state.onProgress?.({
             pipelineType: definition.type,
-            stage: 'waiting_user',
-            type: 'detail',
+            stage: "waiting_user",
+            type: "detail",
             detail: `Completed ${phase.label} — waiting for confirmation`,
-            phase: { id: phase.id, name: PHASE_DISPLAY_NAMES[phase.id] || phase.id, label: phase.label, index: i + 1, total: definition.phases.length },
+            phase: {
+              id: phase.id,
+              name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
+              label: phase.label,
+              index: i + 1,
+              total: definition.phases.length,
+            },
             sessionId: state.sessionId,
           });
-          completeQueue(state.queueId, 'Paused — awaiting confirmation');
+          completeQueue(state.queueId, "Paused — awaiting confirmation");
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
@@ -672,7 +836,8 @@ class PipelineEngine {
 
         this.checkCancel(state.sessionId);
       } catch (error) {
-        if (error instanceof Error && error.message === 'cancelled') throw error;
+        if (error instanceof Error && error.message === "cancelled")
+          throw error;
         throw error;
       }
     }
@@ -681,22 +846,24 @@ class PipelineEngine {
     const result = await buildResult(state);
 
     await saveSession(state.sessionId, {
-      status: 'completed',
+      status: "completed",
       completedAt: Date.now(),
       updatedAt: Date.now(),
       result,
     });
-    completeQueue(state.queueId, 'Complete');
+    completeQueue(state.queueId, "Complete");
     state.onProgress?.({
       pipelineType: definition.type,
-      stage: 'done',
-      type: 'detail',
-      detail: 'Pipeline complete',
+      stage: "done",
+      type: "detail",
+      detail: "Pipeline complete",
       sessionId: state.sessionId,
     });
 
-    MemoryStore.delete(`pipeline-${state.sessionId}-state`).catch(e => {
-      Zotero.debug('[Leadero] failed to clean up phase-state after completion: ' + e);
+    MemoryStore.delete(`pipeline-${state.sessionId}-state`).catch((e) => {
+      Zotero.debug(
+        "[Leadero] failed to clean up phase-state after completion: " + e,
+      );
     });
 
     return result;
@@ -717,7 +884,9 @@ class PipelineEngine {
   ): (iteration: number, info: { status: string; tools?: any[] }) => void {
     return (iteration: number, info: { status: string; tools?: any[] }) => {
       if (reportIterations) {
-        state.report(`iter-${iteration}-${info.status}`, iteration, { toolCallCount: iteration });
+        state.report(`iter-${iteration}-${info.status}`, iteration, {
+          toolCallCount: iteration,
+        });
       }
 
       const tools = info.tools || [];
@@ -725,11 +894,17 @@ class PipelineEngine {
         hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
 
         if (t.name && t.result !== undefined) {
-          const rawResult = typeof t.result === 'string' ? t.result : JSON.stringify(t.result);
-          const truncatedResult = truncate(rawResult, 2000, { suffix: '...[truncated]' });
+          const rawResult =
+            typeof t.result === "string" ? t.result : JSON.stringify(t.result);
+          const truncatedResult = truncate(rawResult, 2000, {
+            suffix: "...[truncated]",
+          });
           state.actionLog.push({
             toolName: t.name,
-            arguments: typeof t.arguments === 'string' ? t.arguments : JSON.stringify(t.arguments),
+            arguments:
+              typeof t.arguments === "string"
+                ? t.arguments
+                : JSON.stringify(t.arguments),
             result: truncatedResult,
             success: t.success,
           } as AgentAction);
@@ -744,15 +919,15 @@ class PipelineEngine {
       // Pure read of RunState; never blocks. Dynamic import avoids any circular dep risk.
       // Throttled at the bridge layer (200ms for non-phase events), so this is cheap.
       if (state.onProgress) {
-        import('./PipelineProgressManager')
+        import("./PipelineProgressManager")
           .then(({ getProgressReport }) => {
             try {
               const report = getProgressReport(state);
               state.onProgress?.({
                 pipelineType: state.definition.type,
-                stage: 'executing',
-                type: 'detail',
-                detail: '',
+                stage: "executing",
+                type: "detail",
+                detail: "",
                 iteration,
                 semanticProgress: report.semantic,
                 directionHint: report.directionHint,
@@ -789,26 +964,34 @@ class PipelineEngine {
     preset: PipelinePreset,
     startPhase: number,
   ): Promise<{ output: any; subTasks?: SubTaskDef[]; truncated?: boolean }> {
-    const partialOutput = (phaseIndex === startPhase && phase.hasSubTasks)
-      ? state.phaseOutputs[phase.id]
-      : null;
+    const partialOutput =
+      phaseIndex === startPhase && phase.hasSubTasks
+        ? state.phaseOutputs[phase.id]
+        : null;
 
     if (partialOutput) {
       try {
         const ctx: PhaseContext = {
-          config: state.config, phase, phaseOutputs: state.phaseOutputs,
+          config: state.config,
+          phase,
+          phaseOutputs: state.phaseOutputs,
           subTaskOutputs: state.subTaskOutputs,
           evidenceManifest: state.evidenceStore.getManifestSummary(),
           mutable: state.mutable,
         };
         const parsed = hooks.parseOutput(partialOutput, ctx);
         if (parsed.subTasks && parsed.subTasks.length > 0) {
-          state.report(`Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`);
+          state.report(
+            `Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`,
+          );
           return { output: partialOutput, subTasks: parsed.subTasks };
         }
       } catch (e) {
         // parseOutput threw — fall through to full re-execution
-        Zotero.debug('[Leadero] runPhaseWithResumeReuse: parseOutput failed, falling back to full re-execution: ' + e);
+        Zotero.debug(
+          "[Leadero] runPhaseWithResumeReuse: parseOutput failed, falling back to full re-execution: " +
+            e,
+        );
       }
     }
 
@@ -846,7 +1029,15 @@ class PipelineEngine {
       state.mutable._preMessageConsumed = true;
     }
 
-    return this.runPhaseOnce(agent, phase, hooks, state, phaseIndex, preset, fullMessage);
+    return this.runPhaseOnce(
+      agent,
+      phase,
+      hooks,
+      state,
+      phaseIndex,
+      preset,
+      fullMessage,
+    );
   }
 
   /**
@@ -879,12 +1070,12 @@ class PipelineEngine {
 
     const manifest = state.evidenceStore.getManifestSummary();
     if (manifest) {
-      systemPrompt += '\n\n' + manifest;
+      systemPrompt += "\n\n" + manifest;
     }
 
     const result = await agent.execute({
       message: messageOverride,
-      mode: 'agent',
+      mode: "agent",
       soulId: state.sessionId,
       customInstructions: systemPrompt,
       disableForceSynthesis: phase.disableForceSynthesis ?? false,
@@ -892,8 +1083,12 @@ class PipelineEngine {
       idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
       preserveCancel: true,
       allowedTools: phase.allowedTools,
-      onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
-        agent.resolveApproval(approvalId, 'allow_session');
+      onToolApproval: (
+        _skillId: string,
+        _argsSummary: string,
+        approvalId: string,
+      ) => {
+        agent.resolveApproval(approvalId, "allow_session");
       },
       onIteration: this.makeOnIteration(hooks, state),
       context: {
@@ -910,12 +1105,12 @@ class PipelineEngine {
     //   - needsMore && !cancelled → iteration_limit (500 hard cap)
     //   - needsMore &&  cancelled → idle_timeout
     if (result.needsMore) {
-      const diagReason = result.cancelled ? 'idle_timeout' : 'iteration_limit';
+      const diagReason = result.cancelled ? "idle_timeout" : "iteration_limit";
       state.onProgress?.({
         pipelineType: state.definition.type,
-        stage: 'executing',
-        type: 'detail',
-        detail: `[diagnostic] Phase ${phaseIndex + 1} (${phase.id}) truncated: ${diagReason}, iterations=${result.iterations ?? '?'}`,
+        stage: "executing",
+        type: "detail",
+        detail: `[diagnostic] Phase ${phaseIndex + 1} (${phase.id}) truncated: ${diagReason}, iterations=${result.iterations ?? "?"}`,
         iteration: result.iterations,
         sessionId: state.sessionId,
       });
@@ -923,7 +1118,7 @@ class PipelineEngine {
 
     this.checkCancel(state.sessionId);
 
-    const content = result.content || '';
+    const content = result.content || "";
     const truncated = !!(result as any).truncated || result.needsMore;
 
     if (truncated) {
@@ -953,7 +1148,14 @@ class PipelineEngine {
     for (let i = resumeFromSub; i < subTasks.length; i++) {
       state.subIndexTracker.value = i;
 
-      this.emitPhase(state, phase, phaseIndex, phaseIndex + 1, i + 1, subTasks.length);
+      this.emitPhase(
+        state,
+        phase,
+        phaseIndex,
+        phaseIndex + 1,
+        i + 1,
+        subTasks.length,
+      );
       state.report(
         `${phase.label}: ${subTasks[i].label} (${i + 1}/${subTasks.length})`,
       );
@@ -975,7 +1177,7 @@ class PipelineEngine {
       let systemPrompt = template?.content || phase.fallbackPrompt;
       const manifest = state.evidenceStore.getManifestSummary();
       if (manifest) {
-        systemPrompt += '\n\n' + manifest;
+        systemPrompt += "\n\n" + manifest;
       }
 
       if (hooks.onSubTaskStart) {
@@ -991,7 +1193,7 @@ class PipelineEngine {
 
       const result = await agent.execute({
         message: userMessage,
-        mode: 'agent',
+        mode: "agent",
         soulId: state.sessionId,
         customInstructions: systemPrompt,
         disableForceSynthesis: phase.disableForceSynthesis ?? false,
@@ -999,8 +1201,12 @@ class PipelineEngine {
         idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
         preserveCancel: true,
         allowedTools: phase.allowedTools,
-        onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
-          agent.resolveApproval(approvalId, 'allow_session');
+        onToolApproval: (
+          _skillId: string,
+          _argsSummary: string,
+          approvalId: string,
+        ) => {
+          agent.resolveApproval(approvalId, "allow_session");
         },
         onIteration: this.makeOnIteration(hooks, state, false),
         context: {
@@ -1013,18 +1219,20 @@ class PipelineEngine {
       this.checkCancel(state.sessionId);
 
       // Index assignment (not push) — avoids duplicate accumulation on resume
-      state.subTaskOutputs[phase.id][i] = result.content || '';
+      state.subTaskOutputs[phase.id][i] = result.content || "";
 
       // Monitoring: track truncation reasons (iteration_limit / idle_timeout).
       // Sub-task path does NOT pause on needsMore (unlike phase-level path above),
       // so truncation here is silent. Surface it for diagnosis.
       if (result.needsMore) {
-        const subDiagReason = result.cancelled ? 'idle_timeout' : 'iteration_limit';
+        const subDiagReason = result.cancelled
+          ? "idle_timeout"
+          : "iteration_limit";
         state.onProgress?.({
           pipelineType: state.definition.type,
-          stage: 'executing',
-          type: 'detail',
-          detail: `[diagnostic] Subtask #${i + 1} (${phase.id}) truncated: ${subDiagReason}, iterations=${result.iterations ?? '?'}`,
+          stage: "executing",
+          type: "detail",
+          detail: `[diagnostic] Subtask #${i + 1} (${phase.id}) truncated: ${subDiagReason}, iterations=${result.iterations ?? "?"}`,
           iteration: result.iterations,
           sessionId: state.sessionId,
         });
@@ -1033,49 +1241,74 @@ class PipelineEngine {
       // P0-A: Stagnation detection — compare against baseline
       const baseline = state.mutable._stagnation?.[i];
       if (baseline) {
-        const newLearnings = (state.mutable.learnings?.length ?? 0) - baseline.startLearningsCount;
+        const newLearnings =
+          (state.mutable.learnings?.length ?? 0) - baseline.startLearningsCount;
         const miningStats = state.mutable._miningStats;
-        const newEntities = miningStats ? miningStats.entitiesFound - baseline.startMiningStats : 0;
+        const newEntities = miningStats
+          ? miningStats.entitiesFound - baseline.startMiningStats
+          : 0;
         if (newLearnings < 2 && (!miningStats || newEntities < 1)) {
-          const entityPart = miningStats ? `, +${newEntities} entities` : '';
+          const entityPart = miningStats ? `, +${newEntities} entities` : "";
           const warning = `[${phase.label} #${i + 1}] stagnant: +${newLearnings} learnings${entityPart}`;
-          if (!state.mutable._stagnationWarnings) state.mutable._stagnationWarnings = [];
+          if (!state.mutable._stagnationWarnings)
+            state.mutable._stagnationWarnings = [];
           state.mutable._stagnationWarnings.push(warning);
           state.report(warning);
         }
       }
 
       if (hooks.onSubTaskComplete) {
-        await hooks.onSubTaskComplete(i, subTasks[i], result.content || '', state);
+        await hooks.onSubTaskComplete(
+          i,
+          subTasks[i],
+          result.content || "",
+          state,
+        );
       }
 
       // ── Subtask-level loop (e.g. section self-review) ──
-      if (phase.loop && phase.loop.level === 'subtask') {
+      if (phase.loop && phase.loop.level === "subtask") {
         const subLoopConfig = phase.loop;
         const loopKey = `_subLoop_${i}`;
         let subIter = state.mutable[loopKey] ?? 0;
-        let currentDraft = state.subTaskOutputs[phase.id][i] ?? '';
+        let currentDraft = state.subTaskOutputs[phase.id][i] ?? "";
 
         while (subIter < subLoopConfig.maxIterations) {
           try {
-            if (!subLoopConfig.shouldContinue(currentDraft, subTasks[i], state.mutable)) break;
-          } catch { break; }
+            if (
+              !subLoopConfig.shouldContinue(
+                currentDraft,
+                subTasks[i],
+                state.mutable,
+              )
+            )
+              break;
+          } catch {
+            break;
+          }
           subIter++;
           state.mutable[loopKey] = subIter;
-          state.report(`${phase.label}: ${subTasks[i].label} self-review round ${subIter}`, subIter);
+          state.report(
+            `${phase.label}: ${subTasks[i].label} self-review round ${subIter}`,
+            subIter,
+          );
 
           const loopMsg = hooks.buildSubTaskLoopMessage
-            ? await hooks.buildSubTaskLoopMessage(ctx, subTasks[i], currentDraft)
+            ? await hooks.buildSubTaskLoopMessage(
+                ctx,
+                subTasks[i],
+                currentDraft,
+              )
             : await hooks.buildMessage(ctx, subTasks[i]);
 
           // Rebuild systemPrompt (manifest may have changed from tool calls)
           let loopSystemPrompt = template?.content || phase.fallbackPrompt;
           const loopManifest = state.evidenceStore.getManifestSummary();
-          if (loopManifest) loopSystemPrompt += '\n\n' + loopManifest;
+          if (loopManifest) loopSystemPrompt += "\n\n" + loopManifest;
 
           const loopResult = await agent.execute({
             message: loopMsg,
-            mode: 'agent',
+            mode: "agent",
             soulId: state.sessionId,
             customInstructions: loopSystemPrompt,
             disableForceSynthesis: phase.disableForceSynthesis ?? false,
@@ -1083,8 +1316,12 @@ class PipelineEngine {
             idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
             preserveCancel: true,
             allowedTools: phase.allowedTools,
-            onToolApproval: (_skillId: string, _argsSummary: string, approvalId: string) => {
-              agent.resolveApproval(approvalId, 'allow_session');
+            onToolApproval: (
+              _skillId: string,
+              _argsSummary: string,
+              approvalId: string,
+            ) => {
+              agent.resolveApproval(approvalId, "allow_session");
             },
             onIteration: this.makeOnIteration(hooks, state, false),
             context: {
@@ -1095,18 +1332,21 @@ class PipelineEngine {
           });
 
           this.checkCancel(state.sessionId);
-          currentDraft = loopResult.content || '';
+          currentDraft = loopResult.content || "";
 
           // Strip self-review tags before storage
-          currentDraft = currentDraft.replace(/<!-- self-review: \w+ -->\s*/g, '').trim();
+          currentDraft = currentDraft
+            .replace(/<!-- self-review: \w+ -->\s*/g, "")
+            .trim();
 
           state.subTaskOutputs[phase.id][i] = currentDraft;
 
           // Update prevDraftEnding for section-to-section continuity
-          const draftParagraphs = currentDraft.split('\n\n').filter(Boolean);
-          const draftTail = draftParagraphs.length > 1
-            ? draftParagraphs.slice(-2).join('\n\n')
-            : (draftParagraphs[0] || '');
+          const draftParagraphs = currentDraft.split("\n\n").filter(Boolean);
+          const draftTail =
+            draftParagraphs.length > 1
+              ? draftParagraphs.slice(-2).join("\n\n")
+              : draftParagraphs[0] || "";
           state.mutable.prevDraftEnding = draftTail.slice(0, 1500);
 
           // Re-call onSubTaskComplete to update Zotero note
@@ -1137,7 +1377,7 @@ class PipelineEngine {
   private checkCancel(sessionId: string): void {
     const token = this.cancelTokens.get(sessionId);
     if (token?.aborted) {
-      throw new Error('cancelled');
+      throw new Error("cancelled");
     }
   }
 
@@ -1149,13 +1389,14 @@ class PipelineEngine {
     subIndex?: number,
     subTotal?: number,
   ): void {
-    const detailStr = getString('research-phase-label', {
-      args: { index: index + 1, total: total, name: phase.label || phase.id },
-    }) || '';
+    const detailStr =
+      getString("research-phase-label", {
+        args: { index: index + 1, total: total, name: phase.label || phase.id },
+      }) || "";
     state.onProgress?.({
       pipelineType: state.definition.type,
-      stage: 'executing',
-      type: 'phase',
+      stage: "executing",
+      type: "phase",
       detail: detailStr,
       phase: {
         id: phase.id,
@@ -1176,13 +1417,17 @@ class PipelineEngine {
     pipelineType: string,
     sessionId: string,
   ): (detail: string, iteration?: number, extra?: Record<string, any>) => void {
-    return (detail: string, iteration?: number, extra?: Record<string, any>) => {
+    return (
+      detail: string,
+      iteration?: number,
+      extra?: Record<string, any>,
+    ) => {
       updateProgress(queueId, 1, detail);
-      if (!detail.startsWith('iter-')) {
+      if (!detail.startsWith("iter-")) {
         onProgress?.({
           pipelineType,
-          stage: 'executing',
-          type: 'detail',
+          stage: "executing",
+          type: "detail",
           detail,
           iteration,
           ...extra,
@@ -1191,9 +1436,9 @@ class PipelineEngine {
       } else if (extra) {
         onProgress?.({
           pipelineType,
-          stage: 'executing',
-          type: 'detail',
-          detail: '',
+          stage: "executing",
+          type: "detail",
+          detail: "",
           ...extra,
           sessionId,
         });

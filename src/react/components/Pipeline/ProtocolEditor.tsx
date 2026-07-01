@@ -5,13 +5,13 @@
  * On save, sends full Protocol to backend and creates a version snapshot.
  */
 
-import React, { useState, useEffect } from 'react';
-import { useSetAtom } from 'jotai';
-import { bridgeRequest } from '../../utils/bridge';
-import { getString, friendlyErrorMessage } from '../../utils/locale';
-import { addToastAtom } from '../../atoms/chat';
-import { formatCategory } from './categories';
-import type { Protocol, ProtocolStep } from '../../../core/protocol/types';
+import React, { useState, useEffect } from "react";
+import { useSetAtom } from "jotai";
+import { bridgeRequest } from "../../utils/bridge";
+import { getString, friendlyErrorMessage } from "../../utils/locale";
+import { addToastAtom } from "../../atoms/chat";
+import { formatCategory } from "./categories";
+import type { Protocol, ProtocolStep } from "../../../core/protocol/types";
 
 interface Props {
   protocolId: string;
@@ -19,45 +19,51 @@ interface Props {
   onSave: (changes: { name?: string; updatedAt?: number }) => void;
 }
 
-type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
+type LoadState = "loading" | "ready" | "not-found" | "error";
 
 export default function ProtocolEditor({ protocolId, onSave }: Props) {
   const [protocol, setProtocol] = useState<Protocol | null>(null);
-  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [loadState, setLoadState] = useState<LoadState>("loading");
   const [saving, setSaving] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const addToast = useSetAtom(addToastAtom);
 
   useEffect(() => {
     let cancelled = false;
-    setLoadState('loading');
+    setLoadState("loading");
     setProtocol(null);
-    bridgeRequest<Protocol>('protocol.get', { id: protocolId }).then(p => {
-      if (cancelled) return;
-      if (p) {
-        setProtocol(p);
-        setLoadState('ready');
-      } else {
-        setLoadState('not-found');
-      }
-    }).catch(e => {
-      if (cancelled) return;
-      setLoadState('error');
-      addToast({
-        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-load-failed-protocol'),
-        severity: 'error',
+    bridgeRequest<Protocol>("protocol.get", { id: protocolId })
+      .then((p) => {
+        if (cancelled) return;
+        if (p) {
+          setProtocol(p);
+          setLoadState("ready");
+        } else {
+          setLoadState("not-found");
+        }
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setLoadState("error");
+        addToast({
+          message: e?.message
+            ? friendlyErrorMessage(e.message)
+            : getString("pipeline-load-failed-protocol"),
+          severity: "error",
+        });
       });
-    });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [protocolId, addToast, retryCount]);
 
   const handleFieldChange = (field: string, value: unknown) => {
-    setProtocol(prev => prev ? { ...prev, [field]: value } : prev);
+    setProtocol((prev) => (prev ? { ...prev, [field]: value } : prev));
   };
 
   /* ── Parameters: key is editable, value preserves original type on blur ── */
   const handleParamKeyChange = (oldKey: string, newKey: string) => {
-    setProtocol(prev => {
+    setProtocol((prev) => {
       if (!prev) return prev;
       const params = { ...prev.parameters };
       if (oldKey === newKey || params[newKey] !== undefined) return prev;
@@ -68,21 +74,37 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
     });
   };
 
-  const handleParamValueCommit = (key: string, text: string, originalType: string) => {
+  const handleParamValueCommit = (
+    key: string,
+    text: string,
+    originalType: string,
+  ) => {
     let parsed: unknown = text;
-    if (originalType === 'number' && text.trim() !== '' && !isNaN(Number(text))) {
+    if (
+      originalType === "number" &&
+      text.trim() !== "" &&
+      !isNaN(Number(text))
+    ) {
       parsed = Number(text);
-    } else if (originalType === 'object' || originalType === 'boolean') {
-      try { parsed = JSON.parse(text); } catch { parsed = text; }
+    } else if (originalType === "object" || originalType === "boolean") {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = text;
+      }
     }
-    setProtocol(prev => prev ? {
-      ...prev,
-      parameters: { ...prev.parameters, [key]: parsed },
-    } : prev);
+    setProtocol((prev) =>
+      prev
+        ? {
+            ...prev,
+            parameters: { ...prev.parameters, [key]: parsed },
+          }
+        : prev,
+    );
   };
 
   const handleParamRemove = (key: string) => {
-    setProtocol(prev => {
+    setProtocol((prev) => {
       if (!prev) return prev;
       const params = { ...prev.parameters };
       delete params[key];
@@ -91,20 +113,24 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   const handleParamAdd = () => {
-    setProtocol(prev => {
+    setProtocol((prev) => {
       if (!prev) return prev;
       let n = 1;
       while (prev.parameters[`param-${n}`] !== undefined) n++;
       return {
         ...prev,
-        parameters: { ...prev.parameters, [`param-${n}`]: '' },
+        parameters: { ...prev.parameters, [`param-${n}`]: "" },
       };
     });
   };
 
   /* ── Steps: text + duration two fields (decision: middle-ground) ── */
-  const handleStepChange = (index: number, field: 'text' | 'duration', value: string) => {
-    setProtocol(prev => {
+  const handleStepChange = (
+    index: number,
+    field: "text" | "duration",
+    value: string,
+  ) => {
+    setProtocol((prev) => {
       if (!prev) return prev;
       const steps = (prev.steps ?? []).slice();
       steps[index] = { ...steps[index], order: index + 1, [field]: value };
@@ -113,7 +139,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   const handleStepRemove = (index: number) => {
-    setProtocol(prev => {
+    setProtocol((prev) => {
       if (!prev) return prev;
       const steps = (prev.steps ?? [])
         .filter((_: ProtocolStep, i: number) => i !== index)
@@ -123,18 +149,21 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
   };
 
   const handleStepAdd = () => {
-    setProtocol(prev => {
+    setProtocol((prev) => {
       if (!prev) return prev;
       const steps = (prev.steps ?? []).slice();
-      steps.push({ order: steps.length + 1, text: '', duration: '' });
+      steps.push({ order: steps.length + 1, text: "", duration: "" });
       return { ...prev, steps };
     });
   };
 
   /* ── Tags: comma-separated input → array ── */
   const handleTagsChange = (text: string) => {
-    const tags = text.split(',').map(t => t.trim()).filter(Boolean);
-    setProtocol(prev => prev ? { ...prev, tags } : prev);
+    const tags = text
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    setProtocol((prev) => (prev ? { ...prev, tags } : prev));
   };
 
   const handleSave = async () => {
@@ -142,7 +171,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
     const snapshot = protocol; // freeze state at click time, isolate from in-flight edits
     setSaving(true);
     try {
-      await bridgeRequest('protocol.update', {
+      await bridgeRequest("protocol.update", {
         id: protocolId,
         changes: {
           name: snapshot.name,
@@ -153,49 +182,59 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
           steps: snapshot.steps,
           tags: snapshot.tags,
         },
-        changeSummary: getString('pipeline-editor-change-summary'),
+        changeSummary: getString("pipeline-editor-change-summary"),
       });
       addToast({
-        message: getString('pipeline-protocol-saved'),
-        severity: 'success',
+        message: getString("pipeline-protocol-saved"),
+        severity: "success",
       });
       // Optimistic local update: backend created a new version snapshot.
       const newUpdatedAt = Date.now();
-      setProtocol(prev => prev ? {
-        ...prev,
-        version: prev.version + 1,
-        updatedAt: newUpdatedAt,
-      } : prev);
+      setProtocol((prev) =>
+        prev
+          ? {
+              ...prev,
+              version: prev.version + 1,
+              updatedAt: newUpdatedAt,
+            }
+          : prev,
+      );
       onSave({ name: snapshot.name, updatedAt: newUpdatedAt });
     } catch (e: any) {
       addToast({
-        message: e?.message ? friendlyErrorMessage(e.message) : getString('pipeline-save-failed-protocol'),
-        severity: 'error',
+        message: e?.message
+          ? friendlyErrorMessage(e.message)
+          : getString("pipeline-save-failed-protocol"),
+        severity: "error",
       });
     } finally {
       setSaving(false);
     }
   };
 
-  if (loadState === 'loading') {
-    return <div className="common-loading">{getString('common-loading')}</div>;
+  if (loadState === "loading") {
+    return <div className="common-loading">{getString("common-loading")}</div>;
   }
-  if (loadState === 'error') {
+  if (loadState === "error") {
     return (
       <div className="pipeline-error-row">
-        <div className="pipeline-error">{getString('pipeline-load-failed')}</div>
+        <div className="pipeline-error">
+          {getString("pipeline-load-failed")}
+        </div>
         <button
-          onClick={() => setRetryCount(c => c + 1)}
+          onClick={() => setRetryCount((c) => c + 1)}
           className="pipeline-retry-btn"
         >
-          {getString('btn-retry')}
+          {getString("btn-retry")}
         </button>
       </div>
     );
   }
-  if (loadState === 'not-found' || !protocol) {
+  if (loadState === "not-found" || !protocol) {
     return (
-      <div className="pipeline-empty">{getString('pipeline-protocol-not-found')}</div>
+      <div className="pipeline-empty">
+        {getString("pipeline-protocol-not-found")}
+      </div>
     );
   }
 
@@ -208,23 +247,27 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         <span>{formatCategory(protocol.category)}</span>
         {protocol.subcategory && <span>· {protocol.subcategory}</span>}
         <span>·</span>
-        <span>{getString('common-source')}: {protocol.source?.type ?? '-'}</span>
+        <span>
+          {getString("common-source")}: {protocol.source?.type ?? "-"}
+        </span>
       </div>
 
       <label className="pipeline-field">
-        <span className="pipeline-field-label">{getString('common-name')}</span>
+        <span className="pipeline-field-label">{getString("common-name")}</span>
         <input
-          value={protocol.name ?? ''}
-          onChange={e => handleFieldChange('name', e.target.value)}
+          value={protocol.name ?? ""}
+          onChange={(e) => handleFieldChange("name", e.target.value)}
           className="pipeline-input"
         />
       </label>
 
       <label className="pipeline-field">
-        <span className="pipeline-field-label">{getString('pipeline-field-purpose')}</span>
+        <span className="pipeline-field-label">
+          {getString("pipeline-field-purpose")}
+        </span>
         <textarea
-          value={protocol.purpose ?? ''}
-          onChange={e => handleFieldChange('purpose', e.target.value)}
+          value={protocol.purpose ?? ""}
+          onChange={(e) => handleFieldChange("purpose", e.target.value)}
           rows={2}
           className="pipeline-textarea"
         />
@@ -233,37 +276,46 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       {/* Parameters */}
       <div>
         <div className="pipeline-section-title">
-          {getString('pipeline-section-parameters')}
+          {getString("pipeline-section-parameters")}
         </div>
         <div className="pipeline-block">
-          {Object.entries(protocol.parameters ?? {}).map(([key, value]: [string, any]) => {
-            const originalType = Array.isArray(value) ? 'object' : typeof value;
-            const textValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
-            return (
-              <div key={key} className="pipeline-param-row">
-                <ParamKeyInput
-                  keyText={key}
-                  onCommit={newKey => handleParamKeyChange(key, newKey)}
-                  styleClassName="pipeline-input pipeline-param-key"
-                />
-                <ParamValueInput
-                  text={textValue}
-                  originalType={originalType}
-                  onCommit={text => handleParamValueCommit(key, text, originalType)}
-                  styleClassName="pipeline-input pipeline-param-value"
-                />
-                <button
-                  onClick={() => handleParamRemove(key)}
-                  className="pipeline-icon-btn"
-                  aria-label={getString('pipeline-remove-param')}
-                >
-                  ×
-                </button>
-              </div>
-            );
-          })}
+          {Object.entries(protocol.parameters ?? {}).map(
+            ([key, value]: [string, any]) => {
+              const originalType = Array.isArray(value)
+                ? "object"
+                : typeof value;
+              const textValue =
+                typeof value === "object"
+                  ? JSON.stringify(value)
+                  : String(value);
+              return (
+                <div key={key} className="pipeline-param-row">
+                  <ParamKeyInput
+                    keyText={key}
+                    onCommit={(newKey) => handleParamKeyChange(key, newKey)}
+                    styleClassName="pipeline-input pipeline-param-key"
+                  />
+                  <ParamValueInput
+                    text={textValue}
+                    originalType={originalType}
+                    onCommit={(text) =>
+                      handleParamValueCommit(key, text, originalType)
+                    }
+                    styleClassName="pipeline-input pipeline-param-value"
+                  />
+                  <button
+                    onClick={() => handleParamRemove(key)}
+                    className="pipeline-icon-btn"
+                    aria-label={getString("pipeline-remove-param")}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            },
+          )}
           <button onClick={handleParamAdd} className="pipeline-add-btn">
-            {getString('pipeline-add-param')}
+            {getString("pipeline-add-param")}
           </button>
         </div>
       </div>
@@ -271,46 +323,52 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       {/* Steps */}
       <div>
         <div className="pipeline-section-title">
-          {getString('pipeline-section-steps')}
+          {getString("pipeline-section-steps")}
         </div>
         <div className="pipeline-block">
           {(protocol.steps ?? []).map((step: ProtocolStep, index: number) => (
             <div key={index} className="pipeline-step-row">
               <span className="pipeline-step-index">{index + 1}.</span>
               <input
-                value={step.text ?? ''}
-                onChange={e => handleStepChange(index, 'text', e.target.value)}
-                placeholder={getString('pipeline-step-text-placeholder')}
+                value={step.text ?? ""}
+                onChange={(e) =>
+                  handleStepChange(index, "text", e.target.value)
+                }
+                placeholder={getString("pipeline-step-text-placeholder")}
                 className="pipeline-input pipeline-step-text"
               />
               <input
-                value={step.duration ?? ''}
-                onChange={e => handleStepChange(index, 'duration', e.target.value)}
-                placeholder={getString('pipeline-step-duration-placeholder')}
+                value={step.duration ?? ""}
+                onChange={(e) =>
+                  handleStepChange(index, "duration", e.target.value)
+                }
+                placeholder={getString("pipeline-step-duration-placeholder")}
                 className="pipeline-input pipeline-step-duration"
               />
               <button
                 onClick={() => handleStepRemove(index)}
                 className="pipeline-icon-btn"
-                aria-label={getString('pipeline-remove-step')}
+                aria-label={getString("pipeline-remove-step")}
               >
                 ×
               </button>
             </div>
           ))}
           <button onClick={handleStepAdd} className="pipeline-add-btn">
-            {getString('pipeline-add-step')}
+            {getString("pipeline-add-step")}
           </button>
         </div>
       </div>
 
       {/* Tags */}
       <label className="pipeline-field">
-        <span className="pipeline-field-label">{getString('pipeline-field-tags')}</span>
+        <span className="pipeline-field-label">
+          {getString("pipeline-field-tags")}
+        </span>
         <input
-          value={(protocol.tags ?? []).join(', ')}
-          onChange={e => handleTagsChange(e.target.value)}
-          placeholder={getString('pipeline-tags-placeholder')}
+          value={(protocol.tags ?? []).join(", ")}
+          onChange={(e) => handleTagsChange(e.target.value)}
+          placeholder={getString("pipeline-tags-placeholder")}
           className="pipeline-input"
         />
       </label>
@@ -321,7 +379,9 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
           disabled={saving}
           className="pipeline-save-btn"
         >
-          {saving ? getString('pipeline-saving') : getString('pipeline-save-with-snapshot')}
+          {saving
+            ? getString("pipeline-saving")
+            : getString("pipeline-save-with-snapshot")}
         </button>
       </div>
     </div>
@@ -346,15 +406,19 @@ function ParamValueInput({
   const [buffer, setBuffer] = useState(text);
 
   // Re-sync when external text changes (e.g. protocol swap)
-  useEffect(() => { setBuffer(text); }, [text]);
+  useEffect(() => {
+    setBuffer(text);
+  }, [text]);
 
   return (
     <input
       value={buffer}
-      onChange={e => setBuffer(e.target.value)}
+      onChange={(e) => setBuffer(e.target.value)}
       onBlur={() => onCommit(buffer)}
       className={styleClassName}
-      aria-label={getString('pipeline-param-value-aria', { type: originalType })}
+      aria-label={getString("pipeline-param-value-aria", {
+        type: originalType,
+      })}
     />
   );
 }
@@ -373,15 +437,19 @@ function ParamKeyInput({
   styleClassName: string;
 }) {
   const [buffer, setBuffer] = useState(keyText);
-  useEffect(() => { setBuffer(keyText); }, [keyText]);
+  useEffect(() => {
+    setBuffer(keyText);
+  }, [keyText]);
 
   return (
     <input
       value={buffer}
-      onChange={e => setBuffer(e.target.value)}
-      onBlur={() => { if (buffer !== keyText) onCommit(buffer); }}
+      onChange={(e) => setBuffer(e.target.value)}
+      onBlur={() => {
+        if (buffer !== keyText) onCommit(buffer);
+      }}
       className={styleClassName}
-      aria-label={getString('pipeline-param-key-aria')}
+      aria-label={getString("pipeline-param-key-aria")}
     />
   );
 }

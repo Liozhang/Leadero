@@ -54,7 +54,9 @@ class MemoryStore extends VersionedStore {
   protected async migrate(fromVersion: number): Promise<void> {
     // Schema v2: add expires_at column
     if (fromVersion < 2) {
-      const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
+      const cols = (await Zotero.DB.queryAsync(
+        "PRAGMA table_info(leadero_memory)",
+      )) as Array<any>;
       const hasExpiresAt = cols.some((c: any) => c.name === "expires_at");
       if (!hasExpiresAt) {
         await Zotero.DB.queryAsync(
@@ -65,7 +67,9 @@ class MemoryStore extends VersionedStore {
 
     // Schema v3: add category column
     if (fromVersion < 3) {
-      const cols = (await Zotero.DB.queryAsync("PRAGMA table_info(leadero_memory)")) as Array<any>;
+      const cols = (await Zotero.DB.queryAsync(
+        "PRAGMA table_info(leadero_memory)",
+      )) as Array<any>;
       const hasCategory = cols.some((c: any) => c.name === "category");
       if (!hasCategory) {
         await Zotero.DB.queryAsync(
@@ -115,8 +119,12 @@ class MemoryStore extends VersionedStore {
 
       const content = updates.content ?? existing.content;
       const key = updates.key !== undefined ? updates.key : existing.key;
-      const expiresAt = updates.expiresAt !== undefined ? updates.expiresAt : existing.expiresAt;
-      const category = updates.category !== undefined ? updates.category : existing.category;
+      const expiresAt =
+        updates.expiresAt !== undefined
+          ? updates.expiresAt
+          : existing.expiresAt;
+      const category =
+        updates.category !== undefined ? updates.category : existing.category;
       const now = Date.now();
 
       await Zotero.DB.queryAsync(
@@ -128,10 +136,9 @@ class MemoryStore extends VersionedStore {
 
   async delete(id: string): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
-      await Zotero.DB.queryAsync(
-        "DELETE FROM leadero_memory WHERE id = ?",
-        [id],
-      );
+      await Zotero.DB.queryAsync("DELETE FROM leadero_memory WHERE id = ?", [
+        id,
+      ]);
     });
   }
 
@@ -144,7 +151,7 @@ class MemoryStore extends VersionedStore {
     await Zotero.DB.executeTransaction(async () => {
       for (let i = 0; i < ids.length; i += 999) {
         const batch = ids.slice(i, i + 999);
-        const placeholders = batch.map(() => '?').join(',');
+        const placeholders = batch.map(() => "?").join(",");
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_memory WHERE id IN (${placeholders})`,
           batch,
@@ -206,7 +213,11 @@ class MemoryStore extends VersionedStore {
     return (rows || []).map((r) => this.rowToEntry(r));
   }
 
-  async getByKey(soulId: string, key: string, tier: string): Promise<MemoryEntry | undefined> {
+  async getByKey(
+    soulId: string,
+    key: string,
+    tier: string,
+  ): Promise<MemoryEntry | undefined> {
     const rows = (await Zotero.DB.queryAsync(
       "SELECT * FROM leadero_memory WHERE soul_id = ? AND tier = ? AND key = ? ORDER BY updated_at DESC LIMIT 1",
       [soulId, tier, key],
@@ -224,7 +235,10 @@ class MemoryStore extends VersionedStore {
     return rows?.[0]?.cnt ?? 0;
   }
 
-  async getSummaries(soulId: string, limit: number = 10): Promise<MemoryEntry[]> {
+  async getSummaries(
+    soulId: string,
+    limit: number = 10,
+  ): Promise<MemoryEntry[]> {
     return this.query({
       soulId,
       tier: "summary",
@@ -250,7 +264,13 @@ class MemoryStore extends VersionedStore {
 
     for (const row of rows || []) {
       if (!stats.bySoul[row.soul_id]) {
-        stats.bySoul[row.soul_id] = { facts: 0, history: 0, profile: 0, rules: 0, summary: 0 };
+        stats.bySoul[row.soul_id] = {
+          facts: 0,
+          history: 0,
+          profile: 0,
+          rules: 0,
+          summary: 0,
+        };
       }
       if (row.tier === "facts") {
         stats.totalFacts += row.count;

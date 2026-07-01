@@ -9,18 +9,25 @@
  *   - Pre-search setup (beforePipeline helper)
  */
 
-import researchGraphTracker from '../research/ResearchGraphTracker';
-import citationNetwork from '../research/CitationNetwork';
-import { LibraryContextBuilder } from '../research/LibraryContext';
-import type { SearchPipelineConfig, FusionPaper } from '../search/SearchPipeline';
-import { parseDimensions } from './dimensions';
-import type { DimensionProposal } from './types';
+import researchGraphTracker from "../research/ResearchGraphTracker";
+import citationNetwork from "../research/CitationNetwork";
+import { LibraryContextBuilder } from "../research/LibraryContext";
 import type {
-  PipelineConfig, RunState, PhaseContext, PhaseHooks, SubTaskDef,
-} from './types';
-import { DEFAULT_AI_WEIGHT } from '../../utils/constants';
-import { getString } from '../../utils/locale';
-import { truncate } from '../../utils/truncate';
+  SearchPipelineConfig,
+  FusionPaper,
+} from "../search/SearchPipeline";
+import { parseDimensions } from "./dimensions";
+import type { DimensionProposal } from "./types";
+import type {
+  PipelineConfig,
+  RunState,
+  PhaseContext,
+  PhaseHooks,
+  SubTaskDef,
+} from "./types";
+import { DEFAULT_AI_WEIGHT } from "../../utils/constants";
+import { getString } from "../../utils/locale";
+import { truncate } from "../../utils/truncate";
 
 // ── Constants ──
 
@@ -38,7 +45,7 @@ const LEARNING_SLICE = 300;
  */
 export function smartTruncate(content: string, budget: number): string {
   if (!content || content.length <= budget) return content;
-  const paragraphs = content.split('\n\n').filter(Boolean);
+  const paragraphs = content.split("\n\n").filter(Boolean);
   const result: string[] = [];
   let used = 0;
   for (const para of paragraphs) {
@@ -47,18 +54,18 @@ export function smartTruncate(content: string, budget: number): string {
     result.push(para);
     used += needed;
   }
-  const truncated = result.join('\n\n');
+  const truncated = result.join("\n\n");
   if (content.length > budget) {
-    return truncated + `\n\n[${getString('research-truncated-notice')}]`;
+    return truncated + `\n\n[${getString("research-truncated-notice")}]`;
   }
   return truncated;
 }
 
 // Search tools eligible for structured learnings extraction (Orchestrator parity)
 export const SEARCH_TOOLS_FOR_LEARNINGS = new Set([
-  'search-web',
-  'search-online-papers',
-  'search-library',
+  "search-web",
+  "search-online-papers",
+  "search-library",
 ]);
 
 /**
@@ -83,9 +90,12 @@ export function appendStructuredLearning(
 ): boolean {
   if (!state.mutable.learnings) state.mutable.learnings = [];
   const list = state.mutable.learnings as StructuredLearning[];
-  const fp = entry.query.toLowerCase().replace(/\s+/g, ' ').trim();
+  const fp = entry.query.toLowerCase().replace(/\s+/g, " ").trim();
   for (const existing of list) {
-    const existingFp = (existing.query || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const existingFp = (existing.query || "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
     if (existingFp === fp && existing.source === entry.source) {
       return false;
     }
@@ -101,46 +111,56 @@ export function appendStructuredLearning(
  * Record an evidence archive error with bounded deduplication.
  * Replaces repeated inline _evidenceErrors patterns across presets.
  */
-export function recordEvidenceError(state: RunState, toolName: string, error: unknown): void {
+export function recordEvidenceError(
+  state: RunState,
+  toolName: string,
+  error: unknown,
+): void {
   if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
   const errMsg = error instanceof Error ? error.message : String(error);
   state.mutable._evidenceErrors.push(`${toolName}: ${errMsg.slice(0, 120)}`);
-  if (state.mutable._evidenceErrors.length > 20) state.mutable._evidenceErrors.splice(0, 5);
+  if (state.mutable._evidenceErrors.length > 20)
+    state.mutable._evidenceErrors.splice(0, 5);
 }
 
 // ── Exploration Hooks ──
 
-export function createExplorationHooks(
-  options?: { isProject?: boolean },
-): PhaseHooks {
+export function createExplorationHooks(options?: {
+  isProject?: boolean;
+}): PhaseHooks {
   const isProject = options?.isProject;
 
   return {
-    buildMessage: async (ctx: PhaseContext, _subTask?: SubTaskDef): Promise<string> => {
+    buildMessage: async (
+      ctx: PhaseContext,
+      _subTask?: SubTaskDef,
+    ): Promise<string> => {
       const { config, mutable } = ctx;
-      const parts: string[] = [
-        `Research Question: ${config.question}`,
-      ];
+      const parts: string[] = [`Research Question: ${config.question}`];
       if (config.scope) parts.push(`Scope: ${config.scope}`);
       if (config.constraints) parts.push(`Constraints: ${config.constraints}`);
       if (config.collectionId) {
-        parts.push(`Zotero Collection: Prioritize items in collection ID ${config.collectionId}`);
+        parts.push(
+          `Zotero Collection: Prioritize items in collection ID ${config.collectionId}`,
+        );
       }
       if (config.selectedItems?.length) {
-        parts.push(`Selected Items: [${config.selectedItems.join(', ')}]`);
+        parts.push(`Selected Items: [${config.selectedItems.join(", ")}]`);
       }
 
       // Pre-search landscape injected via preMessage by engine
       if (mutable.preSearchSummary) {
         parts.push(
           `\n## Pre-Search Landscape (auto-discovered)\n${mutable.preSearchSummary}`,
-          'IMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-library). Do NOT call deep-search on the main topic again.',
+          "IMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-library). Do NOT call deep-search on the main topic again.",
         );
       }
 
       // Library context
       if (mutable.libraryContext) {
-        parts.push(`\n## User Library Clues (for reference only, not guaranteed to be correct)\n${mutable.libraryContext}`);
+        parts.push(
+          `\n## User Library Clues (for reference only, not guaranteed to be correct)\n${mutable.libraryContext}`,
+        );
       }
 
       // Brain context
@@ -151,10 +171,15 @@ export function createExplorationHooks(
       // Existing dimensions (project mode)
       if (isProject && mutable.existingDimensions) {
         const dims: DimensionProposal[] = mutable.existingDimensions;
-        const dimList = dims.map(d => `- **${d.label}** (${d.id})${d.subTypes?.length ? `: ${d.subTypes.slice(0, 4).join(', ')}` : ''}`).join('\n');
+        const dimList = dims
+          .map(
+            (d) =>
+              `- **${d.label}** (${d.id})${d.subTypes?.length ? `: ${d.subTypes.slice(0, 4).join(", ")}` : ""}`,
+          )
+          .join("\n");
         parts.push(`\n## Existing Domain Dimensions\n${dimList}`);
         parts.push(
-          'These dimensions already exist in this domain. Focus on discovering NEW entities and relationships within these dimensions. Use discover-propose-dimension only if you find a truly new aspect not covered above.',
+          "These dimensions already exist in this domain. Focus on discovering NEW entities and relationships within these dimensions. Use discover-propose-dimension only if you find a truly new aspect not covered above.",
         );
       }
 
@@ -170,13 +195,18 @@ export function createExplorationHooks(
       // NOTE: _cognitiveResumeSummary only embeds the 5 most recent
       // learnings, which is insufficient to synthesize dimensions. Inject
       // a larger sample here so the agent has real material to work from.
-      const existingLearnings = Array.isArray(mutable.learnings) ? mutable.learnings.length : 0;
+      const existingLearnings = Array.isArray(mutable.learnings)
+        ? mutable.learnings.length
+        : 0;
       if (existingLearnings >= 20) {
         const learningsList = (mutable.learnings as StructuredLearning[]) ?? [];
         const recentLearnings = learningsList.slice(-30);
         const learningsBlock = recentLearnings
-          .map((l, idx) => `${idx + 1}. [${l.source || '?'}] ${l.query || ''}: ${(l.finding || '').slice(0, 150)}`)
-          .join('\n');
+          .map(
+            (l, idx) =>
+              `${idx + 1}. [${l.source || "?"}] ${l.query || ""}: ${(l.finding || "").slice(0, 150)}`,
+          )
+          .join("\n");
 
         parts.push(
           `\n## ⚠ OVERRIDE: Sufficient Data Already Collected`,
@@ -190,17 +220,19 @@ export function createExplorationHooks(
         );
       } else {
         parts.push(
-          '\nConduct a broad survey to identify the key dimensions of this research topic.',
-          'Focus on breadth, not depth. Identify 3-8 major dimensions for investigation.',
-          'List each dimension as a numbered header: `### 1. Dimension Title`',
+          "\nConduct a broad survey to identify the key dimensions of this research topic.",
+          "Focus on breadth, not depth. Identify 3-8 major dimensions for investigation.",
+          "List each dimension as a numbered header: `### 1. Dimension Title`",
         );
       }
 
-      return parts.join('\n\n');
+      return parts.join("\n\n");
     },
 
     parseOutput: (content: string, ctx: PhaseContext) => {
-      const existing = ctx.mutable.existingDimensions as DimensionProposal[] | undefined;
+      const existing = ctx.mutable.existingDimensions as
+        | DimensionProposal[]
+        | undefined;
       const dimensions = parseDimensions(content, {
         inferTypes: true,
         existingDimensions: existing,
@@ -222,22 +254,30 @@ export function createExplorationHooks(
 
 // ── Investigation (Deep-Dive) Hooks ──
 
-export function createInvestigationHooks(
-  options?: { isProject?: boolean; mode?: 'quick-scan' | 'deep-mining' },
-): PhaseHooks {
+export function createInvestigationHooks(options?: {
+  isProject?: boolean;
+  mode?: "quick-scan" | "deep-mining";
+}): PhaseHooks {
   const isProject = options?.isProject;
   const mode = options?.mode;
 
   return {
     buildMessage: (ctx: PhaseContext, subTask?: SubTaskDef): string => {
       const { config, mutable } = ctx;
-      const dimension = subTask?.payload?.dimension as DimensionProposal | undefined;
-      const dimLabel = dimension?.label || subTask?.payload?.dimension || 'General Analysis';
-      const dimId = dimension?.id || '';
-      const dimSubTypes = dimension?.subTypes?.join(', ') || '';
+      const dimension = subTask?.payload?.dimension as
+        | DimensionProposal
+        | undefined;
+      const dimLabel =
+        dimension?.label || subTask?.payload?.dimension || "General Analysis";
+      const dimId = dimension?.id || "";
+      const dimSubTypes = dimension?.subTypes?.join(", ") || "";
       const dimIndex = (mutable._currentDimensionIndex as number) ?? -1;
-      const dimTotal = (ctx.subTaskOutputs['exploration'] && Object.keys(ctx.subTaskOutputs['exploration']).length) ?? 0;
-      const dimIndicator = dimIndex >= 0 && dimTotal > 0 ? ` (${dimIndex + 1}/${dimTotal})` : '';
+      const dimTotal =
+        (ctx.subTaskOutputs["exploration"] &&
+          Object.keys(ctx.subTaskOutputs["exploration"]).length) ??
+        0;
+      const dimIndicator =
+        dimIndex >= 0 && dimTotal > 0 ? ` (${dimIndex + 1}/${dimTotal})` : "";
 
       const parts: string[] = [
         `Research Question: ${config.question}`,
@@ -253,49 +293,56 @@ export function createInvestigationHooks(
       const currentDimIdx = (mutable._currentDimensionIndex as number) ?? -1;
       const allLearnings = (mutable.learnings || []) as StructuredLearning[];
       const otherLearnings = allLearnings
-        .filter(l => l.dimensionIndex !== undefined && l.dimensionIndex !== currentDimIdx)
+        .filter(
+          (l) =>
+            l.dimensionIndex !== undefined &&
+            l.dimensionIndex !== currentDimIdx,
+        )
         .slice(-20);
       if (otherLearnings.length > 0) {
         const learningsBlock = otherLearnings
-          .map(l => `- \`${l.query || '(unknown query)'}\` (${l.source}) → ${l.finding}`)
-          .join('\n');
+          .map(
+            (l) =>
+              `- \`${l.query || "(unknown query)"}\` (${l.source}) → ${l.finding}`,
+          )
+          .join("\n");
         parts.push(
-          '\n## Search Learnings from Other Dimensions\n' +
-          'The following keywords and strategies have been productive in other dimensions. Consider using similar approaches:\n' +
-          learningsBlock,
+          "\n## Search Learnings from Other Dimensions\n" +
+            "The following keywords and strategies have been productive in other dimensions. Consider using similar approaches:\n" +
+            learningsBlock,
         );
       }
 
       // P0-C: inject current dimension's already-used queries
       const currentDimLearnings = allLearnings
-        .filter(l => l.dimensionIndex === currentDimIdx)
-        .map(l => l.query)
+        .filter((l) => l.dimensionIndex === currentDimIdx)
+        .map((l) => l.query)
         .filter(Boolean);
       if (currentDimLearnings.length > 0) {
         const uniqueQueries = [...new Set(currentDimLearnings)].slice(-15);
         parts.push(
-          '\n## Already-Used Queries in This Dimension\n' +
-          'Do NOT repeat these searches — they have been executed already:\n' +
-          uniqueQueries.map(q => `- \`${q}\``).join('\n'),
+          "\n## Already-Used Queries in This Dimension\n" +
+            "Do NOT repeat these searches — they have been executed already:\n" +
+            uniqueQueries.map((q) => `- \`${q}\``).join("\n"),
         );
       }
 
       if (isProject) {
         parts.push(
-          '\nConduct a focused investigation into this dimension.',
-          'Extract specific entities (people, organizations, papers, etc.)',
-          'Use discover-add-entity to persist each discovered entity.',
-          'Use discover-add-evidence to document sources.',
+          "\nConduct a focused investigation into this dimension.",
+          "Extract specific entities (people, organizations, papers, etc.)",
+          "Use discover-add-entity to persist each discovered entity.",
+          "Use discover-add-evidence to document sources.",
         );
       } else {
         parts.push(
-          '\nConduct a deep investigation into ONLY this dimension.',
-          'Read full papers, extract key findings, methods, and evidence.',
-          'Report your findings in structured markdown.',
+          "\nConduct a deep investigation into ONLY this dimension.",
+          "Read full papers, extract key findings, methods, and evidence.",
+          "Report your findings in structured markdown.",
         );
       }
 
-      return parts.join('\n\n');
+      return parts.join("\n\n");
     },
 
     parseOutput: (content: string, _ctx: PhaseContext) => {
@@ -314,11 +361,15 @@ export function createOutlineHooks(): PhaseHooks {
     onToolResult: createCommonToolResultHandler(),
     buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
       const { config, phaseOutputs, subTaskOutputs } = ctx;
-      const phase1Content = phaseOutputs['exploration'] || '';
+      const phase1Content = phaseOutputs["exploration"] || "";
       const truncatedP1 = smartTruncate(phase1Content, 6000);
-      const phase2SubTasks = subTaskOutputs['investigation'] || subTaskOutputs['deep-dive'] || {};
+      const phase2SubTasks =
+        subTaskOutputs["investigation"] || subTaskOutputs["deep-dive"] || {};
       const summaries = Object.values(phase2SubTasks);
-      const budget = Math.max(2000, Math.min(3000, Math.floor(18000 / Math.max(summaries.length, 1))));
+      const budget = Math.max(
+        2000,
+        Math.min(3000, Math.floor(18000 / Math.max(summaries.length, 1))),
+      );
 
       const parts: string[] = [
         `Research Question: ${config.question}`,
@@ -326,24 +377,26 @@ export function createOutlineHooks(): PhaseHooks {
       ];
 
       if (summaries.length > 0) {
-        parts.push('\n## Phase 2: Investigation Summaries');
+        parts.push("\n## Phase 2: Investigation Summaries");
         for (let i = 0; i < summaries.length; i++) {
-          parts.push(`\n### Dimension ${i + 1}\n${smartTruncate(String(summaries[i]), budget)}`);
+          parts.push(
+            `\n### Dimension ${i + 1}\n${smartTruncate(String(summaries[i]), budget)}`,
+          );
         }
       }
 
       parts.push(
-        '\nCreate a structured report outline based on the above findings.',
-        'Output sections as `## N. Section Title` followed by a brief description.',
-        'Aim for 4-8 sections.',
-        '',
-        'When listing evidence references for each section, categorize each as:',
-        '- [A] Core reference — directly addresses this section\'s topic',
-        '- [B] Supporting reference — provides relevant context or supplementary data',
-        '- [C] Background reference — general context, cite briefly',
+        "\nCreate a structured report outline based on the above findings.",
+        "Output sections as `## N. Section Title` followed by a brief description.",
+        "Aim for 4-8 sections.",
+        "",
+        "When listing evidence references for each section, categorize each as:",
+        "- [A] Core reference — directly addresses this section's topic",
+        "- [B] Supporting reference — provides relevant context or supplementary data",
+        "- [C] Background reference — general context, cite briefly",
       );
 
-      return parts.join('\n\n');
+      return parts.join("\n\n");
     },
 
     parseOutput: (content: string, ctx: PhaseContext) => {
@@ -358,9 +411,10 @@ export function createOutlineHooks(): PhaseHooks {
 
 // ── Common onToolResult Handler ──
 
-function createCommonToolResultHandler(
-  options?: { isProject?: boolean; mode?: 'quick-scan' | 'deep-mining' },
-): PhaseHooks['onToolResult'] {
+function createCommonToolResultHandler(options?: {
+  isProject?: boolean;
+  mode?: "quick-scan" | "deep-mining";
+}): PhaseHooks["onToolResult"] {
   return (toolName, args, result, success, state) => {
     if (!success) return;
 
@@ -369,27 +423,39 @@ function createCommonToolResultHandler(
     //    and captures query→finding mapping for cross-dimension feedback.
     if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
       try {
-        const argsObj = typeof args === 'string' ? JSON.parse(args || '{}') : (args || {});
-        const resultObj = typeof result === 'string' ? JSON.parse(result || '{}') : (result || {});
-        const query = argsObj?.query || '';
+        const argsObj =
+          typeof args === "string" ? JSON.parse(args || "{}") : args || {};
+        const resultObj =
+          typeof result === "string"
+            ? JSON.parse(result || "{}")
+            : result || {};
+        const query = argsObj?.query || "";
         // Extract findings from result items/articles/data
-        const items = resultObj?.results || resultObj?.items || resultObj?.articles || resultObj?.data || [];
+        const items =
+          resultObj?.results ||
+          resultObj?.items ||
+          resultObj?.articles ||
+          resultObj?.data ||
+          [];
         const finding = (items as any[])
           .slice(0, 3)
-          .map((it: any) => it.title || it.name || '')
+          .map((it: any) => it.title || it.name || "")
           .filter(Boolean)
-          .join('; ');
+          .join("; ");
         if (query && finding) {
           appendStructuredLearning(state, {
             query,
             source: toolName,
             finding: finding.slice(0, LEARNING_SLICE),
-            dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
+            dimensionIndex:
+              (state.mutable._currentDimensionIndex as number) ?? -1,
           });
         }
-      } catch { /* skip malformed tool results */ }
+      } catch {
+        /* skip malformed tool results */
+      }
     }
-    const text = typeof result === 'string' ? result : JSON.stringify(result);
+    const text = typeof result === "string" ? result : JSON.stringify(result);
 
     // 2. GraphTracker update
     researchGraphTracker.update(toolName, args, result, success, 0);
@@ -401,7 +467,9 @@ function createCommonToolResultHandler(
         const opts: any = {};
         // Project mode: try to extract entityIds from context
         if (options?.isProject && state.mutable._recentEntityIds) {
-          const recentIds = (state.mutable._recentEntityIds as Array<[string, number]>)
+          const recentIds = (
+            state.mutable._recentEntityIds as Array<[string, number]>
+          )
             .filter(([, eid]) => eid > 0)
             .map(([, eid]) => eid);
           if (recentIds.length > 0) opts.entityIds = recentIds;
@@ -413,61 +481,89 @@ function createCommonToolResultHandler(
     }
 
     // 4. CitationNetwork metadata relations (task mode, import-article)
-    if (!options?.isProject && toolName === 'import-article') {
+    if (!options?.isProject && toolName === "import-article") {
       try {
         const parsed = JSON.parse(text);
         const itemId = parsed?.itemId || parsed?.item_id;
         if (itemId && state.config.selectedItems?.length) {
           const allIds = [itemId, ...state.config.selectedItems];
           const relations = citationNetwork.findMetadataRelations(allIds);
-          const strong = relations.filter(r => r.score >= 0.3 && r.relatedItemId === itemId);
+          const strong = relations.filter(
+            (r) => r.score >= 0.3 && r.relatedItemId === itemId,
+          );
           if (strong.length > 0) {
-            const relText = strong.slice(0, 3).map(r => {
-              const item = Zotero.Items.get(r.itemId);
-              return `${item?.getField('title') || 'Item ' + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
-            }).join('; ');
+            const relText = strong
+              .slice(0, 3)
+              .map((r) => {
+                const item = Zotero.Items.get(r.itemId);
+                return `${item?.getField("title") || "Item " + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
+              })
+              .join("; ");
             appendStructuredLearning(state, {
-              query: 'metadata-relation',
-              source: 'metadata-relation',
+              query: "metadata-relation",
+              source: "metadata-relation",
               finding: `Related to library: ${relText}`,
-              dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
+              dimensionIndex:
+                (state.mutable._currentDimensionIndex as number) ?? -1,
             });
           }
         }
-      } catch { /* skip */ }
+      } catch {
+        /* skip */
+      }
     }
 
     // 5. BrainTriggers — fire-and-forget on import-article
-    if (toolName === 'import-article') {
+    if (toolName === "import-article") {
       try {
         const parsed = JSON.parse(text);
         const itemId = parsed?.itemId || parsed?.item_id;
         if (itemId) {
-          import('../brain/BrainTriggers').then(({ default: bt }) => {
-            bt.processItemAuto(itemId).catch(() => {});
-          }).catch(() => {});
+          import("../brain/BrainTriggers")
+            .then(({ default: bt }) => {
+              bt.processItemAuto(itemId).catch(() => {});
+            })
+            .catch(() => {});
         }
-      } catch { /* best effort */ }
+      } catch {
+        /* best effort */
+      }
     }
 
     // 6. Project mode: track recent entity IDs for evidence linking
     if (options?.isProject) {
-      if ((toolName === 'discover-add-entity' || toolName === 'discover-update-entity') && success) {
+      if (
+        (toolName === "discover-add-entity" ||
+          toolName === "discover-update-entity") &&
+        success
+      ) {
         try {
           const parsed = JSON.parse(text);
           const eid = parsed?.entity?.id || parsed?.id;
           if (eid) {
-            if (!state.mutable._recentEntityIds) state.mutable._recentEntityIds = [];
-            (state.mutable._recentEntityIds as Array<[string, number]>).push([toolName, eid]);
+            if (!state.mutable._recentEntityIds)
+              state.mutable._recentEntityIds = [];
+            (state.mutable._recentEntityIds as Array<[string, number]>).push([
+              toolName,
+              eid,
+            ]);
             // P1-C: dedup by entity-name fingerprint before counting (parity with incremental)
-            const ename = (parsed?.entity?.name || parsed?.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
-            if (!state.mutable._seenEntityNames) state.mutable._seenEntityNames = [];
+            const ename = (parsed?.entity?.name || parsed?.name || "")
+              .toLowerCase()
+              .replace(/\s+/g, " ")
+              .trim();
+            if (!state.mutable._seenEntityNames)
+              state.mutable._seenEntityNames = [];
             if (ename && !state.mutable._seenEntityNames.includes(ename)) {
               state.mutable._seenEntityNames.push(ename);
               if (state.mutable._seenEntityNames.length > 500) {
                 state.mutable._seenEntityNames.splice(0, 100);
               }
-              if (!state.mutable._miningStats) state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
+              if (!state.mutable._miningStats)
+                state.mutable._miningStats = {
+                  entitiesFound: 0,
+                  queriesRun: 0,
+                };
               state.mutable._miningStats.entitiesFound++;
             }
             // Cap at 50 recent IDs
@@ -475,15 +571,25 @@ function createCommonToolResultHandler(
               state.mutable._recentEntityIds.splice(0, 10);
             }
           }
-        } catch { /* skip */ }
+        } catch {
+          /* skip */
+        }
       }
 
       // Mining progress tracking
       if (!state.mutable._miningStats) {
         state.mutable._miningStats = { entitiesFound: 0, queriesRun: 0 };
       }
-      if (['search-library', 'search-online-papers', 'search-web', 'deep-search',
-           'discover-search-domain', 'trace-citation-chain'].includes(toolName)) {
+      if (
+        [
+          "search-library",
+          "search-online-papers",
+          "search-web",
+          "deep-search",
+          "discover-search-domain",
+          "trace-citation-chain",
+        ].includes(toolName)
+      ) {
         state.mutable._miningStats.queriesRun++;
       }
     }
@@ -492,28 +598,35 @@ function createCommonToolResultHandler(
 
 // ── Section Parser ──
 
-export function parseSections(outline: string): Array<{ title: string; content: string }> {
+export function parseSections(
+  outline: string,
+): Array<{ title: string; content: string }> {
   // Strategy 1: split by ## headers
   // Numbering separators supported: . ) ] (Latin) and 、 ） (CJK)
-  const sections = outline.split(/(?=^##\s)/m).filter(s => s.trim());
+  const sections = outline.split(/(?=^##\s)/m).filter((s) => s.trim());
   if (sections.length > 1) {
-    return sections.slice(0, MAX_SECTIONS).map(s => {
+    return sections.slice(0, MAX_SECTIONS).map((s) => {
       const match = s.match(/##\s+\d*[.、)\]）]?\s*(.+)/);
-      const title = match ? match[1].trim() : 'Untitled';
-      const content = s.replace(/##\s+\d*[.、)\]）]?\s*.+/, '').trim();
+      const title = match ? match[1].trim() : "Untitled";
+      const content = s.replace(/##\s+\d*[.、)\]）]?\s*.+/, "").trim();
       return { title, content };
     });
   }
   // Strategy 2: full-line bold (require entire trimmed line to be **wrapped**)
-  const boldLines = outline.split(/\n/).filter(l => l.trim().startsWith('**') && l.trim().endsWith('**'));
+  const boldLines = outline
+    .split(/\n/)
+    .filter((l) => l.trim().startsWith("**") && l.trim().endsWith("**"));
   if (boldLines.length >= 2) {
-    return boldLines.slice(0, MAX_SECTIONS).map(b => ({
-      title: b.trim().replace(/^\*\*|\*\*$/g, '').trim(),
-      content: '',
+    return boldLines.slice(0, MAX_SECTIONS).map((b) => ({
+      title: b
+        .trim()
+        .replace(/^\*\*|\*\*$/g, "")
+        .trim(),
+      content: "",
     }));
   }
   // Fallback
-  return [{ title: 'Main Content', content: outline.slice(0, 4000) }];
+  return [{ title: "Main Content", content: outline.slice(0, 4000) }];
 }
 
 // ── Pre-Search Helper ──
@@ -523,10 +636,10 @@ export async function runPreSearch(
   state: RunState,
 ): Promise<string | undefined> {
   try {
-    const { runSearchPipeline } = await import('../search/SearchPipeline');
+    const { runSearchPipeline } = await import("../search/SearchPipeline");
     const report = state.report;
 
-    report('Pre-search: expanding queries...');
+    report("Pre-search: expanding queries...");
 
     const result = await runSearchPipeline({
       query: config.question,
@@ -546,8 +659,12 @@ export async function runPreSearch(
     const adapter = state.mutable._evidence as any;
     if (adapter?.archive) {
       for (const paper of papers.slice(0, 20)) {
-        adapter.archive('deep-search-pipeline', { query: config.question },
-          `${paper.title} (${paper.year}) — ${paper.authors}`, true);
+        adapter.archive(
+          "deep-search-pipeline",
+          { query: config.question },
+          `${paper.title} (${paper.year}) — ${paper.authors}`,
+          true,
+        );
       }
     }
 
@@ -578,25 +695,36 @@ export async function loadContexts(config: PipelineConfig): Promise<{
   let brainContext: string | undefined;
 
   try {
-    const ctx = await new LibraryContextBuilder().build(config.question, config.collectionId);
+    const ctx = await new LibraryContextBuilder().build(
+      config.question,
+      config.collectionId,
+    );
     // Quality gate: only inject if verified keywords OR core authors exist.
     // isValid alone may be true with empty validated content (low signal).
-    if (ctx.isValid && ((ctx as any).verifiedKeywords?.length > 0 || (ctx as any).coreAuthors?.length > 0)) {
+    if (
+      ctx.isValid &&
+      ((ctx as any).verifiedKeywords?.length > 0 ||
+        (ctx as any).coreAuthors?.length > 0)
+    ) {
       libraryContext = ctx.toString();
     } else {
       libraryContext = undefined; // don't inject low-signal context
     }
-  } catch { /* non-blocking */ }
+  } catch {
+    /* non-blocking */
+  }
 
   try {
-    const { default: builder } = await import('../brain/BrainContextBuilder');
+    const { default: builder } = await import("../brain/BrainContextBuilder");
     const ctx = await builder.build(config.question);
     if (ctx.valid) {
       brainContext = ctx.formattedText;
     } else {
       brainContext = undefined;
     }
-  } catch { /* non-blocking */ }
+  } catch {
+    /* non-blocking */
+  }
 
   return { libraryContext, brainContext };
 }
@@ -605,20 +733,29 @@ export async function loadContexts(config: PipelineConfig): Promise<{
 
 export function buildLandscapeSummary(
   papers: FusionPaper[],
-  metadata: { rounds?: number; discoveredQueries?: string[]; decomposedEvents?: Array<{ title: string; queries?: string[] }>; scoreDistribution?: { high: number; medium: number; low: number } },
+  metadata: {
+    rounds?: number;
+    discoveredQueries?: string[];
+    decomposedEvents?: Array<{ title: string; queries?: string[] }>;
+    scoreDistribution?: { high: number; medium: number; low: number };
+  },
 ): string {
   const sections: string[] = [];
 
   const discoveredQueries = metadata.discoveredQueries;
   if (discoveredQueries && discoveredQueries.length > 0) {
-    sections.push(`**Discovered search directions:** ${discoveredQueries.slice(0, 8).join('; ')}`);
+    sections.push(
+      `**Discovered search directions:** ${discoveredQueries.slice(0, 8).join("; ")}`,
+    );
   }
 
   const decomposedEvents = metadata.decomposedEvents;
   if (decomposedEvents && decomposedEvents.length > 0) {
-    sections.push('**Sub-events from review articles:**');
+    sections.push("**Sub-events from review articles:**");
     for (const event of decomposedEvents.slice(0, 5)) {
-      sections.push(`- ${event.title}${event.queries?.length ? ` → ${event.queries.slice(0, 2).join(', ')}` : ''}`);
+      sections.push(
+        `- ${event.title}${event.queries?.length ? ` → ${event.queries.slice(0, 2).join(", ")}` : ""}`,
+      );
     }
   }
 
@@ -626,22 +763,30 @@ export function buildLandscapeSummary(
   const emerging: string[] = [];
   const breakthroughs: string[] = [];
   for (const p of papers) {
-    for (const tag of (p.tags || [])) tagFreq.set(tag, (tagFreq.get(tag) ?? 0) + 1);
+    for (const tag of p.tags || [])
+      tagFreq.set(tag, (tagFreq.get(tag) ?? 0) + 1);
     if (p.isBreakthrough && p.title) breakthroughs.push(p.title);
     for (const tag of (p.tags || []).slice(0, 3)) {
-      if (/^[A-Z]/.test(tag) || tag.includes('-')) {
+      if (/^[A-Z]/.test(tag) || tag.includes("-")) {
         if (!emerging.includes(tag)) emerging.push(tag);
       }
     }
   }
 
-  const hotTags = [...tagFreq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, c]) => `${t}(${c})`);
-  if (hotTags.length > 0) sections.push(`**Hot topics:** ${hotTags.join(', ')}`);
-  if (emerging.length > 0) sections.push(`**Emerging tools/methods:** ${emerging.slice(0, 8).join(', ')}`);
+  const hotTags = [...tagFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([t, c]) => `${t}(${c})`);
+  if (hotTags.length > 0)
+    sections.push(`**Hot topics:** ${hotTags.join(", ")}`);
+  if (emerging.length > 0)
+    sections.push(
+      `**Emerging tools/methods:** ${emerging.slice(0, 8).join(", ")}`,
+    );
 
   // Breakthrough results — grouped under a single heading
   if (breakthroughs.length > 0) {
-    sections.push('**Breakthrough results:**');
+    sections.push("**Breakthrough results:**");
     for (const t of breakthroughs.slice(0, 3)) sections.push(`- ${t}`);
   }
 
@@ -649,33 +794,42 @@ export function buildLandscapeSummary(
   // which subfields are already represented and can avoid duplicating them.
   const domainGroups = new Map<string, FusionPaper[]>();
   for (const p of papers) {
-    const domain = p.primaryDomain || 'Other';
+    const domain = p.primaryDomain || "Other";
     if (!domainGroups.has(domain)) domainGroups.set(domain, []);
     domainGroups.get(domain)!.push(p);
   }
   if (domainGroups.size > 0) {
-    const domainLines: string[] = ['**Domain Coverage:**'];
-    const sortedDomains = [...domainGroups.entries()].sort((a, b) => b[1].length - a[1].length);
+    const domainLines: string[] = ["**Domain Coverage:**"];
+    const sortedDomains = [...domainGroups.entries()].sort(
+      (a, b) => b[1].length - a[1].length,
+    );
     for (const [domain, domainPapers] of sortedDomains) {
       const domainTags = new Set<string>();
       for (const p of domainPapers) {
         for (const t of (p.tags || []).slice(0, 5)) domainTags.add(t);
       }
-      const tagList = [...domainTags].slice(0, 5).join(', ');
-      domainLines.push(`- **${domain}** (${domainPapers.length} papers)${tagList ? `: ${tagList}` : ''}`);
+      const tagList = [...domainTags].slice(0, 5).join(", ");
+      domainLines.push(
+        `- **${domain}** (${domainPapers.length} papers)${tagList ? `: ${tagList}` : ""}`,
+      );
     }
-    sections.push(domainLines.join('\n'));
+    sections.push(domainLines.join("\n"));
   }
 
-  const webCount = papers.filter(p => p.paperType === 'web').length;
-  if (webCount > 0) sections.push(`**Source composition:** ${papers.length - webCount} academic + ${webCount} web`);
+  const webCount = papers.filter((p) => p.paperType === "web").length;
+  if (webCount > 0)
+    sections.push(
+      `**Source composition:** ${papers.length - webCount} academic + ${webCount} web`,
+    );
 
   if (metadata.scoreDistribution) {
     const d = metadata.scoreDistribution;
-    sections.push(`**Quality:** high(${d.high}) / medium(${d.medium}) / low(${d.low})`);
+    sections.push(
+      `**Quality:** high(${d.high}) / medium(${d.medium}) / low(${d.low})`,
+    );
   }
 
-  const result = sections.join('\n');
+  const result = sections.join("\n");
   return truncate(result, 3000);
 }
 
@@ -694,7 +848,7 @@ export async function createOutputCollections(opts: {
   if (opts.condition === false) return {};
   try {
     const collection = new Zotero.Collection();
-    collection.name = `${opts.prefix}: ${(opts.question || '').slice(0, 60)}`;
+    collection.name = `${opts.prefix}: ${(opts.question || "").slice(0, 60)}`;
     await collection.saveTx();
     const outputCollectionId = collection.id;
 

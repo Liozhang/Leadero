@@ -8,7 +8,7 @@
  * Used by shared-hooks.ts Phase 1 (exploration) parseOutput.
  */
 
-import type { DimensionProposal } from './types';
+import type { DimensionProposal } from "./types";
 
 const MAX_DIMENSIONS = 10;
 
@@ -39,10 +39,11 @@ export function parseDimensions(
     return {
       id: slugify(title),
       label: title,
-      suggestedEntityType: options?.inferTypes !== false ? inferEntityType(title) : 'custom',
+      suggestedEntityType:
+        options?.inferTypes !== false ? inferEntityType(title) : "custom",
       sampleQuery: `key findings about ${title}`,
       priority: 2,
-      origin: 'ai-discovered' as const,
+      origin: "ai-discovered" as const,
     };
   });
 }
@@ -53,66 +54,162 @@ function extractDimensionTitles(content: string): string[] {
   // Strategy 1: numbered ### headers
   const h3Match = content.match(/###\s+\d+[.)]\s+(.+)/g);
   if (h3Match) {
-    return h3Match.slice(0, MAX_DIMENSIONS).map(h =>
-      h.replace(/###\s+\d+[.)]\s+/, '').trim(),
-    );
+    return h3Match
+      .slice(0, MAX_DIMENSIONS)
+      .map((h) => h.replace(/###\s+\d+[.)]\s+/, "").trim());
   }
   // Strategy 2: unnumbered ### headers
   const h3Plain = content.match(/###\s+(.+)/g);
   if (h3Plain) {
-    return h3Plain.slice(0, MAX_DIMENSIONS).map(h =>
-      h.replace('###', '').trim(),
-    );
+    return h3Plain
+      .slice(0, MAX_DIMENSIONS)
+      .map((h) => h.replace("###", "").trim());
   }
   // Strategy 3: numbered ## headers
   const h2Match = content.match(/##\s+\d+[.)]\s+(.+)/g);
   if (h2Match) {
-    return h2Match.slice(0, MAX_DIMENSIONS).map(h =>
-      h.replace(/##\s+\d+[.)]\s+/, '').trim(),
-    );
+    return h2Match
+      .slice(0, MAX_DIMENSIONS)
+      .map((h) => h.replace(/##\s+\d+[.)]\s+/, "").trim());
   }
   // Strategy 4: keyword-prefixed lines
-  const keywordMatch = content.match(/(?:Dimension|Aspect|维度|方向)[：:]\s*(.+)/g);
+  const keywordMatch = content.match(
+    /(?:Dimension|Aspect|维度|方向)[：:]\s*(.+)/g,
+  );
   if (keywordMatch) {
-    return keywordMatch.slice(0, MAX_DIMENSIONS).map(h =>
-      h.replace(/(?:Dimension|Aspect|维度|方向)[：:]\s*/, '').trim(),
-    );
+    return keywordMatch
+      .slice(0, MAX_DIMENSIONS)
+      .map((h) =>
+        h.replace(/(?:Dimension|Aspect|维度|方向)[：:]\s*/, "").trim(),
+      );
   }
   // Fallback
-  return ['General Analysis'];
+  return ["General Analysis"];
 }
 
 // ── Entity type inference ──
 
 const TYPE_HINTS: Array<{ keywords: string[]; entityType: string }> = [
-  { keywords: ['researcher', 'scientist', 'professor', 'PI', 'author', 'people', 'person', 'scholar', 'clinician', 'doctor', 'investigator'], entityType: 'person' },
-  { keywords: ['institution', 'university', 'lab', 'organization', 'company', 'institute', 'agency', 'hospital', 'consortium'], entityType: 'organization' },
-  { keywords: ['journal', 'conference', 'venue', 'publication', 'workshop', 'publisher', 'preprint'], entityType: 'venue' },
-  { keywords: ['paper', 'publication', 'article', 'dataset', 'software', 'patent', 'book', 'thesis', 'work', 'code', 'tool', 'resource'], entityType: 'work' },
-  { keywords: ['method', 'technique', 'algorithm', 'approach', 'framework', 'protocol', 'methodology', 'model', 'pipeline'], entityType: 'method' },
-  { keywords: ['funding', 'grant', 'sponsor', 'financial', 'support', 'scholarship'], entityType: 'funding' },
-  { keywords: ['policy', 'regulation', 'standard', 'law', 'guideline', 'ethics', 'governance', 'compliance'], entityType: 'policy' },
+  {
+    keywords: [
+      "researcher",
+      "scientist",
+      "professor",
+      "PI",
+      "author",
+      "people",
+      "person",
+      "scholar",
+      "clinician",
+      "doctor",
+      "investigator",
+    ],
+    entityType: "person",
+  },
+  {
+    keywords: [
+      "institution",
+      "university",
+      "lab",
+      "organization",
+      "company",
+      "institute",
+      "agency",
+      "hospital",
+      "consortium",
+    ],
+    entityType: "organization",
+  },
+  {
+    keywords: [
+      "journal",
+      "conference",
+      "venue",
+      "publication",
+      "workshop",
+      "publisher",
+      "preprint",
+    ],
+    entityType: "venue",
+  },
+  {
+    keywords: [
+      "paper",
+      "publication",
+      "article",
+      "dataset",
+      "software",
+      "patent",
+      "book",
+      "thesis",
+      "work",
+      "code",
+      "tool",
+      "resource",
+    ],
+    entityType: "work",
+  },
+  {
+    keywords: [
+      "method",
+      "technique",
+      "algorithm",
+      "approach",
+      "framework",
+      "protocol",
+      "methodology",
+      "model",
+      "pipeline",
+    ],
+    entityType: "method",
+  },
+  {
+    keywords: [
+      "funding",
+      "grant",
+      "sponsor",
+      "financial",
+      "support",
+      "scholarship",
+    ],
+    entityType: "funding",
+  },
+  {
+    keywords: [
+      "policy",
+      "regulation",
+      "standard",
+      "law",
+      "guideline",
+      "ethics",
+      "governance",
+      "compliance",
+    ],
+    entityType: "policy",
+  },
 ];
 
 function inferEntityType(label: string): string {
   const lower = label.toLowerCase();
   for (const hint of TYPE_HINTS) {
-    if (hint.keywords.some(kw => lower.includes(kw))) return hint.entityType;
+    if (hint.keywords.some((kw) => lower.includes(kw))) return hint.entityType;
   }
-  return 'custom';
+  return "custom";
 }
 
 // ── Helpers ──
 
 function findMatchingDimension(
-  title: string, existing: DimensionProposal[],
+  title: string,
+  existing: DimensionProposal[],
 ): DimensionProposal | null {
   const lower = title.toLowerCase();
   for (const dim of existing) {
     if (dim.label.toLowerCase() === lower) return dim;
     if (dim.id === slugify(title)) return dim;
     // Check if title matches sub-types
-    if (dim.subTypes?.some(st => lower.includes(st.toLowerCase()))) return dim;
+    if (dim.subTypes?.some((st) => lower.includes(st.toLowerCase())))
+      return dim;
   }
   return null;
 }
@@ -120,8 +217,8 @@ function findMatchingDimension(
 function slugify(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[\s\p{P}\p{S}]+/gu, '-')
-    .replace(/[^\p{L}\p{N}-]+/gu, '')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[\s\p{P}\p{S}]+/gu, "-")
+    .replace(/[^\p{L}\p{N}-]+/gu, "")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 50);
 }
