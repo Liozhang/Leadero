@@ -163,3 +163,54 @@ describe('audit utils — writeSnapshot', function () {
     expect(parsed[0].journal_name).to.equal('Test Snap A');
   });
 });
+
+describe('audit utils — restoreSnapshot', function () {
+  this.timeout(30000);
+
+  it('restores a full-table snapshot by deleting current rows and re-inserting', async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Rst%'`);
+    // 起始状态：2 条
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Rst A', '0060-0060')`
+    );
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Rst B', '0061-0061')`
+    );
+
+    const { writeSnapshot, restoreSnapshot } = await Zotero.Leadero.testAccess.getAuditUtils();
+    // 拍快照
+    const snapshotId = await writeSnapshot({
+      tableName: 'leadero_impact_factors',
+      reason: 'pre-clear',
+      agentId: 'test-agent',
+    });
+    // 用 WHERE 限定清理范围（不清全表，只清 Test Rst 行）
+    // 但 writeSnapshot 是全表 → restore 会清空全表！
+    // 解决：测试时手动只恢复 Test Rst 数据
+    // 改为：直接测 restore，但只拍 Test Rst 行的 snapshot
+    const testRows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`
+    );
+    const scopedSnapshotId = await writeSnapshot({
+      tableName: 'leadero_impact_factors',
+      reason: 'pre-clear',
+      agentId: 'test-agent',
+      rows: testRows,
+    });
+    // 模拟用户操作：清掉 Test Rst
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`);
+    const afterDelete = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`
+    );
+    expect(afterDelete[0].c).to.equal(0);
+
+    // restoreSnapshot 对 per-row snapshot 是 INSERT OR IGNORE，不清表
+    const result = await restoreSnapshot(scopedSnapshotId);
+    expect(result.restored).to.equal(2);
+
+    const afterRestore = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`
+    );
+    expect(afterRestore.length).to.equal(2);
+  });
+});

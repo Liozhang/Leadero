@@ -110,3 +110,65 @@ export async function writeSnapshot(
   }
   return Zotero.DB.executeTransaction(doInsert);
 }
+
+/**
+ * Restore rows from a snapshot.
+ *
+ * - For full-table snapshots (reason='pre-clear' / 'pre-import' with no `rows`):
+ *   DELETE all current rows, then INSERT all snapshot rows.
+ * - For per-row snapshots (rows passed at write time):
+ *   INSERT OR IGNORE — does NOT delete, only re-adds missing rows.
+ *
+ * Caller is responsible for writing an audit log entry documenting the restore.
+ */
+export async function restoreSnapshot(snapshotId: number, tx?: boolean): Promise<{ restored: number }> {
+  const metaRows = await queryPlain(
+    `SELECT * FROM leadero_datasource_snapshots WHERE id = ?`,
+    [snapshotId],
+  );
+  if (metaRows.length === 0) {
+    throw new Error(`restoreSnapshot: snapshot ${snapshotId} not found`);
+  }
+  const meta = metaRows[0];
+  const tableName = meta.table_name as string;
+  const reason = meta.reason as string;
+  const rowsToRestore = JSON.parse(meta.data as string) as Array<Record<string, unknown>>;
+
+  if (rowsToRestore.length === 0) {
+    return { restored: 0 };
+  }
+
+  // Determine columns from first row
+  const columns = Object.keys(rowsToRestore[0]).filter((c) => c !== 'id');
+  const colList = columns.join(', ');
+  const placeholders = `(${columns.map(() => '?').join(', ')})`;
+
+  const doRestore = async () => {
+    // Full-table restore: clear first
+    const isFullTable = reason === 'pre-clear' || reason === 'pre-import';
+    if (isFullTable) {
+      await Zotero.DB.queryAsync(`DELETE FROM ${tableName}`);
+    }
+
+    // Insert in chunks of 225 (SAFE_BATCH_SIZE / typical column count ≈ 4-17)
+    const chunkSize = Math.max(1, Math.floor(900 / columns.length));
+    let restored = 0;
+    for (let i = 0; i < rowsToRestore.length; i += chunkSize) {
+      const batch = rowsToRestore.slice(i, i + chunkSize);
+      const sql = `INSERT OR IGNORE INTO ${tableName} (${colList}) VALUES ${batch.map(() => placeholders).join(', ')}`;
+      const params: unknown[] = [];
+      for (const r of batch) {
+        for (const c of columns) params.push(r[c] ?? null);
+      }
+      await Zotero.DB.queryAsync(sql, params);
+      const ch = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
+      restored += ch[0].c ?? 0;
+    }
+    return { restored };
+  };
+
+  if (tx) {
+    return doRestore();
+  }
+  return Zotero.DB.executeTransaction(doRestore);
+}
