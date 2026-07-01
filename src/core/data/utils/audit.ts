@@ -11,6 +11,8 @@
  * @module core/data/utils/audit
  */
 
+import { queryPlain } from "../queryPlain";
+
 export interface AuditEntry {
   agentId: string | null;
   operation: 'insert' | 'update' | 'delete' | 'clear' | 'import' | 'export';
@@ -51,6 +53,55 @@ export async function writeAuditLog(entry: AuditEntry, tx?: boolean): Promise<nu
     // Fallback: query MAX(id) within same transaction
     if (result && typeof result === 'number') return result;
     const row = await Zotero.DB.queryAsync(`SELECT MAX(id) AS m FROM leadero_audit_log`);
+    return row[0].m;
+  };
+
+  if (tx) {
+    return doInsert();
+  }
+  return Zotero.DB.executeTransaction(doInsert);
+}
+
+/**
+ * Write a snapshot of current table state (full or per-row) for restore-on-undo.
+ *
+ * @param opts.rows If provided, snapshot only these rows. If omitted, snapshot all rows.
+ * @param tx        When true, participate in caller's transaction (no nested
+ *                  executeTransaction). When false/undefined, run in own transaction.
+ */
+export async function writeSnapshot(
+  opts: {
+    tableName: string;
+    reason: 'pre-update' | 'pre-clear' | 'pre-import' | 'pre-delete';
+    agentId: string | null;
+    rows?: Array<Record<string, unknown>>;
+  },
+  tx?: boolean,
+): Promise<number> {
+  let snapshotRows = opts.rows;
+  if (!snapshotRows) {
+    snapshotRows = await queryPlain(`SELECT * FROM ${opts.tableName}`);
+  }
+
+  const sql = `
+    INSERT INTO leadero_datasource_snapshots
+      (timestamp, agent_id, table_name, reason, row_count, data)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
+  const params = [
+    Date.now(),
+    opts.agentId,
+    opts.tableName,
+    opts.reason,
+    snapshotRows.length,
+    JSON.stringify(snapshotRows),
+  ];
+
+  const doInsert = async () => {
+    await Zotero.DB.queryAsync(sql, params);
+    const row = await Zotero.DB.queryAsync(
+      `SELECT MAX(id) AS m FROM leadero_datasource_snapshots`,
+    );
     return row[0].m;
   };
 

@@ -110,3 +110,56 @@ describe('audit utils — writeAuditLog', function () {
     expect(rows.length).to.equal(1);
   });
 });
+
+describe('audit utils — writeSnapshot', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_datasource_snapshots WHERE agent_id = 'test-agent'`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Snap%'`);
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Snap A', '0050-0050')`
+    );
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Snap B', '0051-0051')`
+    );
+  });
+
+  it('writes full-table snapshot when rows not passed', async function () {
+    const { writeSnapshot } = await Zotero.Leadero.testAccess.getAuditUtils();
+    const id = await writeSnapshot({
+      tableName: 'leadero_impact_factors',
+      reason: 'pre-clear',
+      agentId: 'test-agent',
+    });
+    expect(id).to.be.a('number');
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_datasource_snapshots WHERE id = ?`, [id]
+    );
+    expect(rows.length).to.equal(1);
+    expect(rows[0].reason).to.equal('pre-clear');
+    const parsed = JSON.parse(rows[0].data);
+    expect(parsed.length).to.be.at.least(2); // 至少 Test Snap A/B
+    expect(rows[0].row_count).to.equal(parsed.length);
+  });
+
+  it('writes per-row snapshot when rows passed', async function () {
+    const { writeSnapshot } = await Zotero.Leadero.testAccess.getAuditUtils();
+    const targetRows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name = 'Test Snap A'`
+    );
+    const id = await writeSnapshot({
+      tableName: 'leadero_impact_factors',
+      reason: 'pre-update',
+      agentId: 'test-agent',
+      rows: targetRows,
+    });
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_datasource_snapshots WHERE id = ?`, [id]
+    );
+    expect(rows[0].row_count).to.equal(1);
+    const parsed = JSON.parse(rows[0].data);
+    expect(parsed[0].journal_name).to.equal('Test Snap A');
+  });
+});
