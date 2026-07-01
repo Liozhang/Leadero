@@ -16,29 +16,24 @@ class PipelineWindowManagerClass {
    * Open the Methods window (or focus if already open)
    */
   async openPipeline(): Promise<void> {
-    // If window exists, focus it — unless previous init failed
-    if (this.pipelineWin && !this.pipelineWin.closed) {
-      if ((this.pipelineWin as any)._initFailed) {
-        try { this.pipelineWin.close(); } catch (_e) { /* ignore */ }
-        this.pipelineWin = null;
-        this.bridge = null;
-      } else {
-        try {
-          this.pipelineWin.focus();
-          return;
-        } catch (_e) {
-          // focus failed — close stale window before reopening
-          try { this.pipelineWin.close(); } catch (_ignored) { /* ignore */ }
-          this.pipelineWin = null;
-          this.bridge = null;
-        }
-      }
-    }
-
-    // Get main Zotero window
     const wm = Components.classes[
       '@mozilla.org/appshell/window-mediator;1'
     ].getService(Components.interfaces.nsIWindowMediator);
+
+    // focus 保护:用 nsIWindowMediator 重新查找(fresh 引用,.closed 准确)。
+    // 不依赖 this.pipelineWin —— Gecko 下 openDialog 返回的引用可能变 dead wrapper,
+    // .closed/._initFailed 访问异常或失真 → focus 保护误判跳过 → 重复 openDialog。
+    // 也不走 _initFailed 的 close+reopen:close 失败 + openDialog = 多窗口(本 bug 根因)。
+    const existing = wm.getMostRecentWindow('leadero:pipeline');
+    if (existing && !existing.closed) {
+      try {
+        existing.focus();
+      } catch (_e) {
+        Zotero.debug("[Leadero] pipeline window focus error: " + _e);
+      }
+      return;
+    }
+
     const mainWindow = wm.getMostRecentWindow('navigator:browser');
     if (!mainWindow) return;
 
