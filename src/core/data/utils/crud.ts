@@ -356,3 +356,33 @@ export async function importRows(opts: {
   }
   return Zotero.DB.executeTransaction(doImport);
 }
+
+// --- clearTable ---
+
+/**
+ * Clear rows from a table. Caller is responsible for taking a snapshot first
+ * (writeSnapshot) and writing audit log after — this function only does the DELETE.
+ *
+ * @param whereClause Optional WHERE clause to scope deletion. Use undefined to clear
+ *   the entire table. NEVER pass user-controlled strings without sanitization.
+ */
+export async function clearTable(
+  tableName: string,
+  whereClause?: string,
+  tx?: any,
+): Promise<{ deleted: number }> {
+  const sql = whereClause
+    ? `DELETE FROM ${tableName} WHERE ${whereClause}`
+    : `DELETE FROM ${tableName}`;
+
+  const doClear = async () => {
+    await Zotero.DB.queryAsync(sql);
+    const row = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
+    return { deleted: row[0].c ?? 0 };
+  };
+
+  if (tx) {
+    return doClear();
+  }
+  return Zotero.DB.executeTransaction(doClear);
+}

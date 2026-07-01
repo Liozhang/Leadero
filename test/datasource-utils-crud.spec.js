@@ -323,3 +323,28 @@ describe('crud utils — importRows', function () {
     expect(cnt[0].c).to.equal(0); // 回滚后所有行都没插入
   });
 });
+
+describe('crud utils — clearTable', function () {
+  this.timeout(30000);
+
+  it('clears all rows and returns count', async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Clr%'`);
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Clr A', '9999-9999')`
+    );
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Clr B', '9998-9998')`
+    );
+
+    const { clearTable } = await Zotero.Leadero.testAccess.getCrudUtils();
+    // 注意：clearTable 真实清表很危险，这里只测条件清理（通过 WHERE 子句模拟单数据源表）
+    // 改为：测试在受控 WHERE 下删除测试数据
+    const result = await clearTable('leadero_impact_factors', "journal_name LIKE 'Test Clr%'");
+    expect(result.deleted).to.equal(2);
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Clr%'`
+    );
+    expect(rows[0].c).to.equal(0);
+  });
+});
