@@ -309,6 +309,18 @@ export async function servicesInit(): Promise<void> {
     } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
   })();
 
+  // 1.0.2 Background: prune audit log + snapshots (fire-and-forget)
+  (async () => {
+    try {
+      const { pruneSnapshots, pruneAuditLog } = await import("../core/data/utils/audit");
+      const sp = await pruneSnapshots();
+      const ap = await pruneAuditLog();
+      if (sp.deleted > 0 || ap.deleted > 0) {
+        Zotero.debug(`[Leadero] Audit cleanup: ${sp.deleted} snapshots, ${ap.deleted} log entries pruned`);
+      }
+    } catch (e) { Zotero.debug("[Leadero] Audit cleanup failed: " + e); }
+  })();
+
   // 1.1.2 Background: initialize Brain triggers (fire-and-forget)
   (async () => {
     try {
