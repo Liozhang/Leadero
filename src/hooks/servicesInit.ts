@@ -65,6 +65,7 @@ export async function servicesInit(): Promise<void> {
     "WarningListSchema", "WarningListStore",
     "BeallsListSchema",
     "ProtocolSchema",
+    "AuditSchema",
   ];
 
   // F1: Recover stale 'mining' domains left from a previous unclean shutdown.
@@ -156,6 +157,14 @@ export async function servicesInit(): Promise<void> {
     warningListStore.initialize(),
     beallsListSchema.initialize(),
     protocolSchema.initialize(),
+    (async () => {
+      const { default: auditSchema } = await import("../core/data/AuditSchema");
+      await auditSchema.initialize();
+      (Zotero as any).Leadero.testAccess = {
+        ...((Zotero as any).Leadero.testAccess ?? {}),
+        getAuditSchema: () => auditSchema,
+      };
+    })(),
   ]);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
