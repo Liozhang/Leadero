@@ -488,3 +488,61 @@ describe('WarningListStore new API', function () {
     expect(result.inserted).to.equal(2);
   });
 });
+
+describe('BeallsListStore new API', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_bealls_journals WHERE journal_name LIKE 'TestBealls%'`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_bealls_publishers WHERE publisher_name LIKE 'TestBealls%'`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_bealls_metrics WHERE metric_name LIKE 'TestBealls%'`);
+  });
+
+  async function getStore() {
+    return (await Zotero.Leadero.testAccess.getStores()).beallsStore;
+  }
+
+  it('insert(table, record) works for each table', async function () {
+    const store = await getStore();
+
+    const j = await store.insert('journals', { journal_name: 'TestBealls J1', journal_url: 'http://x', category: 'standalone' });
+    expect(j.status).to.equal('inserted');
+
+    const p = await store.insert('publishers', { publisher_name: 'TestBealls P1', publisher_url: 'http://y' });
+    expect(p.status).to.equal('inserted');
+
+    const m = await store.insert('metrics', { metric_name: 'TestBealls M1', metric_url: 'http://z' });
+    expect(m.status).to.equal('inserted');
+  });
+
+  it('clear(table) only clears one table', async function () {
+    const store = await getStore();
+    await store.insert('journals', { journal_name: 'TestBealls J2', category: 'standalone' });
+    await store.insert('publishers', { publisher_name: 'TestBealls P2' });
+
+    const result = await store.clear('journals', `journal_name LIKE 'TestBealls%'`);
+    expect(result.deleted).to.equal(1);
+
+    // publishers should be untouched
+    const pubs = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_bealls_publishers WHERE publisher_name LIKE 'TestBealls%'`
+    );
+    expect(pubs.length).to.equal(1);
+  });
+
+  it('clearAll clears all three tables', async function () {
+    const store = await getStore();
+    await store.insert('journals', { journal_name: 'TestBealls J3', category: 'standalone' });
+    await store.insert('publishers', { publisher_name: 'TestBealls P3' });
+    await store.insert('metrics', { metric_name: 'TestBealls M3' });
+
+    const result = await store.clearAll({
+      journalsWhere: `journal_name LIKE 'TestBealls%'`,
+      publishersWhere: `publisher_name LIKE 'TestBealls%'`,
+      metricsWhere: `metric_name LIKE 'TestBealls%'`,
+    });
+    expect(result.journals).to.equal(1);
+    expect(result.publishers).to.equal(1);
+    expect(result.metrics).to.equal(1);
+  });
+});

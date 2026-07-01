@@ -11,6 +11,37 @@
  */
 
 import { queryPlain } from "./queryPlain";
+import {
+  insertRecord,
+  updateRecord,
+  deleteRecord,
+  dryRunImport as dryRunImportUtil,
+  importRows as importRowsUtil,
+  clearTable,
+  type ConflictReport,
+} from "./utils/crud";
+
+// --- Three-table config ---
+
+const TABLE_CONFIG = {
+  journals: {
+    name: 'leadero_bealls_journals',
+    columns: ['journal_name', 'journal_url', 'category', 'extra'],
+    keyColumns: ['journal_name', 'category'],
+  },
+  publishers: {
+    name: 'leadero_bealls_publishers',
+    columns: ['publisher_name', 'publisher_url'],
+    keyColumns: ['publisher_name'],
+  },
+  metrics: {
+    name: 'leadero_bealls_metrics',
+    columns: ['metric_name', 'metric_url'],
+    keyColumns: ['metric_name'],
+  },
+} as const;
+
+type BeallsTable = keyof typeof TABLE_CONFIG;
 
 // --- Types ---
 
@@ -449,129 +480,189 @@ class BeallsListStore {
     };
   }
 
-  /**
-   * Load journal data from bundled JSON via DataLoader.
-   */
-  async importData(data: {
-    standalone: (string | null)[][];
-    publishers: (string | null)[][];
-    hijacked: (string | null)[][];
-    misleading: (string | null)[][];
-  }): Promise<{ journals: number; publishers: number; metrics: number }> {
-    let journalCount = 0;
-    let publisherCount = 0;
-    let metricCount = 0;
-
-    await Zotero.DB.executeTransaction(async () => {
-      const INSERT_CHUNK = 200; // Max 4 columns × 200 = 800 params (safe under 999)
-
-      // Import standalone journals: [name, url, abbr]
-      for (let i = 0; i < data.standalone.length; i += INSERT_CHUNK) {
-        const batch = data.standalone.slice(i, i + INSERT_CHUNK);
-        const rowPh = batch.map(() => '(?, ?, ?, ?)').join(',');
-        const params = batch.flatMap(r => [r[0] ?? null, r[1] ?? null, 'standalone', r[2] ?? null]);
-        try {
-          await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES ${rowPh}`,
-            params,
-          );
-          journalCount += batch.length;
-        } catch {
-          for (const row of batch) {
-            try {
-              await Zotero.DB.queryAsync(
-                `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES (?, ?, 'standalone', ?)`,
-                [row[0] ?? null, row[1] ?? null, row[2] ?? null],
-              );
-              journalCount++;
-            } catch { /* skip */ }
-          }
-        }
-      }
-
-      // Import hijacked journals: [name, url, authenticName, authenticUrl]
-      for (let i = 0; i < data.hijacked.length; i += INSERT_CHUNK) {
-        const batch = data.hijacked.slice(i, i + INSERT_CHUNK);
-        const rowPh = batch.map(() => '(?, ?, ?, ?)').join(',');
-        const params = batch.flatMap(r => [
-          r[0] ?? null, r[1] ?? null, 'hijacked',
-          (r[2] || r[3]) ? JSON.stringify({ authenticName: r[2], authenticUrl: r[3] }) : null,
-        ]);
-        try {
-          await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES ${rowPh}`,
-            params,
-          );
-          journalCount += batch.length;
-        } catch {
-          for (const row of batch) {
-            try {
-              const extra = row[2] || row[3]
-                ? JSON.stringify({ authenticName: row[2], authenticUrl: row[3] })
-                : null;
-              await Zotero.DB.queryAsync(
-                `INSERT OR IGNORE INTO leadero_bealls_journals (journal_name, journal_url, category, extra) VALUES (?, ?, 'hijacked', ?)`,
-                [row[0] ?? null, row[1] ?? null, extra],
-              );
-              journalCount++;
-            } catch { /* skip */ }
-          }
-        }
-      }
-
-      // Import publishers: [name, url, abbr]
-      for (let i = 0; i < data.publishers.length; i += INSERT_CHUNK) {
-        const batch = data.publishers.slice(i, i + INSERT_CHUNK);
-        const rowPh = batch.map(() => '(?, ?)').join(',');
-        const params = batch.flatMap(r => [r[0] ?? null, r[1] ?? null]);
-        try {
-          await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_publishers (publisher_name, publisher_url) VALUES ${rowPh}`,
-            params,
-          );
-          publisherCount += batch.length;
-        } catch {
-          for (const row of batch) {
-            try {
-              await Zotero.DB.queryAsync(
-                `INSERT OR IGNORE INTO leadero_bealls_publishers (publisher_name, publisher_url) VALUES (?, ?)`,
-                [row[0] ?? null, row[1] ?? null],
-              );
-              publisherCount++;
-            } catch { /* skip */ }
-          }
-        }
-      }
-
-      // Import misleading metrics: [name, url]
-      for (let i = 0; i < data.misleading.length; i += INSERT_CHUNK) {
-        const batch = data.misleading.slice(i, i + INSERT_CHUNK);
-        const rowPh = batch.map(() => '(?, ?)').join(',');
-        const params = batch.flatMap(r => [r[0] ?? null, r[1] ?? null]);
-        try {
-          await Zotero.DB.queryAsync(
-            `INSERT OR IGNORE INTO leadero_bealls_metrics (metric_name, metric_url) VALUES ${rowPh}`,
-            params,
-          );
-          metricCount += batch.length;
-        } catch {
-          for (const row of batch) {
-            try {
-              await Zotero.DB.queryAsync(
-                `INSERT OR IGNORE INTO leadero_bealls_metrics (metric_name, metric_url) VALUES (?, ?)`,
-                [row[0] ?? null, row[1] ?? null],
-              );
-              metricCount++;
-            } catch { /* skip */ }
-          }
-        }
-      }
+  /** Insert a single record into one of the three Beall's tables. */
+  async insert(table: BeallsTable, record: Record<string, unknown>) {
+    const cfg = TABLE_CONFIG[table];
+    const result = await insertRecord({
+      tableName: cfg.name,
+      columns: cfg.columns as unknown as string[],
+      record,
+      keyColumns: cfg.keyColumns as unknown as string[],
     });
-
-    // Invalidate memory index so it reloads on next query
     this.indexLoaded = false;
+    return result;
+  }
 
-    return { journals: journalCount, publishers: publisherCount, metrics: metricCount };
+  /** Update by composite key. */
+  async updateByKey(
+    table: BeallsTable,
+    key: Record<string, unknown>,
+    changes: Record<string, unknown>,
+  ) {
+    const cfg = TABLE_CONFIG[table];
+    const result = await updateRecord({
+      tableName: cfg.name,
+      keyColumns: cfg.keyColumns as unknown as string[],
+      keyValues: Object.values(key),
+      changes,
+    });
+    this.indexLoaded = false;
+    return result;
+  }
+
+  /** Delete by composite key. */
+  async deleteByKey(table: BeallsTable, key: Record<string, unknown>) {
+    const cfg = TABLE_CONFIG[table];
+    const result = await deleteRecord({
+      tableName: cfg.name,
+      keyColumns: cfg.keyColumns as unknown as string[],
+      keyValues: Object.values(key),
+    });
+    this.indexLoaded = false;
+    return result;
+  }
+
+  /**
+   * Clear rows from a single table. Pass whereClause to scope; omit to clear
+   * the entire table. (For "clear all three tables" use clearAll.)
+   */
+  async clear(table: BeallsTable, whereClause?: string) {
+    const cfg = TABLE_CONFIG[table];
+    const result = await clearTable(cfg.name, whereClause);
+    this.indexLoaded = false;
+    return result;
+  }
+
+  /**
+   * Clear all three Beall's tables. Each table can be scoped independently via
+   * its own whereClause; omit all opts to fully clear every table.
+   */
+  async clearAll(opts?: {
+    journalsWhere?: string;
+    publishersWhere?: string;
+    metricsWhere?: string;
+  }): Promise<{ journals: number; publishers: number; metrics: number }> {
+    const [j, p, m] = await Promise.all([
+      clearTable('leadero_bealls_journals', opts?.journalsWhere),
+      clearTable('leadero_bealls_publishers', opts?.publishersWhere),
+      clearTable('leadero_bealls_metrics', opts?.metricsWhere),
+    ]);
+    this.indexLoaded = false;
+    return { journals: j.deleted, publishers: p.deleted, metrics: m.deleted };
+  }
+
+  /** Export current data from a single table. Returns JSON or CSV string. */
+  async exportData(
+    table: BeallsTable,
+    opts?: { format?: 'json' | 'csv'; whereClause?: string },
+  ): Promise<{
+    format: 'json' | 'csv';
+    table: BeallsTable;
+    count: number;
+    content: string;
+    columns: string[];
+  }> {
+    const cfg = TABLE_CONFIG[table];
+    const format = opts?.format ?? 'json';
+    const where = opts?.whereClause ?? '';
+    const sql = where
+      ? `SELECT * FROM ${cfg.name} WHERE ${where}`
+      : `SELECT * FROM ${cfg.name}`;
+    const rows = await queryPlain(sql);
+
+    if (format === 'json') {
+      return {
+        format: 'json',
+        table,
+        count: rows.length,
+        content: JSON.stringify(rows),
+        columns: Object.keys(rows[0] ?? {}),
+      };
+    }
+    // CSV
+    const columns = Object.keys(rows[0] ?? {});
+    const header = columns.join(',');
+    const lines = rows.map((r) => columns.map((c) => {
+      const v = r[c];
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }).join(','));
+    return {
+      format: 'csv',
+      table,
+      count: rows.length,
+      content: [header, ...lines].join('\n'),
+      columns,
+    };
+  }
+
+  /** Dry-run import against a single table: classify rows into insert/update/noop. */
+  async dryRunImport(
+    table: BeallsTable,
+    rows: Array<Record<string, unknown>>,
+  ): Promise<ConflictReport> {
+    const cfg = TABLE_CONFIG[table];
+    return dryRunImportUtil({
+      tableName: cfg.name,
+      keyColumns: cfg.keyColumns as unknown as string[],
+      rows,
+    });
+  }
+
+  /**
+   * Bulk import rows across the three Beall's tables. The `standalone` and
+   * `hijacked` segments are merged into the journals table (with category
+   * distinguishing them); `publishers` and `misleading` map to their own tables.
+   * Uses insert-or-ignore so existing rows are skipped.
+   */
+  async importRows(rows: {
+    standalone?: Array<Record<string, unknown>>;
+    publishers?: Array<Record<string, unknown>>;
+    hijacked?: Array<Record<string, unknown>>;
+    misleading?: Array<Record<string, unknown>>;
+  }): Promise<{ journals: number; publishers: number; metrics: number }> {
+    // standalone + hijacked → journals table (with category)
+    const journals: Array<Record<string, unknown>> = [];
+    for (const r of rows.standalone ?? []) {
+      journals.push({ ...r, category: 'standalone' });
+    }
+    for (const r of rows.hijacked ?? []) {
+      journals.push({ ...r, category: 'hijacked' });
+    }
+
+    const tasks: Array<Promise<{ inserted: number }>> = [];
+    if (journals.length > 0) {
+      tasks.push(importRowsUtil({
+        tableName: 'leadero_bealls_journals',
+        columns: ['journal_name', 'journal_url', 'category', 'extra'],
+        rows: journals,
+        mode: 'insert-or-ignore',
+      }).then((r) => ({ inserted: r.inserted })));
+    }
+    if ((rows.publishers ?? []).length > 0) {
+      tasks.push(importRowsUtil({
+        tableName: 'leadero_bealls_publishers',
+        columns: ['publisher_name', 'publisher_url'],
+        rows: rows.publishers!,
+        mode: 'insert-or-ignore',
+      }).then((r) => ({ inserted: r.inserted })));
+    }
+    if ((rows.misleading ?? []).length > 0) {
+      tasks.push(importRowsUtil({
+        tableName: 'leadero_bealls_metrics',
+        columns: ['metric_name', 'metric_url'],
+        rows: rows.misleading!,
+        mode: 'insert-or-ignore',
+      }).then((r) => ({ inserted: r.inserted })));
+    }
+    const results = await Promise.all(tasks);
+    this.indexLoaded = false;
+    return {
+      journals: results[0]?.inserted ?? 0,
+      publishers: results[1]?.inserted ?? 0,
+      metrics: results[2]?.inserted ?? 0,
+    };
   }
 
   /**
