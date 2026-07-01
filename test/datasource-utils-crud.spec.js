@@ -201,10 +201,27 @@ describe('crud utils — dryRunImport', function () {
       yearColumn: 'jcr_year',
       rows,
     });
-    expect(report.insertCount, '1 brand-new').to.equal(1);
-    expect(report.updateCount, '1 update + 1 older-overwrite (older excluded from update)').to.equal(1);
-    expect(report.noopCount, '1 identical').to.equal(1);
-    expect(report.olderOverwrites.length, '1 older-overwrite').to.equal(1);
+    expect(report.insertCount, '2 brand-new (row 1 + row 4, different keys)').to.equal(2);
+    expect(report.updateCount, '1 update (row 2)').to.equal(1);
+    expect(report.noopCount, '1 identical (row 3)').to.equal(1);
+    expect(report.olderOverwrites.length, '0 older-overwrite (yearColumn is part of keyColumns, so different year = different row)').to.equal(0);
+  });
+
+  it('detects older-overwrite when yearColumn is NOT part of keyColumns', async function () {
+    const { dryRunImport } = await Zotero.Leadero.testAccess.getCrudUtils();
+    // DB 已有 (2025, 'Test Dry Newer', issn=0007-0007)
+    // 入参：(2024, issn=0007-0007) — 用 ISSN 作为 key
+    const report = await dryRunImport({
+      tableName: 'leadero_impact_factors',
+      keyColumns: ['issn'],  // ⚠️ yearColumn 不在 key 里
+      yearColumn: 'jcr_year',
+      rows: [
+        { jcr_year: 2024, journal_name: 'Test Dry Newer', issn: '0007-0007', jif: 9.0 },
+      ],
+    });
+    expect(report.olderOverwrites.length, 'should detect older-overwrite via ISSN key').to.equal(1);
+    expect(report.olderOverwrites[0].existing.jcr_year).to.equal(2025);
+    expect(report.olderOverwrites[0].incoming.jcr_year).to.equal(2024);
   });
 
   it('batches queries when rows > 900 (IN clause limit)', async function () {
