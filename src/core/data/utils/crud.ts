@@ -183,3 +183,98 @@ export async function deleteRecord(opts: {
 
   return { status: 'deleted', before: existing };
 }
+
+// --- dryRunImport ---
+
+/**
+ * Classify incoming rows against existing data into 4 buckets.
+ *
+ * - insertCount: key not in DB → would INSERT
+ * - updateCount: key in DB, content differs, year >= existing → would UPDATE
+ * - noopCount: key in DB, content identical → would skip
+ * - olderOverwrites[]: key in DB but incoming year < existing year → dangerous, must ask user
+ *
+ * IN-clause batching: rows split internally into chunks of SAFE_BATCH_SIZE
+ * per keyColumn to avoid SQLite's 999-param limit.
+ *
+ * Note: SQLite row-value IN syntax `(c1, c2) IN ((?,?),...)` requires SQLite 3.15+.
+ */
+export async function dryRunImport(opts: {
+  tableName: string;
+  keyColumns: string[];
+  yearColumn?: string;
+  rows: Array<Record<string, unknown>>;
+}): Promise<ConflictReport> {
+  const { tableName, keyColumns, yearColumn, rows } = opts;
+  if (rows.length === 0) {
+    return { insertCount: 0, updateCount: 0, noopCount: 0, olderOverwrites: [] };
+  }
+
+  // Index existing rows by composite key string (joined with NUL to avoid key collision)
+  const existingByKey = new Map<string, Record<string, unknown>>();
+  for (let i = 0; i < rows.length; i += SAFE_BATCH_SIZE) {
+    const batch = rows.slice(i, i + SAFE_BATCH_SIZE);
+    // Composite row-value IN: SELECT * WHERE (k1, k2) IN ((?,?),...)
+    const placeholders = batch
+      .map(() => `(${keyColumns.map(() => '?').join(', ')})`)
+      .join(', ');
+    const params: unknown[] = [];
+    for (const r of batch) {
+      for (const c of keyColumns) params.push(r[c]);
+    }
+    const keyCols = keyColumns.join(', ');
+    const matched = await queryPlain(
+      `SELECT * FROM ${tableName} WHERE (${keyCols}) IN (${placeholders})`,
+      params,
+    );
+    for (const row of matched) {
+      const k = keyColumns.map((c) => String(row[c])).join('\u0000');
+      existingByKey.set(k, row);
+    }
+  }
+
+  const report: ConflictReport = {
+    insertCount: 0,
+    updateCount: 0,
+    noopCount: 0,
+    olderOverwrites: [],
+  };
+
+  for (const incoming of rows) {
+    const k = keyColumns.map((c) => String(incoming[c])).join('\u0000');
+    const existing = existingByKey.get(k);
+    if (!existing) {
+      report.insertCount += 1;
+      continue;
+    }
+
+    // Older-overwrite: incoming year < existing year (same business key, different year row)
+    if (yearColumn) {
+      const existingYear = Number(existing[yearColumn]);
+      const incomingYear = Number(incoming[yearColumn]);
+      // Same keyColumns but yearColumn differs → would create new row (insert), not overwrite.
+      // Older-overwrite only applies when yearColumn is NOT in keyColumns
+      // (i.e., key is ISSN only, yearColumn is data column).
+      if (!keyColumns.includes(yearColumn) && incomingYear < existingYear) {
+        report.olderOverwrites.push({ existing, incoming });
+        continue;
+      }
+    }
+
+    // Content comparison: every column of incoming row
+    let allSame = true;
+    for (const col of Object.keys(incoming)) {
+      if (incoming[col] !== existing[col]) {
+        allSame = false;
+        break;
+      }
+    }
+    if (allSame) {
+      report.noopCount += 1;
+    } else {
+      report.updateCount += 1;
+    }
+  }
+
+  return report;
+}

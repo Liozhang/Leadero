@@ -168,3 +168,63 @@ describe('crud utils — deleteRecord', function () {
     expect(result.status).to.equal('not-found');
   });
 });
+
+describe('crud utils — dryRunImport', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Dry%'`);
+    // 预置 2024 + 2025 的同名期刊
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2024, 'Test Dry Exist', '0006-0006', 1.0)`
+    );
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2025, 'Test Dry Newer', '0007-0007', 2.0)`
+    );
+  });
+
+  it('classifies rows into insert/update/noop/older-overwrite', async function () {
+    const { dryRunImport } = await Zotero.Leadero.testAccess.getCrudUtils();
+    const rows = [
+      // 纯新增（key 不存在）
+      { jcr_year: 2024, journal_name: 'Test Dry Brand New', issn: '0008-0008', jif: 3.0 },
+      // update（key 存在，内容不同）
+      { jcr_year: 2024, journal_name: 'Test Dry Exist', issn: '0006-0006', jif: 5.0 },
+      // noop（key 存在，内容相同）
+      { jcr_year: 2024, journal_name: 'Test Dry Exist', issn: '0006-0006', jif: 1.0 },
+      // older-overwrite（试图用 2024 覆盖 2025）
+      { jcr_year: 2024, journal_name: 'Test Dry Newer', issn: '0007-0007', jif: 9.0 },
+    ];
+    const report = await dryRunImport({
+      tableName: 'leadero_impact_factors',
+      keyColumns: ['jcr_year', 'journal_name'],
+      yearColumn: 'jcr_year',
+      rows,
+    });
+    expect(report.insertCount, '1 brand-new').to.equal(1);
+    expect(report.updateCount, '1 update + 1 older-overwrite (older excluded from update)').to.equal(1);
+    expect(report.noopCount, '1 identical').to.equal(1);
+    expect(report.olderOverwrites.length, '1 older-overwrite').to.equal(1);
+  });
+
+  it('batches queries when rows > 900 (IN clause limit)', async function () {
+    const { dryRunImport } = await Zotero.Leadero.testAccess.getCrudUtils();
+    const rows = [];
+    for (let i = 0; i < 1200; i++) {
+      rows.push({
+        jcr_year: 2024,
+        journal_name: `Test Dry Batch ${i}`,
+        issn: `00${i.toString().padStart(4, '0')}-${(i % 9999).toString().padStart(4, '0')}`,
+        jif: 1.0,
+      });
+    }
+    const report = await dryRunImport({
+      tableName: 'leadero_impact_factors',
+      keyColumns: ['jcr_year', 'journal_name'],
+      yearColumn: 'jcr_year',
+      rows,
+    });
+    expect(report.insertCount, 'all 1200 should be inserts').to.equal(1200);
+    // No SQL error thrown = IN-clause batching works
+  });
+});
