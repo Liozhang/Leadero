@@ -54,3 +54,59 @@ describe('AuditSchema initialization', function () {
     expect(cnt[0].c).to.equal(1);
   });
 });
+
+describe('audit utils — writeAuditLog', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_audit_log WHERE agent_id = 'test-agent'`);
+  });
+
+  it('writes a log entry with all fields', async function () {
+    const { writeAuditLog } = await Zotero.Leadero.testAccess.getAuditUtils();
+    const id = await writeAuditLog({
+      agentId: 'test-agent',
+      operation: 'update',
+      tableName: 'leadero_impact_factors',
+      recordKey: JSON.stringify({ issn: '0001-0001' }),
+      before: { jif: 1.0 },
+      after: { jif: 2.0 },
+      affectedCount: 1,
+      snapshotId: null,
+    });
+    expect(id).to.be.a('number');
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_audit_log WHERE id = ?`, [id]
+    );
+    expect(rows.length).to.equal(1);
+    expect(rows[0].operation).to.equal('update');
+    expect(rows[0].table_name).to.equal('leadero_impact_factors');
+    expect(JSON.parse(rows[0].before).jif).to.equal(1.0);
+    expect(JSON.parse(rows[0].after).jif).to.equal(2.0);
+    expect(rows[0].affected_count).to.equal(1);
+  });
+
+  it('participates in caller transaction when tx passed', async function () {
+    const { writeAuditLog } = await Zotero.Leadero.testAccess.getAuditUtils();
+    let writtenId;
+    await Zotero.DB.executeTransaction(async () => {
+      writtenId = await writeAuditLog({
+        agentId: 'test-agent',
+        operation: 'insert',
+        tableName: 'leadero_cass_quartiles',
+        recordKey: '{}',
+        before: null,
+        after: { data: 'x' },
+        affectedCount: 1,
+        snapshotId: null,
+      }, /* tx= */ true);  // 标记复用调用方事务
+    });
+    expect(writtenId).to.be.a('number');
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_audit_log WHERE id = ?`, [writtenId]
+    );
+    expect(rows.length).to.equal(1);
+  });
+});

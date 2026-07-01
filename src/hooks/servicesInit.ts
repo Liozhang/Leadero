@@ -161,10 +161,12 @@ export async function servicesInit(): Promise<void> {
       const { default: auditSchema } = await import("../core/data/AuditSchema");
       await auditSchema.initialize();
       const crudUtils = await import("../core/data/utils/crud");
+      const auditUtils = await import("../core/data/utils/audit");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
         getCrudUtils: () => crudUtils,
+        getAuditUtils: () => auditUtils,
       };
     })(),
   ]);
