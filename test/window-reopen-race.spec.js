@@ -237,3 +237,93 @@ describe('Chat 重复打开 — focus+return 保护', function () {
     expect(reopenedBridge, 'reopen 后 bridge 应存在').to.exist;
   });
 });
+
+// 用户报告:多次点击 tools→leadero 的 dashboard 菜单(研究/发现/跟踪/语义/用量/方法)
+// 会重复打开多个窗口,而 chat 只 focus。cron 因固定 name 走 Gecko 复用也不重开。
+// 此测试覆盖 dashboard「正常打开 → 再次点击 → 应 focus 不重开」场景,
+// 补齐 _initFailed 路径之外的 focus+return 保护验证。
+// 强力清理:循环关闭某 type 的所有窗口(含异步未完成 close 的残留).
+// closeAllWindowsOfType 只关 most recent,残留 ≥2 时清不干净.
+async function forceCloseAllOfType(type) {
+  let guard = 0;
+  while (countWindowsByType(type) > 0 && guard++ < 12) {
+    const w = getWindowByType(type);
+    if (!w) break;
+    try { w.close(); } catch (_e) { /* ignore */ }
+    await new Promise(r => setTimeout(r, 400));
+  }
+  await new Promise(r => setTimeout(r, 500)); // 等 close 异步 finalize
+}
+
+describe('Dashboard focus+return — 第二次打开应 focus 不重开', function () {
+  this.timeout(60000);
+
+  WINDOW_TYPES.forEach(({ name, shortcut, windowType, bridgeKey }) => {
+    it(`${name}: 窗口已打开时,第二次 shortcut 应 focus 同一窗口`, async function () {
+      // 强力清理上轮 _initFailed 测试可能残留的窗口
+      await forceCloseAllOfType(windowType);
+      const preCleanCount = countWindowsByType(windowType);
+
+      // 第一次打开
+      await Zotero.Leadero.hooks.onShortcuts(shortcut);
+      await waitFor(() => !!getWindowByType(windowType), { timeout: 15000 });
+      await new Promise(r => setTimeout(r, 2500)); // 等 bridge 注入 + iframe ready
+
+      const countAfterFirst = countWindowsByType(windowType);
+      const firstWin = getWindowByType(windowType);
+      const firstBridgeBefore = firstWin?.[bridgeKey];
+      // _initFailed 是 researchWindow.js 的 var(挂 window),Manager 读 this.xxxWin._initFailed
+      // 若为 true → Manager 进 _initFailed 路径(close+清状态+继续 openDialog)
+      const firstInitFailedBefore = !!(firstWin && (firstWin as any)._initFailed);
+      // 实验:显式重置 _initFailed。若重置后第二次不重开 → 根因是 _initFailed 误判
+      if (firstWin) { (firstWin as any)._initFailed = false; }
+      // 验证 focus() 是否抛异常(Manager 用 this.researchWin.focus(),此处用 firstWin 近似)
+      let firstFocusError = null;
+      try { firstWin && firstWin.focus(); } catch (e) { firstFocusError = (e && e.message) || String(e); }
+
+      // 第二次打开 — 应命中 focus+return
+      await Zotero.Leadero.hooks.onShortcuts(shortcut);
+      await new Promise(r => setTimeout(r, 2500)); // 给 focus 或 openDialog 时间
+
+      const countAfterSecond = countWindowsByType(windowType);
+      const secondWin = getWindowByType(windowType);
+      // firstWin unload 是否提前触发:bridge.destroy 在 onUnload 里调用,
+      // destroyed=true 说明 unload 已分发(即使 closed 仍 false)
+      const firstBridgeAfter = firstWin?.[bridgeKey];
+      const diag = {
+        name,
+        preCleanCount,
+        countAfterFirst,
+        countAfterSecond,
+        sameWindowRef: firstWin === secondWin,
+        firstWinClosed: firstWin?.closed,
+        firstBridgeExistsBefore: !!firstBridgeBefore,
+        firstInitFailedBefore,
+        firstBridgeDestroyedAfter: firstBridgeAfter?.destroyed,
+        firstBridgeStillOnWin: !!firstWin?.[bridgeKey],
+        firstFocusError,
+        secondBridgeExists: !!secondWin?.[bridgeKey],
+      };
+      debug(`[focus+return diag] ${JSON.stringify(diag)}`);
+
+      assert.equal(
+        countAfterFirst,
+        1,
+        `${name} 第一次后应只有 1 个窗口(preClean=${preCleanCount})`
+      );
+      assert.equal(
+        countAfterSecond,
+        1,
+        `${name} 第二次不应创建新窗口(实际 ${countAfterSecond})`
+      );
+      assert.equal(
+        firstWin === secondWin,
+        true,
+        `${name} 应 focus 同一窗口引用,不应 close+reopen`
+      );
+
+      // cleanup
+      await forceCloseAllOfType(windowType);
+    });
+  });
+});
