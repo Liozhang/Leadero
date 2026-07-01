@@ -358,6 +358,7 @@ pipeline-category-mixed = Mixed
 pipeline-category-uncategorized = Uncategorized
 pipeline-default-protocol-name = Untitled Protocol
 pipeline-default-pipeline-name = Untitled Pipeline
+pipeline-default-pipeline-notes-heading = Notes
 pipeline-default-pipeline-steps-heading = Steps
 pipeline-dashboard-empty-title = Select a Protocol or Pipeline from the left
 pipeline-dashboard-empty-desc = Or click + to create new

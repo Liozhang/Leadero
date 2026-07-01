@@ -843,6 +843,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "pipeline-dashboard-empty-desc",
   "pipeline-dashboard-empty-title",
   "pipeline-default-pipeline-name",
+  "pipeline-default-pipeline-notes-heading",
   "pipeline-default-pipeline-steps-heading",
   "pipeline-default-protocol-name",
   "pipeline-detail-created",

@@ -1,6 +1,7 @@
 // src/core/protocol/MarkdownPipelineParser.ts
 
-import type { PipelineStep } from './types';
+import type { PipelineStep } from "./types";
+import { getString } from "../../utils/locale";
 
 const STEP_LINE_REGEX = /^\s*(\d+)\.\s+(.+)$/;
 const PROTOCOL_REF_REGEX = /@protocol\[([a-zA-Z0-9_-]+)\]/;
@@ -9,11 +10,14 @@ const SUB_STEP_REGEX = /^\s+-\s+(.+)$/;
 
 export interface ParsedPipeline {
   name: string;
-  steps: Omit<PipelineStep, 'id'>[];
+  steps: Omit<PipelineStep, "id">[];
   notes: string[];
 }
 
-export function parseMarkdownToSteps(markdown: string, _pipelineId: string): PipelineStep[] {
+export function parseMarkdownToSteps(
+  markdown: string,
+  _pipelineId: string,
+): PipelineStep[] {
   const parsed = parseMarkdown(markdown);
   return parsed.steps.map((s, idx) => ({
     id: `step_parsed_${idx}_${Math.random().toString(36).slice(2, 8)}`,
@@ -22,12 +26,12 @@ export function parseMarkdownToSteps(markdown: string, _pipelineId: string): Pip
 }
 
 export function parseMarkdown(markdown: string): ParsedPipeline {
-  const lines = markdown.split('\n');
-  let name = '';
-  let currentSection: 'unknown' | 'steps' | 'notes' = 'unknown';
-  const steps: Array<Omit<PipelineStep, 'id'>> = [];
+  const lines = markdown.split("\n");
+  let name = "";
+  let currentSection: "unknown" | "steps" | "notes" = "unknown";
+  const steps: Array<Omit<PipelineStep, "id">> = [];
   const notes: string[] = [];
-  let currentStep: (Omit<PipelineStep, 'id'>) | null = null;
+  let currentStep: Omit<PipelineStep, "id"> | null = null;
 
   for (const line of lines) {
     const h1Match = /^#\s+(.+)$/.exec(line);
@@ -39,19 +43,33 @@ export function parseMarkdown(markdown: string): ParsedPipeline {
     const h2Match = /^##\s+(.+)$/.exec(line);
     if (h2Match) {
       const sectionTitle = h2Match[1].trim().toLowerCase();
-      if (sectionTitle.includes('步骤') || sectionTitle.includes('step')) {
-        currentSection = 'steps';
-      } else if (sectionTitle.includes('备注') || sectionTitle.includes('note')) {
-        currentSection = 'notes';
-        if (currentStep) { steps.push(currentStep); currentStep = null; }
+      if (
+        sectionTitle.includes("步骤") ||
+        sectionTitle.includes("步驟") ||
+        sectionTitle.includes("step")
+      ) {
+        currentSection = "steps";
+      } else if (
+        sectionTitle.includes("备注") ||
+        sectionTitle.includes("備註") ||
+        sectionTitle.includes("note")
+      ) {
+        currentSection = "notes";
+        if (currentStep) {
+          steps.push(currentStep);
+          currentStep = null;
+        }
       } else {
-        currentSection = 'unknown';
-        if (currentStep) { steps.push(currentStep); currentStep = null; }
+        currentSection = "unknown";
+        if (currentStep) {
+          steps.push(currentStep);
+          currentStep = null;
+        }
       }
       continue;
     }
 
-    if (currentSection === 'steps') {
+    if (currentSection === "steps") {
       const stepMatch = STEP_LINE_REGEX.exec(line);
       if (stepMatch) {
         if (currentStep) steps.push(currentStep);
@@ -67,8 +85,8 @@ export function parseMarkdown(markdown: string): ParsedPipeline {
       }
     }
 
-    if (currentSection === 'notes' && line.trim()) {
-      notes.push(line.trim().replace(/^-\s+/, ''));
+    if (currentSection === "notes" && line.trim()) {
+      notes.push(line.trim().replace(/^-\s+/, ""));
     }
   }
 
@@ -77,7 +95,7 @@ export function parseMarkdown(markdown: string): ParsedPipeline {
   return { name, steps, notes };
 }
 
-function parseStepLine(order: number, text: string): Omit<PipelineStep, 'id'> {
+function parseStepLine(order: number, text: string): Omit<PipelineStep, "id"> {
   const protocolMatch = PROTOCOL_REF_REGEX.exec(text);
   const paramsMatch = PARAMS_BLOCK_REGEX.exec(text);
   const protocolId = protocolMatch ? protocolMatch[1] : undefined;
@@ -87,7 +105,7 @@ function parseStepLine(order: number, text: string): Omit<PipelineStep, 'id'> {
     rawText = rawText.replace(PROTOCOL_REF_REGEX, `[${protocolId}]`).trim();
   }
   if (paramsMatch) {
-    rawText = rawText.replace(PARAMS_BLOCK_REGEX, '').trim();
+    rawText = rawText.replace(PARAMS_BLOCK_REGEX, "").trim();
   }
 
   let parametersOverride: Record<string, any> | undefined;
@@ -105,9 +123,12 @@ function parseStepLine(order: number, text: string): Omit<PipelineStep, 'id'> {
 
 function parseParamsBlock(block: string): Record<string, any> {
   const result: Record<string, any> = {};
-  const pairs = block.split(',').map(s => s.trim()).filter(Boolean);
+  const pairs = block
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   for (const pair of pairs) {
-    const colonIdx = pair.indexOf(':');
+    const colonIdx = pair.indexOf(":");
     if (colonIdx === -1) continue;
     const key = pair.slice(0, colonIdx).trim();
     let value: any = pair.slice(colonIdx + 1).trim();
@@ -118,51 +139,69 @@ function parseParamsBlock(block: string): Record<string, any> {
   return result;
 }
 
-export function serializeStepsToMarkdown(name: string, steps: PipelineStep[], notes?: string[]): string {
+export function serializeStepsToMarkdown(
+  name: string,
+  steps: PipelineStep[],
+  notes?: string[],
+): string {
   const lines: string[] = [];
   lines.push(`# ${name}`);
-  lines.push('');
-  lines.push('## 步骤');
+  lines.push("");
+  lines.push(`## ${getString("pipeline-default-pipeline-steps-heading")}`);
   for (const step of steps) {
     let line = `${step.order}. ${step.rawText}`;
     if (step.protocolId) {
       // Remove [protocolId] from rawText if present (idempotent)
-      const textWithoutProtocolRef = step.rawText.replace(`[${step.protocolId}]`, '').trim();
-      line = `${step.order}. ${textWithoutProtocolRef} @protocol[${step.protocolId}]`.replace(/\s+/g, ' ').trim();
+      const textWithoutProtocolRef = step.rawText
+        .replace(`[${step.protocolId}]`, "")
+        .trim();
+      line =
+        `${step.order}. ${textWithoutProtocolRef} @protocol[${step.protocolId}]`
+          .replace(/\s+/g, " ")
+          .trim();
     }
-    if (step.parametersOverride && Object.keys(step.parametersOverride).length > 0) {
+    if (
+      step.parametersOverride &&
+      Object.keys(step.parametersOverride).length > 0
+    ) {
       const paramsStr = Object.entries(step.parametersOverride)
         .map(([k, v]) => `${k}: ${v}`)
-        .join(', ');
+        .join(", ");
       line += ` {${paramsStr}}`;
     }
     lines.push(line);
   }
   if (notes && notes.length > 0) {
-    lines.push('');
-    lines.push('## 备注');
+    lines.push("");
+    lines.push(`## ${getString("pipeline-default-pipeline-notes-heading")}`);
     for (const note of notes) {
       lines.push(`- ${note}`);
     }
   }
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
-export function validateMarkdown(markdown: string): { valid: boolean; errors: string[]; warnings: string[] } {
+export function validateMarkdown(markdown: string): {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+} {
   const errors: string[] = [];
   const warnings: string[] = [];
   const parsed = parseMarkdown(markdown);
 
   if (!parsed.name) {
-    warnings.push('缺少 # 标题（Pipeline 名称）');
+    warnings.push("缺少 # 标题（Pipeline 名称）");
   }
   if (parsed.steps.length === 0) {
-    warnings.push('没有解析到任何步骤（需要 ## 步骤 + 编号列表）');
+    warnings.push("没有解析到任何步骤（需要 ## 步骤 + 编号列表）");
   }
 
   for (let i = 0; i < parsed.steps.length; i++) {
     if (parsed.steps[i].order !== i + 1) {
-      warnings.push(`步骤 ${parsed.steps[i].order} 编号不连续（应为 ${i + 1}）`);
+      warnings.push(
+        `步骤 ${parsed.steps[i].order} 编号不连续（应为 ${i + 1}）`,
+      );
     }
   }
 

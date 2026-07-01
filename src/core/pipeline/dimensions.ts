@@ -214,6 +214,9 @@ function findMatchingDimension(
   return null;
 }
 
+// Note: titles made entirely of punctuation/symbols yield '' — defensive
+// edge only (real dimension titles always contain letters, so callers can
+// treat empty slug as a fallback id signal).
 function slugify(text: string): string {
   return text
     .toLowerCase()

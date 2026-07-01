@@ -355,6 +355,7 @@ pipeline-category-mixed = 混合
 pipeline-category-uncategorized = 未分类
 pipeline-default-protocol-name = 未命名 Protocol
 pipeline-default-pipeline-name = 未命名 Pipeline
+pipeline-default-pipeline-notes-heading = 备注
 pipeline-default-pipeline-steps-heading = 步骤
 pipeline-dashboard-empty-title = 选择左侧的 Protocol 或 Pipeline
 pipeline-dashboard-empty-desc = 或点击 + 新建
