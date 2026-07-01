@@ -9,6 +9,7 @@
  */
 
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseContext, PhaseHooks, SubTaskDef } from '../types';
+import { createOutputCollections } from '../shared-hooks';
 
 const MAX_EXTRACT = 30;
 
@@ -234,26 +235,12 @@ export const literatureScanPreset: PipelinePreset = {
   },
 
   beforePipeline: async (config, _sessionId) => {
-    let outputCollectionId: number | undefined;
-    let subCollectionId: number | undefined;
-
-    // For literature scan, output collection is optional (user may use existing)
-    if (!config.collectionId && config.question) {
-      try {
-        const collection = new Zotero.Collection();
-        collection.name = `Scan: ${(config.question || '').slice(0, 60)}`;
-        await collection.saveTx();
-        outputCollectionId = collection.id;
-
-        const subCollection = new Zotero.Collection();
-        subCollection.name = 'Digest';
-        subCollection.parentID = outputCollectionId;
-        await subCollection.saveTx();
-        subCollectionId = subCollection.id;
-      } catch {
-        // Non-blocking
-      }
-    }
+    const { outputCollectionId, subCollectionId } = await createOutputCollections({
+      prefix: 'Scan',
+      subName: 'Digest',
+      question: config.question,
+      condition: !config.collectionId && !!config.question,
+    });
 
     return {
       initialState: { extractedPapers: [], paperCount: 0 },

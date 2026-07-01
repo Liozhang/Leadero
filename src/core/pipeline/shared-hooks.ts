@@ -678,3 +678,35 @@ export function buildLandscapeSummary(
   const result = sections.join('\n');
   return truncate(result, 3000);
 }
+
+/**
+ * Create output collections for pipeline presets.
+ * Common pattern across citation-trace, gap-analysis, literature-scan.
+ * Returns undefined ids if creation fails or condition is false (non-blocking).
+ */
+export async function createOutputCollections(opts: {
+  prefix: string;
+  subName: string;
+  question?: string;
+  /** Only create when true. Omit / undefined = always create. */
+  condition?: boolean;
+}): Promise<{ outputCollectionId?: number; subCollectionId?: number }> {
+  if (opts.condition === false) return {};
+  try {
+    const collection = new Zotero.Collection();
+    collection.name = `${opts.prefix}: ${(opts.question || '').slice(0, 60)}`;
+    await collection.saveTx();
+    const outputCollectionId = collection.id;
+
+    const subCollection = new Zotero.Collection();
+    subCollection.name = opts.subName;
+    subCollection.parentID = outputCollectionId;
+    await subCollection.saveTx();
+    const subCollectionId = subCollection.id;
+
+    return { outputCollectionId, subCollectionId };
+  } catch {
+    // Non-blocking
+    return {};
+  }
+}

@@ -9,6 +9,7 @@
  */
 
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseContext, PhaseHooks, SubTaskDef } from '../types';
+import { createOutputCollections } from '../shared-hooks';
 
 const MAX_INVENTORY = 15;
 
@@ -253,23 +254,11 @@ export const gapAnalysisPreset: PipelinePreset = {
   },
 
   beforePipeline: async (config, _sessionId) => {
-    let outputCollectionId: number | undefined;
-    let subCollectionId: number | undefined;
-
-    try {
-      const collection = new Zotero.Collection();
-      collection.name = `Gap Analysis: ${(config.question || '').slice(0, 60)}`;
-      await collection.saveTx();
-      outputCollectionId = collection.id;
-
-      const subCollection = new Zotero.Collection();
-      subCollection.name = 'Gap Report';
-      subCollection.parentID = outputCollectionId;
-      await subCollection.saveTx();
-      subCollectionId = subCollection.id;
-    } catch {
-      // Non-blocking
-    }
+    const { outputCollectionId, subCollectionId } = await createOutputCollections({
+      prefix: 'Gap Analysis',
+      subName: 'Gap Report',
+      question: config.question,
+    });
 
     return {
       initialState: {},

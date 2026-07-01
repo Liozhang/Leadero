@@ -9,6 +9,7 @@
  */
 
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseContext, PhaseHooks, SubTaskDef } from '../types';
+import { createOutputCollections } from '../shared-hooks';
 
 const MAX_DEEP_DIVE = 20;
 
@@ -233,23 +234,11 @@ export const citationTracePreset: PipelinePreset = {
   },
 
   beforePipeline: async (config, _sessionId) => {
-    let outputCollectionId: number | undefined;
-    let subCollectionId: number | undefined;
-
-    try {
-      const collection = new Zotero.Collection();
-      collection.name = `Citation Trace: ${(config.question || '').slice(0, 60)}`;
-      await collection.saveTx();
-      outputCollectionId = collection.id;
-
-      const subCollection = new Zotero.Collection();
-      subCollection.name = 'Discovered Papers';
-      subCollection.parentID = outputCollectionId;
-      await subCollection.saveTx();
-      subCollectionId = subCollection.id;
-    } catch {
-      // Non-blocking
-    }
+    const { outputCollectionId, subCollectionId } = await createOutputCollections({
+      prefix: 'Citation Trace',
+      subName: 'Discovered Papers',
+      question: config.question,
+    });
 
     return {
       initialState: {
