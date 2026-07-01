@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-7.x+-red" alt="Zotero" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-green" alt="License" /></a>
+  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-7.0%20--%209.*-CC2936" alt="Zotero" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639" alt="License" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-blue" alt="TypeScript" /></a>
 </p>
 
@@ -27,9 +27,9 @@
 - **学术知识图谱** —— 每添加一篇论文、每标注一段文字，自动提取概念、方法、理论，构建可导航的知识图谱。文献库不再是一堆 PDF，而是一张思想地图。
 - **深度研究** —— 给出研究问题，自动检索文献库、识别关键维度、逐节撰写并附引用、三层验证每条声明，交付完整报告。数周的工作缩短为数小时。
 - **领域发现** —— 挖掘文献库中隐藏的方法、数据集、理论、研究者、机构，映射它们之间的关联，呈现你可能错过的新兴趋势和研究空白。
-- **13 个专用 Agent** —— 同行评审、魔鬼代言人、反驳策略师、写作教练、方法论顾问、整理大师、中英翻译桥……每个 Agent 有独立人格和隔离记忆，对话中随时切换。
+- **12 个专用 Agent** —— 同行评审、魔鬼代言人、反驳策略师、写作教练、方法论顾问、整理大师、中英翻译桥……每个 Agent 有独立人格和隔离记忆，对话中随时切换。
 - **三层自我验证** —— 引用有效性、声明与源文本一致性、元数据交叉校验。输出不靠谱的结论前，Leadero 自己会先拦住。
-- **180 个内置 Skill** —— 搜索、阅读、写作、标注、导出、批量操作、自动化……覆盖文献管理全流程。
+- **180 个内置技能** —— 搜索、阅读、写作、标注、导出、批量操作、自动化……覆盖文献管理全流程。
 - **中英双向翻译桥** —— 术语一致的学术级翻译，学科感知，支持论文、摘要、笔记的中英互译。
 - **国产模型兼容** —— 支持 DeepSeek、智谱 GLM、Moonshot、Qwen 等国产模型，以及任意 OpenAI 兼容 API。
 
@@ -72,7 +72,7 @@
 
 ### 专用 Agent —— 每个任务都有对口专家
 
-通用 AI 助手给通用回答。但研究不是通用的——写综述需要综合能力，审稿需要严谨，反驳审稿人需要外交辞令。Leadero 内置 13 个专用 Agent，每个有独立专长和隔离长期记忆。对话中随时切换。
+通用 AI 助手给通用回答。但研究不是通用的——写综述需要综合能力，审稿需要严谨，反驳审稿人需要外交辞令。Leadero 内置 12 个专用 Agent，每个有独立专长和隔离长期记忆。对话中随时切换。
 
 | Agent | 解决什么 |
 |---|---|
@@ -84,7 +84,7 @@
 | **整理大师** | 修复文献库乱象——先诊断后修复，智能合并重复，规范化元数据 |
 | **中英翻译桥** | 中英双向学术翻译——术语一致性，学科感知，支持论文/摘要/笔记互译 |
 
-还有 Lab Senior、Digest Agent、Synthesis Agent、Reader Copilot、User Memory。可通过 Markdown + YAML 定义自定义 Soul。
+还有 Leadero Assistant、Lab Senior、Digest Agent、Synthesis Agent、Reader Copilot。可通过 Markdown + YAML 定义自定义 Soul。
 
 [全部 Soul →](docs/souls.md) · [整理大师设计 →](docs/design-organization-master.md)
 
@@ -112,14 +112,23 @@
 
 ### 安装
 
+从 [Releases](https://github.com/Liozhang/leadero/releases) 下载最新的 `.xpi` 文件，拖入 Zotero 窗口即可。然后打开 **Zotero → 首选项 → Leadero** 添加 API Key。
+
+<details>
+<summary>从源码构建（开发者）</summary>
+
+**前置要求：** Node.js 18+、npm、Zotero 7.0+
+
 ```bash
 git clone https://github.com/Liozhang/leadero.git
-cd leadero && npm install && npm run build
+cd leadero
+npm install
+npm run build:prod
 ```
 
-将 `build/leadero.xpi` 拖入 Zotero 窗口，然后打开 **Zotero → 首选项 → Leadero** 添加 API Key。
+构建产物在 `build/leadero.xpi`，拖入 Zotero 安装。开发模式（自动重载）用 `npm run dev`。详见 [开发指南](docs/development.md)。
 
-<!-- TODO: replace with .xpi download button when GitHub Releases available -->
+</details>
 
 ### 配置模型
 
@@ -147,7 +156,7 @@ Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产�
 | **可信度** | 展示结果前自我核查，三层验证 | 看到什么信什么 |
 | **安全** | 权限系统、沙盒执行、只读自动放行 | 无安全模型 |
 | **自动化** | Auto-actions、cron、hooks、定时领域发现 | 仅手动交互 |
-| **人格** | 13 个专用 Agent，独立隔离记忆 | 一个通用助手 |
+| **人格** | 12 个专用 Agent，独立隔离记忆 | 一个通用助手 |
 | **智能** | 学术脑、深度研究、领域发现 | 基础文档问答 |
 | **本地化** | 中英双向翻译桥、国产模型兼容 | 以英文为中心 |
 
@@ -155,7 +164,7 @@ Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产�
 
 ## 常见问题
 
-**支持哪些 Zotero 版本？** Zotero 7.0 及以上。
+**支持哪些 Zotero 版本？** Zotero 7.0 至 9.x。
 
 **需要联网吗？** 需要。Leadero 调用 AI 模型的 API，但你可以使用本地部署的模型（如 Ollama），实现完全离线使用。
 
@@ -194,7 +203,7 @@ Leadero 的构建离不开以下 AI 与工具的支持：
 
 <div align="center">
 
-[AGPL-3.0](LICENSE) · [Issues](https://github.com/Liozhang/leadero/issues) · [Discussions](https://github.com/Liozhang/leadero/discussions)
+[MIT](LICENSE) · [Issues](https://github.com/Liozhang/leadero/issues) · [Discussions](https://github.com/Liozhang/leadero/discussions)
 
 **由研究者构建，为研究者服务。**
 

@@ -26,8 +26,8 @@
 - **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels.
 - **Deep Research** -- A five-stage pipeline that surveys your library, deep-dives each dimension, writes a structured report with verified citations.
 - **Domain Discovery** -- Mines your library across 11 entity dimensions (methods, datasets, theories, researchers, institutions, and more).
-- **12 Specialist Agents** -- Peer Reviewer, Devil's Advocate, Rebuttal Strategist, Writing Coach, and 8 more -- each with isolated long-term memory.
-- **180+ Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
+- **12 Specialist Agents** -- each with isolated long-term memory.
+- **180 Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
 - **Three-Layer Verification** -- Every output is checked for citation validity, claim-source consistency, and metadata accuracy before you see it.
 - **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
 - **Automation & RSS** -- Background auto-actions, cron jobs, hook system, RSS feed monitoring. Your library self-organizes over time.
@@ -125,7 +125,7 @@ A four-stage mining engine that analyzes your library across 11 entity dimension
 | **Automation** | Auto-actions, cron jobs, hooks, RSS monitoring | Manual interaction only |
 | **Agent specialization** | 12 specialist agents with isolated memory | One generic assistant |
 | **Library intelligence** | Domain Discovery across 11 dimensions | Basic search or no library analysis |
-| **Skill coverage** | 180+ built-in skills across the full research workflow | Limited tool set |
+| **Skill coverage** | 180 built-in skills across the full research workflow | Limited tool set |
 
 ---
 
@@ -214,7 +214,7 @@ Leadero is built with support from:
 
 <div align="center">
 
-[Issues](https://github.com/Liozhang/leadero/issues) -- [Discussions](https://github.com/Liozhang/leadero/discussions) -- [Releases](https://github.com/Liozhang/leadero/releases)
+[MIT](LICENSE) -- [Issues](https://github.com/Liozhang/leadero/issues) -- [Discussions](https://github.com/Liozhang/leadero/discussions) -- [Releases](https://github.com/Liozhang/leadero/releases)
 
 Built by researchers, for researchers.
 
