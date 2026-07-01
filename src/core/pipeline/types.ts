@@ -440,5 +440,7 @@ export interface PipelineResult {
   confidence?: number;
   /** Quality gate warnings collected across all phases */
   warnings?: string[];
+  /** True when pipeline was rejected at start (e.g. another session already running) */
+  rejected?: boolean;
   completedAt: number;
 }

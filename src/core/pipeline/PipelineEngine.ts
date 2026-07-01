@@ -115,6 +115,7 @@ class PipelineEngine {
       return {
         sessionId: "",
         pipelineType: preset.definition.type,
+        rejected: true,
         data: { error: "already_running" },
         completedAt: Date.now(),
       };
@@ -286,6 +287,7 @@ class PipelineEngine {
       return {
         sessionId,
         pipelineType: "",
+        rejected: true,
         data: {},
         completedAt: Date.now(),
       };
