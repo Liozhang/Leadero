@@ -17,7 +17,7 @@ npm install
 npm run dev
 
 # 生产构建
-npm run build
+npm run build:prod
 
 # 运行测试
 npm test
@@ -39,17 +39,11 @@ npm run release
 
 ## 测试
 
-测试文件位于 `tests/` 目录，使用 Mocha + Chai + Sinon。
-
-```bash
-npm test                # 运行所有测试
-npx mocha tests/path/to/test.ts   # 运行单个测试文件
-```
+详见[测试指南](testing.md)。
 
 ## 架构参考
 
 - `docs/architecture.md` — 项目结构与架构决策
-- `memory/` — 技术细节和 Bug 修复历史
 
 ---
 
