@@ -172,3 +172,95 @@ export async function restoreSnapshot(snapshotId: number, tx?: boolean): Promise
   }
   return Zotero.DB.executeTransaction(doRestore);
 }
+
+/**
+ * Prune snapshots older than retentionDays AND exceeding maxPerTable per table.
+ * Safe to run at startup. Does not affect snapshots within retention window.
+ */
+export async function pruneSnapshots(opts?: {
+  retentionDays?: number;
+  maxPerTable?: number;
+}): Promise<{ deleted: number }> {
+  const retentionDays = opts?.retentionDays ?? 30;
+  const maxPerTable = opts?.maxPerTable ?? 50;
+  const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+
+  return Zotero.DB.executeTransaction(async () => {
+    // 1. Delete by age
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_datasource_snapshots WHERE timestamp < ?`,
+      [cutoff],
+    );
+    // 2. Delete excess per table (keep most recent N)
+    const tables = await Zotero.DB.queryAsync(
+      `SELECT DISTINCT table_name FROM leadero_datasource_snapshots`,
+    );
+    let total = 0;
+    for (const { table_name } of tables) {
+      const cnt = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS c FROM leadero_datasource_snapshots WHERE table_name = ?`,
+        [table_name],
+      );
+      const excess = (cnt[0].c ?? 0) - maxPerTable;
+      if (excess > 0) {
+        // Delete oldest N
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_datasource_snapshots
+           WHERE id IN (
+             SELECT id FROM leadero_datasource_snapshots
+             WHERE table_name = ?
+             ORDER BY timestamp ASC
+             LIMIT ?
+           )`,
+          [table_name, excess],
+        );
+        total += excess;
+      }
+    }
+    const ch = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
+    return { deleted: ch[0].c ?? total };
+  });
+}
+
+/**
+ * Prune audit log entries older than retentionDays AND exceeding maxPerTable.
+ */
+export async function pruneAuditLog(opts?: {
+  retentionDays?: number;
+  maxPerTable?: number;
+}): Promise<{ deleted: number }> {
+  const retentionDays = opts?.retentionDays ?? 90;
+  const maxPerTable = opts?.maxPerTable ?? 500;
+  const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+
+  return Zotero.DB.executeTransaction(async () => {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_audit_log WHERE timestamp < ?`,
+      [cutoff],
+    );
+    const tables = await Zotero.DB.queryAsync(
+      `SELECT DISTINCT table_name FROM leadero_audit_log`,
+    );
+    for (const { table_name } of tables) {
+      const cnt = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS c FROM leadero_audit_log WHERE table_name = ?`,
+        [table_name],
+      );
+      const excess = (cnt[0].c ?? 0) - maxPerTable;
+      if (excess > 0) {
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_audit_log
+           WHERE id IN (
+             SELECT id FROM leadero_audit_log
+             WHERE table_name = ?
+             ORDER BY timestamp ASC
+             LIMIT ?
+           )`,
+          [table_name, excess],
+        );
+      }
+    }
+    const ch = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
+    return { deleted: ch[0].c ?? 0 };
+  });
+}

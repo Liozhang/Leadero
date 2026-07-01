@@ -214,3 +214,58 @@ describe('audit utils — restoreSnapshot', function () {
     expect(afterRestore.length).to.equal(2);
   });
 });
+
+describe('audit utils — pruneSnapshots + pruneAuditLog', function () {
+  this.timeout(30000);
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_audit_log WHERE agent_id = 'test-prune'`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_datasource_snapshots WHERE agent_id = 'test-prune'`);
+  });
+
+  it('pruneSnapshots removes entries older than retention window', async function () {
+    const { writeSnapshot, pruneSnapshots } = await Zotero.Leadero.testAccess.getAuditUtils();
+    // 插入 1 条 "31 天前" 的快照
+    const oldTs = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_datasource_snapshots (timestamp, agent_id, table_name, reason, row_count, data) VALUES (?, 'test-prune', 'leadero_impact_factors', 'pre-clear', 0, '[]')`,
+      [oldTs]
+    );
+    // 1 条 "1 天前" 的
+    await writeSnapshot({
+      tableName: 'leadero_impact_factors',
+      reason: 'pre-update',
+      agentId: 'test-prune',
+    });
+
+    await pruneSnapshots({ retentionDays: 30, maxPerTable: 50 });
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_datasource_snapshots WHERE agent_id = 'test-prune'`
+    );
+    expect(rows.length).to.equal(1); // 只剩 1 天前的
+  });
+
+  it('pruneAuditLog removes entries older than retention window', async function () {
+    const { writeAuditLog, pruneAuditLog } = await Zotero.Leadero.testAccess.getAuditUtils();
+    const oldTs = Date.now() - 91 * 24 * 60 * 60 * 1000;
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_audit_log (timestamp, agent_id, operation, table_name, affected_count) VALUES (?, 'test-prune', 'insert', 't', 1)`,
+      [oldTs]
+    );
+    await writeAuditLog({
+      agentId: 'test-prune',
+      operation: 'insert',
+      tableName: 't',
+      before: null,
+      after: { x: 1 },
+    });
+
+    await pruneAuditLog({ retentionDays: 90, maxPerTable: 500 });
+
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT * FROM leadero_audit_log WHERE agent_id = 'test-prune'`
+    );
+    expect(rows.length).to.equal(1);
+  });
+});
