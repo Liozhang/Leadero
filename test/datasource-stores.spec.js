@@ -159,3 +159,171 @@ describe('JCRStore new API', function () {
     expect(result.inserted).to.equal(2);
   });
 });
+
+describe('CASSStore new API', function () {
+  this.timeout(30000);
+
+  const TEST_PREFIX = 'TestStoreAPI-CASS';
+
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_cass_quartiles WHERE journal_name LIKE '${TEST_PREFIX}%'`
+    );
+  });
+
+  async function getStore() {
+    return (await Zotero.Leadero.testAccess.getStores()).cassStore;
+  }
+
+  it('insert adds a new record', async function () {
+    const store = await getStore();
+    const result = await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Ins A`,
+      issn: '0200-0200',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    expect(result.status).to.equal('inserted');
+  });
+
+  it('insert returns already-exists when key conflicts', async function () {
+    const store = await getStore();
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Ins B`,
+      issn: '0201-0201',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    const result = await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Ins B`,
+      issn: '0201-0201',
+      major_category: 'Biology',
+      major_quartile: 4,
+    });
+    expect(result.status).to.equal('already-exists');
+  });
+
+  it('updateByKey modifies content', async function () {
+    const store = await getStore();
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Upd A`,
+      issn: '0202-0202',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    const result = await store.updateByKey(
+      { cass_year: 2025, journal_name: `${TEST_PREFIX} Upd A` },
+      { major_quartile: 2 }
+    );
+    expect(result.status).to.equal('updated');
+  });
+
+  it('deleteByKey removes the record', async function () {
+    const store = await getStore();
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Del A`,
+      issn: '0203-0203',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    const result = await store.deleteByKey({ cass_year: 2025, journal_name: `${TEST_PREFIX} Del A` });
+    expect(result.status).to.equal('deleted');
+  });
+
+  it('clear removes all rows and returns count (WHERE-scoped to test data)', async function () {
+    const store = await getStore();
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Clr A`,
+      issn: '0204-0204',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Clr B`,
+      issn: '0205-0205',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    const result = await store.clear(`journal_name LIKE '${TEST_PREFIX}%'`);
+    expect(result.deleted).to.equal(2);
+  });
+
+  it('exportData returns JSON with year metadata', async function () {
+    const store = await getStore();
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Exp A`,
+      issn: '0206-0206',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    const result = await store.exportData({
+      year: 2025,
+      format: 'json',
+      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+    });
+    expect(result.format).to.equal('json');
+    expect(result.year).to.equal(2025);
+    expect(result.count).to.be.at.least(1);
+    const parsed = JSON.parse(result.content);
+    expect(parsed.year).to.equal(2025);
+    expect(Array.isArray(parsed.data)).to.equal(true);
+  });
+
+  it('dryRunImport classifies rows correctly', async function () {
+    const store = await getStore();
+    await store.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Dry Exist`,
+      issn: '0207-0207',
+      major_category: 'Biology',
+      major_quartile: 1,
+    });
+    const report = await store.dryRunImport([
+      {
+        cass_year: 2025,
+        journal_name: `${TEST_PREFIX} Dry New`,
+        issn: '0208-0208',
+        major_category: 'Biology',
+        major_quartile: 1,
+      },
+      {
+        cass_year: 2025,
+        journal_name: `${TEST_PREFIX} Dry Exist`,
+        issn: '0207-0207',
+        major_category: 'Biology',
+        major_quartile: 1,
+      },
+    ]);
+    expect(report.insertCount).to.equal(1);
+    expect(report.noopCount).to.equal(1);
+  });
+
+  it('importRows bulk-inserts rows', async function () {
+    const store = await getStore();
+    const result = await store.importRows([
+      {
+        cass_year: 2025,
+        journal_name: `${TEST_PREFIX} ImpA`,
+        issn: '0209-0209',
+        major_category: 'Biology',
+        major_quartile: 1,
+      },
+      {
+        cass_year: 2025,
+        journal_name: `${TEST_PREFIX} ImpB`,
+        issn: '0210-0210',
+        major_category: 'Biology',
+        major_quartile: 2,
+      },
+    ]);
+    expect(result.inserted).to.equal(2);
+  });
+});
