@@ -93,7 +93,7 @@ const traceHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext): string => {
     const { config, phaseOutputs } = ctx;
     const seedAnalysis = phaseOutputs["seed-analysis"] || "";
-    const depth = config.params?.traceDepth || 2;
+    const depth = config.params?.traceDepth ?? 2;
 
     const parts = [
       `Trace citations bidirectionally from the seed papers (depth: ${depth}).`,
