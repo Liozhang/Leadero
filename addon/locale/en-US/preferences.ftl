@@ -229,6 +229,7 @@ pref-webdav-backup-group-refs = Reference Matching
 pref-webdav-backup-group-notes = Note Versions
 pref-webdav-backup-group-discovery = Discovery
 pref-webdav-backup-group-cron = Cron Tasks
+pref-webdav-backup-group-datasource = Datasource Library (JCR/CASS/Bealls/Warning + Audit)
 pref-webdav-backup-now = Backup Now
 pref-webdav-backup-restore = Restore Backup
 pref-webdav-backup-delete = Delete Remote Backup

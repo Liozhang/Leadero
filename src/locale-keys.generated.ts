@@ -1372,6 +1372,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "pref-webdav-backup-group-brain",
   "pref-webdav-backup-group-chat",
   "pref-webdav-backup-group-cron",
+  "pref-webdav-backup-group-datasource",
   "pref-webdav-backup-group-discovery",
   "pref-webdav-backup-group-embeddings",
   "pref-webdav-backup-group-embeddings-desc",

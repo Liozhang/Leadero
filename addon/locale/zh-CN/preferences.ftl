@@ -229,6 +229,7 @@ pref-webdav-backup-group-refs = 引用匹配
 pref-webdav-backup-group-notes = 笔记版本
 pref-webdav-backup-group-discovery = Discovery
 pref-webdav-backup-group-cron = 定时任务
+pref-webdav-backup-group-datasource = 数据源库（JCR/CASS/Bealls/预警 + 审计）
 pref-webdav-backup-now = 立即备份
 pref-webdav-backup-restore = 恢复备份
 pref-webdav-backup-delete = 删除远程备份

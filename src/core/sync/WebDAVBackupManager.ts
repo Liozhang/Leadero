@@ -37,6 +37,16 @@ export const TABLE_GROUPS: Record<string, string[]> = {
     "leadero_domain_activities",
   ],
   cron: ["leadero_cron"],
+  datasource: [
+    "leadero_impact_factors",
+    "leadero_cass_quartiles",
+    "leadero_bealls_journals",
+    "leadero_bealls_publishers",
+    "leadero_bealls_metrics",
+    "leadero_journal_warnings",
+    "leadero_audit_log",
+    "leadero_datasource_snapshots",
+  ],
 };
 
 const ALL_GROUP_IDS = Object.keys(TABLE_GROUPS);
