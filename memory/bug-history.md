@@ -1,4 +1,7 @@
-# 已修复的关键 Bug（2026-05 ~ 2026-06）
+# 已修复的关键 Bug（2026-05 ~ 2026-07）
+
+## Literature Search（2026-07-02）
+- **FTL 纯 value 清空 XUL window 子节点 → iframe 容器丢失 → 无 UI**: `leadero-literature-search-window = Search Literature` 用了纯 value，导致 Fluent `translateRoot()` 把 `<window>` 的 textContent 设为该值，**清空 window 所有子节点**（含 `leadero-literature-iframe-container` 容器 div）。而 `literatureSearchWindow.js` 的 `translateRoot()`（行162）在 `createLiteratureSearchIframe()`（行182）**之前**执行 → 容器已被清空 → `getElementById("leadero-literature-iframe-container")` 返回 null → `if(!container) return` 静默退出 → 窗口只剩标题文本"Search Literature"，无 iframe 无 UI。**根因：其他 7 个独立窗口（tracking/brain/research/discovery/usage/pipeline/semantic）全部用 `.title` 属性形式（`key =\n    .title = xxx`），只有 literature 用了纯 value。** 修复：三 locale 改为 `.title` 属性形式，zh-TW 一并补全缺失的 key。**规则：XUL `<window>` 上的 `data-l10n-id` 必须用 `.title` 属性形式，禁止纯 value（Fluent 会把纯 value 写入元素的 textContent，对 `<window>` 这类容器即清空所有子节点）。新增独立窗口时务必 grep 对照已有窗口的 FTL 形式。** 现象（无报错却无 UI）极具迷惑性——`if(!container) return` 静默失败、无任何日志，需从 Fluent DOM 协议层面才能定位
 
 ## Usage Dashboard（2026-06-22）
 - **React #310 — Hooks 在 JSX 属性条件分支内调用**: 提取共享 Heatmap 组件时，`<Heatmap data={useMemo(...)} />` 写在 `stats != null ?` 三元分支内。loading→loaded 切换时 hook 数量变化导致 React 内部状态错乱。**教训：hooks 必须在组件顶层无条件调用，提取共享组件时要特别注意数据映射 useMemo 的位置**
