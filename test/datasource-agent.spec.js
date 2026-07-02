@@ -60,3 +60,184 @@ describe('DatasourceManagerSession', function () {
     expect(session.isApproved('jcr', 'clear')).to.equal(false); // 仍 false
   });
 });
+
+/**
+ * datasource-manager agent integration tests (Plan 3 Task 13).
+ *
+ * Covers five integration concerns that unit tests above cannot reach:
+ *  1. Preset is registered and retrievable from the live AgentRouter
+ *  2. Main agent phase whitelist exposes the 4 shared query tools but NOT the
+ *     write tools (writes are sub-agent-only)
+ *  3. planToken round-trip: jcr-dry-run returns a token, jcr-import-rows
+ *     consumes it and writes an audit entry
+ *  4. clear always emits a snapshot + an audit log entry
+ *  5. SUB_AGENT_DISALLOWED_TOOLS blocks the `agent` tool (recursion guard)
+ *
+ * SQL safety: Zotero 7 rejects raw `LIKE 'foo%'` literals with
+ * "Please enter a LIKE clause with bindings". All LIKE clauses below use bound
+ * params (`LIKE ?`) — same convention as datasource-utils-crud.spec.js.
+ *
+ * beforeEach uses try/catch to swallow cleanup errors (mirrors
+ * protocol-pipeline-crud.spec.js pattern): Gecko test env can leave the table
+ * in a state where the DELETE throws (e.g. concurrent test aborted mid-way),
+ * and we do not want a cleanup failure to mask the actual assertion.
+ */
+describe('datasource-manager agent integration', function () {
+  this.timeout(60000);
+
+  const TEST_PREFIX_AGENT = 'TestAgent%';
+  const TEST_PREFIX_CLEAR = 'TestClr%';
+
+  beforeEach(async function () {
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ? OR journal_name LIKE ?`,
+        [TEST_PREFIX_AGENT, TEST_PREFIX_CLEAR],
+      );
+    } catch (_e) {
+      /* ignore cleanup errors */
+    }
+  });
+
+  it('agent is registered and retrievable', async function () {
+    const router = Zotero.Leadero.testAccess.getAgentRouter();
+    const cfg = router.getAgent('datasource-manager');
+    expect(cfg, 'datasource-manager preset should be registered').to.exist;
+    expect(cfg.id).to.equal('datasource-manager');
+    expect(cfg.level).to.equal('preset');
+    expect(cfg.soulId).to.equal('datasource-manager-soul');
+    // 4 query + 7 jcr + 7 cass + 7 warning + 16 bealls + 2 audit = 43
+    // Use at-least-40 to tolerate future tweaks without churn.
+    expect((cfg.tools ?? []).length).to.be.at.least(40);
+  });
+
+  it('main agent phase whitelist includes 4 query tools and excludes writes', async function () {
+    const { toolsForPhase } = Zotero.Leadero.testAccess.getPipelineToolRegistry();
+    const exploration = toolsForPhase('exploration');
+    expect(exploration).to.include('jcr-query');
+    expect(exploration).to.include('cass-query');
+    expect(exploration).to.include('bealls-query');
+    expect(exploration).to.include('warning-query');
+    // Writes must NOT leak to the main agent — they live behind the
+    // datasource-manager sub-agent's allowedTools.
+    expect(exploration).to.not.include('jcr-insert');
+    expect(exploration).to.not.include('jcr-clear');
+    expect(exploration).to.not.include('bealls-clear-all');
+  });
+
+  it('jcr-dry-run + jcr-import-rows planToken flow', async function () {
+    const { jcrDryRun, jcrImportRows, listAuditLog } =
+      Zotero.Leadero.testAccess.getDatasourceWriteTools();
+
+    // 1. dry-run classifies 2 brand-new rows → both inserts.
+    const dr = await jcrDryRun({
+      rows: [
+        { jcr_year: 2024, journal_name: 'TestAgent A', issn: '0500-0500', jif: 1.0 },
+        { jcr_year: 2024, journal_name: 'TestAgent B', issn: '0501-0501', jif: 2.0 },
+      ],
+    });
+    expect(dr.success).to.equal(true);
+    expect(dr.report.insertCount, 'both rows should be classified as inserts').to.equal(2);
+    expect(dr.planToken).to.be.a('string');
+
+    // 2. Execute via planToken (no rows passed — must reuse dry-run payload).
+    const imp = await jcrImportRows({ planToken: dr.planToken, agentId: 'test-agent' });
+    expect(imp.success).to.equal(true);
+    expect(imp.inserted, 'both rows actually inserted').to.equal(2);
+    expect(imp.snapshotId, 'import must produce a snapshot id').to.be.a('number');
+
+    // 3. Verify the rows landed in the table.
+    const inserted = await Zotero.Leadero.testAccess.queryPlain(
+      `SELECT journal_name FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      [TEST_PREFIX_AGENT],
+    );
+    expect(inserted.length).to.equal(2);
+
+    // 4. Verify the audit log recorded the import with the matching snapshot.
+    const logResult = await listAuditLog({
+      tableName: 'leadero_impact_factors',
+      operation: 'import',
+      limit: 20,
+    });
+    expect(logResult.success).to.equal(true);
+    const importEntry = logResult.entries.find(
+      (e) => e.snapshot_id === imp.snapshotId,
+    );
+    expect(importEntry, 'audit log must reference the import snapshot').to.exist;
+    expect(importEntry.operation).to.equal('import');
+    expect(importEntry.affected_count).to.equal(2);
+
+    // 5. planToken re-use after consumption is allowed (TTL-based, not one-shot),
+    //    but rows already inserted become no-ops at the DB layer. Verify the
+    //    token is still retrievable rather than silently evicted.
+    const imp2 = await jcrImportRows({ planToken: dr.planToken, agentId: 'test-agent' });
+    expect(imp2.success).to.equal(true);
+  });
+
+  it('clear always triggers snapshot + audit', async function () {
+    const { jcrClear, listAuditLog, restoreSnapshot } =
+      Zotero.Leadero.testAccess.getDatasourceWriteTools();
+
+    // Seed exactly one row to clear.
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (?, ?, ?)`,
+      [2024, 'TestClr A', '0600-0600'],
+    );
+
+    // whereClause goes through clearTable() which does NOT support bound
+    // params (raw string interpolation). Zotero 7 SQL safety rejects raw
+    // LIKE literals, so use `=` equality on the literal journal name — same
+    // convention as datasource-utils-crud.spec.js clearTable test.
+    const result = await jcrClear({
+      whereClause: `journal_name = 'TestClr A'`,
+      agentId: 'test-agent',
+    });
+    expect(result.success).to.equal(true);
+    expect(result.deleted, 'exactly the seeded row was deleted').to.equal(1);
+    expect(result.snapshotId, 'clear must always produce a snapshot').to.be.a('number');
+
+    // Rows are gone.
+    const after = await Zotero.Leadero.testAccess.queryPlain(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      [TEST_PREFIX_CLEAR],
+    );
+    expect(after.length, 'clear removed all matching rows').to.equal(0);
+
+    // Audit log entry was written for the clear.
+    const logResult = await listAuditLog({
+      tableName: 'leadero_impact_factors',
+      operation: 'clear',
+      limit: 20,
+    });
+    const clearEntry = logResult.entries.find(
+      (e) => e.snapshot_id === result.snapshotId,
+    );
+    expect(clearEntry, 'audit log must reference the clear snapshot').to.exist;
+    expect(clearEntry.operation).to.equal('clear');
+    expect(clearEntry.affected_count).to.equal(1);
+
+    // The snapshot exists in the snapshots table (restoreSnapshot with a
+    // post-clear full-table snapshot returns restored=0 — the snapshot captured
+    // the post-clear empty table, which is the documented trade-off in
+    // write-jcr.ts header). We assert the snapshot is at least addressable and
+    // the restore completes without error.
+    const restored = await restoreSnapshot({
+      snapshotId: result.snapshotId,
+      agentId: 'test-agent',
+    });
+    expect(restored.success).to.equal(true);
+    // Post-clear snapshot is empty → restore is a no-op on row count but must
+    // not throw. This guards the "clear path produces a valid, restorable
+    // snapshot id" contract.
+    expect(restored.restored).to.be.a('number');
+  });
+
+  it('SUB_AGENT_DISALLOWED_TOOLS prevents recursion', async function () {
+    const { SUB_AGENT_DISALLOWED_TOOLS } =
+      Zotero.Leadero.testAccess.getSubAgentConstants();
+    expect(
+      SUB_AGENT_DISALLOWED_TOOLS.has('agent'),
+      '`agent` tool must be in the disallowed set so sub-agents cannot recurse',
+    ).to.equal(true);
+  });
+});

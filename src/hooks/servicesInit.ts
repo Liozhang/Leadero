@@ -179,6 +179,17 @@ export async function servicesInit(): Promise<void> {
       const filePickerMod = await import("../utils/filePicker");
       const planStoreMod = await import("../core/data/utils/planStore");
       const sessionMod = await import("../core/agent/DatasourceManagerSession");
+      // Lazy imports for Plan 3 Task 13 integration tests. Loaded here (not at
+      // module top) to keep servicesInit's static import surface unchanged and
+      // because these modules are only needed by the test accessors below.
+      const [agentRouterMod, toolRegistryMod, subAgentConstMod, writeJcrMod, auditToolsMod] =
+        await Promise.all([
+          import("../core/routing/AgentRouter"),
+          import("../core/pipeline/ToolRegistry"),
+          import("../core/agent/subAgentConstants"),
+          import("../core/tool/builtin/atomic/datasource/write-jcr"),
+          import("../core/tool/builtin/atomic/datasource/audit"),
+        ]);
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -217,6 +228,20 @@ export async function servicesInit(): Promise<void> {
         getToolManager: () => ToolManager,
         getPlanStore: () => planStoreMod,
         getSessionClass: () => sessionMod,
+        // Plan 3 Task 13 integration-test accessors. Each returns the module
+        // (or named members) so specs can exercise the real runtime singletons
+        // (AgentRouter default instance, ToolRegistry pure functions, etc.)
+        // rather than importing compiled source directly.
+        getAgentRouter: () => agentRouterMod.default,
+        getPipelineToolRegistry: () => toolRegistryMod,
+        getSubAgentConstants: () => subAgentConstMod,
+        getDatasourceWriteTools: () => ({
+          jcrDryRun: writeJcrMod.jcrDryRun,
+          jcrImportRows: writeJcrMod.jcrImportRows,
+          jcrClear: writeJcrMod.jcrClear,
+          listAuditLog: auditToolsMod.listAuditLog,
+          restoreSnapshot: auditToolsMod.restoreSnapshot,
+        }),
       };
     })(),
   ]);
