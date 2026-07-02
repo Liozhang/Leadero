@@ -172,6 +172,13 @@ export async function executeAgent(
   });
 }
 
+/** Format byte count as human-readable size (B/KB/MB). Not exported. */
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes}B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
+}
+
 /** Handle sendMessage action */
 export async function handleSendMessage(ctx: BridgeContext, payload: any): Promise<void> {
   const { content, sessionId: sid, attachments, options, customInstructions, agentId } = payload;
@@ -346,12 +353,25 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
         if (!sessionContext.collectionId) sessionContext.collectionId = parseInt(colAtt.content);
       }
 
-      // 5. PDF/files → hint text
-      const fileAtts = attachments.filter((a: any) => a.type !== 'image' && a.type !== 'zotero-item' && a.type !== 'quote' && a.type !== 'zotero-collection');
-      if (fileAtts.length > 0) {
-        const fileNames = fileAtts.map((a: any) => a.name || a.content).filter(Boolean);
+      // 5. file-path attachments → reveal absolute paths
+      const filePathAtts = attachments.filter((a: any) => a.type === 'file-path');
+      if (filePathAtts.length > 0) {
+        const lines = filePathAtts.map((a: any) => {
+          const size = a.size ? ` (${formatSize(a.size)})` : '';
+          return `- ${a.content}${size}`;
+        });
+        enrichedContent += '\n\n[Attached files for this turn — use read-file/parse-csv/parse-json tools to read them]\n' + lines.join('\n');
+      }
+
+      // 6. Legacy PDF/text files (drag-drop, no path) → filename hint
+      const legacyFileAtts = attachments.filter((a: any) =>
+        (a.type === 'pdf' || a.type === 'text' || a.type === 'other' || a.type === 'file') &&
+        a.type !== 'file-path'
+      );
+      if (legacyFileAtts.length > 0) {
+        const fileNames = legacyFileAtts.map((a: any) => a.name || a.content).filter(Boolean);
         if (fileNames.length > 0) {
-          enrichedContent += '\n\n[Attached files: ' + fileNames.join(', ') + ']';
+          enrichedContent += '\n\n[Attached files (no path available): ' + fileNames.join(', ') + ']';
         }
       }
     }
