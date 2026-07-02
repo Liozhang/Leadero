@@ -173,6 +173,7 @@ export async function servicesInit(): Promise<void> {
       const readFileMod = await import("../core/tool/builtin/atomic/read-file");
       const parseCsvMod = await import("../core/tool/builtin/atomic/parse-csv");
       const parseJsonMod = await import("../core/tool/builtin/atomic/parse-json");
+      const validateDataMod = await import("../core/tool/builtin/atomic/validate-data");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -193,7 +194,8 @@ export async function servicesInit(): Promise<void> {
         getAtomicTools: () => ({
           readFile: readFileMod.readFile,
           parseCsvFile: parseCsvMod.parseCsvFile,
-          parseJsonFile: parseJsonMod.parseJsonFile /* 后续 task 会扩展 validateData */,
+          parseJsonFile: parseJsonMod.parseJsonFile,
+          validateData: validateDataMod.validateData,
         }),
       };
     })(),
