@@ -101,7 +101,7 @@ export function useInputSend(params: UseInputSendParams) {
       if (file.path) {
         // 新链路：通过文件选择器选的，有绝对路径
         attachments.push({
-          type: 'file-path' as any,
+          type: 'file-path',
           content: file.path, // ⚠️ content 是路径，不是文件名
           name: file.name,
         });
