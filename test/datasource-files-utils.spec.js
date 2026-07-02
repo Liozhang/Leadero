@@ -159,3 +159,38 @@ describe('atomic tool: parse-csv', function () {
     expect(result.success).to.equal(false);
   });
 });
+
+describe('atomic tool: parse-json', function () {
+  this.timeout(15000);
+
+  it('parses a flat JSON array', async function () {
+    const { parseJsonFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-flat.json');
+    await IOUtils.writeUTF8(tmpPath, '[{"a":1},{"a":2}]');
+    const result = await parseJsonFile({ path: tmpPath });
+    expect(result.success).to.equal(true);
+    expect(result.summary.type).to.equal('array');
+    expect(result.summary.length).to.equal(2);
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('extracts sub-section via jsonPointer', async function () {
+    const { parseJsonFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-nested.json');
+    await IOUtils.writeUTF8(tmpPath, JSON.stringify({ year: 2024, data: [{ x: 1 }, { x: 2 }] }));
+    const result = await parseJsonFile({ path: tmpPath, jsonPointer: '/data' });
+    expect(result.summary.type).to.equal('array');
+    expect(result.summary.length).to.equal(2);
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('fails for malformed JSON', async function () {
+    const { parseJsonFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-bad.json');
+    await IOUtils.writeUTF8(tmpPath, '{ not valid json');
+    const result = await parseJsonFile({ path: tmpPath });
+    expect(result.success).to.equal(false);
+    expect(result.error).to.equal('PARSE_FAILED');
+    await IOUtils.remove(tmpPath);
+  });
+});
