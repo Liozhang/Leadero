@@ -92,8 +92,25 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
           // emits a per-identifier failure entry for empty ids.
           const identifiers: string[] = payload.identifiers.map((id: unknown) => String(id));
           const importResults: ImportResult[] = [];
+
+          // Resolve the user's currently selected collection so imported
+          // items land there instead of My Library root. Zotero pane may be
+          // null (window not active, startup); fall back to root in that case.
+          let collectionId: number | undefined;
           try {
-            const r = await doImportArticle({ identifiers, type: payload.type });
+            const pane = Zotero.getActiveZoteroPane?.();
+            const selected = pane?.getSelectedCollectionID?.();
+            if (typeof selected === 'number' && selected > 0) {
+              collectionId = selected;
+            }
+          } catch { /* pane not ready — fall back to My Library root */ }
+
+          try {
+            const r = await doImportArticle({
+              identifiers,
+              type: payload.type,
+              collectionId,
+            });
             for (const itemResult of r.results ?? []) {
               importResults.push({
                 success: itemResult?.success || false,
