@@ -66,6 +66,120 @@ const datasourceFileHandlers = {
   validateData,
 };
 
+// Datasource query (shared between main Agent and datasource-manager sub-agent)
+import { jcrQuery, cassQuery, beallsQuery, warningQuery } from "./atomic/datasource/query";
+// JCR write
+import {
+  jcrInsert,
+  jcrUpdate,
+  jcrDelete,
+  jcrClear,
+  jcrExport,
+  jcrDryRun,
+  jcrImportRows,
+} from "./atomic/datasource/write-jcr";
+// CASS write
+import {
+  cassInsert,
+  cassUpdate,
+  cassDelete,
+  cassClear,
+  cassExport,
+  cassDryRun,
+  cassImportRows,
+} from "./atomic/datasource/write-cass";
+// Warning write
+import {
+  warningInsert,
+  warningUpdate,
+  warningDelete,
+  warningClear,
+  warningExport,
+  warningDryRun,
+  warningImportRows,
+} from "./atomic/datasource/write-warning";
+// Bealls write
+import {
+  beallsJournalsInsert,
+  beallsJournalsUpdate,
+  beallsJournalsDelete,
+  beallsJournalsClear,
+  beallsPublishersInsert,
+  beallsPublishersUpdate,
+  beallsPublishersDelete,
+  beallsPublishersClear,
+  beallsMetricsInsert,
+  beallsMetricsUpdate,
+  beallsMetricsDelete,
+  beallsMetricsClear,
+  beallsClearAll,
+  beallsExport,
+  beallsDryRun,
+  beallsImportRows,
+} from "./atomic/datasource/write-bealls";
+// Audit
+import { listAuditLog, restoreSnapshot } from "./atomic/datasource/audit";
+
+/**
+ * Aggregated datasource handler map.
+ *
+ * Typed explicitly as a map of `(args: any) => Promise<any>` so that the
+ * exported `executeTool` does not surface the (un-exported) `WriteContext`
+ * interface from write-bealls.ts in its inferred type — TS would otherwise
+ * fail with TS4023 (cannot name) when emitting declarations.
+ */
+const datasourceHandlers: Record<string, (args: any) => Promise<any>> = {
+  // Query (shared)
+  jcrQuery,
+  cassQuery,
+  beallsQuery,
+  warningQuery,
+  // JCR write
+  jcrInsert,
+  jcrUpdate,
+  jcrDelete,
+  jcrClear,
+  jcrExport,
+  jcrDryRun,
+  jcrImportRows,
+  // CASS write
+  cassInsert,
+  cassUpdate,
+  cassDelete,
+  cassClear,
+  cassExport,
+  cassDryRun,
+  cassImportRows,
+  // Warning write
+  warningInsert,
+  warningUpdate,
+  warningDelete,
+  warningClear,
+  warningExport,
+  warningDryRun,
+  warningImportRows,
+  // Bealls write
+  beallsJournalsInsert,
+  beallsJournalsUpdate,
+  beallsJournalsDelete,
+  beallsJournalsClear,
+  beallsPublishersInsert,
+  beallsPublishersUpdate,
+  beallsPublishersDelete,
+  beallsPublishersClear,
+  beallsMetricsInsert,
+  beallsMetricsUpdate,
+  beallsMetricsDelete,
+  beallsMetricsClear,
+  beallsClearAll,
+  beallsExport,
+  beallsDryRun,
+  beallsImportRows,
+  // Audit
+  listAuditLog,
+  restoreSnapshot,
+};
+
 /**
  * Feature assignment for skills that need specific AI provider routing.
  *
@@ -183,4 +297,8 @@ export const executeTool = {
 
   // Datasource file tools (read / parse / validate; backs datasource-mgmt agent)
   ...datasourceFileHandlers,
+
+  // Datasource query / write / audit handlers (JCR / CASS / Warning / Bealls +
+  // audit log + snapshot restore). Backs the datasource-manager sub-agent.
+  ...datasourceHandlers,
 };

@@ -27,6 +27,8 @@ import discoveryDefs from "./definitions/discovery";
 import agentDefs from "./definitions/agent";
 import trackingDefs from "./definitions/tracking";
 import datasourceFileDefs from "./definitions/datasource-files";
+import datasourceQueryDefs from "./definitions/datasource-query";
+import datasourceWriteDefs from "./definitions/datasource-write";
 
 export const builtinToolDefinitions: ToolConfig[] = [
   ...searchDefs,
@@ -51,4 +53,6 @@ export const builtinToolDefinitions: ToolConfig[] = [
   ...agentDefs,
   ...trackingDefs,
   ...datasourceFileDefs,
+  ...datasourceQueryDefs,
+  ...datasourceWriteDefs,
 ];
