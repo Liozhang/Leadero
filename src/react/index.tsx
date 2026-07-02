@@ -15,6 +15,7 @@ import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
 import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
+import { LiteratureSearchDashboard } from './components/LiteratureSearch/LiteratureSearchDashboard';
 import PipelineDashboard from './components/Pipeline/PipelineDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { loadKatexStyles } from './utils/loadKatexStyles';
@@ -57,6 +58,7 @@ import discoveryGraphCss from '../../addon/content/chat/react/discovery/discover
 import discoveryStatesCss from '../../addon/content/chat/react/discovery/discovery-states.css';
 import trackingDashboardCss from '../../addon/content/chat/react/leadero-tracking.css';
 import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
+import literatureSearchCss from '../../addon/content/chat/react/leadero-literature-search.css';
 import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import taskListPanelCss from '../../addon/content/chat/react/leadero-task-list-panel.css';
 import markdownCss from '../../addon/content/css/markdown.css';
@@ -82,7 +84,7 @@ try {
     discoveryTokensCss, discoveryDashboardCss, discoveryDomainCardCss,
     discoverySidebarCss, discoveryEntityCss, discoveryTimelineCss,
     discoveryFormsCss, discoveryGraphCss, discoveryStatesCss,
-    trackingDashboardCss, semanticDashboardCss,
+    trackingDashboardCss, semanticDashboardCss, literatureSearchCss,
     markdownCss, githubCss,
     taskCardCss, taskListPanelCss,
   );
@@ -285,6 +287,12 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       if (e.data?.type === 'leadero-semantic-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-semantic-init',
           <SemanticDashboard />, 'Semantic Search failed to render');
+        return;
+      }
+      // Literature Search init
+      if (e.data?.type === 'leadero-literature-search-init') {
+        mountDashboard(root, store, cleanup, e, 'leadero-literature-search-init',
+          <LiteratureSearchDashboard />, 'Literature Search failed to render');
         return;
       }
       // Methods init
