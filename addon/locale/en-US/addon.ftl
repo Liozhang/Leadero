@@ -2159,7 +2159,8 @@ tracker-confirm-untrack = Stop tracking this item? Its change history will be de
 # Literature Search Window
 # ============================================================
 
-leadero-literature-search-window = Search Literature
+leadero-literature-search-window =
+    .title = Search Literature
 
 # Tools menu
 tools-open-search-literature = Search Literature
@@ -2214,3 +2215,106 @@ lit-import-error = Import failed: { $error }
 lit-batch-import-confirm = Import { $count } selected articles into Zotero?
 lit-batch-import-done = Batch import complete: { $count }/{ $total } succeeded
 lit-batch-import-error = Batch import error: { $error }
+
+# ============================================================
+# Datasource manager tool labels (Plan 3 Task 12)
+# ============================================================
+
+# --- Query tools (read-only) ---
+tool-jcr-query-name = Query JCR
+tool-jcr-query-desc = Look up JCR impact factor data by ISSN, journal name, or list records by year. Read-only.
+tool-cass-query-name = Query CASS
+tool-cass-query-desc = Look up Chinese Academy of Sciences journal quartile by ISSN, journal name, or year. Read-only.
+tool-bealls-query-name = Query Bealls List
+tool-bealls-query-desc = Check whether a journal / publisher / metric is on Beall's predatory list. Read-only.
+tool-warning-query-name = Query Warning List
+tool-warning-query-desc = Look up the international journal warning list by journal name. Read-only.
+
+# --- JCR write tools ---
+tool-jcr-insert-name = JCR Insert
+tool-jcr-insert-desc = Insert a JCR impact factor record.
+tool-jcr-update-name = JCR Update
+tool-jcr-update-desc = Update a JCR record by key.
+tool-jcr-delete-name = JCR Delete
+tool-jcr-delete-desc = Delete a JCR record by key.
+tool-jcr-clear-name = JCR Clear
+tool-jcr-clear-desc = Clear JCR rows (whereClause optional).
+tool-jcr-export-name = JCR Export
+tool-jcr-export-desc = Export JCR data as JSON/CSV.
+tool-jcr-import-rows-name = JCR Import Rows
+tool-jcr-import-rows-desc = Bulk insert (requires planToken or rows).
+tool-jcr-dry-run-name = JCR Dry-Run
+tool-jcr-dry-run-desc = Classify rows and return planToken without writing.
+
+# --- CASS write tools ---
+tool-cass-insert-name = CASS Insert
+tool-cass-insert-desc = Insert a CASS quartile record.
+tool-cass-update-name = CASS Update
+tool-cass-update-desc = Update a CASS record by key.
+tool-cass-delete-name = CASS Delete
+tool-cass-delete-desc = Delete a CASS record by key.
+tool-cass-clear-name = CASS Clear
+tool-cass-clear-desc = Clear CASS rows (whereClause optional).
+tool-cass-export-name = CASS Export
+tool-cass-export-desc = Export CASS data as JSON/CSV.
+tool-cass-import-rows-name = CASS Import Rows
+tool-cass-import-rows-desc = Bulk insert (requires planToken or rows).
+tool-cass-dry-run-name = CASS Dry-Run
+tool-cass-dry-run-desc = Classify rows and return planToken without writing.
+
+# --- Warning list write tools ---
+tool-warning-insert-name = Warning Insert
+tool-warning-insert-desc = Insert a warning list record.
+tool-warning-update-name = Warning Update
+tool-warning-update-desc = Update a warning record by key.
+tool-warning-delete-name = Warning Delete
+tool-warning-delete-desc = Delete a warning record by key.
+tool-warning-clear-name = Warning Clear
+tool-warning-clear-desc = Clear warning rows (whereClause optional).
+tool-warning-export-name = Warning Export
+tool-warning-export-desc = Export warning data as JSON/CSV.
+tool-warning-import-rows-name = Warning Import Rows
+tool-warning-import-rows-desc = Bulk insert (requires planToken or rows).
+tool-warning-dry-run-name = Warning Dry-Run
+tool-warning-dry-run-desc = Classify rows and return planToken without writing.
+
+# --- Bealls write tools ---
+tool-bealls-journals-insert-name = Bealls Journals Insert
+tool-bealls-journals-insert-desc = Insert a predatory journal record.
+tool-bealls-journals-update-name = Bealls Journals Update
+tool-bealls-journals-update-desc = Update a predatory journal by key.
+tool-bealls-journals-delete-name = Bealls Journals Delete
+tool-bealls-journals-delete-desc = Delete a predatory journal by key.
+tool-bealls-journals-clear-name = Bealls Journals Clear
+tool-bealls-journals-clear-desc = Clear predatory journal rows (whereClause optional).
+tool-bealls-publishers-insert-name = Bealls Publishers Insert
+tool-bealls-publishers-insert-desc = Insert a predatory publisher record.
+tool-bealls-publishers-update-name = Bealls Publishers Update
+tool-bealls-publishers-update-desc = Update a predatory publisher by key.
+tool-bealls-publishers-delete-name = Bealls Publishers Delete
+tool-bealls-publishers-delete-desc = Delete a predatory publisher by key.
+tool-bealls-publishers-clear-name = Bealls Publishers Clear
+tool-bealls-publishers-clear-desc = Clear predatory publisher rows (whereClause optional).
+tool-bealls-metrics-insert-name = Bealls Metrics Insert
+tool-bealls-metrics-insert-desc = Insert a misleading metric record.
+tool-bealls-metrics-update-name = Bealls Metrics Update
+tool-bealls-metrics-update-desc = Update a misleading metric by key.
+tool-bealls-metrics-delete-name = Bealls Metrics Delete
+tool-bealls-metrics-delete-desc = Delete a misleading metric by key.
+tool-bealls-metrics-clear-name = Bealls Metrics Clear
+tool-bealls-metrics-clear-desc = Clear misleading metric rows (whereClause optional).
+tool-bealls-clear-all-name = Bealls Clear All
+tool-bealls-clear-all-desc = Clear all three Bealls tables (DANGEROUS).
+tool-bealls-export-name = Bealls Export
+tool-bealls-export-desc = Export Bealls data (one or all tables).
+tool-bealls-dry-run-name = Bealls Dry-Run
+tool-bealls-dry-run-desc = Classify rows for a specific Bealls table and return planToken.
+tool-bealls-import-rows-name = Bealls Import Rows
+tool-bealls-import-rows-desc = Bulk insert into Bealls tables (requires planToken or rows).
+
+# --- Audit / restore tools ---
+tool-list-audit-log-name = List Audit Log
+tool-list-audit-log-desc = Query audit log entries with optional table/operation filters.
+tool-restore-snapshot-name = Restore Snapshot
+tool-restore-snapshot-desc = Restore rows from a prior audit snapshot by snapshotId.
+

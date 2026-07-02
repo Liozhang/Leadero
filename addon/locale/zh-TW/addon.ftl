@@ -2109,6 +2109,11 @@ leadero-usage-window =
     .title = Leadero 用量統計
 leadero-pipeline-window =
     .title = Leadero 方法庫
+leadero-literature-search-window =
+    .title = 文獻搜尋
+
+# Tools menu
+tools-open-search-literature = 文獻搜尋
 leadero-chat-window =
     .title = Leadero 對話
 
@@ -2136,4 +2141,107 @@ tracker-change-type-release = 新版本發布
 tracker-state-up-to-date = 已是最新
 tracker-state-n-unread = { $count } 條未讀變化
 tracker-confirm-untrack = 停止追蹤此條目？變化歷史將被刪除。
+
+
+# ============================================================
+# Datasource manager tool labels (Plan 3 Task 12)
+# ============================================================
+
+# --- Query tools (read-only) ---
+tool-jcr-query-name = 查詢 JCR
+tool-jcr-query-desc = 透過 ISSN、期刊名查詢 JCR 影響因子，或依年份列出記錄。唯讀。
+tool-cass-query-name = 查詢 CASS
+tool-cass-query-desc = 透過 ISSN、期刊名或年份查詢中科院分區。唯讀。
+tool-bealls-query-name = 查詢 Bealls 列表
+tool-bealls-query-desc = 檢查期刊/出版社/指標是否在 Bealls 掠奪性名單中。唯讀。
+tool-warning-query-name = 查詢預警名單
+tool-warning-query-desc = 依期刊名查詢國際期刊預警名單。唯讀。
+
+# --- JCR write tools ---
+tool-jcr-insert-name = JCR 插入
+tool-jcr-insert-desc = 插入 JCR 影響因子記錄。
+tool-jcr-update-name = JCR 更新
+tool-jcr-update-desc = 按鍵更新 JCR 記錄。
+tool-jcr-delete-name = JCR 刪除
+tool-jcr-delete-desc = 按鍵刪除 JCR 記錄。
+tool-jcr-clear-name = JCR 清空
+tool-jcr-clear-desc = 清空 JCR 資料列（whereClause 可選）。
+tool-jcr-export-name = JCR 匯出
+tool-jcr-export-desc = 將 JCR 資料匯出為 JSON/CSV。
+tool-jcr-import-rows-name = JCR 批量匯入
+tool-jcr-import-rows-desc = 批量插入（需要 planToken 或 rows）。
+tool-jcr-dry-run-name = JCR 預演
+tool-jcr-dry-run-desc = 對資料列分類並回傳 planToken，不實際寫入。
+
+# --- CASS write tools ---
+tool-cass-insert-name = CASS 插入
+tool-cass-insert-desc = 插入 CASS 分區記錄。
+tool-cass-update-name = CASS 更新
+tool-cass-update-desc = 按鍵更新 CASS 記錄。
+tool-cass-delete-name = CASS 刪除
+tool-cass-delete-desc = 按鍵刪除 CASS 記錄。
+tool-cass-clear-name = CASS 清空
+tool-cass-clear-desc = 清空 CASS 資料列（whereClause 可選）。
+tool-cass-export-name = CASS 匯出
+tool-cass-export-desc = 將 CASS 資料匯出為 JSON/CSV。
+tool-cass-import-rows-name = CASS 批量匯入
+tool-cass-import-rows-desc = 批量插入（需要 planToken 或 rows）。
+tool-cass-dry-run-name = CASS 預演
+tool-cass-dry-run-desc = 對資料列分類並回傳 planToken，不實際寫入。
+
+# --- Warning list write tools ---
+tool-warning-insert-name = 預警名單插入
+tool-warning-insert-desc = 插入預警名單記錄。
+tool-warning-update-name = 預警名單更新
+tool-warning-update-desc = 按鍵更新預警名單記錄。
+tool-warning-delete-name = 預警名單刪除
+tool-warning-delete-desc = 按鍵刪除預警名單記錄。
+tool-warning-clear-name = 預警名單清空
+tool-warning-clear-desc = 清空預警名單資料列（whereClause 可選）。
+tool-warning-export-name = 預警名單匯出
+tool-warning-export-desc = 將預警名單資料匯出為 JSON/CSV。
+tool-warning-import-rows-name = 預警名單批量匯入
+tool-warning-import-rows-desc = 批量插入（需要 planToken 或 rows）。
+tool-warning-dry-run-name = 預警名單預演
+tool-warning-dry-run-desc = 對資料列分類並回傳 planToken，不實際寫入。
+
+# --- Bealls write tools ---
+tool-bealls-journals-insert-name = Bealls 期刊插入
+tool-bealls-journals-insert-desc = 插入掠奪性期刊記錄。
+tool-bealls-journals-update-name = Bealls 期刊更新
+tool-bealls-journals-update-desc = 按鍵更新掠奪性期刊記錄。
+tool-bealls-journals-delete-name = Bealls 期刊刪除
+tool-bealls-journals-delete-desc = 按鍵刪除掠奪性期刊記錄。
+tool-bealls-journals-clear-name = Bealls 期刊清空
+tool-bealls-journals-clear-desc = 清空掠奪性期刊資料列（whereClause 可選）。
+tool-bealls-publishers-insert-name = Bealls 出版社插入
+tool-bealls-publishers-insert-desc = 插入掠奪性出版社記錄。
+tool-bealls-publishers-update-name = Bealls 出版社更新
+tool-bealls-publishers-update-desc = 按鍵更新掠奪性出版社記錄。
+tool-bealls-publishers-delete-name = Bealls 出版社刪除
+tool-bealls-publishers-delete-desc = 按鍵刪除掠奪性出版社記錄。
+tool-bealls-publishers-clear-name = Bealls 出版社清空
+tool-bealls-publishers-clear-desc = 清空掠奪性出版社資料列（whereClause 可選）。
+tool-bealls-metrics-insert-name = Bealls 指標插入
+tool-bealls-metrics-insert-desc = 插入誤導性指標記錄。
+tool-bealls-metrics-update-name = Bealls 指標更新
+tool-bealls-metrics-update-desc = 按鍵更新誤導性指標記錄。
+tool-bealls-metrics-delete-name = Bealls 指標刪除
+tool-bealls-metrics-delete-desc = 按鍵刪除誤導性指標記錄。
+tool-bealls-metrics-clear-name = Bealls 指標清空
+tool-bealls-metrics-clear-desc = 清空誤導性指標資料列（whereClause 可選）。
+tool-bealls-clear-all-name = Bealls 全部清空
+tool-bealls-clear-all-desc = 清空所有三張 Bealls 表（危險操作）。
+tool-bealls-export-name = Bealls 匯出
+tool-bealls-export-desc = 匯出 Bealls 資料（單表或全部）。
+tool-bealls-dry-run-name = Bealls 預演
+tool-bealls-dry-run-desc = 對指定 Bealls 表的資料列分類並回傳 planToken。
+tool-bealls-import-rows-name = Bealls 批量匯入
+tool-bealls-import-rows-desc = 向 Bealls 表批量插入（需要 planToken 或 rows）。
+
+# --- Audit / restore tools ---
+tool-list-audit-log-name = 查詢稽核日誌
+tool-list-audit-log-desc = 查詢稽核日誌項目，可依表名/操作類型過濾。
+tool-restore-snapshot-name = 還原快照
+tool-restore-snapshot-desc = 依 snapshotId 從歷史稽核快照還原資料列。
 
