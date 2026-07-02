@@ -198,6 +198,39 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
     try { localStorage.setItem('leadero-slash-hint-seen', '1'); } catch { /* storage unavailable */ }
   }, [setHasSeenSlashHint]);
 
+  // Open native file picker to attach data files (CSV/JSON/TXT) via absolute
+  // path. Uses window.leaderoAPI.datasource.pickFile exposed by Task 7.
+  // Defensive access via `as any` so older hosts without the API don't crash.
+  const onOpenFilePathPicker = useCallback(async () => {
+    const datasource = (window as any)?.leaderoAPI?.datasource;
+    if (!datasource?.pickFile) {
+      // Bridge not ready — silently bail; toolbar click has no side-effect.
+      return;
+    }
+    let result: string | string[] | null;
+    try {
+      result = await datasource.pickFile({
+        title: getString('chat-input-pick-data-file'),
+        filters: [
+          { name: 'CSV', extensions: ['csv'] },
+          { name: 'JSON', extensions: ['json'] },
+          { name: 'Text', extensions: ['txt'] },
+        ],
+        multiple: true,
+      });
+    } catch {
+      // Picker rejected (e.g. host without filePicker) — nothing to do.
+      return;
+    }
+    if (!result) return; // user cancelled
+    const paths = Array.isArray(result) ? result : [result];
+    const names = paths.map((p) => p.split(/[\\/]/).pop() ?? p);
+    // Bridge.pickFile doesn't return sizes; pass 0 — useInputSend pushes path
+    // as content regardless of size, so 0 is harmless here.
+    const sizes = paths.map(() => 0);
+    attachments.addFilePaths(paths, names, sizes);
+  }, [attachments]);
+
   // Whether to show the steering-send button during execution
   const showSteerSend = !!(onSteer && text.trim());
 
@@ -308,6 +341,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
           onCancel={onCancel}
           onSend={handleSend}
           onOpenItemPicker={() => setShowItemPicker(true)}
+          onOpenFilePathPicker={onOpenFilePathPicker}
         />
         </div>
       </div>

@@ -6,7 +6,7 @@ import {
   activeSessionIdAtom,
 } from '../../atoms/chat';
 import { undoStateAtom } from '../../atoms/agent';
-import { SendIcon, StopIcon, FileUpIcon, UndoIcon } from '../../utils/icons';
+import { SendIcon, StopIcon, FileUpIcon, UndoIcon, PlusIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
 import { getString } from '../../utils/locale';
@@ -16,6 +16,12 @@ import { sendToBackend } from '../../utils/bridge';
  * assume the undo failed and surface a toast. */
 const UNDO_TIMEOUT_MS = 30000;
 
+/** i18n key for the pick-data-file button — registered in Task 14.
+ *  Until then, getString() returns the raw key; detect that and fall back
+ *  to an English literal so users don't see a bare key in the tooltip. */
+const PICK_DATA_FILE_KEY = 'chat-input-pick-data-file';
+const PICK_DATA_FILE_FALLBACK = 'Pick data file';
+
 interface ChatInputToolbarProps {
   /** Non-executing mode: whether send is allowed */
   canSend: boolean;
@@ -24,6 +30,8 @@ interface ChatInputToolbarProps {
   onCancel: () => void;
   onSend: () => void;
   onOpenItemPicker: () => void;
+  /** Open native file picker to attach data files (CSV/JSON/TXT) via absolute path */
+  onOpenFilePathPicker: () => void;
 }
 
 /**
@@ -38,11 +46,19 @@ export function ChatInputToolbar({
   onCancel,
   onSend,
   onOpenItemPicker,
+  onOpenFilePathPicker,
 }: ChatInputToolbarProps) {
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
   const undoState = useAtomValue(undoStateAtom);
   const [undoing, setUndoing] = useState(false);
+
+  // Resolve pick-data-file label: getString returns the raw key when the
+  // translation is missing (Task 14 adds it); fall back to a literal then.
+  const pickDataFileLabel = (() => {
+    const v = getString(PICK_DATA_FILE_KEY);
+    return v === PICK_DATA_FILE_KEY ? PICK_DATA_FILE_FALLBACK : v;
+  })();
 
   // Capture depth at the moment undo was triggered; reset spinner when depth
   // drops below that baseline (undo applied) or after a 30s timeout.
@@ -110,6 +126,18 @@ export function ChatInputToolbar({
         aria-label={getString('chat-input-attach-file')}
       >
         <FileUpIcon size={ICON.lg} />
+      </button>
+      {/* Pick data file via native file picker — attaches absolute path.
+           i18n key chat-input-pick-data-file is added in Task 14; until then
+           getString() would return the raw key, so we fallback to a literal. */}
+      <button
+        className="attachment-btn"
+        type="button"
+        onClick={onOpenFilePathPicker}
+        title={pickDataFileLabel}
+        aria-label={pickDataFileLabel}
+      >
+        <PlusIcon size={ICON.lg} />
       </button>
       {isExecuting ? (
         <>
