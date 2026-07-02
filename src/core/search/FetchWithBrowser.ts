@@ -81,7 +81,7 @@ function needsJsRendering(html: string, spaData: SpaCheckData, extractedText: st
 
   // Rule 6: Unnatural characters (code characters) ratio too high
   if (extractedText.length > 100) {
-    const codeChars = (extractedText.match(/[{}()[\];=<>!&|+\-*\/\\]/g) || []).length;
+    const codeChars = (extractedText.match(/[{}()[\]=<>!&|+\-*/\\]/g) || []).length;
     if (codeChars / extractedText.length > 0.3) return true;
   }
 
@@ -181,9 +181,9 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
         // Get rendered page data
         const pageData = await hiddenBrowser.getPageData(["title", "bodyText", "documentHTML"]);
 
-        let text = "";
+        let text: string;
         let title = pageData.title || "";
-        let sections: string[] = [];
+        const sections: string[] = [];
 
         // Prefer bodyText (already rendered plain text)
         const bodyText = (pageData.bodyText || "").replace(/\s+/g, " ").trim();
