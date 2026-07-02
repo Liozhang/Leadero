@@ -712,6 +712,16 @@ tool-read-clipboard-desc = 从系统剪贴板读取文本。
 tool-translate-text-name = 翻译文本
 tool-translate-text-desc = 使用 AI 将文本翻译为目标语言。支持独立模型配置。
 
+# 数据源文件工具（datasource-mgmt agent）
+tool-read-file-name = 读取文件
+tool-read-file-desc = 从绝对路径读取文本内容
+tool-parse-csv-name = 解析 CSV 文件
+tool-parse-csv-desc = 将 CSV 文件解析为结构化行
+tool-parse-json-name = 解析 JSON 文件
+tool-parse-json-desc = 解析 JSON 文件，支持 jsonPointer 提取子节点
+tool-validate-data-name = 校验数据源行
+tool-validate-data-desc = 按目标数据源 schema 将行分桶为四类校验结果
+
 
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries

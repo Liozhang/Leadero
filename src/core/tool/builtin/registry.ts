@@ -52,6 +52,20 @@ import undoHandlers from "./handlers/undo";
 import agentHandlers from "./handlers/agent";
 import trackingHandlers from "./handlers/tracking";
 
+// Datasource file atomic handlers (read-file / parse-csv / parse-json / validate-data).
+// Live under ./atomic/ and back the datasource-management agent.
+import { readFile } from "./atomic/read-file";
+import { parseCsvFile } from "./atomic/parse-csv";
+import { parseJsonFile } from "./atomic/parse-json";
+import { validateData } from "./atomic/validate-data";
+
+const datasourceFileHandlers = {
+  readFile,
+  parseCsvFile,
+  parseJsonFile,
+  validateData,
+};
+
 /**
  * Feature assignment for skills that need specific AI provider routing.
  *
@@ -166,4 +180,7 @@ export const executeTool = {
 
   // Item Tracker (deterministic CRUD + check)
   ...trackingHandlers,
+
+  // Datasource file tools (read / parse / validate; backs datasource-mgmt agent)
+  ...datasourceFileHandlers,
 };

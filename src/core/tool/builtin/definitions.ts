@@ -26,6 +26,7 @@ import brainDefs from "./definitions/brain";
 import discoveryDefs from "./definitions/discovery";
 import agentDefs from "./definitions/agent";
 import trackingDefs from "./definitions/tracking";
+import datasourceFileDefs from "./definitions/datasource-files";
 
 export const builtinToolDefinitions: ToolConfig[] = [
   ...searchDefs,
@@ -49,4 +50,5 @@ export const builtinToolDefinitions: ToolConfig[] = [
   ...discoveryDefs,
   ...agentDefs,
   ...trackingDefs,
+  ...datasourceFileDefs,
 ];

@@ -716,6 +716,16 @@ tool-read-clipboard-desc = Read text from the system clipboard for processing.
 tool-translate-text-name = Translate Text
 tool-translate-text-desc = Translate text to a target language using AI. Supports independent model configuration.
 
+# Datasource file tools (datasource-mgmt agent)
+tool-read-file-name = Read File
+tool-read-file-desc = Read text content from an absolute file path
+tool-parse-csv-name = Parse CSV File
+tool-parse-csv-desc = Parse CSV file into structured rows
+tool-parse-json-name = Parse JSON File
+tool-parse-json-desc = Parse JSON file with optional jsonPointer
+tool-validate-data-name = Validate Datasource Rows
+tool-validate-data-desc = Classify parsed rows against target schema into 4 buckets
+
 
 # ============================================================
 # Prompts (22 builtin) - Auto-generated i18n entries
