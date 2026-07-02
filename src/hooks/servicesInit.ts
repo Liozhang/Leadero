@@ -174,6 +174,8 @@ export async function servicesInit(): Promise<void> {
       const parseCsvMod = await import("../core/tool/builtin/atomic/parse-csv");
       const parseJsonMod = await import("../core/tool/builtin/atomic/parse-json");
       const validateDataMod = await import("../core/tool/builtin/atomic/validate-data");
+      const sendMessageMod = await import("../bridge/handlers/sendMessage");
+      const leaderoApiMod = await import("../bridge/LeaderoAPI");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -197,6 +199,15 @@ export async function servicesInit(): Promise<void> {
           parseJsonFile: parseJsonMod.parseJsonFile,
           validateData: validateDataMod.validateData,
         }),
+        // Expose for integration smoke test (Plan 2 Task 15):
+        // - getSendMessageHandler: verify file-path attachment enrichment
+        // - buildLeaderoAPI: verify Bridge.datasource.pickFile exposure
+        //   (window.leaderoAPI only set on chat/sidebar window, not main;
+        //    tests build API directly to verify contract)
+        // - getToolManager: verify 4 new tools registered
+        getSendMessageHandler: () => sendMessageMod.handleSendMessage,
+        buildLeaderoAPI: () => leaderoApiMod.buildLeaderoAPI(),
+        getToolManager: () => ToolManager,
       };
     })(),
   ]);
