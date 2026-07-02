@@ -23,6 +23,7 @@ export interface FileAttachment {
   name: string;
   size: number;
   type: 'pdf' | 'text' | 'other';
+  path?: string; // 绝对路径（仅当通过文件选择器选择时填充）
 }
 
 export interface AttachmentPreviewProps {

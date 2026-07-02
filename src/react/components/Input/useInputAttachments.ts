@@ -43,6 +43,7 @@ export interface UseInputAttachmentsResult {
   removeImage: (index: number) => void;
   removeItem: (id: number) => void;
   removeFile: (index: number) => void;
+  addFilePaths: (paths: string[], names: string[], sizes: number[]) => void;
   handleRemoveQuote: (id: string) => void;
   handlePaste: (e: React.ClipboardEvent) => void;
   drag: {
@@ -170,6 +171,19 @@ export function useInputAttachments(
       ...pdfFiles.map((f) => ({ name: f.name, size: f.size, type: 'pdf' as const })),
     ]);
   }, []);
+
+  // 数据源文件入口：通过文件选择器选的绝对路径文件（CSV/JSON/TXT 等）
+  const addFilePaths = useCallback((paths: string[], names: string[], sizes: number[]) => {
+    setFiles((prev) => {
+      const newFiles: FileAttachment[] = paths.map((p, i) => ({
+        name: names[i],
+        size: sizes[i],
+        type: 'other', // 后续可扩展识别 csv/json/txt
+        path: p,
+      }));
+      return [...prev, ...newFiles];
+    });
+  }, [setFiles]);
 
   const handleDropTextFiles = useCallback((textFiles: File[]) => {
     textFiles.forEach((file) => {
@@ -369,6 +383,7 @@ export function useInputAttachments(
     removeImage,
     removeItem,
     removeFile,
+    addFilePaths,
     handleRemoveQuote,
     handlePaste,
     drag: {
