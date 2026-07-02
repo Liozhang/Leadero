@@ -170,6 +170,7 @@ export async function servicesInit(): Promise<void> {
       ]);
       const { queryPlain } = await import("../core/data/queryPlain");
       const csvParser = await import("../core/data/utils/csvParser");
+      const readFileMod = await import("../core/tool/builtin/atomic/read-file");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -187,6 +188,9 @@ export async function servicesInit(): Promise<void> {
         // found"). queryPlain returns plain JS objects safe to serialize.
         queryPlain,
         getCsvParser: () => csvParser,
+        getAtomicTools: () => ({
+          readFile: readFileMod.readFile /* 后续 task 会扩展 parseCsvFile / parseJsonFile / validateData */,
+        }),
       };
     })(),
   ]);

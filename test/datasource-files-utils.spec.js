@@ -70,3 +70,61 @@ describe('csvParser', function () {
     expect(result.rows).to.deep.equal([]);
   });
 });
+
+describe('atomic tool: read-file', function () {
+  this.timeout(15000);
+
+  it('reads UTF-8 file content', async function () {
+    const { readFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    // 写入临时文件再读
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-read-file.txt');
+    await IOUtils.writeUTF8(tmpPath, 'Hello\nWorld');
+    const result = await readFile({ path: tmpPath });
+    expect(result.success).to.equal(true);
+    expect(result.content).to.equal('Hello\nWorld');
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('strips UTF-8 BOM automatically', async function () {
+    const { readFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-bom.txt');
+    // 写入带 BOM 的内容
+    const bomBytes = new Uint8Array([0xEF, 0xBB, 0xBF, 0x48, 0x69]); // BOM + "Hi"
+    await IOUtils.write(tmpPath, bomBytes);
+    const result = await readFile({ path: tmpPath });
+    expect(result.content).to.equal('Hi'); // BOM 被剥离
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('fails for non-existent path', async function () {
+    const { readFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const result = await readFile({ path: 'D:/nonexistent/path/file.txt' });
+    expect(result.success).to.equal(false);
+    expect(result.error).to.equal('FILE_NOT_FOUND');
+  });
+
+  it('rejects non-absolute paths', async function () {
+    const { readFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const result = await readFile({ path: 'relative/path.txt' });
+    expect(result.success).to.equal(false);
+    expect(result.error).to.equal('PATH_NOT_ABSOLUTE');
+  });
+
+  it('truncates content exceeding maxBytes', async function () {
+    const { readFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-large.txt');
+    const big = 'A'.repeat(1000);
+    await IOUtils.writeUTF8(tmpPath, big);
+    const result = await readFile({ path: tmpPath, maxBytes: 100 });
+    expect(result.truncated).to.equal(true);
+    expect(result.content.length).to.equal(100);
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('rejects xlsx file extension', async function () {
+    const { readFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const result = await readFile({ path: 'D:/fake/file.xlsx' });
+    expect(result.success).to.equal(false);
+    expect(result.error).to.equal('XLSX_NOT_SUPPORTED');
+  });
+});
