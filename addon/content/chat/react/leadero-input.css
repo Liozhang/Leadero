@@ -642,6 +642,19 @@
   font-size: var(--text-2xs);
 }
 
+/* Absolute path badge — shown when file picked via file picker */
+.leadero-root .file-path-badge {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
 /* ── Migrated from utilities.css ── */
 /* ── ItemPicker ── */
 .leadero-root .item-picker-overlay {

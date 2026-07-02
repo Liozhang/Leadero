@@ -80,6 +80,11 @@ export function AttachmentPreview({
           </span>
           <span className="file-chip-name">{file.name}</span>
           <span className="file-chip-size">{formatFileSize(file.size)}</span>
+          {file.path && (
+            <span className="file-path-badge" title={file.path}>
+              {file.path}
+            </span>
+          )}
           {onRemoveFile && (
             <span className="attachment-remove" onClick={() => onRemoveFile(i)}>
               <CloseIcon size={ICON.xs} />
