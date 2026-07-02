@@ -117,7 +117,7 @@ async function fetchNewToken(attempt: number): Promise<string> {
     if (attempt < MAX_RETRIES) {
       return fetchNewToken(attempt + 1);
     }
-    throw new Error(`EPO OAuth failed after ${MAX_RETRIES} attempts: ${e.message}`);
+    throw new Error(`EPO OAuth failed after ${MAX_RETRIES} attempts: ${e.message}`, { cause: e });
   }
 }
 
