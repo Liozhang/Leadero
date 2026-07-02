@@ -201,19 +201,21 @@ describe('atomic tool: validate-data', function () {
   it('classifies JCR rows into 4 buckets', async function () {
     const { validateData } = await Zotero.Leadero.testAccess.getAtomicTools();
     const rows = [
-      // ✅ valid
-      { jcr_year: 2024, journal_name: 'Nature', issn: '1234-5678', jif: 38.1 },
+      // ✅ valid: ISSN has no hyphen → no autoFix applied → goes to valid bucket
+      { jcr_year: 2024, journal_name: 'Nature', issn: '12345678', jif: 38.1 },
       // 🔧 autoFixed: ISSN with hyphens → stripped
       { jcr_year: 2024, journal_name: 'Cell', issn: '0092-8674', jif: 41.6 },
-      // ⚠️ needConfirm: jif missing
-      { jcr_year: 2024, journal_name: 'Science', issn: '0036-8075' },
+      // ⚠️ needConfirm: year out of valid range (jcr schema has no
+      // needConfirmChecks, so the only way to trigger needConfirm is via
+      // yearColumn range violation)
+      { jcr_year: 2050, journal_name: 'Science', issn: '0036-8075' },
       // ❌ rejected: journal_name empty
       { jcr_year: 2024, journal_name: '', issn: '0000-0000', jif: 1.0 },
     ];
     const result = await validateData({ target: 'jcr', rows });
     expect(result.summary.valid).to.equal(1);
     expect(result.summary.autoFixed).to.be.at.least(1); // Cell ISSN
-    expect(result.summary.needConfirm).to.be.at.least(1); // Science jif
+    expect(result.summary.needConfirm).to.be.at.least(1); // Science year out of range
     expect(result.summary.rejected).to.equal(1); // empty journal_name
   });
 

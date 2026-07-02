@@ -176,6 +176,7 @@ export async function servicesInit(): Promise<void> {
       const validateDataMod = await import("../core/tool/builtin/atomic/validate-data");
       const sendMessageMod = await import("../bridge/handlers/sendMessage");
       const leaderoApiMod = await import("../bridge/LeaderoAPI");
+      const filePickerMod = await import("../utils/filePicker");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -201,11 +202,15 @@ export async function servicesInit(): Promise<void> {
         }),
         // Expose for integration smoke test (Plan 2 Task 15):
         // - getSendMessageHandler: verify file-path attachment enrichment
-        // - buildLeaderoAPI: verify Bridge.datasource.pickFile exposure
-        //   (window.leaderoAPI only set on chat/sidebar window, not main;
-        //    tests build API directly to verify contract)
+        // - getDataSourcePickFile: verify datasource.pickFile contract directly.
+        //   buildLeaderoAPI() instantiates the entire API surface (SoulManager,
+        //   AgentEngine, PipelineEngine, ConfigManager, modelRouter, ...) which
+        //   may throw during headless test init; testing the pickFile function
+        //   reference in isolation avoids that fragility.
+        // - buildLeaderoAPI: kept for completeness (full-contract smoke).
         // - getToolManager: verify 4 new tools registered
         getSendMessageHandler: () => sendMessageMod.handleSendMessage,
+        getDataSourcePickFile: () => filePickerMod.openFile,
         buildLeaderoAPI: () => leaderoApiMod.buildLeaderoAPI(),
         getToolManager: () => ToolManager,
       };
