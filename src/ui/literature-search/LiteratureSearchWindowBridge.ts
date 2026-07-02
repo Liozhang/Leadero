@@ -9,8 +9,6 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
-import { getString } from '../../utils/locale';
-import type { FluentMessageId } from '../../../typings/i10n';
 
 // Academic search functions — imported as default export, then destructured
 import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
