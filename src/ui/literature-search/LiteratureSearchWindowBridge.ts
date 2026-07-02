@@ -100,25 +100,39 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
             error = 'literature.import: missing identifiers array'; break;
           }
 
+          // Single batched call: doImportArticle already iterates identifiers
+          // internally and returns { total, succeeded, failed, results } in
+          // the same order as the input. The previous per-identifier loop
+          // caused N redundant round-trips. We map results back to
+          // ImportResult[] to preserve the UI's positional mapping contract.
+          //
+          // Note: do NOT filter empty identifiers here — that would shorten
+          // the input array, misalign result indices, and cause the UI to
+          // map ImportResults to the wrong articles. doImportArticle already
+          // emits a per-identifier failure entry for empty ids.
+          const identifiers: string[] = payload.identifiers.map((id: unknown) => String(id));
           const importResults: ImportResult[] = [];
-          for (const rawId of payload.identifiers) {
-            const id = String(rawId).trim();
-            if (!id) {
-              importResults.push({ success: false, title: rawId, error: 'Empty identifier', imported: false });
-              continue;
-            }
-            try {
-              const r = await doImportArticle({ identifiers: [id], type: payload.type });
-              const itemResult = r.results?.[0];
+          try {
+            const r = await doImportArticle({ identifiers, type: payload.type });
+            for (const itemResult of r.results ?? []) {
               importResults.push({
                 success: itemResult?.success || false,
                 itemId: itemResult?.itemId,
-                title: itemResult?.title || id,
+                title: itemResult?.title || itemResult?.identifier || '',
                 error: itemResult?.error,
                 imported: itemResult?.imported || false,
               });
-            } catch (e: any) {
-              importResults.push({ success: false, title: id, error: e.message || String(e), imported: false });
+            }
+          } catch (e: any) {
+            // Whole-batch failure: mark each identifier as failed so the UI's
+            // positional forEach still gets one ImportResult per identifier.
+            for (const id of identifiers) {
+              importResults.push({
+                success: false,
+                title: id,
+                error: e.message || String(e),
+                imported: false,
+              });
             }
           }
           result = importResults;
