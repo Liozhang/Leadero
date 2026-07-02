@@ -472,7 +472,7 @@ if (!this.languageModel) {
 
       if (request.onStream && supportsStreaming) {
         const streamResp = await this.executeStreaming(request, generateOptions);
-        this.recordTokenUsage(request, streamResp.usage);
+        await this.recordTokenUsage(request, streamResp.usage);
         return streamResp;
       }
 
@@ -512,19 +512,15 @@ if (!this.languageModel) {
         } : undefined,
         finishReason: result.finishReason,
       };
-      this.recordTokenUsage(request, response.usage);
+      await this.recordTokenUsage(request, response.usage);
       return response;
     } catch (error: any) {
       // If streaming failed, try falling back to non-streaming generateText
       if (request.onStream && (this.providerType === 'openai' || this.providerType === 'anthropic')) {
         Zotero.debug('[Leadero] Streaming failed, falling back to generateText: ' + error.message);
-        try {
-          // Retry without streaming — remove onStream to force generateText path
-          const nonStreamRequest: AIRequest = { ...request, onStream: undefined };
-          return await this.execute(nonStreamRequest);
-        } catch (fallbackError: any) {
-          throw fallbackError;
-        }
+        // Retry without streaming — remove onStream to force generateText path
+        const nonStreamRequest: AIRequest = { ...request, onStream: undefined };
+        return await this.execute(nonStreamRequest);
       }
       throw error;
     }
@@ -561,14 +557,14 @@ if (!this.languageModel) {
         const copilotHeaders = CopilotAuth.buildCopilotHeaders(jwt);
         Object.assign(headers, copilotHeaders);
       } catch (e: any) {
-        throw new Error(`Copilot authentication failed: ${e?.message || 'unknown error'}`);
+        throw new Error(`Copilot authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
       }
     } else if (this.currentAuthMode === "codex_auth") {
       try {
         const token = await CodexAuth.getValidAccessToken();
         headers['Authorization'] = `Bearer ${token}`;
       } catch (e: any) {
-        throw new Error(`Codex authentication failed: ${e?.message || 'unknown error'}`);
+        throw new Error(`Codex authentication failed: ${e?.message || 'unknown error'}`, { cause: e });
       }
     }
 
@@ -878,7 +874,7 @@ if (!this.languageModel) {
 
     // Record estimated token usage
     try {
-      const TokenUsageStore = require('./TokenUsageStore').default;
+      const { default: TokenUsageStore } = await import('./TokenUsageStore');
       const estimatedTokens = Math.ceil(text.length / 4);
       TokenUsageStore.record({
         feature: 'embedding',
@@ -904,12 +900,12 @@ if (!this.languageModel) {
   /**
    * Record token usage to persistent store. Fire-and-forget — never blocks or throws.
    */
-  private recordTokenUsage(request: AIRequest, usage: AIUsage | undefined): void {
+  private async recordTokenUsage(request: AIRequest, usage: AIUsage | undefined): Promise<void> {
     if (!usage) return;
     const totalTokens = usage.totalTokens ?? ((usage.promptTokens ?? 0) + (usage.completionTokens ?? 0));
     if (!totalTokens) return;
     try {
-      const TokenUsageStore = require('../../core/ai/TokenUsageStore').default;
+      const { default: TokenUsageStore } = await import('../../core/ai/TokenUsageStore');
       TokenUsageStore.record({
         feature: request.feature || (() => { Zotero.debug('[Leadero] TokenUsage: feature is unknown, sessionId=' + (request.sessionId || 'none')); return 'unknown'; })(),
         modelId: this.model,

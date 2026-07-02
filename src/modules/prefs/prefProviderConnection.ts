@@ -116,7 +116,7 @@ export async function testProviderConnectivity(
 
   try {
     let url: string;
-    let headers: Record<string, string> = {};
+    const headers: Record<string, string> = {};
     let method: "GET" | "POST" = "GET";
     let body: string | undefined;
 
@@ -163,7 +163,7 @@ export async function testProviderConnectivity(
 
   } catch (error: any) {
     const errorMsg = error?.message || String(error);
-    throw new Error(errorMsg);
+    throw new Error(errorMsg, { cause: error });
   }
 }
 
@@ -179,13 +179,9 @@ export async function testCopilotConnection(doc: Document) {
   if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
   if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
 
-  try {
-    await CopilotAuth.getValidJwt();
-    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
-    return true;
-  } catch (e: any) {
-    throw e;
-  }
+  await CopilotAuth.getValidJwt();
+  showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+  return true;
 }
 
 /**
@@ -200,13 +196,9 @@ export async function testCodexConnection(doc: Document) {
   if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
   if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
 
-  try {
-    await CodexAuth.getValidAccessToken();
-    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
-    return true;
-  } catch (e: any) {
-    throw e;
-  }
+  await CodexAuth.getValidAccessToken();
+  showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+  return true;
 }
 
 /**
@@ -288,8 +280,7 @@ export async function testModelConnection(
 
     showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
     return true;
-
-  } catch (error: any) {
-    throw error;
+  } catch (e: any) {
+    return false;
   }
 }
