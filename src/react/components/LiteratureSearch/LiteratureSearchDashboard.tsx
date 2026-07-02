@@ -36,11 +36,17 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   const [authorFilter, setAuthorFilter] = useState('');
   const [journalFilter, setJournalFilter] = useState('');
 
-  // Selection + import state
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [importingIds, setImportingIds] = useState<Set<number>>(new Set());
-  const [importResults, setImportResults] = useState<Map<number, ImportResult>>(new Map());
+  // Selection + import state — keyed by stable article identity (doi / title /
+  // positional fallback) so state survives result-list reordering / filtering.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [importingIds, setImportingIds] = useState<Set<string>>(new Set());
+  const [importResults, setImportResults] = useState<Map<string, ImportResult>>(new Map());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Stable key for an article. Same article (by doi / title) always yields the
+  // same key. Positional fallback only when both are missing — rare in practice.
+  const getKey = (r: ArticleResult, i: number): string =>
+    r.doi || r.title || `idx-${i}`;
 
   const requestId = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
@@ -113,17 +119,17 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     );
   }, []);
 
-  const toggleSelect = useCallback((index: number) => {
+  const toggleSelect = useCallback((key: string) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   }, []);
 
   const selectAll = useCallback(() => {
-    setSelectedIds(new Set(results.map((_, i) => i)));
+    setSelectedIds(new Set(results.map((a, i) => getKey(a, i))));
   }, [results]);
 
   const clearSelection = useCallback(() => {
@@ -139,7 +145,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     }, 4000);
   }, []);
 
-  const handleImport = useCallback(async (article: ArticleResult, index: number) => {
+  const handleImport = useCallback(async (article: ArticleResult, key: string) => {
     if (!article.doi) {
       showToast(getString('lit-import-no-doi'));
       return;
@@ -147,7 +153,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
     setImportingIds(prev => {
       const next = new Set(prev);
-      next.add(index);
+      next.add(key);
       return next;
     });
 
@@ -158,39 +164,44 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       const result = data?.[0];
       if (result) {
-        setImportResults(prev => new Map(prev).set(index, result));
+        setImportResults(prev => new Map(prev).set(key, result));
         if (result.imported) {
           showToast(getString('lit-import-success', { args: { title: article.title.slice(0, 40) } }));
         }
       }
     } catch (e: unknown) {
-      setImportResults(prev => new Map(prev).set(index, {
+      setImportResults(prev => new Map(prev).set(key, {
         success: false, title: article.title, error: e instanceof Error ? e.message : String(e), imported: false,
       }));
     } finally {
       setImportingIds(prev => {
         const next = new Set(prev);
-        next.delete(index);
+        next.delete(key);
         return next;
       });
     }
   }, [showToast]);
 
   const handleBatchImport = useCallback(async () => {
-    const selectedArticles = Array.from(selectedIds)
-      .map(i => results[i])
-      .filter(a => a.doi);
+    // Build key→article pairs for selected articles that have a DOI.
+    // Order is preserved so response[i] maps back to keys[i].
+    const keyArticlePairs = Array.from(selectedIds)
+      .map(k => {
+        const idx = results.findIndex((a, i) => getKey(a, i) === k);
+        return idx === -1 ? null : { key: k, article: results[idx] };
+      })
+      .filter((p): p is { key: string; article: ArticleResult } => p !== null && !!p.article.doi);
 
-    if (selectedArticles.length === 0) return;
+    if (keyArticlePairs.length === 0) return;
 
-    if (!confirm(getString('lit-batch-import-confirm', { args: { count: selectedArticles.length } }))) {
+    if (!confirm(getString('lit-batch-import-confirm', { args: { count: keyArticlePairs.length } }))) {
       return;
     }
 
-    const dois = selectedArticles.map(a => a.doi!).filter(Boolean);
-    const indices = Array.from(selectedIds);
+    const dois = keyArticlePairs.map(p => p.article.doi!);
+    const keys = keyArticlePairs.map(p => p.key);
 
-    setImportingIds(new Set(indices));
+    setImportingIds(new Set(keys));
 
     try {
       const data = await semanticRequest<ImportResult[]>('literature.import', {
@@ -199,8 +210,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       const resultsMap = new Map(importResults);
       data?.forEach((r: ImportResult, i: number) => {
-        if (i < indices.length) {
-          resultsMap.set(indices[i], r);
+        if (i < keys.length) {
+          resultsMap.set(keys[i], r);
         }
       });
       setImportResults(resultsMap);
@@ -372,14 +383,15 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       ) : results.length > 0 ? (
         <div className="lit-results-list">
           {results.map((article, index) => {
-            const importResult = importResults.get(index);
-            const isImporting = importingIds.has(index);
-            const isSelected = selectedIds.has(index);
+            const key = getKey(article, index);
+            const importResult = importResults.get(key);
+            const isImporting = importingIds.has(key);
+            const isSelected = selectedIds.has(key);
             const isImported = importResult?.imported;
 
             return (
               <div
-                key={`${article.doi || index}-${index}`}
+                key={key}
                 className={`lit-result-card ${isSelected ? 'selected' : ''} ${isImported ? 'imported' : ''}`}
               >
                 <div className="lit-result-main">
@@ -387,7 +399,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                     type="checkbox"
                     className="lit-result-checkbox"
                     checked={isSelected}
-                    onChange={() => toggleSelect(index)}
+                    onChange={() => toggleSelect(key)}
                     disabled={isImporting || isImported}
                   />
                   <div className="lit-result-content">
@@ -428,7 +440,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                         variant="outline"
                         size="compact"
                         disabled={!article.doi}
-                        onClick={() => handleImport(article, index)}
+                        onClick={() => handleImport(article, key)}
                       >
                         {getString('lit-import-btn')}
                       </Button>
