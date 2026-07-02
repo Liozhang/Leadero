@@ -164,9 +164,14 @@ describe("Duplicate PDF deduplication", function () {
 
       try {
         // 导入 a 两次、b 两次 → 两组重复
+        // 注意：相邻 import 之间 sleep 1100ms 确保 dateAdded 跨秒（SQL datetime 精度仅到秒），
+        // 避免 pickKeepByDateAdded 在平局时依赖不稳定的 sort 顺序（Zotero 默认按 title 排序）。
         const a1 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent.id });
+        await new Promise((r) => setTimeout(r, 1100));
         await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent.id });
+        await new Promise((r) => setTimeout(r, 1100));
         const b1 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
+        await new Promise((r) => setTimeout(r, 1100));
         await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
 
         const { scanDuplicatePdfsInItem } = getDedupeModule();

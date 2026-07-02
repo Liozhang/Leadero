@@ -74,7 +74,7 @@ describe('cacheSnapshot 完整性', function () {
 
   it('cacheSnapshot 含真实翻译（非 key 本身）', function () {
     const s = Zotero.Leadero?.data?.locale?.cacheSnapshot || {};
-    const samples = ['brain-dash-title', 'brain-loading', 'research-dash-title'];
+    const samples = ['brain-dash-title', 'common-loading', 'research-dash-title'];
     for (const key of samples) {
       expect(s[key], `${key} 应有翻译值`).to.be.a('string');
       expect(s[key], `${key} 不应等于 key 本身（裸露）`).to.not.equal(key);
