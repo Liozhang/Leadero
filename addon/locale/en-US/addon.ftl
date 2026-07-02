@@ -2143,3 +2143,63 @@ tracker-state-n-unread = { $count ->
    *[other] { $count } unread changes
 }
 tracker-confirm-untrack = Stop tracking this item? Its change history will be deleted.
+
+# ============================================================
+# Literature Search Window
+# ============================================================
+
+leadero-literature-search-window = Search Literature
+
+# Tools menu
+tools-open-search-literature = Search Literature
+
+# Search
+lit-search-placeholder = Enter keywords, DOI, or paper title...
+lit-initial-hint = Search academic literature and import results directly into Zotero
+lit-no-results = No results found. Try adjusting your query or filters.
+lit-results-count = Results ({ $count })
+lit-select-all = Select All
+lit-clear-selection = Clear Selection
+lit-import-selected = Import Selected ({ $count })
+lit-imported-count = Imported { $count }
+
+# Advanced filters
+lit-advanced-show = Advanced Filters
+lit-advanced-hide = Hide Filters
+lit-year-range = Year Range
+lit-filter-sources = Data Sources
+lit-sort = Sort By
+lit-sort-relevance = Relevance
+lit-sort-published = Recent
+lit-sort-cited = Most Cited
+lit-max-results = Max Results
+lit-filter-author = Author
+lit-filter-author-placeholder = Filter by author (optional)
+
+# Sources
+lit-source-openalex = OpenAlex
+lit-source-semantic-scholar = Semantic Scholar
+lit-source-crossref = CrossRef
+lit-source-arxiv = arXiv
+lit-source-biorxiv = bioRxiv
+lit-source-core = CORE
+lit-source-europe-pmc = Europe PMC
+lit-source-pubmed = PubMed
+
+# Result card
+lit-citations = { $count } citations
+lit-tag-pdf = PDF
+lit-tag-oa = OA
+
+# Import
+lit-import-btn = Import
+lit-importing = Importing...
+lit-imported = Imported
+lit-import-success = Imported: { $title }
+lit-import-no-doi = This entry has no DOI and cannot be imported
+lit-import-error = Import failed: { $error }
+
+# Batch import
+lit-batch-import-confirm = Import { $count } selected articles into Zotero?
+lit-batch-import-done = Batch import complete: { $count }/{ $total } succeeded
+lit-batch-import-error = Batch import error: { $error }

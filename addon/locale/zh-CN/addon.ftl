@@ -2125,3 +2125,63 @@ tracker-state-up-to-date = 已是最新
 tracker-state-n-unread = { $count } 条未读变化
 tracker-confirm-untrack = 停止追踪此条目？变化历史将被删除。
 
+# ============================================================
+# Literature Search Window
+# ============================================================
+
+leadero-literature-search-window = 文献搜索
+
+# Tools menu
+tools-open-search-literature = 搜索文献
+
+# Search
+lit-search-placeholder = 输入关键词、DOI 或论文标题...
+lit-initial-hint = 输入关键词搜索学术文献，结果可直接导入 Zotero
+lit-no-results = 未找到匹配结果，请尝试调整关键词或筛选条件
+lit-results-count = 结果 ({ $count })
+lit-select-all = 全选
+lit-clear-selection = 清除选择
+lit-import-selected = 导入选中 ({ $count })
+lit-imported-count = 已导入 { $count } 篇
+
+# Advanced filters
+lit-advanced-show = 高级筛选
+lit-advanced-hide = 收起筛选
+lit-year-range = 年份范围
+lit-filter-sources = 数据源
+lit-sort = 排序
+lit-sort-relevance = 相关度
+lit-sort-published = 最新发表
+lit-sort-cited = 引用最多
+lit-max-results = 结果数
+lit-filter-author = 作者
+lit-filter-author-placeholder = 按作者筛选（可选）
+
+# Sources
+lit-source-openalex = OpenAlex
+lit-source-semantic-scholar = Semantic Scholar
+lit-source-crossref = CrossRef
+lit-source-arxiv = arXiv
+lit-source-biorxiv = bioRxiv
+lit-source-core = CORE
+lit-source-europe-pmc = Europe PMC
+lit-source-pubmed = PubMed
+
+# Result card
+lit-citations = 引用 { $count }
+lit-tag-pdf = PDF
+lit-tag-oa = OA
+
+# Import
+lit-import-btn = 导入
+lit-importing = 导入中...
+lit-imported = 已导入
+lit-import-success = 已导入: { $title }
+lit-import-no-doi = 该条目缺少 DOI，无法导入
+lit-import-error = 导入失败: { $error }
+
+# Batch import
+lit-batch-import-confirm = 确定导入选中的 { $count } 篇文献到 Zotero？
+lit-batch-import-done = 批量导入完成: { $count }/{ $total } 篇成功
+lit-batch-import-error = 批量导入出错: { $error }
+
