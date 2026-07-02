@@ -168,6 +168,17 @@ export interface LeaderoAPI {
     parseMarkdown(markdown: string): Promise<any>;
     validate(markdown: string): Promise<any>;
   };
+  datasource: {
+    /**
+     * Open native file picker, return absolute path(s) of selected file(s).
+     * Returns null if user cancels.
+     */
+    pickFile(opts?: {
+      title?: string;
+      filters?: Array<{ name: string; extensions: string[] }>;
+      multiple?: boolean;
+    }): Promise<string | string[] | null>;
+  };
 }
 
 /** Events dispatched by React → Main bundle */

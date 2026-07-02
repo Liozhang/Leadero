@@ -478,6 +478,11 @@ export class ChatWindowBridge {
           result = { success: true };
           break;
         }
+        // datasource.*
+        case 'datasource.pickFile': {
+          result = await api.datasource.pickFile(payload);
+          break;
+        }
         default: {
           this.sendResponse(id, { success: false, error: `Unknown method: ${method}` }, source);
           return;

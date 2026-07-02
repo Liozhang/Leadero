@@ -20,7 +20,7 @@ import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
 import type { LeaderoAPI } from './types';
 import type { FluentMessageId } from '../../typings/i10n';
 import { getString } from '../utils/locale';
-import { exportToFile, FileFilters } from '../utils/filePicker';
+import { exportToFile, FileFilters, openFile } from '../utils/filePicker';
 import { truncate } from '../utils/truncate';
 import noteVersionStore from '../core/notes/NoteVersionStore';
 import modelRouter from '../core/ai/ModelRouter';
@@ -593,6 +593,25 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       validate: async (markdown: string) => {
         return validateMarkdown(markdown);
+      },
+    },
+    datasource: {
+      /**
+       * Open native file picker, return absolute path(s) of selected file(s).
+       * Returns null if user cancels.
+       */
+      pickFile: async (opts?: {
+        title?: string;
+        filters?: Array<{ name: string; extensions: string[] }>;
+        multiple?: boolean;
+      }) => {
+        return openFile({
+          title: opts?.title ?? 'Select data file',
+          filters: opts?.filters ?? [
+            { name: 'Data files', extensions: ['csv', 'json', 'txt'] },
+          ],
+          multiple: opts?.multiple ?? false,
+        });
       },
     },
   };
