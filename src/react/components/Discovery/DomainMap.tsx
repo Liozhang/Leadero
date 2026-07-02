@@ -5,7 +5,8 @@
  * hover-highlight neighbors, and tooltip. Reads entity colors from
  * CSS variables (--discovery-{type}) via getEntityColor().
  *
- * Reuses interaction patterns from Brain/ForceGraph.tsx.
+ * Interaction layer is shared via useForceGraphInteraction (same hook as
+ * Brain/ForceGraph and Brain/PaperGraph).
  *
  * @module react/components/Discovery/DomainMap
  */
@@ -24,6 +25,7 @@ import { discRequest } from '../../utils/discoveryBridge';
 import { getEntityColor, getEntityTypeLabel } from './constants';
 import EmptyState from '../ui/EmptyState';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
+import { useForceGraphInteraction } from '../../hooks/useForceGraphInteraction';
 import type { EntityGraph, EntityType, RelationType } from '../../../types/discovery';
 
 // ── Types ──
@@ -38,12 +40,6 @@ interface SimNode extends SimulationNodeDatum {
 interface SimLink extends SimulationLinkDatum<SimNode> {
   relationType: RelationType;
   strength: number;
-}
-
-interface Transform {
-  x: number;
-  y: number;
-  k: number;
 }
 
 // ── Config ──
@@ -87,31 +83,29 @@ interface Props {
 }
 
 export const DomainMap: React.FC<Props> = ({ domainId }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
   const nodesRef = useRef<SimNode[]>([]);
   const linksRef = useRef<SimLink[]>([]);
 
   const [graph, setGraph] = useState<EntityGraph | null>(null);
   const [loading, setLoading] = useState(true);
+  // tick drives re-render; bumped by the interaction hook on simulation/drag.
   const [tick, setTick] = useState(0);
-  const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [size, setSize] = useState({ w: 600, h: 420 });
 
-  // Interaction refs (no re-render)
-  const isDragging = useRef(false);
-  const isPanning = useRef(false);
-  const lastPos = useRef({ x: 0, y: 0 });
-  const dragId = useRef<string | null>(null);
-  const sizeRef = useRef({ w: 600, h: 420 });
-
-  // RAF throttle refs — declared at top level (NOT inside useEffect) so they
-  // persist across effect re-runs and aren't recreated on each graph change.
-  const pendingTickRef = useRef(false);
-  const rafRef = useRef<number | null>(null);
+  const {
+    containerRef, svgRef, sizeRef,
+    transform, setTransform, size,
+    hovered, setHovered, dragging,
+    handleBgDown, handleNodeDown, handleMouseMove, handleMouseUp,
+    zoomBy, scheduleRender,
+    neighborIds, hoveredNode, tooltipPos,
+  } = useForceGraphInteraction<SimNode, SimLink, string>({
+    simRef, nodesRef, linksRef,
+    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
+    defaultSize: { w: 600, h: 420 },
+    onSimulationTick: () => setTick(t => t + 1),
+    onDragTick: () => setTick(t => t + 1),
+  });
 
   // ── Fetch graph data ──
   const fetchGraph = useCallback(async () => {
@@ -124,25 +118,6 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
   }, [domainId]);
 
   useEffect(() => { fetchGraph(); }, [fetchGraph]);
-
-  // ── Measure container ──
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const s = { w: e.contentRect.width, h: e.contentRect.height };
-      sizeRef.current = s;
-      setSize(s);
-      const sim = simRef.current;
-      if (sim) {
-        const cf = sim.force('center');
-        if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
-        sim.alpha(0.3).restart();
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // ── Simulation ──
   useEffect(() => {
@@ -171,122 +146,11 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       .force('collide', forceCollide<SimNode>().radius(d => nodeRadius(d.confidence) + 4))
       .alphaDecay(0.02);
 
-    // RAF throttle: avoid multiple setTick calls per frame.
-    // pendingTickRef/rafRef are top-level refs (see component body).
-    const scheduleRender = () => {
-      if (pendingTickRef.current) return;
-      pendingTickRef.current = true;
-      rafRef.current = requestAnimationFrame(() => {
-        pendingTickRef.current = false;
-        setTick(t => t + 1);
-      });
-    };
     sim.on('tick', scheduleRender);
-
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => {
-      sim.stop();
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      pendingTickRef.current = false;
-    };
-  }, [graph]);
-
-  // ── Wheel zoom (non-passive) ──
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const factor = e.deltaY > 0 ? 0.92 : 1.08;
-      const rect = svg.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      setTransform(t => {
-        const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
-        return { x: mx - (mx - t.x) * (nk / t.k), y: my - (my - t.y) * (nk / t.k), k: nk };
-      });
-    };
-    svg.addEventListener('wheel', onWheel, { passive: false });
-    return () => svg.removeEventListener('wheel', onWheel);
-  }, []);
-
-  // ── Mouse: pan & drag ──
-  const handleBgDown = useCallback((e: React.MouseEvent) => {
-    isPanning.current = true;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-  }, []);
-
-  const handleNodeDown = useCallback((e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    isDragging.current = true;
-    dragId.current = id;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-    const node = nodesRef.current.find(n => n.id === id);
-    if (node) { node.fx = node.x; node.fy = node.y; }
-    simRef.current?.alphaTarget(0.3).restart();
-    setDragging(id);
-  }, []);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    const dx = e.clientX - lastPos.current.x;
-    const dy = e.clientY - lastPos.current.y;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-
-    if (isDragging.current && dragId.current !== null) {
-      const node = nodesRef.current.find(n => n.id === dragId.current);
-      if (node && node.fx != null && node.fy != null) {
-        node.fx += dx / transform.k;
-        node.fy += dy / transform.k;
-      }
-      setTick(t => t + 1);
-    } else if (isPanning.current) {
-      setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));
-    }
-  }, [transform.k]);
-
-  const handleMouseUp = useCallback(() => {
-    if (isDragging.current && dragId.current !== null) {
-      const node = nodesRef.current.find(n => n.id === dragId.current);
-      if (node) { node.fx = null; node.fy = null; }
-      simRef.current?.alphaTarget(0);
-    }
-    isDragging.current = false;
-    isPanning.current = false;
-    dragId.current = null;
-    setDragging(null);
-  }, []);
-
-  // ── Zoom buttons ──
-  const zoomBy = (factor: number) => setTransform(t => {
-    const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
-    const cx = size.w / 2, cy = size.h / 2;
-    return { x: cx - (cx - t.x) * (nk / t.k), y: cy - (cy - t.y) * (nk / t.k), k: nk };
-  });
-
-  // ── Hovered neighbors ──
-  const neighborIds = new Set<string>();
-  if (hovered !== null) {
-    for (const l of linksRef.current) {
-      const s = typeof l.source === 'object' ? (l.source as SimNode).id : l.source;
-      const t = typeof l.target === 'object' ? (l.target as SimNode).id : l.target;
-      if (s === hovered) neighborIds.add(t);
-      if (t === hovered) neighborIds.add(s);
-    }
-  }
-
-  // ── Tooltip data ──
-  const hovNode = hovered !== null ? nodesRef.current.find(n => n.id === hovered) : null;
-  let tooltipPos = { x: 0, y: 0 };
-  if (hovNode && hovNode.x != null && hovNode.y != null) {
-    tooltipPos = {
-      x: hovNode.x * transform.k + transform.x,
-      y: hovNode.y * transform.k + transform.y,
-    };
-  }
+    return () => { sim.stop(); };
+  }, [graph, sizeRef, setTransform, scheduleRender]);
 
   // ── Legend: only entity types present in the graph ──
   const legendTypes = new Map<string, string>();
@@ -330,7 +194,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       {/* Toolbar */}
       <div className="discovery-force-toolbar">
         <button className="discovery-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="discovery-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'\u2212'}</button>
+        <button className="discovery-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
         <button className="discovery-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
         <span className="discovery-force-info">{graph.nodes.length} nodes &middot; {graph.edges.length} edges</span>
       </div>
@@ -423,15 +287,15 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       </svg>
 
       {/* Tooltip */}
-      {hovNode && (
+      {hoveredNode && (
         <div
           className="discovery-force-tooltip"
           style={{ left: tooltipPos.x + TOOLTIP_OFFSET_X, top: tooltipPos.y + TOOLTIP_OFFSET_Y }}
         >
-          <div className="discovery-force-tooltip-title">{hovNode.name}</div>
+          <div className="discovery-force-tooltip-title">{hoveredNode.name}</div>
           <div className="discovery-force-tooltip-meta">
-            {getEntityTypeLabel(hovNode.entityType)}
-            <> &middot; {(hovNode.confidence * 100).toFixed(0)}%</>
+            {getEntityTypeLabel(hoveredNode.entityType)}
+            <> &middot; {(hoveredNode.confidence * 100).toFixed(0)}%</>
           </div>
         </div>
       )}

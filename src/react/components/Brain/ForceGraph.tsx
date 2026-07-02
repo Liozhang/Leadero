@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   forceSimulation,
   forceLink,
@@ -9,6 +9,7 @@ import {
 import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-force';
 import { getString } from '../../utils/locale';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
+import { useForceGraphInteraction } from '../../hooks/useForceGraphInteraction';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -40,12 +41,6 @@ interface SimNode extends SimulationNodeDatum {
 interface SimLink extends SimulationLinkDatum<SimNode> {
   type: string;
   strength: number;
-}
-
-interface Transform {
-  x: number;
-  y: number;
-  k: number;
 }
 
 // ── Visual Config ──────────────────────────────────────────────────
@@ -138,46 +133,26 @@ interface Props {
 }
 
 export default function ForceGraph({ nodes, edges }: Props): React.ReactElement {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
   const nodesRef = useRef<SimNode[]>([]);
   const linksRef = useRef<SimLink[]>([]);
 
+  // tick drives re-render; bumped by the interaction hook on simulation/drag.
   const [tick, setTick] = useState(0);
-  const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
-  const [hovered, setHovered] = useState<number | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [size, setSize] = useState({ w: 800, h: 480 });
 
-  // Interaction refs (no re-render)
-  const isDragging = useRef(false);
-  const isPanning = useRef(false);
-  const lastPos = useRef({ x: 0, y: 0 });
-  const dragId = useRef<number | null>(null);
-
-  // RAF throttle ref — coalesce physics ticks into one setTick per frame.
-  const tickRafRef = useRef(0);
-
-  // ── Measure container ──
-  const sizeRef = useRef({ w: 800, h: 480 });
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const s = { w: e.contentRect.width, h: e.contentRect.height };
-      sizeRef.current = s;
-      setSize(s);
-      const sim = simRef.current;
-      if (sim) {
-        const cf = sim.force('center');
-        if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
-        sim.alpha(0.3).restart();
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const {
+    containerRef, svgRef, sizeRef,
+    transform, setTransform, size,
+    hovered, setHovered, dragging,
+    handleBgDown, handleNodeDown, handleMouseMove, handleMouseUp,
+    zoomBy, scheduleRender,
+    neighborIds, hoveredNode, tooltipPos,
+  } = useForceGraphInteraction<SimNode, SimLink, number>({
+    simRef, nodesRef, linksRef,
+    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
+    onSimulationTick: () => setTick(t => t + 1),
+    onDragTick: () => setTick(t => t + 1),
+  });
 
   // ── Simulation ──
   useEffect(() => {
@@ -197,121 +172,13 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
       .force('collide', forceCollide<SimNode>().radius(NODE_R + 10))
       .alphaDecay(0.02)
-      .on('tick', () => {
-        // RAF throttle via cancel-and-reschedule: each tick cancels any pending
-        // frame and re-requests, so only the final tick per frame reaches setTick.
-        // (PaperGraph.tsx uses skip-if-pending instead — both yield ≤1 setTick/frame.)
-        if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
-        tickRafRef.current = requestAnimationFrame(() => {
-          setTick(t => t + 1);
-          tickRafRef.current = 0;
-        });
-      });
+      .on('tick', scheduleRender);
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => {
-      sim.stop();
-      if (tickRafRef.current) {
-        cancelAnimationFrame(tickRafRef.current);
-        tickRafRef.current = 0;
-      }
-    };
+    return () => { sim.stop(); };
     // deps: nodes/edges — force simulation restart triggers on topology change
-  }, [nodes, edges]);
-
-  // ── Wheel zoom (non-passive) ──
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const factor = e.deltaY > 0 ? 0.92 : 1.08;
-      const rect = svg.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      setTransform(t => {
-        const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
-        return { x: mx - (mx - t.x) * (nk / t.k), y: my - (my - t.y) * (nk / t.k), k: nk };
-      });
-    };
-    svg.addEventListener('wheel', onWheel, { passive: false });
-    return () => svg.removeEventListener('wheel', onWheel);
-  }, []);
-
-  // ── Mouse: pan & drag ──
-  const handleBgDown = useCallback((e: React.MouseEvent) => {
-    isPanning.current = true;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-  }, []);
-
-  const handleNodeDown = useCallback((e: React.MouseEvent, id: number) => {
-    e.stopPropagation();
-    isDragging.current = true;
-    dragId.current = id;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-    const node = nodesRef.current.find(n => n.id === id);
-    if (node) { node.fx = node.x; node.fy = node.y; }
-    simRef.current?.alphaTarget(0.3).restart();
-    setDragging(id);
-  }, []);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    const dx = e.clientX - lastPos.current.x;
-    const dy = e.clientY - lastPos.current.y;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-
-    if (isDragging.current && dragId.current !== null) {
-      const node = nodesRef.current.find(n => n.id === dragId.current);
-      if (node && node.fx != null && node.fy != null) {
-        node.fx += dx / transform.k;
-        node.fy += dy / transform.k;
-      }
-      setTick(t => t + 1);
-    } else if (isPanning.current) {
-      setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));
-    }
-  }, [transform.k]);
-
-  const handleMouseUp = useCallback(() => {
-    if (isDragging.current && dragId.current !== null) {
-      const node = nodesRef.current.find(n => n.id === dragId.current);
-      if (node) { node.fx = null; node.fy = null; }
-      simRef.current?.alphaTarget(0);
-    }
-    isDragging.current = false;
-    isPanning.current = false;
-    dragId.current = null;
-    setDragging(null);
-  }, []);
-
-  // ── Zoom buttons ──
-  const zoomBy = (factor: number) => setTransform(t => {
-    const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
-    const cx = size.w / 2, cy = size.h / 2;
-    return { x: cx - (cx - t.x) * (nk / t.k), y: cy - (cy - t.y) * (nk / t.k), k: nk };
-  });
-
-  // ── Hovered neighbors ──
-  const neighborIds = new Set<number>();
-  if (hovered !== null) {
-    for (const l of linksRef.current) {
-      const s = typeof l.source === 'object' ? (l.source as SimNode).id : l.source;
-      const t = typeof l.target === 'object' ? (l.target as SimNode).id : l.target;
-      if (s === hovered) neighborIds.add(t);
-      if (t === hovered) neighborIds.add(s);
-    }
-  }
-
-  // ── Tooltip data ──
-  const hovNode = hovered !== null ? nodesRef.current.find(n => n.id === hovered) : null;
-  let tooltipPos = { x: 0, y: 0 };
-  if (hovNode && hovNode.x != null && hovNode.y != null) {
-    tooltipPos = {
-      x: hovNode.x * transform.k + transform.x,
-      y: hovNode.y * transform.k + transform.y,
-    };
-  }
+  }, [nodes, edges, sizeRef, setTransform, scheduleRender]);
 
   // ── Render ──
   void tick; // tick drives re-render; value unused
@@ -329,7 +196,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
     >
       <div className="brain-force-toolbar">
         <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'\u2212'}</button>
+        <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
         <button className="brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
         <span className="brain-force-info">{nodes.length} nodes &middot; {edges.length} edges</span>
       </div>
@@ -419,16 +286,16 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       </svg>
 
       {/* Tooltip */}
-      {hovNode && (
+      {hoveredNode && (
         <div className="brain-force-tooltip"
           style={{ left: tooltipPos.x + TOOLTIP_OFFSET_X, top: tooltipPos.y + TOOLTIP_OFFSET_Y }}
         >
-          <div className="brain-force-tooltip-title">{hovNode.label}</div>
+          <div className="brain-force-tooltip-title">{hoveredNode.label}</div>
           <div className="brain-force-tooltip-meta">
-            {getLevelLabels()[hovNode.level] || hovNode.level}
-            {hovNode.knowledgeType && <> &middot; {getTypeLabels()[hovNode.knowledgeType] || hovNode.knowledgeType}</>}
-            <> &middot; {hovNode.domain || getString('brain-domain-general' as any)}</>
-            <> &middot; {(hovNode.confidence * 100).toFixed(0)}%</>
+            {getLevelLabels()[hoveredNode.level] || hoveredNode.level}
+            {hoveredNode.knowledgeType && <> &middot; {getTypeLabels()[hoveredNode.knowledgeType] || hoveredNode.knowledgeType}</>}
+            <> &middot; {hoveredNode.domain || getString('brain-domain-general' as any)}</>
+            <> &middot; {(hoveredNode.confidence * 100).toFixed(0)}%</>
           </div>
         </div>
       )}

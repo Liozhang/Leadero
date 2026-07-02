@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import {
   forceSimulation,
   forceLink,
@@ -11,6 +11,7 @@ import { yearToColor } from '../../../core/citation/CitationGraphBuilder';
 import type { PaperNode, PaperEdge } from '../../../core/citation/CitationGraphBuilder';
 import { getString } from '../../utils/locale';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
+import { useForceGraphInteraction } from '../../hooks/useForceGraphInteraction';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -24,12 +25,6 @@ interface SimPaperNode extends SimulationNodeDatum {
 interface SimPaperLink extends SimulationLinkDatum<SimPaperNode> {
   type: "cites" | "cited-by" | "similar";
   strength: number;
-}
-
-interface Transform {
-  x: number;
-  y: number;
-  k: number;
 }
 
 // ── Visual Config ──────────────────────────────────────────────────
@@ -103,25 +98,12 @@ interface Props {
 }
 
 export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClick, compact = false }: Props): React.ReactElement {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   const simRef = useRef<Simulation<SimPaperNode, SimPaperLink> | null>(null);
   const nodesRef = useRef<SimPaperNode[]>([]);
   const linksRef = useRef<SimPaperLink[]>([]);
 
+  // tick drives re-render; bumped by the interaction hook on simulation/drag.
   const [tick, setTick] = useState(0);
-  const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
-  const [hovered, setHovered] = useState<number | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [size, setSize] = useState({ w: 800, h: 480 });
-
-  const isDragging = useRef(false);
-  const isPanning = useRef(false);
-  const lastPos = useRef({ x: 0, y: 0 });
-  const dragId = useRef<number | null>(null);
-  const tickRafRef = useRef(0);
-  const mouseDownPos = useRef({ x: 0, y: 0 });
-  const clickTimer = useRef<number | null>(null);
 
   // Compact config
   const nodeR = compact ? COMPACT_MIN_NODE_R : MIN_NODE_R;
@@ -138,26 +120,21 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     };
   }, [nodes]);
 
-  // ── Measure container ──
-  const sizeRef = useRef({ w: 800, h: 480 });
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const s = { w: e.contentRect.width, h: e.contentRect.height };
-      sizeRef.current = s;
-      setSize(s);
-      // Update center force to track container size
-      const sim = simRef.current;
-      if (sim) {
-        const cf = sim.force('center');
-        if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
-        sim.alpha(0.3).restart();
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const {
+    containerRef, svgRef, sizeRef,
+    transform, setTransform, size,
+    hovered, setHovered, dragging,
+    handleBgDown, handleNodeDown, handleMouseMove, handleMouseUp,
+    handleNodeClick, handleNodeDoubleClick,
+    zoomBy, scheduleRender,
+    neighborIds, hoveredNode, tooltipPos,
+  } = useForceGraphInteraction<SimPaperNode, SimPaperLink, number>({
+    simRef, nodesRef, linksRef,
+    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
+    onSimulationTick: () => setTick(t => t + 1),
+    onDragTick: () => setTick(t => t + 1),
+    onNodeClick, onNodeDoubleClick,
+  });
 
   // ── Simulation ──
   useEffect(() => {
@@ -177,143 +154,13 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
       .force('collide', forceCollide<SimPaperNode>().radius(d => nodeRadius(d.citationCount, maxCitations, nodeR, nodeRMax) + 6))
       .alphaDecay(0.02)
-      .on('tick', () => {
-        if (!tickRafRef.current) {
-          tickRafRef.current = requestAnimationFrame(() => {
-            setTick(t => t + 1);
-            tickRafRef.current = 0;
-          });
-        }
-      });
+      .on('tick', scheduleRender);
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => {
-      sim.stop();
-      if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
-      if (clickTimer.current) clearTimeout(clickTimer.current);
-    };
+    return () => { sim.stop(); };
     // deps: nodes/edges — force simulation restart triggers on topology change
-  }, [nodes, edges]);
-
-  // ── Wheel zoom ──
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const factor = e.deltaY > 0 ? 0.92 : 1.08;
-      const rect = svg.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      setTransform(t => {
-        const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
-        return { x: mx - (mx - t.x) * (nk / t.k), y: my - (my - t.y) * (nk / t.k), k: nk };
-      });
-    };
-    svg.addEventListener('wheel', onWheel, { passive: false });
-    return () => svg.removeEventListener('wheel', onWheel);
-  }, []);
-
-  // ── Mouse handlers ──
-  const handleBgDown = useCallback((e: React.MouseEvent) => {
-    isPanning.current = true;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-  }, []);
-
-  const handleNodeDown = useCallback((e: React.MouseEvent, id: number) => {
-    e.stopPropagation();
-    isDragging.current = true;
-    dragId.current = id;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-    mouseDownPos.current = { x: e.clientX, y: e.clientY };
-    const node = nodesRef.current.find(n => n.id === id);
-    if (node) { node.fx = node.x; node.fy = node.y; }
-    simRef.current?.alphaTarget(0.3).restart();
-    setDragging(id);
-  }, []);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    const dx = e.clientX - lastPos.current.x;
-    const dy = e.clientY - lastPos.current.y;
-    lastPos.current = { x: e.clientX, y: e.clientY };
-
-    if (isDragging.current && dragId.current !== null) {
-      const node = nodesRef.current.find(n => n.id === dragId.current);
-      if (node && node.fx != null && node.fy != null) {
-        node.fx += dx / transform.k;
-        node.fy += dy / transform.k;
-      }
-      setTick(t => t + 1);
-    } else if (isPanning.current) {
-      setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));
-    }
-  }, [transform.k]);
-
-  const handleMouseUp = useCallback(() => {
-    if (isDragging.current && dragId.current !== null) {
-      const node = nodesRef.current.find(n => n.id === dragId.current);
-      if (node) { node.fx = null; node.fy = null; }
-      simRef.current?.alphaTarget(0);
-    }
-    isDragging.current = false;
-    isPanning.current = false;
-    dragId.current = null;
-    setDragging(null);
-  }, []);
-
-  const handleNodeClick = useCallback((e: React.MouseEvent, id: number) => {
-    // #17: ignore click if mouse moved more than 5px (drag, not click)
-    const dx = e.clientX - mouseDownPos.current.x;
-    const dy = e.clientY - mouseDownPos.current.y;
-    if (Math.hypot(dx, dy) > 5) return;
-
-    // #18: delay click to allow dblclick to cancel it
-    clickTimer.current = window.setTimeout(() => {
-      clickTimer.current = null;
-      onNodeClick?.(id);
-    }, 250);
-  }, [onNodeClick]);
-
-  const handleNodeDoubleClick = useCallback((id: number) => {
-    // #18: cancel pending click timer
-    if (clickTimer.current) {
-      clearTimeout(clickTimer.current);
-      clickTimer.current = null;
-    }
-    onNodeDoubleClick?.(id);
-  }, [onNodeDoubleClick]);
-
-  // ── Zoom buttons ──
-  const zoomBy = (factor: number) => setTransform(t => {
-    const nk = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * factor));
-    const cx = size.w / 2, cy = size.h / 2;
-    return { x: cx - (cx - t.x) * (nk / t.k), y: cy - (cy - t.y) * (nk / t.k), k: nk };
-  });
-
-  // ── Hovered neighbors (memoized) ──
-  const neighborIds = useMemo(() => {
-    const ids = new Set<number>();
-    if (hovered !== null) {
-      for (const l of linksRef.current) {
-        const s = typeof l.source === 'object' ? (l.source as SimPaperNode).id : l.source;
-        const t = typeof l.target === 'object' ? (l.target as SimPaperNode).id : l.target;
-        if (s === hovered) ids.add(t);
-        if (t === hovered) ids.add(s);
-      }
-    }
-    return ids;
-  }, [hovered]);
-
-  // ── Tooltip ──
-  const hovNode = hovered !== null ? nodesRef.current.find(n => n.id === hovered) : null;
-  let tooltipPos = { x: 0, y: 0 };
-  if (hovNode && hovNode.x != null && hovNode.y != null) {
-    tooltipPos = {
-      x: hovNode.x * transform.k + transform.x,
-      y: hovNode.y * transform.k + transform.y,
-    };
-  }
+  }, [nodes, edges, linkDist, maxCitations, nodeR, nodeRMax, sizeRef, setTransform, scheduleRender]);
 
   // ── Render ──
   void tick;
@@ -348,29 +195,29 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
     >
       {/* Toolbar (hidden in compact) */}
       {!compact && (
-      <div className="brain-force-toolbar brain-force-toolbar-wrap">
-        <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'\u2212'}</button>
-        <button className="brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
-        <span className="brain-force-info">{nodes.length} papers &middot; {edges.length} edges</span>
-        {/* Year legend */}
-        <div className="brain-force-year-legend">
-          <span className="brain-force-year-label">{minYear}</span>
-          <div
-            className="brain-force-year-bar"
-            style={{
-              background: `linear-gradient(to right, ${yearStops.map(s => s.color).join(', ')})`,
-            }}
-          />
-          <span className="brain-force-year-label">{maxYear}</span>
+        <div className="brain-force-toolbar brain-force-toolbar-wrap">
+          <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
+          <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
+          <button className="brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+          <span className="brain-force-info">{nodes.length} papers &middot; {edges.length} edges</span>
+          {/* Year legend */}
+          <div className="brain-force-year-legend">
+            <span className="brain-force-year-label">{minYear}</span>
+            <div
+              className="brain-force-year-bar"
+              style={{
+                background: `linear-gradient(to right, ${yearStops.map(s => s.color).join(', ')})`,
+              }}
+            />
+            <span className="brain-force-year-label">{maxYear}</span>
+          </div>
+          {/* Edge legend */}
+          <div className="brain-force-edge-legend">
+            <span style={{ color: accentBlue() }}>— cites ({citesEdges})</span>
+            <span style={{ color: accentRed() }}>— cited-by ({citedByEdges})</span>
+            <span style={{ color: edgeGray() }}>- - similar ({similarEdges})</span>
+          </div>
         </div>
-        {/* Edge legend */}
-        <div className="brain-force-edge-legend">
-          <span style={{ color: accentBlue() }}>&#8212; cites ({citesEdges})</span>
-          <span style={{ color: accentRed() }}>&#8212; cited-by ({citedByEdges})</span>
-          <span style={{ color: edgeGray() }}>- - similar ({similarEdges})</span>
-        </div>
-      </div>
       )}
 
       <svg
@@ -456,16 +303,16 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       </svg>
 
       {/* Tooltip */}
-      {hovNode && (
+      {hoveredNode && (
         <div className="brain-force-tooltip"
           style={{
             left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
             top: Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
           }}
         >
-          <div className="brain-force-tooltip-title">{hovNode.title}</div>
+          <div className="brain-force-tooltip-title">{hoveredNode.title}</div>
           <div className="brain-force-tooltip-meta">
-            {hovNode.year || '?'} &middot; {hovNode.citationCount} {getString('paper-graph-citations' as any)}
+            {hoveredNode.year || '?'} &middot; {hoveredNode.citationCount} {getString('paper-graph-citations' as any)}
           </div>
         </div>
       )}
