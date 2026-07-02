@@ -98,11 +98,21 @@ export function useInputSend(params: UseInputSendParams) {
       });
     }
     for (const file of files) {
-      attachments.push({
-        type: file.type,
-        content: file.name,
-        name: file.name,
-      });
+      if (file.path) {
+        // 新链路：通过文件选择器选的，有绝对路径
+        attachments.push({
+          type: 'file-path' as any,
+          content: file.path, // ⚠️ content 是路径，不是文件名
+          name: file.name,
+        });
+      } else {
+        // 旧链路：拖拽的 PDF/TXT（保留原行为）
+        attachments.push({
+          type: file.type,
+          content: file.name,
+          name: file.name,
+        });
+      }
     }
     for (const q of quotes) {
       attachments.push({
