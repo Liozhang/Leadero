@@ -169,6 +169,7 @@ export async function servicesInit(): Promise<void> {
         import("../core/data/BeallsListStore"),
       ]);
       const { queryPlain } = await import("../core/data/queryPlain");
+      const csvParser = await import("../core/data/utils/csvParser");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -185,6 +186,7 @@ export async function servicesInit(): Promise<void> {
         // to DB-column lookup (JSON.stringify throws "DB column 'toJSON' not
         // found"). queryPlain returns plain JS objects safe to serialize.
         queryPlain,
+        getCsvParser: () => csvParser,
       };
     })(),
   ]);
