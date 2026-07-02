@@ -581,6 +581,34 @@ class AgentRouter {
     for (const { binding, priority } of defaultBindings) {
       await AgentStore.saveBinding(binding, priority);
     }
+
+    // === Datasource Manager preset agent ===
+    // Registered last so its tool whitelist + permission matrix are defined in
+    // isolation (presets/datasource-manager.ts). Dynamic import avoids a static
+    // dependency cycle: the preset module imports routing/types only, but
+    // keeping it dynamic matches the pattern used for other lazy-registered
+    // modules and keeps seedDefaults' import surface minimal.
+    try {
+      const { datasourceManagerPreset } = await import("../agent/presets/datasource-manager");
+      const soul = SoulManager.buildEmbeddedSoul(datasourceManagerPreset.soulId);
+      if (!soul) {
+        Zotero.debug(
+          "[Leadero] datasource-manager preset skipped: soul '" +
+            datasourceManagerPreset.soulId +
+            "' failed to load (check addon/content/souls/datasource-manager.md frontmatter)",
+        );
+      } else {
+        await this.addAgent({
+          ...datasourceManagerPreset,
+          soul,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    } catch (e) {
+      // Don't let a preset registration failure abort the rest of seedDefaults.
+      Zotero.debug("[Leadero] datasource-manager preset registration error: " + e);
+    }
   }
 }
 
