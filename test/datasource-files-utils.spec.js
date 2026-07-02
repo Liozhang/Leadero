@@ -128,3 +128,34 @@ describe('atomic tool: read-file', function () {
     expect(result.error).to.equal('XLSX_NOT_SUPPORTED');
   });
 });
+
+describe('atomic tool: parse-csv', function () {
+  this.timeout(15000);
+
+  it('parses a CSV file into structured rows', async function () {
+    const { parseCsvFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-parse-csv.csv');
+    await IOUtils.writeUTF8(tmpPath, 'name,age\nAlice,30\nBob,25');
+    const result = await parseCsvFile({ path: tmpPath });
+    expect(result.success).to.equal(true);
+    expect(result.headers).to.deep.equal(['name', 'age']);
+    expect(result.rows.length).to.equal(2);
+    expect(result.rows[0]).to.deep.equal({ name: 'Alice', age: '30' });
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('respects explicit delimiter override', async function () {
+    const { parseCsvFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const tmpPath = PathUtils.join(Zotero.DataDirectory.dir, 'leadero-test-sc.csv');
+    await IOUtils.writeUTF8(tmpPath, 'name;age\nAlice;30');
+    const result = await parseCsvFile({ path: tmpPath, delimiter: ';' });
+    expect(result.rows[0]).to.deep.equal({ name: 'Alice', age: '30' });
+    await IOUtils.remove(tmpPath);
+  });
+
+  it('rejects non-existent file', async function () {
+    const { parseCsvFile } = await Zotero.Leadero.testAccess.getAtomicTools();
+    const result = await parseCsvFile({ path: 'D:/nonexistent.csv' });
+    expect(result.success).to.equal(false);
+  });
+});
