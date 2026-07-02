@@ -1,0 +1,442 @@
+/**
+ * LiteratureSearchDashboard — React UI for literature search and import.
+ *
+ * Search across academic databases, browse results, and import into Zotero.
+ *
+ * @module react/components/LiteratureSearch/LiteratureSearchDashboard
+ */
+
+import React, { useState, useCallback, useRef } from 'react';
+import { getString } from '../../utils/locale';
+import { semanticRequest } from '../../utils/semanticBridge';
+import Button from '../ui/Button';
+import ErrorBanner from '../ui/ErrorBanner';
+import EmptyState from '../ui/EmptyState';
+import {
+  ArticleResult,
+  ImportResult,
+  AVAILABLE_SOURCES,
+  SORT_OPTIONS,
+} from './types';
+
+export function LiteratureSearchDashboard(): React.ReactElement {
+  // Search state
+  const [query, setQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [results, setResults] = useState<ArticleResult[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchPerformed, setSearchPerformed] = useState(false);
+
+  // Filters state
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [yearRange, setYearRange] = useState('');
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<string>('relevance');
+  const [maxResults, setMaxResults] = useState(20);
+  const [authorFilter, setAuthorFilter] = useState('');
+  const [journalFilter, setJournalFilter] = useState('');
+
+  // Selection + import state
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [importingIds, setImportingIds] = useState<Set<number>>(new Set());
+  const [importResults, setImportResults] = useState<Map<number, ImportResult>>(new Map());
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const requestId = useRef(0);
+
+  // Derived: use all sources if none selected
+  const activeSources = selectedSources.length > 0 ? selectedSources : undefined;
+
+  const handleSearch = useCallback(async () => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    const myId = ++requestId.current;
+    setIsSearching(true);
+    setSearchError(null);
+    setResults([]);
+    setSearchPerformed(true);
+    setSelectedIds(new Set());
+    setImportResults(new Map());
+
+    try {
+      const data = await semanticRequest<ArticleResult[]>('literature.search', {
+        query: trimmed,
+        year: yearRange || undefined,
+        sources: activeSources,
+        maxResults,
+        sort: sortBy,
+        author: authorFilter || undefined,
+        journal: journalFilter || undefined,
+      }, 30000);
+
+      if (myId !== requestId.current) return;
+      if (data) {
+        setResults(data);
+      }
+    } catch (e: unknown) {
+      if (myId !== requestId.current) return;
+      setSearchError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (myId === requestId.current) setIsSearching(false);
+    }
+  }, [query, yearRange, activeSources, maxResults, sortBy, authorFilter, journalFilter]);
+
+  const handleClear = useCallback(() => {
+    requestId.current++;
+    setIsSearching(false);
+    setQuery('');
+    setResults([]);
+    setSearchPerformed(false);
+    setSearchError(null);
+    setSelectedIds(new Set());
+    setImportResults(new Map());
+    setYearRange('');
+    setSelectedSources([]);
+    setSortBy('relevance');
+    setMaxResults(20);
+    setAuthorFilter('');
+    setJournalFilter('');
+  }, []);
+
+  const toggleSource = useCallback((source: string) => {
+    setSelectedSources(prev =>
+      prev.includes(source) ? prev.filter(s => s !== source) : [...prev, source]
+    );
+  }, []);
+
+  const toggleSelect = useCallback((index: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }, []);
+
+  const selectAll = useCallback(() => {
+    setSelectedIds(new Set(results.map((_, i) => i)));
+  }, [results]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+  }, []);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setTimeout(() => setToastMessage(null), 4000);
+  }, []);
+
+  const handleImport = useCallback(async (article: ArticleResult, index: number) => {
+    if (!article.doi) {
+      showToast(getString('lit-import-no-doi'));
+      return;
+    }
+
+    setImportingIds(prev => {
+      const next = new Set(prev);
+      next.add(index);
+      return next;
+    });
+
+    try {
+      const data = await semanticRequest<ImportResult[]>('literature.import', {
+        identifiers: [article.doi],
+      }, 30000);
+
+      const result = data?.[0];
+      if (result) {
+        setImportResults(prev => new Map(prev).set(index, result));
+        if (result.imported) {
+          showToast(getString('lit-import-success', { args: { title: article.title.slice(0, 40) } }));
+        }
+      }
+    } catch (e: unknown) {
+      setImportResults(prev => new Map(prev).set(index, {
+        success: false, title: article.title, error: e instanceof Error ? e.message : String(e), imported: false,
+      }));
+    } finally {
+      setImportingIds(prev => {
+        const next = new Set(prev);
+        next.delete(index);
+        return next;
+      });
+    }
+  }, [showToast]);
+
+  const handleBatchImport = useCallback(async () => {
+    const selectedArticles = Array.from(selectedIds)
+      .map(i => results[i])
+      .filter(a => a.doi);
+
+    if (selectedArticles.length === 0) return;
+
+    if (!confirm(getString('lit-batch-import-confirm', { args: { count: selectedArticles.length } }))) {
+      return;
+    }
+
+    const dois = selectedArticles.map(a => a.doi!).filter(Boolean);
+    const indices = Array.from(selectedIds);
+
+    setImportingIds(new Set(indices));
+
+    try {
+      const data = await semanticRequest<ImportResult[]>('literature.import', {
+        identifiers: dois,
+      }, 60000);
+
+      const resultsMap = new Map(importResults);
+      data?.forEach((r: ImportResult, i: number) => {
+        if (i < indices.length) {
+          resultsMap.set(indices[i], r);
+        }
+      });
+      setImportResults(resultsMap);
+
+      const successCount = data?.filter((r: ImportResult) => r.imported).length ?? 0;
+      showToast(getString('lit-batch-import-done', { args: { count: successCount, total: dois.length } }));
+    } catch (e: unknown) {
+      showToast(getString('lit-batch-import-error', { args: { error: e instanceof Error ? e.message : String(e) } }));
+    } finally {
+      setImportingIds(new Set());
+    }
+  }, [selectedIds, results, importResults, showToast]);
+
+  const selectedCount = selectedIds.size;
+  const importCount = Array.from(importResults.values()).filter(r => r.imported).length;
+
+  return (
+    <div className="literature-search-dashboard">
+      {/* Search bar */}
+      <div className="lit-search-row">
+        <input
+          className="leadero-form-input lit-search-input"
+          type="text"
+          placeholder={getString('lit-search-placeholder')}
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !isSearching) handleSearch();
+          }}
+        />
+        <Button
+          variant="solid"
+          size="md"
+          disabled={isSearching || !query.trim()}
+          onClick={handleSearch}
+        >
+          {isSearching ? getString('common-searching') : getString('common-search')}
+        </Button>
+        <Button
+          variant="outline"
+          size="md"
+          onClick={handleClear}
+        >
+          {getString('btn-clear')}
+        </Button>
+      </div>
+
+      {/* Advanced filters toggle */}
+      <button
+        className="lit-advanced-toggle"
+        onClick={() => setShowAdvanced(v => !v)}
+      >
+        {showAdvanced ? getString('lit-advanced-hide') : getString('lit-advanced-show')}
+      </button>
+
+      {showAdvanced && (
+        <div className="lit-advanced-filters">
+          <div className="lit-filter-group">
+            <label className="leadero-form-label">{getString('lit-year-range')}</label>
+            <input
+              className="leadero-form-input"
+              type="text"
+              placeholder="e.g. 2022-2024"
+              value={yearRange}
+              onChange={e => setYearRange(e.target.value)}
+            />
+          </div>
+          <div className="lit-filter-group">
+            <label className="leadero-form-label">{getString('lit-filter-sources')}</label>
+            <div className="lit-source-chips">
+              {AVAILABLE_SOURCES.map(s => (
+                <button
+                  key={s.value}
+                  className={`lit-source-chip ${selectedSources.includes(s.value) ? 'active' : ''}`}
+                  onClick={() => toggleSource(s.value)}
+                >
+                  {getString(s.labelKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="lit-filter-row">
+            <div className="lit-filter-group">
+              <label className="leadero-form-label">{getString('lit-sort')}</label>
+              <select
+                className="leadero-form-input"
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value)}
+              >
+                {SORT_OPTIONS.map(o => (
+                  <option key={o.value} value={o.value}>{getString(o.labelKey)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="lit-filter-group">
+              <label className="leadero-form-label">{getString('lit-max-results')}</label>
+              <input
+                className="leadero-form-input"
+                type="number"
+                min={1}
+                max={50}
+                value={maxResults}
+                onChange={e => setMaxResults(Math.max(1, Math.min(50, parseInt(e.target.value) || 20)))}
+              />
+            </div>
+            <div className="lit-filter-group">
+              <label className="leadero-form-label">{getString('lit-filter-author')}</label>
+              <input
+                className="leadero-form-input"
+                type="text"
+                placeholder={getString('lit-filter-author-placeholder')}
+                value={authorFilter}
+                onChange={e => setAuthorFilter(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error banner */}
+      {searchError && (
+        <ErrorBanner message={searchError} onDismiss={() => setSearchError(null)} />
+      )}
+
+      {/* Toast */}
+      {toastMessage && (
+        <div className="lit-toast">{toastMessage}</div>
+      )}
+
+      {/* Results header + actions */}
+      {searchPerformed && results.length > 0 && (
+        <div className="lit-results-header">
+          <span className="lit-results-count">
+            {getString('lit-results-count', { args: { count: results.length } })}
+          </span>
+          <div className="lit-results-actions">
+            <Button variant="ghost" size="compact" onClick={selectAll}>
+              {getString('lit-select-all')}
+            </Button>
+            <Button variant="ghost" size="compact" onClick={clearSelection}>
+              {getString('lit-clear-selection')}
+            </Button>
+            <Button
+              variant="solid"
+              size="md"
+              disabled={selectedCount === 0}
+              onClick={handleBatchImport}
+            >
+              {getString('lit-import-selected', { args: { count: selectedCount } })}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Import status footer */}
+      {importCount > 0 && (
+        <div className="lit-import-status">
+          {getString('lit-imported-count', { args: { count: importCount } })}
+        </div>
+      )}
+
+      {/* Search results */}
+      {isSearching ? (
+        <EmptyState icon={<div className="leadero-spinner" />} />
+      ) : results.length === 0 && searchPerformed ? (
+        <div className="lit-empty">
+          <div className="leadero-empty-desc">{getString('lit-no-results')}</div>
+        </div>
+      ) : results.length > 0 ? (
+        <div className="lit-results-list">
+          {results.map((article, index) => {
+            const importResult = importResults.get(index);
+            const isImporting = importingIds.has(index);
+            const isSelected = selectedIds.has(index);
+            const isImported = importResult?.imported;
+
+            return (
+              <div
+                key={`${article.doi || index}-${index}`}
+                className={`lit-result-card ${isSelected ? 'selected' : ''} ${isImported ? 'imported' : ''}`}
+              >
+                <div className="lit-result-main">
+                  <input
+                    type="checkbox"
+                    className="lit-result-checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(index)}
+                    disabled={isImporting || isImported}
+                  />
+                  <div className="lit-result-content">
+                    <div className="lit-result-title">{article.title}</div>
+                    <div className="lit-result-authors">{article.authors}</div>
+                    <div className="lit-result-meta">
+                      <span className="lit-result-journal">{article.journal}</span>
+                      <span className="lit-result-year">({article.year})</span>
+                      {article.citationCount != null && (
+                        <span className="lit-result-citations">
+                          {getString('lit-citations', { args: { count: article.citationCount } })}
+                        </span>
+                      )}
+                    </div>
+                    {article.doi && (
+                      <div className="lit-result-doi">DOI: {article.doi}</div>
+                    )}
+                    <div className="lit-result-tags">
+                      {article.pdfUrl && (
+                        <span className="lit-tag lit-tag-pdf">{getString('lit-tag-pdf')}</span>
+                      )}
+                      {article.isOpenAccess && (
+                        <span className="lit-tag lit-tag-oa">{getString('lit-tag-oa')}</span>
+                      )}
+                      <span className="lit-tag lit-tag-source">{article.source}</span>
+                    </div>
+                  </div>
+                  <div className="lit-result-action">
+                    {isImported ? (
+                      <span className="lit-imported-badge">{getString('lit-imported')}</span>
+                    ) : isImporting ? (
+                      <Button variant="outline" size="compact" disabled>
+                        <span className="leadero-spinner-sm" />
+                        {getString('lit-importing')}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="compact"
+                        disabled={!article.doi}
+                        onClick={() => handleImport(article, index)}
+                      >
+                        {getString('lit-import-btn')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                {importResult?.error && (
+                  <div className="lit-result-error">{importResult.error}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : !searchPerformed ? (
+        <div className="lit-initial">
+          <div className="leadero-empty-desc">{getString('lit-initial-hint')}</div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default LiteratureSearchDashboard;
