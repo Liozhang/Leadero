@@ -177,6 +177,8 @@ export async function servicesInit(): Promise<void> {
       const sendMessageMod = await import("../bridge/handlers/sendMessage");
       const leaderoApiMod = await import("../bridge/LeaderoAPI");
       const filePickerMod = await import("../utils/filePicker");
+      const planStoreMod = await import("../core/data/utils/planStore");
+      const sessionMod = await import("../core/agent/DatasourceManagerSession");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -213,6 +215,8 @@ export async function servicesInit(): Promise<void> {
         getDataSourcePickFile: () => filePickerMod.openFile,
         buildLeaderoAPI: () => leaderoApiMod.buildLeaderoAPI(),
         getToolManager: () => ToolManager,
+        getPlanStore: () => planStoreMod,
+        getSessionClass: () => sessionMod,
       };
     })(),
   ]);
