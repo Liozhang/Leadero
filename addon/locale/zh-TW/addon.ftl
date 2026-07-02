@@ -223,6 +223,7 @@ chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 條目
 chat-input-clear = 清空
 chat-input-send = 發送 (Enter)
+chat-input-pick-data-file = 選擇資料檔案（CSV/JSON/TXT）
 quote-page-label = 第 { $page } 頁
 collection-chip-label = 文獻集
 collection-chip-items-count = { $count } 篇文獻

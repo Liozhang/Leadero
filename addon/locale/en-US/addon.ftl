@@ -223,6 +223,7 @@ chat-input-attach-file = Attach file
 chat-input-attach-zotero-item = Attach Zotero item
 chat-input-clear = Clear
 chat-input-send = Send (Enter)
+chat-input-pick-data-file = Pick data file (CSV/JSON/TXT)
 quote-page-label = p.{ $page }
 collection-chip-label = Collection
 collection-chip-items-count = { $count } items
