@@ -6,7 +6,7 @@
 
 **Architecture:** 提取共享工具函数（`utils/crud.ts` + `utils/audit.ts`）作为复用层，四个 Store 通过组合而非继承使用。所有写入操作在 `executeTransaction` 内完成，事务顺序为「快照 → 写入 → 审计」。IN 子句 999 限制由工具函数内部分批处理，对调用方透明。
 
-**Tech Stack:** TypeScript + Zotero 7 SQLite（`Zotero.DB.queryAsync` / `executeTransaction`）+ mocha + chai（集成测试，运行于 Zotero 内）
+**Tech Stack:** TypeScript + Zotero 9 SQLite（`Zotero.DB.queryAsync` / `executeTransaction`）+ mocha + chai（集成测试，运行于 Zotero 内）
 
 **Spec:** `docs/superpowers/specs/2026-07-01-datasource-mgmt-design.md`
 

@@ -11,7 +11,7 @@
 - planToken 用模块级 `Map<token, {rows, plan, expiresAt}>`，TTL 10 分钟
 - 会话级豁免用 `DatasourceManagerSession` 类，per-childSessionId 存 `Set<domain:op>`
 
-**Tech Stack:** TypeScript + Zotero 7 SQLite + AgentOrchestrator + ToolManager + mocha/chai
+**Tech Stack:** TypeScript + Zotero 9 SQLite + AgentOrchestrator + ToolManager + mocha/chai
 
 **Spec:** `docs/superpowers/specs/2026-07-01-datasource-mgmt-design.md` 第 4 / 7 节
 

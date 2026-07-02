@@ -86,7 +86,7 @@ export async function insertRecord(opts: {
   const values = columns.map((c) => record[c] ?? null);
 
   // Zotero.DB.queryAsync(INSERT) does NOT return lastInsertRowID reliably
-  // (returns undefined in Zotero 7). Must explicitly SELECT last_insert_rowid()
+  // (returns undefined across Zotero 7/8/9). Must explicitly SELECT last_insert_rowid()
   // within the same transaction to obtain the new row's id.
   const doInsert = async (): Promise<number> => {
     await Zotero.DB.queryAsync(

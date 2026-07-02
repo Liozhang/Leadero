@@ -6,7 +6,7 @@
 
 **Architecture:** Bridge 新增 `pickFile` 方法（封装 `filePicker.openFile` 暴露给 React iframe）；前端 `useInputSend` 把文件路径作为新附件类型 `file-path` 推送；后端 `sendMessage` handler 识别 `file-path` 类型，注入到 user message 末尾的「[Attached files for this turn]」段落；4 个新 atomic 工具（read-file / parse-csv / parse-json / validate-data）注册到 ToolManager。**本 plan 不接 datasource-manager agent**——工具先注册好，Plan 3 完成后才能完整可用。
 
-**Tech Stack:** TypeScript + React (iframe) + XUL Bridge + Zotero 7 IOUtils + mocha/chai（Zotero 内集成测试）
+**Tech Stack:** TypeScript + React (iframe) + XUL Bridge + Zotero 9 IOutils + mocha/chai（Zotero 内集成测试）
 
 **Spec:** `docs/superpowers/specs/2026-07-01-datasource-mgmt-design.md` 第 6 节
 
