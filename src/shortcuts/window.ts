@@ -5,6 +5,7 @@ import usageWindowManager from "../ui/usage/UsageWindowManager";
 import discoveryWindowManager from "../ui/discovery/DiscoveryWindowManager";
 import trackingWindowManager from "../ui/tracking/TrackingWindowManager";
 import semanticSearchWindowManager from "../ui/semantic/SemanticSearchWindowManager";
+import literatureSearchWindowManager from "../ui/literature-search/LiteratureSearchWindowManager";
 import pipelineWindowManager from "../ui/pipeline/PipelineWindowManager";
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -13,6 +14,10 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   semanticSearch: async (_ctx: ShortcutContext) => {
     await semanticSearchWindowManager.openSearch();
+  },
+
+  openSearchLiterature: async (_ctx: ShortcutContext) => {
+    await literatureSearchWindowManager.openSearchLiterature();
   },
 
   openProfile: async (_ctx: ShortcutContext) => {
