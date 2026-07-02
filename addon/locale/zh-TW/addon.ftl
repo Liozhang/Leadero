@@ -2114,6 +2114,58 @@ leadero-literature-search-window =
 
 # Tools menu
 tools-open-search-literature = 文獻搜尋
+
+# Search
+lit-search-placeholder = 輸入關鍵詞、DOI 或論文標題...
+lit-initial-hint = 輸入關鍵詞搜尋學術文獻，結果可直接匯入 Zotero
+lit-no-results = 未找到匹配結果，請嘗試調整關鍵詞或篩選條件
+lit-results-count = 結果 ({ $count })
+lit-select-all = 全選
+lit-clear-selection = 清除選擇
+lit-import-selected = 匯入選中 ({ $count })
+lit-imported-count = 已匯入 { $count } 篇
+
+# Advanced filters
+lit-advanced-show = 進階篩選
+lit-advanced-hide = 收起篩選
+lit-year-range = 年份範圍
+lit-filter-sources = 資料來源
+lit-sort = 排序
+lit-sort-relevance = 相關度
+lit-sort-published = 最新發表
+lit-sort-cited = 引用最多
+lit-max-results = 結果數
+lit-filter-author = 作者
+lit-filter-author-placeholder = 按作者篩選（可選）
+
+# Sources
+lit-source-openalex = OpenAlex
+lit-source-semantic-scholar = Semantic Scholar
+lit-source-crossref = CrossRef
+lit-source-arxiv = arXiv
+lit-source-biorxiv = bioRxiv
+lit-source-core = CORE
+lit-source-europe-pmc = Europe PMC
+lit-source-pubmed = PubMed
+
+# Result card
+lit-citations = 引用 { $count }
+lit-tag-pdf = PDF
+lit-tag-oa = OA
+
+# Import
+lit-import-btn = 匯入
+lit-importing = 匯入中...
+lit-imported = 已匯入
+lit-import-success = 已匯入: { $title }
+lit-import-no-doi = 該條目缺少 DOI，無法匯入
+lit-import-error = 匯入失敗: { $error }
+
+# Batch import
+lit-batch-import-confirm = 確定匯入選中的 { $count } 篇文獻到 Zotero？
+lit-batch-import-done = 批量匯入完成: { $count }/{ $total } 篇成功
+lit-batch-import-error = 批量匯入出錯: { $error }
+
 leadero-chat-window =
     .title = Leadero 對話
 
