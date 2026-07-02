@@ -9,31 +9,11 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+import type { ImportResult } from '../../types/literatureSearch';
 
 // Academic search functions — imported as default export, then destructured
 import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
 const { callSearchAPI, deduplicateArticles, importArticle: doImportArticle } = academicSearch;
-
-export interface ArticleResult {
-  title: string;
-  authors: string;
-  journal: string;
-  year: string;
-  doi: string;
-  citationCount?: number;
-  pdfUrl?: string;
-  isOpenAccess: boolean;
-  abstract?: string;
-  source: string;
-}
-
-export interface ImportResult {
-  success: boolean;
-  itemId?: number;
-  title: string;
-  error?: string;
-  imported: boolean;
-}
 
 export class LiteratureSearchWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {

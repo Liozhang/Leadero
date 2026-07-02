@@ -1,29 +1,13 @@
 /**
  * Shared types for Literature Search Dashboard.
  *
+ * Re-exports ArticleResult / ImportResult from src/types/literatureSearch
+ * (shared between React iframe and Zotero main-script bridge).
+ *
  * @module react/components/LiteratureSearch/types
  */
 
-export interface ArticleResult {
-  title: string;
-  authors: string;
-  journal: string;
-  year: string;
-  doi: string;
-  citationCount?: number;
-  pdfUrl?: string;
-  isOpenAccess: boolean;
-  abstract?: string;
-  source: string;
-}
-
-export interface ImportResult {
-  success: boolean;
-  itemId?: number;
-  title: string;
-  error?: string;
-  imported: boolean;
-}
+export type { ArticleResult, ImportResult } from '../../../types/literatureSearch';
 
 export interface SearchFilters {
   yearRange?: string;
