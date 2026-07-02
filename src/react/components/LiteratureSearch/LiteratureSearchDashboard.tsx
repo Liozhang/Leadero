@@ -6,7 +6,7 @@
  * @module react/components/LiteratureSearch/LiteratureSearchDashboard
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
@@ -43,6 +43,14 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const requestId = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
+
+  // Clean up pending toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Derived: use all sources if none selected
   const activeSources = selectedSources.length > 0 ? selectedSources : undefined;
@@ -124,7 +132,11 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    setTimeout(() => setToastMessage(null), 4000);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 4000);
   }, []);
 
   const handleImport = useCallback(async (article: ArticleResult, index: number) => {
