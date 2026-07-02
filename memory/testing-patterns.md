@@ -88,3 +88,112 @@
 - `stubSendDeps()` helper: 一次性 stub agentEngine.getState / PermissionManager.* / agentRouter.getAgent
 - 所有 stub 用 `sandbox.stub()` 创建，`sandbox.restore()` 在 afterEach 统一清理
 - `sinon.createSandbox()` per-describe 避免跨用例污染
+
+---
+
+# Zotero 9 GUI 集成测试踩坑（2026-07 数据源管理会话）
+
+> 以下经验来自 Leadero 数据源管理（CRUD + 文件输入 + datasource-manager agent）3 个 Plan 共 79 commit 的实战。区别于上面 Node.js mock 测试：这里跑的是真实 Zotero 9 + 真实 `Zotero.DB`（`npm test` → `zotero-plugin-scaffold` → 启动 zotero.exe 跑 mocha）。
+
+## SQL 与事务陷阱
+
+### 现象
+测试代码 `Zotero.DB.queryAsync("DELETE FROM ... WHERE journal_name LIKE 'Test%'")` 直接抛错：
+```
+Please enter a LIKE clause with bindings
+```
+
+### 根因
+Zotero 9 在 `Zotero.DB` 层加了 SQL injection 防御，扫描 SQL 文本里**裸 LIKE 字符串字面量**（即 LIKE 后面跟一个引号包裹的常量、不带 `?` 绑定）。本意是阻止应用代码拼接用户输入，但**测试清理代码**用固定前缀批量 DELETE 时也会被拦下。
+
+### 修复
+- 等值匹配优先：`WHERE journal_name = 'Test X'`（精确名不受影响）
+- 必须模糊匹配时用参数化绑定：`queryAsync("... LIKE ?", ['Test%'])`
+- **不要**用字符串拼接绕过（如 `'LIKE ' + "'Test%'"`），防御规则可能也覆盖
+
+### 适用范围
+仅 Zotero 9。Zotero 7/8 不带此防御。但参数化写法 7/8/9 通用，写新代码默认用绑定即可。
+
+## Zotero.DB API 行为
+
+### `queryAsync(INSERT)` 不返回 lastInsertRowID
+- **现象**：`const id = await Zotero.DB.queryAsync("INSERT INTO ...")` 后 `id` 为 `undefined`
+- **根因**：Zotero.DB 的 `queryAsync` 对 INSERT 路径不暴露 sqlite 的 `lastInsertRowID`（与 better-sqlite3 / node-sqlite3 的行为不同）
+- **修复**：紧跟一条 `SELECT last_insert_rowid() AS id` 单独取
+- **适用范围**：7/8/9 通用，非版本特定
+
+### `SELECT changes() AS c` 在事务上下文不稳定
+- **现象**：单独 probe 跑 OK，套进测试套件（多 beforeEach/afterEach 事务嵌套）时返回虚低值（如实际写 5 行返回 0/1）
+- **根因**：`changes()` 是连接级状态，Zotero 事务包装/复用连接时该状态可能被前后操作污染；具体机制未完全定位，但实测不可靠
+- **修复**：统计写入行数用 `SELECT COUNT(*) FROM ...` 前后差值；不需要精确数时直接断言"存在"（`expect(rows.length).to.be.greaterThan(0)`）
+
+## scaffold 测试运行器
+
+### 现象
+测试抛非 `Error` 对象（如字符串、Plain object）时，`zotero-plugin test` 报告 `undefined`，真实 stack 和 message 全部丢失。
+
+### 根因
+scaffold 的 fail handler 取 `err.message`，非 Error 对象没有该属性 → 渲染为 undefined。scaffold 每次 `npm test` 重新生成 `.scaffold/test/resource/content/index.xhtml`，**直接改它会被下次运行覆盖**，不能持久修。
+
+### 修复
+测试代码内 try-catch 包住可疑段，把异常转译成 chai assertion：
+```js
+try {
+  await riskyOp();
+} catch (e) {
+  const msg = e instanceof Error ? `${e.message}\n${e.stack}` : String(e);
+  expect(false, `riskyOp threw: ${msg}`).to.equal(true);
+}
+```
+这样 scaffold 看到的是 chai 抛的标准 Error，message 完整传递。
+
+### scaffold 文件不能持久改
+`.scaffold/test/resource/content/index.xhtml` 每次由 scaffold 重新生成。需要定制 test runner 行为时改源项目（`package.json` 的 scaffold 配置 / 自己写的 setup 文件），不要改 scaffold 产物。
+
+## 测试执行约束
+
+### subagent sandbox 跑不了 `npm test`
+- **现象**：subagent shell 调 `npm test` 卡住或失败
+- **根因**：`npm test` → 启动 zotero.exe（GUI 进程）+ 加载 `.scaffold/test/profile/*.sqlite`（文件锁）；subagent sandbox 既没 GUI 也没独占文件锁
+- **修复**：subagent 只负责写代码 / 静态分析；批量 `npm test` 由主对话执行。CLAUDE.md 已放开允许 kill zombie zotero.exe
+
+### zombie zotero.exe 占用文件锁
+- **现象**：`npm test` 结束但 zotero.exe 未退出，下次跑报 sqlite 文件锁错误（`database is locked` / `WAL mode` 相关）
+- **修复**：跑前 `taskkill /F /IM zotero.exe`（Windows）清理僵尸进程；CLAUDE.md 允许此操作
+
+### beforeEach try-catch 吞错模式
+Gecko 测试环境对某些 SQL（特别是上面提到的 LIKE 防御）可能直接 reject 整个 test setup。参考 `test/protocol-pipeline-crud.spec.js` 的 beforeEach 模式：
+```js
+beforeEach(async () => {
+  try {
+    await Zotero.DB.queryAsync("DELETE FROM ... WHERE name = 'Test X'");
+  } catch (e) {
+    // Gecko test env 可能拒绝 DELETE，吞掉避免污染后续用例
+  }
+});
+```
+**注意**：吞错要谨慎，只用于已知"环境拒绝但业务无害"的清理操作；业务断言绝不能吞。
+
+## XPCOM 对象序列化
+
+### 现象
+`Zotero.DB.queryAsync` 返回的 row 是 `mozIStorageStatementRow` XPCOM 对象。`JSON.stringify(row)` 抛：
+```
+DB column 'toJSON' not found
+```
+
+### 根因
+`JSON.stringify` 调用对象的 `toJSON` 方法；XPCOM wrapper 把属性访问转发到底层 statement，查 `toJSON` 列时找不到 → 抛 DB 错误（误导性强，看着像 SQL bug 实际是序列化 bug）。
+
+### 修复
+写入 audit / snapshot / 日志前转 plain object：
+```js
+const rows = await Zotero.DB.queryAsync("SELECT ...");
+const plain = rows.map(r => ({ ...r }));        // spread 解包
+// 或
+const plain = rows.map(r => Object.assign({}, r));
+```
+之后再 `JSON.stringify(plain)`。
+
+### 相关
+`{ ...row }` 解包只复制 enumerable own properties，XPCOM wrapper 上的方法不会带过去，是安全的转换方式。
