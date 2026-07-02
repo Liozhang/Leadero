@@ -52,7 +52,7 @@ class ChatHistoryStore {
           "SELECT version FROM leadero_schema_versions WHERE name = ?",
           ["chatHistory"],
         );
-        const currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+        const currentVersion = (((versionRows as unknown[]))[0] as any)?.version ?? 0;
 
         // CREATE TABLE IF NOT EXISTS keeps the full column set; for tables
         // created by older plugin versions the missing columns are added below.
@@ -88,7 +88,7 @@ class ChatHistoryStore {
           const cols = await Zotero.DB.queryAsync(
             "PRAGMA table_info(leadero_chat_sessions)",
           );
-          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
           if (!colNames.has("summary")) {
             await Zotero.DB.queryAsync(
               "ALTER TABLE leadero_chat_sessions ADD COLUMN summary TEXT",

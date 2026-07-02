@@ -95,7 +95,7 @@ export function ResearchDashboard(): React.ReactElement {
     directionHint?: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
     directionDescription?: string;
   }>({
-    version: 0, phaseEvents: [] as any[], latestDetail: '', stage: '',
+    version: 0, phaseEvents: [] as unknown[], latestDetail: '', stage: '',
     dimensions: [] as string[], sections: [] as string[], toolCallCount: 0,
     warnings: [] as string[],
   });

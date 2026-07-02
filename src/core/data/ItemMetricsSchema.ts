@@ -66,7 +66,7 @@ class ItemMetricsSchema {
         const rows = await Zotero.DB.queryAsync(
           `PRAGMA table_info(leadero_item_metrics)`
         );
-        const existingCols = new Set((rows as any[]).map((r: any) => r.name));
+        const existingCols = new Set((rows as unknown[]).map((r: any) => r.name));
 
         const validCols = new Set(Object.keys(MIGRATION_COLUMNS));
         for (const [colName, colType] of Object.entries(MIGRATION_COLUMNS)) {

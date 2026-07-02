@@ -362,7 +362,7 @@ class AgentEngine {
       agentSessionManager.setCurrentLeaderId(sessionId, sessionId);
     }
 
-    let totalUsage = {
+    const totalUsage = {
       promptTokens: 0,
       completionTokens: 0,
       totalTokens: 0,

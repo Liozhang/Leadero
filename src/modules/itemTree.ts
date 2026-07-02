@@ -112,8 +112,8 @@ export function registerItemTreeColumns(): void {
           return span;
         }
 
-        let keywords: string[] = [];
-        let total = 0;
+        let keywords: string[];
+        let total: number;
         try {
           const parsed = JSON.parse(data) as { k: string[]; n: number };
           keywords = parsed.k || [];

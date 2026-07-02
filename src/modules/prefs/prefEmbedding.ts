@@ -1,5 +1,7 @@
 // ==================== Embedding Configuration ====================
 
+// require() breaks circular deps between pref modules
+/* eslint-disable @typescript-eslint/no-require-imports */
 import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import { PREFIX, NULL_WIN, clearTestStatus } from "./prefUtils";

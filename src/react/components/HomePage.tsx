@@ -26,12 +26,7 @@ interface HomePageProps {
   noChatModel?: boolean;
 }
 
-interface ActionCard {
-  icon: React.ReactNode;
-  label: string;
-  prompt: string;
-  promptKey?: string;
-}
+/** Available actions for the home page */
 
 const ACTION_CARDS: { icon: React.ReactNode; labelKey: string; promptKey: string }[] = [
   {

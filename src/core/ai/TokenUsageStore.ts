@@ -134,7 +134,7 @@ class TokenUsageStore {
       ];
 
       const cols = await Zotero.DB.queryAsync("PRAGMA table_info(leadero_token_usage)");
-      const colNames = new Set((cols as any[]).map((c: any) => c.name));
+      const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
       for (const { col, def } of migrationColumns) {
         if (!colNames.has(col)) {
           await Zotero.DB.queryAsync(

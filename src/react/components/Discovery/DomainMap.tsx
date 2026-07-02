@@ -136,7 +136,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
       const sim = simRef.current;
       if (sim) {
         const cf = sim.force('center');
-        if (cf) cf.x = s.w / 2, cf.y = s.h / 2;
+        if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
         sim.alpha(0.3).restart();
       }
     });

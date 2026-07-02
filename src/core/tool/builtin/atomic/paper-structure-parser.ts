@@ -38,7 +38,7 @@ const SECTION_PATTERNS: Record<string, RegExp[]> = {
   ],
   introduction: [
     /^#{1,3}\s*(introduction|引言|介绍|背景)/i,
-    /^#{1,3}\s*1[\.\s]/,
+    /^#{1,3}\s*1[.\s]/,
   ],
   methods: [
     /^#{1,3}\s*(method|approach|methodology|材料与方法|研究方法|实验方法|experimental)/i,

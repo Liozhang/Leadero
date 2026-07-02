@@ -29,8 +29,8 @@ async function batchQueryDois(dois: string[]): Promise<Map<string, number>> {
          WHERE F.fieldName = 'DOI' AND LOWER(IDV.value) IN (${ph})`,
         batch,
       );
-      for (const row of rows as any[]) {
-        doiToItemId.set(row.doi, row.itemID);
+      for (const row of rows as unknown[]) {
+        doiToItemId.set((row as any).doi, (row as any).itemID);
       }
     } catch {
       // SQL not available — skip
@@ -260,7 +260,7 @@ const citations = {
     let referencesWithDOI = 0;
     let doiMatched = 0;
     let titleMatched = 0;
-    let titleSkipped = 0;
+    const titleSkipped = 0;
     let totalLinked = 0;
     let totalUnmatched = 0;
 

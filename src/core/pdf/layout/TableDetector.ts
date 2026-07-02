@@ -507,8 +507,8 @@ function cellsToPdfTable(
   // Build grid lookup
   const grid = new Map<string, CellBBox>();
   for (const cell of cells) {
-    let matchedY = rowYs.find(y => Math.abs(y - cell[1]) <= 1);
-    let matchedX = colXs.find(x => Math.abs(x - cell[0]) <= 1);
+    const matchedY = rowYs.find(y => Math.abs(y - cell[1]) <= 1);
+    const matchedX = colXs.find(x => Math.abs(x - cell[0]) <= 1);
     if (matchedY !== undefined && matchedX !== undefined) {
       grid.set(`${Math.round(matchedX)},${Math.round(matchedY)}`, cell);
     }

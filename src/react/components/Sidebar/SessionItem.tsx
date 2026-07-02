@@ -27,7 +27,7 @@ export function SessionItem({
   isActive,
   onSelect,
   onDelete,
-  onPin,
+  _onPin,
   onRename,
   batchMode,
   selected,

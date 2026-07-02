@@ -67,6 +67,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
         "LocalEmbeddingProvider requires @xenova/transformers. " +
           "Run `npm install @xenova/transformers` in the plugin source, rebuild, " +
           "then restart Zotero. Original error: " + (e?.message || String(e)),
+        { cause: e },
       );
     }
 
@@ -80,11 +81,11 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
       // so cacheDir = {DataDir}/leadero/models
       const cacheDir = PathUtils.parent(modelDir);
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       (env as any).cacheDir = cacheDir;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       (env as any).allowRemoteModels = false;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       (env as any).allowLocalModels = true;
 
       try {
@@ -98,6 +99,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
           "Failed to load local embedding model '" + modelName + "'. " +
             "Ensure the model is downloaded (Settings -> Semantic & Vision -> Download Model). " +
             "Original error: " + (e?.message || String(e)),
+          { cause: e },
         );
       }
     }
@@ -114,6 +116,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
       throw new Error(
         "Local embedding inference failed for model '" + modelName + "': " +
           (e?.message || String(e)),
+        { cause: e },
       );
     }
   }

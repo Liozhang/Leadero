@@ -151,7 +151,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       const sim = simRef.current;
       if (sim) {
         const cf = sim.force('center');
-        if (cf) cf.x = s.w / 2, cf.y = s.h / 2;
+        if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
         sim.alpha(0.3).restart();
       }
     });
@@ -193,7 +193,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       if (tickRafRef.current) cancelAnimationFrame(tickRafRef.current);
       if (clickTimer.current) clearTimeout(clickTimer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // deps: nodes/edges — force simulation restart triggers on topology change
   }, [nodes, edges]);
 
   // ── Wheel zoom ──

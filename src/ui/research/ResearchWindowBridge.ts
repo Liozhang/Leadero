@@ -75,7 +75,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           const sessions = await engine.listSessions('research-task');
           // Lift config-level fields (topicName, keywords, field, parentDomainId, etc.)
           // to top-level so React components can access them directly.
-          result = (sessions as any[]).map((s: any) => ({
+          result = (sessions as unknown[]).map((s: any) => ({
             ...s,
             researchCollectionId: s.outputCollectionId,
             topicName: s.config?.topicName,

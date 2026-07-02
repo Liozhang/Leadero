@@ -131,7 +131,7 @@ const handlers = {
     maxResults?: number;
   }): Promise<any> {
     const maxResults = args.maxResults || 200;
-    let itemIds: number[] = [];
+    let itemIds: number[];
 
     if (args.collectionId) {
       const collection = await Zotero.Collections.getAsync(args.collectionId);
@@ -349,7 +349,7 @@ const handlers = {
 
           const ext = currentPath.includes(".") ? currentPath.slice(currentPath.lastIndexOf(".")) : "";
           // Clean invalid characters
-          newName = (newName + ext).replace(/[\/\\:*?"<>|]/g, "_").replace(/\s+/g, " ").trim();
+          newName = (newName + ext).replace(/[/\\:*?"<>|]/g, "_").replace(/\s+/g, " ").trim();
 
           const currentName = currentPath.includes("/") ? currentPath.slice(currentPath.lastIndexOf("/") + 1) :
                               currentPath.slice(currentPath.lastIndexOf("\\") + 1);

@@ -25,7 +25,7 @@ export async function loadAttachmentSpec(attachmentItemId: number): Promise<stri
 
   const ext = file.split(".").pop()?.toLowerCase() || "";
 
-  let text = "";
+  let text: string;
   switch (ext) {
     case "pdf":
       text = await extractFromPdf(attachmentItemId);

@@ -156,7 +156,7 @@ export async function searchSessionsWithSnippets(
 
   sql += " GROUP BY s.id ORDER BY s.updated_at DESC LIMIT 100";
 
-  const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
+  const rows = (await Zotero.DB.queryAsync(sql, params)) as unknown[];
   if (!rows || rows.length === 0) return [];
 
   return rows.map((row: any) => ({

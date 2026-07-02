@@ -676,36 +676,40 @@ class CiteManager {
       const itemType = item.getField("itemType") || "";
 
       switch (style.toLowerCase()) {
-        case "mla":
+        case "mla": {
           const mlaAuthors = creators.slice(0, 3).map((c: any) => {
             const lastName = c.lastName || "";
             const firstName = c.firstName || "";
             return `${firstName} ${lastName}`;
           }).join(", ");
           return `${mlaAuthors.length > 3 ? `${mlaAuthors.split(", ")[0]} et al.` : mlaAuthors}. "${title}." ${year}.`;
+        }
 
-        case "chicago":
+        case "chicago": {
           const chicagoAuthors = creators.slice(0, 3).map((c: any) => {
             const lastName = c.lastName || "";
             const firstName = c.firstName || "";
             return `${lastName}, ${firstName}`;
           }).join(", ");
           return `${chicagoAuthors}. "${title}." ${year}.`;
+        }
 
         case "harvard1":
           return `${authors} (${year}) ${title}.`;
 
-        case "vancouver":
+        case "vancouver": {
           const vancAuthors = creators.slice(0, 6).map((c: any) => c.lastName || "").join(", ");
           return `${vancAuthors}${creators.length > 6 ? " et al" : ""}. ${title}. ${year};`;
+        }
 
-        case "ieee":
+        case "ieee": {
           const ieeeAuthors = creators.slice(0, 6).map((c: any) => {
             const initials = c.firstName ? c.firstName.split(" ").map((n: string) => n[0].toUpperCase()).join(". ") + "." : "";
             const lastName = c.lastName || "";
             return `${initials} ${lastName}`;
           }).join(", ");
           return `${ieeeAuthors}, "${title}," ${year}.`;
+        }
 
         case "gb7714-2015":
         case "gb7714-2015-numeric":

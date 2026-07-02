@@ -7,8 +7,8 @@
 import React from 'react';
 import {
   SearchIcon, FileTextIcon, PlusIcon, EditIcon, TrashIcon, NoteIcon,
-  CodeIcon, BookIcon, TagIcon, BrainIcon, BoltIcon, DownloadIcon,
-  CheckIcon, TerminalIcon, RefreshIcon, RssIcon, ChevronDownIcon,
+  CodeIcon, BookIcon, BrainIcon, DownloadIcon,
+  CheckIcon, TerminalIcon, RefreshIcon, RssIcon,
 } from '../../../utils/icons';
 import { getString } from '../../../utils/locale';
 

@@ -22,13 +22,13 @@ class ProtocolSchema {
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
-    let currentVersion = 0;
+    let currentVersion: number;
     try {
       const versionRows = await Zotero.DB.queryAsync(
         "SELECT version FROM leadero_schema_versions WHERE name = ?",
         [SCHEMA_NAME]
       );
-      currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+      currentVersion = ((versionRows as unknown[])[0] as any)?.version ?? 0;
     } catch {
       currentVersion = 0;
     }

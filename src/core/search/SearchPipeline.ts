@@ -586,7 +586,7 @@ class SearchPipeline {
             }
             return res;
           })
-          .catch(() => ({ articles: [] as any[] }));
+          .catch(() => ({ articles: [] as unknown[] }));
       });
     });
 

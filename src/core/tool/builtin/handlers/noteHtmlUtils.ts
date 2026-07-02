@@ -154,6 +154,7 @@ export function replaceInTextNodes(
             before +
             escapedText +
             (node.textContent || "").substring(localStart + replaceLen);
+          /* eslint-disable-next-line no-useless-assignment -- flag controls next loop iteration */
           foundStart = true;
           break;
         } else {
@@ -170,7 +171,7 @@ export function replaceInTextNodes(
         node.textContent =
           escapedText.substring(escapedText.length - remaining) +
           (node.textContent || "").substring(remaining);
-        remaining = 0;
+        // remaining consumed; break exits loop
         break;
       } else {
         node.textContent = escapedText.substring(

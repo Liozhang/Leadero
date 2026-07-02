@@ -62,7 +62,7 @@ function canonicalMetadata(raw: Record<string, any>): Record<string, string> {
   for (const k of FIELDS_FOR_HASH) {
     if (raw[k] === undefined || raw[k] === null) continue;
     const v = Array.isArray(raw[k])
-      ? (raw[k] as any[]).map((c) => c?.lastName || c?.name || String(c)).join('; ')
+      ? (raw[k] as unknown[]).map((c: any) => c?.lastName || c?.name || String(c)).join('; ')
       : String(raw[k]);
     out[k] = v;
   }

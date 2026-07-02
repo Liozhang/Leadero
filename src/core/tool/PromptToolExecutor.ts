@@ -49,7 +49,7 @@ function escapeRegex(str: string): string {
 // ── Shell command execution ──
 
 /** Inline shell pattern: !`command` */
-const INLINE_SHELL_RE = /(?<=^|\s)!\`([^`]+)\`/gm;
+const INLINE_SHELL_RE = /(?<=^|\s)!`([^`]+)`/gm;
 
 /** Block shell pattern: ```! command ``` */
 const BLOCK_SHELL_RE = /```\s*!\s*\n([\s\S]*?)\n```/g;

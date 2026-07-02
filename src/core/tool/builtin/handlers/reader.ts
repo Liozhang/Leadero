@@ -14,7 +14,7 @@ const handlers = {
       date: item.getField("date"),
       selectedText: args.text,
       pageLabel: args.pageLabel || "unknown",
-      nearbyAnnotations: [] as any[],
+      nearbyAnnotations: [] as unknown[],
     };
 
     // Get annotations from the same page if pageLabel provided

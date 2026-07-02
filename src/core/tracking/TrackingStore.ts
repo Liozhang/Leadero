@@ -140,6 +140,7 @@ export async function listAllTracks(): Promise<TrackedItem[]> {
     try {
       out.push(JSON.parse(row.data) as TrackedItem);
     } catch {
+      // Ignore corrupt track data
     }
   }
   return out;
@@ -156,6 +157,7 @@ export async function listActiveTracks(): Promise<TrackedItem[]> {
     try {
       out.push(JSON.parse(row.data) as TrackedItem);
     } catch {
+      // Ignore corrupt track data
     }
   }
   return out;
@@ -291,6 +293,7 @@ export async function listEvents(
     try {
       out.push(JSON.parse(row.data) as ItemChangeEvent);
     } catch {
+      // Ignore corrupt event data
     }
   }
   return out;

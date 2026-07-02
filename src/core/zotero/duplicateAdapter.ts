@@ -21,7 +21,7 @@
 
 import type { DuplicateSet, DuplicateItem, MergeResult } from "../../types/duplicates";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 type AnyZotero = any;
 
 const Zotero = (globalThis as any).Zotero;
@@ -194,7 +194,7 @@ class DuplicateAdapterClass {
     const skippedAttachments: string[] = [];
 
     // Pre-fetch attachments outside transaction
-    let attachmentsToMove: any[] = [];
+    const attachmentsToMove: any[] = [];
     if (mergeAttachments) {
       const existingNames = await this.getAttachmentNameSet(primaryItemID);
       const attachments = await (Zotero as AnyZotero).Attachments.getByItem(secondaryItemID);

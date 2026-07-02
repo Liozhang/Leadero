@@ -41,7 +41,7 @@ class NoteVersionStore {
           "SELECT version FROM leadero_schema_versions WHERE name = ?",
           [SCHEMA_VERSION_NAME],
         );
-        const currentVersion = (rows as any[])?.[0]?.version ?? 0;
+        const currentVersion = (((rows as unknown[]))[0] as any)?.version ?? 0;
 
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS ${TABLE} (
@@ -204,7 +204,7 @@ class NoteVersionStore {
         `SELECT COUNT(*) AS cnt FROM ${TABLE}
          WHERE note_id NOT IN (SELECT itemID FROM itemNotes)`,
       );
-      const count = (countRows as any[])?.[0]?.cnt ?? 0;
+      const count = (((countRows as unknown[]))[0] as any)?.cnt ?? 0;
       if (count === 0) return 0;
       await Zotero.DB.queryAsync(
         `DELETE FROM ${TABLE}

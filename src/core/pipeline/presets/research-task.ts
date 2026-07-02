@@ -169,7 +169,7 @@ const writingHooks: PhaseHooks = {
         const resultObj = typeof result === 'string' ? JSON.parse(result || '{}') : (result || {});
         const query = argsObj?.query || '';
         const items = resultObj?.items || resultObj?.articles || resultObj?.data || [];
-        const finding = (items as any[])
+        const finding = (items as unknown[])
           .slice(0, 3)
           .map((it: any) => it.title || it.name || '')
           .filter(Boolean)
@@ -770,7 +770,7 @@ export const researchTaskPreset: PipelinePreset = {
   beforePipeline: async (config, sessionId) => {
     let outputCollectionId: number | undefined;
     let subCollectionId: number | undefined;
-    let preMessage: string | undefined;
+    const preMessage: string | undefined = undefined;
     const initialState: Record<string, any> = {};
 
     try {

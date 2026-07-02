@@ -121,7 +121,7 @@ class DomainSchema {
         const versionRows = await Zotero.DB.queryAsync(
           "SELECT version FROM leadero_schema_versions WHERE name = ?", ["domain"]
         );
-        const currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+        const currentVersion = (((versionRows as unknown[]))[0] as any)?.version ?? 0;
 
         // ── v2: leadero_entity_evidence + leadero_mining_runs + domain columns ──
         if (currentVersion < 2) {
@@ -179,7 +179,7 @@ class DomainSchema {
           const cols = await Zotero.DB.queryAsync(
             "PRAGMA table_info(leadero_domains)"
           );
-          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
           if (!colNames.has("last_mining_run_id")) {
             await Zotero.DB.queryAsync(
               "ALTER TABLE leadero_domains ADD COLUMN last_mining_run_id TEXT"
@@ -212,7 +212,7 @@ class DomainSchema {
           const cols = await Zotero.DB.queryAsync(
             "PRAGMA table_info(leadero_domains)"
           );
-          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
           if (!colNames.has("collection_id")) {
             await Zotero.DB.queryAsync(
               "ALTER TABLE leadero_domains ADD COLUMN collection_id INTEGER"

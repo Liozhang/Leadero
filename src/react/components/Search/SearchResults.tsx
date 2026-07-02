@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import { formatRelativeTime } from '../../utils/locale';
 import { CloseIcon } from '../../utils/icons';

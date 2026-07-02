@@ -151,11 +151,11 @@ const handlers = {
 
     // Direct: find items whose relations point to us
     const sql = `SELECT itemID FROM itemRelations WHERE object = ?`;
-    const rows = await Zotero.DB.queryAsync(sql, [itemURI]) as any[];
+    const rows = await Zotero.DB.queryAsync(sql, [itemURI]) as unknown[];
 
     const backlinks: any[] = [];
     for (const row of rows) {
-      const sourceItem = Zotero.Items.get(row.itemID);
+      const sourceItem = Zotero.Items.get((row as any).itemID);
       if (!sourceItem || sourceItem.isNote() || sourceItem.isAttachment()) continue;
 
       // Find which predicate links to us
@@ -188,10 +188,10 @@ const handlers = {
         const currentItem = Zotero.Items.get(currentId);
         if (!currentItem) continue;
         const currentURI = Zotero.URI.getItemURI(currentItem);
-        const tRows = await Zotero.DB.queryAsync(sql, [currentURI]) as any[];
+        const tRows = await Zotero.DB.queryAsync(sql, [currentURI]) as unknown[];
         for (const tRow of tRows) {
-          if (visited.has(tRow.itemID)) continue;
-          const tItem = Zotero.Items.get(tRow.itemID);
+          if (visited.has((tRow as any).itemID)) continue;
+          const tItem = Zotero.Items.get((tRow as any).itemID);
           if (!tItem || tItem.isNote() || tItem.isAttachment()) continue;
           if (!backlinks.find(b => b.itemId === tItem.id)) {
             backlinks.push({
@@ -225,7 +225,7 @@ const handlers = {
       if (!col) throw new Error(`Collection ${args.collectionId} not found`);
       items = col.getChildItems();
     } else {
-      items = (await Zotero.Items.getAll(Zotero.Libraries.userLibraryID) as any[]).filter((i: any) => i.isRegularItem());
+      items = (await Zotero.Items.getAll(Zotero.Libraries.userLibraryID) as unknown[]).filter((i: any) => i.isRegularItem());
     }
 
     result.totalItems = items.length;

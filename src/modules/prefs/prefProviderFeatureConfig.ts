@@ -1,3 +1,5 @@
+// require() below breaks circular deps between pref modules (no static import cycle possible)
+/* eslint-disable @typescript-eslint/no-require-imports */
 import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import ConfigManager from "../../utils/config/ConfigManager";

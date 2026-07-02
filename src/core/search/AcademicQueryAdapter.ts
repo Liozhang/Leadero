@@ -201,7 +201,7 @@ export class AcademicQueryAdapter {
 
   /** Extract English keywords from query (including hyphenated terms like RNA-seq) */
   static extractKeywords(query: string): string[] {
-    const words = query.match(/[a-zA-Z][a-zA-Z0-9\-]{2,}/g) || [];
+    const words = query.match(/[a-zA-Z][a-zA-Z0-9-]{2,}/g) || [];
     return words.filter((w) => !STOP_WORDS.has(w.toLowerCase()));
   }
 

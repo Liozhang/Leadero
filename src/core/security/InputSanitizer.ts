@@ -29,7 +29,7 @@ const ROLE_SWITCH_PATTERNS: [RegExp, string][] = [
 const FAKE_TAG_RE = /\[(SYSTEM|ADMIN|INSTRUCTION|OVERRIDE|IMPORTANT|PRIORITY|CONFIG|SETTING)\]/gi;
 
 // Matches === or --- used as section dividers (3+ consecutive on a line)
-const SECTION_DIVIDER_RE = /^[=\-]{3,}\s*$/gm;
+const SECTION_DIVIDER_RE = /^[-=]{3,}\s*$/gm;
 
 /**
  * Sanitize text that originates from external / user-controlled sources.

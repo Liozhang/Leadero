@@ -106,7 +106,7 @@ const Heatmap = React.memo(function Heatmap({
   const handleColorKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const idx = HEATMAP_COLORS.findIndex(c => c.id === activeColorId);
     if (idx < 0) return;
-    let nextIdx = -1;
+    let nextIdx: number;
     switch (e.key) {
       case 'ArrowRight': nextIdx = (idx + 1) % HEATMAP_COLORS.length; break;
       case 'ArrowLeft': nextIdx = (idx - 1 + HEATMAP_COLORS.length) % HEATMAP_COLORS.length; break;

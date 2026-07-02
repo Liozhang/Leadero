@@ -437,7 +437,7 @@ function createCommonToolResultHandler(options?: {
           resultObj?.articles ||
           resultObj?.data ||
           [];
-        const finding = (items as any[])
+        const finding = (items as unknown[])
           .slice(0, 3)
           .map((it: any) => it.title || it.name || "")
           .filter(Boolean)

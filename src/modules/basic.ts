@@ -32,9 +32,7 @@ export function registerNotifier() {
         return;
       }
 
-      // Log important events for debugging
-      if (event === "add" || event === "modify") {
-      }
+      // Log important events for debugging (add/modify handled by ItemTracker)
 
       if (type === "item-tag" && event === "add") {
         const itemIDs = ids as number[];

@@ -54,9 +54,9 @@ class MarkdownToDocConverter {
     const tokens = marked.lexer(markdown) as TokenWithDepth[];
     const children: (Paragraph | Table)[] = [];
 
-    let inCodeBlock = false;
-    let codeBlockLines: string[] = [];
-    let codeBlockLang = "";
+    const inCodeBlock = false;
+    const codeBlockLines: string[] = [];
+    const codeBlockLang = "";
 
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];

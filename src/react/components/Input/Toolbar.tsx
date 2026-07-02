@@ -37,7 +37,7 @@ export interface ToolbarProps {
   onSendMessage?: (content: string) => void;
 }
 
-export function Toolbar({ onSendMessage }: ToolbarProps) {
+export function Toolbar({ _onSendMessage }: ToolbarProps) {
   const tools = useAtomValue(toolsAtom);
   const promptTemplates = useAtomValue(promptTemplatesAtom);
   const agents = useAtomValue(agentsAtom);

@@ -352,6 +352,7 @@ class AICacheManager {
     }
 
     if (cleaned > 0) {
+      // Entries deleted above
     }
 
     return cleaned;

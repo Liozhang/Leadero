@@ -97,8 +97,8 @@ class PipelineStoreClass {
     const stepRows = (await Zotero.DB.queryAsync(
       `SELECT * FROM leadero_pipeline_steps WHERE pipeline_id = ? ORDER BY step_order`,
       [id]
-    )) as any[];
-    const steps: PipelineStep[] = stepRows.map(r => ({
+    )) as unknown[];
+    const steps: PipelineStep[] = stepRows.map((r: any) => ({
       id: r.id, order: r.step_order, protocolId: r.protocol_id || undefined,
       rawText: r.raw_text,
       parametersOverride: safeJsonParse(r.parameters_override, undefined),
@@ -126,8 +126,8 @@ class PipelineStoreClass {
       const stepRows = (await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_pipeline_steps WHERE pipeline_id = ? ORDER BY step_order`,
         [row.id]
-      )) as any[];
-      const steps: PipelineStep[] = stepRows.map(r => ({
+      )) as unknown[];
+      const steps: PipelineStep[] = stepRows.map((r: any) => ({
         id: r.id, order: r.step_order, protocolId: r.protocol_id || undefined,
         rawText: r.raw_text,
         parametersOverride: safeJsonParse(r.parameters_override, undefined),

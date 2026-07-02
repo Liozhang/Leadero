@@ -8,8 +8,8 @@ import { NULL_WIN } from "./prefUtils";
 
 // ---------- Private state ----------
 
-let copilotLoginCancelled = { value: false };
-let codexLoginCancelled = { value: false };
+const copilotLoginCancelled = { value: false };
+const codexLoginCancelled = { value: false };
 
 // ---------- Auth helpers ----------
 

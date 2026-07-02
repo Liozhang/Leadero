@@ -80,8 +80,6 @@ class TaskManager {
     }
 
     const task = await TaskStore.update(id, options);
-    if (task) {
-    }
     return task;
   }
 
@@ -89,8 +87,6 @@ class TaskManager {
     await this.ensureInitialized();
 
     const success = await TaskStore.delete(id);
-    if (success) {
-    }
     return success;
   }
 

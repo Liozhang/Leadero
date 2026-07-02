@@ -144,7 +144,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
     : breakdownView === 'soul' ? stats.bySoul
     : breakdownView === 'item' ? (stats.byItem ?? [])
     : (stats.byCollection ?? [])
-  ) as any[] | undefined : undefined;
+  ) as unknown[] | undefined : undefined;
 
   const isCostView = breakdownView === 'model' || breakdownView === 'feature' || breakdownView === 'soul';
 

@@ -94,7 +94,7 @@ function detectFromTextBlocks(
 
     if (!signal1 && !signal3) continue;
 
-    let confidence = 0;
+    let confidence: number;
     if (signal1 && signal3) confidence = 0.9;
     else if (signal1) confidence = 0.6;
     else confidence = 0.5;

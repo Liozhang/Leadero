@@ -719,7 +719,7 @@ ${historySection}
     const concepts: string[] = [];
 
     // Extract English keywords (>=4 chars, exclude stop words)
-    const enKeywords = (query.match(/[a-zA-Z][a-zA-Z0-9\-]{3,}/g) || [])
+    const enKeywords = (query.match(/[a-zA-Z][a-zA-Z0-9-]{3,}/g) || [])
       .filter((w) => !QUERY_EXPANSION_STOP_WORDS.has(w.toLowerCase()));
 
     // Extract Chinese bigrams

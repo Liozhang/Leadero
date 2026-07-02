@@ -36,7 +36,7 @@ const SECTION_HEADING_PATTERNS: Array<{ pattern: RegExp; level: number }> = [
   { pattern: /^(supplementary(\s+(material|information))?|补充材料)\s*$/i, level: 2 },
   // Numbered sections: "1. Introduction", "1.Introduction" (no space after dot)
   { pattern: /^\d+\.\s*[A-Z\u4e00-\u9fff]/, level: 2 },
-  { pattern: /^\d+\.\d+[\.\s]*[A-Z\u4e00-\u9fff]/, level: 3 },
+  { pattern: /^\d+\.\d+[.\s]*[A-Z\u4e00-\u9fff]/, level: 3 },
   // Parenthetical numbering: "(1) Introduction", "1) Introduction"
   { pattern: /^\(?\d+\)\s+[A-Z\u4e00-\u9fff]/, level: 2 },
   { pattern: /^\(?\d+\.\d+\)\s+[A-Z\u4e00-\u9fff]/, level: 3 },

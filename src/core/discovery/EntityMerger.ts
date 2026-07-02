@@ -31,7 +31,7 @@ export interface MergeCandidate {
 function wordSimilarity(a: string, b: string): number {
   const tokenize = (s: string): Set<string> => {
     return new Set(
-      s.toLowerCase().split(/[\s,;.:\-()\/\u3000-\u303F\uFF00-\uFFEF]+/).filter(w => w.length >= 2),
+      s.toLowerCase().split(/[\s,;.:()/\u3000-\u303F\uFF00-\uFFEF]+/).filter(w => w.length >= 2),
     );
   };
   const setA = tokenize(a);

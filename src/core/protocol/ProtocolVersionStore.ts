@@ -18,8 +18,8 @@ class ProtocolVersionStoreClass {
     const rows = (await Zotero.DB.queryAsync(
       `SELECT * FROM leadero_protocol_versions WHERE protocol_id = ? ORDER BY version DESC`,
       [protocolId]
-    )) as any[];
-    return rows.map(r => ({
+    )) as unknown[];
+    return (rows as any[]).map(r => ({
       id: r.id,
       protocolId: r.protocol_id,
       version: r.version,
@@ -34,10 +34,10 @@ class ProtocolVersionStoreClass {
     const rows = (await Zotero.DB.queryAsync(
       `SELECT snapshot FROM leadero_protocol_versions WHERE protocol_id = ? AND version = ?`,
       [protocolId, version]
-    )) as any[];
+    )) as unknown[];
     if (rows.length === 0) return false;
 
-    const snapshot = safeJsonParse<Protocol | null>(rows[0].snapshot, null);
+    const snapshot = safeJsonParse<Protocol | null>((rows as any[])[0].snapshot, null);
     if (!snapshot) return false;
     await ProtocolStore.update(protocolId, {
       name: snapshot.name,

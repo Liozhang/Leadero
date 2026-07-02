@@ -2,9 +2,9 @@
  * SearchBar — Full-text search input with history dropdown.
  */
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom, searchHistoryAtom } from '../../atoms/search';
+import React, { useState, useRef } from 'react';
+import { useAtomValue } from 'jotai';
+import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
@@ -17,11 +17,11 @@ export interface SearchBarProps {
   onClose?: () => void;
 }
 
-export function SearchBar({ onSearch, onNavigate, onClose }: SearchBarProps) {
+export function SearchBar({ onSearch, _onNavigate, onClose }: SearchBarProps) {
   const query = useAtomValue(searchQueryAtom);
   const setQuery = useSetAtom(searchQueryAtom);
-  const results = useAtomValue(searchResultsAtom);
-  const matchIndex = useAtomValue(searchMatchIndexAtom);
+  const _results = useAtomValue(searchResultsAtom);
+  const _matchIndex = useAtomValue(searchMatchIndexAtom);
   const { history, add, remove, clear } = useSearchHistory();
   const [showHistory, setShowHistory] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);

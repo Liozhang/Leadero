@@ -93,7 +93,7 @@ const EMPTY_SEMANTIC: SemanticProgress = {
 function buildSemanticProgress(state: RunState): SemanticProgress {
   // Evidence count — adapter may be absent during early phases or project preset.
   const adapter = state.mutable._evidence as { getEntries?: () => any[] } | undefined;
-  let evidenceCount = 0;
+  let evidenceCount: number;
   try {
     evidenceCount = adapter?.getEntries?.()?.length ?? 0;
   } catch {

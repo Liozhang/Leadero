@@ -143,10 +143,10 @@ function mountDashboard(
   }).catch(render);
 }
 
-let roots = new Map<HTMLElement, Root>();
+const roots = new Map<HTMLElement, Root>();
 
 /** Check if a root's container is still attached to the DOM */
-function isRootAlive(container: HTMLElement): boolean {
+function _isRootAlive(container: HTMLElement): boolean {
   return container.isConnected;
 }
 
@@ -313,7 +313,7 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       }
       (window as any).__bridge = null;
     }
-    let initTimeout = window.setTimeout(() => {
+    const initTimeout = window.setTimeout(() => {
       window.removeEventListener('message', onInit);
       // Show error feedback instead of leaving GlobeSpinner forever
       root.render(

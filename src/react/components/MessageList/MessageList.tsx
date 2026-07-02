@@ -9,7 +9,7 @@ import React, { useMemo, useCallback, useRef, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
 import { messagesAtom, isExecutingAtom, addToastAtom, streamingContentAtom, visibleMessageCountAtom } from '../../atoms/chat';
 import { executionStateAtom } from '../../atoms/agent';
-import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE } from '../../atoms/agent';
+import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
 import { inChatSearchQueryAtom, inChatSearchCountAtom } from '../../atoms/search';
 import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
@@ -30,7 +30,6 @@ import { getString } from '../../utils/locale';
 import { countMatches } from '../../utils/highlight';
 import type { ApprovalDecision } from '../../atoms/agent';
 import type { ArticleResult } from '../../atoms/agent';
-import type { AgentRun } from '../../utils/messageGrouping';
 
 export interface MessageListProps {
   sessionId: string;

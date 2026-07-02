@@ -126,7 +126,7 @@ const crud = {
     maxResults?: number;
   }): Promise<any> {
     const maxResults = args.maxResults || 50;
-    let itemIds: number[] = [];
+    let itemIds: number[];
 
     if (args.collectionId) {
       const collection = await Zotero.Collections.getAsync(args.collectionId);

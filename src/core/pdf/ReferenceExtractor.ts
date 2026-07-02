@@ -81,7 +81,7 @@ interface MergedEntry {
 
 // ─── DOI / arXiv / URL patterns (aligned with reference-extractor.ts) ─
 
-const DOI_PATTERN = /10\.\d{4,9}\/[\w\.\-\/\(\)\[\]%]+/gi;
+const DOI_PATTERN = /10\.\d{4,9}\/[\w./\-()[\]%]+/gi;
 const ARXIV_PATTERN = /(?:arXiv[:\s]*)?(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
 const URL_PATTERN = /https?:\/\/[^\s,;)\]}>]+/gi;
 const YEAR_PATTERN = /(?:19|20)\d{2}/g;
@@ -111,7 +111,7 @@ function extractYear(text: string): string | undefined {
 function extractTitle(text: string): string | undefined {
   const cleaned = text.replace(/^\s*\[\d+\]\s*/, "").replace(/^\s*【\d+】\s*/, "")
     .replace(/^\s*\d+\.\s*/, "").replace(/^\s*\d+\)\s*/, "").trim();
-  const m = cleaned.match(/(?:\(\d{4}\)|\d{4}[\.\s])\.?\s*([^.]+?)\./);
+  const m = cleaned.match(/(?:\(\d{4}\)|\d{4}[.\s])\.?\s*([^.]+?)\./);
   return m ? m[1].trim() : undefined;
 }
 

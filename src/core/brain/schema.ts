@@ -29,7 +29,7 @@ class BrainSchema {
         "SELECT version FROM leadero_schema_versions WHERE name = ?",
         ["brain"]
       );
-      currentVersion = (versionRows as any[])?.[0]?.version ?? 0;
+      currentVersion = (((versionRows as unknown[]))[0] as any)?.version ?? 0;
     } catch {
       // Table may not exist yet on first run; treat as v0 and let the
       // transaction below create it.
@@ -121,7 +121,7 @@ class BrainSchema {
           const cols = await Zotero.DB.queryAsync(
             "PRAGMA table_info(leadero_academic_knowledge)"
           );
-          const colNames = new Set((cols as any[]).map((c: any) => c.name));
+          const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
 
           const migrations: Array<[string, string]> = [
             ["source_item_ids", "TEXT"],

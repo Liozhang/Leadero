@@ -55,7 +55,7 @@ export function useProgressEvents(sessionId: string) {
     if (!isCritical && eventSessionId != null && eventSessionId !== '' && eventSessionId !== currentSessionId) return;
 
     switch (type) {
-      case 'execution_start':
+      case 'execution_start': {
         store.set(isExecutingAtom, true);
         store.set(executionStateAtom, 'thinking');
         store.set(progressStepsAtom, []);
@@ -84,7 +84,7 @@ export function useProgressEvents(sessionId: string) {
             store.set(bypassModeActiveAtom, true);
             return;
           }
-          let active = false;
+          let active: boolean;
           try {
             const parsed = JSON.parse(whitelist ?? '[]');
             active = Array.isArray(parsed) && parsed.length > 0;
@@ -94,6 +94,7 @@ export function useProgressEvents(sessionId: string) {
           store.set(bypassModeActiveAtom, active);
         }).catch(() => {});
         break;
+      }
 
       case 'iteration': {
         // Set execution state based on iteration info status
@@ -310,7 +311,7 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
 
-      case 'approval_resolved':
+      case 'approval_resolved': {
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         // Restore executing state after approval (tools are still running)
         const currentExecState = store.get(executionStateAtom);
@@ -318,6 +319,7 @@ export function useProgressEvents(sessionId: string) {
           store.set(executionStateAtom, 'executing');
         }
         break;
+      }
 
       case 'continuation_request': {
         const { continuationId, iterations } = detail;
@@ -495,7 +497,7 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps — store is a singleton from getStore()
+  }, []); // store is a singleton from getStore()
 
   // Token buffer: accumulate tokens in a closure variable and flush to atom
   // at ~150ms intervals. This prevents 30-50 full markdown parses/sec that
@@ -509,7 +511,7 @@ export function useProgressEvents(sessionId: string) {
       tokenBufferRef.current = '';
       store.set(streamingContentAtom, (prev: string) => prev + buffered);
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps — store is a singleton from getStore()
+  }, []); // store is a singleton from getStore()
 
   const handleStream = useCallback((event: any) => {
     const detail = event?.detail ?? event;
@@ -540,7 +542,7 @@ export function useProgressEvents(sessionId: string) {
         // Tool call progress — future: show inline tool execution
         break;
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps — store singleton, flushTokens stable ref
+  }, []); // store singleton, flushTokens stable ref
 
   useEffect(() => {
     // In iframe mode: events arrive via postMessage (routed through __bridge.on())
@@ -566,7 +568,7 @@ export function useProgressEvents(sessionId: string) {
         flushTimerRef.current = null;
       }
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps — handlers are stable (empty deps)
+  }, []); // handlers are stable (empty deps)
 }
 
 async function reloadMessages(

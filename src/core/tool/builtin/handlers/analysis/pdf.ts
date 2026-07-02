@@ -233,7 +233,7 @@ const handlers = {
 
     // Load format specification
     const specSource = args.specSource || "";
-    let specText = "";
+    let specText: string;
 
     if (specSource === "custom") {
       specText = args.specText || "";

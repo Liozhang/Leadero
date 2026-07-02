@@ -16,7 +16,7 @@ export async function initialize(): Promise<void> {
     const rows = await Zotero.DB.queryAsync(
       "SELECT version FROM leadero_schema_versions WHERE name = ?", ["agent"]
     );
-    const currentVersion = (rows as any[])?.[0]?.version ?? 0;
+    const currentVersion = ((rows as unknown[])[0] as any)?.version ?? 0;
 
     if (currentVersion < SCHEMA_VERSION) {
       await Zotero.DB.queryAsync(

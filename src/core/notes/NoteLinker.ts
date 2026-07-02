@@ -37,7 +37,7 @@ class NoteLinker {
           "SELECT version FROM leadero_schema_versions WHERE name = ?",
           [SCHEMA_VERSION_NAME],
         );
-        const currentVersion = (rows as any[])?.[0]?.version ?? 0;
+        const currentVersion = (((rows as unknown[]))[0] as any)?.version ?? 0;
 
         await Zotero.DB.queryAsync(
           "CREATE TABLE IF NOT EXISTS " + LINKS_TABLE + " (" +

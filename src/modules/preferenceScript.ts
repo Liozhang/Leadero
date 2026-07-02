@@ -186,16 +186,16 @@ function initToggleGating(doc: Document, parentId: string, childIds: string[]): 
 
   const children = childIds
     .map(id => doc.getElementById(id))
-    .filter(Boolean) as any[];
+    .filter(Boolean) as unknown[];
 
   const updateState = () => {
     const enabled = !!parent.checked;
     for (const child of children) {
-      if ('disabled' in child) {
-        child.disabled = !enabled;
+      if ('disabled' in (child as any)) {
+        (child as any).disabled = !enabled;
       }
       // Sync .pref-checkbox-disabled on wrapping label for CSS fallback (no :has())
-      const wrapper = child.closest('label.pref-checkbox') as HTMLElement | null;
+      const wrapper = (child as any).closest('label.pref-checkbox') as HTMLElement | null;
       if (wrapper) {
         wrapper.classList.toggle('pref-checkbox-disabled', !enabled);
       }

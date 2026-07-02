@@ -106,6 +106,8 @@ class HookManager {
    * Save hook configuration.
    */
   saveHooks(hooks: HookConfig[]): void {
+    // require() to avoid circular dep with prefs module
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { setPref } = require("../../utils/prefs") as any;
     setPref("hooks.config", JSON.stringify(hooks));
   }

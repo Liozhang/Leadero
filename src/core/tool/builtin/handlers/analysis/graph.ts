@@ -228,7 +228,7 @@ const handlers = {
     const maxPassages = args.maxPassages || 5;
 
     // Determine search scope
-    let attachmentIds: number[] = [];
+    let attachmentIds: number[];
     if (args.itemId) {
       const item = Zotero.Items.get(args.itemId);
       if (!item) throw new Error(`Item ${args.itemId} not found`);
@@ -256,18 +256,18 @@ const handlers = {
       const items = attachmentIds.map((id: number) => Zotero.Items.get(id)).filter(Boolean);
       try {
         const matches = await Fulltext.findTextInItems(items, args.question, "phrase");
-        for (const m of matches as any[]) {
-          const att = Zotero.Items.get(m.id);
+        for (const m of matches as unknown[]) {
+          const att = Zotero.Items.get((m as any).id);
           if (!att) continue;
           const parent = att.parentItem;
-          const snippet = (m.match || "").trim();
+          const snippet = ((m as any).match || "").trim();
           if (snippet.length > 0) {
             passages.push({
               itemId: parent ? parent.id : att.id,
               title: parent ? parent.getField("title") : att.getField("title"),
               snippet,
               source: "fulltext",
-              page: m.page || null,
+              page: (m as any).page || null,
             });
           }
         }

@@ -35,7 +35,7 @@ export interface SessionPaneProps {
   onSelectSession?: (id: string) => void;
 }
 
-export function SessionPane({ location, onSelectSession }: SessionPaneProps) {
+export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
   const sessions = useAtomValue(sessionsAtom);
   const groupBy = useAtomValue(groupByAtom);
   const filterQuery = useAtomValue(sidebarFilterAtom);

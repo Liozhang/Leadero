@@ -57,7 +57,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
   const { navigate, add, setDraft, resetIndex } = useInputHistory();
   const isExecuting = useAtomValue(isExecutingAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
-  const undoState = useAtomValue(undoStateAtom);
+  const _undoState = useAtomValue(undoStateAtom);
   const bypassActive = useAtomValue(bypassModeActiveAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setUndoState = useSetAtom(undoStateAtom);

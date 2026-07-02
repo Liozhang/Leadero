@@ -79,7 +79,7 @@ export class ClipboardManager {
         return null;
       } catch (error: any) {
         if (error.name === "NotAllowedError") {
-          throw new Error("clipboard-permission-denied");
+          throw new Error("clipboard-permission-denied", { cause: error });
         }
       }
     }

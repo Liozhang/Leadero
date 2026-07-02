@@ -301,7 +301,7 @@ const handlers = {
     }
   },
 
-  async chatGetStats(_args: {}): Promise<any> {
+  async chatGetStats(_args: unknown): Promise<any> {
     try {
       const { default: chatHistoryStore } = await import("../../../memory/ChatHistoryStore");
       await chatHistoryStore.initialize();

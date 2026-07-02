@@ -41,7 +41,7 @@ export async function buildInitialMessages(
     input.conversationHistory,
     { maxRounds: undefined, mode, customInstructions: input.customInstructions, sessionSummary },
   );
-  let messages = built.messages;
+  const messages = built.messages;
   const systemBlocks = built.systemBlocks;
 
   // Time-gap micro-compact: when resuming a long conversation after idle,

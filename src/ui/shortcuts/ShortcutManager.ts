@@ -109,8 +109,7 @@ class ShortcutManager {
   }
 
   unregister(id: string): void {
-    if (this.shortcuts.delete(id)) {
-    }
+    this.shortcuts.delete(id);
   }
 
   async trigger(id: string): Promise<void> {
@@ -333,21 +332,23 @@ class ShortcutManager {
       case "global":
         return true;
 
-      case "chat":
+      case "chat": {
         // Check if chat window/panel is focused
         const activeWindow = (globalThis as any).window?.document.activeElement;
         return (
           activeWindow?.closest?.("#leadero-chat") !== null ||
           activeWindow?.closest?.(".leadero-chat") !== null
         );
+      }
 
       case "reader":
         return (Zotero as any).Zotero_Tabs?.selectedType === "reader";
 
-      case "library":
+      case "library": {
         // Check if library view is active
         const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
         return zoteroPane !== null;
+      }
 
       default:
         return true;

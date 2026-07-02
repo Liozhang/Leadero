@@ -73,7 +73,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     })();
 
     return () => { cancelled = true; };
-  }, [location, activeSession]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location, activeSession]);
 
   // Handle pending reader action (auto-send when ChatPane mounts with reader context)
   useEffect(() => {
@@ -108,7 +108,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [location]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location]);
 
   /** Map a backend ResearchSession to the UI PausedSession shape */
   function mapToPausedSession(s: any): PausedSession {
@@ -125,7 +125,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
   useEffect(() => {
     if (researchState?.phase === 'paused' && api?.research?.listPausedSessions) {
       api.research.listPausedSessions().then((paused) => {
-        setPausedSessions((paused as any[]).map(mapToPausedSession));
+        setPausedSessions((paused as unknown[]).map(mapToPausedSession));
       }).catch(() => {});
     }
   }, [researchState?.phase, api]);
@@ -152,7 +152,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
       }
       const paused = await api.research.listPausedSessions();
       if (paused.length > 0) {
-        setPausedSessions((paused as any[]).map(mapToPausedSession));
+        setPausedSessions((paused as unknown[]).map(mapToPausedSession));
         getStore().set(researchStateAtom, { phase: 'paused' });
       } else {
         addSystemMessage(getString('research-usage'));

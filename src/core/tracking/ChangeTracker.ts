@@ -342,7 +342,7 @@ export class ChangeTracker {
   }
 
   static async checkAllActive(): Promise<void> {
-    let tracks: TrackedItem[] = [];
+    let tracks: TrackedItem[];
     try {
       tracks = await Store.listActiveTracks();
     } catch {

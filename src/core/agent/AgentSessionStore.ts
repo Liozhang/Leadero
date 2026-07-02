@@ -41,8 +41,8 @@ class AgentSessionStore {
     const versionRows = (await Zotero.DB.queryAsync(
       "SELECT version FROM leadero_schema_versions WHERE name = ?",
       ["agentSession"]
-    )) as any[];
-    const currentVersion = versionRows?.[0]?.version ?? 0;
+    )) as unknown[];
+    const currentVersion = ((versionRows as unknown[])[0] as any)?.version ?? 0;
 
     if (currentVersion < SCHEMA_VERSION) {
       await this.createTables();
@@ -50,7 +50,7 @@ class AgentSessionStore {
       // Table exists — still check column integrity (in case of partial migration)
       const tableExists = (await Zotero.DB.queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'"
-      )) as any[];
+      )) as unknown[];
       if (tableExists.length === 0) {
         await this.createTables();
       }
@@ -184,7 +184,7 @@ class AgentSessionStore {
       const cols = await Zotero.DB.queryAsync(
         "PRAGMA table_info(leadero_agent_sessions)"
       );
-      const colNames = new Set((cols as any[]).map((c: any) => c.name));
+      const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
       if (!colNames.has("updated_at")) {
         await Zotero.DB.queryAsync(
           "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
@@ -275,7 +275,7 @@ class AgentSessionStore {
     const rows = (await Zotero.DB.queryAsync(
       "SELECT * FROM leadero_agent_sessions WHERE id = ?",
       [id]
-    )) as any[];
+    )) as unknown[];
 
     if (!rows || rows.length === 0) return null;
     return this.rowToSession(rows[0]);
@@ -300,7 +300,7 @@ class AgentSessionStore {
 
     sql += " ORDER BY created_at ASC";
 
-    const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as unknown[];
     return (rows || []).map((r) => this.rowToSession(r));
   }
 
@@ -321,7 +321,7 @@ class AgentSessionStore {
       params.push(limit);
     }
 
-    const rows = (await Zotero.DB.queryAsync(sql, params)) as any[];
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as unknown[];
     return (rows || []).map((r) => this.rowToSession(r));
   }
 
@@ -565,7 +565,7 @@ class AgentSessionStore {
         ORDER BY created_at ASC
       `,
       [leaderSessionId, Date.now()]
-    )) as any[];
+    )) as unknown[];
 
     return rows || [];
   }

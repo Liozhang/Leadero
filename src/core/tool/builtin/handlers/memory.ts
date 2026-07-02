@@ -22,7 +22,7 @@ const handlers = {
     }
   },
 
-  async extractUserProfile(_args: {}, _context?: any): Promise<{
+  async extractUserProfile(_args: unknown, _context?: any): Promise<{
     success: boolean;
     dimensions?: Record<string, { score: number; summary: string; observations: string[] }>;
     facts?: Array<{ key: string; value: string }>;
@@ -108,7 +108,7 @@ const handlers = {
     }
   },
 
-  async clearUserProfile(_args: {}, _context?: any): Promise<{ success: boolean; error?: string }> {
+  async clearUserProfile(_args: unknown, _context?: any): Promise<{ success: boolean; error?: string }> {
     try {
       const ProfileManager = (await import("../../../memory/ProfileManager")).default;
       await ProfileManager.clearProfile();

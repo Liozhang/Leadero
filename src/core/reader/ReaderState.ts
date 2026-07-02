@@ -38,7 +38,7 @@ class ReaderStateManager {
     updates: Partial<ExtendedTabInfo>
   ): Promise<boolean> {
     try {
-      let currentState = await this.getReadingState(readerInstanceID) || {};
+      const currentState = await this.getReadingState(readerInstanceID) || {};
 
       const newState: ExtendedTabInfo = {
         ...currentState,
@@ -117,7 +117,7 @@ class ReaderStateManager {
       case "question":
         updates.questionsAsked = (aiState.questionsAsked ?? 0) + 1;
         break;
-      case "analysis":
+      case "analysis": {
         updates.aiAnalysisComplete = true;
         // Recalculate progress based on interactions
         const totalInteractions =
@@ -126,6 +126,7 @@ class ReaderStateManager {
           (aiState.questionsAsked ?? 0);
         updates.aiProgress = Math.min(1, totalInteractions / 10); // Assume 10 interactions = complete
         break;
+      }
     }
 
     await this.updateAIState(readerInstanceID, updates);
@@ -238,6 +239,7 @@ class ReaderStateManager {
     }
 
     if (toDelete.length > 0) {
+      // IDs were already deleted from cache above
     }
   }
 }

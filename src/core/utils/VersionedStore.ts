@@ -49,7 +49,7 @@ abstract class VersionedStore {
         "SELECT version FROM leadero_schema_versions WHERE name = ?",
         [this.SCHEMA_NAME]
       );
-      currentVersion = (rows as any[])?.[0]?.version ?? 0;
+      currentVersion = ((rows as unknown[])[0] as any)?.version ?? 0;
     } catch {
       // Table may not exist on first install
     }

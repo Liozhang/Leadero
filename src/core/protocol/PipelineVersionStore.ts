@@ -18,8 +18,8 @@ class PipelineVersionStoreClass {
     const rows = (await Zotero.DB.queryAsync(
       `SELECT * FROM leadero_pipeline_versions WHERE pipeline_id = ? ORDER BY version DESC`,
       [pipelineId]
-    )) as any[];
-    return rows.map(r => ({
+    )) as unknown[];
+    return rows.map((r: any) => ({
       id: r.id,
       pipelineId: r.pipeline_id,
       version: r.version,
@@ -34,10 +34,10 @@ class PipelineVersionStoreClass {
     const rows = (await Zotero.DB.queryAsync(
       `SELECT snapshot FROM leadero_pipeline_versions WHERE pipeline_id = ? AND version = ?`,
       [pipelineId, version]
-    )) as any[];
+    )) as unknown[];
     if (rows.length === 0) return false;
 
-    const snapshot = safeJsonParse<Pipeline | null>(rows[0].snapshot, null);
+    const snapshot = safeJsonParse<Pipeline | null>((rows as any[])[0].snapshot, null);
     if (!snapshot || !snapshot.markdownSource) return false;
 
     await PipelineStore.updateMarkdown(pipelineId, snapshot.markdownSource, `恢复到 v${version}`);

@@ -30,7 +30,7 @@ const handlers = {
     const filters = { author: args.author, journal: args.journal, sort: args.sort };
 
     const promises = sources.map((source) =>
-      academicSearchHandlers.callSearchAPI(source, args.query, args.year, perApi, filters).catch(() => ({ articles: [] as any[] }))
+      academicSearchHandlers.callSearchAPI(source, args.query, args.year, perApi, filters).catch(() => ({ articles: [] as unknown[] }))
     );
     const results = await Promise.allSettled(promises);
 
@@ -69,7 +69,7 @@ const handlers = {
     const direction = args.direction || "both";
     const maxResults = Math.min(args.maxResults ?? 20, 50);
 
-    let paperId = "";
+    let paperId: string;
     if (args.doi) {
       paperId = `DOI:${args.doi.trim().replace(/^https?:\/\/doi\.org\//, "")}`;
     } else if (args.paperTitle) {

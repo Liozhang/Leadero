@@ -153,6 +153,7 @@ export class MathRenderer {
 
     // Regex match $...$ (inline, excluding already-matched $$)
     // Use negative lookahead to ensure it's not $$...$$
+    /* eslint-disable-next-line no-useless-escape */
     result = result.replace(/\$(?!\$)([^\$\n]+?)\$/g, (match, formula) => {
       const trimmed = formula.trim();
       if (!trimmed) return match;

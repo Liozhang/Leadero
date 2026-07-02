@@ -99,9 +99,9 @@ async function getWebDAVConfig(): Promise<WebDAVConfig | null> {
     origin: "chrome://zotero",
     httpRealm: "Zotero Storage Server",
   });
-  const password = (logins as any[]).find(
+  const password = ((logins as unknown[]).find(
     (l: any) => l.username === username,
-  )?.password;
+  ) as any)?.password;
   if (!password) return null;
 
   const trailingSlash = url.endsWith("/") ? "" : "/";
@@ -213,7 +213,7 @@ async function createZip(
     return zipPath;
   } catch (e) {
     Zotero.debug(`[Leadero] nsIZipWriter failed: ${e}`);
-    throw new Error(`Zip creation failed: ${e}`);
+    throw new Error(`Zip creation failed: ${e}`, { cause: e });
   }
 }
 
@@ -242,7 +242,7 @@ async function resolveTablesForGroups(
 async function getTableColumns(table: string): Promise<string[]> {
   const info = (await Zotero.DB.queryAsync(
     `PRAGMA table_info("${table}")`,
-  )) as any[];
+  )) as unknown[];
   return info.map((c: any) => c.name);
 }
 
@@ -254,7 +254,7 @@ async function exportTableData(table: string): Promise<{
   const columns = await getTableColumns(table);
   const rows = (await Zotero.DB.queryAsync(
     `SELECT * FROM "${table}"`,
-  )) as any[];
+  )) as unknown[];
 
   // Convert rows to arrays and handle BLOB → base64
   const data: any[][] = rows.map((row: any) =>

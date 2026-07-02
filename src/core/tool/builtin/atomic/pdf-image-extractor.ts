@@ -506,7 +506,7 @@ export async function extractImagesFromPdf(
     let diagHasDictContents = 0;
     let diagIsImage = 0;
     let diagPassedFilters = 0;
-    let diagFilterTypes: string[] = [];
+    const diagFilterTypes: string[] = [];
 
     for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
       diagTotalObjects++;
@@ -624,7 +624,7 @@ export async function extractImagesFromPdf(
     let diagIdentityMatches = 0;
     let diagRefMatches = 0;
     let diagContextRefMatches = 0;
-    let diagNestedMatches = 0;
+    const diagNestedMatches = 0;
     const sampleXobjRefs: string[] = [];
     const sampleRefTags = [...imageMap.keys()].slice(0, 5);
 

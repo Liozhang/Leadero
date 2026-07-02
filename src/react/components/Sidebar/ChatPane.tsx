@@ -28,7 +28,6 @@ import { getString } from '../../utils/locale';
 
 import Header from '../Header';
 import HomePage from '../HomePage';
-import { ThreadListView } from '../ThreadListView';
 import { SessionPane } from './SessionPane';
 import { SearchBar } from '../Search/SearchBar';
 import { SearchResults } from '../Search/SearchResults';

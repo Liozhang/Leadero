@@ -74,7 +74,7 @@ class PdfChunkStoreClass {
         // Migration for tables created before pdf_mtime existed. ALTER TABLE
         // has no IF NOT EXISTS in SQLite, so use PRAGMA table_info to check.
         const cols = await Zotero.DB.queryAsync(`PRAGMA table_info(leadero_pdf_chunks)`);
-        const hasMtime = (cols as any[])?.some((c) => c.name === 'pdf_mtime');
+        const hasMtime = (cols as unknown[])?.some((c: any) => c.name === 'pdf_mtime');
         if (!hasMtime) {
           await Zotero.DB.queryAsync(
             `ALTER TABLE leadero_pdf_chunks ADD COLUMN pdf_mtime INTEGER NOT NULL DEFAULT 0`,

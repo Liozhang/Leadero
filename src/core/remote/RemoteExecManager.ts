@@ -73,7 +73,7 @@ export class RemoteExecManager {
       // Start background polling for readiness
       this.startPolling(port);
     } catch (e: any) {
-      throw new Error(`Failed to spawn SSH daemon: ${e.message}`);
+      throw new Error(`Failed to spawn SSH daemon: ${e.message}`, { cause: e });
     }
   }
 

@@ -154,7 +154,7 @@ export function TaskListPanel({
         }
       };
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- api ref stable from useLeaderoAPI memo; error reset handled inside refresh
+    // api ref stable from useLeaderoAPI memo; error reset handled inside refresh
   }, [api]);
 
   // 自动 evict：扫描终态 + notified + 超 EVICT_DELAY_MS 的任务

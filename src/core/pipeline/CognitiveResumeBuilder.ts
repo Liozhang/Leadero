@@ -150,7 +150,7 @@ function buildKeyFindings(state: RunState): string | null {
 
 function buildEvidenceInfo(state: RunState): string | null {
   const adapter = state.mutable._evidence as any;
-  const entries = adapter?.getEntries?.() as any[] | undefined;
+  const entries = adapter?.getEntries?.() as unknown[] | undefined;
   if (!entries?.length) return null;
 
   const highConf = entries.filter((e: any) => e.confidence === 'high').length;

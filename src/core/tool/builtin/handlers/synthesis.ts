@@ -148,7 +148,7 @@ const handlers = {
       return dot / (Math.sqrt(normA) * Math.sqrt(normB) + 1e-8);
     };
 
-    let clusters: Array<{ indices: number[] }> = valid.map((_, i) => ({ indices: [i] }));
+    const clusters: Array<{ indices: number[] }> = valid.map((_, i) => ({ indices: [i] }));
 
     while (clusters.length > maxClusters) {
       let bestSim = -1, bestI = 0, bestJ = 1;
@@ -488,7 +488,7 @@ function clusterAnnotationsKeywordFallback(
 
   // Agglomerative clustering using Jaccard similarity
   const threshold = 0.25; // lower threshold for keyword-based
-  let clusters: Array<{ indices: number[] }> = allAnnotations.map((_, i) => ({ indices: [i] }));
+  const clusters: Array<{ indices: number[] }> = allAnnotations.map((_, i) => ({ indices: [i] }));
 
   while (clusters.length > maxClusters) {
     let bestSim = -1, bestI = 0, bestJ = 1;

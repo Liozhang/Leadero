@@ -7,7 +7,7 @@
 
 import type { ZoteroFeed, FeedSummary, FeedItemSummary, SubscribeResult, UpdateResult, ListItemsResult } from "../../types/feeds";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 type AnyZotero = any;
 
 // Capture global Zotero reference for consistent access across environments (real Zotero or test mock)

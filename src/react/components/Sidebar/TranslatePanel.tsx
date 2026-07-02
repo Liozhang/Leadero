@@ -48,7 +48,7 @@ interface TranslatePanelProps {
   itemId?: number;
 }
 
-export function TranslatePanel({ itemId }: TranslatePanelProps) {
+export function TranslatePanel({ _itemId }: TranslatePanelProps) {
   const api = useLeaderoAPI();
   const [sourceText, setSourceText] = useState<string>('');
   const [status, setStatus] = useState<TranslateStatus>('idle');
@@ -105,7 +105,6 @@ export function TranslatePanel({ itemId }: TranslatePanelProps) {
     }
     return () => { abortRef.current?.abort(); };
     // Only run on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleCopy = useCallback(async () => {

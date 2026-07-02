@@ -1,3 +1,5 @@
+// require() breaks circular dep between pref modules
+/* eslint-disable @typescript-eslint/no-require-imports */
 import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { createXUL, NULL_WIN } from "./prefUtils";

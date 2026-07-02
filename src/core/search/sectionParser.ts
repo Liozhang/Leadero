@@ -210,7 +210,7 @@ function chunkByCharSize(text: string, defaultCategory: SectionCategory): Parsed
   const chunks: ParsedChunk[] = [];
   let pos = 0;
   while (pos < clean.length) {
-    let end = Math.min(pos + CHUNK_SIZE, clean.length);
+    const end = Math.min(pos + CHUNK_SIZE, clean.length);
     let slice = clean.slice(pos, end);
 
     if (end < clean.length) {

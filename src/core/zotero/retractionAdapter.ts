@@ -10,7 +10,7 @@
 
 import type { RetractionStatus, RetractionScanResult, RetractedItem } from "../../types/retractions";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 type AnyZotero = any;
 
 // Capture global Zotero reference for consistent access

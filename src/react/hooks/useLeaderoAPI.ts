@@ -7,6 +7,7 @@
  *
  * In legacy mode: returns window.leaderoAPI directly.
  */
+/* eslint-disable @typescript-eslint/no-require-imports -- require() used for lazy-loading store modules in toast callbacks */
 
 import { useMemo } from 'react';
 import type { LeaderoAPI } from '../../bridge/types';

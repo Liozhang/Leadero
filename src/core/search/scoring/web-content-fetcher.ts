@@ -296,7 +296,7 @@ function postCleanContent(text: string): string {
       continue;
     }
     // Filter pure CSS/JS lines
-    if (/^[\.\#\@\{\}\;\:\-\s\(\)\dpxem%]+$/.test(stripped)) {
+    if (/^[.#@{};:()\s\dpxem%-]+$/.test(stripped)) {
       continue;
     }
     cleanedLines.push(line);
@@ -313,7 +313,7 @@ function isGarbageContent(text: string): boolean {
   if (text.length < 100) return true;
 
   // CSS/JS code ratio too high (>30% non-natural-language characters)
-  const codeChars = (text.match(/[{}();:@#.%<>\[\]]/g) || []).length;
+  const codeChars = (text.match(/[{}();:@#.%<>[\]]/g) || []).length;
   const totalChars = text.length;
   if (totalChars > 0 && codeChars / totalChars > 0.3) return true;
 

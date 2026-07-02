@@ -88,7 +88,7 @@ class AcademicBrainStore {
           // Merge source_item_ids: union of old and new
           let mergedItemIds = old.source_item_ids as string | null;
           if (entry.itemId != null) {
-            let oldIds: number[] = [];
+            let oldIds: number[];
             try { oldIds = mergedItemIds ? JSON.parse(mergedItemIds) : []; } catch { oldIds = []; }
             if (!oldIds.includes(entry.itemId)) {
               oldIds.push(entry.itemId);
@@ -244,7 +244,7 @@ class AcademicBrainStore {
       if (filterByItemId != null || filterByCollectionItemIds) {
         items = items.filter((_k, idx) => {
           try {
-            const row = (rows as any[])[idx];
+            const row = (rows as unknown[])[idx] as any;
             const ids: number[] = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
             if (filterByItemId != null && !ids.includes(filterByItemId)) return false;
             if (filterByCollectionItemIds && !ids.some((id) => filterByCollectionItemIds!.has(id))) return false;

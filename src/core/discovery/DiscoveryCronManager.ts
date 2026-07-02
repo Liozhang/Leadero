@@ -218,7 +218,7 @@ export class DiscoveryCronManager {
       }
 
       // PipelineEngine singleton mutual exclusion — skip if busy
-      let pipelineEngine: any = null;
+      let pipelineEngine: any;
       try {
         const mod = await import('../pipeline/PipelineEngine') as any;
         pipelineEngine = mod.default.getInstance();
