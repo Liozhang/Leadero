@@ -233,6 +233,9 @@ Deep Research (`research-task.ts`, 5-phase) 和 Domain Discovery (`research-proj
 - `AgentAction.arguments` 从 `any` 收紧为 `string`
 - `remove all any casts`
 - `SkillContext any` → `unknown`
+- **`as any[]` → `as unknown[]`**：保留数组操作能力（.map/.filter），但阻止误传给期望特定类型的函数。是"安全中间态"——不改变运行时行为，但暴露隐藏的类型问题（随后的 TS 编译会指出需要补 `(as any)` 的具体位置）
+- **`(rows as unknown[])?.[0]?.prop` 链式访问**：可选链在 `unknown[]` 上不工作（`?.[0]` 返回 `unknown` 而非元素类型）。改为 `((rows as unknown[])[0] as any)?.prop`——精准最小化 `as any` 范围到单个属性访问
+- **`as unknown[]` 暴露的隐藏 TS 错误**：map 回调参数类型变为 `unknown`，`.forEach((c) => c.lastName)` 编译失败。需补 `(c: any)` 或改用结构化类型
 
 ### 重构节奏
 项目呈现清晰的"功能→fix→refactor"循环：
@@ -240,6 +243,24 @@ Deep Research (`research-task.ts`, 5-phase) 和 Domain Discovery (`research-proj
 2. 发现 bug 并修复（fix commit）
 3. 稳定后重构（refactor/chore commit）
 4. 死代码清理（chore: remove）
+
+### ESLint 批量修复策略（2026-07-02）
+ESLint 从 203 → 0 error 的批量修复经验：
+1. **先量化再分类**：`npx eslint src/ 2>&1 | awk 'BEGIN{file=""} /^[A-Z]:/{file=$0} /  error  /{print file " | " $0}'` — 精确映射每个 error 到文件+行号
+2. **按 error 类型分组处理**：no-useless-assignment × 16 → 批量移除初始化值；no-require-imports × 15 → 转 dynamic import 或文件级注释
+3. **可转换的 require() → dynamic import**：`const { X } = require('...')` → `const { default: X } = await import('...')`（需改为 async）。Zotero 循环依赖场景保留 require()，加文件级 `/* eslint-disable */` 注释
+4. **no-useless-assignment 模式**：`let x = []` 然后 try 内立即 `x = ...` → `let x: T[]`（去初始化值，保留类型声明）
+5. **no-empty catch 块**：加 `// best-effort` 注释，非 truly empty
+6. **preserve-caught-error**：re-throw 时必须 `throw new Error(msg, { cause: e })`，否则丢失错误链
+7. **Edit 工具失败时用 Node.js 脚本**：regex 含反斜杠时 Edit 匹配失败，用 `node -e "fs.readFileSync/writeFileSync"` 做字节级替换
+8. **eslint-disable 注释必须独占一行**：不能内联在代码行上，否则 ESLint 报告 "Unused eslint-disable directive"
+9. **ts vs tsx 配置必须对称**：`no-unused-vars` 的 `caughtErrorsIgnorePattern: "^_"` 必须在两个 config 中都设置，否则 `_e` catch 变量在 tsx 中报错
+10. **修复一轮后立即 tsc 验证**：`as any[]` → `as unknown[]` 会暴露隐藏的类型错误（map 回调、属性访问），需逐个修复才能 tsc 通过
+
+### catch 变量命名规范
+- 未使用的 catch 变量加 `_` 前缀：`catch (_e)` — 需 ESLint `caughtErrorsIgnorePattern: "^_"`
+- `.ts` 和 `.tsx` 文件必须**分别配置**（因为规则级别可能不同）
+- `_args: {}` 空对象类型在严格模式下报 `no-empty-object-type` → 改为 `_args: unknown`
 
 ---
 
