@@ -1,7 +1,36 @@
 /**
  * AuditSchema + audit/snapshot utils integration tests.
+ *
+ * Zotero 7 SQL safety: raw `LIKE 'foo%'` strings throw "Please enter a LIKE
+ * clause with bindings". All LIKE clauses here use bound params `LIKE ?`.
+ *
+ * mozIStorageStatementRow caveat: `Zotero.DB.queryAsync(SELECT)` returns raw
+ * XPCOM row objects; passing them to JSON.stringify throws "DB column 'toJSON'
+ * not found". Tests that need to pass rows to writeSnapshot must use the
+ * `queryPlain` helper exposed via testAccess (returns plain JS objects).
  */
 const expect = window.expect;
+
+// Wrap all Plan 1 audit tests in a top-level describe so afterEach hooks
+// only fire for tests in this file. Cleans test residue (Test Rst%, Snap%)
+// and audit_log/snapshots entries with test agent_ids.
+describe('audit utils (Plan 1)', function () {
+  afterEach(async function () {
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_audit_log WHERE agent_id IN (?, ?)`,
+        ['test-agent', 'test-prune']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_datasource_snapshots WHERE agent_id IN (?, ?)`,
+        ['test-agent', 'test-prune']
+      );
+    } catch (_e) { /* ignore */ }
+  });
 
 describe('AuditSchema initialization', function () {
   this.timeout(30000);
@@ -59,7 +88,14 @@ describe('audit utils — writeAuditLog', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_audit_log WHERE agent_id = 'test-agent'`);
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_audit_log WHERE agent_id = ?`,
+        ['test-agent']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('writes a log entry with all fields', async function () {
@@ -115,14 +151,26 @@ describe('audit utils — writeSnapshot', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_datasource_snapshots WHERE agent_id = 'test-agent'`);
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Snap%'`);
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Snap A', '0050-0050')`
-    );
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Snap B', '0051-0051')`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_datasource_snapshots WHERE agent_id = ?`,
+        ['test-agent']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%Snap%']
+      );
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+        ['Test Snap A', '0050-0050']
+      );
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+        ['Test Snap B', '0051-0051']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('writes full-table snapshot when rows not passed', async function () {
@@ -146,9 +194,13 @@ describe('audit utils — writeSnapshot', function () {
 
   it('writes per-row snapshot when rows passed', async function () {
     const { writeSnapshot } = await Zotero.Leadero.testAccess.getAuditUtils();
-    const targetRows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_impact_factors WHERE journal_name = 'Test Snap A'`
+    // ⚠️ Must use queryPlain (not Zotero.DB.queryAsync) — raw mozIStorageStatementRow
+    // objects cannot be JSON.stringify'd (throws "DB column 'toJSON' not found").
+    const targetRows = await Zotero.Leadero.testAccess.queryPlain(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name = ?`,
+      ['Test Snap A']
     );
+    expect(targetRows.length).to.equal(1);
     const id = await writeSnapshot({
       tableName: 'leadero_impact_factors',
       reason: 'pre-update',
@@ -168,29 +220,27 @@ describe('audit utils — restoreSnapshot', function () {
   this.timeout(30000);
 
   it('restores a full-table snapshot by deleting current rows and re-inserting', async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Rst%'`);
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test%Rst%']
+    );
     // 起始状态：2 条
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Rst A', '0060-0060')`
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+      ['Test Rst A', '0060-0060']
     );
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Rst B', '0061-0061')`
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+      ['Test Rst B', '0061-0061']
     );
 
     const { writeSnapshot, restoreSnapshot } = await Zotero.Leadero.testAccess.getAuditUtils();
-    // 拍快照
-    const snapshotId = await writeSnapshot({
-      tableName: 'leadero_impact_factors',
-      reason: 'pre-clear',
-      agentId: 'test-agent',
-    });
-    // 用 WHERE 限定清理范围（不清全表，只清 Test Rst 行）
-    // 但 writeSnapshot 是全表 → restore 会清空全表！
-    // 解决：测试时手动只恢复 Test Rst 数据
-    // 改为：直接测 restore，但只拍 Test Rst 行的 snapshot
-    const testRows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`
+    // 用 queryPlain 拿 plain object 作为 per-row snapshot 输入
+    const testRows = await Zotero.Leadero.testAccess.queryPlain(
+      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Rst%']
     );
+    expect(testRows.length).to.equal(2);
     const scopedSnapshotId = await writeSnapshot({
       tableName: 'leadero_impact_factors',
       reason: 'pre-clear',
@@ -198,9 +248,13 @@ describe('audit utils — restoreSnapshot', function () {
       rows: testRows,
     });
     // 模拟用户操作：清掉 Test Rst
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`);
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Rst%']
+    );
     const afterDelete = await Zotero.DB.queryAsync(
-      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Rst%']
     );
     expect(afterDelete[0].c).to.equal(0);
 
@@ -209,9 +263,16 @@ describe('audit utils — restoreSnapshot', function () {
     expect(result.restored).to.equal(2);
 
     const afterRestore = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE 'Test Rst%'`
+      `SELECT * FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Rst%']
     );
     expect(afterRestore.length).to.equal(2);
+
+    // 清理 restore 造的数据，避免污染后续测试
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Rst%']
+    );
   });
 });
 
@@ -219,8 +280,18 @@ describe('audit utils — pruneSnapshots + pruneAuditLog', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_audit_log WHERE agent_id = 'test-prune'`);
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_datasource_snapshots WHERE agent_id = 'test-prune'`);
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_audit_log WHERE agent_id = ?`,
+        ['test-prune']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_datasource_snapshots WHERE agent_id = ?`,
+        ['test-prune']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('pruneSnapshots removes entries older than retention window', async function () {
@@ -228,8 +299,8 @@ describe('audit utils — pruneSnapshots + pruneAuditLog', function () {
     // 插入 1 条 "31 天前" 的快照
     const oldTs = Date.now() - 31 * 24 * 60 * 60 * 1000;
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_datasource_snapshots (timestamp, agent_id, table_name, reason, row_count, data) VALUES (?, 'test-prune', 'leadero_impact_factors', 'pre-clear', 0, '[]')`,
-      [oldTs]
+      `INSERT INTO leadero_datasource_snapshots (timestamp, agent_id, table_name, reason, row_count, data) VALUES (?, ?, ?, ?, ?, ?)`,
+      [oldTs, 'test-prune', 'leadero_impact_factors', 'pre-clear', 0, '[]']
     );
     // 1 条 "1 天前" 的
     await writeSnapshot({
@@ -241,7 +312,8 @@ describe('audit utils — pruneSnapshots + pruneAuditLog', function () {
     await pruneSnapshots({ retentionDays: 30, maxPerTable: 50 });
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_datasource_snapshots WHERE agent_id = 'test-prune'`
+      `SELECT * FROM leadero_datasource_snapshots WHERE agent_id = ?`,
+      ['test-prune']
     );
     expect(rows.length).to.equal(1); // 只剩 1 天前的
   });
@@ -250,8 +322,8 @@ describe('audit utils — pruneSnapshots + pruneAuditLog', function () {
     const { writeAuditLog, pruneAuditLog } = await Zotero.Leadero.testAccess.getAuditUtils();
     const oldTs = Date.now() - 91 * 24 * 60 * 60 * 1000;
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_audit_log (timestamp, agent_id, operation, table_name, affected_count) VALUES (?, 'test-prune', 'insert', 't', 1)`,
-      [oldTs]
+      `INSERT INTO leadero_audit_log (timestamp, agent_id, operation, table_name, affected_count) VALUES (?, ?, ?, ?, ?)`,
+      [oldTs, 'test-prune', 'insert', 't', 1]
     );
     await writeAuditLog({
       agentId: 'test-prune',
@@ -264,8 +336,10 @@ describe('audit utils — pruneSnapshots + pruneAuditLog', function () {
     await pruneAuditLog({ retentionDays: 90, maxPerTable: 500 });
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_audit_log WHERE agent_id = 'test-prune'`
+      `SELECT * FROM leadero_audit_log WHERE agent_id = ?`,
+      ['test-prune']
     );
     expect(rows.length).to.equal(1);
   });
 });
+}); // close top-level 'audit utils (Plan 1)' describe

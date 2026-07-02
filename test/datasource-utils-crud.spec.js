@@ -2,15 +2,39 @@
  * utils/crud.ts integration tests.
  *
  * Tests use leadero_impact_factors (JCR table) as the target since it has
- * a clear (jcr_year, issn) UNIQUE constraint and year-column semantics.
+ * a clear (jcr_year, journal_name) UNIQUE constraint and year-column semantics.
+ *
+ * Zotero 7 SQL safety: raw `LIKE 'foo%'` strings throw "Please enter a LIKE
+ * clause with bindings". All LIKE clauses here use bound params `LIKE ?`.
  */
 const expect = window.expect;
+
+// Wrap all Plan 1 crud tests in a top-level describe so the afterEach only
+// fires for tests in this file (root-level hooks would leak across files).
+// Test residue accumulates in the user's persistent Zotero DB across runs
+// and causes UNIQUE-constraint flakes; force-clean after every it.
+describe('crud utils (Plan 1)', function () {
+  afterEach(async function () {
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%']
+      );
+    } catch (_e) { /* ignore */ }
+  });
 
 describe('crud utils — insertRecord', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Insert%'`);
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%Insert%']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('inserts a record when key does not exist', async function () {
@@ -26,7 +50,8 @@ describe('crud utils — insertRecord', function () {
     expect(result.id).to.be.a('number');
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_impact_factors WHERE journal_name = 'Test Insert A'`
+      `SELECT * FROM leadero_impact_factors WHERE journal_name = ?`,
+      ['Test Insert A']
     );
     expect(rows.length).to.equal(1);
   });
@@ -53,7 +78,8 @@ describe('crud utils — insertRecord', function () {
     expect(result.existingId).to.be.a('number');
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT jif FROM leadero_impact_factors WHERE journal_name = 'Test Insert B'`
+      `SELECT jif FROM leadero_impact_factors WHERE journal_name = ?`,
+      ['Test Insert B']
     );
     expect(rows[0].jif).to.equal(1.0); // 未被覆盖
   });
@@ -63,11 +89,19 @@ describe('crud utils — updateRecord', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Upd%'`);
-    // 预置一条 2024 年数据
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2024, 'Test Upd A', '0003-0003', 2.0)`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%Upd%']
+      );
+      // 预置一条 2024 年数据
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2024, ?, ?, 2.0)`,
+        ['Test Upd A', '0003-0003']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('returns not-found when key does not exist', async function () {
@@ -107,7 +141,8 @@ describe('crud utils — updateRecord', function () {
     expect(result.before.jif).to.equal(2.0);
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT jif FROM leadero_impact_factors WHERE journal_name = 'Test Upd A' AND jcr_year = 2024`
+      `SELECT jif FROM leadero_impact_factors WHERE journal_name = ? AND jcr_year = ?`,
+      ['Test Upd A', 2024]
     );
     expect(rows[0].jif).to.equal(5.5);
   });
@@ -115,7 +150,8 @@ describe('crud utils — updateRecord', function () {
   it('returns older-overwrite-warning when incoming year is older than existing', async function () {
     // 先插 2025 数据
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2025, 'Test Upd B', '0004-0004', 7.0)`
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2025, ?, ?, 7.0)`,
+      ['Test Upd B', '0004-0004']
     );
     const { updateRecord } = await Zotero.Leadero.testAccess.getCrudUtils();
     // 试图用 2024 覆盖（通过 ISSN 匹配，2024 不存在 → 转 insert；构造同 ISSN 不同 year 的覆盖场景需要专用 helper）
@@ -136,10 +172,18 @@ describe('crud utils — deleteRecord', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Del%'`);
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Del A', '0005-0005')`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%Del%']
+      );
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+        ['Test Del A', '0005-0005']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('deletes when key exists', async function () {
@@ -153,7 +197,8 @@ describe('crud utils — deleteRecord', function () {
     expect(result.before.journal_name).to.equal('Test Del A');
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_impact_factors WHERE journal_name = 'Test Del A'`
+      `SELECT * FROM leadero_impact_factors WHERE journal_name = ?`,
+      ['Test Del A']
     );
     expect(rows.length).to.equal(0);
   });
@@ -173,14 +218,23 @@ describe('crud utils — dryRunImport', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Dry%'`);
-    // 预置 2024 + 2025 的同名期刊
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2024, 'Test Dry Exist', '0006-0006', 1.0)`
-    );
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2025, 'Test Dry Newer', '0007-0007', 2.0)`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%Dry%']
+      );
+      // 预置 2024 + 2025 的同名期刊
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2024, ?, ?, 1.0)`,
+        ['Test Dry Exist', '0006-0006']
+      );
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (2025, ?, ?, 2.0)`,
+        ['Test Dry Newer', '0007-0007']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('classifies rows into insert/update/noop/older-overwrite', async function () {
@@ -250,7 +304,14 @@ describe('crud utils — importRows', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Imp%'`);
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%Imp%']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   it('bulk inserts rows atomically in one transaction', async function () {
@@ -270,7 +331,8 @@ describe('crud utils — importRows', function () {
     expect(result.skipped).to.equal(0);
 
     const rows2 = await Zotero.DB.queryAsync(
-      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Imp%'`
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Imp%']
     );
     expect(rows2[0].c).to.equal(3);
   });
@@ -282,7 +344,9 @@ describe('crud utils — importRows', function () {
       rows.push({
         jcr_year: 2024,
         journal_name: `Test Imp Chunk ${i}`,
-        issn: `00${i}-00${i}`,
+        // ⚠️ Use 8xxx issn range to avoid collision with audit tests
+        // ('Test Rst A'=0060-0060, 'Test Rst B'=0061-0061) when i=60,61.
+        issn: `8${String(i).padStart(3, '0')}-8${String(i).padStart(3, '0')}`,
         jif: 1.0,
       });
     }
@@ -298,19 +362,24 @@ describe('crud utils — importRows', function () {
 
   it('rollbacks all on failure (atomic)', async function () {
     const { importRows } = await Zotero.Leadero.testAccess.getCrudUtils();
-    // 第 3 行 journal_name 是 null → 违反 NOT NULL 约束 → 整个事务回滚
+    // journal_name NOT NULL but 'insert-or-ignore' silently ignores constraint
+    // violations — to verify atomic rollback we need an actual SQL error.
+    // Use a malformed SQL value: non-numeric text in jcr_year (INTEGER column)
+    // under 'upsert' mode (which uses plain INSERT not INSERT OR IGNORE) → throws.
     const rows = [
-      { jcr_year: 2024, journal_name: 'Test Imp OK1', issn: '0013-0013', jif: 1.0 },
-      { jcr_year: 2024, journal_name: 'Test Imp OK2', issn: '0014-0014', jif: 2.0 },
-      { jcr_year: 2024, journal_name: null, issn: '0015-0015', jif: 3.0 }, // 触发 NOT NULL
+      { jcr_year: 2024, journal_name: 'Test Imp OK1', issn: '8900-8900', jif: 1.0 },
+      // Invalid: journal_name is NOT NULL, INSERT (not OR IGNORE) raises constraint error
+      { jcr_year: 2024, journal_name: null, issn: '8901-8901', jif: 2.0 },
     ];
     let threw = false;
     try {
+      // Use upsert mode → plain INSERT, NOT NULL violation throws (not silently ignored)
       await importRows({
         tableName: 'leadero_impact_factors',
         columns: ['jcr_year', 'journal_name', 'issn', 'jif'],
         rows,
-        mode: 'insert-or-ignore',
+        mode: 'upsert',
+        conflictColumns: ['jcr_year', 'journal_name'],
       });
     } catch (_e) {
       threw = true;
@@ -318,7 +387,8 @@ describe('crud utils — importRows', function () {
     expect(threw).to.equal(true);
 
     const cnt = await Zotero.DB.queryAsync(
-      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Imp OK%'`
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Imp OK%']
     );
     expect(cnt[0].c).to.equal(0); // 回滚后所有行都没插入
   });
@@ -328,23 +398,33 @@ describe('crud utils — clearTable', function () {
   this.timeout(30000);
 
   it('clears all rows and returns count', async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_impact_factors WHERE journal_name LIKE 'Test%Clr%'`);
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Clr A', '9999-9999')`
+      `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test%Clr%']
     );
     await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, 'Test Clr B', '9998-9998')`
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+      ['Test Clr A', '9999-9999']
+    );
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn) VALUES (2024, ?, ?)`,
+      ['Test Clr B', '9998-9998']
     );
 
     const { clearTable } = await Zotero.Leadero.testAccess.getCrudUtils();
     // 注意：clearTable 真实清表很危险，这里只测条件清理（通过 WHERE 子句模拟单数据源表）
-    // 改为：测试在受控 WHERE 下删除测试数据
-    const result = await clearTable('leadero_impact_factors', "journal_name LIKE 'Test Clr%'");
+    // 用 = 等值匹配（不用 LIKE，避免 Zotero 7 binding 限制）
+    const result = await clearTable(
+      'leadero_impact_factors',
+      "journal_name = 'Test Clr A' OR journal_name = 'Test Clr B'"
+    );
     expect(result.deleted).to.equal(2);
 
     const rows = await Zotero.DB.queryAsync(
-      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE 'Test Clr%'`
+      `SELECT COUNT(*) AS c FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+      ['Test Clr%']
     );
     expect(rows[0].c).to.equal(0);
   });
 });
+}); // close top-level 'crud utils (Plan 1)' describe

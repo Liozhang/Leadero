@@ -3,8 +3,49 @@
  *
  * Tests JCRStore first; CASSStore / WarningListStore follow identical pattern;
  * BeallsListStore has special three-table signature tested separately.
+ *
+ * Zotero 7 SQL safety: raw `LIKE 'foo%'` strings throw "Please enter a LIKE
+ * clause with bindings". Tests that call store.clear / store.exportData with
+ * a whereClause use `=` equality (multiple values joined by OR) instead of
+ * LIKE, because the whereClause is interpolated raw into the SQL.
+ *
+ * The DELETE-in-beforeEach helpers use bound LIKE params via direct
+ * `Zotero.DB.queryAsync(sql, [params])`.
  */
 const expect = window.expect;
+
+// Wrap all Plan 1 store tests in a top-level describe so afterEach only fires
+// for tests in this file. Test residue accumulates in the user's persistent
+// Zotero DB across runs and causes UNIQUE-constraint flakes.
+describe('datasource stores (Plan 1)', function () {
+  afterEach(async function () {
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['Test%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_cass_quartiles WHERE journal_name LIKE ?`,
+        ['Test%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_journal_warnings WHERE journal_name LIKE ?`,
+        ['Test%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_bealls_journals WHERE journal_name LIKE ?`,
+        ['TestBealls%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_bealls_publishers WHERE publisher_name LIKE ?`,
+        ['TestBealls%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_bealls_metrics WHERE metric_name LIKE ?`,
+        ['TestBealls%']
+      );
+    } catch (_e) { /* ignore */ }
+  });
 
 describe('JCRStore new API', function () {
   this.timeout(30000);
@@ -12,9 +53,14 @@ describe('JCRStore new API', function () {
   const TEST_PREFIX = 'TestStoreAPI';
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_impact_factors WHERE journal_name LIKE '${TEST_PREFIX}%'`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        [`${TEST_PREFIX}%`]
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   async function getStore() {
@@ -88,8 +134,11 @@ describe('JCRStore new API', function () {
       journal_name: `${TEST_PREFIX} Clr B`,
       issn: '0105-0105',
     });
-    // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE
-    const result = await store.clear(`journal_name LIKE '${TEST_PREFIX}%'`);
+    // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE。
+    // 用 = OR = 避免 raw LIKE 触发 Zotero 7 binding 限制。
+    const result = await store.clear(
+      `journal_name = '${TEST_PREFIX} Clr A' OR journal_name = '${TEST_PREFIX} Clr B'`
+    );
     expect(result.deleted).to.equal(2);
   });
 
@@ -104,7 +153,7 @@ describe('JCRStore new API', function () {
     const result = await store.exportData({
       year: 2024,
       format: 'json',
-      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+      whereClause: `journal_name = '${TEST_PREFIX} Exp A'`,
     });
     expect(result.format).to.equal('json');
     expect(result.year).to.equal(2024);
@@ -166,9 +215,14 @@ describe('CASSStore new API', function () {
   const TEST_PREFIX = 'TestStoreAPI-CASS';
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_cass_quartiles WHERE journal_name LIKE '${TEST_PREFIX}%'`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_cass_quartiles WHERE journal_name LIKE ?`,
+        [`${TEST_PREFIX}%`]
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   async function getStore() {
@@ -251,7 +305,9 @@ describe('CASSStore new API', function () {
       major_category: 'Biology',
       major_quartile: 1,
     });
-    const result = await store.clear(`journal_name LIKE '${TEST_PREFIX}%'`);
+    const result = await store.clear(
+      `journal_name = '${TEST_PREFIX} Clr A' OR journal_name = '${TEST_PREFIX} Clr B'`
+    );
     expect(result.deleted).to.equal(2);
   });
 
@@ -267,7 +323,7 @@ describe('CASSStore new API', function () {
     const result = await store.exportData({
       year: 2025,
       format: 'json',
-      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+      whereClause: `journal_name = '${TEST_PREFIX} Exp A'`,
     });
     expect(result.format).to.equal('json');
     expect(result.year).to.equal(2025);
@@ -334,9 +390,14 @@ describe('WarningListStore new API', function () {
   const TEST_PREFIX = 'TestStoreAPI-Warn';
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_journal_warnings WHERE journal_name LIKE '${TEST_PREFIX}%'`
-    );
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_journal_warnings WHERE journal_name LIKE ?`,
+        [`${TEST_PREFIX}%`]
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   async function getStore() {
@@ -406,7 +467,9 @@ describe('WarningListStore new API', function () {
       warning_level: 'High',
     });
     // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE
-    const result = await store.clear(`journal_name LIKE '${TEST_PREFIX}%'`);
+    const result = await store.clear(
+      `journal_name = '${TEST_PREFIX} Clr A' OR journal_name = '${TEST_PREFIX} Clr B'`
+    );
     expect(result.deleted).to.equal(2);
   });
 
@@ -420,7 +483,7 @@ describe('WarningListStore new API', function () {
     const result = await store.exportData({
       year: 2025,
       format: 'json',
-      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+      whereClause: `journal_name = '${TEST_PREFIX} Exp A'`,
     });
     expect(result.format).to.equal('json');
     expect(result.year).to.equal(2025);
@@ -439,7 +502,7 @@ describe('WarningListStore new API', function () {
     });
     const result = await store.exportData({
       format: 'csv',
-      whereClause: `journal_name LIKE '${TEST_PREFIX}%'`,
+      whereClause: `journal_name = '${TEST_PREFIX} ExpCsv A'`,
     });
     expect(result.format).to.equal('csv');
     expect(result.count).to.be.at.least(1);
@@ -493,9 +556,22 @@ describe('BeallsListStore new API', function () {
   this.timeout(30000);
 
   beforeEach(async function () {
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_bealls_journals WHERE journal_name LIKE 'TestBealls%'`);
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_bealls_publishers WHERE publisher_name LIKE 'TestBealls%'`);
-    await Zotero.DB.queryAsync(`DELETE FROM leadero_bealls_metrics WHERE metric_name LIKE 'TestBealls%'`);
+    try {
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_bealls_journals WHERE journal_name LIKE ?`,
+        ['TestBealls%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_bealls_publishers WHERE publisher_name LIKE ?`,
+        ['TestBealls%']
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_bealls_metrics WHERE metric_name LIKE ?`,
+        ['TestBealls%']
+      );
+    } catch (_e) {
+      // Gecko test env may swallow errors — ignore cleanup failures
+    }
   });
 
   async function getStore() {
@@ -520,12 +596,13 @@ describe('BeallsListStore new API', function () {
     await store.insert('journals', { journal_name: 'TestBealls J2', category: 'standalone' });
     await store.insert('publishers', { publisher_name: 'TestBealls P2' });
 
-    const result = await store.clear('journals', `journal_name LIKE 'TestBealls%'`);
+    const result = await store.clear('journals', `journal_name = 'TestBealls J2'`);
     expect(result.deleted).to.equal(1);
 
     // publishers should be untouched
     const pubs = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_bealls_publishers WHERE publisher_name LIKE 'TestBealls%'`
+      `SELECT * FROM leadero_bealls_publishers WHERE publisher_name LIKE ?`,
+      ['TestBealls%']
     );
     expect(pubs.length).to.equal(1);
   });
@@ -537,12 +614,13 @@ describe('BeallsListStore new API', function () {
     await store.insert('metrics', { metric_name: 'TestBealls M3' });
 
     const result = await store.clearAll({
-      journalsWhere: `journal_name LIKE 'TestBealls%'`,
-      publishersWhere: `publisher_name LIKE 'TestBealls%'`,
-      metricsWhere: `metric_name LIKE 'TestBealls%'`,
+      journalsWhere: `journal_name = 'TestBealls J3'`,
+      publishersWhere: `publisher_name = 'TestBealls P3'`,
+      metricsWhere: `metric_name = 'TestBealls M3'`,
     });
     expect(result.journals).to.equal(1);
     expect(result.publishers).to.equal(1);
     expect(result.metrics).to.equal(1);
   });
 });
+}); // close top-level 'datasource stores (Plan 1)' describe
