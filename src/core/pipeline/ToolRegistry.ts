@@ -23,6 +23,8 @@ export function toolsForPhase(phaseId: string, mode?: 'quick-scan' | 'deep-minin
         // Project exploration extras
         'discover-get-domain-state', 'discover-log-activity',
         'discover-propose-dimension',
+        // Datasource queries (shared with main agent; writes are sub-agent only)
+        'jcr-query', 'cass-query', 'bealls-query', 'warning-query',
       ];
 
     case 'investigation':
