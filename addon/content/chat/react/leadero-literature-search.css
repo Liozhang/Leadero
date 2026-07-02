@@ -1,0 +1,347 @@
+/*
+ * leadero-literature-search.css
+ * Styles for the Literature Search & Import Dashboard.
+ * Uses design tokens from leadero-tokens.css.
+ */
+
+/* ==================== Layout ==================== */
+
+.literature-search-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-4);
+  gap: var(--space-3);
+  overflow: hidden;
+}
+
+/* ==================== Search Bar ==================== */
+
+.lit-search-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.lit-search-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==================== Advanced Filters ==================== */
+
+.lit-advanced-toggle {
+  background: none;
+  border: none;
+  color: var(--accent-blue);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  padding: var(--space-1) 0;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+
+.lit-advanced-toggle:hover {
+  text-decoration: underline;
+}
+
+.lit-advanced-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--fill-secondary);
+  border-radius: var(--radius-md);
+}
+
+.lit-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lit-filter-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.lit-filter-row .lit-filter-group {
+  flex: 1;
+  min-width: 120px;
+}
+
+.lit-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.lit-source-chip {
+  padding: var(--space-1) var(--space-2-5);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-sm);
+  background: var(--fill-primary);
+  color: var(--fill-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background 0.15s, color 0.15s;
+}
+
+.lit-source-chip:hover {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+}
+
+.lit-source-chip.active {
+  background: var(--accent-blue);
+  color: #fff;
+  border-color: var(--accent-blue);
+}
+
+/* ==================== Results Header ==================== */
+
+.lit-results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--fill-quarternary);
+  border-bottom: 1px solid var(--fill-quarternary);
+}
+
+.lit-results-count {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  font-weight: 500;
+}
+
+.lit-results-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ==================== Import Status ==================== */
+
+.lit-import-status {
+  font-size: var(--text-sm);
+  color: var(--accent-green);
+  padding: var(--space-1) 0;
+}
+
+/* ==================== Toast ==================== */
+
+.lit-toast {
+  padding: var(--space-2-5) var(--space-4);
+  background: var(--fill-secondary);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  box-shadow: var(--shadow-sm);
+  animation: lit-fade-in 0.2s ease;
+}
+
+@keyframes lit-fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== Result Cards ==================== */
+
+.lit-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+  flex: 1;
+  padding-right: var(--space-1);
+}
+
+.lit-result-card {
+  background: var(--fill-primary);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.lit-result-card:hover {
+  border-color: var(--accent-blue-ring);
+}
+
+.lit-result-card.selected {
+  border-color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+
+.lit-result-card.imported {
+  border-color: var(--accent-green);
+  background: var(--accent-green-bg);
+}
+
+.lit-result-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.lit-result-checkbox {
+  margin-top: var(--space-1);
+  accent-color: var(--accent-blue);
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.lit-result-checkbox:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lit-result-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.lit-result-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--accent-blue);
+  line-height: 1.4;
+  margin-bottom: var(--space-1);
+  word-break: break-word;
+}
+
+.lit-result-authors {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-1);
+}
+
+.lit-result-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-1);
+  opacity: 0.8;
+}
+
+.lit-result-journal {
+  font-style: italic;
+}
+
+.lit-result-year {
+  opacity: 0.7;
+}
+
+.lit-result-citations {
+  color: var(--accent-yellow-text);
+}
+
+.lit-result-doi {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  opacity: 0.6;
+  font-family: var(--font-mono);
+  margin-bottom: var(--space-1-5);
+}
+
+.lit-result-tags {
+  display: flex;
+  gap: var(--space-1-5);
+}
+
+.lit-tag {
+  font-size: var(--text-2xs);
+  padding: 1px var(--space-1-5);
+  border-radius: var(--radius-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.lit-tag-pdf {
+  background: var(--accent-green-bg);
+  color: var(--accent-green);
+}
+
+.lit-tag-oa {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+}
+
+.lit-tag-source {
+  background: var(--fill-quarternary);
+  color: var(--fill-secondary);
+}
+
+.lit-result-action {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+}
+
+.lit-imported-badge {
+  font-size: var(--text-sm);
+  color: var(--accent-green);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.lit-result-error {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+/* ==================== Empty States ==================== */
+
+.lit-initial,
+.lit-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+}
+
+/* ==================== Spinner helpers ==================== */
+
+.leadero-spinner-sm {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--fill-quarternary);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: leadero-spin 0.6s linear infinite;
+}
+
+@keyframes leadero-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==================== Scrollbar ==================== */
+
+.lit-results-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.lit-results-list::-webkit-scrollbar-thumb {
+  background: var(--fill-quarternary);
+  border-radius: 3px;
+}
+
+.lit-results-list::-webkit-scrollbar-track {
+  background: transparent;
+}
