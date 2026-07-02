@@ -487,7 +487,7 @@ class WebSearchProvider {
   // --- archive.org (web archive search) ---
   private async searchArchive(query: string, maxResults: number) {
     // Escape Lucene special characters
-    const safeQuery = query.replace(/([+\-&|!(){}\[\]^"~*?:\\\/])/g, "\\$1");
+    const safeQuery = query.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
     const fields = "identifier,title,description,year,mediatype";
     const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(safeQuery)}&fl=${fields}&output=json&rows=${maxResults}`;
 
