@@ -85,12 +85,16 @@ export async function insertRecord(opts: {
   const placeholders = columns.map(() => '?').join(', ');
   const values = columns.map((c) => record[c] ?? null);
 
-  const doInsert = async () => {
-    const result = await Zotero.DB.queryAsync(
+  // Zotero.DB.queryAsync(INSERT) does NOT return lastInsertRowID reliably
+  // (returns undefined in Zotero 7). Must explicitly SELECT last_insert_rowid()
+  // within the same transaction to obtain the new row's id.
+  const doInsert = async (): Promise<number> => {
+    await Zotero.DB.queryAsync(
       `INSERT INTO ${tableName} (${colList}) VALUES (${placeholders})`,
       values,
     );
-    return result as unknown as number;
+    const row = await Zotero.DB.queryAsync(`SELECT last_insert_rowid() AS id`);
+    return Number(row[0]?.id ?? 0);
   };
 
   let newId: number;
@@ -309,7 +313,7 @@ export async function importRows(opts: {
 
   const doImport = async () => {
     let inserted = 0;
-    let updated = 0;
+    const updated = 0;
     let skipped = 0;
 
     for (let i = 0; i < rows.length; i += chunkSize) {
@@ -337,15 +341,23 @@ export async function importRows(opts: {
         throw new Error(`importRows: unknown mode ${mode}`);
       }
 
+      // Count rows in this table BEFORE the insert (within same tx) so we can
+      // compute the actual delta after. SQLite changes() is unreliable across
+      // Zotero's wrapped connection (returns wrong counts in some tx contexts).
+      const beforeRow = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS c FROM ${tableName}`
+      );
+      const beforeCount = Number(beforeRow[0]?.c ?? 0);
+
       await Zotero.DB.queryAsync(sql, params);
-      // SQLite changes() returns the number of rows modified by the most recent
-      // INSERT/UPDATE/DELETE on this connection. For INSERT OR IGNORE, ignored
-      // rows do NOT count toward changes(), so this correctly distinguishes
-      // inserted vs skipped.
-      const changesRow = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
-      const changed = Number(changesRow[0].c ?? 0);
-      inserted += changed;
-      skipped += batch.length - changed;
+
+      const afterRow = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS c FROM ${tableName}`
+      );
+      const afterCount = Number(afterRow[0]?.c ?? 0);
+      const delta = Math.max(0, afterCount - beforeCount);
+      inserted += delta;
+      skipped += batch.length - delta;
     }
 
     return { inserted, updated, skipped };

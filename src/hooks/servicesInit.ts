@@ -168,6 +168,7 @@ export async function servicesInit(): Promise<void> {
         import("../core/data/WarningListStore"),
         import("../core/data/BeallsListStore"),
       ]);
+      const { queryPlain } = await import("../core/data/queryPlain");
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -179,6 +180,11 @@ export async function servicesInit(): Promise<void> {
           warningStore: warning.default,
           beallsStore: bealls.default,
         }),
+        // Expose queryPlain for tests: Zotero.DB.queryAsync returns raw
+        // mozIStorageStatementRow XPCOM objects whose property access proxies
+        // to DB-column lookup (JSON.stringify throws "DB column 'toJSON' not
+        // found"). queryPlain returns plain JS objects safe to serialize.
+        queryPlain,
       };
     })(),
   ]);
