@@ -60,6 +60,14 @@ async function writeAuditAndSnapshot(opts: {
    * pick one mode.
    */
   fullTableSnapshot?: boolean;
+  /**
+   * Pre-captured rows to write into the snapshot. Required for clear: by the
+   * time writeAuditAndSnapshot runs, store.clear has already wiped the rows,
+   * so we MUST capture them BEFORE clear and pass them in — otherwise the
+   * snapshot reflects the post-clear empty table and restoreSnapshot cannot
+   * recover the deleted data.
+   */
+  snapshotRows?: Array<Record<string, unknown>>;
 }): Promise<{ snapshotId: number | null }> {
   const { writeAuditLog, writeSnapshot } = await import(
     '../../../../data/utils/audit'
@@ -69,15 +77,12 @@ async function writeAuditAndSnapshot(opts: {
     let snapshotId: number | null = null;
 
     if (opts.fullTableSnapshot) {
-      // Snapshot the table as it stands AFTER the mutation (still useful as a
-      // restore point capturing all rows that remain). For clear, this is the
-      // post-clear state; the plan accepts this since the per-row `before`
-      // audit log already records what was removed.
       snapshotId = await writeSnapshot(
         {
           tableName: TABLE,
           reason: opts.snapshotReason ?? 'pre-clear',
           agentId: opts.ctx.agentId ?? null,
+          rows: opts.snapshotRows,
         },
         /* tx= */ true,
       );
@@ -207,14 +212,24 @@ export async function jcrDelete(
 }
 
 /**
- * Clear JCR rows. Always snapshots the entire table first (pre-clear). Caller
- * must scope via whereClause; omitting it clears the whole table.
+ * Clear JCR rows. Captures the rows about to be deleted BEFORE calling
+ * store.clear so restoreSnapshot can later undo the clear. Caller must scope
+ * via whereClause; omitting it clears the whole table.
  */
 export async function jcrClear(
   args: { whereClause?: string } & WriteContext,
 ): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/JCRStore');
+    const { queryPlain } = await import('../../../../data/queryPlain');
+    // Capture rows BEFORE clear — store.clear runs in its own transaction and
+    // cannot be wrapped in an outer one, so we must read the pre-clear state
+    // out-of-band. Only the rows matching whereClause are snapshotted so
+    // restore re-inserts exactly what was removed.
+    const where = args.whereClause ?? '1=1';
+    const snapshotRows = await queryPlain(
+      `SELECT * FROM ${TABLE} WHERE ${where}`,
+    );
     const result = await store.clear(args.whereClause);
     const { snapshotId } = await writeAuditAndSnapshot({
       ctx: args,
@@ -223,6 +238,7 @@ export async function jcrClear(
       affectedCount: result.deleted,
       fullTableSnapshot: true,
       snapshotReason: 'pre-clear',
+      snapshotRows,
     });
     return { success: true, ...result, snapshotId };
   } catch (e: any) {

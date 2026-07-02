@@ -86,6 +86,14 @@ async function writeAuditAndSnapshot(opts: {
    * pick one mode.
    */
   fullTableSnapshot?: boolean;
+  /**
+   * Pre-captured rows to write into the snapshot. Required for clear: by the
+   * time writeAuditAndSnapshot runs, store.clear has already wiped the rows,
+   * so we MUST capture them BEFORE clear and pass them in — otherwise the
+   * snapshot reflects the post-clear empty table and restoreSnapshot cannot
+   * recover the deleted data.
+   */
+  snapshotRows?: Array<Record<string, unknown>>;
 }): Promise<{ snapshotId: number | null }> {
   const { writeAuditLog, writeSnapshot } = await import(
     '../../../../data/utils/audit'
@@ -95,15 +103,12 @@ async function writeAuditAndSnapshot(opts: {
     let snapshotId: number | null = null;
 
     if (opts.fullTableSnapshot) {
-      // Snapshot the table as it stands AFTER the mutation (still useful as a
-      // restore point capturing all rows that remain). For clear, this is the
-      // post-clear state; the per-row `before` audit log already records what
-      // was removed. Same rationale as write-cass.ts.
       snapshotId = await writeSnapshot(
         {
           tableName: opts.tableName,
           reason: opts.snapshotReason ?? 'pre-clear',
           agentId: opts.ctx.agentId ?? null,
+          rows: opts.snapshotRows,
         },
         /* tx= */ true,
       );
@@ -255,9 +260,9 @@ async function beallsDelete(args: {
 }
 
 /**
- * Clear rows from one table. Always full-table-snapshots first (pre-clear) so
- * the operation can be rolled back via restore-snapshot. Caller scopes via
- * whereClause; omitting it clears the whole table.
+ * Clear rows from one table. Captures the rows about to be deleted BEFORE
+ * calling store.clear so restoreSnapshot can later undo the clear. Caller
+ * scopes via whereClause; omitting it clears the whole table.
  */
 async function beallsClear(args: {
   table: BeallsTable;
@@ -265,15 +270,22 @@ async function beallsClear(args: {
 } & WriteContext): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/BeallsListStore');
+    const { queryPlain } = await import('../../../../data/queryPlain');
+    const tableName = TABLE_CONFIG[args.table].name;
+    const where = args.whereClause ?? '1=1';
+    const snapshotRows = await queryPlain(
+      `SELECT * FROM ${tableName} WHERE ${where}`,
+    );
     const result = await store.clear(args.table, args.whereClause);
     const { snapshotId } = await writeAuditAndSnapshot({
       ctx: args,
-      tableName: TABLE_CONFIG[args.table].name,
+      tableName,
       operation: 'clear',
       recordKey: args.whereClause ?? null,
       affectedCount: result.deleted,
       fullTableSnapshot: true,
       snapshotReason: 'pre-clear',
+      snapshotRows,
     });
     return { success: true, ...result, snapshotId };
   } catch (e: any) {
@@ -350,6 +362,7 @@ export async function beallsClearAll(args: {
 } & WriteContext): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/BeallsListStore');
+    const { queryPlain } = await import('../../../../data/queryPlain');
     const tables: BeallsTable[] = ['journals', 'publishers', 'metrics'];
     const snapshotIds: Record<string, number | null> = {};
     const whereMap: Record<BeallsTable, string | undefined> = {
@@ -357,6 +370,18 @@ export async function beallsClearAll(args: {
       publishers: args.publishersWhere,
       metrics: args.metricsWhere,
     };
+
+    // Capture pre-clear rows for each table BEFORE any mutation runs.
+    // clearAll wipes all three tables in one transaction; once it commits the
+    // pre-clear state is gone, so we must read every table up front.
+    const preClearRows: Record<BeallsTable, any[]> = {} as any;
+    for (const t of tables) {
+      const tableName = TABLE_CONFIG[t].name;
+      const where = whereMap[t] ?? '1=1';
+      preClearRows[t] = await queryPlain(
+        `SELECT * FROM ${tableName} WHERE ${where}`,
+      );
+    }
 
     // Run the underlying clearAll once (single round of mutations).
     const result = await store.clearAll({
@@ -376,6 +401,7 @@ export async function beallsClearAll(args: {
         affectedCount: result[t],
         fullTableSnapshot: true,
         snapshotReason: 'pre-clear',
+        snapshotRows: preClearRows[t],
       });
       snapshotIds[t] = snapshotId;
     }

@@ -240,4 +240,73 @@ describe('datasource-manager agent integration', function () {
       '`agent` tool must be in the disallowed set so sub-agents cannot recurse',
     ).to.equal(true);
   });
+
+  // Regression: jcrClear snapshots the table AFTER store.clear runs, so the
+  // snapshot captures an empty table and restoreSnapshot cannot bring back the
+  // deleted rows. whereClause uses `journal_name = 'X' OR journal_name = 'Y'`
+  // (raw LIKE is rejected by Zotero 7 SQL safety without bound params, and
+  // store.clear does not accept bound params — same convention as the existing
+  // `clear always triggers snapshot + audit` test above).
+  it('REGRESSION: jcrClear + restoreSnapshot recovers deleted rows', async function () {
+    const { jcrClear, restoreSnapshot } =
+      Zotero.Leadero.testAccess.getDatasourceWriteTools();
+
+    // Seed two rows scoped under a unique test prefix.
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (?, ?, ?, ?)`,
+      [2024, 'TestClrRegress A', '0700-0700', 5.5],
+    );
+    await Zotero.DB.queryAsync(
+      `INSERT INTO leadero_impact_factors (jcr_year, journal_name, issn, jif) VALUES (?, ?, ?, ?)`,
+      [2024, 'TestClrRegress B', '0701-0701', 6.6],
+    );
+
+    try {
+      // Sanity-check the seeded rows landed (guards against a beforeEach
+      // cleanup leak or UNIQUE conflict swallowing an INSERT).
+      const seeded = await Zotero.Leadero.testAccess.queryPlain(
+        `SELECT journal_name FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['TestClrRegress%'],
+      );
+      expect(seeded.length, 'two rows seeded before clear').to.equal(2);
+
+      // Clear only the two test rows via whereClause.
+      const clearResult = await jcrClear({
+        whereClause:
+          "journal_name = 'TestClrRegress A' OR journal_name = 'TestClrRegress B'",
+        agentId: 'test-regress',
+      });
+      expect(clearResult.success).to.equal(true);
+      expect(clearResult.deleted, 'both seeded rows were deleted').to.equal(2);
+      expect(clearResult.snapshotId).to.be.a('number');
+
+      // Restore from the snapshot produced by clear.
+      const restoreResult = await restoreSnapshot({
+        snapshotId: clearResult.snapshotId,
+        agentId: 'test-regress',
+      });
+      expect(restoreResult.success).to.equal(true);
+
+      // The two deleted rows must come back. If the snapshot was captured
+      // post-clear (the bug), restored would be 0.
+      const rows = await Zotero.Leadero.testAccess.queryPlain(
+        `SELECT journal_name FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+        ['TestClrRegress%'],
+      );
+      expect(
+        rows.length,
+        'restoreSnapshot should recover rows deleted by clear',
+      ).to.equal(2);
+    } finally {
+      // Always clean up so a failure does not leak rows into other tests.
+      try {
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
+          ['TestClrRegress%'],
+        );
+      } catch (_e) {
+        /* ignore cleanup errors */
+      }
+    }
+  });
 });
