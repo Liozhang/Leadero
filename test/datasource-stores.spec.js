@@ -418,6 +418,32 @@ describe('CASSStore new API', function () {
     ]);
     expect(result.inserted).to.equal(2);
   });
+
+  it('batchLookupByIssn returns Map with cass fields keyed by issn/eissn', async function () {
+    const cassStore = (await Zotero.Leadero.testAccess.getStores()).cassStore;
+    await cassStore.insert({
+      cass_year: 2025,
+      journal_name: `${TEST_PREFIX} Cass Batch`,
+      issn: '0200-0300',
+      eissn: '0200-0301',
+      major_category: '测试类',
+      major_quartile: 1,
+      is_top: true,
+    });
+    const map = await cassStore.batchLookupByIssn(['0200-0300']);
+    expect(map.has('02000300')).to.equal(true);
+    expect(map.has('02000301')).to.equal(true);
+    const rec = map.get('02000300');
+    expect(rec.major_quartile).to.equal(1);
+    expect(rec.major_category).to.equal('测试类');
+    expect(rec.is_top).to.equal(true);
+  });
+
+  it('batchLookupByIssn returns empty Map for empty input', async function () {
+    const cassStore = (await Zotero.Leadero.testAccess.getStores()).cassStore;
+    const map = await cassStore.batchLookupByIssn([]);
+    expect(map.size).to.equal(0);
+  });
 });
 
 describe('WarningListStore new API', function () {
