@@ -1,11 +1,11 @@
 import React from 'react';
 import { PostMessageBridge } from '../../bridge/PostMessageBridge';
 import {
-  BarChartIconSvg, LightbulbIconSvg, ShareNetworkIconSvg,
+  BarChartIconSvg, GlobeIconSvg, LightbulbIconSvg, ShareNetworkIconSvg,
 } from '../../utils/icons';
 
 /** Top-level navigation view identifier. */
-export type ViewType = 'overview' | 'concepts' | 'insights';
+export type ViewType = 'overview' | 'concepts' | 'insights' | 'lens';
 
 /** Aggregated knowledge-base statistics returned by brain.getStats. */
 export interface BrainStats {
@@ -50,6 +50,7 @@ export const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
   { id: 'overview', icon: BarChartIconSvg, labelKey: 'common-overview' },
   { id: 'concepts', icon: LightbulbIconSvg, labelKey: 'brain-nav-concepts' },
   { id: 'insights', icon: ShareNetworkIconSvg, labelKey: 'brain-nav-insights' },
+  { id: 'lens', icon: GlobeIconSvg, labelKey: 'brain-nav-lens' },
 ];
 
 /** Level display name (currently identity; centralized for future i18n). */

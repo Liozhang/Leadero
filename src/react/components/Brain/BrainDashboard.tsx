@@ -13,6 +13,7 @@ import {
 import { BrainOverview } from './tabs/BrainOverview';
 import { BrainConceptsTab } from './tabs/BrainConceptsTab';
 import { BrainInsightsTab } from './tabs/BrainInsightsTab';
+import { BrainLensTab } from './tabs/BrainLensTab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBoundary from '../ui/ErrorBoundary';
 
@@ -107,6 +108,7 @@ export function BrainDashboard(): React.ReactElement {
               )}
               {view === 'concepts' && <BrainConceptsTab />}
               {view === 'insights' && <BrainInsightsTab />}
+              {view === 'lens' && <BrainLensTab />}
             </>
           )}
         </main>
