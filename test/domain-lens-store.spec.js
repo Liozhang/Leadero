@@ -4,6 +4,14 @@ describe('DomainLensStore: inquiries + external_sources', function () {
   this.timeout(30000);
   let store;
 
+  // Defensive: clear all lens tables to avoid cross-test-run pollution.
+  before(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+  });
+
   beforeEach(async function () {
     ({ default: store } = await import(
       '../src/core/brain/domainLens/DomainLensStore.js'
@@ -126,6 +134,14 @@ describe('DomainLensStore: contradictions + annotations', function () {
   this.timeout(30000);
   let store;
   let inquiryId;
+
+  // Defensive: clear all lens tables to avoid cross-test-run pollution.
+  before(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+  });
 
   beforeEach(async function () {
     ({ default: store } = await import(

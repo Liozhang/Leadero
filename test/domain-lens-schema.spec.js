@@ -1,6 +1,15 @@
 describe('Domain Lens Schema', function () {
   this.timeout(30000);
 
+  // Defensive: clear all lens tables before each describe to avoid
+  // cross-test-run pollution (scaffold profile persists between runs).
+  before(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+  });
+
   it('initializes 4 lens tables', async function () {
     try {
       const { default: lensSchema } = await import(

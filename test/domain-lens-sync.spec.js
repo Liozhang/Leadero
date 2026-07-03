@@ -4,6 +4,14 @@ describe('ContradictionSync', function () {
   this.timeout(30000);
   let sync, lensStore;
 
+  // Defensive: clear all lens tables to avoid cross-test-run pollution.
+  before(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+  });
+
   beforeEach(async function () {
     ({ default: sync } = await import(
       '../src/core/brain/domainLens/ContradictionSync.js'
