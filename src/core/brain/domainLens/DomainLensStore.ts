@@ -22,6 +22,12 @@ import type {
   InquiryStatus,
   ExternalSource,
   ExternalSourceKind,
+  Contradiction,
+  ContradictionType,
+  ContradictionStatus,
+  PropertyAnnotation,
+  AnnotationTargetType,
+  ConsensusState,
 } from './types';
 
 class DomainLensStore {
@@ -199,23 +205,218 @@ class DomainLensStore {
     };
   }
 
-  // ─── annotations (placeholder for Task 4) ───────────────────────
-  // These stubs exist so the "deletes an inquiry (cascades annotations)"
-  // test in domain-lens-store.spec.js can run end-to-end before Task 4
-  // lands. Task 4 will replace them with real INSERT/SELECT against
-  // leadero_brain_property_annotations.
-  async addAnnotation(_input: {
-    inquiryId: number;
-    targetType: string;
-    targetId: number;
-    importance?: number;
-    importanceReason?: string;
+  // ─── contradictions ─────────────────────────────────────────────
+
+  async addContradiction(input: {
+    inquiryId: number | null;
+    claimId: number | null;
+    type: ContradictionType;
+    severity: number;
+    stanceA?: string | null;
+    stanceB?: string | null;
+    evidenceAIds: number[];
+    evidenceBIds: number[];
   }): Promise<number> {
-    return 0;
+    const now = Date.now();
+    let id = 0;
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_brain_contradictions
+         (inquiry_id, claim_id, type, severity, stance_a, stance_b,
+          evidence_a_ids, evidence_b_ids, detected_at, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+        [
+          input.inquiryId,
+          input.claimId,
+          input.type,
+          input.severity,
+          input.stanceA ?? null,
+          input.stanceB ?? null,
+          JSON.stringify(input.evidenceAIds),
+          JSON.stringify(input.evidenceBIds),
+          now,
+        ],
+      );
+      const rows = await Zotero.DB.queryAsync(
+        'SELECT last_insert_rowid() AS lid',
+      );
+      id = (rows?.[0] as { lid?: number } | undefined)?.lid ?? 0;
+    });
+    return id;
   }
 
-  async listAnnotationsByInquiry(_inquiryId: number): Promise<unknown[]> {
-    return [];
+  async listContradictions(filter?: {
+    inquiryId?: number;
+    status?: ContradictionStatus;
+    type?: ContradictionType;
+    claimId?: number;
+  }): Promise<Contradiction[]> {
+    const params: Array<string | number> = [];
+    const conditions: string[] = [];
+    if (filter?.inquiryId !== undefined) {
+      conditions.push('inquiry_id = ?');
+      params.push(filter.inquiryId);
+    }
+    if (filter?.status) {
+      conditions.push('status = ?');
+      params.push(filter.status);
+    }
+    if (filter?.type) {
+      conditions.push('type = ?');
+      params.push(filter.type);
+    }
+    if (filter?.claimId !== undefined) {
+      conditions.push('claim_id = ?');
+      params.push(filter.claimId);
+    }
+    const where =
+      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_brain_contradictions ${where} ORDER BY detected_at DESC`,
+        params,
+      );
+      return (rows ?? []).map((r) =>
+        this.rowToContradiction(r as Record<string, unknown>),
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainLensStore.listContradictions failed: ${e}`);
+      return [];
+    }
+  }
+
+  async resolveContradiction(id: number, resolution: string): Promise<void> {
+    const now = Date.now();
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_brain_contradictions
+         SET status = 'resolved', resolution = ?, resolved_at = ?
+         WHERE id = ?`,
+        [resolution, now, id],
+      );
+    });
+  }
+
+  private rowToContradiction(row: Record<string, unknown>): Contradiction {
+    return {
+      id: row.id as number,
+      inquiryId: (row.inquiry_id as number | null) ?? null,
+      claimId: (row.claim_id as number | null) ?? null,
+      type: row.type as ContradictionType,
+      severity: row.severity as number,
+      stanceA: (row.stance_a as string | null) ?? null,
+      stanceB: (row.stance_b as string | null) ?? null,
+      evidenceAIds: this.safeParseIdArray(row.evidence_a_ids as string | null),
+      evidenceBIds: this.safeParseIdArray(row.evidence_b_ids as string | null),
+      detectedAt: row.detected_at as number,
+      resolvedAt: (row.resolved_at as number | null) ?? null,
+      resolution: (row.resolution as string | null) ?? null,
+      status: row.status as ContradictionStatus,
+    };
+  }
+
+  private safeParseIdArray(raw: string | null): number[] {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  // ─── property_annotations ───────────────────────────────────────
+
+  async addAnnotation(input: {
+    inquiryId: number;
+    targetType: AnnotationTargetType;
+    targetId: number;
+    importance?: number | null;
+    importanceReason?: string | null;
+    necessity?: number | null;
+    necessityReason?: string | null;
+    novelty?: number | null;
+    noveltyReason?: string | null;
+    consensusState?: ConsensusState | null;
+    consensusReason?: string | null;
+  }): Promise<number> {
+    const now = Date.now();
+    let id = 0;
+    await Zotero.DB.executeTransaction(async () => {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_brain_property_annotations
+         (inquiry_id, target_type, target_id,
+          importance, importance_reason, necessity, necessity_reason,
+          novelty, novelty_reason, consensus_state, consensus_reason, computed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(inquiry_id, target_type, target_id) DO UPDATE SET
+          importance = excluded.importance,
+          importance_reason = excluded.importance_reason,
+          necessity = excluded.necessity,
+          necessity_reason = excluded.necessity_reason,
+          novelty = excluded.novelty,
+          novelty_reason = excluded.novelty_reason,
+          consensus_state = excluded.consensus_state,
+          consensus_reason = excluded.consensus_reason,
+          computed_at = excluded.computed_at`,
+        [
+          input.inquiryId,
+          input.targetType,
+          input.targetId,
+          input.importance ?? null,
+          input.importanceReason ?? null,
+          input.necessity ?? null,
+          input.necessityReason ?? null,
+          input.novelty ?? null,
+          input.noveltyReason ?? null,
+          input.consensusState ?? null,
+          input.consensusReason ?? null,
+          now,
+        ],
+      );
+      const rows = await Zotero.DB.queryAsync(
+        'SELECT last_insert_rowid() AS lid',
+      );
+      id = (rows?.[0] as { lid?: number } | undefined)?.lid ?? 0;
+    });
+    return id;
+  }
+
+  async listAnnotationsByInquiry(
+    inquiryId: number,
+  ): Promise<PropertyAnnotation[]> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_brain_property_annotations WHERE inquiry_id = ?`,
+        [inquiryId],
+      );
+      return (rows ?? []).map((r) =>
+        this.rowToAnnotation(r as Record<string, unknown>),
+      );
+    } catch (e) {
+      Zotero.debug(
+        `[Leadero] DomainLensStore.listAnnotationsByInquiry failed: ${e}`,
+      );
+      return [];
+    }
+  }
+
+  private rowToAnnotation(row: Record<string, unknown>): PropertyAnnotation {
+    return {
+      id: row.id as number,
+      inquiryId: row.inquiry_id as number,
+      targetType: row.target_type as AnnotationTargetType,
+      targetId: row.target_id as number,
+      importance: (row.importance as number | null) ?? null,
+      importanceReason: (row.importance_reason as string | null) ?? null,
+      necessity: (row.necessity as number | null) ?? null,
+      necessityReason: (row.necessity_reason as string | null) ?? null,
+      novelty: (row.novelty as number | null) ?? null,
+      noveltyReason: (row.novelty_reason as string | null) ?? null,
+      consensusState: (row.consensus_state as ConsensusState | null) ?? null,
+      consensusReason: (row.consensus_reason as string | null) ?? null,
+      computedAt: row.computed_at as number,
+    };
   }
 }
 
