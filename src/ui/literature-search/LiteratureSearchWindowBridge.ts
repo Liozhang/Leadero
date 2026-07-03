@@ -163,6 +163,26 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        case 'literature.translate': {
+          // Reuse LeaderoAPI.translate.translateText (same instance used for
+          // locale.getString). Provider routing, maxChars, model config inherited.
+          if (!payload?.text || typeof payload.text !== 'string') {
+            error = 'literature.translate: missing text';
+            break;
+          }
+          try {
+            const api = buildLeaderoAPI();
+            result = await api.translate.translateText({
+              text: payload.text,
+              targetLanguage: payload.targetLanguage || Zotero.locale || 'zh-CN',
+              sourceLanguage: payload.sourceLanguage,
+            });
+          } catch (e: any) {
+            result = { success: false, error: e.message || String(e) };
+          }
+          break;
+        }
+
         case 'locale.getString': {
           const api = buildLeaderoAPI();
           result = api.locale.getString(payload?.key, payload?.args);

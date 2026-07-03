@@ -304,6 +304,114 @@
   font-size: var(--text-xs);
 }
 
+/* ==================== Expandable Title + Abstract ==================== */
+
+.leadero-root .lit-result-title.expandable {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.leadero-root .lit-result-title.expandable:hover {
+  opacity: 0.85;
+}
+
+.leadero-root .lit-expand-icon {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  flex-shrink: 0;
+}
+
+.leadero-root .lit-result-doi-link {
+  color: var(--accent-blue);
+  text-decoration: none;
+}
+
+.leadero-root .lit-result-doi-link:hover {
+  text-decoration: underline;
+}
+
+.leadero-root .lit-result-abstract {
+  margin-top: var(--space-2);
+  padding: var(--space-2-5) var(--space-3);
+  background: var(--accent-blue-faint);
+  border-left: 2px solid var(--accent-blue);
+  border-radius: var(--radius-sm);
+}
+
+.leadero-root .lit-abstract-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+
+.leadero-root .lit-abstract-text {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.leadero-root .lit-abstract-actions {
+  margin-top: var(--space-2);
+}
+
+.leadero-root .lit-translate-btn {
+  background: none;
+  border: none;
+  color: var(--accent-blue);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  padding: var(--space-0-5) 0;
+  font-family: var(--font-sans);
+}
+
+.leadero-root .lit-translate-btn:hover {
+  text-decoration: underline;
+}
+
+.leadero-root .lit-translating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .lit-translation {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--fill-quarternary);
+}
+
+.leadero-root .lit-translation-text {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.leadero-root .lit-translation-truncated {
+  margin-top: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--accent-yellow-text);
+}
+
+.leadero-root .lit-translation-error {
+  margin-top: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+}
+
 /* ==================== Empty States ==================== */
 
 /* EmptyState uses .leadero-empty (defined in leadero-shared.css).

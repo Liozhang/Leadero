@@ -43,6 +43,13 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   const [importResults, setImportResults] = useState<Map<string, ImportResult>>(new Map());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Expand + translate state (per-article, keyed by stable article identity)
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
+  const [translatingKeys, setTranslatingKeys] = useState<Set<string>>(new Set());
+  const [translationResults, setTranslationResults] = useState<
+    Map<string, { status: 'loading' | 'success' | 'error'; translatedText?: string; truncated?: boolean; error?: string }>
+  >(new Map());
+
   // Stable key for an article. Same article (by doi / title) always yields the
   // same key. Positional fallback only when both are missing — rare in practice.
   const getKey = (r: ArticleResult, i: number): string =>
@@ -72,6 +79,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     setSearchPerformed(true);
     setSelectedIds(new Set());
     setImportResults(new Map());
+    setExpandedKeys(new Set());
+    setTranslationResults(new Map());
 
     try {
       const data = await semanticRequest<ArticleResult[]>('literature.search', {
@@ -106,6 +115,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     setSearchError(null);
     setSelectedIds(new Set());
     setImportResults(new Map());
+    setExpandedKeys(new Set());
+    setTranslationResults(new Map());
     setYearRange('');
     setSelectedSources([]);
     setSortBy('relevance');
@@ -150,6 +161,71 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
   const clearSelection = useCallback(() => {
     setSelectedIds(new Set());
+  }, []);
+
+  const toggleExpand = useCallback((key: string) => {
+    setExpandedKeys(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }, []);
+
+  const handleTranslate = useCallback(async (article: ArticleResult, key: string) => {
+    const text = article.abstract?.trim();
+    if (!text) return;
+
+    setTranslatingKeys(prev => new Set(prev).add(key));
+    setTranslationResults(prev => {
+      const next = new Map(prev);
+      next.set(key, { status: 'loading' });
+      return next;
+    });
+
+    try {
+      const data = await semanticRequest<{
+        success: boolean;
+        translatedText?: string;
+        truncated?: boolean;
+        error?: string;
+      }>('literature.translate', { text }, 60000);
+      if (data?.success && data.translatedText) {
+        setTranslationResults(prev => {
+          const next = new Map(prev);
+          next.set(key, {
+            status: 'success',
+            translatedText: data.translatedText,
+            truncated: data.truncated,
+          });
+          return next;
+        });
+      } else {
+        setTranslationResults(prev => {
+          const next = new Map(prev);
+          next.set(key, {
+            status: 'error',
+            error: data?.error || getString('lit-translate-error'),
+          });
+          return next;
+        });
+      }
+    } catch (e: unknown) {
+      setTranslationResults(prev => {
+        const next = new Map(prev);
+        next.set(key, {
+          status: 'error',
+          error: friendlyErrorMessage(e instanceof Error ? e.message : String(e)),
+        });
+        return next;
+      });
+    } finally {
+      setTranslatingKeys(prev => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
   }, []);
 
   const showToast = useCallback((message: string) => {
@@ -412,6 +488,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             const isImporting = importingIds.has(key);
             const isSelected = selectedIds.has(key);
             const isImported = importResult?.imported;
+            const isExpanded = expandedKeys.has(key);
+            const isTranslating = translatingKeys.has(key);
+            const translation = translationResults.get(key);
 
             return (
               <div
@@ -427,7 +506,23 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                     disabled={isImporting || isImported}
                   />
                   <div className="lit-result-content">
-                    <div className="lit-result-title">{article.title}</div>
+                    <div
+                      className={`lit-result-title ${article.abstract ? 'expandable' : ''}`}
+                      onClick={article.abstract ? () => toggleExpand(key) : undefined}
+                      onKeyDown={article.abstract ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleExpand(key);
+                        }
+                      } : undefined}
+                      role={article.abstract ? 'button' : undefined}
+                      tabIndex={article.abstract ? 0 : undefined}
+                    >
+                      {article.title}
+                      {article.abstract && (
+                        <span className="lit-expand-icon">{isExpanded ? '▾' : '▸'}</span>
+                      )}
+                    </div>
                     <div className="lit-result-authors">{article.authors}</div>
                     <div className="lit-result-meta">
                       <span className="lit-result-journal">{article.journal}</span>
@@ -439,7 +534,47 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       )}
                     </div>
                     {article.doi && (
-                      <div className="lit-result-doi">DOI: {article.doi}</div>
+                      <div className="lit-result-doi">
+                        DOI: <a
+                          href={`https://doi.org/${article.doi}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="lit-result-doi-link"
+                        >{article.doi}</a>
+                      </div>
+                    )}
+                    {isExpanded && article.abstract && (
+                      <div className="lit-result-abstract">
+                        <div className="lit-abstract-label">{getString('lit-abstract-label')}</div>
+                        <div className="lit-abstract-text">{article.abstract}</div>
+                        <div className="lit-abstract-actions">
+                          {isTranslating ? (
+                            <span className="lit-translating">
+                              <span className="leadero-spinner-sm" /> {getString('lit-translating')}
+                            </span>
+                          ) : (
+                            <button
+                              className="lit-translate-btn"
+                              onClick={() => handleTranslate(article, key)}
+                            >
+                              {getString('lit-translate-btn')}
+                            </button>
+                          )}
+                        </div>
+                        {translation?.status === 'success' && (
+                          <div className="lit-translation">
+                            <div className="lit-translation-text">{translation.translatedText}</div>
+                            {translation.truncated && (
+                              <div className="lit-translation-truncated">
+                                {getString('lit-translate-truncated')}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {translation?.status === 'error' && (
+                          <div className="lit-translation-error">{translation.error}</div>
+                        )}
+                      </div>
                     )}
                     <div className="lit-result-tags">
                       {article.pdfUrl && (
