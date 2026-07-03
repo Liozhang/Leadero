@@ -2,7 +2,7 @@ import type { SoulConfig } from "../../types/soul";
 import type { EmbeddedSoul } from "../routing/types";
 import { parseSoulMarkdown, soulFromParsed } from "./SoulParser";
 
-import { getPref } from "../../utils/prefs";
+import { getPref, setPref } from "../../utils/prefs";
 import appStateManager from "../state/AppStateManager";
 
 // Souls that are hidden from the user-facing selector (system utility souls).
@@ -146,8 +146,11 @@ class SoulManager {
 
     this.activeSoulId = id;
 
-    // Update AppState (single source of truth)
+    // Update AppState (single source of truth) and mirror to pref so the
+    // startup fallback (initialize() reads soul.active when AppState is empty)
+    // stays in sync instead of rotting at the initial "default".
     appStateManager.setCurrentSoul(id);
+    setPref("soul.active", id);
 
     return true;
   }
