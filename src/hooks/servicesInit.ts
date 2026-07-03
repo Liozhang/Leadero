@@ -59,6 +59,7 @@ export async function servicesInit(): Promise<void> {
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
     "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
+    "LensSchema",
     "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
     "PendingRefStore", "JCRSchema", "JCRStore",
     "ItemMetricsSchema", "CASSSchema", "CASSStore",
@@ -101,7 +102,8 @@ export async function servicesInit(): Promise<void> {
       Zotero.debug(`[Leadero] Mining recovery failed: ${e}`);
     }
   };
-  const [brainSchema, academicBrainStore, tokenUsageStore, domainSchema,
+  const [brainSchema, academicBrainStore, tokenUsageStore, lensSchema,
+    domainSchema,
     domainEntityStore, readingTimeStore, pendingRefStore, jcrSchema,
     jcrStore, itemMetricsSchema, cassSchema, cassStore,
     warningListSchema, warningListStore, beallsListSchema, protocolSchema] =
@@ -109,6 +111,7 @@ export async function servicesInit(): Promise<void> {
       import("../core/brain/schema"),
       import("../core/brain/AcademicBrainStore"),
       import("../core/ai/TokenUsageStore"),
+      import("../core/brain/domainLens/schema"),
       import("../core/discovery/DomainSchema"),
       import("../core/discovery/DomainEntityStore"),
       import("../core/reading/ReadingTimeStore"),
@@ -144,6 +147,7 @@ export async function servicesInit(): Promise<void> {
     brainSchema.initialize(),
     academicBrainStore.initialize(),
     tokenUsageStore.initialize(),
+    lensSchema.initialize(),
     domainSchema.initialize(),
     domainEntityStore.initialize(),
     readingTimeStore.initialize(),
