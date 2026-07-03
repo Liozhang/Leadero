@@ -38,17 +38,17 @@ describe('literature search metrics enrichment', function () {
     await stores.jcrStore.insert({
       jcr_year: 2024,
       journal_name: `${TEST_PREFIX} J`,
-      issn: '0200-0400',
+      issn: '02000400',
       jif: 9.5,
       jif_quartile: 'Q1',
     });
     await stores.cassStore.insert({
       cass_year: 2025,
       journal_name: `${TEST_PREFIX} J`,
-      issn: '0200-0400',
+      issn: '02000400',
       major_category: '计算机科学',
       major_quartile: 1,
-      is_top: true,
+      is_top: 1,
     });
     const enrich = await getEnrich();
     const articles = [{ issn: '0200-0400', journalName: `${TEST_PREFIX} J` }];
@@ -62,8 +62,10 @@ describe('literature search metrics enrichment', function () {
 
   it('attaches warningLevel when journal name matches warning list', async function () {
     const stores = await Zotero.Leadero.testAccess.getStores();
+    // DB 约定：journal_name 大写归一化（与 warning.json 生产数据一致，
+    // WarningListStore.batchLookupWarnings 查询用 normalizeJournalName 大写匹配）
     await stores.warningStore.insert({
-      journal_name: `${TEST_PREFIX} PREDATORY`,
+      journal_name: `${TEST_PREFIX.toUpperCase()} PREDATORY`,
       warning_year: 2025,
       warning_level: '论文工厂',
     });

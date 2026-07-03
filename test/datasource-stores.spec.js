@@ -213,8 +213,8 @@ describe('JCRStore new API', function () {
     await store.insert({
       jcr_year: 2024,
       journal_name: `${TEST_PREFIX} Batch A`,
-      issn: '0200-0200',
-      eissn: '0200-0201',
+      issn: '02000200',
+      eissn: '02000201',
       jif: 5.5,
       jif_quartile: 'Q1',
     });
@@ -231,7 +231,7 @@ describe('JCRStore new API', function () {
     await store.insert({
       jcr_year: 2024,
       journal_name: `${TEST_PREFIX} Batch Norm`,
-      issn: '0200-0202',
+      issn: '02000202',
       jif: 2.0,
     });
     const map = await store.batchLookupByIssn(['0200-0202']);
@@ -424,11 +424,11 @@ describe('CASSStore new API', function () {
     await cassStore.insert({
       cass_year: 2025,
       journal_name: `${TEST_PREFIX} Cass Batch`,
-      issn: '0200-0300',
-      eissn: '0200-0301',
+      issn: '02000300',
+      eissn: '02000301',
       major_category: '测试类',
       major_quartile: 1,
-      is_top: true,
+      is_top: 1,
     });
     const map = await cassStore.batchLookupByIssn(['0200-0300']);
     expect(map.has('02000300')).to.equal(true);
