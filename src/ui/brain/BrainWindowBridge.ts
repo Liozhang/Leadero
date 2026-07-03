@@ -238,6 +238,68 @@ export class BrainWindowBridge extends BaseWindowBridge {
           result = resolveAllLocaleKeys();
           break;
         }
+        case 'lens.createInquiry': {
+          const { default: lensStore } = await import(
+            '../../core/brain/domainLens/DomainLensStore'
+          );
+          const id = await lensStore.createInquiry({
+            question: payload?.question,
+            scopeType: payload?.scopeType,
+            scope: payload?.scope ?? {},
+          });
+          result = { id };
+          break;
+        }
+        case 'lens.listInquiries': {
+          const { default: lensStore } = await import(
+            '../../core/brain/domainLens/DomainLensStore'
+          );
+          result = { items: await lensStore.listInquiries() };
+          break;
+        }
+        case 'lens.getInquiry': {
+          const { default: lensStore } = await import(
+            '../../core/brain/domainLens/DomainLensStore'
+          );
+          result = await lensStore.getInquiry(payload?.id);
+          break;
+        }
+        case 'lens.deleteInquiry': {
+          const { default: lensStore } = await import(
+            '../../core/brain/domainLens/DomainLensStore'
+          );
+          await lensStore.deleteInquiry(payload?.id);
+          result = { ok: true };
+          break;
+        }
+        case 'lens.updateInquiryStatus': {
+          const { default: lensStore } = await import(
+            '../../core/brain/domainLens/DomainLensStore'
+          );
+          await lensStore.updateInquiryStatus(payload?.id, payload?.status);
+          result = { ok: true };
+          break;
+        }
+        case 'lens.addExternalSource': {
+          const { default: lensStore } = await import(
+            '../../core/brain/domainLens/DomainLensStore'
+          );
+          const id = await lensStore.addExternalSource({
+            sourceKind: payload?.sourceKind,
+            ref: payload?.ref,
+            title: payload?.title,
+            rawText: payload?.rawText ?? '',
+          });
+          result = { id };
+          break;
+        }
+        case 'lens.ingestExternalSource': {
+          const { default: adapter } = await import(
+            '../../core/brain/domainLens/LensExternalSourceAdapter'
+          );
+          result = await adapter.ingest(payload?.id);
+          break;
+        }
         default:
           error = `Unknown brain method: ${method}`;
       }
