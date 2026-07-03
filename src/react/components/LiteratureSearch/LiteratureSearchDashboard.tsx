@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { getString } from '../../utils/locale';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
 import ErrorBanner from '../ui/ErrorBanner';
@@ -90,7 +90,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       }
     } catch (e: unknown) {
       if (myId !== requestId.current) return;
-      setSearchError(e instanceof Error ? e.message : String(e));
+      setSearchError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
     } finally {
       if (myId === requestId.current) setIsSearching(false);
     }
@@ -171,7 +171,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       }
     } catch (e: unknown) {
       setImportResults(prev => new Map(prev).set(key, {
-        success: false, title: article.title, error: e instanceof Error ? e.message : String(e), imported: false,
+        success: false, title: article.title, error: friendlyErrorMessage(e instanceof Error ? e.message : String(e)), imported: false,
       }));
     } finally {
       setImportingIds(prev => {
@@ -219,7 +219,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       const successCount = data?.filter((r: ImportResult) => r.imported).length ?? 0;
       showToast(getString('lit-batch-import-done', { args: { count: successCount, total: dois.length } }));
     } catch (e: unknown) {
-      showToast(getString('lit-batch-import-error', { args: { error: e instanceof Error ? e.message : String(e) } }));
+      showToast(getString('lit-batch-import-error', { args: { error: friendlyErrorMessage(e instanceof Error ? e.message : String(e)) } }));
     } finally {
       setImportingIds(new Set());
     }
