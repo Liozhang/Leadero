@@ -300,6 +300,41 @@ export class BrainWindowBridge extends BaseWindowBridge {
           result = await adapter.ingest(payload?.id);
           break;
         }
+        case 'lens.getAggregateCounts': {
+          const { default: aggregator } = await import(
+            '../../core/brain/domainLens/LensAggregator'
+          );
+          result = await aggregator.getAggregateCounts(payload?.inquiryId);
+          break;
+        }
+        case 'lens.getContradictions': {
+          const { default: aggregator } = await import(
+            '../../core/brain/domainLens/LensAggregator'
+          );
+          result = { items: await aggregator.getContradictions(payload?.inquiryId) };
+          break;
+        }
+        case 'lens.getConsensus': {
+          const { default: aggregator } = await import(
+            '../../core/brain/domainLens/LensAggregator'
+          );
+          result = { items: await aggregator.getConsensus(payload?.inquiryId) };
+          break;
+        }
+        case 'lens.getOpenIssues': {
+          const { default: aggregator } = await import(
+            '../../core/brain/domainLens/LensAggregator'
+          );
+          result = { items: await aggregator.getOpenIssues(payload?.inquiryId) };
+          break;
+        }
+        case 'lens.getCrossDomain': {
+          const { default: aggregator } = await import(
+            '../../core/brain/domainLens/LensAggregator'
+          );
+          result = { items: await aggregator.getCrossDomain(payload?.inquiryId) };
+          break;
+        }
         default:
           error = `Unknown brain method: ${method}`;
       }
