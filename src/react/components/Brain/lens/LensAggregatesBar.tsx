@@ -1,0 +1,60 @@
+import React, { useEffect, useState } from 'react';
+import { getString } from '../../../utils/locale';
+import { brainRequest } from '../shared';
+
+type Tab = 'consensus' | 'contradictions' | 'open' | 'cross';
+
+export function LensAggregatesBar({
+  inquiryId,
+  active,
+  onChange,
+}: {
+  inquiryId: number;
+  active: Tab;
+  onChange: (t: Tab) => void;
+}): React.ReactElement {
+  const [counts, setCounts] = useState({
+    consensus: 0,
+    contradictions: 0,
+    open: 0,
+    crossDomain: 0,
+  });
+
+  useEffect(() => {
+    brainRequest<{
+      consensus: number;
+      contradictions: number;
+      open: number;
+      crossDomain: number;
+    }>('lens.getAggregateCounts', { inquiryId }).then(
+      setCounts,
+      () => undefined,
+    );
+  }, [inquiryId]);
+
+  const tabs: { id: Tab; count: number; labelKey: string }[] = [
+    { id: 'consensus', count: counts.consensus, labelKey: 'lens-tab-consensus' },
+    {
+      id: 'contradictions',
+      count: counts.contradictions,
+      labelKey: 'lens-tab-contradictions',
+    },
+    { id: 'open', count: counts.open, labelKey: 'lens-tab-open' },
+    { id: 'cross', count: counts.crossDomain, labelKey: 'lens-tab-cross' },
+  ];
+
+  return (
+    <div className="lens-aggregates-bar">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`lens-aggregate-tab ${active === t.id ? 'active' : ''}`}
+          onClick={() => onChange(t.id)}
+        >
+          {getString(t.labelKey)} · {t.count}
+        </button>
+      ))}
+    </div>
+  );
+}

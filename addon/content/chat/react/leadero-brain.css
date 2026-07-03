@@ -502,3 +502,139 @@
 .leadero-root .brain-loading-text {
   margin-top: var(--space-3);
 }
+
+/* ==================== Brain Lens Tab (P1) ==================== */
+.leadero-root .brain-lens-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-5);
+  gap: var(--space-4);
+  overflow: auto;
+}
+
+.leadero-root .brain-lens-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.leadero-root .brain-lens-title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--fill-primary);
+  margin: 0;
+}
+
+.leadero-root .brain-lens-empty {
+  color: var(--fill-secondary);
+  padding: var(--space-8);
+  text-align: center;
+}
+
+.leadero-root .lens-inquiry-selector {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.leadero-root .lens-inquiry-select {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-md);
+  background: var(--material-background);
+  color: var(--fill-primary);
+  font-size: var(--text-base);
+}
+
+.leadero-root .lens-inquiry-create-btn {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.leadero-root .lens-inquiry-create-btn:hover {
+  background: var(--accent-blue);
+  color: var(--material-background);
+}
+
+.leadero-root .lens-aggregates-bar {
+  display: flex;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .lens-aggregate-tab {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.leadero-root .lens-aggregate-tab:hover {
+  background: var(--fill-senary);
+}
+
+.leadero-root .lens-aggregate-tab.active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.leadero-root .lens-contradiction-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.leadero-root .lens-contradiction-card {
+  padding: var(--space-4);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  background: var(--material-background);
+}
+
+.leadero-root .lens-contradiction-card.type-direct {
+  border-left: 3px solid var(--type-problem);
+}
+
+.leadero-root .lens-contradiction-card.type-cross_domain {
+  border-left: 3px solid var(--type-theory);
+}
+
+.leadero-root .lens-contradiction-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .lens-contradiction-stance-a,
+.leadero-root .lens-contradiction-stance-b {
+  padding: var(--space-1) 0;
+  color: var(--fill-primary);
+  line-height: 1.5;
+}
+
+.leadero-root .lens-loading,
+.leadero-root .lens-empty,
+.leadero-root .lens-placeholder {
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--fill-secondary);
+}
