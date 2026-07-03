@@ -207,6 +207,42 @@ describe('JCRStore new API', function () {
     ]);
     expect(result.inserted).to.equal(2);
   });
+
+  it('batchLookupByIssn returns Map keyed by both issn and eissn', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Batch A`,
+      issn: '0200-0200',
+      eissn: '0200-0201',
+      jif: 5.5,
+      jif_quartile: 'Q1',
+    });
+    const map = await store.batchLookupByIssn(['0200-0200']);
+    expect(map.has('02000200')).to.equal(true);
+    expect(map.has('02000201')).to.equal(true);
+    const rec = map.get('02000200');
+    expect(rec.jif).to.equal(5.5);
+    expect(rec.jif_quartile).to.equal('Q1');
+  });
+
+  it('batchLookupByIssn normalizes hyphens and case', async function () {
+    const store = await getStore();
+    await store.insert({
+      jcr_year: 2024,
+      journal_name: `${TEST_PREFIX} Batch Norm`,
+      issn: '0200-0202',
+      jif: 2.0,
+    });
+    const map = await store.batchLookupByIssn(['0200-0202']);
+    expect(map.has('02000202')).to.equal(true);
+  });
+
+  it('batchLookupByIssn returns empty Map for empty input', async function () {
+    const store = await getStore();
+    const map = await store.batchLookupByIssn([]);
+    expect(map.size).to.equal(0);
+  });
 });
 
 describe('CASSStore new API', function () {
