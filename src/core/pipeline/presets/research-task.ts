@@ -1228,6 +1228,24 @@ export const researchTaskPreset: PipelinePreset = {
         if (report) beliefConflictWarnings.push(report);
         state.mutable._beliefConflicts = conflicts;
       }
+      // ── Task 7: ContradictionSync — persist contradictions to Lens table ──
+      // Reuses the `contradictions` array already produced above. Non-fatal:
+      // wrapped in its own try/catch so a sync failure never blocks the
+      // pipeline and never confuses the BeliefRevisor error path.
+      if (contradictions.length > 0) {
+        try {
+          const { default: contradictionSync } = await import(
+            '../../brain/domainLens/ContradictionSync'
+          );
+          await contradictionSync.syncFromRecords(contradictions, {
+            inquiryId: null,
+          });
+        } catch (syncErr) {
+          Zotero.debug(
+            `[Leadero] research-task: ContradictionSync failed (non-blocking): ${syncErr}`,
+          );
+        }
+      }
     } catch (e) {
       Zotero.debug(`[Leadero] research-task: BeliefRevisor failed (non-blocking): ${e}`);
     }
