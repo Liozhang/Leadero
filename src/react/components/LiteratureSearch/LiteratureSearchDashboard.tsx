@@ -527,12 +527,40 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                     <div className="lit-result-meta">
                       <span className="lit-result-journal">{article.journal}</span>
                       <span className="lit-result-year">({article.year})</span>
+                      {article.jif != null && (
+                        <span className="lit-result-if">
+                          {getString('lit-if-label')} <strong>{article.jif}</strong>
+                        </span>
+                      )}
                       {article.citationCount != null && (
                         <span className="lit-result-citations">
                           {getString('lit-citations', { args: { count: article.citationCount } })}
                         </span>
                       )}
                     </div>
+                    {(article.warningLevel || article.jcrQuartile || article.cassQuartile || article.cassIsTop || article.cassCategory) && (
+                      <div className="lit-result-metrics">
+                        {article.warningLevel && (
+                          <span className="lit-tag lit-tag-warning">⚠ {getString('lit-warning')}</span>
+                        )}
+                        {article.jcrQuartile && (
+                          <span className={`lit-tag lit-tag-jcr lit-tag-q${article.jcrQuartile.slice(1)}`}>
+                            {getString(`lit-quartile-jcr-q${article.jcrQuartile.slice(1)}`)}
+                          </span>
+                        )}
+                        {article.cassQuartile && (
+                          <span className={`lit-tag lit-tag-cass cass-${article.cassQuartile}`}>
+                            {getString(`lit-quartile-cass-${article.cassQuartile}`)}
+                          </span>
+                        )}
+                        {article.cassIsTop && (
+                          <span className="lit-tag lit-tag-top">{getString('lit-top')}</span>
+                        )}
+                        {article.cassCategory && (
+                          <span className="lit-result-category">{article.cassCategory}</span>
+                        )}
+                      </div>
+                    )}
                     {article.doi && (
                       <div className="lit-result-doi">
                         DOI: <a
