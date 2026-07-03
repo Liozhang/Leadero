@@ -58,19 +58,29 @@ class DomainLensStore {
   }
 
   async getInquiry(id: number): Promise<LensInquiry | null> {
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_lens_inquiries WHERE id = ?`,
-      [id],
-    );
-    const row = rows?.[0];
-    return row ? this.rowToInquiry(row) : null;
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_lens_inquiries WHERE id = ?`,
+        [id],
+      );
+      const row = rows?.[0] as Record<string, unknown> | undefined;
+      return row ? this.rowToInquiry(row) : null;
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainLensStore.getInquiry failed: ${e}`);
+      return null;
+    }
   }
 
   async listInquiries(): Promise<LensInquiry[]> {
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_lens_inquiries ORDER BY created_at DESC`,
-    );
-    return (rows ?? []).map((r) => this.rowToInquiry(r));
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_lens_inquiries ORDER BY created_at DESC`,
+      );
+      return (rows ?? []).map((r) => this.rowToInquiry(r as Record<string, unknown>));
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainLensStore.listInquiries failed: ${e}`);
+      return [];
+    }
   }
 
   async updateInquiryStatus(
@@ -123,16 +133,18 @@ class DomainLensStore {
     title?: string | null;
     rawText: string;
   }): Promise<number> {
+    const now = Date.now();
     let id = 0;
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
-        `INSERT INTO leadero_external_sources (source_kind, ref, title, raw_text)
-         VALUES (?, ?, ?, ?)`,
+        `INSERT INTO leadero_external_sources (source_kind, ref, title, raw_text, added_at)
+         VALUES (?, ?, ?, ?, ?)`,
         [
           input.sourceKind,
           input.ref ?? null,
           input.title ?? null,
           input.rawText,
+          now,
         ],
       );
       const rows = await Zotero.DB.queryAsync(
@@ -144,12 +156,17 @@ class DomainLensStore {
   }
 
   async getExternalSource(id: number): Promise<ExternalSource | null> {
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT * FROM leadero_external_sources WHERE id = ?`,
-      [id],
-    );
-    const row = rows?.[0];
-    return row ? this.rowToExternalSource(row) : null;
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_external_sources WHERE id = ?`,
+        [id],
+      );
+      const row = rows?.[0] as Record<string, unknown> | undefined;
+      return row ? this.rowToExternalSource(row) : null;
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainLensStore.getExternalSource failed: ${e}`);
+      return null;
+    }
   }
 
   async listExternalSources(filter?: {
@@ -162,8 +179,13 @@ class DomainLensStore {
       params.push(filter.sourceKind);
     }
     sql += ` ORDER BY added_at DESC`;
-    const rows = await Zotero.DB.queryAsync(sql, params);
-    return (rows ?? []).map((r) => this.rowToExternalSource(r));
+    try {
+      const rows = await Zotero.DB.queryAsync(sql, params);
+      return (rows ?? []).map((r) => this.rowToExternalSource(r as Record<string, unknown>));
+    } catch (e) {
+      Zotero.debug(`[Leadero] DomainLensStore.listExternalSources failed: ${e}`);
+      return [];
+    }
   }
 
   private rowToExternalSource(row: Record<string, unknown>): ExternalSource {

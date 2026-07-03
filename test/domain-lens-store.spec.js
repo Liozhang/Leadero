@@ -68,7 +68,11 @@ describe('DomainLensStore: inquiries + external_sources', function () {
     expect(filtered[1].id).to.equal(id1);
   });
 
-  it('deletes an inquiry (cascades annotations)', async function () {
+  // NOTE: cascade behavior is verified in Task 4 once addAnnotation
+  // performs a real INSERT. Until then, this only verifies deleteInquiry
+  // succeeds and listAnnotationsByInquiry returns [] (which the placeholder
+  // always does).
+  it('deletes an inquiry', async function () {
     const id = await store.createInquiry({
       question: `${TEST_PREFIX} delete`,
       scopeType: 'mixed',
