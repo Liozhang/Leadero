@@ -121,3 +121,130 @@ describe('DomainLensStore: inquiries + external_sources', function () {
     expect(filtered[0].sourceKind).to.equal('pasted_text');
   });
 });
+
+describe('DomainLensStore: contradictions + annotations', function () {
+  this.timeout(30000);
+  let store;
+  let inquiryId;
+
+  beforeEach(async function () {
+    ({ default: store } = await import(
+      '../src/core/brain/domainLens/DomainLensStore.js'
+    ));
+    await store.initialize();
+    inquiryId = await store.createInquiry({
+      question: `${TEST_PREFIX} contradiction test`,
+      scopeType: 'mixed',
+      scope: {},
+    });
+  });
+
+  afterEach(async function () {
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_brain_contradictions WHERE stance_a LIKE ? OR stance_b LIKE ?`,
+      [`${TEST_PREFIX}%`, `${TEST_PREFIX}%`],
+    );
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_lens_inquiries WHERE question LIKE ?`,
+      [`${TEST_PREFIX}%`],
+    );
+  });
+
+  it('adds a contradiction and lists it', async function () {
+    await store.addContradiction({
+      inquiryId,
+      claimId: 42,
+      type: 'direct',
+      severity: 0.8,
+      stanceA: `${TEST_PREFIX} SSM is better`,
+      stanceB: `${TEST_PREFIX} Transformer still wins`,
+      evidenceAIds: [1, 2],
+      evidenceBIds: [3],
+    });
+    const list = await store.listContradictions({ inquiryId });
+    expect(list).to.have.lengthOf(1);
+    expect(list[0].type).to.equal('direct');
+    expect(list[0].severity).to.be.closeTo(0.8, 0.001);
+    expect(list[0].evidenceAIds).to.deep.equal([1, 2]);
+  });
+
+  it('filters contradictions by status', async function () {
+    await store.addContradiction({
+      inquiryId,
+      claimId: 1,
+      type: 'medium',
+      severity: 0.5,
+      stanceA: `${TEST_PREFIX} a1`,
+      stanceB: `${TEST_PREFIX} b1`,
+      evidenceAIds: [],
+      evidenceBIds: [],
+    });
+    const active = await store.listContradictions({
+      inquiryId,
+      status: 'active',
+    });
+    const resolved = await store.listContradictions({
+      inquiryId,
+      status: 'resolved',
+    });
+    expect(active).to.have.lengthOf(1);
+    expect(resolved).to.have.lengthOf(0);
+  });
+
+  it('resolves a contradiction', async function () {
+    const cId = await store.addContradiction({
+      inquiryId,
+      claimId: 1,
+      type: 'direct',
+      severity: 0.7,
+      stanceA: `${TEST_PREFIX} a2`,
+      stanceB: `${TEST_PREFIX} b2`,
+      evidenceAIds: [],
+      evidenceBIds: [],
+    });
+    await store.resolveContradiction(cId, 'New evidence unified both views');
+    const list = await store.listContradictions({ inquiryId });
+    const target = list.find((c) => c.id === cId);
+    expect(target.status).to.equal('resolved');
+    expect(target.resolution).to.include('unified');
+    expect(target.resolvedAt).to.be.a('number');
+  });
+
+  it('adds and lists annotations by inquiry', async function () {
+    await store.addAnnotation({
+      inquiryId,
+      targetType: 'concept',
+      targetId: 1,
+      importance: 0.9,
+      importanceReason: 'high-impact problem',
+      necessity: 0.7,
+      necessityReason: 'real-world demand',
+      novelty: 0.3,
+      noveltyReason: 'well-explored',
+      consensusState: 'controversial',
+      consensusReason: 'mixed evidence',
+    });
+    const list = await store.listAnnotationsByInquiry(inquiryId);
+    expect(list).to.have.lengthOf(1);
+    expect(list[0].importance).to.be.closeTo(0.9, 0.001);
+    expect(list[0].consensusState).to.equal('controversial');
+  });
+
+  it('annotation UNIQUE(inquiry_id, target_type, target_id) replaces on second add', async function () {
+    await store.addAnnotation({
+      inquiryId,
+      targetType: 'concept',
+      targetId: 1,
+      importance: 0.9,
+    });
+    await store.addAnnotation({
+      inquiryId,
+      targetType: 'concept',
+      targetId: 1,
+      importance: 0.5,
+    });
+    const list = await store.listAnnotationsByInquiry(inquiryId);
+    expect(list).to.have.lengthOf(1);
+    expect(list[0].importance).to.be.closeTo(0.5, 0.001);
+  });
+});
