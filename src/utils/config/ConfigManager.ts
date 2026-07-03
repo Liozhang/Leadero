@@ -7,43 +7,17 @@
  * @module utils/config/ConfigManager
  */
 
-import { getPref, getPrefDynamic, setPrefDynamic } from '../../utils/prefs';
+import { getPrefDynamic, setPrefDynamic } from '../../utils/prefs';
 import type { AIFeature } from '../../types/config';
 import type { ProviderConfig, ModelConfig } from '../../types/provider';
 import { PRESET_PROVIDERS } from '../../types/provider';
 
-export enum ConfigSource {
-  PREFS = 'prefs',
-  ENV_VAR = 'env_var',
-  DEFAULT = 'default',
-}
-
-export interface ConfigValue<T = string> {
-  value: T;
-  source: ConfigSource;
-}
-
 class ConfigManagerClass {
-  private environmentVars: Record<string, string> = {};
   private prefsLoaded = false;
 
   /** Dynamic provider/model storage */
   private providers: ProviderConfig[] = [];
   private models: ModelConfig[] = [];
-
-  constructor() {
-    this.loadEnvironmentVars();
-  }
-
-  private loadEnvironmentVars(): void {
-    try {
-      this.environmentVars = (typeof process !== 'undefined' && process.env)
-        ? { ...process.env } as Record<string, string>
-        : {} as Record<string, string>;
-    } catch (e) {
-      Zotero.debug('[Leadero] ConfigManager: loadEnvironmentVars failed: ' + e);
-    }
-  }
 
   // ==================== Initialization ====================
 
@@ -68,17 +42,6 @@ class ConfigManagerClass {
 
   /** Migrate renamed feature prefs (one-time, idempotent) */
   private migrateFeaturePrefs(): void {
-    // Clear legacy metadata selection (now uses agent model)
-    const legacyMetadata = getPrefDynamic("ai.selection.metadata");
-    if (legacyMetadata) {
-      setPrefDynamic("ai.selection.metadata", "");
-    }
-    // Clear legacy synthesize key too
-    const legacySynthesize = getPrefDynamic("ai.selection.synthesize");
-    if (legacySynthesize) {
-      setPrefDynamic("ai.selection.synthesize", "");
-    }
-
     // Migrate internal model IDs (model_*) to provider modelIds.
     // XUL prefs page used model.id as value; React UI uses model.modelId.
     const features: AIFeature[] = ["translation", "chat", "agent", "vision", "embedding"];
@@ -327,63 +290,6 @@ class ConfigManagerClass {
     } catch { /* best-effort */ }
   }
 
-  // ==================== Generic Config Access ====================
-
-  async get(key: string, defaultValue?: string): Promise<ConfigValue> {
-    const prefValue = this.getFromPrefs(key);
-    if (prefValue !== null && prefValue !== '') {
-      return { value: prefValue, source: ConfigSource.PREFS };
-    }
-    const envValue = this.getFromEnvVar(key);
-    if (envValue !== null && envValue !== '') {
-      return { value: envValue, source: ConfigSource.ENV_VAR };
-    }
-    if (defaultValue !== undefined) {
-      return { value: defaultValue, source: ConfigSource.DEFAULT };
-    }
-    return { value: '', source: ConfigSource.DEFAULT };
-  }
-
-  private getFromPrefs(key: string): string | null {
-    try {
-      const prefKey = `extensions.zotero.leadero.${key}`;
-      const value = getPref(prefKey as any);
-      if (value !== undefined && value !== null && value !== '') return String(value);
-      return null;
-    } catch {
-      return null;
-    }
-  }
-
-  private getFromEnvVar(key: string): string | null {
-    const envVarMap = this.getKeyMapping(key);
-    return this.environmentVars[envVarMap] || null;
-  }
-
-  private getKeyMapping(key: string): string {
-    const map: Record<string, string> = {
-      'ai.openai.apiKey': 'OPENAI_API_KEY',
-      'ai.claude.apiKey': 'ANTHROPIC_AUTH_TOKEN',
-      'ai.anthropic.apiKey': 'ANTHROPIC_AUTH_TOKEN',
-      'ai.gemini.apiKey': 'GEMINI_API_KEY',
-      'ai.zhipu.apiKey': 'ZHIPUAI_API_KEY',
-      'ai.deepseek.apiKey': 'DEEPSEEK_API_KEY',
-      'ai.moonshot.apiKey': 'MOONSHOT_API_KEY',
-      'ai.qwen.apiKey': 'DASHSCOPE_API_KEY',
-      'ai.groq.apiKey': 'GROQ_API_KEY',
-      'ai.together.apiKey': 'TOGETHER_API_KEY',
-      'ai.openai.baseUrl': 'OPENAI_BASE_URL',
-      'ai.claude.baseUrl': 'ANTHROPIC_BASE_URL',
-      'ai.anthropic.baseUrl': 'ANTHROPIC_BASE_URL',
-      'ai.gemini.baseUrl': 'GEMINI_BASE_URL',
-      'ai.zhipu.baseUrl': 'ZHIPUAI_BASE_URL',
-      'ai.openai.model': 'OPENAI_MODEL',
-      'ai.claude.model': 'ANTHROPIC_DEFAULT_SONNET_MODEL',
-      'ai.gemini.model': 'GEMINI_MODEL',
-      'ai.zhipu.model': 'ZHIPUAI_MODEL',
-    };
-    return map[key] || key.toUpperCase().replace(/\./g, '_').replace(/AI_/g, '');
-  }
 }
 
 function isValidProvider(p: any): p is ProviderConfig {

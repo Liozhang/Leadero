@@ -1,46 +1,3 @@
-// AI Provider settings (kept for backward compat / env var mapping / fallback)
-pref("ai.provider", "glmcoding");
-pref("ai.openai.apiKey", "");
-pref("ai.openai.model", "gpt-4o");
-pref("ai.openai.baseUrl", "https://api.openai.com/v1");
-pref("ai.claude.apiKey", "");
-pref("ai.claude.model", "claude-sonnet-4-20250514");
-pref("ai.claude.baseUrl", "https://api.anthropic.com");
-pref("ai.zhipu.apiKey", "");
-pref("ai.zhipu.model", "glm-4");
-pref("ai.zhipu.baseUrl", "https://open.bigmodel.cn/api/paas/v4");
-
-// OpenAI-Compatible Providers
-pref("ai.deepseek.apiKey", "");
-pref("ai.deepseek.model", "deepseek-chat");
-pref("ai.deepseek.baseUrl", "https://api.deepseek.com");
-pref("ai.moonshot.apiKey", "");
-pref("ai.moonshot.model", "moonshot-v1-8k");
-pref("ai.moonshot.baseUrl", "https://api.moonshot.cn/v1");
-pref("ai.qwen.apiKey", "");
-pref("ai.qwen.model", "qwen-turbo");
-pref("ai.qwen.baseUrl", "https://dashscope.aliyuncs.com/compatible-mode/v1");
-pref("ai.groq.apiKey", "");
-pref("ai.groq.model", "llama-3.3-70b-versatile");
-pref("ai.groq.baseUrl", "https://api.groq.com/openai/v1");
-pref("ai.together.apiKey", "");
-pref("ai.together.model", "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo");
-pref("ai.together.baseUrl", "https://api.together.xyz/v1");
-
-// Special Providers
-pref("ai.gemini.apiKey", "");
-pref("ai.gemini.model", "gemini-1.5-pro");
-pref("ai.gemini.baseUrl", "https://generativelanguage.googleapis.com");
-
-// Local Provider
-pref("ai.local.baseUrl", "http://localhost:11434");
-pref("ai.local.model", "llama3");
-
-// GLM Coding Plan - uses coding-specific base URL
-pref("ai.glmcoding.apiKey", "");
-pref("ai.glmcoding.model", "glm-coding");
-pref("ai.glmcoding.baseUrl", "https://open.bigmodel.cn/api/coding/paas/v4");
-
 // Unified model/provider config (JSON, managed by ConfigManager)
 pref("ai.providers", "{}");
 pref("ai.models", "{}");
@@ -49,8 +6,6 @@ pref("ai.models", "{}");
 pref("ai.selection.chat", "");
 pref("ai.selection.agent", "");
 pref("ai.selection.vision", "");
-pref("ai.selection.metadata", "");
-pref("ai.selection.synthesize", "");
 pref("ai.selection.embedding", "");
 
 // Common settings
@@ -115,13 +70,6 @@ pref("ui.globeAnimated", true);
 pref("translate.enabled", false);
 pref("translate.auto", false);
 pref("translate.maxChars", 10000);
-
-// Missing prefs found during audit
-pref("syncMonitor.enabled", true);
-pref("syncMonitor.analyzeAfterSync", true);
-pref("syncManager.enabled", false);
-pref("syncManager.interval", 3600);
-pref("syncManager.onSync", "auto");
 
 // Cron settings
 pref("cron.enabled", false);
@@ -212,9 +160,6 @@ pref("brain.excludedTags", "");
 pref("brain.excludedCollections", "");
 pref("brain.inferRelations", false);
 
-pref("brain.schemaVersion", 0);
-pref("tokenUsageSchemaVersion", 0);
-
 // Auto Actions (LLM-free)
 pref("autoActions.retractionCheck", false);
 pref("autoActions.annotationTagSync", false);
@@ -222,7 +167,6 @@ pref("autoActions.duplicateCheck", false);
 pref("autoActions.citationResolve", false);
 pref("autoActions.delay", 3000);
 pref("autoActions.retractionTagName", "retracted");
-pref("patent.enabled", false);
 pref("apis.semanticScholar.apiKey", "");
 
 // Patent search API keys
