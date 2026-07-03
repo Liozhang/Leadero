@@ -345,7 +345,12 @@ class AgentEngine {
 
     // Both chat and agent mode use the same multi-step tool loop.
     // Runs until AI naturally finishes, user cancels, idle timeout, or hard limit.
-    const hardLimit = 500;
+    // Maximum auto-iterations before prompting the user to continue (see
+    // continuationCallback below). Source: ai.maxIterations pref (default 100).
+    // Scope: AgentEngine tool-loop only. NOT used for pipeline task-level loops
+    // (PipelineEngine has its own loopConfig.maxIterations) nor per-session DB
+    // limits (AgentSessionStore.max_iterations is a record field, not a runtime cap).
+    const hardLimit = getPref("ai.maxIterations") ?? 100;
 
     const actions: AgentAction[] = [];
     const thinkingSteps: string[] = [];
