@@ -2,6 +2,7 @@
 ## Source: tmp/merge-map.py. Do not re-split unless adding language that needs context-specific override.
 
 btn-cancel = 取消
+btn-clear = 清除
 btn-close = 關閉
 btn-delete = 刪除
 btn-edit = 編輯
@@ -2165,6 +2166,13 @@ lit-import-error = 匯入失敗: { $error }
 lit-batch-import-confirm = 確定匯入選中的 { $count } 篇文獻到 Zotero？
 lit-batch-import-done = 批量匯入完成: { $count }/{ $total } 篇成功
 lit-batch-import-error = 批量匯入出錯: { $error }
+
+# Abstract + translate
+lit-abstract-label = 摘要
+lit-translate-btn = 翻譯
+lit-translating = 翻譯中...
+lit-translate-error = 翻譯失敗
+lit-translate-truncated = 摘要過長，已截斷翻譯
 
 leadero-chat-window =
     .title = Leadero 對話

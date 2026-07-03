@@ -2,6 +2,7 @@
 ## Source: tmp/merge-map.py. Do not re-split unless adding language that needs context-specific override.
 
 btn-cancel = Cancel
+btn-clear = Clear
 btn-close = Close
 btn-delete = Delete
 btn-edit = Edit
@@ -2215,6 +2216,13 @@ lit-import-error = Import failed: { $error }
 lit-batch-import-confirm = Import { $count } selected articles into Zotero?
 lit-batch-import-done = Batch import complete: { $count }/{ $total } succeeded
 lit-batch-import-error = Batch import error: { $error }
+
+# Abstract + translate
+lit-abstract-label = Abstract
+lit-translate-btn = Translate
+lit-translating = Translating...
+lit-translate-error = Translation failed
+lit-translate-truncated = Abstract too long, translation truncated
 
 # ============================================================
 # Datasource manager tool labels (Plan 3 Task 12)

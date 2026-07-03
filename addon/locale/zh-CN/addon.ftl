@@ -2,6 +2,7 @@
 ## Source: tmp/merge-map.py. Do not re-split unless adding language that needs context-specific override.
 
 btn-cancel = 取消
+btn-clear = 清除
 btn-close = 关闭
 btn-delete = 删除
 btn-edit = 编辑
@@ -2196,6 +2197,13 @@ lit-import-error = 导入失败: { $error }
 lit-batch-import-confirm = 确定导入选中的 { $count } 篇文献到 Zotero？
 lit-batch-import-done = 批量导入完成: { $count }/{ $total } 篇成功
 lit-batch-import-error = 批量导入出错: { $error }
+
+# Abstract + translate
+lit-abstract-label = 摘要
+lit-translate-btn = 翻译
+lit-translating = 翻译中...
+lit-translate-error = 翻译失败
+lit-translate-truncated = 摘要过长，已截断翻译
 
 
 # ============================================================
