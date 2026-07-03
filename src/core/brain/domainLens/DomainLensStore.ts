@@ -250,11 +250,21 @@ class DomainLensStore {
     status?: ContradictionStatus;
     type?: ContradictionType;
     claimId?: number;
+    /**
+     * If true and inquiryId is set, also include rows with inquiry_id IS NULL
+     * (global contradictions synced from Deep Research pipeline).
+     * Per spec §6: 矛盾本身全库持久化（不绑定 inquiry），视图查询时按 inquiry.scope 过滤显示。
+     */
+    includeGlobal?: boolean;
   }): Promise<Contradiction[]> {
     const params: Array<string | number> = [];
     const conditions: string[] = [];
     if (filter?.inquiryId !== undefined) {
-      conditions.push('inquiry_id = ?');
+      if (filter.includeGlobal) {
+        conditions.push('(inquiry_id = ? OR inquiry_id IS NULL)');
+      } else {
+        conditions.push('inquiry_id = ?');
+      }
       params.push(filter.inquiryId);
     }
     if (filter?.status) {

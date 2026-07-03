@@ -28,17 +28,26 @@ export function LensInquirySelector({
   async function handleCreate() {
     const question = window.prompt(getString('lens-inquiry-question'));
     if (!question) return;
-    const res = await brainRequest<{ id: number }>('lens.createInquiry', {
-      question,
-      scopeType: 'mixed',
-      scope: {},
-    });
-    onSelect(res.id);
-    const refreshed = await brainRequest<{ items: Inquiry[] }>(
-      'lens.listInquiries',
-      {},
-    );
-    setInquiries(refreshed.items ?? []);
+    try {
+      const res = await brainRequest<{ id: number }>('lens.createInquiry', {
+        question,
+        scopeType: 'mixed',
+        scope: {},
+      });
+      onSelect(res.id);
+      const refreshed = await brainRequest<{ items: Inquiry[] }>(
+        'lens.listInquiries',
+        {},
+      );
+      setInquiries(refreshed.items ?? []);
+    } catch (e) {
+      // CLAUDE.md: 用户操作必须有反馈（成功/失败都需可见反馈，不允许静默无响应）
+      window.alert(
+        `${getString('lens-inquiry-create')} failed: ${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      );
+    }
   }
 
   return (

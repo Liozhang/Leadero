@@ -612,6 +612,10 @@
   border-left: 3px solid var(--type-problem);
 }
 
+.leadero-root .lens-contradiction-card.type-medium {
+  border-left: 3px solid var(--type-metric);
+}
+
 .leadero-root .lens-contradiction-card.type-cross_domain {
   border-left: 3px solid var(--type-theory);
 }

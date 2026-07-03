@@ -62,9 +62,14 @@ class LensAggregator {
   }
 
   async getContradictions(inquiryId: number): Promise<Contradiction[]> {
+    // P1: return this inquiry's contradictions + global ones (inquiry_id IS NULL).
+    // Spec §6: 矛盾本身全库持久化（不绑定 inquiry），视图查询时按 inquiry.scope 过滤显示。
+    // Deep Research pipeline (research-task.ts) syncs with inquiryId=null;
+    // UI must surface these global contradictions for any selected inquiry.
     return lensStore.listContradictions({
       inquiryId,
       status: 'active',
+      includeGlobal: true,
     });
   }
 
@@ -72,7 +77,7 @@ class LensAggregator {
     try {
       const rows = await Zotero.DB.queryAsync(
         `SELECT COUNT(*) AS c FROM leadero_brain_contradictions
-         WHERE inquiry_id = ? AND status = 'active'`,
+         WHERE (inquiry_id = ? OR inquiry_id IS NULL) AND status = 'active'`,
         [inquiryId],
       );
       return ((rows?.[0] as { c?: number } | undefined) ?? { c: 0 }).c ?? 0;
@@ -140,15 +145,18 @@ class LensAggregator {
   async getOpenIssues(inquiryId: number): Promise<ConsensusItem[]> {
     void inquiryId; // P1: global aggregation.
     try {
+      // Wrap in subquery so WHERE can reference the computed `occ` column
+      // without relying on SQLite's lenient alias-in-WHERE behavior.
       const rows = await Zotero.DB.queryAsync(
-        `SELECT k.id, k.concept, k.domain, k.confidence,
-           CASE
-             WHEN k.source_item_ids IS NULL OR k.source_item_ids = '' THEN 0
-             ELSE length(k.source_item_ids)
-                  - length(replace(k.source_item_ids, ',', '')) + 1
-           END AS occ
-         FROM leadero_academic_knowledge k
-         WHERE occ < 3 OR k.confidence < 0.4
+        `SELECT * FROM (
+           SELECT k.id, k.concept, k.domain, k.confidence,
+             CASE
+               WHEN k.source_item_ids IS NULL OR k.source_item_ids = '' THEN 0
+               ELSE length(k.source_item_ids)
+                    - length(replace(k.source_item_ids, ',', '')) + 1
+             END AS occ
+           FROM leadero_academic_knowledge k
+         ) WHERE occ < 3 OR confidence < 0.4
          ORDER BY occ ASC
          LIMIT 50`,
       );
