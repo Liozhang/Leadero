@@ -97,6 +97,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   }, [query, yearRange, activeSources, maxResults, sortBy, authorFilter, journalFilter]);
 
   const handleClear = useCallback(() => {
+    const wasSearching = isSearching;
     requestId.current++;
     setIsSearching(false);
     setQuery('');
@@ -111,6 +112,21 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     setMaxResults(20);
     setAuthorFilter('');
     setJournalFilter('');
+    // If a search is in flight, also tell the Bridge to stop iterating
+    // sources; otherwise the backend loop keeps running to completion.
+    if (wasSearching) {
+      semanticRequest('literature.searchCancel', undefined, 5000).catch(() => {});
+    }
+  }, [isSearching]);
+
+  const handleStopSearch = useCallback(async () => {
+    // requestId++ must run before setIsSearching (CLAUDE.md: setState before await).
+    // It also drops the in-flight response when it eventually resolves.
+    requestId.current++;
+    setIsSearching(false);
+    try {
+      await semanticRequest('literature.searchCancel', undefined, 5000);
+    } catch { /* UI already stopped; cancel failure is non-blocking */ }
   }, []);
 
   const toggleSource = useCallback((source: string) => {
@@ -242,14 +258,24 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             if (e.key === 'Enter' && !isSearching) handleSearch();
           }}
         />
-        <Button
-          variant="solid"
-          size="md"
-          disabled={isSearching || !query.trim()}
-          onClick={handleSearch}
-        >
-          {isSearching ? getString('common-searching') : getString('common-search')}
-        </Button>
+        {isSearching ? (
+          <Button
+            variant="outline"
+            size="md"
+            onClick={handleStopSearch}
+          >
+            {getString('btn-cancel')}
+          </Button>
+        ) : (
+          <Button
+            variant="solid"
+            size="md"
+            disabled={!query.trim()}
+            onClick={handleSearch}
+          >
+            {getString('common-search')}
+          </Button>
+        )}
         <Button
           variant="outline"
           size="md"

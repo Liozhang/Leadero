@@ -16,6 +16,10 @@ import academicSearch from '../../core/tool/builtin/handlers/academic-search/ind
 const { callSearchAPI, deduplicateArticles, importArticle: doImportArticle } = academicSearch;
 
 export class LiteratureSearchWindowBridge extends BaseWindowBridge {
+  // Simple abort signal (AbortController may not exist in XUL context).
+  // Mirrors UsageWindowBridge._profileAbortController pattern.
+  private _searchAbortSignal: { aborted: boolean } | null = null;
+
   initialize(win: Window): void {
     super.initialize(win, 'literatureSearchBridge');
   }
@@ -42,8 +46,16 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
             'biorxiv', 'core', 'europe-pmc', 'pubmed'
           ];
 
+          // Per-request abort signal so literature.searchCancel can break
+          // the source loop early. Captured into `signal` so a cancel
+          // handler setting this._searchAbortSignal.aborted = true is
+          // observed even if a new search overwrites the field.
+          this._searchAbortSignal = { aborted: false };
+          const signal = this._searchAbortSignal;
+
           const allArticles: any[] = [];
           for (const src of sources) {
+            if (signal.aborted) break;
             try {
               const resp = await callSearchAPI(src, payload.query, payload.year, maxResults, {
                 author: payload.author,
@@ -54,6 +66,13 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
                 allArticles.push(...resp.articles);
               }
             } catch { /* skip failed source */ }
+          }
+
+          this._searchAbortSignal = null;
+
+          if (signal.aborted) {
+            result = { aborted: true };
+            break;
           }
 
           // Deduplicate by DOI, then title
@@ -72,6 +91,14 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
             abstract: a.abstract || '',
             source: a.source || '',
           }));
+          break;
+        }
+        case 'literature.searchCancel': {
+          if (this._searchAbortSignal) {
+            this._searchAbortSignal.aborted = true;
+            this._searchAbortSignal = null;
+          }
+          result = { cancelled: true };
           break;
         }
 
@@ -154,5 +181,13 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
     }
 
     this.sendResponse(id, result, error, source);
+  }
+
+  destroy(): void {
+    if (this._searchAbortSignal) {
+      this._searchAbortSignal.aborted = true;
+      this._searchAbortSignal = null;
+    }
+    super.destroy();
   }
 }
