@@ -1,7 +1,6 @@
-// Polyfill Web Streams API (TransformStream/ReadableStream/WritableStream).
-// ai@7's eventsource-parser (SSE parsing) extends TransformStream at module top-level;
-// Zotero SpiderMonkey lacks these globals, so the polyfill MUST load before ai@7.
-import "web-streams-polyfill/polyfill";
+// Patch Web Streams API globals before ai@7 loads (see ./polyfills/streams.ts for why
+// this is a dedicated module and why we use the ponyfill entry, not /polyfill).
+import "./polyfills/streams";
 import Addon from "./addon";
 import { config } from "../package.json";
 
