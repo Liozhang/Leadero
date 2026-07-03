@@ -82,6 +82,17 @@ class BrainTriggers {
     this.isProcessing = false;
   }
 
+  // ─── Authorization ────────────────────────────────────────────────
+
+  /** Brain requires both brain.enabled AND brain.tokenWarningAccepted.
+   *  The prefs UI couples them, but we re-check tokenWarningAccepted here
+   *  as a runtime backstop — if brain.enabled is flipped outside the UI
+   *  (e.g. via about:config), an unacknowledged user must still not run
+   *  token-consuming extraction. */
+  private isBrainAuthorized(): boolean {
+    return !!(getPref('brain.enabled') && getPref('brain.tokenWarningAccepted'));
+  }
+
   // ─── Notifier Handler ─────────────────────────────────────────────
 
   private async handleNotify(
@@ -91,7 +102,7 @@ class BrainTriggers {
     _extraData: { [key: string]: any },
   ): Promise<void> {
     // Guard: brain must be enabled and not in manual-only mode
-    if (!getPref('brain.enabled')) return;
+    if (!this.isBrainAuthorized()) return;
     if (getPref('brain.manualOnly')) return;
 
     const itemIDs = ids.map((id) =>
@@ -189,7 +200,7 @@ class BrainTriggers {
    * Respects brain.enabled AND brain.manualOnly guards.
    */
   async processItem(itemId: number): Promise<void> {
-    if (!getPref('brain.enabled')) return;
+    if (!this.isBrainAuthorized()) return;
     if (getPref('brain.manualOnly')) return;
     await this.processItemCore(itemId);
   }
@@ -200,7 +211,7 @@ class BrainTriggers {
    * Still requires brain.enabled.
    */
   async processItemAuto(itemId: number): Promise<void> {
-    if (!getPref('brain.enabled')) return;
+    if (!this.isBrainAuthorized()) return;
     await this.processItemCore(itemId);
   }
 
@@ -334,7 +345,7 @@ class BrainTriggers {
       onProgress?: (done: number, total: number) => void;
     },
   ): Promise<{ processed: number; failed: number; newConcepts: number; partial?: number; failReasons?: string[] }> {
-    if (!getPref('brain.enabled')) {
+    if (!this.isBrainAuthorized()) {
       throw new Error('brain.notEnabled');
     }
 
