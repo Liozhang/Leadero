@@ -13,11 +13,8 @@ import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 interface MCPClientConfig {
   id: string;
   name: string;
-  transport: "stdio" | "sse" | "http";
-  url?: string; // For SSE/HTTP transports
-  command?: string; // For stdio transport (command to run)
-  args?: string[]; // For stdio transport
-  env?: Record<string, string>; // Environment variables
+  transport: "sse" | "http" | "relay";
+  url?: string; // For sse/http transports (external server endpoint)
   enabled: boolean;
 }
 
@@ -80,117 +77,51 @@ class MCPClient {
     this.initialized = true;
   }
 
+  /**
+   * Load configured MCP servers from the `mcp.client.servers` pref.
+   * Format: JSON array of { id, name, transport, url?, enabled }.
+   * Leadero only CONNECTS to external, already-running MCP servers (sse/http,
+   * or via a relay); it does not deploy or launch local stdio servers.
+   */
   private loadServerConfigs(): MCPClientConfig[] {
-    const servers: MCPClientConfig[] = [];
-
-    const serverIds = getPrefDynamic("mcp.client.servers") as string || "";
-
-    if (!serverIds) {
-      // Add some default popular MCP servers
-      return this.getDefaultServers();
+    const raw = getPrefDynamic("mcp.client.servers") as string || "";
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (s: any): s is MCPClientConfig =>
+          s && typeof s.id === "string" && typeof s.transport === "string",
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero] MCP servers parse error: " + e);
+      return [];
     }
-
-    const ids = serverIds.split(",").map((s) => s.trim());
-
-    for (const id of ids) {
-      const config = getPrefDynamic(`mcp.client.server.${id}`) as string;
-      if (config) {
-        try {
-          servers.push(JSON.parse(config));
-        } catch (e) {
-          Zotero.debug("[Leadero] MCP config parse error: " + e);
-        }
-      }
-    }
-
-    return servers;
-  }
-
-  private getDefaultServers(): MCPClientConfig[] {
-    return [
-      {
-        id: "filesystem",
-        name: "Filesystem Access",
-        transport: "stdio",
-        command: "npx",
-        args: ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed"],
-        enabled: false,
-      },
-      {
-        id: "github",
-        name: "GitHub Integration",
-        transport: "stdio",
-        command: "npx",
-        args: ["-y", "@modelcontextprotocol/server-github"],
-        env: {
-          GITHUB_TOKEN: "", // User needs to set this
-        },
-        enabled: false,
-      },
-      {
-        id: "postgres",
-        name: "PostgreSQL Database",
-        transport: "stdio",
-        command: "npx",
-        args: ["-y", "@modelcontextprotocol/server-postgres"],
-        enabled: false,
-      },
-      {
-        id: "brave-search",
-        name: "Brave Search",
-        transport: "stdio",
-        command: "npx",
-        args: ["-y", "@modelcontextprotocol/server-brave-search"],
-        env: {
-          BRAVE_API_KEY: "", // User needs to set this
-        },
-        enabled: false,
-      },
-    ];
   }
 
   async connectToServer(config: MCPClientConfig): Promise<void> {
-
+    // Leadero connects to EXTERNAL, already-running MCP servers. It does not
+    // launch local stdio server processes (that is deployment, out of scope).
     switch (config.transport) {
-      case "stdio":
-        await this.connectStdio(config);
-        break;
       case "sse":
         await this.connectSSE(config);
         break;
       case "http":
         await this.connectHTTP(config);
         break;
+      case "relay":
+        await this.connectViaRelay(config);
+        break;
       default:
-        throw new Error(`Unknown transport type: ${config.transport}`);
+        throw new Error(
+          `Unsupported transport: ${config.transport}. Use sse/http to connect an external server, or relay to reach one via a relay.`,
+        );
     }
 
     await this.initializeConnection(config.id);
 
     // Load tools, resources, and prompts
     await this.loadServerCapabilities(config.id);
-  }
-
-  private async connectStdio(config: MCPClientConfig): Promise<void> {
-    try {
-      const process = (Components.classes as any)["@mozilla.org/process/util;1"]
-        .createInstance(Components.interfaces.nsIProcess);
-
-      const args = config.args || [];
-
-      process.init(config.command!);
-
-      this.connections.set(config.id, {
-        type: "stdio",
-        process,
-        config,
-      });
-
-    } catch (e) {
-
-      // Fallback: Try to use a helper script or relay
-      await this.connectViaRelay(config);
-    }
   }
 
   private async connectSSE(config: MCPClientConfig): Promise<void> {
@@ -226,23 +157,21 @@ class MCPClient {
 
   }
 
+  /**
+   * Connect to an MCP server reached via a relay. Leadero only registers its
+   * intent to talk to an already-deployed server (by id); it never sends
+   * command/args/env, so it neither deploys nor configures the server itself.
+   */
   private async connectViaRelay(config: MCPClientConfig): Promise<void> {
     const relayUrl = getPrefDynamic("mcp.client.relayUrl") as string;
-
     if (!relayUrl) {
-      throw new Error(`Cannot connect to ${config.name} without relay server`);
+      throw new Error(
+        `Cannot reach ${config.name} via relay: mcp.client.relayUrl is not configured`,
+      );
     }
 
-    // Register the server with the relay
-    // Note: Do NOT send config.env — it may contain API keys and secrets
     await Zotero.HTTP.request("POST", `${relayUrl}/register`, {
-      body: JSON.stringify({
-        serverId: config.id,
-        name: config.name,
-        command: config.command,
-        args: config.args,
-        // env intentionally omitted to avoid leaking secrets to remote relay
-      }),
+      body: JSON.stringify({ serverId: config.id, name: config.name }),
       headers: {
         "Content-Type": "application/json",
         ...LEADERO_HTTP_HEADERS,
@@ -254,7 +183,6 @@ class MCPClient {
       relayUrl,
       config,
     });
-
   }
 
   private async initializeConnection(serverId: string): Promise<void> {

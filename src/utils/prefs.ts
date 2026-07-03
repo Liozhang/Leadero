@@ -16,7 +16,7 @@ export function setPref<K extends keyof PluginPrefsMap>(
 }
 
 /**
- * Set a preference without type checking (for dynamic keys like mcp.client.server.{id})
+ * Set a preference without type checking (for dynamic/string keys not in PluginPrefsMap)
  */
 export function setPrefDynamic(key: string, value: string | number | boolean) {
   return Zotero.Prefs.set(`${PREFS_PREFIX}.${key}`, value, true);
