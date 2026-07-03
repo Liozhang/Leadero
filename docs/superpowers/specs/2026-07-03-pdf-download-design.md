@@ -273,21 +273,69 @@ export class InstitutionalLoginManager {
 
 > **登出 confirm（修复 M4）**：`logout()` 内部用 `Services.prompt.confirm(NULL_WIN, "Leadero", msg)` 二次确认，参照项目既有模式 `prefProviderAuth.ts:163`。登出成功后 `Services.prompt.alert` 提示 + `pdfCache.clear()`。
 
-#### 3.3.2 凭据存储设计（重写 C1 — 关键变更）
+#### 3.3.2 凭据存储设计（C1 方案 B — OS keychain 无感续登）
 
 > ⚠️ **v1 设计的安全错误**：v1 假设 `setPref(key, value, true)` 第三参数 = encrypted。**这是错的**——`Zotero.Prefs.set(pref, value, global)` 第三参名为 `global`（写根分支 vs 子分支），与加密无关（`zotero/chrome/content/zotero/xpcom/prefs.js:290`）。Zotero prefs 存储为 profile 目录 `prefs.js` **明文文件**。SSO 会话 cookie 明文落盘 = 账号级凭证暴露给任何能读 profile 的进程/备份/同步。
 
-**推荐方案（待拍板）**：
+**采用方案：`Zotero.OSKeyStore` + `nsILoginManager` 索引**（用户已选定无感续登）
 
-| 方案 | 安全性 | 体验 | 实现成本 | 推荐 |
-|------|--------|------|---------|------|
-| A. 内存不持久化 | 高 | Zotero 重启需重登 | 低 | ★ 推荐（符合"反对过度工程"） |
-| B. OS keychain | 高 | 无感 | 中 | 备选（Windows Credential Manager / macOS Keychain / libsecret） |
-| C. AES-GCM 自加密 | 中 | 无感 | 高 | 不推荐（key 派生本身难安全） |
+复刻 Zotero 官方存 API key / WebDAV 密码的事实标准模式（`syncLocal.js:161-183`、`webdav.js:371-389`）：
 
-**方案 A 默认采用**：cookie 只活在内存 `InstitutionalLoginManager` 的 cookie context 中，Zotero 退出即销毁。v1 的 `persistCookies/restoreCookies` **移除**。用户重启后重新点击登录（SSO 流程可接受，且最安全）。
+- `Zotero.OSKeyStore`（`osKeyStore.js:31-117`）封装 Mozilla `OSKeyStore.sys.mjs`，**跨平台**：macOS Keychain / Windows DPAPI / Linux libsecret（gnome-keyring/kwallet 自动选），Zotero 7/8/9 通用（均基于 Gecko 115+）。
+- 流程：cookie jar 序列化为 JSON → `OSKeyStore.encrypt()` 得 `oskv1:`+密文 → 存到 `nsILoginInfo.password` → `Services.logins.addLoginAsync`。
+- 密文存 nsILoginManager 的 `logins.json`（profile 内），**不进 prefs.js 明文**。
 
-> **决策待定**：若认为重启重登体验不可接受，选方案 B（keychain）。请在实现前确认。
+**API**：
+- `Zotero.OSKeyStore.available`（bool getter，keychain 是否可用）
+- `Zotero.OSKeyStore.encrypt(plaintext): Promise<string>`（返回 `oskv1:` 前缀密文）
+- `Zotero.OSKeyStore.decrypt(value): Promise<string>`（自动识别前缀；无前缀原样返回，兼容旧明文）
+- `Zotero.OSKeyStore.isEncrypted(value)` / `alertSaveFailed()`
+
+**cookie → nsILoginInfo 映射**：
+
+| 字段 | 值 |
+|------|---|
+| origin | `chrome://leadero` |
+| httpRealm | `Leadero SSO Cookies`（固定常量） |
+| username | 出版商/机构域名（如 `sciencedirect.com`） |
+| password | `OSKeyStore.encrypt(JSON.stringify(cookies))` |
+
+**伪代码**：
+```typescript
+// 写：SSO 登录成功后
+async function saveSSOCookies(domain: string, cookies: SerializedCookie[]) {
+  if (!Zotero.OSKeyStore.available) {
+    // fallback：拒绝保存（最安全，符合反对过度工程），用 alertSaveFailed() 话术提示
+    Zotero.OSKeyStore.alertSaveFailed?.();
+    return;
+  }
+  const encrypted = await Zotero.OSKeyStore.encrypt(JSON.stringify(cookies));
+  const login = newLoginInfo("chrome://leadero", null, "Leadero SSO Cookies",
+                              domain, encrypted, "", "");
+  const existing = await findExisting(domain);   // searchLoginsAsync
+  if (existing) Services.logins.modifyLogin(existing, login);
+  else await Services.logins.addLoginAsync(login);   // 必须用 async 版本
+}
+
+// 读：Zotero 启动时无感续登
+async function loadSSOCookies(domain: string): Promise<SerializedCookie[] | null> {
+  const logins = await Services.logins.searchLoginsAsync({
+    origin: "chrome://leadero", httpRealm: "Leadero SSO Cookies",
+  });
+  const entry = logins.find(l => l.username === domain);
+  if (!entry) return null;
+  try { return JSON.parse(await Zotero.OSKeyStore.decrypt(entry.password)); }
+  catch { return null; }   // keychain 锁定 / 跨机复制 → 解密失败，提示重登，不卡死启动
+}
+```
+
+**关键约束**：
+- `addLoginAsync`（异步）而非 `addLogin`（同步版本部分场景抛错）。
+- `searchLoginsAsync({ origin, httpRealm })` 而非 `findLogins`（后者 Fx41 后部分场景失效，见 `webdav.js:280`）。
+- keychain 不可用（Linux headless 无 gnome-keyring）→ fallback = **拒绝保存**（最安全，跟随 Zotero 不造加密轮子），用 `alertSaveFailed()` 同款话术提示用户每次启动重登。
+- 解密失败必须 catch + 提示重登，不能让 cookie 加载卡死启动。
+
+**方案 A/C 不采用**：A（内存不持久化）重启需重登，用户已选无感续登；C（AES-GCM 自加密）key 派生是难点，Zotero 自己都不造轮子，跟随。
 
 #### 3.3.3 登录流程实现
 
@@ -366,7 +414,7 @@ function deserializeCookies(raw: string): SerializedCookie[] | null {
 ```typescript
 async findPDF(options: FindPDFOptions): Promise<PDFFinderResult | null> {
   const { doi, arxivId } = options;
-  const resolvedArxivId = arxivId ?? await this.resolveArxivId(doi);  // ← 修正变量名
+  const resolvedArxivId = arxivId ?? this.extractArxivIdFromDoi(doi) ?? undefined;  // ← 对齐实际方法（PDFFinder.ts:355，同步）
 
   // Phase 1: OA Discovery（条件 push，保留 v1 已有的 pdfCache/sleep 逻辑）
   const phase1: Promise<PDFFinderResult | null>[] = [];
