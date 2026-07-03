@@ -229,7 +229,7 @@ Nature Reviews Microbiology (2024)  IF 103.3  引用 61109
 
 ## 6. i18n（三层同步，CLAUDE.md 强制）
 
-新增 locale keys：`addon/locale/{zh-CN,zh-TW,en-US}/addon.ftl` + `typings/i10n.d.ts` + `src/locale-keys.generated.ts`（重新生成）+ Bridge `LOCALE_KEYS`。
+新增 locale keys：**手动编辑** 3 个 `addon/locale/{zh-CN,zh-TW,en-US}/addon.ftl`。`typings/i10n.d.ts`（由 `zotero-plugin build` 从 FTL 自动生成）、`src/locale-keys.generated.ts`（由 `scripts/gen-locale-keys.cjs` 自动生成）、Bridge `resolveAllLocaleKeys()`（消费自动生成的 `ALL_LOCALE_KEYS`）**均无需手动编辑**，`npm run build` 自动完成三层同步。
 
 | key | zh-CN | en-US |
 |---|---|---|
@@ -255,11 +255,11 @@ Nature Reviews Microbiology (2024)  IF 103.3  引用 61109
 | `src/ui/literature-search/LiteratureSearchWindowBridge.ts` | 修 journal bug + 加 `enrichJournalMetrics` inline helper + handler 调用 + map 新字段 |
 | `src/react/components/LiteratureSearch/LiteratureSearchDashboard.tsx` | meta 行渲染分区/IF/大类/顶刊/预警标签 |
 | `addon/content/chat/react/leadero-literature-search.css` | `.lit-result-meta` 加 flex-wrap + 新标签样式（`.lit-tag-q1..q4` / `.lit-tag-cass` / `.lit-tag-top` / `.lit-result-if` / `.lit-result-category` / `.lit-tag-warning`） |
-| `addon/locale/zh-CN/addon.ftl` | 新增 locale keys |
-| `addon/locale/zh-TW/addon.ftl` | 新增 locale keys |
-| `addon/locale/en-US/addon.ftl` | 新增 locale keys |
-| `typings/i10n.d.ts` | 新增 key 类型 |
-| `src/locale-keys.generated.ts` | 重新生成 |
+| `addon/locale/zh-CN/addon.ftl` | 新增 locale keys（手动） |
+| `addon/locale/zh-TW/addon.ftl` | 新增 locale keys（手动） |
+| `addon/locale/en-US/addon.ftl` | 新增 locale keys（手动） |
+| `typings/i10n.d.ts` | build 时从 FTL 自动生成（**不手动编辑**） |
+| `src/locale-keys.generated.ts` | build 时由 gen-locale-keys.cjs 自动生成（**不手动编辑**） |
 
 ### 7.2 不新建文件
 
@@ -304,7 +304,7 @@ inline helper 写在 bridge 文件内，不新建模块。
 | UI 修改必须验证 | ✅ 改 CSS/组件后确认构建产物包含修改 |
 | UI 统一设计语言 | ✅ 全部用 design tokens，无硬编码颜色，无 `var(--xxx, fallback)` |
 | 禁止渐变/毛玻璃 | ✅ 纯色 + alpha 阶梯 |
-| 新组件同步 i18n | ✅ FTL（zh-CN/zh-TW/en-US）+ i10n.d.ts + locale-keys.generated + Bridge LOCALE_KEYS 三层同步 |
+| 新组件同步 i18n | ✅ FTL（zh-CN/zh-TW/en-US）单一来源；i10n.d.ts + locale-keys.generated.ts 由 build 自动生成，无需手动同步 |
 | i18n 禁止模块顶层 getString | ✅ React 组件内调用 |
 | `??` vs `\|\|` | ✅ 数值用 `??`，字符串回退用 `\|\|` |
 | 用户操作有反馈 | ✅ 搜索/导入反馈不变 |
