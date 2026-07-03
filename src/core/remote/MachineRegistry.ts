@@ -53,8 +53,8 @@ export class MachineRegistry {
     const rows = await Zotero.DB.queryAsync(
       `SELECT * FROM ${MACHINE_TABLE} WHERE id = ?`, [id]
     );
-    if (!rows || (rows as any[]).length === 0) return null;
-    return rowToMachine((rows as any[])[0]);
+    if (!rows || (rows as unknown[]).length === 0) return null;
+    return rowToMachine(((rows as unknown[])[0] as any));
   }
 
   async saveMachine(machine: Machine): Promise<void> {

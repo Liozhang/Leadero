@@ -65,7 +65,7 @@ function loadConfig(): MinerUConfig {
     formulaEnable: (getPref("pdfParser.mineru.formulaEnable") as boolean) ?? false,
     tableEnable: (getPref("pdfParser.mineru.tableEnable") as boolean) ?? false,
     returnImages: (getPref("pdfParser.mineru.returnImages") as boolean) ?? false,
-    timeout: (getPref("pdfParser.mineru.timeout") as number) || 300,
+    timeout: (getPref("pdfParser.mineru.timeout") as number) ?? 300,
   };
 }
 

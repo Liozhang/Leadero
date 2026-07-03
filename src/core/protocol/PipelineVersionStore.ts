@@ -37,7 +37,7 @@ class PipelineVersionStoreClass {
     )) as unknown[];
     if (rows.length === 0) return false;
 
-    const snapshot = safeJsonParse<Pipeline | null>((rows as any[])[0].snapshot, null);
+    const snapshot = safeJsonParse<Pipeline | null>(((rows as unknown[])[0] as any).snapshot, null);
     if (!snapshot || !snapshot.markdownSource) return false;
 
     await PipelineStore.updateMarkdown(pipelineId, snapshot.markdownSource, `恢复到 v${version}`);

@@ -37,7 +37,7 @@ class ProtocolVersionStoreClass {
     )) as unknown[];
     if (rows.length === 0) return false;
 
-    const snapshot = safeJsonParse<Protocol | null>((rows as any[])[0].snapshot, null);
+    const snapshot = safeJsonParse<Protocol | null>(((rows as unknown[])[0] as any).snapshot, null);
     if (!snapshot) return false;
     await ProtocolStore.update(protocolId, {
       name: snapshot.name,

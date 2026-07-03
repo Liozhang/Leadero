@@ -39,7 +39,7 @@ class CronScheduler {
       return;
     }
 
-    const interval = (getPref("cron.pollInterval") as number) || 60_000;
+    const interval = (getPref("cron.pollInterval") as number) ?? 60_000;
     this.timer = setInterval(() => {
       this.tick().catch((e) => logError("Cron tick error:", e));
     }, interval) as unknown as number;
