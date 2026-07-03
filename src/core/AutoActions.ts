@@ -13,6 +13,7 @@
 import RetractionAdapter from "./zotero/retractionAdapter";
 import DuplicateAdapter from "./zotero/duplicateAdapter";
 import { executeTool } from "./tool/builtin/registry";
+import { getPref } from "../utils/prefs";
 
 interface AutoActionsConfig {
   retractionCheckOnNew: boolean;
@@ -43,6 +44,19 @@ class AutoActions {
 
   updateConfig(config: Partial<AutoActionsConfig>): void {
     this.config = { ...this.config, ...config };
+  }
+
+  /** Re-read all auto-action prefs and apply. Used at startup (servicesInit)
+   *  and when the user toggles Automation settings, so changes apply live. */
+  reloadFromPrefs(): void {
+    this.updateConfig({
+      retractionCheckOnNew: getPref("autoActions.retractionCheck") ?? false,
+      annotationTagSync: getPref("autoActions.annotationTagSync") ?? false,
+      duplicateCheckOnNew: getPref("autoActions.duplicateCheck") ?? false,
+      citationResolveOnNew: getPref("autoActions.citationResolve") ?? false,
+      delay: getPref("autoActions.delay") ?? 3000,
+      retractionTagName: getPref("autoActions.retractionTagName") ?? "retracted",
+    });
   }
 
   cancelAll(): void {

@@ -1,6 +1,8 @@
 import { getString } from "../../utils/locale";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import ToolManager from "../../core/tool/ToolManager";
+import AutoAnalyzer from "../../core/AutoAnalyzer";
+import AutoActions from "../../core/AutoActions";
 import promptTemplateManager from "../../core/prompt/PromptTemplateManager";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
 import { PREFIX, safeJsonParse, reapplyListFilter, showFeedback, NULL_WIN } from "./prefUtils";
@@ -46,6 +48,29 @@ export function bindActionButtons() {
     if (globeCheckbox) {
       globeCheckbox.checked = getPref('ui.globeAnimated') ?? true;
       globeCheckbox.addEventListener('change', () => setPref('ui.globeAnimated', globeCheckbox.checked));
+    }
+  }
+
+  // ── Automation: live-reload on toggle (no restart needed) ──
+  // autoAnalyze.* / autoScan.* / autoActions.* are read into in-memory config
+  // at startup. Re-read them when the user toggles here so changes take effect
+  // immediately. setTimeout(0) lets the `preference=` binding write the pref
+  // first. (mcp.client.enabled still requires restart — MCP connection
+  // lifecycle is not safely reversible at runtime.)
+  {
+    const automationIds = [
+      `${PREFIX}-auto-new`, `${PREFIX}-auto-tag`, `${PREFIX}-auto-annotation`,
+      `${PREFIX}-autoAnalyze-delay`, `${PREFIX}-auto-scan-enabled`,
+      `${PREFIX}-auto-scan-create-note`, `${PREFIX}-auto-actions-retraction-check`,
+      `${PREFIX}-auto-actions-annotation-tag-sync`, `${PREFIX}-auto-actions-duplicate-check`,
+      `${PREFIX}-auto-actions-citation-resolve`, `${PREFIX}-auto-actions-delay`,
+    ];
+    const reload = () => setTimeout(() => {
+      AutoAnalyzer.reloadFromPrefs();
+      AutoActions.reloadFromPrefs();
+    }, 0);
+    for (const id of automationIds) {
+      doc.getElementById(id)?.addEventListener("change", reload);
     }
   }
 

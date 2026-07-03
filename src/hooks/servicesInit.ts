@@ -467,26 +467,11 @@ export async function servicesInit(): Promise<void> {
     appStateManager.setServiceStatus("PipelineEngine", "failed");
   }
 
-  // 6.5 Initialize AI enhancements
+  // 6.5 Initialize AI enhancements.
+  // reloadFromPrefs() is shared with the prefs panel so toggles apply live.
   try {
-    AutoAnalyzer.updateConfig({
-      analyzeOnNew: getPref("autoAnalyze.new") ?? false,
-      analyzeOnTagChange: getPref("autoAnalyze.tagChange") ?? false,
-      analyzeOnAnnotation: getPref("autoAnalyze.annotation") ?? false,
-      delay: getPref("autoAnalyze.delay") ?? 2000,
-      autoScan: (getPref("autoScan.enabled") ?? false) as boolean,
-      autoScanCreateNote: (getPref("autoScan.createNote") ?? false) as boolean,
-      autoMinerU: (getPref("pdfParser.mineru.autoWatch") ?? false) as boolean,
-    });
-
-    AutoActions.updateConfig({
-      retractionCheckOnNew: getPref("autoActions.retractionCheck") as boolean,
-      annotationTagSync: getPref("autoActions.annotationTagSync") as boolean,
-      duplicateCheckOnNew: getPref("autoActions.duplicateCheck") as boolean,
-      citationResolveOnNew: getPref("autoActions.citationResolve") as boolean,
-      delay: getPref("autoActions.delay") as number ?? 3000,
-      retractionTagName: getPref("autoActions.retractionTagName") as string ?? "retracted",
-    });
+    AutoAnalyzer.reloadFromPrefs();
+    AutoActions.reloadFromPrefs();
   } catch (e) {
     Zotero.debug("[Leadero] AI enhancements config failed: " + e);
     appStateManager.setServiceStatus("AIEnhancements", "failed");

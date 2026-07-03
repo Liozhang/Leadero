@@ -49,6 +49,20 @@ class AutoAnalyzer {
     this.config = { ...this.config, ...config };
   }
 
+  /** Re-read all automation prefs and apply. Used at startup (servicesInit)
+   *  and when the user toggles Automation settings, so changes apply live. */
+  reloadFromPrefs(): void {
+    this.updateConfig({
+      analyzeOnNew: getPref("autoAnalyze.new") ?? false,
+      analyzeOnTagChange: getPref("autoAnalyze.tagChange") ?? false,
+      analyzeOnAnnotation: getPref("autoAnalyze.annotation") ?? false,
+      delay: getPref("autoAnalyze.delay") ?? 2000,
+      autoScan: (getPref("autoScan.enabled") ?? false) as boolean,
+      autoScanCreateNote: (getPref("autoScan.createNote") ?? false) as boolean,
+      autoMinerU: (getPref("pdfParser.mineru.autoWatch") ?? false) as boolean,
+    });
+  }
+
   async onItemAdded(itemIDs: number | number[]): Promise<void> {
     const ids = Array.isArray(itemIDs) ? itemIDs : [itemIDs];
 
