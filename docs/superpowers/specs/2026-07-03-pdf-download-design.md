@@ -740,18 +740,20 @@ batchDownload(dois, options)
 | `PDFFinderPublishers.ts`（含 arnumber + OA 标注） | ~320 | P0 | verifyPdfUrl 增参 |
 | `PDFFinder.ts` 修改（含 cookie 注入） | +60 | P0 | 上述 + 机构管理器 |
 | `verifyPdfUrl` 增参（userContextId） | +20 | P0 | — |
-| `PDFFinderInstitutional.ts`（凭据重设计后） | ~250 | P1 | openInViewer |
-| `prefPdfDownload.ts` + i18n 三层 | ~220 | P1 | prefApiKeys export |
-| `preferences.xhtml` + design token | +60 | P1 | 已有 XUL |
+| `PDFFinderInstitutional.ts`（SSO + OSKeyStore） | ~250 | P0 | openInViewer + OSKeyStore |
+| `prefPdfDownload.ts` + i18n 三层 | ~220 | P0 | prefApiKeys export |
+| `preferences.xhtml` + design token | +60 | P0 | 已有 XUL |
+| PDFCache 失效钩子（含既有漏洞修复） | +30 | P0 | — |
 | `definitions/pdf-download.ts` | ~80 | P2 | PDFFinder |
 | `handlers/pdf-download.ts`（含反馈） | ~90 | P2 | Attachments |
-| PDFCache 失效钩子（含既有漏洞修复） | +30 | P1 | — |
 | **合计** | **~1230** | — | — |
 
 > v1 估算 ~950 行偏低。凭据存储重设计（C1）、cookie 注入桥（C2）、arnumber 解析（H3）、i18n 三层（H4）、合规与反馈（H5/M3）、rate limit（H1）均增加工作量。
+>
+> **P0/P1 合并**（2026-07-04 用户决策）：付费墙内容下载依赖机构登录闭环，故原 P1（机构访问 + 设置面板 + i18n + 缓存钩子）并入 P0。P0 现在 ≈ 原 P0+P1，~1060 行（不含 P2）。三种 SSO（WebVPN/CARSI/EZProxy）的登录成功检测需真实校园账号环境调试，自动化测试覆盖不了，是 P0 最大不确定性。
 
-**P0**（核心能力）：CORE/EuropePMC + 出版商直链（含 OA 标注 + arnumber + cookie 注入桥）
-**P1**（机构访问 + 设置面板 + i18n + 缓存钩子）
+**P0**（核心能力 + 机构访问）：CORE/EuropePMC + 出版商直链（OA 标注 + arnumber + cookie 注入桥）+ 机构访问（SSO 三种 + OSKeyStore 无感续登）+ 设置面板 + i18n 三层 + 缓存钩子
+**P1**：已并入 P0
 **P2**（Agent 工具 + 批量下载 + 反馈）
 
 ---
