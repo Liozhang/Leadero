@@ -34,12 +34,11 @@
     "test": "zotero-plugin test --exit-on-finish"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^1.0.4",
-    "@ai-sdk/google": "^1.0.4",
-    "@ai-sdk/openai": "^1.0.2",
+    "@ai-sdk/anthropic": "^4.0.7",
+    "@ai-sdk/google": "^4.0.8",
+    "@ai-sdk/openai": "^4.0.7",
     "@pdf2md/core": "^0.2.0",
-    "pdfjs-dist": "^5.7.284",
-    "ai": "^3.4.32",
+    "ai": "^7.0.14",
     "d3-force": "^3.0.0",
     "docx": "^9.6.1",
     "jotai": "^2.19.1",
@@ -48,6 +47,7 @@
     "marked-katex-extension": "^5.1.10",
     "mermaid": "^10.9.1",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.7.284",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^10.1.0",
@@ -56,7 +56,9 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "zod": "^3.22.4"
+    "web-streams-polyfill": "^4.3.0",
+    "zod": "^3.25.76",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "@types/chai": "^5.2.2",

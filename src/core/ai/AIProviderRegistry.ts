@@ -8,7 +8,8 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText, generateObject, embed, jsonSchema, LanguageModelV1 } from 'ai';
+import { generateText, generateObject, embed, LanguageModel, type ModelMessage } from 'ai';
+import { jsonSchema } from '@ai-sdk/provider-utils';
 import { streamChatCompletion, type StreamingFetchResult } from './StreamingFetch';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
@@ -157,8 +158,8 @@ export class UnifiedAIProvider implements IAIProvider {
   private baseUrl = '';
   private model = '';
   private providerType: 'openai' | 'anthropic' | 'google' | 'custom';
-  private languageModel: LanguageModelV1 | null = null;
-  private languageModelOverrides = new Map<string, LanguageModelV1>();
+  private languageModel: LanguageModel | null = null;
+  private languageModelOverrides = new Map<string, LanguageModel>();
   private zoteroFetch = new ZoteroFetch();
   /** Active abort signals from concurrent executeStreaming calls. Using a Set prevents
    *  race conditions when chat + research share the same cached provider instance. */
@@ -284,7 +285,7 @@ export class UnifiedAIProvider implements IAIProvider {
     return baseFetch as any;
   }
 
-  private createLanguageModel(): LanguageModelV1 {
+  private createLanguageModel(): LanguageModel {
     // Use auth-aware fetch wrapper for OAuth providers
     const fetchFn = this.currentAuthMode !== "api_key"
       ? this.createAuthFetch(this.currentAuthMode) as (
@@ -304,20 +305,19 @@ export class UnifiedAIProvider implements IAIProvider {
             apiKey: this.apiKey || "dummy",
             baseURL: this.baseUrl || undefined,
             fetch: fetchFn,
-            compatibility: 'compatible',
           });
           return openaiProvider.responses(this.model);
         }
 
+        // AI SDK v7: createOpenAI 移除了 compatibility/structuredOutputs 选项;
+        // 且 provider 默认可调用签名走 Responses API。OpenAI-compatible 第三方
+        // (deepseek/qwen/glm 等) 不支持 Responses API,必须显式 .chat() 走 chat completions。
         const openaiProvider = createOpenAI({
           apiKey: this.apiKey,
           baseURL: this.baseUrl || undefined,
           fetch: fetchFn,
-          compatibility: this.structuredOutputs ? 'strict' : 'compatible',
         });
-        return openaiProvider(this.model, {
-          structuredOutputs: this.structuredOutputs,
-        });
+        return openaiProvider.chat(this.model);
       }
 
       case 'anthropic':
@@ -343,7 +343,7 @@ export class UnifiedAIProvider implements IAIProvider {
    * Get language model, honoring request.model override (e.g. for thinking mode).
    * Caches overridden models to avoid re-creating on every call.
    */
-  private getModelForRequest(request: AIRequest): LanguageModelV1 {
+  private getModelForRequest(request: AIRequest): LanguageModel {
     const overrideModel = (request as any).model as string | undefined;
     if (!overrideModel || overrideModel === this.model) {
       return this.languageModel!;
@@ -379,7 +379,7 @@ if (!this.languageModel) {
           const schema = tool.function.inputSchema || tool.function.parameters || {};
           tools[toolName] = {
             description: tool.function.description,
-            parameters: jsonSchema(schema as any),
+            inputSchema: jsonSchema(schema as any),
           };
         }
       }
@@ -492,7 +492,7 @@ if (!this.languageModel) {
             type: 'function',
             function: {
               name: tc.toolName,
-              arguments: typeof tc.args === "string" ? tc.args : JSON.stringify(tc.args),
+              arguments: typeof tc.input === "string" ? tc.input : JSON.stringify(tc.input),
             },
           });
         }
@@ -505,9 +505,9 @@ if (!this.languageModel) {
           || (result as any).providerMetadata?.anthropic?.reasoning
           || undefined,
         usage: result.usage ? {
-          promptTokens: result.usage.promptTokens,
-          completionTokens: result.usage.completionTokens,
-          totalTokens: result.usage.totalTokens,
+          promptTokens: result.usage.inputTokens ?? 0,
+          completionTokens: result.usage.outputTokens ?? 0,
+          totalTokens: result.usage.totalTokens ?? 0,
           ...this.extractExtendedTokens(result),
         } : undefined,
         finishReason: result.finishReason,
@@ -732,7 +732,7 @@ if (!this.languageModel) {
         messages: request.messages.map(msg => ({
           role: msg.role,
           content: msg.content,
-        })),
+        })) as ModelMessage[],
         temperature: request.temperature ?? this.modelTemperature,
         // Disable AI SDK built-in retry — RequestQueue handles network-level retries
         maxRetries: 0,
@@ -741,9 +741,9 @@ if (!this.languageModel) {
       const objResult = {
         object: result.object,
         usage: result.usage ? {
-          promptTokens: result.usage.promptTokens,
-          completionTokens: result.usage.completionTokens,
-          totalTokens: result.usage.totalTokens,
+          promptTokens: result.usage.inputTokens ?? 0,
+          completionTokens: result.usage.outputTokens ?? 0,
+          totalTokens: result.usage.totalTokens ?? 0,
           ...this.extractExtendedTokens(result),
         } : {
           promptTokens: 0,

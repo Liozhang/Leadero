@@ -35,6 +35,10 @@ export default defineConfig({
         },
         banner: {
           js: `
+// Expose globalThis as _globalThis — used throughout the codebase.
+// Previously this helper was injected into the bundle as a side-effect of bundling ai@3;
+// ai@7 no longer triggers it, so we define it explicitly here.
+var _globalThis = globalThis;
 // Polyfill console for Zotero SpiderMonkey environment
 if (typeof console === 'undefined') {
   const logToZotero = (prefix, args) => {
