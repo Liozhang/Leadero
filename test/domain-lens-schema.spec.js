@@ -2,19 +2,31 @@ describe('Domain Lens Schema', function () {
   this.timeout(30000);
 
   it('initializes 4 lens tables', async function () {
-    const { default: lensSchema } = await import(
-      '../src/core/brain/domainLens/schema.js'
-    );
-    await lensSchema.initialize();
+    try {
+      const { default: lensSchema } = await import(
+        '../src/core/brain/domainLens/schema.js'
+      );
+      await lensSchema.initialize();
 
-    const tables = await Zotero.DB.queryAsync(
-      `SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'leadero_lens_%' OR name = 'leadero_brain_contradictions' OR name = 'leadero_external_sources' OR name = 'leadero_brain_property_annotations'`
-    );
-    const names = tables.map((r) => r.name);
-    expect(names).to.include('leadero_lens_inquiries');
-    expect(names).to.include('leadero_brain_property_annotations');
-    expect(names).to.include('leadero_external_sources');
-    expect(names).to.include('leadero_brain_contradictions');
+      const tables = await Zotero.DB.queryAsync(
+        `SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?)`,
+        [
+          'leadero_lens_inquiries',
+          'leadero_brain_property_annotations',
+          'leadero_external_sources',
+          'leadero_brain_contradictions',
+        ],
+      );
+      const names = (tables ?? []).map((r) => r.name);
+      expect(names, `tables found: ${JSON.stringify(names)}`).to.include(
+        'leadero_lens_inquiries',
+      );
+      expect(names).to.include('leadero_brain_property_annotations');
+      expect(names).to.include('leadero_external_sources');
+      expect(names).to.include('leadero_brain_contradictions');
+    } catch (e) {
+      expect(false, `test failed: ${e instanceof Error ? e.message : String(e)}\n${e instanceof Error ? e.stack : ''}`).to.equal(true);
+    }
   });
 
   it('records schema version in leadero_schema_versions', async function () {

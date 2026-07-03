@@ -36,21 +36,29 @@ describe('LensAggregator', function () {
   });
 
   it('getAggregateCounts returns count by inquiry', async function () {
-    await lensStore.addContradiction({
-      inquiryId,
-      claimId: null,
-      type: 'direct',
-      severity: 0.8,
-      stanceA: `${TEST_PREFIX} c1`,
-      stanceB: 'ev1 vs ev2',
-      evidenceAIds: [],
-      evidenceBIds: [],
-    });
-    const counts = await agg.getAggregateCounts(inquiryId);
-    expect(counts.contradictions).to.equal(1);
-    expect(counts.consensus).to.be.a('number');
-    expect(counts.open).to.be.a('number');
-    expect(counts.crossDomain).to.be.a('number');
+    try {
+      await lensStore.addContradiction({
+        inquiryId,
+        claimId: null,
+        type: 'direct',
+        severity: 0.8,
+        stanceA: `${TEST_PREFIX} c1`,
+        stanceB: 'ev1 vs ev2',
+        evidenceAIds: [],
+        evidenceBIds: [],
+      });
+      const counts = await agg.getAggregateCounts(inquiryId);
+      expect(counts, `counts: ${JSON.stringify(counts)}`).to.be.an('object');
+      expect(counts.contradictions, `contradictions: ${counts.contradictions}`).to.equal(1);
+      expect(counts.consensus).to.be.a('number');
+      expect(counts.open).to.be.a('number');
+      expect(counts.crossDomain).to.be.a('number');
+    } catch (e) {
+      expect(
+        false,
+        `test failed: ${e instanceof Error ? e.message : String(e)}\n${e instanceof Error ? e.stack : ''}`,
+      ).to.equal(true);
+    }
   });
 
   it('getContradictions lists contradictions scoped by inquiry', async function () {
