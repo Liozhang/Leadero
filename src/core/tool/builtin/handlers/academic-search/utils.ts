@@ -103,4 +103,8 @@ export function mergeArticleInfo(target: any, source: any): void {
   // Sources: merge unique
   if (!target.sources) target.sources = [target.source];
   if (!target.sources.includes(source.source)) target.sources.push(source.source);
+  // Sync source string to match sources array (first entry)
+  if (target.sources.length > 0 && target.source !== target.sources[0]) {
+    target.source = target.sources[0];
+  }
 }
