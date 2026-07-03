@@ -6,6 +6,7 @@ pref("ai.models", "{}");
 pref("ai.selection.chat", "");
 pref("ai.selection.agent", "");
 pref("ai.selection.vision", "");
+pref("ai.selection.translation", "");
 pref("ai.selection.embedding", "");
 
 // Common settings
@@ -144,6 +145,7 @@ pref("shortcuts.item.findPdf", "");
 pref("shortcuts.item.semanticSearch", "");
 pref("shortcuts.item.importArticle", "");
 pref("shortcuts.item.suggestTags", "");
+pref("shortcuts.item.copyItemFiles", "");
 
 // Academic Brain settings
 pref("brain.enabled", false);

@@ -122,6 +122,16 @@ export function bindActionButtons() {
     }
   });
 
+  // Prompts: reload templates when custom dir is edited directly in the text field
+  // (Browse button reloads on its own; manual edits previously needed a Refresh click)
+  const promptsDirInput = doc.getElementById(`${PREFIX}-prompts-custom-dir`);
+  promptsDirInput?.addEventListener("change", () => {
+    setTimeout(async () => {
+      await promptTemplateManager.reload();
+      updatePromptsList(doc);
+    }, 0);
+  });
+
   // Prompts: Refresh
   const refreshPromptsBtn = doc.getElementById(`${PREFIX}-prompts-refresh`);
   refreshPromptsBtn?.addEventListener("click", async () => {

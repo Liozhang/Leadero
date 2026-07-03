@@ -12,6 +12,7 @@ declare namespace _ZoteroTypes {
       "ai.selection.chat": string;
       "ai.selection.agent": string;
       "ai.selection.vision": string;
+      "ai.selection.translation": string;
       "ai.selection.embedding": string;
       "ai.temperature": number;
       "ai.toolConcurrency": number;
@@ -93,6 +94,7 @@ declare namespace _ZoteroTypes {
       "shortcuts.item.semanticSearch": string;
       "shortcuts.item.importArticle": string;
       "shortcuts.item.suggestTags": string;
+      "shortcuts.item.copyItemFiles": string;
       "brain.enabled": boolean;
       "brain.tokenWarningAccepted": boolean;
       "brain.manualOnly": boolean;
