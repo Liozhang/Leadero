@@ -82,7 +82,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
         sort: sortBy,
         author: authorFilter || undefined,
         journal: journalFilter || undefined,
-      }, 30000);
+      }, 60000);
 
       if (myId !== requestId.current) return;
       if (data) {
