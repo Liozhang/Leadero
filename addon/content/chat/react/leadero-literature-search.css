@@ -306,13 +306,11 @@
 
 /* ==================== Empty States ==================== */
 
-.leadero-root .lit-initial,
-.leadero-root .lit-empty {
+/* EmptyState uses .leadero-empty (defined in leadero-shared.css).
+ * Dashboard is a flex column, so empty states need flex:1 to center
+ * vertically in the remaining viewport. */
+.leadero-root .literature-search-dashboard .leadero-empty {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-8);
 }
 
 /* ==================== Spinner helpers ==================== */

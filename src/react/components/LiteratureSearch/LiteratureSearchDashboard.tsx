@@ -403,9 +403,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       {isSearching ? (
         <EmptyState icon={<div className="leadero-spinner" />} />
       ) : results.length === 0 && searchPerformed ? (
-        <div className="lit-empty">
-          <div className="leadero-empty-desc">{getString('lit-no-results')}</div>
-        </div>
+        <EmptyState desc={getString('lit-no-results')} />
       ) : results.length > 0 ? (
         <div className="lit-results-list">
           {results.map((article, index) => {
@@ -481,9 +479,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
           })}
         </div>
       ) : !searchPerformed ? (
-        <div className="lit-initial">
-          <div className="leadero-empty-desc">{getString('lit-initial-hint')}</div>
-        </div>
+        <EmptyState desc={getString('lit-initial-hint')} />
       ) : null}
     </div>
   );
