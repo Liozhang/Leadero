@@ -322,5 +322,9 @@
     --accent-red-bg:    rgba(220, 38, 38, 0.20);
     --accent-red:       #f87171;
     --accent-yellow-bg: rgba(245, 158, 11, 0.18);
+
+    /* ── Literature Search 补全：暗色下 ring 提亮、yellow-text 可见 ── */
+    --accent-blue-ring:   rgba(92, 196, 240, 0.25);
+    --accent-yellow-text: #fbbf24;
   }
 }
