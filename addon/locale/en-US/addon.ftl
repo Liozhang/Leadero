@@ -2203,6 +2203,17 @@ lit-source-pubmed = PubMed
 lit-citations = { $count } citations
 lit-tag-pdf = PDF
 lit-tag-oa = OA
+lit-quartile-jcr-q1 = Q1
+lit-quartile-jcr-q2 = Q2
+lit-quartile-jcr-q3 = Q3
+lit-quartile-jcr-q4 = Q4
+lit-quartile-cass-1 = CAS Q1
+lit-quartile-cass-2 = CAS Q2
+lit-quartile-cass-3 = CAS Q3
+lit-quartile-cass-4 = CAS Q4
+lit-top = Top
+lit-warning = Warning
+lit-if-label = IF
 
 # Import
 lit-import-btn = Import

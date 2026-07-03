@@ -2153,6 +2153,17 @@ lit-source-pubmed = PubMed
 lit-citations = 引用 { $count }
 lit-tag-pdf = PDF
 lit-tag-oa = OA
+lit-quartile-jcr-q1 = Q1
+lit-quartile-jcr-q2 = Q2
+lit-quartile-jcr-q3 = Q3
+lit-quartile-jcr-q4 = Q4
+lit-quartile-cass-1 = 一區
+lit-quartile-cass-2 = 二區
+lit-quartile-cass-3 = 三區
+lit-quartile-cass-4 = 四區
+lit-top = 頂
+lit-warning = 預警
+lit-if-label = IF
 
 # Import
 lit-import-btn = 匯入
