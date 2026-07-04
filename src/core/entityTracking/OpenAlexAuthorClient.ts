@@ -63,7 +63,7 @@ export class OpenAlexAuthorClient {
     return {
       title: work.title || '',
       doi: work.doi || undefined,
-      year: work.year ? parseInt(work.year, 10) || undefined : undefined,
+      year: work.year ? parseInt(work.year, 10) ?? undefined : undefined,
       journalName: work.journalName || work.containerTitle || undefined,
       citationCount: work.citationCount ?? undefined,
       url: work.url || undefined,
