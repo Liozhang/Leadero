@@ -1,8 +1,47 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.hoisted(() => {
   (globalThis as any).__buildVersion__ ??= "test";
 });
+
+beforeEach(() => {
+  vi.stubGlobal("Zotero", {
+    HTTP: { request: vi.fn() },
+    OSKeyStore: {
+      available: true,
+      encrypt: vi.fn(async (s: string) => "oskv1:enc_" + s),
+      decrypt: vi.fn(async (s: string) =>
+        s.startsWith("oskv1:") ? s.slice("oskv1:".length).replace(/^enc_/, "") : s,
+      ),
+      isEncrypted: (s: string) => typeof s === "string" && s.startsWith("oskv1:"),
+      alertSaveFailed: vi.fn(),
+    },
+    debug: vi.fn(),
+  });
+  vi.stubGlobal("Services", {
+    logins: {
+      addLoginAsync: vi.fn(async () => {}),
+      searchLoginsAsync: vi.fn(async () => []),
+      modifyLogin: vi.fn(),
+      removeLogin: vi.fn(),
+    },
+  });
+  vi.stubGlobal("Components", {
+    // 真实 Components.Constructor 返回 nsILoginInfo 构造器；mock 必须支持 `new`。
+    // vitest 的 vi.fn(arrowFn) 无 [[Construct]]，所以用普通 function 声明。
+    Constructor: vi.fn(function (_cid: string, _iface: unknown, _init: string) {
+      function LoginInfo(this: any, origin: string, _form: unknown, realm: string, username: string, password: string) {
+        this.origin = origin;
+        this.httpRealm = realm;
+        this.username = username;
+        this.password = password;
+      }
+      return LoginInfo as any;
+    }),
+    interfaces: { nsILoginInfo: {} },
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe("InstitutionalLoginManager (pure logic)", () => {
   it("初始状态：未登录，getCookieContextId 返回 undefined", async () => {
@@ -48,5 +87,47 @@ describe("InstitutionalLoginManager (pure logic)", () => {
     expect(buildLoginUrl("ezproxy", { url: "https://proxy.x.edu.cn/login?url={url}" })).toContain(encodeURIComponent("https://").replace(/%2F/g, "")); // target 编码进 URL
     // CARSI: SP-init（Task 1.5 完善出版商表），Task 1 先返回 ds.carsi.edu.cn fallback
     expect(buildLoginUrl("carsi", { idp: "pku" })).toMatch(/carsi\.edu\.cn/);
+  });
+});
+
+describe("persistCookies / loadPersistedCookies", () => {
+  it("encrypt + 存 nsILoginInfo（origin/realm/username 正确）", async () => {
+    const { persistCookies, KEYCHAIN_ORIGIN, KEYCHAIN_REALM } = await import("../../../src/core/metadata/PDFFinderInstitutional");
+    await persistCookies("webvpn", { school: "pku" }, [
+      { name: "s", value: "v", host: "x.com", path: "/", expires: 0, isSecure: true, isHttpOnly: false } as any,
+    ]);
+    expect(Zotero.OSKeyStore.encrypt).toHaveBeenCalled();
+    const addCall = (Services.logins.addLoginAsync as any).mock.calls[0][0];
+    expect(addCall.origin).toBe(KEYCHAIN_ORIGIN);
+    expect(addCall.httpRealm).toBe(KEYCHAIN_REALM);
+    expect(addCall.username).toBe("webvpn:pku");
+    expect(addCall.password.startsWith("oskv1:")).toBe(true);
+  });
+
+  it("loadPersistedCookies：decrypt + 解析回 cookie 数组", async () => {
+    const { persistCookies, loadPersistedCookies } = await import("../../../src/core/metadata/PDFFinderInstitutional");
+    await persistCookies("webvpn", { school: "pku" }, [
+      { name: "s", value: "v", host: "x.com", path: "/", expires: 0, isSecure: true, isHttpOnly: false } as any,
+    ]);
+    const stored = (Services.logins.addLoginAsync as any).mock.calls[0][0];
+    (Services.logins.searchLoginsAsync as any).mockResolvedValueOnce([stored]);
+    const loaded = await loadPersistedCookies("webvpn", { school: "pku" });
+    expect(loaded).not.toBeNull();
+    expect(loaded![0]).toMatchObject({ name: "s", value: "v", domain: "x.com" });
+  });
+
+  it("loadPersistedCookies：无记录 → null", async () => {
+    const { loadPersistedCookies } = await import("../../../src/core/metadata/PDFFinderInstitutional");
+    (Services.logins.searchLoginsAsync as any).mockResolvedValueOnce([]);
+    expect(await loadPersistedCookies("webvpn", { school: "pku" })).toBeNull();
+  });
+
+  it("decrypt 失败（keychain 锁）→ null（不抛）", async () => {
+    const { loadPersistedCookies } = await import("../../../src/core/metadata/PDFFinderInstitutional");
+    (Zotero.OSKeyStore.decrypt as any).mockRejectedValueOnce(new Error("locked"));
+    (Services.logins.searchLoginsAsync as any).mockResolvedValueOnce([
+      { origin: "", httpRealm: "", username: "webvpn:pku", password: "oskv1:xxx" },
+    ]);
+    expect(await loadPersistedCookies("webvpn", { school: "pku" })).toBeNull();
   });
 });
