@@ -95,8 +95,9 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
   }, []);
 
   const validateOrcid = useCallback(async (orcid: string) => {
+    const trimmed = orcid.trim();
     // Format check
-    if (!orcid.match(/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i)) {
+    if (!trimmed.match(/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i)) {
       setTracking(prev => ({
         ...prev,
         orcid: { value: orcid, status: 'error', error: getString('discovery-field-orcid-invalid') },
@@ -110,7 +111,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
     }));
 
     try {
-      const url = `https://api.orcid.org/v3.0/${encodeURIComponent(orcid)}/person`;
+      const url = `https://api.orcid.org/v3.0/${encodeURIComponent(trimmed)}/person`;
       const response = await Zotero.HTTP.request('GET', url, {
         headers: {
           Accept: 'application/json',
@@ -124,7 +125,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         const given = data?.person?.name?.['given-names']?.value || '';
         const family = data?.person?.name?.family?.value || '';
         const fullName = [given, family].filter(Boolean).join(' ').trim();
-        if (fullName && !name) {
+        if (fullName) {
           setName(fullName);
         }
         setTracking(prev => ({
@@ -143,16 +144,17 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         orcid: { value: orcid, status: 'error', error: getString('discovery-field-orcid-not-found') },
       }));
     }
-  }, [name]);
+  }, []);
 
   const validateOpenAlexAuthor = useCallback(async (authorId: string) => {
-    if (!authorId.trim()) return;
+    const trimmed = authorId.trim();
+    if (!trimmed) return;
     setTracking(prev => ({
       ...prev,
       openalex_author: { value: authorId, status: 'validating', error: '' },
     }));
     try {
-      const url = `https://api.openalex.org/authors/${encodeURIComponent(authorId)}`;
+      const url = `https://api.openalex.org/authors/${encodeURIComponent(trimmed)}`;
       const response = await Zotero.HTTP.request('GET', url, {
         headers: { Accept: 'application/json' } as any,
         timeout: 15000,
@@ -161,7 +163,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
       if (response.status === 200 && response.responseText) {
         const data = JSON.parse(response.responseText);
         const displayName = data?.display_name || '';
-        if (displayName && !name) {
+        if (displayName) {
           setName(displayName);
         }
         setTracking(prev => ({
@@ -180,16 +182,17 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         openalex_author: { value: authorId, status: 'error', error: getString('discovery-field-openalex-not-found') },
       }));
     }
-  }, [name]);
+  }, []);
 
   const validateOpenAlexInstitution = useCallback(async (institutionId: string) => {
-    if (!institutionId.trim()) return;
+    const trimmed = institutionId.trim();
+    if (!trimmed) return;
     setTracking(prev => ({
       ...prev,
       openalex_institution: { value: institutionId, status: 'validating', error: '' },
     }));
     try {
-      const url = `https://api.openalex.org/institutions/${encodeURIComponent(institutionId)}`;
+      const url = `https://api.openalex.org/institutions/${encodeURIComponent(trimmed)}`;
       const response = await Zotero.HTTP.request('GET', url, {
         headers: { Accept: 'application/json' } as any,
         timeout: 15000,
@@ -198,7 +201,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
       if (response.status === 200 && response.responseText) {
         const data = JSON.parse(response.responseText);
         const displayName = data?.display_name || '';
-        if (displayName && !name) {
+        if (displayName) {
           setName(displayName);
         }
         setTracking(prev => ({
@@ -217,7 +220,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
         openalex_institution: { value: institutionId, status: 'error', error: getString('discovery-field-openalex-not-found') },
       }));
     }
-  }, [name]);
+  }, []);
 
   const handleSave = useCallback(async () => {
     if (!name.trim()) {
