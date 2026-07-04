@@ -66,10 +66,12 @@ class LensAggregator {
     // Spec §6: 矛盾本身全库持久化（不绑定 inquiry），视图查询时按 inquiry.scope 过滤显示。
     // Deep Research pipeline (research-task.ts) syncs with inquiryId=null;
     // UI must surface these global contradictions for any selected inquiry.
+    // LIMIT 100: prevent UI flooding when many global contradictions accumulate.
     return lensStore.listContradictions({
       inquiryId,
       status: 'active',
       includeGlobal: true,
+      limit: 100,
     });
   }
 

@@ -20,6 +20,8 @@ function typeLabel(type: string): string {
       return getString('lens-contradiction-medium');
     case 'cross_domain':
       return getString('lens-contradiction-cross-domain');
+    case 'latent':
+      return getString('lens-contradiction-latent');
     default:
       return type;
   }
@@ -32,9 +34,11 @@ export function LensContradictionView({
 }): React.ReactElement {
   const [items, setItems] = useState<Contradiction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(null);
     brainRequest<{ items: Contradiction[] }>('lens.getContradictions', {
       inquiryId,
     }).then(
@@ -42,16 +46,27 @@ export function LensContradictionView({
         setItems(res.items ?? []);
         setLoading(false);
       },
-      () => setLoading(false),
+      (e: unknown) => {
+        // CLAUDE.md: 用户操作必须有反馈 — 不允许静默吞错显示假空列表
+        setLoadError(e instanceof Error ? e.message : String(e));
+        setLoading(false);
+      },
     );
   }, [inquiryId]);
 
   if (loading) {
     return <div className="lens-loading">Loading…</div>;
   }
+  if (loadError) {
+    return (
+      <div className="lens-empty lens-load-error">
+        {getString('lens-error-load-failed')}: {loadError}
+      </div>
+    );
+  }
   if (items.length === 0) {
     return (
-      <div className="lens-empty">{getString('lens-empty-no-inquiry')}</div>
+      <div className="lens-empty">{getString('lens-empty-no-contradictions')}</div>
     );
   }
 

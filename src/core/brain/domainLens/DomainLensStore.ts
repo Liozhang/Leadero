@@ -256,6 +256,13 @@ class DomainLensStore {
      * Per spec §6: 矛盾本身全库持久化（不绑定 inquiry），视图查询时按 inquiry.scope 过滤显示。
      */
     includeGlobal?: boolean;
+    /**
+     * Cap on returned rows. Defaults to 100 to prevent UI flooding when
+     * many global contradictions (inquiry_id IS NULL) accumulate from
+     * repeated Deep Research runs. Callers requiring exhaustive iteration
+     * should pass `limit: 0` (no limit).
+     */
+    limit?: number;
   }): Promise<Contradiction[]> {
     const params: Array<string | number> = [];
     const conditions: string[] = [];
@@ -281,9 +288,13 @@ class DomainLensStore {
     }
     const where =
       conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const limitClause =
+      filter?.limit != null && filter.limit > 0
+        ? `LIMIT ${Math.floor(filter.limit)}`
+        : '';
     try {
       const rows = await Zotero.DB.queryAsync(
-        `SELECT * FROM leadero_brain_contradictions ${where} ORDER BY detected_at DESC`,
+        `SELECT * FROM leadero_brain_contradictions ${where} ORDER BY detected_at DESC ${limitClause}`,
         params,
       );
       return (rows ?? []).map((r) =>

@@ -2331,3 +2331,7 @@ lens-source-pasted = 貼上文字
 lens-source-imported = 匯入檔案
 lens-source-add = 新增外部資料來源
 
+
+lens-error-load-failed = 載入失敗
+lens-empty-no-contradictions = 目前透視暫無矛盾。
+lens-contradiction-latent = 潛在衝突

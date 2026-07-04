@@ -3,13 +3,16 @@
  * persistent leadero_brain_contradictions table.
  *
  * EvidenceChain.detectContradictions() returns records with type
- * 'direct' | 'medium_conflict'. The Lens table stores ContradictionType
- * ('direct' | 'medium' | 'latent' | 'cross_domain'), so 'medium_conflict'
- * is mapped to 'medium'.
+ * 'direct' | 'temporal' | 'medium_conflict' (per evidenceChainTypes.ts).
+ * The Lens table stores ContradictionType
+ * ('direct' | 'medium' | 'latent' | 'cross_domain'), so:
+ *   - 'direct'        -> 'direct'      (severity 0.85)
+ *   - 'medium_conflict' -> 'medium'    (severity 0.50)
+ *   - 'temporal'      -> 'latent'      (severity 0.60, time-based tension)
  *
  * Dedup: the evidence pair (evidenceIdA, evidenceIdB) is encoded as
- * "evidenceIdA vs evidenceIdB" in the stance_b column. Subsequent syncs
- * with the same pair are skipped.
+ * "A vs B" (sorted) in the stance_b column. Order-insensitive to handle
+ * EvidenceChain's non-deterministic iteration order.
  *
  * Non-fatal: callers (research-task pipeline) wrap calls in try/catch so
  * that any failure is logged but never blocks the pipeline.
@@ -18,10 +21,15 @@
 import lensStore from './DomainLensStore';
 import type { ContradictionType } from './types';
 
+type EvidenceChainContradictionType =
+  | 'direct'
+  | 'temporal'
+  | 'medium_conflict';
+
 interface EvidenceChainContradiction {
   evidenceIdA: string;
   evidenceIdB: string;
-  type: 'direct' | 'medium_conflict';
+  type: EvidenceChainContradictionType;
   description: string;
   detectedAt: number;
 }
@@ -58,14 +66,13 @@ class ContradictionSync {
         duplicates++;
         continue;
       }
-      const type: ContradictionType =
-        r.type === 'medium_conflict' ? 'medium' : 'direct';
+      const { type, severity } = this.mapType(r.type);
       const stanceA = suffix ? `${suffix} ${r.description}` : r.description;
       await lensStore.addContradiction({
         inquiryId,
         claimId: null,
         type,
-        severity: type === 'direct' ? 0.85 : 0.5,
+        severity,
         stanceA,
         stanceB: dupKey,
         evidenceAIds: [],
@@ -77,10 +84,33 @@ class ContradictionSync {
   }
 
   /**
-   * Build the dedup key stored in stance_b. Format: "A vs B".
+   * Map EvidenceChain contradiction type to Lens ContradictionType + severity.
+   * Handles all 3 EC types: direct / temporal / medium_conflict.
+   */
+  private mapType(
+    ecType: EvidenceChainContradictionType,
+  ): { type: ContradictionType; severity: number } {
+    switch (ecType) {
+      case 'direct':
+        return { type: 'direct', severity: 0.85 };
+      case 'medium_conflict':
+        return { type: 'medium', severity: 0.5 };
+      case 'temporal':
+        // Time-based tension — underlying disagreement not yet direct opposition.
+        // Treat as latent (researchers' most-valued contradiction type per spec §13).
+        return { type: 'latent', severity: 0.6 };
+      default:
+        return { type: 'direct', severity: 0.85 };
+    }
+  }
+
+  /**
+   * Build the dedup key stored in stance_b. Format: "A vs B" (sorted).
+   * Sort ensures order-insensitive dedup: EvidenceChain may emit the same
+   * evidence pair as (A,B) or (B,A) depending on iteration order.
    */
   private buildDupKey(evidenceIdA: string, evidenceIdB: string): string {
-    return `${evidenceIdA} vs ${evidenceIdB}`;
+    return [evidenceIdA, evidenceIdB].sort().join(' vs ');
   }
 
   /**

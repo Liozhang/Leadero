@@ -239,11 +239,15 @@ export class BrainWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'lens.createInquiry': {
+          if (!payload?.question || typeof payload.question !== 'string') {
+            error = 'question (string) is required';
+            break;
+          }
           const { default: lensStore } = await import(
             '../../core/brain/domainLens/DomainLensStore'
           );
           const id = await lensStore.createInquiry({
-            question: payload?.question,
+            question: payload.question,
             scopeType: payload?.scopeType,
             scope: payload?.scope ?? {},
           });
@@ -258,25 +262,37 @@ export class BrainWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'lens.getInquiry': {
+          if (payload?.id == null) {
+            error = 'id is required';
+            break;
+          }
           const { default: lensStore } = await import(
             '../../core/brain/domainLens/DomainLensStore'
           );
-          result = await lensStore.getInquiry(payload?.id);
+          result = await lensStore.getInquiry(payload.id);
           break;
         }
         case 'lens.deleteInquiry': {
+          if (payload?.id == null) {
+            error = 'id is required';
+            break;
+          }
           const { default: lensStore } = await import(
             '../../core/brain/domainLens/DomainLensStore'
           );
-          await lensStore.deleteInquiry(payload?.id);
+          await lensStore.deleteInquiry(payload.id);
           result = { ok: true };
           break;
         }
         case 'lens.updateInquiryStatus': {
+          if (payload?.id == null || !payload?.status) {
+            error = 'id and status are required';
+            break;
+          }
           const { default: lensStore } = await import(
             '../../core/brain/domainLens/DomainLensStore'
           );
-          await lensStore.updateInquiryStatus(payload?.id, payload?.status);
+          await lensStore.updateInquiryStatus(payload.id, payload.status);
           result = { ok: true };
           break;
         }

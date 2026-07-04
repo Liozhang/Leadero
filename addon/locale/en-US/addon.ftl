@@ -2352,3 +2352,7 @@ lens-source-pasted = Pasted Text
 lens-source-imported = Imported File
 lens-source-add = Add External Source
 
+
+lens-error-load-failed = Load failed
+lens-empty-no-contradictions = No contradictions found for this inquiry.
+lens-contradiction-latent = Latent Conflict

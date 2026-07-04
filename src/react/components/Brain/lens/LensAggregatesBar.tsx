@@ -19,8 +19,10 @@ export function LensAggregatesBar({
     open: 0,
     crossDomain: 0,
   });
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoadError(null);
     brainRequest<{
       consensus: number;
       contradictions: number;
@@ -28,7 +30,10 @@ export function LensAggregatesBar({
       crossDomain: number;
     }>('lens.getAggregateCounts', { inquiryId }).then(
       setCounts,
-      () => undefined,
+      (e: unknown) => {
+        // CLAUDE.md: 用户操作必须有反馈 — 不允许静默吞错显示假 0
+        setLoadError(e instanceof Error ? e.message : String(e));
+      },
     );
   }, [inquiryId]);
 
@@ -42,6 +47,14 @@ export function LensAggregatesBar({
     { id: 'open', count: counts.open, labelKey: 'lens-tab-open' },
     { id: 'cross', count: counts.crossDomain, labelKey: 'lens-tab-cross' },
   ];
+
+  if (loadError) {
+    return (
+      <div className="lens-aggregates-bar lens-load-error">
+        {getString('lens-error-load-failed')}: {loadError}
+      </div>
+    );
+  }
 
   return (
     <div className="lens-aggregates-bar">

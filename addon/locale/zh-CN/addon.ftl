@@ -2334,3 +2334,7 @@ lens-source-pasted = 粘贴文本
 lens-source-imported = 导入文件
 lens-source-add = 添加外部数据源
 
+
+lens-error-load-failed = 加载失败
+lens-empty-no-contradictions = 当前透视暂无矛盾。
+lens-contradiction-latent = 潜在冲突
