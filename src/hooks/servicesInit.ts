@@ -1,4 +1,11 @@
 import { scanDuplicatePdfsInItem, executeDedupePlan } from "../core/zotero/attachmentDedupe";
+import {
+  institutionalManager,
+  persistCookies,
+  loadPersistedCookies,
+  detectLoginSuccess,
+  buildLoginUrl,
+} from "../core/metadata/PDFFinderInstitutional";
 import appStateManager from "../core/state/AppStateManager";
 import MemoryManager from "../core/memory/MemoryManager";
 import chatHistoryStore from "../core/memory/ChatHistoryStore";
@@ -578,6 +585,17 @@ export async function servicesInit(): Promise<void> {
     scanDuplicatePdfsInItem,
     executeDedupePlan,
   };
+
+  // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)
+  // 实例方法（startLogin/logout/isLoggedIn/getCookieContextId）在原型上；
+  // 独立函数（persistCookies/loadPersistedCookies/detectLoginSuccess/buildLoginUrl）挂为 own 属性。
+  // 注：启动 restoreFromKeychain 续登循环见 Task 5（依赖 Task 4 实现）。
+  (_globalThis as any).addon.institutionalLogin = Object.assign(institutionalManager, {
+    persistCookies,
+    loadPersistedCookies,
+    detectLoginSuccess,
+    buildLoginUrl,
+  });
 
   registerItemDeleteObserver();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)

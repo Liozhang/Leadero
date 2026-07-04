@@ -131,3 +131,142 @@ describe("persistCookies / loadPersistedCookies", () => {
     expect(await loadPersistedCookies("webvpn", { school: "pku" })).toBeNull();
   });
 });
+
+/**
+ * detectLoginSuccess：scansci-pdf 反向 URL 检测范式（纯逻辑）。
+ * 核心规则：不查特定 cookie 名（CAS/IdP 差异大），统一用反向 URL：
+ *   - 通用：URL 含 auth keyword（login/cas/sso/idp/saml/wayf/...）或 title 含「登录/Login/...」→ 仍在登录流程
+ *   - WebVPN：回 webvpn 门户域 + wengine_vpn_ticket* cookie（深信服 VPN 统一标志）
+ *   - CARSI（SP-init）：回到出版商域
+ *   - EZProxy：离开 libproxy/login（反向）
+ */
+describe("detectLoginSuccess（scansci 反向 URL 检测）", () => {
+  const t = { detectLoginSuccess: null as any };
+  beforeEach(async () => {
+    const mod = await import("../../../src/core/metadata/PDFFinderInstitutional");
+    t.detectLoginSuccess = mod.detectLoginSuccess;
+  });
+
+  it("通用：URL 含 auth keyword → false（仍在登录流程）", () => {
+    // 即便 cookie 已就位，URL 还在登录页 = 未成功
+    expect(
+      t.detectLoginSuccess({
+        type: "webvpn",
+        url: "https://webvpn.pku.edu.cn/login",
+        cookies: [{ name: "wengine_vpn_ticket_webvpn" }],
+      }),
+    ).toBe(false);
+    expect(
+      t.detectLoginSuccess({
+        type: "carsi",
+        url: "https://idp.pku.edu.cn/idp/profile/SAML2/Redirect/SSO",
+        cookies: [],
+        publisherDomains: ["sciencedirect.com"],
+      }),
+    ).toBe(false);
+  });
+
+  it("通用：title 含登录关键词 → false", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "ezproxy",
+        url: "https://www.sciencedirect.com/science/article/pii/X",
+        title: "登录 - ScienceDirect",
+        cookies: [],
+      }),
+    ).toBe(false);
+    expect(
+      t.detectLoginSuccess({
+        type: "carsi",
+        url: "https://www.sciencedirect.com/science/article/pii/X",
+        title: "Sign in to your account",
+        cookies: [],
+        publisherDomains: ["sciencedirect.com"],
+      }),
+    ).toBe(false);
+  });
+
+  it("WebVPN：回门户域 + wengine_vpn_ticket cookie → true", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "webvpn",
+        url: "https://webvpn.pku.edu.cn/portal/",
+        cookies: [{ name: "wengine_vpn_ticket_webvpn" }, { name: "other" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("WebVPN：otrust 门户路径也算成功", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "webvpn",
+        url: "https://webvpn.x.edu.cn/otrust/",
+        cookies: [{ name: "wengine_vpn_ticket" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("WebVPN：在门户域但缺 wengine_vpn_ticket → false", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "webvpn",
+        url: "https://webvpn.pku.edu.cn/portal/",
+        cookies: [{ name: "session" }],
+      }),
+    ).toBe(false);
+  });
+
+  it("CARSI：回到出版商域 → true（SP-init 成功）", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "carsi",
+        url: "https://www.sciencedirect.com/science/article/pii/S0001",
+        cookies: [],
+        publisherDomains: ["sciencedirect.com", "elsevier.com"],
+      }),
+    ).toBe(true);
+  });
+
+  it("CARSI：未给 publisherDomains 且不在出版商域 → false", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "carsi",
+        url: "https://www.example.com/",
+        cookies: [],
+      }),
+    ).toBe(false);
+  });
+
+  it("EZProxy：离开 libproxy/login → true（反向）", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "ezproxy",
+        url: "https://www.sciencedirect.com/science/article/pii/X",
+        cookies: [],
+      }),
+    ).toBe(true);
+  });
+
+  it("EZProxy：仍在 libproxy 代理页 → false", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "ezproxy",
+        url: "https://libproxy.x.edu.cn/login?url=https://sciencedirect.com",
+        cookies: [],
+      }),
+    ).toBe(false);
+  });
+
+  it("防御：about:blank / 非 http(s) URL → false（避免初始空文档误判）", () => {
+    for (const type of ["webvpn", "carsi", "ezproxy"] as const) {
+      expect(
+        t.detectLoginSuccess({
+          type,
+          url: "about:blank",
+          cookies: [{ name: "wengine_vpn_ticket" }],
+          publisherDomains: type === "carsi" ? ["sciencedirect.com"] : undefined,
+        }),
+      ).toBe(false);
+    }
+  });
+});
