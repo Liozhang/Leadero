@@ -494,7 +494,7 @@
 
 .leadero-root .leadero-pagination button {
   padding: var(--space-1-5) var(--space-3);
-  border: 1px solid var(--fill-quinary);
+  border: none;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--fill-secondary);
@@ -511,7 +511,6 @@
 .leadero-root .leadero-pagination button.active {
   background: var(--accent-blue-bg);
   color: var(--accent-blue);
-  border-color: var(--accent-blue-medium);
   font-weight: 500;
 }
 
