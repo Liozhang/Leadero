@@ -20,7 +20,7 @@
 /* All buttons share: border-radius: var(--radius-md), transition: per-property var(--transition-fast), font-size: var(--text-base) */
 .leadero-root .variant-solid {
   cursor: pointer;
-  border: 1px solid var(--accent-blue);
+  border: none;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -186,7 +186,7 @@
 /* ==================== Color variants ==================== */
 .leadero-root .variant-solid-red {
   cursor: pointer;
-  border: 1px solid var(--tag-red-primary);
+  border: none;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
@@ -204,7 +204,7 @@
 
 .leadero-root .variant-solid-green {
   cursor: pointer;
-  border: 1px solid var(--tag-green-primary);
+  border: none;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
