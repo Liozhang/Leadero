@@ -1,0 +1,62 @@
+import { describe, it, expect } from "vitest";
+import {
+  PUBLISHER_PROFILES,
+  findPublisherProfile,
+  buildPublisherUrl,
+} from "../../../src/core/metadata/PDFFinderPublishers";
+
+describe("PUBLISHER_PROFILES", () => {
+  it("覆盖 18 家出版商", () => {
+    expect(PUBLISHER_PROFILES.length).toBe(18);
+  });
+
+  it("每家都有 access 字段", () => {
+    for (const p of PUBLISHER_PROFILES) {
+      expect(["oa_only", "mixed", "subscription_only"]).toContain(p.access);
+    }
+  });
+});
+
+describe("findPublisherProfile", () => {
+  it("按 DOI prefix 匹配", () => {
+    expect(findPublisherProfile("10.1038/s41586-023-001").name).toBe("Nature");
+    expect(findPublisherProfile("10.1109/TPAMI.2024.123").name).toBe("IEEE");
+    expect(findPublisherProfile("10.1371/journal.pone.001").name).toBe("PLOS");
+  });
+
+  it("未知 prefix → null", () => {
+    expect(findPublisherProfile("10.9999/unknown")).toBeNull();
+  });
+});
+
+describe("buildPublisherUrl", () => {
+  it("替换 {doi}", () => {
+    const u = buildPublisherUrl("https://x.com/doi/pdf/{doi}", "10.1038/abc");
+    expect(u).toBe("https://x.com/doi/pdf/10.1038/abc");
+  });
+
+  it("替换 {doi_quoted}（编码斜杠）", () => {
+    const u = buildPublisherUrl(
+      "https://x.com/pdf/{doi_quoted}.pdf",
+      "10.1007/978-3-030",
+    );
+    expect(u).toBe("https://x.com/pdf/10.1007%2F978-3-030.pdf");
+  });
+
+  it("替换 {doi_suffix}（prefix 后部分）", () => {
+    const u = buildPublisherUrl(
+      "https://x.com/{doi_suffix}/pdf",
+      "10.1371/journal.pone.001",
+    );
+    expect(u).toBe("https://x.com/journal.pone.001/pdf");
+  });
+
+  it("替换 {arnumber}", () => {
+    const u = buildPublisherUrl(
+      "https://x.com/stamp?arnumber={arnumber}",
+      "10.1109/TPAMI.2024",
+      "10622802",
+    );
+    expect(u).toBe("https://x.com/stamp?arnumber=10622802");
+  });
+});

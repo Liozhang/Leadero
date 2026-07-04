@@ -1,0 +1,157 @@
+export type PublisherAccess = "oa_only" | "mixed" | "subscription_only";
+
+export interface PublisherProfile {
+  name: string;
+  doiPrefixes: string[];
+  pdfUrlTemplates: string[];
+  access: PublisherAccess;
+  needsArnumber?: boolean;
+}
+
+/**
+ * 18 出版商路由表（OA/订阅标注）。
+ * - oa_only: 全 OA，匿名直链即可（PLOS/Frontiers/MDPI）
+ * - mixed: 含 Hybrid OA，匿名对 OA 子集可能有效
+ * - subscription_only: 主体订阅内容，匿名对非 OA 恒失败，需机构 cookie（P0-B）
+ */
+export const PUBLISHER_PROFILES: PublisherProfile[] = [
+  // —— 全 OA ——
+  {
+    name: "PLOS",
+    doiPrefixes: ["10.1371"],
+    access: "oa_only",
+    pdfUrlTemplates: ["https://journals.plos.org/{doi_suffix}/pdf"],
+  },
+  {
+    name: "Frontiers",
+    doiPrefixes: ["10.3389"],
+    access: "oa_only",
+    pdfUrlTemplates: ["https://www.frontiersin.org/articles/{doi}/pdf"],
+  },
+  {
+    name: "MDPI",
+    doiPrefixes: ["10.3390"],
+    access: "oa_only",
+    pdfUrlTemplates: ["https://www.mdpi.com/{doi_suffix}/pdf"],
+  },
+  // —— 订阅型 ——
+  {
+    name: "Nature",
+    doiPrefixes: ["10.1038"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://www.nature.com/articles/{doi_suffix}.pdf"],
+  },
+  {
+    name: "Science",
+    doiPrefixes: ["10.1126"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://www.science.org/doi/pdf/{doi}"],
+  },
+  {
+    name: "IEEE",
+    doiPrefixes: ["10.1109"],
+    access: "subscription_only",
+    needsArnumber: true,
+    pdfUrlTemplates: [
+      "https://ieeexplore.ieee.org/stamp/stampPDF/getPDF.jsp?arnumber={arnumber}",
+    ],
+  },
+  {
+    name: "Wiley",
+    doiPrefixes: ["10.1002", "10.1111"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://onlinelibrary.wiley.com/doi/pdfdirect/{doi}"],
+  },
+  {
+    name: "Springer",
+    doiPrefixes: ["10.1007"],
+    access: "mixed",
+    pdfUrlTemplates: ["https://link.springer.com/content/pdf/{doi_quoted}.pdf"],
+  },
+  {
+    name: "Elsevier",
+    doiPrefixes: ["10.1016"],
+    access: "subscription_only",
+    pdfUrlTemplates: [
+      "https://www.sciencedirect.com/science/article/pii/{doi_suffix}/pdfft",
+    ],
+  },
+  {
+    name: "ACS",
+    doiPrefixes: ["10.1021"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://pubs.acs.org/doi/pdf/{doi}"],
+  },
+  {
+    name: "RSC",
+    doiPrefixes: ["10.1039"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://pubs.rsc.org/en/content/articlepdf/{doi}"],
+  },
+  {
+    name: "IOP",
+    doiPrefixes: ["10.1088", "10.1143"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://iopscience.iop.org/article/{doi}/pdf"],
+  },
+  {
+    name: "APS",
+    doiPrefixes: ["10.1103"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://link.aps.org/pdf/{doi}"],
+  },
+  {
+    name: "ACM",
+    doiPrefixes: ["10.1145", "10.5555"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://dl.acm.org/doi/pdf/{doi}"],
+  },
+  {
+    name: "Oxford",
+    doiPrefixes: ["10.1093"],
+    access: "mixed",
+    pdfUrlTemplates: ["https://academic.oup.com/doi/pdf/{doi}"],
+  },
+  {
+    name: "AIP",
+    doiPrefixes: ["10.1063", "10.1116"],
+    access: "subscription_only",
+    pdfUrlTemplates: ["https://pubs.aip.org/doi/pdf/{doi}"],
+  },
+  {
+    name: "PNAS",
+    doiPrefixes: ["10.1073"],
+    access: "mixed",
+    pdfUrlTemplates: ["https://www.pnas.org/doi/pdf/{doi}?download=true"],
+  },
+  {
+    name: "Royal Society",
+    doiPrefixes: ["10.1098"],
+    access: "mixed",
+    pdfUrlTemplates: ["https://royalsocietypublishing.org/doi/pdf/{doi}"],
+  },
+];
+
+/** 按 DOI prefix 查出版商 profile，未知返回 null。 */
+export function findPublisherProfile(doi: string): PublisherProfile | null {
+  const prefix = doi.split("/")[0];
+  return PUBLISHER_PROFILES.find((p) => p.doiPrefixes.includes(prefix)) ?? null;
+}
+
+/**
+ * 构造出版商 PDF URL（替换 {doi}/{doi_quoted}/{doi_suffix}/{arnumber}）。
+ * replace 顺序：{doi_quoted} 和 {doi_suffix} 必须在 {doi} 之前——
+ * 否则 {doi} 先被替换成实际字符串后，{doi_quoted}/{doi_suffix} 里的字面 "doi" 已不存在，匹配不到。
+ */
+export function buildPublisherUrl(
+  template: string,
+  doi: string,
+  arnumber?: string,
+): string {
+  const suffix = doi.split("/").slice(1).join("/");
+  return template
+    .replace("{doi_quoted}", encodeURIComponent(doi))
+    .replace("{doi_suffix}", suffix)
+    .replace("{doi}", doi)
+    .replace("{arnumber}", arnumber ?? "");
+}
