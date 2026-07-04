@@ -7,6 +7,7 @@
  * @module core/entityTracking/EntityTracker
  */
 
+import { getPrefDynamic } from '../../utils/prefs';
 import domainEntityStore from '../discovery/DomainEntityStore';
 import { ORCIDClient } from './ORCIDClient';
 import { OpenAlexAuthorClient } from './OpenAlexAuthorClient';
@@ -49,7 +50,13 @@ export class EntityTracker {
       return { entityId, entityName: '', source: '', checkedAt: Date.now(), newPapers: [], added: 0, error: 'entity not found' };
     }
 
-    const metadata = typeof entity.metadata === 'string' ? JSON.parse(entity.metadata) : entity.metadata;
+    const metadata = (() => {
+      try {
+        return typeof entity.metadata === 'string' ? JSON.parse(entity.metadata) : entity.metadata;
+      } catch {
+        return {};
+      }
+    })();
     const tracking = metadata?.tracking;
 
     if (!tracking || !tracking.source || !tracking.identifier) {
@@ -177,7 +184,7 @@ export class EntityTracker {
       let enriched: TrackedPaper = {
         title: work.title,
         doi: work.doi,
-        year: work.publicationDate ? parseInt(work.publicationDate.slice(0, 4), 10) ?? undefined : undefined,
+        year: work.publicationDate ? (() => { const y = parseInt(work.publicationDate.slice(0, 4), 10); return !isNaN(y) ? y : undefined; })() : undefined,
         publicationDate: work.publicationDate,
       };
 
@@ -206,6 +213,7 @@ export class EntityTracker {
 
     const domain = await domainEntityStore.getDomain(entity.domain_id);
     if (!domain) return;
+    const _domain = domain; // existence check passed, value not needed further
 
     for (const paper of papers.slice(0, 10)) {
       await domainEntityStore.addActivity({
@@ -233,11 +241,6 @@ export class EntityTracker {
    * Get ORCID access token from preferences.
    */
   private getOrcidToken(): string | undefined {
-    try {
-      const { getPrefDynamic } = require('../../utils/prefs');
-      return getPrefDynamic('apis.orcid.accessToken') as string || undefined;
-    } catch {
-      return undefined;
-    }
+    return getPrefDynamic('apis.orcid.accessToken') as string || undefined;
   }
 }
