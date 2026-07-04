@@ -36,10 +36,10 @@ interface TrackingFieldState {
   error: string;
 }
 
-const TRACKING_LABEL_KEYS: Record<EntityType, { orcid?: string; openalexAuthor?: string; openalexInstitution?: string }> = {
-  researcher:    { orcid: 'discovery-field-orcid', openalexAuthor: 'discovery-field-openalex-author' },
-  lab:           { orcid: 'discovery-field-orcid', openalexAuthor: 'discovery-field-openalex-author' },
-  institution:   { openalexInstitution: 'discovery-field-openalex-institution' },
+const TRACKING_LABEL_KEYS: Record<EntityType, { orcid?: string; openalex_author?: string; openalex_institution?: string }> = {
+  researcher:     { orcid: 'discovery-field-orcid', openalex_author: 'discovery-field-openalex-author' },
+  lab:            { orcid: 'discovery-field-orcid', openalex_author: 'discovery-field-openalex-author' },
+  institution:    { openalex_institution: 'discovery-field-openalex-institution' },
   journal:       {},
   technology:    {},
   company:       {},
@@ -358,19 +358,19 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
                 error: tracking.orcid.error,
               });
             }
-            if (labelKeys.openalexAuthor) {
+            if (labelKeys.openalex_author) {
               fields.push({
                 id: 'openalex_author',
-                labelKey: labelKeys.openalexAuthor,
+                labelKey: labelKeys.openalex_author,
                 placeholderKey: 'discovery-field-openalex-author-placeholder',
                 status: tracking.openalex_author.status,
                 error: tracking.openalex_author.error,
               });
             }
-            if (labelKeys.openalexInstitution) {
+            if (labelKeys.openalex_institution) {
               fields.push({
                 id: 'openalex_institution',
-                labelKey: labelKeys.openalexInstitution,
+                labelKey: labelKeys.openalex_institution,
                 placeholderKey: 'discovery-field-openalex-institution-placeholder',
                 status: tracking.openalex_institution.status,
                 error: tracking.openalex_institution.error,
