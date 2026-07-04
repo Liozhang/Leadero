@@ -20,6 +20,9 @@ import {
 } from '../../research/prompts';
 import researchGraphTracker from '../../research/ResearchGraphTracker';
 import citationNetwork from '../../research/CitationNetwork';
+import { EvidenceChain } from '../../research/EvidenceChain';
+import { parseClaimEvidenceLinks } from '../../research/ClaimEvidenceLinkParser';
+import { hashClaim } from '../../research/claimIdHash';
 import { toolsForPhase } from '../ToolRegistry';
 import { TaskEvidenceAdapter } from '../EvidenceAdapter';
 import { DEFAULT_AI_WEIGHT } from '../../../utils/constants';
@@ -97,6 +100,48 @@ function buildCitationUniverse(ctx: PhaseContext): string {
     return `\n## Allowed Citation IDs\nOnly these itemIds may be cited (use [[itemId:N]] format): ${validItemIds.join(', ')}\nCiting any other itemId will be flagged as invalid.`;
   }
   return '';
+}
+
+/**
+ * P1.5: Lazy-init _evidenceChain on first access. Avoids needing a
+ * pipeline init hook. Stored on state.mutable (Record<string, any>).
+ */
+function ensureEvidenceChain(state: RunState): EvidenceChain {
+  let chain = state.mutable._evidenceChain as EvidenceChain | undefined;
+  if (!chain) {
+    chain = new EvidenceChain();
+    state.mutable._evidenceChain = chain;
+  }
+  return chain;
+}
+
+/**
+ * P1.5: Wire claim-evidence links from a sub-task's LLM output into
+ * the pipeline's EvidenceChain instance. Called from each phase's
+ * onSubTaskComplete hook (exploration/investigation/section-writing).
+ *
+ * Robust: if _evidenceChain missing or parser fails, silently returns
+ * (pipeline must not break on linking failure).
+ */
+function linkClaimsToEvidence(output: string, state: RunState): void {
+  try {
+    const chain = ensureEvidenceChain(state);
+    const links = parseClaimEvidenceLinks(output);
+    for (const link of links) {
+      const claimId = hashClaim(link.claim);
+      chain.linkClaimToEvidence(
+        claimId,
+        String(link.evidenceItemId),
+        link.relation,
+      );
+    }
+  } catch (e) {
+    Zotero.debug(
+      `[Leadero] linkClaimsToEvidence failed (non-blocking): ${
+        e instanceof Error ? e.message : String(e)
+      }`,
+    );
+  }
 }
 
 const writingHooks: PhaseHooks = {
