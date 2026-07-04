@@ -74,7 +74,7 @@
 
 .leadero-root .variant-outline {
   cursor: pointer;
-  border: 1px solid var(--fill-quarternary);
+  border: none;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -325,20 +325,18 @@
 
 /* Danger modifier (for variant-outline) */
 .leadero-root .variant-outline.danger {
-  color: var(--accent-red);
-  border-color: var(--accent-red-ring);
+  background-color: var(--accent-red);
+  color: var(--text-on-accent);
 }
 .leadero-root .variant-outline.danger:hover {
-  background: var(--accent-red-bg);
-  border-color: var(--accent-red);
-  color: var(--accent-red);
+  filter: brightness(1.1);
+  background-color: var(--accent-red);
+  color: var(--text-on-accent);
 }
 .leadero-root .variant-outline.danger:disabled {
   background: var(--fill-quinary);
-  border-color: var(--fill-quinary);
   color: var(--fill-tertiary);
   filter: none;
-  box-shadow: none;
 }
 
 /* ── Loading Spinner ── */
