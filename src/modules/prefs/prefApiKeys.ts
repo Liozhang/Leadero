@@ -63,40 +63,43 @@ export const API_KEY_FIELDS: ApiKeyFieldGroup[] = [
   },
 ];
 
-/** Bind a password/text input to a dynamic pref, setting value on load and syncing on change. */
-function bindApiKeyField(doc: Document, elementId: string, prefKey: string) {
+/** Bind a password/text input to a dynamic pref, setting value on load and syncing on change.
+ *  onChangeExtra（可选）在 change 提交后额外执行（如清 PDFCache）。 */
+export function bindApiKeyField(
+  doc: Document,
+  elementId: string,
+  prefKey: string,
+  onChangeExtra?: () => void,
+) {
   const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
   if (!input) return;
   input.value = (getPrefDynamic(prefKey) as string) || "";
   input.addEventListener("change", () => {
     setPrefDynamic(prefKey, input.value);
     if (addon.data.prefs) addon.data.prefs._healthDirty = true;
+    onChangeExtra?.();
   });
 }
 
 /** Initialize all API key field bindings. */
 export function bindApiKeyEvents(doc: Document) {
-  // Web Search / Academic / Patent groups: standard binding
+  // academic（CORE key）+ tdm 变更需清 PDF 缓存：
+  //  - tdm：cached headers 可能含旧 key
+  //  - academic（CORE key）：影响 OA 检测，缓存的 PDF 结果可能过时
+  const clearPdfCache = (): void => {
+    import("../../core/metadata/PDFCache")
+      .then((m) => m.default?.clear?.())
+      .catch(() => {});
+  };
   for (const group of API_KEY_FIELDS) {
-    if (group.groupId === "tdm") continue; // TDM handled separately (clears PDF cache)
+    const clearsCache = group.groupId === "academic" || group.groupId === "tdm";
     for (let i = 0; i < group.fieldIds.length; i++) {
-      bindApiKeyField(doc, group.fieldIds[i], group.prefKeys[i]);
+      bindApiKeyField(
+        doc,
+        group.fieldIds[i],
+        group.prefKeys[i],
+        clearsCache ? clearPdfCache : undefined,
+      );
     }
-  }
-
-  // ── TDM API Keys (clear PDF cache on change — cached headers may contain old key) ──
-  const tdmGroup = API_KEY_FIELDS.find(g => g.groupId === "tdm")!;
-  const clearPdfCache = () => { import("../../core/metadata/PDFCache").then(m => m.default?.clear?.()); };
-  for (let i = 0; i < tdmGroup.fieldIds.length; i++) {
-    const elementId = tdmGroup.fieldIds[i];
-    const prefKey = tdmGroup.prefKeys[i];
-    const input = doc.getElementById(`${PREFIX}-${elementId}`) as HTMLInputElement | null;
-    if (!input) continue;
-    input.value = (getPrefDynamic(prefKey) as string) || "";
-    input.addEventListener("change", () => {
-      setPrefDynamic(prefKey, input.value);
-      if (addon.data.prefs) addon.data.prefs._healthDirty = true;
-    });
-    input.addEventListener("change", clearPdfCache);
   }
 }
