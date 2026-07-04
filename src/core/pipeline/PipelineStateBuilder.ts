@@ -141,9 +141,15 @@ export function buildPhaseState(
       state.actionLog.length > 200
         ? state.actionLog.slice(-200)
         : state.actionLog,
-    // Shallow-copy mutable and drop the HypothesisTree *instance* from the
-    // serialized form — its data is already captured in _hypothesisTreeSerialized.
-    // The instance stays on state.mutable at runtime (buildResult still reads it).
-    metadata: { ...state.mutable, _hypothesisTree: undefined },
+    // Shallow-copy mutable and drop class *instances* from the serialized form.
+    // - _hypothesisTree: HypothesisTree data is in _hypothesisTreeSerialized
+    // - _evidenceChain: EvidenceChain (P1.5) is in-memory only, Set fields break
+    //   JSON.stringify. Drop here; the in-memory instance stays on state.mutable.
+    // Both instances remain live on state.mutable at runtime (buildResult reads them).
+    metadata: {
+      ...state.mutable,
+      _hypothesisTree: undefined,
+      _evidenceChain: undefined,
+    },
   };
 }
