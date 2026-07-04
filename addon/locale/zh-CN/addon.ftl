@@ -2049,6 +2049,7 @@ discovery-activity-relation = 关系
 discovery-activity-insight = 洞察
 discovery-activity-update = 更新
 discovery-activity-error = 错误
+discovery-activity-new-publication = 新发表
 
 # Discovery relation types
 discovery-relation-works_at = 就职于

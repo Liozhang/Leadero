@@ -22,6 +22,7 @@ function getActivityTypeLabels(): Record<string, string> {
     insight: getString('discovery-activity-insight'),
     update: getString('discovery-activity-update'),
     error: getString('discovery-activity-error'),
+    new_publication: getString('discovery-activity-new-publication'),
   };
 }
 
@@ -77,30 +78,57 @@ export const ActivityFeed: React.FC<Props> = ({ domainId, maxItems = 20 }) => {
   return (
     <div>
       <div className="discovery-timeline">
-        {activities.map((a) => (
-          <div key={a.id} className="discovery-timeline-item">
-            {/* Timeline dot */}
-            <span className={`discovery-timeline-dot ${a.activity_type || 'update'}`} />
+        {activities.map((a) => {
+          const isNewPublication = a.activity_type === 'new_publication';
+          const hasDoi = a.description?.startsWith('DOI:');
 
-            {/* Content */}
-            <div className="discovery-timeline-content">
-              <div className="discovery-timeline-title">
-                <span className="discovery-timeline-type-badge">
-                  {getActivityTypeLabels()[a.activity_type] || a.activity_type}
-                </span>
-                <span>{a.title}</span>
-              </div>
-              {a.description && (
-                <div className="discovery-timeline-desc">
-                  {a.description}
+          return (
+            <div key={a.id} className="discovery-timeline-item">
+              {/* Timeline dot */}
+              <span className={`discovery-timeline-dot ${a.activity_type || 'update'}`} />
+
+              {/* Content */}
+              <div className="discovery-timeline-content">
+                <div className="discovery-timeline-title">
+                  <span className="discovery-timeline-type-badge">
+                    {getActivityTypeLabels()[a.activity_type] || a.activity_type}
+                  </span>
+                  <span>{a.title}</span>
                 </div>
-              )}
-              <div className="discovery-timeline-time">
-                {new Date(a.timestamp).toLocaleString()}
+                {isNewPublication && hasDoi ? (
+                  <button
+                    className="discovery-activity-import-btn"
+                    onClick={() => {
+                      const doi = a.description!.replace('DOI: ', '');
+                      discRequest('discovery.importArticle', {
+                        article: { title: a.title, doi },
+                      }).then((result) => {
+                        if (result?.imported) {
+                          window.dispatchEvent(new CustomEvent('leadero:toast', {
+                            detail: { message: 'Imported to Zotero', severity: 'success' },
+                          }));
+                        }
+                      }).catch(() => {
+                        window.dispatchEvent(new CustomEvent('leadero:toast', {
+                          detail: { message: 'Import failed', severity: 'error' },
+                        }));
+                      });
+                    }}
+                  >
+                    导入 Zotero
+                  </button>
+                ) : a.description && !hasDoi ? (
+                  <div className="discovery-timeline-desc">
+                    {a.description}
+                  </div>
+                ) : null}
+                <div className="discovery-timeline-time">
+                  {new Date(a.timestamp).toLocaleString()}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {hasMore && (

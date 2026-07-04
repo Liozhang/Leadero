@@ -367,6 +367,22 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           }
           break;
         }
+        case 'discovery.importArticle': {
+          const { article } = payload;
+          if (!article) { error = 'article is required'; break; }
+          try {
+            const item = new (Zotero as any).Item('journalArticle');
+            if (article.title) item.setField('title', article.title);
+            if (article.doi) item.setField('DOI', article.doi);
+            if (article.abstract) item.setField('abstractNote', article.abstract);
+            if (article.url) item.setField('url', article.url);
+            await item.saveTx();
+            result = { imported: true, itemId: item.id };
+          } catch (e: any) {
+            error = e.message || String(e);
+          }
+          break;
+        }
 
         case 'discovery.startDeepResearch': {
           // Launch Deep Research (task mode) from Discovery context.

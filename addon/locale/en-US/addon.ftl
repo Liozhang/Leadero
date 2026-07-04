@@ -2076,6 +2076,7 @@ discovery-activity-relation = Relation
 discovery-activity-insight = Insight
 discovery-activity-update = Update
 discovery-activity-error = Error
+discovery-activity-new-publication = New Publication
 
 # Discovery relation types
 discovery-relation-works_at = Works at
