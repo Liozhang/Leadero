@@ -103,14 +103,10 @@ export function keychainUsername(type: LoginType, config: InstitutionalConfig): 
 export const KEYCHAIN_ORIGIN = "chrome://leadero";
 export const KEYCHAIN_REALM = "Leadero Institutional Login (encrypted)";
 
-// ── scansci 反向 URL 检测（publisher_strategies.py:935-936）──────────────────────
+// ── scansci 反向 URL 检测（per-type _detect，非全局闸门）──────────────────────
 // 各 CAS/IdP cookie 名差异巨大，scansci 团队踩坑后统一用反向 URL 检测。
-/** 出现在 URL 里 → 仍在登录流程（不算成功）。 */
-export const AUTH_URL_KEYWORDS = [
-  "login", "cas", "sso", "idp", "saml", "wayf", "oauth", "passport", "accounts", "/signin",
-] as const;
-/** 出现在 title 里 → 仍在登录流程。 */
-export const AUTH_TITLE_KEYWORDS = ["登录", "身份", "二次认证", "Login", "Sign in", "Log in"] as const;
+// 关键：每类登录有自己的 _detect 函数（browser_login.py / auth.py），不共用全局
+// auth-keyword 闸门 —— 否则对 EZProxy 等过宽误杀（见 T3 review-fix A）。
 
 /** 从 URL 提取小写 host。 */
 export function hostFromUrl(url: string): string {
@@ -118,45 +114,44 @@ export function hostFromUrl(url: string): string {
 }
 
 /**
- * 三类型登录成功检测（scansci 反向 URL 范式，纯逻辑 —— cookies 作入参，不调 Services）。
- * 调用方（webProgress.onLocationChange）先经 ctx.getCookies(host) 取 cookies 再传入。
+ * 三类型登录成功检测（纯逻辑 —— cookies 作入参，不调 Services）。逐类型移植 scansci：
+ *   - WebVPN（auth.py:240-253）：当前 host 含 "webvpn" + wengine_vpn_ticket* cookie。
+ *     注：cookies 已由调用方按 webvpn 门户 host 过滤（ctx.getCookies），无需再查 cookie domain。
+ *   - CARSI（browser_login.py:372-379）：on_publisher and not on_login。
+ *   - EZProxy（browser_login.py:403-408）：离开 libproxy + login（反向）。
  *
- * 规则：
- *   1. 非 http(s) URL（about:blank/data:）→ false（避免初始空文档误判）
- *   2. 通用：URL 含 AUTH_URL_KEYWORDS 或 title 含 AUTH_TITLE_KEYWORDS → false
- *   3. WebVPN：回 webvpn 门户域（host 含 webvpn，或 URL 含 /portal/、/otrust）+ wengine_vpn_ticket* cookie
- *   4. CARSI（SP-init）：回到出版商域（publisherDomains 之一）
- *   5. EZProxy：离开 libproxy / login（反向）
+ * 防御：非 http(s) URL（about:blank/data:）→ false，避免初始空文档误判。
+ *
+ * 已知盲区（scansci 同样存在，非本实现引入）：CARSI 的 on_login 含 "cas"，会误匹配
+ * 出版商 URL 里的 "case"/"cases"（如 Case Reports 期刊）→ 该极边缘场景需用户重试或
+ * 加 publisher 白名单（见 plan 附录 A，手动测后定）。
  */
 export function detectLoginSuccess(p: {
   type: LoginType;
   url: string;
-  title?: string;
   cookies: { name: string }[];
   publisherDomains?: string[];
 }): boolean {
-  const { type, url, title, cookies, publisherDomains } = p;
+  const { type, url, cookies, publisherDomains } = p;
   const urlLower = url.toLowerCase();
-  // 1. 防御：非 http(s) 不算成功
-  if (!urlLower.startsWith("http")) return false;
-  // 2. 通用 auth 信号
-  if (AUTH_URL_KEYWORDS.some((k) => urlLower.includes(k))) return false;
-  const titleLower = (title || "").toLowerCase();
-  if (AUTH_TITLE_KEYWORDS.some((k) => titleLower.includes(k.toLowerCase()))) return false;
-
+  if (!urlLower.startsWith("http")) return false; // 防御 about:blank / data:
   const host = hostFromUrl(url);
+
   switch (type) {
-    case "webvpn": {
-      const onPortal =
-        host.includes("webvpn") || urlLower.includes("/portal/") || urlLower.includes("otrust");
-      if (!onPortal) return false;
-      return cookies.some((c) => c.name.startsWith("wengine_vpn_ticket")); // 深信服 VPN 统一 cookie
+    case "webvpn":
+      // scansci auth.py: host 含 webvpn + wengine_vpn_ticket* cookie
+      if (!host.includes("webvpn")) return false;
+      return cookies.some((c) => c.name.startsWith("wengine_vpn_ticket"));
+    case "carsi": {
+      // scansci browser_login.py: on_publisher and not on_login
+      const onPublisher = (publisherDomains ?? []).some((d) => urlLower.includes(d.toLowerCase()));
+      const onLogin = ["login", "institutional", "wayf", "saml", "cas", "idp"].some((x) =>
+        urlLower.includes(x),
+      );
+      return onPublisher && !onLogin;
     }
-    case "carsi":
-      // SP-init：成功 = 回到出版商域
-      return (publisherDomains ?? []).some((d) => host.includes(d.toLowerCase()));
     case "ezproxy":
-      // 反向：离开 libproxy / login 页（ezproxy 子串在代理 URL 里始终存在，不能正向匹配）
+      // scansci browser_login.py: 离开 libproxy + login（反向）
       return !urlLower.includes("libproxy") && !urlLower.includes("login");
   }
 }
@@ -191,7 +186,10 @@ function readCookies(ctx: { getCookies: (host: string) => Iterable<{ name: strin
     const out: any[] = [];
     for (const c of ctx.getCookies(host)) out.push(c);
     return out;
-  } catch {
+  } catch (e) {
+    try {
+      (Zotero as any).debug?.(`[Leadero] readCookies(${host}) failed: ${e}`);
+    } catch {}
     return [];
   }
 }
@@ -294,15 +292,9 @@ export class InstitutionalLoginManager {
       timer = setTimeout(() => done({ success: false, reason: "timeout" }), timeoutMs);
 
       try {
-        const win = (Zotero as any).openInViewer(loginUrl, {
-          userContextId: ctx.id,
-          allowJavaScript: true,
-          customUserAgent:
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        });
-
-        // 用户关窗检测：browserRequest._makeViewerCloseListener 范式
-        // onOpenWindow 捕获首个 xulWindow，onCloseWindow 按引用匹配（比 contentDOMWindow 比对可靠）
+        // 用户关窗检测：必须在 openInViewer 之前注册 wmListener（browserRequest.js:180-185
+        // 范式），否则会错过窗口 onOpenWindow → openedXulWin 不赋值 → onCloseWindow 漏报取消。
+        // onOpenWindow 捕获首个 xulWindow，onCloseWindow 按引用匹配（比 contentDOMWindow 比对可靠）。
         wmListener = {
           onOpenWindow: (xulWin: any) => {
             openedXulWin ??= xulWin;
@@ -312,6 +304,13 @@ export class InstitutionalLoginManager {
           },
         };
         (Services as any).wm.addListener(wmListener);
+
+        const win = (Zotero as any).openInViewer(loginUrl, {
+          userContextId: ctx.id,
+          allowJavaScript: true,
+          customUserAgent:
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        });
 
         // 窗口 load 完拿 browser，挂 webProgress 监听 URL 变化
         win.addEventListener("load", () => {
@@ -332,10 +331,8 @@ export class InstitutionalLoginManager {
             onLocationChange: () => {
               const url: string = browser.currentURI?.spec || "";
               lastUrl = url;
-              const title: string =
-                browser.contentTitle || browser.contentDocument?.title || "";
               const cookies = readCookies(ctx, cookieHostFor(type, config, url, publisherDomains));
-              if (detectLoginSuccess({ type, url, title, cookies, publisherDomains })) {
+              if (detectLoginSuccess({ type, url, cookies, publisherDomains })) {
                 done({ success: true });
               }
             },
@@ -377,10 +374,14 @@ export class InstitutionalLoginManager {
   }
 
   private clearPdfCache(): void {
-    // 动态 import 避免循环依赖；失败静默
+    // 动态 import 避免循环依赖；失败不阻塞登录态，仅记日志
     import("./PDFCache")
       .then((m) => m.default?.clear?.())
-      .catch(() => {});
+      .catch((e: any) => {
+        try {
+          (Zotero as any).debug?.(`[Leadero] clearPdfCache failed: ${e}`);
+        } catch {}
+      });
   }
 }
 

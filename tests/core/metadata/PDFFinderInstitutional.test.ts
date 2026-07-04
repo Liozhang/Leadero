@@ -133,53 +133,47 @@ describe("persistCookies / loadPersistedCookies", () => {
 });
 
 /**
- * detectLoginSuccess：scansci-pdf 反向 URL 检测范式（纯逻辑）。
- * 核心规则：不查特定 cookie 名（CAS/IdP 差异大），统一用反向 URL：
- *   - 通用：URL 含 auth keyword（login/cas/sso/idp/saml/wayf/...）或 title 含「登录/Login/...」→ 仍在登录流程
- *   - WebVPN：回 webvpn 门户域 + wengine_vpn_ticket* cookie（深信服 VPN 统一标志）
- *   - CARSI（SP-init）：回到出版商域
- *   - EZProxy：离开 libproxy/login（反向）
+ * detectLoginSuccess：scansci-pdf per-type 反向 URL 检测（纯逻辑）。
+ * 每类有自己的检测逻辑（非全局闸门），逐类型移植 scansci _detect：
+ *   - WebVPN（auth.py:240-253）：host 含 webvpn + wengine_vpn_ticket* cookie
+ *   - CARSI（browser_login.py:372-379）：on_publisher and not on_login
+ *   - EZProxy（browser_login.py:403-408）：离开 libproxy + login
  */
-describe("detectLoginSuccess（scansci 反向 URL 检测）", () => {
+describe("detectLoginSuccess（scansci per-type 反向 URL 检测）", () => {
   const t = { detectLoginSuccess: null as any };
   beforeEach(async () => {
     const mod = await import("../../../src/core/metadata/PDFFinderInstitutional");
     t.detectLoginSuccess = mod.detectLoginSuccess;
   });
 
-  it("通用：URL 含 auth keyword → false（仍在登录流程）", () => {
-    // 即便 cookie 已就位，URL 还在登录页 = 未成功
+  it("WebVPN：host 不含 webvpn（重定向到 IdP 中）→ false", () => {
+    // 即便 webvpn 域的 ticket cookie 已就位，当前页不在 webvpn 域 = 未回到门户
     expect(
       t.detectLoginSuccess({
         type: "webvpn",
-        url: "https://webvpn.pku.edu.cn/login",
-        cookies: [{ name: "wengine_vpn_ticket_webvpn" }],
-      }),
-    ).toBe(false);
-    expect(
-      t.detectLoginSuccess({
-        type: "carsi",
         url: "https://idp.pku.edu.cn/idp/profile/SAML2/Redirect/SSO",
-        cookies: [],
-        publisherDomains: ["sciencedirect.com"],
+        cookies: [{ name: "wengine_vpn_ticket_webvpn" }],
       }),
     ).toBe(false);
   });
 
-  it("通用：title 含登录关键词 → false", () => {
-    expect(
-      t.detectLoginSuccess({
-        type: "ezproxy",
-        url: "https://www.sciencedirect.com/science/article/pii/X",
-        title: "登录 - ScienceDirect",
-        cookies: [],
-      }),
-    ).toBe(false);
+  it("CARSI：URL 含 login（institutional-login 跳转中）→ false", () => {
+    // 在出版商域，但 URL 仍带 login/institutional = SP-init 流程未完成
     expect(
       t.detectLoginSuccess({
         type: "carsi",
-        url: "https://www.sciencedirect.com/science/article/pii/X",
-        title: "Sign in to your account",
+        url: "https://www.sciencedirect.com/user/institution/login",
+        cookies: [],
+        publisherDomains: ["sciencedirect.com", "elsevier.com"],
+      }),
+    ).toBe(false);
+  });
+
+  it("CARSI：仍在 IdP（不在出版商域）→ false", () => {
+    expect(
+      t.detectLoginSuccess({
+        type: "carsi",
+        url: "https://idp.pku.edu.cn/idp/profile/SAML2/Redirect/SSO",
         cookies: [],
         publisherDomains: ["sciencedirect.com"],
       }),
