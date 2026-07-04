@@ -241,17 +241,25 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
           metadata[key] = fieldDef?.type === 'number' ? Number(val) : val.trim();
         }
       }
-      // Include tracking config
-      const trackingData: Record<string, string> = {};
-      const labelKeys = TRACKING_LABEL_KEYS[entityType] || {};
-      for (const [fieldId, state] of Object.entries(tracking)) {
-        const entry = fieldId as TrackingFieldId;
-        if (state.value.trim() && labelKeys[entry]) {
-          trackingData[entry] = state.value.trim();
+      // Build tracking config in EntityTracker-expected format
+      const orcidValue = tracking.orcid?.value?.trim();
+      const openAlexAuthorValue = tracking.openalex_author?.value?.trim();
+      const openAlexInstitutionValue = tracking.openalex_institution?.value?.trim();
+
+      if (orcidValue || openAlexAuthorValue || openAlexInstitutionValue) {
+        const trackingConfig: Record<string, any> = {};
+        if (orcidValue) {
+          trackingConfig.source = 'orcid';
+          trackingConfig.identifier = orcidValue;
+          if (openAlexAuthorValue) trackingConfig.openalexId = openAlexAuthorValue;
+        } else if (openAlexAuthorValue) {
+          trackingConfig.source = 'openalex';
+          trackingConfig.identifier = openAlexAuthorValue;
+        } else if (openAlexInstitutionValue) {
+          trackingConfig.source = 'openalex_institution';
+          trackingConfig.identifier = openAlexInstitutionValue;
         }
-      }
-      if (Object.keys(trackingData).length > 0) {
-        metadata.tracking = trackingData;
+        metadata.tracking = trackingConfig;
       }
       const ok = await onSave({
         domainId,

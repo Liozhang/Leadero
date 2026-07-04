@@ -452,6 +452,7 @@ export type FluentMessageId =
   | 'discovery-activity-error'
   | 'discovery-activity-insight'
   | 'discovery-activity-milestone'
+  | 'discovery-activity-new-publication'
   | 'discovery-activity-relation'
   | 'discovery-activity-update'
   | 'discovery-add-entity'

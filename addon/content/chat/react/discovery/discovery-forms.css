@@ -395,3 +395,32 @@
   color: var(--fill-tertiary);
   line-height: 1.4;
 }
+
+/* ── Tracking fields in entity form ── */
+.leadero-root .discovery-tracking-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.leadero-root .discovery-tracking-input-row input {
+  flex: 1;
+}
+
+.leadero-root .discovery-tracking-status {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  margin-top: var(--space-1);
+}
+
+.leadero-root .discovery-tracking-validating {
+  color: var(--accent-yellow);
+}
+
+.leadero-root .discovery-tracking-valid {
+  color: var(--accent-green);
+}
+
+.leadero-root .discovery-tracking-error {
+  color: var(--accent-red);
+}

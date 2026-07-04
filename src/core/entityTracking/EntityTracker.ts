@@ -72,7 +72,7 @@ export class EntityTracker {
     }
 
     const checkedAt = Date.now();
-    const lastSeenDate = tracking.lastSeenDate || null;
+    const lastSeenDate = tracking.lastSeenDate ?? null;
     let newPapers: TrackedPaper[] = [];
     let source = tracking.source;
     let error: string | undefined;
@@ -213,7 +213,6 @@ export class EntityTracker {
 
     const domain = await domainEntityStore.getDomain(entity.domain_id);
     if (!domain) return;
-    const _domain = domain; // existence check passed, value not needed further
 
     for (const paper of papers.slice(0, 10)) {
       await domainEntityStore.addActivity({
@@ -241,6 +240,6 @@ export class EntityTracker {
    * Get ORCID access token from preferences.
    */
   private getOrcidToken(): string | undefined {
-    return getPrefDynamic('apis.orcid.accessToken') as string || undefined;
+    return getPrefDynamic('apis.orcid.accessToken') as string ?? undefined;
   }
 }
