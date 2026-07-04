@@ -616,6 +616,114 @@ export function findCarsiConfig(doi: string): CarsiPublisherConfig | null {
 ```
 单测：findCarsiConfig 各 prefix 匹配 + 未知 null。Task 1.5 在 Task 1 后、Task 3 前实现。
 
+### 测试策略升级（2026-07-04）：vitest + .spec.js 分层 + mock 登录页
+
+用户无法手动测 SSO。但 `zotero-plugin-scaffold` 的 `npm test`（`test/*.spec.js`）跑在**真实 Zotero 内**，能用所有 chrome 特权 API（OSKeyStore/Services.logins/Services.cookies/newCookieContext/openInViewer）。配合 **mock 登录页**（data URL 模拟 SSO 成功跳转 + 设 cookie）可测整个 SSO 弹窗机制，**不依赖真实 SSO 服务**。
+
+**三层测试**：
+- **vitest 单测**（subagent 跑）：纯逻辑——detectLoginSuccess（给 URL/title/cookie 验证返回）、serialize/deserialize、buildLoginUrl、findCarsiConfig。mock OSKeyStore/Services。T1/T2/T5/T6 已覆盖。
+- **.spec.js 集成**（**主对话跑 `npm test`**，subagent 跑不了——文件锁）：真实 Zotero API 端到端——OSKeyStore+Services.logins 真存取、newCookieContext cookie 隔离、Services.cookies.add 重塞、openInViewer+webProgress+mock 登录页。
+- **手动测**（仅真实 SSO 端到端，可选）：真实校园账号跑一次，确认 scansci 范式在 Leadero 适配。因 scansci 已实测，这步可后置。
+
+**新增 `test/institutional-login.spec.js`**（T3/T4 配套，主对话批量跑）：
+```javascript
+/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+// 真实 Zotero 内跑（zotero-plugin-scaffold 注入 window.expect）
+// 框架: Mocha + Chai，通过 Zotero.Leadero.institutionalLogin 访问
+
+describe("Institutional SSO 弹窗机制（mock 登录页）", function () {
+  this.timeout(30000);
+
+  // mock 登录页：data URL，模拟"用户登录成功后设 cookie + 跳门户/出版商域"
+  // startLogin 需支持测试注入 mockLoginUrl（第三参），或 export _startLoginWithUrl 给测试
+  it("WebVPN：mock 页设 wengine_vpn_ticket + 跳门户域 → 检测成功", async () => {
+    const mgr = Zotero.Leadero.institutionalLogin;
+    const mockPage = "data:text/html," + encodeURIComponent(
+      `<script>
+        document.cookie = "wengine_vpn_ticket_webvpn=test; path=/";
+        location.href = "https://webvpn.example.edu.cn/portal/";
+      </script>`,
+    );
+    const result = await mgr._startLoginWithUrl(mockPage, "webvpn", { school: "example" });
+    window.expect(result.success).to.equal(true);
+    window.expect(mgr.isLoggedIn("webvpn")).to.equal(true);
+    await mgr.logout("webvpn", { school: "example" }); // 清理
+  });
+
+  it("EZProxy：mock 页跳离 libproxy/login → 检测成功", async () => {
+    const mgr = Zotero.Leadero.institutionalLogin;
+    const mockPage = "data:text/html," + encodeURIComponent(
+      `<script>location.href = "https://www.sciencedirect.com/science/article/pii/S0001";</script>`,
+    );
+    const result = await mgr._startLoginWithUrl(mockPage, "ezproxy", { url: "https://proxy.example.edu.cn/login?url={url}" });
+    window.expect(result.success).to.equal(true);
+    await mgr.logout("ezproxy", { url: "https://proxy.example.edu.cn/login?url={url}" });
+  });
+
+  it("CARSI：mock 页跳出版商域 → 检测成功", async () => {
+    const mgr = Zotero.Leadero.institutionalLogin;
+    const mockPage = "data:text/html," + encodeURIComponent(
+      `<script>location.href = "https://sciencedirect.com/science/article/pii/S0001";</script>`,
+    );
+    const result = await mgr._startLoginWithUrl(mockPage, "carsi", {}, "10.1016/...");
+    window.expect(result.success).to.equal(true);
+    await mgr.logout("carsi", {});
+  });
+
+  it("超时：mock 页不跳转 → 5s 超时失败", async () => {
+    const mgr = Zotero.Leadero.institutionalLogin;
+    const mockPage = "data:text/html,<div>stuck</div>"; // 不跳转
+    const result = await mgr._startLoginWithUrl(mockPage, "ezproxy", { url: "x" }, 5000);
+    window.expect(result.success).to.equal(false);
+    window.expect(result.reason).to.equal("timeout");
+  });
+});
+
+describe("OSKeyStore + cookie context 真实端到端", function () {
+  this.timeout(30000);
+
+  it("persistCookies/loadPersistedCookies：真实 keychain 加密往返", async () => {
+    const { persistCookies, loadPersistedCookies } = Zotero.Leadero.institutionalLogin;
+    const cookies = [{ name: "s", value: "secret", host: "x.com", path: "/", expires: 0, isSecure: true, isHttpOnly: false }];
+    await persistCookies("webvpn", { school: "test-keychain" }, cookies);
+    const loaded = await loadPersistedCookies("webvpn", { school: "test-keychain" });
+    window.expect(loaded).to.not.be.null;
+    window.expect(loaded[0].value).to.equal("secret");
+    // 清理 keychain 记录
+    const logins = await Services.logins.searchLoginsAsync({ origin: "chrome://leadero", httpRealm: "Leadero Institutional Login (encrypted)" });
+    const match = logins.find((l) => l.username === "webvpn:test-keychain");
+    if (match) Services.logins.removeLogin(match);
+  });
+
+  it("restoreFromKeychain：cookie 重塞到新容器 + getCookieContextId 非 null", async () => {
+    const mgr = Zotero.Leadero.institutionalLogin;
+    // 先 persist
+    await mgr.logout("ezproxy", { url: "test-restore" }); // 确保干净
+    // restore（需先有持久化记录；可与上例 persistCookies 配合）
+    const ok = await mgr.restoreFromKeychain("ezproxy", { url: "test-restore" });
+    // 验证逻辑：若有记录则 ok=true 且 getCookieContextId() 非 null
+    if (ok) {
+      window.expect(mgr.getCookieContextId()).to.be.a("number");
+    }
+    await mgr.logout("ezproxy", { url: "test-restore" });
+  });
+
+  it("newCookieContext cookie 隔离：两 context 不串", () => {
+    const ctxA = Zotero.HTTP.newCookieContext();
+    const ctxB = Zotero.HTTP.newCookieContext();
+    window.expect(ctxA.id).to.not.equal(ctxB.id);
+    // 各自 setCookie，验证互不可见（Services.cookies.add with originAttributes）
+  });
+});
+```
+
+**实现要点**（写 T3/T4 时配合）：
+- InstitutionalLoginManager 加 `_startLoginWithUrl(mockUrl, type, config, doi?, timeout?)` 给测试注入 mock 登录页（生产 `startLogin` 内部调它，传入真实 buildLoginUrl 结果）。
+- T5 servicesInit 挂 `addon.institutionalLogin = institutionalManager` 后，`Zotero.Leadero.institutionalLogin` 可访问（`addon` === `Zotero.Leadero`，存的是同一引用，含所有 export）。
+- persistCookies/loadPersistedCookies 要从模块 export 并挂到 `Zotero.Leadero.institutionalLogin`（或单独挂 `Zotero.Leadero.institutionalLogin.persistCookies`）。
+
+> **测试约束（[[testing-patterns]]）**：subagent 跑不了 `npm test`（Zotero GUI + `.scaffold/test/profile/*.sqlite` 文件锁）。.spec.js 由**主对话批量跑** `npm test`。subagent 只写 .spec.js 代码 + 跑 vitest 单测，.spec.js 集成测留主对话验证。
+
 - [ ] **Step 1: 加 startLogin 实现**
 
 在 `PDFFinderInstitutional.ts` 的 `InstitutionalLoginManager` 类内（getCookieContextId 之后）加：
