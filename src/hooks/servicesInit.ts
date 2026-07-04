@@ -587,15 +587,41 @@ export async function servicesInit(): Promise<void> {
   };
 
   // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)
-  // 实例方法（startLogin/logout/isLoggedIn/getCookieContextId）在原型上；
+  // 实例方法（startLogin/logout/restoreFromKeychain/isLoggedIn/getCookieContextId）在原型上；
   // 独立函数（persistCookies/loadPersistedCookies/detectLoginSuccess/buildLoginUrl）挂为 own 属性。
-  // 注：启动 restoreFromKeychain 续登循环见 Task 5（依赖 Task 4 实现）。
   (_globalThis as any).addon.institutionalLogin = Object.assign(institutionalManager, {
     persistCookies,
     loadPersistedCookies,
     detectLoginSuccess,
     buildLoginUrl,
   });
+
+  // P0-B: 启动时异步恢复已存机构登录（无感续登，不阻塞启动）
+  // userContextId 是运行时数字、重启重置，需 restoreFromKeychain 重建容器 + 重塞 cookie。
+  // 一次只激活一种（break on first success）。
+  (async () => {
+    try {
+      const types = ["webvpn", "carsi", "ezproxy"] as const;
+      for (const type of types) {
+        const config = {
+          school: getPrefDynamic("institutional.webvpn.school") as string,
+          idp: getPrefDynamic("institutional.carsi.idp") as string,
+          url: getPrefDynamic("institutional.ezproxy.url") as string,
+        };
+        // 只恢复有配置的类型
+        if (type === "webvpn" && !config.school) continue;
+        if (type === "carsi" && !config.idp) continue;
+        if (type === "ezproxy" && !config.url) continue;
+        const ok = await institutionalManager.restoreFromKeychain(type, config);
+        if (ok) {
+          Zotero.debug(`[Leadero] Restored ${type} session from keychain`);
+          break; // 一次激活一种
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] Session restore failed: ${e}`);
+    }
+  })();
 
   registerItemDeleteObserver();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)

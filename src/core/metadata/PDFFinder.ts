@@ -10,6 +10,7 @@ import pdfCache from "./PDFCache";
 import { queryPubMedCentral } from "./PubMedCentralClient";
 import { queryCore, queryEuropePMC } from "./PDFFinderAdditionalSources";
 import { tryPublisherDirect } from "./PDFFinderPublishers";
+import { institutionalManager } from "./PDFFinderInstitutional";
 import { queryCrossref } from "./CrossrefClient";
 import { queryElsevierTDM } from "./ElsevierTDMClient";
 import { queryWileyTDM } from "./WileyTDMClient";
@@ -496,11 +497,14 @@ class PDFFinder {
       }
     }
 
-    // Phase 3: Publisher Direct Links（cookie 注入桥接口预留 — P0-B 接 InstitutionalLoginManager）
-    // P0-A 阶段 userContextId 传 undefined（匿名），仅 oa_only 出版商 + 其他家 OA 子集有效。
-    // P0-B 在此处注入 institutionalManager.getCookieContextId() 返回值。
+    // Phase 3: Publisher Direct Links（cookie 注入桥 —— P0-B InstitutionalLoginManager）
+    // 已登录机构账号时 getCookieContextId() 返回 userContextId，cookie jar 自动共享到
+    // tryPublisherDirect → verifyPdfUrl → HTTP.request（http.js:299-302 setOriginAttributes）。
+    // 未登录返回 undefined = 匿名（仅 oa_only 出版商 + OA 子集有效）。
     if (doi) {
-      const publisherResult = await tryPublisherDirect(doi).catch((): null => null);
+      const publisherResult = await tryPublisherDirect(doi, {
+        userContextId: institutionalManager.getCookieContextId(),
+      }).catch((): null => null);
       if (publisherResult) {
         if (cacheKey) pdfCache.set(cacheKey, publisherResult);
         return publisherResult;
