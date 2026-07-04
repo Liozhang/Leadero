@@ -1,3 +1,5 @@
+import { verifyPdfUrl, type PDFFinderResult } from "./PDFFinder";
+
 export type PublisherAccess = "oa_only" | "mixed" | "subscription_only";
 
 export interface PublisherProfile {
@@ -177,4 +179,42 @@ export async function resolveArnumber(
   } catch {
     return undefined;
   }
+}
+
+export interface PublisherDirectOptions {
+  /** 机构登录 cookie context（P0-B InstitutionalLoginManager 注入）；undefined = 匿名 */
+  userContextId?: number;
+}
+
+/**
+ * 18 出版商直链 PDF 查找。
+ * - 按 DOI prefix 路由到出版商 profile
+ * - IEEE 先解析 arnumber（needsArnumber）
+ * - 遍历 pdfUrlTemplates，verifyPdfUrl 验证通过即返回
+ * - opts.userContextId 透传给 verifyPdfUrl（机构访问付费墙）
+ * 全部失败/未知 prefix 返回 null。
+ */
+export async function tryPublisherDirect(
+  doi: string,
+  opts?: PublisherDirectOptions,
+): Promise<PDFFinderResult | null> {
+  const profile = findPublisherProfile(doi);
+  if (!profile) return null;
+
+  let arnumber: string | undefined;
+  if (profile.needsArnumber) {
+    arnumber = await resolveArnumber(doi).catch(() => undefined);
+    if (!arnumber) return null; // arnumber 解析失败，跳过该出版商
+  }
+
+  for (const template of profile.pdfUrlTemplates) {
+    const url = buildPublisherUrl(template, doi, arnumber);
+    try {
+      const valid = await verifyPdfUrl(url, opts?.userContextId);
+      if (valid) return { url, source: profile.name };
+    } catch {
+      // 单模板失败，尝试下一个
+    }
+  }
+  return null;
 }
