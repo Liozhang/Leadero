@@ -38,7 +38,7 @@
 
 .leadero-root .variant-surface {
   cursor: pointer;
-  border: 1px solid var(--fill-quarternary);
+  border: none;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -56,7 +56,7 @@
 
 .leadero-root .variant-surface-light {
   cursor: pointer;
-  border: 1px solid var(--fill-quinary);
+  border: none;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast),
               border-color var(--transition-fast), box-shadow var(--transition-fast);
