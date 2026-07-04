@@ -9,6 +9,7 @@ import { getPrefDynamic } from "../../utils/prefs";
 import pdfCache from "./PDFCache";
 import { queryPubMedCentral } from "./PubMedCentralClient";
 import { queryCore, queryEuropePMC } from "./PDFFinderAdditionalSources";
+import { tryPublisherDirect } from "./PDFFinderPublishers";
 import { queryCrossref } from "./CrossrefClient";
 import { queryElsevierTDM } from "./ElsevierTDMClient";
 import { queryWileyTDM } from "./WileyTDMClient";
@@ -492,6 +493,17 @@ class PDFFinder {
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
         return result;
+      }
+    }
+
+    // Phase 3: Publisher Direct Links（cookie 注入桥接口预留 — P0-B 接 InstitutionalLoginManager）
+    // P0-A 阶段 userContextId 传 undefined（匿名），仅 oa_only 出版商 + 其他家 OA 子集有效。
+    // P0-B 在此处注入 institutionalManager.getCookieContextId() 返回值。
+    if (doi) {
+      const publisherResult = await tryPublisherDirect(doi).catch((): null => null);
+      if (publisherResult) {
+        if (cacheKey) pdfCache.set(cacheKey, publisherResult);
+        return publisherResult;
       }
     }
 
