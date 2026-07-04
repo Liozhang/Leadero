@@ -328,6 +328,8 @@ const writingHooks: PhaseHooks = {
           note.setNote(noteMarkdownToHtml(output || ''));
           await note.saveTx();
           await state.evidenceStore.flush();
+          // P1.5 NEW: wire claim-evidence links
+          linkClaimsToEvidence(output, state);
           return;
         }
       } catch { /* fallback to create new below */ }
@@ -342,6 +344,8 @@ const writingHooks: PhaseHooks = {
       state.mutable._sectionDraftNoteIds[subIndex] = noteId;
     }
     await state.evidenceStore.flush();
+    // P1.5 NEW: wire claim-evidence links
+    linkClaimsToEvidence(output, state);
   },
 
   buildSubTaskLoopMessage: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => {
@@ -723,6 +727,8 @@ export const researchTaskPreset: PipelinePreset = {
             s.outputLength = output.length;
             s.learningsAdded = (state.mutable.learnings?.length as number) - (state.mutable._dimStartLearningsCount ?? 0);
           }
+          // P1.5 NEW: wire claim-evidence links
+          linkClaimsToEvidence(output, state);
         },
       };
     })(),
