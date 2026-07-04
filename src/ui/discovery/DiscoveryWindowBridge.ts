@@ -345,6 +345,13 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        // === Entity Tracking ===
+        case 'entityTracker.check': {
+          const { entityTracker } = await import('../../core/entityTracking');
+          result = await entityTracker.check(payload?.entityId);
+          break;
+        }
+
         // === URL / URI opening (runs in XUL context) ===
         case 'discovery.openUrl': {
           if (payload?.url) {
