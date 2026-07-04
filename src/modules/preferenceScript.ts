@@ -9,6 +9,7 @@ import { bindPrefEvents, bindActionButtons, bindListFilters, initCollapsiblePane
 import { initEmbeddingConfigUI } from "./prefs/prefEmbedding";
 import { bindPdfParserAndDiscoveryEvents } from "./prefs/prefPdfParser";
 import { bindApiKeyEvents } from "./prefs/prefApiKeys";
+import { bindPdfDownloadPrefs } from "./prefs/prefPdfDownload";
 import { getString } from "../utils/locale";
 import { initToolApprovalUI } from "./prefs/prefToolApproval";
 
@@ -39,6 +40,7 @@ export async function registerPrefsScripts(_window: Window) {
   if (doc) {
     bindPdfParserAndDiscoveryEvents(doc);
     bindApiKeyEvents(doc);
+    bindPdfDownloadPrefs(doc);
     initCollapsiblePanels(doc);
     bindListFilters(doc);
   }
