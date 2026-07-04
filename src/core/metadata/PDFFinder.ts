@@ -32,19 +32,29 @@ export interface FindPDFOptions {
  * Verify a URL actually serves a PDF.
  * Exported as standalone function for reuse by other modules (e.g., PubMedCentralClient).
  */
-export async function verifyPdfUrl(url: string): Promise<boolean> {
+export async function verifyPdfUrl(
+  url: string,
+  userContextId?: number,
+): Promise<boolean> {
   const headers: Record<string, string> = {
     "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
     Range: "bytes=0-4",
     ...LEADERO_HTTP_HEADERS,
   };
 
+  const httpOptions = (extra: Record<string, unknown>) => {
+    const o: Record<string, unknown> = { ...extra };
+    if (userContextId !== undefined) o.userContextId = userContextId;
+    return o;
+  };
+
   // Phase 1: HEAD check — validate Content-Type header
   try {
-    const resp = await Zotero.HTTP.request("HEAD", url, {
-      timeout: 10000,
-      headers,
-    } as any);
+    const resp = await Zotero.HTTP.request(
+      "HEAD",
+      url,
+      httpOptions({ timeout: 10000, headers }) as any,
+    );
     const ct = resp.getResponseHeader?.("content-type") || "";
     if (resp.status === 200 || resp.status === 206) {
       if (ct.includes("application/pdf")) return true;
@@ -59,11 +69,11 @@ export async function verifyPdfUrl(url: string): Promise<boolean> {
 
   // Phase 2: GET with Range — validate magic number %PDF-
   try {
-    const resp = await Zotero.HTTP.request("GET", url, {
-      timeout: 15000,
-      headers,
-      responseType: "arraybuffer",
-    } as any);
+    const resp = await Zotero.HTTP.request(
+      "GET",
+      url,
+      httpOptions({ timeout: 15000, headers, responseType: "arraybuffer" }) as any,
+    );
     const ct = resp.getResponseHeader?.("content-type") || "";
 
     if (resp.status === 200 || resp.status === 206) {
