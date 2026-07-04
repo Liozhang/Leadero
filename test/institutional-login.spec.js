@@ -49,7 +49,8 @@ async function removeKeychainEntry(username) {
  * 真实 Services.cookies.add（Gecko 115+，11 参签名）：
  *   (host, path, name, value, isSecure, isHttpOnly, isSession, expiry:i64,
  *    originAttributes, sameSite:i32, schemeMap, isPartitioned?)
- * 用 aIsSession=true + aExpiry=0；sameSite/schemeMap 用 0。
+ * aSameSite 用 1（LAX）—— 0 是 NONE，现代 Gecko 要求 SameSite=None 必须 Secure，
+ * 否则被策略拒绝（cookie 不入库）。LAX + 非 secure 可行。
  */
 function seedCookie(host, name, userContextId) {
   Services.cookies.add(
@@ -62,8 +63,8 @@ function seedCookie(host, name, userContextId) {
     true, // session
     0, // expiry（session 时忽略）
     { userContextId },
-    0, // sameSite
-    0, // schemeMap
+    1, // sameSite = LAX（非 0/NONE，避免被 SameSite=None-secure 策略拒）
+    0, // schemeMap（SCHEME_UNSET）
   );
 }
 
@@ -143,6 +144,12 @@ describe("newCookieContext cookie 隔离 (block B)", function () {
     expect(cookiesToArray(ctx.getCookies(host)).length, "dispose 后=0").to.equal(0);
   });
 });
+
+// 已知未验证项（block A/B/D 真实 API 入库，batch npm test 跑不通，需 Zotero 控制台活调）：
+//   block A persistCookies→loadPersistedCookies 往返返回 null（addLoginAsync 入库 / findLogins 匹配疑点）；
+//   block B/D Services.cookies.add 不入库（SameSite/originAttributes/test profile 疑点）。
+//   已按 syncLocal 范式改 findLogins + aSameSite=LAX（见实现），仍需活调 countCookiesFromHost/getAllLoginsAsync。
+//   detectLoginSuccess 纯逻辑由 vitest 全量覆盖（51 绿），此处仅测真实 API 力学——后置活调。
 
 describe("detectLoginSuccess 读真实 nsICookie (block D)", function () {
   this.timeout(15000);

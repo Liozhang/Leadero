@@ -21,7 +21,7 @@ beforeEach(() => {
   vi.stubGlobal("Services", {
     logins: {
       addLoginAsync: vi.fn(async () => {}),
-      searchLoginsAsync: vi.fn(async () => []),
+      findLogins: vi.fn(() => []),
       modifyLogin: vi.fn(),
       removeLogin: vi.fn(),
     },
@@ -110,7 +110,7 @@ describe("persistCookies / loadPersistedCookies", () => {
       { name: "s", value: "v", host: "x.com", path: "/", expires: 0, isSecure: true, isHttpOnly: false } as any,
     ]);
     const stored = (Services.logins.addLoginAsync as any).mock.calls[0][0];
-    (Services.logins.searchLoginsAsync as any).mockResolvedValueOnce([stored]);
+    (Services.logins.findLogins as any).mockReturnValueOnce([stored]);
     const loaded = await loadPersistedCookies("webvpn", { school: "pku" });
     expect(loaded).not.toBeNull();
     expect(loaded![0]).toMatchObject({ name: "s", value: "v", domain: "x.com" });
@@ -118,14 +118,14 @@ describe("persistCookies / loadPersistedCookies", () => {
 
   it("loadPersistedCookies：无记录 → null", async () => {
     const { loadPersistedCookies } = await import("../../../src/core/metadata/PDFFinderInstitutional");
-    (Services.logins.searchLoginsAsync as any).mockResolvedValueOnce([]);
+    (Services.logins.findLogins as any).mockReturnValueOnce([]);
     expect(await loadPersistedCookies("webvpn", { school: "pku" })).toBeNull();
   });
 
   it("decrypt 失败（keychain 锁）→ null（不抛）", async () => {
     const { loadPersistedCookies } = await import("../../../src/core/metadata/PDFFinderInstitutional");
     (Zotero.OSKeyStore.decrypt as any).mockRejectedValueOnce(new Error("locked"));
-    (Services.logins.searchLoginsAsync as any).mockResolvedValueOnce([
+    (Services.logins.findLogins as any).mockReturnValueOnce([
       { origin: "", httpRealm: "", username: "webvpn:pku", password: "oskv1:xxx" },
     ]);
     expect(await loadPersistedCookies("webvpn", { school: "pku" })).toBeNull();

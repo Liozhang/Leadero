@@ -355,10 +355,7 @@ export class InstitutionalLoginManager {
     }
     try {
       const username = keychainUsername(type, config);
-      const logins = await (Services as any).logins.searchLoginsAsync({
-        origin: KEYCHAIN_ORIGIN,
-        httpRealm: KEYCHAIN_REALM,
-      });
+      const logins = (Services as any).logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM) as any[];
       const match = logins.find((l: any) => l.username === username);
       if (match) (Services as any).logins.removeLogin(match);
     } catch {}
@@ -394,7 +391,7 @@ export class InstitutionalLoginManager {
           isSession, // true = session cookie
           isSession ? 0 : c.expires, // i64 秒级 unix timestamp
           { userContextId: ctx.id }, // originAttributes：塞入新容器
-          0, // aSameSite（SAMESITE_NONE）
+          1, // aSameSite = LAX（序列化未保留原 sameSite；用 LAX 最稳——0/NONE+非 secure 会被 Gecko 策略拒）
           0, // aSchemeMap（SCHEME_UNSET）
         );
       }
@@ -459,9 +456,9 @@ export async function persistCookies(
   const encrypted = await (Zotero as any).OSKeyStore.encrypt(payload);
   const username = keychainUsername(type, config);
   const newInfo = makeLoginInfo(KEYCHAIN_ORIGIN, KEYCHAIN_REALM, username, encrypted);
-  const existing = await (Services as any).logins.searchLoginsAsync({
-    origin: KEYCHAIN_ORIGIN, httpRealm: KEYCHAIN_REALM,
-  });
+  // findLogins（sync，syncLocal.js 范式）—— searchLoginsAsync 的 matchData 字段名
+  // （origin vs hostname）在 Gecko 各版本不一致，positional findLogins 更可靠。
+  const existing = (Services as any).logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM) as any[];
   const match = existing.find((l: any) => l.username === username);
   if (match) {
     (Services as any).logins.modifyLogin(match, newInfo);
@@ -476,9 +473,7 @@ export async function loadPersistedCookies(
   config: InstitutionalConfig,
 ): Promise<SerializedCookie[] | null> {
   const username = keychainUsername(type, config);
-  const logins = await (Services as any).logins.searchLoginsAsync({
-    origin: KEYCHAIN_ORIGIN, httpRealm: KEYCHAIN_REALM,
-  });
+  const logins = (Services as any).logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM) as any[];
   const entry = logins.find((l: any) => l.username === username);
   if (!entry) return null;
   try {
