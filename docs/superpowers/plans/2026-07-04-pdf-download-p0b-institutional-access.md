@@ -941,18 +941,23 @@ async restoreFromKeychain(
   const ctx = (Zotero as any).HTTP.newCookieContext();
   try {
     for (const c of cookies) {
-      // nsICookieManager.add 签名（Gecko 115+，originAttributes 对象形式）
+      // nsICookieManager.add 真实签名（Gecko 115+，11 参 —— 2026-07-04 核实 lib.gecko.xpcom.d.ts:7799）：
+      //   add(aHost, aPath, aName, aValue, aIsSecure, aIsHttpOnly, aIsSession,
+      //       aExpiry:i64秒级, aOriginAttributes, aSameSite:i32, aSchemeMap, aIsPartitioned?)
+      // 注：plan 初版用 new Date() + 9 参 + nsICookiePermission 是错的，已修正。
+      const isSession = !c.expires || c.expires === 0;
       (Services as any).cookies.add(
         c.domain,
-        c.path,
+        c.path || "/",
         c.name,
         c.value,
-        c.isSecure,
-        c.isHttpOnly,
-        false,           // isSession（false = 用 expires）
-        c.expires ? new Date(c.expires) : undefined,
+        !!c.isSecure,
+        !!c.isHttpOnly,
+        isSession,        // true = session cookie（用 aExpiry=0）
+        isSession ? 0 : c.expires,  // i64 秒级 unix timestamp
         { userContextId: ctx.id },  // originAttributes：塞入新容器
-        c.domain.startsWith(".") ? Ci.nsICookiePermission.ACCESS_ALLOW : Ci.nsICookiePermission.ACCESS_DEFAULT,
+        0,                // aSameSite（SAMESITE_NONE=0）
+        0,                // aSchemeMap（SCHEME_UNSET=0）
       );
     }
   } catch {
