@@ -1856,6 +1856,12 @@ discovery-error-close = Dismiss
 discovery-entity-menu = Entity actions
 discovery-entity-card-menu = Entity actions
 
+# ── Entity Tracking ──
+entity-check-updates = Check for updates
+entity-new-papers = Found { $count } new papers
+entity-no-new-papers = No new papers
+entity-check-error = Check for updates failed
+
 # ── Toolbar Tooltips ──
 toolbar-agent-trigger-desc = AI agent selector — { $name }
 

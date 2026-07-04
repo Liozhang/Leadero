@@ -11,12 +11,15 @@
  */
 
 import React, { useState, useRef, useCallback, useMemo } from 'react';
+import { useSetAtom } from 'jotai';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel } from './constants';
 import { ContextMenu } from '../ui/ContextMenu';
 import { MoreVerticalIconSvg } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import { addToastAtom } from '../../atoms/chat';
 import type { DomainEntity } from '../../../types/discovery';
+import { entityTracker } from '../../../core/entityTracking';
 
 /** Convert camelCase key to display format: "hIndex" -> "H Index" */
 function formatMetaKey(key: string): string {
@@ -34,7 +37,9 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number }>();
+  const [checking, setChecking] = useState(false);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const addToast = useSetAtom(addToastAtom);
 
   const handleMenuOpen = useCallback(() => {
     if (menuBtnRef.current) {
@@ -64,7 +69,36 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
       onClick: () => onDelete(entity),
       danger: true,
     }] : []),
-  ], [onEdit, onDelete, entity]);
+    ...(metadata.tracking ? [{
+      label: getString('entity-check-updates') || '检查更新',
+      onClick: async () => {
+        setMenuOpen(false);
+        setChecking(true);
+        try {
+          const result = await entityTracker.check(entity.id);
+          if (result.error) {
+            addToast({ message: result.error, severity: 'error' });
+          } else if (result.added > 0) {
+            addToast({
+              message: getString('entity-new-papers', { args: { count: result.added } }) || `发现 ${result.added} 篇新论文`,
+              severity: 'success',
+            });
+          } else {
+            addToast({ message: getString('entity-no-new-papers') || '无新论文', severity: 'info' });
+          }
+        } catch (e: any) {
+          addToast({
+            message: (e?.message || getString('entity-check-error')) || '检查更新失败',
+            severity: 'error',
+          });
+        } finally {
+          setChecking(false);
+        }
+      },
+      disabled: checking,
+      danger: checking,
+    }] : []),
+  ], [onEdit, onDelete, entity, metadata.tracking, checking, addToast]);
 
   return (
     <div className="discovery-entity-card">
@@ -144,6 +178,19 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
               </span>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Tracking status */}
+      {expanded && metadata.tracking && (
+        <div className="entity-tracking-status">
+          <span className="tracking-source">{metadata.tracking.source}</span>
+          {metadata.tracking.lastSeenDate && (
+            <span className="tracking-last-seen">上次: {metadata.tracking.lastSeenDate}</span>
+          )}
+          {metadata.tracking.status === 'error' && (
+            <span className="tracking-error">!</span>
+          )}
         </div>
       )}
 

@@ -1862,6 +1862,12 @@ discovery-error-close = 關閉
 discovery-entity-menu = 實體操作
 discovery-entity-card-menu = 實體操作
 
+# ── Entity Tracking ──
+entity-check-updates = 檢查更新
+entity-new-papers = 發現 { $count } 篇新論文
+entity-no-new-papers = 無新論文
+entity-check-error = 檢查更新失敗
+
 # ── Toolbar Tooltips ──
 toolbar-agent-trigger-desc = AI Agent 選擇器 — { $name }
 
