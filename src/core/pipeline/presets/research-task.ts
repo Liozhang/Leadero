@@ -653,6 +653,16 @@ export const researchTaskPreset: PipelinePreset = {
           // Tag accumulated evidence with phase label (Orchestrator parity).
           try { state.evidenceStore.setPhaseLabel('Phase 1: Exploration'); } catch { /* non-blocking */ }
         },
+        // P1.5: Wire exploration LLM output → EvidenceChain. Called per
+        // dimension sub-task (exploration has hasSubTasks:true). Non-blocking.
+        onSubTaskComplete: async (
+          _subIndex: number,
+          _subTask: SubTaskDef,
+          output: string,
+          state: RunState,
+        ): Promise<void> => {
+          linkClaimsToEvidence(output, state);
+        },
       };
     })(),
     'investigation': (() => {

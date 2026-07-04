@@ -139,7 +139,32 @@ When you have gathered sufficient breadth, output your findings in this EXACT fo
 ## Key Sources Discovered
 - List the most relevant sources found (papers, URLs, Zotero items)
 
-${EVIDENCE_ARCHIVING_NOTE}`;
+${EVIDENCE_ARCHIVING_NOTE}
+
+## Claim-Evidence Links (REQUIRED OUTPUT)
+
+After completing your analysis above, you MUST append a claim-evidence links block at the VERY END of your output. Use this exact format:
+
+<!-- claim-evidence-links -->
+\`\`\`json
+{
+  "links": [
+    {
+      "claim": "Brief statement of a claim you made (≤200 chars)",
+      "evidenceItemId": <Zotero item ID integer you cited>,
+      "relation": "supports" | "contradicts" | "qualifies"
+    }
+  ]
+}
+\`\`\`
+<!-- /claim-evidence-links -->
+
+Rules:
+- Only include claims EXPLICITLY supported/contradicted/qualified by cited evidence in your analysis above
+- "evidenceItemId" must be a Zotero item ID you actually referenced
+- "relation" is exactly one of: "supports" (evidence backs the claim), "contradicts" (evidence opposes the claim), "qualifies" (evidence adds nuance/condition)
+- If no clear claim-evidence relationships exist in your analysis, output an empty array: { "links": [] }
+- This JSON block does NOT replace your analysis — append it AFTER your normal output`;
 
 export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducting a deep investigation into ONE specific dimension of a research topic.
 
