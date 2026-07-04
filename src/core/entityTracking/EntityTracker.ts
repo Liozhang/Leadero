@@ -75,7 +75,17 @@ export class EntityTracker {
         case 'orcid': {
           const orcidToken = this.getOrcidToken();
           const works = await ORCIDClient.fetchWorks(tracking.identifier, undefined, orcidToken);
-          newPapers = await this.processOrcidWorks(works, lastSeenDate);
+          if (works.length === 0 && tracking.openalexId) {
+            // ORCID returned no results — fall back to OpenAlex if ID available
+            const papers = await this.openAlexClient.fetchWorksByAuthor(
+              tracking.openalexId,
+              lastSeenDate ? new Date(lastSeenDate) : undefined
+            );
+            newPapers = papers;
+            source = 'openalex';
+          } else {
+            newPapers = await this.processOrcidWorks(works, lastSeenDate);
+          }
           break;
         }
         case 'openalex': {
@@ -132,6 +142,18 @@ export class EntityTracker {
       metadata: JSON.stringify(metadata),
     });
 
+    // Update last_active_at directly (updateEntity doesn't support this field)
+    if (maxDate) {
+      try {
+        await Zotero.DB.queryAsync(
+          `UPDATE leadero_domain_entities SET last_active_at = ? WHERE id = ?`,
+          [new Date(maxDate).getTime(), entityId]
+        );
+      } catch {
+        // Non-critical: metadata.tracking already captures the date
+      }
+    }
+
     return {
       entityId,
       entityName: entity.name,
@@ -155,7 +177,7 @@ export class EntityTracker {
       let enriched: TrackedPaper = {
         title: work.title,
         doi: work.doi,
-        year: work.publicationDate ? parseInt(work.publicationDate.slice(0, 4), 10) || undefined : undefined,
+        year: work.publicationDate ? parseInt(work.publicationDate.slice(0, 4), 10) ?? undefined : undefined,
         publicationDate: work.publicationDate,
       };
 
