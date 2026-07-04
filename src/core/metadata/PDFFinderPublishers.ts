@@ -139,9 +139,8 @@ export function findPublisherProfile(doi: string): PublisherProfile | null {
 }
 
 /**
- * 构造出版商 PDF URL（替换 {doi}/{doi_quoted}/{doi_suffix}/{arnumber}）。
- * replace 顺序：{doi_quoted} 和 {doi_suffix} 必须在 {doi} 之前——
- * 否则 {doi} 先被替换成实际字符串后，{doi_quoted}/{doi_suffix} 里的字面 "doi" 已不存在，匹配不到。
+ * 构造出版商 PDF URL。替换 4 个占位符：{doi}/{doi_quoted}/{doi_suffix}/{arnumber}。
+ * String.replace 字面精确匹配，4 个占位符互不冲突，替换顺序无关。
  */
 export function buildPublisherUrl(
   template: string,
@@ -154,4 +153,28 @@ export function buildPublisherUrl(
     .replace("{doi_suffix}", suffix)
     .replace("{doi}", doi)
     .replace("{arnumber}", arnumber ?? "");
+}
+
+/**
+ * IEEE 专用：DOI → arnumber 解析。
+ * DOI 与 arnumber 无算法映射，通过 doi.org 重定向到 ieeexplore 文章页提取数字 arnumber。
+ * 失败返回 undefined（调用方跳过 IEEE）。
+ */
+export async function resolveArnumber(
+  doi: string,
+): Promise<string | undefined> {
+  try {
+    const resp = await Zotero.HTTP.request("GET", `https://doi.org/${doi}`, {
+      timeout: 10000,
+      // Zotero.HTTP.request 默认跟随重定向，finalUrl 是落地 URL
+    } as any);
+    const finalUrl: string =
+      (resp as any).finalUrl || (resp as any).responseURL || "";
+    const m = finalUrl.match(
+      /ieeexplore\.ieee\.org\/(?:document|stamp\/stamp)\D*(\d+)/,
+    );
+    return m?.[1];
+  } catch {
+    return undefined;
+  }
 }

@@ -1,9 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   PUBLISHER_PROFILES,
   findPublisherProfile,
   buildPublisherUrl,
 } from "../../../src/core/metadata/PDFFinderPublishers";
+
+beforeEach(() => {
+  vi.stubGlobal("Zotero", { HTTP: { request: vi.fn() }, debug: vi.fn() });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe("PUBLISHER_PROFILES", () => {
   it("覆盖 18 家出版商", () => {
@@ -58,5 +63,38 @@ describe("buildPublisherUrl", () => {
       "10622802",
     );
     expect(u).toBe("https://x.com/stamp?arnumber=10622802");
+  });
+});
+
+describe("resolveArnumber", () => {
+  it("从 doi.org 重定向的最终 URL 提取 arnumber", async () => {
+    const { resolveArnumber } = await import(
+      "../../../src/core/metadata/PDFFinderPublishers"
+    );
+    (Zotero.HTTP.request as any).mockResolvedValueOnce({
+      status: 302,
+      finalUrl: "https://ieeexplore.ieee.org/document/10622802",
+    });
+    const a = await resolveArnumber("10.1109/TPAMI.2024.1234567");
+    expect(a).toBe("10622802");
+  });
+
+  it("finalUrl 无 arnumber → undefined", async () => {
+    const { resolveArnumber } = await import(
+      "../../../src/core/metadata/PDFFinderPublishers"
+    );
+    (Zotero.HTTP.request as any).mockResolvedValueOnce({
+      status: 200,
+      finalUrl: "https://ieeexplore.ieee.org/xpl/RecentSP.jsp",
+    });
+    expect(await resolveArnumber("10.1109/xxx")).toBeUndefined();
+  });
+
+  it("HTTP 错误 → catch → undefined", async () => {
+    const { resolveArnumber } = await import(
+      "../../../src/core/metadata/PDFFinderPublishers"
+    );
+    (Zotero.HTTP.request as any).mockRejectedValueOnce(new Error("net"));
+    expect(await resolveArnumber("10.1109/xxx")).toBeUndefined();
   });
 });
