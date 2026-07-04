@@ -8,6 +8,7 @@
 import { getPrefDynamic } from "../../utils/prefs";
 import pdfCache from "./PDFCache";
 import { queryPubMedCentral } from "./PubMedCentralClient";
+import { queryCore, queryEuropePMC } from "./PDFFinderAdditionalSources";
 import { queryCrossref } from "./CrossrefClient";
 import { queryElsevierTDM } from "./ElsevierTDMClient";
 import { queryWileyTDM } from "./WileyTDMClient";
@@ -465,6 +466,12 @@ class PDFFinder {
     // PubMed Central (free, no rate limit)
     if (doi) {
       parallelTasks.push(queryPubMedCentral(doi).catch((): null => null));
+    }
+
+    // CORE + EuropePMC (open-access aggregators, free)
+    if (doi) {
+      parallelTasks.push(queryCore(doi).catch((): null => null));
+      parallelTasks.push(queryEuropePMC(doi).catch((): null => null));
     }
 
     if (parallelTasks.length > 0) {
