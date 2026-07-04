@@ -31,10 +31,8 @@ function cookiesToArray(enumerator) {
 }
 
 async function removeKeychainEntry(username) {
-  const logins = await Services.logins.searchLoginsAsync({
-    origin: KEYCHAIN_ORIGIN,
-    httpRealm: KEYCHAIN_REALM,
-  });
+  // 与生产一致用 findLogins（positional，syncLocal 范式）
+  const logins = Services.logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM);
   const match = logins.find((l) => l.username === username);
   if (match) {
     try {

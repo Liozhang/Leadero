@@ -62,14 +62,15 @@ describe("InstitutionalLoginManager (pure logic)", () => {
   it("serializeCookies 提取关键字段 + 反序列化往返", async () => {
     const { serializeCookies, deserializeCookies } = await import("../../../src/core/metadata/PDFFinderInstitutional");
     const mockCookies = [
-      { name: "session", value: "abc", host: "x.com", path: "/", expires: 0, isSecure: true, isHttpOnly: false },
-      { name: "token", value: "def", host: "x.com", path: "/", expires: 1234567890, isSecure: false, isHttpOnly: true },
+      { name: "session", value: "abc", host: "x.com", path: "/", expires: 0, isSecure: true, isHttpOnly: false, isSession: true },
+      { name: "token", value: "def", host: "x.com", path: "/", expires: 1234567890, isSecure: false, isHttpOnly: true, isSession: false },
     ] as any;
     const json = serializeCookies(mockCookies);
     const restored = deserializeCookies(json);
     expect(restored).not.toBeNull();
     expect(restored!.length).toBe(2);
-    expect(restored![0]).toMatchObject({ name: "session", value: "abc", domain: "x.com" });
+    expect(restored![0]).toMatchObject({ name: "session", value: "abc", domain: "x.com", isSession: true });
+    expect(restored![1]).toMatchObject({ name: "token", isSession: false });
   });
 
   it("deserializeCookies 损坏输入 → null（不抛）", async () => {

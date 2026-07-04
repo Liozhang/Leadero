@@ -20,6 +20,7 @@ export interface SerializedCookie {
   expires: number;
   isSecure: boolean;
   isHttpOnly: boolean;
+  isSession: boolean;
 }
 
 export function serializeCookies(cookies: any[]): string {
@@ -32,6 +33,7 @@ export function serializeCookies(cookies: any[]): string {
       expires: Number(c.expires) || 0,
       isSecure: !!c.isSecure,
       isHttpOnly: !!c.isHttpOnly,
+      isSession: !!c.isSession,
     })),
   );
 }
@@ -57,6 +59,8 @@ export function deserializeCookies(raw: string): SerializedCookie[] | null {
       expires: typeof c.expires === "number" ? c.expires : 0,
       isSecure: !!c.isSecure,
       isHttpOnly: !!c.isHttpOnly,
+      // 向后兼容：旧记录无 isSession → false（restoreFromKeychain 用 expires 兜底）
+      isSession: typeof c.isSession === "boolean" ? c.isSession : false,
     });
   }
   return result;
@@ -380,7 +384,9 @@ export class InstitutionalLoginManager {
         //   add(aHost, aPath, aName, aValue, aIsSecure, aIsHttpOnly, aIsSession,
         //       aExpiry:i64秒级, aOriginAttributes, aSameSite:i32, aSchemeMap, aIsPartitioned?)
         // plan 初版用 new Date() + 9 参是错的（见 commit 06b01e23）。
-        const isSession = !c.expires || c.expires === 0;
+        // isSession 直接用序列化的 nsICookie.isSession（不从 expires 推断——session cookie
+        // 的 expires 在 Gecko 里不一定是 0，可能是哨兵值）。
+        const isSession = !!c.isSession;
         (Services as any).cookies.add(
           c.domain,
           c.path || "/",
