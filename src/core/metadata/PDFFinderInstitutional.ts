@@ -365,6 +365,54 @@ export class InstitutionalLoginManager {
     this.clearPdfCache();
   }
 
+  /**
+   * 重启后无感续登：从 keychain 读 cookie → newCookieContext → Services.cookies.add
+   * 重塞到新容器（userContextId 是运行时数字，重启重置，需重建）。成功则 activeContext
+   * 就位，findPDF Phase 3 自动带 cookie。任一步失败静默返回 false（用户需重新点登录）。
+   *
+   * ⚠️ 重启续登需手动测验证（Zotero 无现成范式，Mendeley 不持久化）。
+   */
+  async restoreFromKeychain(type: LoginType, config: InstitutionalConfig): Promise<boolean> {
+    const cookies = await loadPersistedCookies(type, config);
+    if (!cookies || cookies.length === 0) return false;
+
+    const ctx = (Zotero as any).HTTP.newCookieContext();
+    try {
+      for (const c of cookies) {
+        // nsICookieManager.add 真实签名（Gecko 115+，11 参 —— lib.gecko.xpcom.d.ts:7799）：
+        //   add(aHost, aPath, aName, aValue, aIsSecure, aIsHttpOnly, aIsSession,
+        //       aExpiry:i64秒级, aOriginAttributes, aSameSite:i32, aSchemeMap, aIsPartitioned?)
+        // plan 初版用 new Date() + 9 参是错的（见 commit 06b01e23）。
+        const isSession = !c.expires || c.expires === 0;
+        (Services as any).cookies.add(
+          c.domain,
+          c.path || "/",
+          c.name,
+          c.value,
+          !!c.isSecure,
+          !!c.isHttpOnly,
+          isSession, // true = session cookie
+          isSession ? 0 : c.expires, // i64 秒级 unix timestamp
+          { userContextId: ctx.id }, // originAttributes：塞入新容器
+          0, // aSameSite（SAMESITE_NONE）
+          0, // aSchemeMap（SCHEME_UNSET）
+        );
+      }
+    } catch (e) {
+      try {
+        (Zotero as any).debug?.(`[Leadero] restoreFromKeychain cookies.add failed: ${e}`);
+      } catch {}
+      try {
+        ctx.dispose();
+      } catch {}
+      return false;
+    }
+
+    this.activeContext = { id: ctx.id, dispose: () => ctx.dispose() };
+    this.activeType = type;
+    return true;
+  }
+
   private clearActiveContext(): void {
     try {
       this.activeContext?.dispose();
