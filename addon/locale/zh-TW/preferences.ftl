@@ -696,3 +696,27 @@ pref-api-key-elsevier-placeholder =
 pref-api-key-wiley = Wiley TDM 客戶端令牌
 pref-api-key-wiley-placeholder =
     .placeholder = https://onlinelibrary.wiley.com/tdm（透過 TDM 表單申請）
+
+# ========== PDF 下載 ==========
+pref-pdf-download-title = PDF 下載
+pref-pdf-download-publishers-status = 出版商直連：已設定 { $count } 個
+pref-pdf-download-batch-workers-label = 批量下載並行數
+pref-pdf-download-institutional = 機構存取
+pref-institutional-webvpn-title = WebVPN
+pref-institutional-webvpn-school-label = 學校
+pref-institutional-webvpn-login = 登入
+pref-institutional-webvpn-logout = 登出
+pref-institutional-carsi-title = CARSI
+pref-institutional-carsi-idp-label = 機構
+pref-institutional-carsi-login = 登入
+pref-institutional-carsi-logout = 登出
+pref-institutional-ezproxy-title = EZproxy
+pref-institutional-ezproxy-url-label = URL
+pref-institutional-ezproxy-login = 登入
+pref-institutional-ezproxy-logout = 登出
+pref-institutional-login-success = { $type } 登入成功
+pref-institutional-login-failed = { $type } 登入失敗：{ $reason }
+pref-institutional-login-timeout = { $type } 登入逾時
+pref-institutional-login-cancelled = { $type } 登入已取消
+pref-institutional-logout-confirm = 清除 { $type } 工作階段？快取的 PDF 將被清除。
+pref-institutional-logout-success = { $type } 已登出

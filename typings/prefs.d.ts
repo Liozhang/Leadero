@@ -157,6 +157,12 @@ declare namespace _ZoteroTypes {
       "search.qualityMemory.high": string;
       "chat.search.history": string;
       "chat.input.history": string;
+      "pdfDownload.batchWorkers": number;
+      "pdfDownload.autoFetch": boolean;
+      "pdfDownload.publisherRateLimitMs": number;
+      "institutional.webvpn.school": string;
+      "institutional.carsi.idp": string;
+      "institutional.ezproxy.url": string;
     };
   }
 }
