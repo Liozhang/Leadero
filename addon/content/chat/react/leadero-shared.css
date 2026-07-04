@@ -441,24 +441,24 @@
 
 /* ── Stat Card ── */
 .leadero-root .leadero-stat-card {
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  box-shadow: var(--shadow-sm);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: var(--space-3) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  transition: box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .leadero-root .leadero-stat-card.primary {
-  border-left: 3px solid var(--accent-blue);
   background: var(--accent-blue-bg);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
 }
 
 .leadero-root .leadero-stat-card:hover {
-  box-shadow: var(--shadow-md);
+  background-color: var(--fill-senary);
 }
 
 .leadero-root .leadero-stat-card .stat-label {
