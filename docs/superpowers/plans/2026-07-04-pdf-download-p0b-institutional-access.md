@@ -535,7 +535,86 @@ Co-Authored-By: z.ai <noreply@z.ai>"
 **Files:**
 - Modify: `src/core/metadata/PDFFinderInstitutional.ts`（加 startLogin + 三类型成功检测）
 
-> ⚠️ **本 task 依赖真实 openInViewer + SSO 流程，无法 vitest 自动化**。代码基于 `mendeleyAPIUtils.js:159-234` 范式（已确认）。实现后**必须用真实校园账号手动测**（每类型至少一次）。WebVPN/CARSI 成功标志需实测调（EZProxy 最明确：URL 含 ezproxy）。
+> ⚠️ **本 task 依赖真实 openInViewer + SSO 流程，无法 vitest 自动化**。代码基于 `mendeleyAPIUtils.js:159-234` 范式 + **scansci-pdf 实测逻辑**（2026-07-04 考古 `D:\github_code\scansci-pdf`，取代初版推测）。
+
+### 🔑 scansci-pdf 修正（取代初版推测 — 必须按此实现，下方 Step 1 初版代码作废）
+
+scansci-pdf 实测了三种 SSO 真实检测，**核心范式 = 反向 URL 检测**（不查特定 cookie 名，因各 CAS/IdP cookie 名差异巨大，scansci 团队踩过坑统一用反向 URL）：
+
+| 类型 | 初版推测（错） | scansci 实测（对）| 证据 |
+|------|------|------|------|
+| WebVPN | session/token cookie | `wengine_vpn_ticket*` cookie + URL 回 webvpn 门户域（`/portal/`/`otrust`）| `auth.py:245-259` |
+| CARSI | `_shibsession` cookie | URL 离开 auth keyword + 回**出版商域**（SP-init）| `browser_login.py:372-379` |
+| EZProxy | URL 含 ezproxy | URL **不含** `libproxy`/`login`（反向）| `browser_login.py:403-408` |
+
+**通用 auth 信号**（`publisher_strategies.py:935-936`，直接抄）：
+- URL keywords: `login, cas, sso, idp, saml, wayf, oauth, passport, accounts, /signin`
+- Title keywords: `登录, 身份, 二次认证, Login, Sign in, Log in`
+
+**detectLoginSuccess 修正版**（取代 Step 1 初版代码）：
+```typescript
+private static readonly AUTH_URL_KEYWORDS = ["login","cas","sso","idp","saml","wayf","oauth","passport","accounts","/signin"];
+private static readonly AUTH_TITLE_KEYWORDS = ["登录","身份","二次认证","Login","Sign in","Log in"];
+
+private detectLoginSuccess(p: {
+  type: LoginType; url: string; title: string;
+  loginHost: string; cookieContextId: number;
+  publisherDomains?: string[];  // CARSI 专用
+}): boolean {
+  const { type, url, title, loginHost, cookieContextId, publisherDomains } = p;
+  const urlLower = url.toLowerCase();
+  const titleLower = (title || "").toLowerCase();
+  const host = (url.match(/^https?:\/\/([^/]+)/)?.[1] || "").toLowerCase();
+  // 通用：仍在 auth URL/title → 未成功
+  if (PDFFinderInstitutional.AUTH_URL_KEYWORDS.some(k => urlLower.includes(k))) return false;
+  if (PDFFinderInstitutional.AUTH_TITLE_KEYWORDS.some(k => titleLower.includes(k.toLowerCase()))) return false;
+  switch (type) {
+    case "webvpn": {
+      const onPortal = host.includes("webvpn") || urlLower.includes("/portal/") || urlLower.includes("otrust");
+      if (!onPortal) return false;
+      const cs = (Services as any).cookies.getCookiesFromHost(loginHost, { userContextId: cookieContextId });
+      while (cs.hasMoreElements()) {
+        const c = cs.getNext().QueryInterface((Ci as any).nsICookie);
+        if (c.name.startsWith("wengine_vpn_ticket")) return true;  // 深信服 VPN 统一 cookie
+      }
+      return false;
+    }
+    case "carsi":
+      return (publisherDomains ?? []).some(d => host.includes(d));  // 回到出版商域
+    case "ezproxy":
+      return !urlLower.includes("libproxy") && !urlLower.includes("login");  // 离开登录页
+  }
+}
+```
+
+**buildLoginUrl 修正**（Task 1 初版 CARSI 直登 IdP 错）：
+- WebVPN: `https://webvpn.{school}.edu.cn/`（不变）
+- EZProxy: **模板替换 `{url}` 占位符**（非 `?url=` 拼接）：`config.url.replace("{url}", encodeURIComponent(target))`
+- **CARSI: SP-init**（从出版商 institutional-login 页起步，**非** `ds.carsi.edu.cn` 直登）—— 需**出版商配置表**（Task 1.5）查 `login_url` + `domains`。startLogin 需额外接收 `doi`（解析出版商）查 CARSI 表。
+
+**extractCookieHost 修正**：
+- WebVPN: `webvpn.{school}.edu.cn`（代理域）
+- **CARSI: 出版商域**（按 DOI 解析，非 carsi.edu.cn）—— CARSI 登录后 cookie 在出版商域
+- EZProxy: 从 config.url 提取 host
+
+**离线 session 验证**（T4 restoreFromKeychain 后用，scansci `carsi.py:471-499`/`ezproxy.py:41-70`）：恢复 cookie 后发测试请求到出版商主页，若被重定向回 SSO 页（URL 含 wayf/shibboleth/saml/idp）→ cookie 失效，需重登。
+
+### Task 1.5（新增，T3 前置）：CARSI 出版商配置表
+
+CARSI SP-init 需每个出版商的 `login_url` + `domains`。从 scansci 移植 `src/scansci_pdf/data/publisher_carsi.json` → Leadero `src/core/metadata/publisherCarsiConfig.ts`：
+```typescript
+export interface CarsiPublisherConfig { doiPrefixes: string[]; loginUrl: string; domains: string[]; }
+export const CARSI_PUBLISHER_CONFIGS: CarsiPublisherConfig[] = [
+  // 从 scansci publisher_carsi.json 移植（sciencedirect/ieee/wiley/springer/...）
+  { doiPrefixes: ["10.1016"], loginUrl: "https://www.sciencedirect.com/user/institution/login", domains: ["sciencedirect.com","elsevier.com"] },
+  // ... 其余按 scansci 表
+];
+export function findCarsiConfig(doi: string): CarsiPublisherConfig | null {
+  const prefix = doi.split("/")[0];
+  return CARSI_PUBLISHER_CONFIGS.find(c => c.doiPrefixes.includes(prefix)) ?? null;
+}
+```
+单测：findCarsiConfig 各 prefix 匹配 + 未知 null。Task 1.5 在 Task 1 后、Task 3 前实现。
 
 - [ ] **Step 1: 加 startLogin 实现**
 
