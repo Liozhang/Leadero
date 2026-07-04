@@ -2029,6 +2029,19 @@ discovery-field-deadline = 截止日期
 discovery-field-amount = 资助金额
 discovery-field-program-code = 项目编号
 
+# Discovery entity tracking fields
+discovery-field-orcid = ORCID iD
+discovery-field-orcid-placeholder = 0000-0001-XXXX-XXXX
+discovery-field-orcid-validating = 验证中...
+discovery-field-orcid-not-found = ORCID 未找到
+discovery-field-orcid-invalid = ORCID 格式无效
+discovery-field-openalex-author = OpenAlex 作者 ID
+discovery-field-openalex-author-placeholder = A5023888390
+discovery-field-openalex-institution = OpenAlex 机构 ID
+discovery-field-openalex-institution-placeholder = I40233095
+discovery-field-openalex-not-found = OpenAlex ID 未找到
+discovery-entity-tracking = 外部数据源标识
+
 # Discovery activity types
 discovery-activity-discovery = 发现
 discovery-activity-milestone = 里程碑

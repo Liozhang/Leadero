@@ -27,6 +27,33 @@ interface Props {
   onCancel: () => void;
 }
 
+type TrackingFieldId = 'orcid' | 'openalex_author' | 'openalex_institution';
+type TrackingStatus = 'idle' | 'validating' | 'valid' | 'error';
+
+interface TrackingFieldState {
+  value: string;
+  status: TrackingStatus;
+  error: string;
+}
+
+const TRACKING_LABEL_KEYS: Record<EntityType, { orcid?: string; openalexAuthor?: string; openalexInstitution?: string }> = {
+  researcher:    { orcid: 'discovery-field-orcid', openalexAuthor: 'discovery-field-openalex-author' },
+  lab:           { orcid: 'discovery-field-orcid', openalexAuthor: 'discovery-field-openalex-author' },
+  institution:   { openalexInstitution: 'discovery-field-openalex-institution' },
+  journal:       {},
+  technology:    {},
+  company:       {},
+  conference:    {},
+  funding_agency:{},
+  dataset:       {},
+  opensource_project: {},
+  key_paper:     {},
+  patent:        {},
+  standard:      {},
+  regulation:    {},
+  grant:         {},
+};
+
 export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, onCancel }) => {
   const isEdit = !!entity;
   const [entityType, setEntityType] = useState<EntityType>(entity?.entity_type || 'researcher');
@@ -34,11 +61,27 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
   const [description, setDescription] = useState(entity?.description || '');
   const [extraFields, setExtraFields] = useState<Record<string, string>>(() => {
     if (entity?.metadata) {
-      // metadata may be empty string or invalid JSON (e.g. newly created entity);
-      // fallback to empty object is intentional — form will show blank fields.
       try { return JSON.parse(entity.metadata); } catch { return {}; }
     }
     return {};
+  });
+  const [tracking, setTracking] = useState<Record<TrackingFieldId, TrackingFieldState>>(() => {
+    if (entity?.metadata) {
+      try {
+        const meta = JSON.parse(entity.metadata);
+        const t = meta.tracking || {};
+        return {
+          orcid: { value: t.orcid || '', status: 'idle', error: '' },
+          openalex_author: { value: t.openalexAuthor || '', status: 'idle', error: '' },
+          openalex_institution: { value: t.openalexInstitution || '', status: 'idle', error: '' },
+        };
+      } catch { /* fall through */ }
+    }
+    return {
+      orcid: { value: '', status: 'idle', error: '' },
+      openalex_author: { value: '', status: 'idle', error: '' },
+      openalex_institution: { value: '', status: 'idle', error: '' },
+    };
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +89,135 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
   const handleExtraChange = useCallback((key: string, value: string) => {
     setExtraFields(prev => ({ ...prev, [key]: value }));
   }, []);
+
+  const handleTrackingChange = useCallback((fieldId: TrackingFieldId, value: string) => {
+    setTracking(prev => ({ ...prev, [fieldId]: { value, status: 'idle', error: '' } }));
+  }, []);
+
+  const validateOrcid = useCallback(async (orcid: string) => {
+    // Format check
+    if (!orcid.match(/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i)) {
+      setTracking(prev => ({
+        ...prev,
+        orcid: { value: orcid, status: 'error', error: getString('discovery-field-orcid-invalid') },
+      }));
+      return;
+    }
+
+    setTracking(prev => ({
+      ...prev,
+      orcid: { value: orcid, status: 'validating', error: '' },
+    }));
+
+    try {
+      const url = `https://api.orcid.org/v3.0/${encodeURIComponent(orcid)}/person`;
+      const response = await Zotero.HTTP.request('GET', url, {
+        headers: {
+          Accept: 'application/json',
+        } as any,
+        timeout: 15000,
+        errorDelayMax: 0,
+      } as any);
+
+      if (response.status === 200 && response.responseText) {
+        const data = JSON.parse(response.responseText);
+        const given = data?.person?.name?.['given-names']?.value || '';
+        const family = data?.person?.name?.family?.value || '';
+        const fullName = [given, family].filter(Boolean).join(' ').trim();
+        if (fullName && !name) {
+          setName(fullName);
+        }
+        setTracking(prev => ({
+          ...prev,
+          orcid: { value: orcid, status: 'valid', error: '' },
+        }));
+      } else {
+        setTracking(prev => ({
+          ...prev,
+          orcid: { value: orcid, status: 'error', error: getString('discovery-field-orcid-not-found') },
+        }));
+      }
+    } catch {
+      setTracking(prev => ({
+        ...prev,
+        orcid: { value: orcid, status: 'error', error: getString('discovery-field-orcid-not-found') },
+      }));
+    }
+  }, [name]);
+
+  const validateOpenAlexAuthor = useCallback(async (authorId: string) => {
+    if (!authorId.trim()) return;
+    setTracking(prev => ({
+      ...prev,
+      openalex_author: { value: authorId, status: 'validating', error: '' },
+    }));
+    try {
+      const url = `https://api.openalex.org/authors/${encodeURIComponent(authorId)}`;
+      const response = await Zotero.HTTP.request('GET', url, {
+        headers: { Accept: 'application/json' } as any,
+        timeout: 15000,
+        errorDelayMax: 0,
+      } as any);
+      if (response.status === 200 && response.responseText) {
+        const data = JSON.parse(response.responseText);
+        const displayName = data?.display_name || '';
+        if (displayName && !name) {
+          setName(displayName);
+        }
+        setTracking(prev => ({
+          ...prev,
+          openalex_author: { value: authorId, status: 'valid', error: '' },
+        }));
+      } else {
+        setTracking(prev => ({
+          ...prev,
+          openalex_author: { value: authorId, status: 'error', error: getString('discovery-field-openalex-not-found') },
+        }));
+      }
+    } catch {
+      setTracking(prev => ({
+        ...prev,
+        openalex_author: { value: authorId, status: 'error', error: getString('discovery-field-openalex-not-found') },
+      }));
+    }
+  }, [name]);
+
+  const validateOpenAlexInstitution = useCallback(async (institutionId: string) => {
+    if (!institutionId.trim()) return;
+    setTracking(prev => ({
+      ...prev,
+      openalex_institution: { value: institutionId, status: 'validating', error: '' },
+    }));
+    try {
+      const url = `https://api.openalex.org/institutions/${encodeURIComponent(institutionId)}`;
+      const response = await Zotero.HTTP.request('GET', url, {
+        headers: { Accept: 'application/json' } as any,
+        timeout: 15000,
+        errorDelayMax: 0,
+      } as any);
+      if (response.status === 200 && response.responseText) {
+        const data = JSON.parse(response.responseText);
+        const displayName = data?.display_name || '';
+        if (displayName && !name) {
+          setName(displayName);
+        }
+        setTracking(prev => ({
+          ...prev,
+          openalex_institution: { value: institutionId, status: 'valid', error: '' },
+        }));
+      } else {
+        setTracking(prev => ({
+          ...prev,
+          openalex_institution: { value: institutionId, status: 'error', error: getString('discovery-field-openalex-not-found') },
+        }));
+      }
+    } catch {
+      setTracking(prev => ({
+        ...prev,
+        openalex_institution: { value: institutionId, status: 'error', error: getString('discovery-field-openalex-not-found') },
+      }));
+    }
+  }, [name]);
 
   const handleSave = useCallback(async () => {
     if (!name.trim()) {
@@ -59,13 +231,24 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
     setSaving(true);
     setError(null);
     try {
-      // Build metadata from extra fields that have values
       const metadata: Record<string, any> = {};
       for (const [key, val] of Object.entries(extraFields)) {
         if (val.trim()) {
           const fieldDef = ENTITY_EXTRA_FIELDS[entityType]?.find(f => f.key === key);
           metadata[key] = fieldDef?.type === 'number' ? Number(val) : val.trim();
         }
+      }
+      // Include tracking config
+      const trackingData: Record<string, string> = {};
+      const labelKeys = TRACKING_LABEL_KEYS[entityType] || {};
+      for (const [fieldId, state] of Object.entries(tracking)) {
+        const entry = fieldId as TrackingFieldId;
+        if (state.value.trim() && labelKeys[entry]) {
+          trackingData[entry] = state.value.trim();
+        }
+      }
+      if (Object.keys(trackingData).length > 0) {
+        metadata.tracking = trackingData;
       }
       const ok = await onSave({
         domainId,
@@ -83,7 +266,7 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
     } finally {
       setSaving(false);
     }
-  }, [name, description, entityType, domainId, extraFields, onSave]);
+  }, [name, description, entityType, domainId, extraFields, tracking, onSave]);
 
   const extraFieldDefs = ENTITY_EXTRA_FIELDS[entityType] || [];
 
@@ -160,6 +343,81 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
               ))}
             </div>
           )}
+
+          {/* Tracking fields */}
+          {(() => {
+            const labelKeys = TRACKING_LABEL_KEYS[entityType];
+            if (!labelKeys || (Object.keys(labelKeys).length === 0)) return null;
+            const fields: { id: TrackingFieldId; labelKey: string; placeholderKey: string; status: TrackingStatus; error: string }[] = [];
+            if (labelKeys.orcid) {
+              fields.push({
+                id: 'orcid',
+                labelKey: labelKeys.orcid,
+                placeholderKey: 'discovery-field-orcid-placeholder',
+                status: tracking.orcid.status,
+                error: tracking.orcid.error,
+              });
+            }
+            if (labelKeys.openalexAuthor) {
+              fields.push({
+                id: 'openalex_author',
+                labelKey: labelKeys.openalexAuthor,
+                placeholderKey: 'discovery-field-openalex-author-placeholder',
+                status: tracking.openalex_author.status,
+                error: tracking.openalex_author.error,
+              });
+            }
+            if (labelKeys.openalexInstitution) {
+              fields.push({
+                id: 'openalex_institution',
+                labelKey: labelKeys.openalexInstitution,
+                placeholderKey: 'discovery-field-openalex-institution-placeholder',
+                status: tracking.openalex_institution.status,
+                error: tracking.openalex_institution.error,
+              });
+            }
+            return (
+              <div className="discovery-form-extra-fields">
+                <div className="discovery-form-extra-fields-title">
+                  {getString('discovery-entity-tracking')}
+                </div>
+                {fields.map((field) => (
+                  <div key={field.id} className="discovery-form-extra-field-group">
+                    <label className="discovery-form-extra-field-label">
+                      {getString(field.labelKey)}
+                    </label>
+                    <div className="discovery-tracking-input-row">
+                      <input
+                        type="text"
+                        value={tracking[field.id].value}
+                        onChange={(e) => handleTrackingChange(field.id, e.target.value)}
+                        onBlur={() => {
+                          const val = tracking[field.id].value.trim();
+                          if (!val) return;
+                          if (field.id === 'orcid') validateOrcid(val);
+                          else if (field.id === 'openalex_author') validateOpenAlexAuthor(val);
+                          else if (field.id === 'openalex_institution') validateOpenAlexInstitution(val);
+                        }}
+                        placeholder={getString(field.placeholderKey)}
+                        className="discovery-form-extra-field-input"
+                      />
+                      {field.status === 'validating' && (
+                        <span className="discovery-tracking-status discovery-tracking-validating">
+                          {getString('discovery-field-orcid-validating')}
+                        </span>
+                      )}
+                      {field.status === 'valid' && (
+                        <span className="discovery-tracking-status discovery-tracking-valid">✓</span>
+                      )}
+                    </div>
+                    {field.status === 'error' && field.error && (
+                      <div className="discovery-tracking-error">{field.error}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
 
           {error && (
             <div className="leadero-form-error">{error}</div>

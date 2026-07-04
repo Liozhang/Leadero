@@ -2056,6 +2056,19 @@ discovery-field-deadline = Deadline
 discovery-field-amount = Amount
 discovery-field-program-code = Program Code
 
+# Discovery entity tracking fields
+discovery-field-orcid = ORCID iD
+discovery-field-orcid-placeholder = 0000-0001-XXXX-XXXX
+discovery-field-orcid-validating = Validating...
+discovery-field-orcid-not-found = ORCID not found
+discovery-field-orcid-invalid = Invalid ORCID format
+discovery-field-openalex-author = OpenAlex Author ID
+discovery-field-openalex-author-placeholder = A5023888390
+discovery-field-openalex-institution = OpenAlex Institution ID
+discovery-field-openalex-institution-placeholder = I40233095
+discovery-field-openalex-not-found = OpenAlex ID not found
+discovery-entity-tracking = External Data Source IDs
+
 # Discovery activity types
 discovery-activity-discovery = Discovery
 discovery-activity-milestone = Milestone
