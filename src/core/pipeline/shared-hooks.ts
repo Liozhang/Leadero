@@ -404,6 +404,21 @@ export function createOutlineHooks(): PhaseHooks {
       // Store sections in mutable for downstream section-writing phase.
       // Outline hasSubTasks: false, so runSubTasks won't be called for outline.
       (ctx.mutable as any)._outlineSections = sections.slice(0, MAX_SECTIONS);
+      // M-C: surface fallback case — if parseSections returned a single
+      // "Main Content" entry, the outline LLM didn't emit ## headers or **bold**
+      // section markers. Writing phase would then run as 1 giant subtask.
+      // Warn so the user knows the report structure may be off.
+      if (
+        sections.length === 1 &&
+        sections[0].title === "Main Content" &&
+        content.length > 100
+      ) {
+        const warnings = (ctx.state as any).mutable._stagnationWarnings ?? [];
+        warnings.push(
+          "Outline parsing fell back to single-section mode (no ## or ** section markers detected). Report structure may be undivided.",
+        );
+        (ctx.state as any).mutable._stagnationWarnings = warnings;
+      }
       return { output: content };
     },
   };

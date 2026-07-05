@@ -1494,7 +1494,12 @@ function verifyCitations(content: string, state: RunState): VerifyResult {
 
         const ctxStart = Math.max(0, offset - 50);
         const ctxEnd = Math.min(checkedContent.length, offset + fullMatch.length + 50);
-        const claimText = checkedContent.slice(ctxStart, ctxEnd);
+        // I-E: strip OTHER [[itemId:N]] markers from claimText before similarity.
+        // Without this, densely-cited passages overlap neighbors' markers,
+        // distorting the jaccard score and potentially misclassifying valid citations.
+        const claimText = checkedContent
+          .slice(ctxStart, ctxEnd)
+          .replace(/\[\[itemId:\d+\]\]/g, ' ');
 
         if (jaccardSimilarity(claimText, excerpt) < 0.1) {
           flaggedItemIds.add(itemId); lowSimCount++; return '';
