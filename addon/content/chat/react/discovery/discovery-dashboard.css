@@ -28,7 +28,8 @@
 .leadero-root .discovery-header-title {
   font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--fill-primary);
+  font-family: var(--font-display);
+  color: var(--leadero-brand);
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -80,6 +81,7 @@
 .leadero-root .discovery-section-heading {
   font-size: var(--text-base);
   font-weight: 600;
+  font-family: var(--font-display);
   color: var(--fill-primary);
   margin-bottom: var(--space-2);
 }
