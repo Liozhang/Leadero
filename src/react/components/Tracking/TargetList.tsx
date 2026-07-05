@@ -16,6 +16,7 @@ import { onBackendEvent } from '../../utils/bridge';
 import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
+import { TintedIcon } from '../ui/TintedIcon';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 
 interface Props {
@@ -142,9 +143,18 @@ export const TargetList: React.FC<Props> = ({
                   }}
                 >
                   <div className="tracking-target-card-header">
+                    <TintedIcon variant="item" size={36} title={t.itemType}>📄</TintedIcon>
                     <span className="tracking-target-name">
                       {t.title || t.url}
                     </span>
+                    <div className="tracking-target-stats">
+                      {changeCount > 0 && (
+                        <span className="tracking-target-change" title={getString('tracking-changes-count')}>{changeCount}</span>
+                      )}
+                      {(t.unreadCount ?? 0) > 0 && (
+                        <span className="tracking-target-unread">{t.unreadCount}</span>
+                      )}
+                    </div>
                     <div className="tracking-target-card-actions">
                       <span className={`tracking-status-badge ${statusClass}`}>
                         {getStatusLabel(isActive)}
@@ -189,9 +199,6 @@ export const TargetList: React.FC<Props> = ({
                   <div className="tracking-target-meta">
                     <span>
                       {getString('tracking-frequency-label')}: {getString(`tracking-frequency-${t.frequency ?? 'daily'}`) || t.frequency}
-                    </span>
-                    <span>
-                      {getString('tracking-changes-count')}: {changeCount}
                     </span>
                     <span>
                       {getString('tracking-last-checked')}:

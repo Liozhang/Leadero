@@ -94,6 +94,36 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ── TintedIcon item variant + 右侧 stats(TargetList) ── */
+.leadero-root .leadero-tinted-icon.item {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-size: var(--text-md);
+}
+.leadero-root .tracking-target-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex: 0 0 auto;
+  margin-right: var(--space-1);
+}
+.leadero-root .tracking-target-change {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fill-secondary);
+}
+.leadero-root .tracking-target-unread {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--text-on-accent);
+  background: var(--leadero-brand);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  min-width: 16px;
+  text-align: center;
+}
 .leadero-root .tracking-target-card-actions {
   display: flex;
   align-items: center;
