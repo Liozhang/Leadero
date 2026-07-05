@@ -323,5 +323,18 @@
     /* ── Literature Search 补全：暗色下 ring 提亮、yellow-text 可见 ── */
     --accent-blue-ring:   rgba(92, 196, 240, 0.25);
     --accent-yellow-text: #fbbf24;
+
+    /* ── 边界消融补全：tint token 暗色 override（原无 override，暗背景上偏淡）── */
+    --accent-blue-faint:  rgba(92, 196, 240, 0.08);
+    --accent-blue-subtle: rgba(92, 196, 240, 0.12);
+    --accent-blue-light:  rgba(92, 196, 240, 0.18);
+    --accent-blue-medium: rgba(92, 196, 240, 0.28);
+    --accent-purple-bg:   rgba(167, 139, 250, 0.18);
+    --type-method-bg:     rgba(96, 165, 250, 0.18);
+    --type-theory-bg:     rgba(167, 139, 250, 0.18);
+    --type-fact-bg:       rgba(74, 222, 128, 0.18);
+    --type-metric-bg:     rgba(251, 146, 60, 0.20);
+    --type-problem-bg:    rgba(248, 113, 113, 0.20);
+    --type-tool-bg:       rgba(34, 211, 238, 0.18);
   }
 }
