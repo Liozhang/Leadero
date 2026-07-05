@@ -137,6 +137,7 @@
 /* ── Results ── */
 .leadero-root .semantic-results-header {
   font-weight: 600;
+  font-family: var(--font-display);
   font-size: var(--text-base);
   margin-top: var(--space-1);
 }
@@ -228,7 +229,8 @@
 .leadero-root .semantic-onboarding-title {
   font-size: var(--text-base);
   font-weight: 600;
-  color: var(--accent-blue);
+  font-family: var(--font-display);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .semantic-onboarding-desc {

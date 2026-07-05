@@ -309,7 +309,8 @@
   margin: 0 0 var(--space-2);
   font-size: var(--text-md);
   font-weight: 600;
-  color: var(--fill-primary);
+  font-family: var(--font-display);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .pipeline-editor-meta {
@@ -401,6 +402,7 @@
   margin: 0 0 var(--space-2);
   font-size: var(--text-md);
   font-weight: 600;
+  font-family: var(--font-display);
 }
 
 .leadero-root .pipeline-detail-meta {

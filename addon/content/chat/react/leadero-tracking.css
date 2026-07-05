@@ -37,8 +37,9 @@
   flex: 1 1 auto;
   font-size: var(--text-lg);
   font-weight: 600;
+  font-family: var(--font-display);
   letter-spacing: 0.01em;
-  color: var(--fill-primary);
+  color: var(--leadero-brand);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

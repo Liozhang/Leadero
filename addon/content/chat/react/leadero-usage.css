@@ -35,6 +35,7 @@
 .leadero-root .usage-content-header h2 {
   font-size: var(--text-xl);
   font-weight: 700;
+  font-family: var(--font-display);
   margin: 0 0 var(--space-1) 0;
   color: var(--fill-primary);
 }

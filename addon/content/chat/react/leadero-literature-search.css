@@ -203,6 +203,7 @@
 .leadero-root .lit-result-title {
   font-size: var(--text-base);
   font-weight: 600;
+  font-family: var(--font-display);
   color: var(--accent-blue);
   line-height: 1.4;
   margin-bottom: var(--space-1);
