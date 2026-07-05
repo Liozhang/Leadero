@@ -46,6 +46,7 @@ class AgentEngine {
   private static readonly MAX_SUMMARIZE_FAILURES = 3;
   private static readonly MAX_ERROR_INJECTIONS = 2;
   private static readonly MAX_500_RETRIES = 1;
+  private static readonly MAX_EMPTY_CONTENT_RETRIES = 2;
 
   // ── Extracted sub-modules ──────────────────────────────
   private readonly stateMachine = new AgentStateMachine();
@@ -69,6 +70,7 @@ class AgentEngine {
   private _contextWarningSent = false;
   private consecutiveErrorInjections = 0;
   private http500RetryCount = 0;
+  private consecutiveEmptyContent = 0;
   /** Last known real promptTokens from API response, for accurate context trigger. */
   private _lastPromptTokens = 0;
   private _lastTotalChars = 0;
@@ -199,6 +201,7 @@ class AgentEngine {
     this._contextWarningSent = false;
     this.consecutiveErrorInjections = 0;
     this.http500RetryCount = 0;
+    this.consecutiveEmptyContent = 0;
     this._lastPromptTokens = 0;
     this._lastTotalChars = 0;
 
@@ -922,6 +925,28 @@ class AgentEngine {
       // No tool calls - this is the final response
       input.onIteration?.(currentIteration, { status: "responding" });
       const finalContent = response.content || "";
+
+      // C-Bug1: Detect empty LLM response (no content, no tool calls).
+      // If the model returns an empty string, retry up to MAX_EMPTY_CONTENT_RETRIES
+      // times with a follow-up prompt. Prevents silent empty phase outputs that
+      // propagate downstream as invalid investigation/writing results.
+      if (finalContent.trim().length === 0 && !(response.toolCalls && response.toolCalls.length > 0)) {
+        this.consecutiveEmptyContent++;
+        if (this.consecutiveEmptyContent <= AgentEngine.MAX_EMPTY_CONTENT_RETRIES) {
+          messages.push({
+            role: "user",
+            content: "Your previous response was empty. Please provide a substantive response with your findings.",
+          });
+          continue;
+        }
+        // Exhausted retries — fall through and return empty content with a warning
+        this.updateState({
+          status: "error",
+          lastError: `[Warning] Empty LLM response after ${this.consecutiveEmptyContent} attempts — returning empty content`,
+        });
+      } else {
+        this.consecutiveEmptyContent = 0;
+      }
 
       this.updateState({ status: "idle" });
 
