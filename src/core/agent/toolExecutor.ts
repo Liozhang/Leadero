@@ -179,6 +179,11 @@ export async function runToolCallsConcurrently(
             arguments: parsedArgs,
           });
 
+          // C-Bug2: Reset idle timer after tool execution completes.
+          // Without this, long-running tools (>idleTimeoutMs) cause the pipeline
+          // to cancel during the NEXT LLM call because the idle timer wasn't reset.
+          onIdleReset?.();
+
           return toolResult;
         } catch (e: any) {
           progressTracker.fail(progressId, String(e));
@@ -195,6 +200,10 @@ export async function runToolCallsConcurrently(
             result: errorResult.result,
             arguments: {},
           });
+
+          // C-Bug2: Reset idle timer after tool execution fails too.
+          onIdleReset?.();
+
           return errorResult;
         }
       }),
