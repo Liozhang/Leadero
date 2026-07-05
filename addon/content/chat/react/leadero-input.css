@@ -246,11 +246,20 @@
 }
 
 /* ==================== ChatInput (unified with toolbar) ==================== */
-/* Outer container — no independent card style, lives inside .leadero-input-area */
+/* Outer container — single card (border + shadow + radius), toolbar 浮动在内 */
 .leadero-root .chat-input-container {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .chat-input-container:focus-within {
+  border-color: var(--accent-blue);
+  box-shadow: var(--shadow-sm), 0 0 0 3px var(--accent-blue-ring);
 }
 
 /* Inner body */
@@ -261,15 +270,14 @@
   position: relative;
 }
 
-/* Textarea — borderless with shadow ring, larger radius */
+/* Textarea — borderless, lives inside .chat-input-container card (focus 由 container :focus-within 接管) */
 .leadero-root .chat-input {
   width: 100%;
   box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  background-color: var(--fill-senary);
+  background-color: transparent;
   border: none;
-  box-shadow: 0 0 0 1px var(--fill-quinary);
   border-radius: var(--radius-lg);
   outline: none;
   resize: none;
@@ -279,13 +287,9 @@
   max-height: 200px;
   color: var(--fill-primary);
   caret-color: var(--fill-primary);
-  transition: box-shadow var(--transition-fast);
 }
 .leadero-root .chat-input::placeholder { color: var(--fill-tertiary); }
 .leadero-root .chat-input:disabled { opacity: 0.5; }
-.leadero-root .chat-input:focus {
-  box-shadow: var(--focus-ring);
-}
 
 /* Floating buttons inside input — anchored to bottom-right */
 .leadero-root .chat-input-float {
