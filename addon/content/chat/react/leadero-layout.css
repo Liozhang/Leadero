@@ -117,9 +117,14 @@
   font-size: var(--text-base);
 }
 
-/* Standalone window: same background as sidebar */
+/* Standalone window: material-background 区分侧栏（双模式差异化 #5）+ 内容居中收窄（书页感）*/
 .leadero-root .leadero-chat-root[data-window] {
-  background-color: var(--material-sidepane);
+  background-color: var(--material-background);
+}
+.leadero-root .leadero-chat-root[data-window] .leadero-content {
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
 }
 
 .leadero-root .leadero-content {
@@ -138,15 +143,7 @@
 
 /* Shimmer text */
 .leadero-root .shimmer-text {
-  background: linear-gradient(90deg,
-    var(--fill-tertiary) 30%,
-    var(--fill-primary) 50%,
-    var(--fill-tertiary) 70%
-  );
-  background-size: 200% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--fill-primary);
   animation: leadero-shimmer 1.4s linear 3;
   animation-fill-mode: forwards;
 }

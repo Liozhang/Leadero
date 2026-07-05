@@ -7,7 +7,6 @@
 
 /* Enhanced citation blocks */
 .leadero-root .leadero-markdown .citation-author-year {
-  border-left: 2px solid var(--doc-citation-border);
   background-color: var(--doc-citation-bg);
   color: var(--accent-blue);
 }
@@ -16,10 +15,6 @@
 }
 
 /* Enhanced tables */
-.leadero-root .leadero-markdown table {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
 .leadero-root .leadero-markdown table th {
   background-color: var(--doc-table-header-bg);
   position: sticky;
@@ -43,7 +38,7 @@
   left: 0;
   right: 0;
   height: 60px;
-  background: linear-gradient(transparent, var(--bubble-bg));
+  background: var(--bubble-bg);
   pointer-events: none;
 }
 .leadero-root .leadero-collapsible-toggle {
@@ -84,8 +79,6 @@
   font-style: italic;
   color: var(--fill-tertiary);
   text-align: center;
-  border-radius: var(--radius-md);
-  background: var(--fill-senary);
 }
 
 .leadero-root .leadero-system-message.leadero-system-error {
@@ -98,9 +91,9 @@
   font-style: normal;
   color: var(--fill-secondary);
   text-align: left;
-  background: var(--fill-senary);
-  border-left: 3px solid var(--fill-quarternary);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--fill-quinary);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1-5) var(--space-3);
   margin: var(--space-2) 0;
 }
 
@@ -114,8 +107,7 @@
 
 .leadero-root .leadero-shimmer-line {
   height: 12px;
-  background: linear-gradient(90deg, var(--fill-senary) 25%, var(--fill-quinary) 50%, var(--fill-senary) 75%);
-  background-size: 200% 100%;
+  background: var(--fill-senary);
   animation: leadero-shimmer 1.5s ease-in-out infinite;
   border-radius: var(--radius-sm);
 }
@@ -133,7 +125,7 @@
   color: var(--user-bubble-text);
   user-select: text;
   cursor: default;
-  transition: filter var(--transition-fast);
+  transition: background-color var(--transition-fast);
   position: relative;
 }
 
@@ -199,9 +191,6 @@
   font-size: var(--text-2xs);
   white-space: pre-wrap;
   word-break: break-all;
-  background-color: var(--fill-senary);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
 }
 
 .leadero-root .leadero-model-response-actions {
@@ -276,7 +265,7 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   cursor: pointer;
-  border: 1px solid var(--fill-quinary);
+  border: none;
   background: transparent;
   color: var(--fill-primary);
   transition: background-color var(--transition-fast);
@@ -312,9 +301,8 @@
 }
 
 @keyframes leadero-shimmer {
-  0% { background-position: 200% 0; }
-  85% { background-position: -200% 0; }
-  100% { background-position: 0% 0; }
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
 }
 
 /* ==================== Scroll Down Button ==================== */
@@ -392,9 +380,9 @@
 /* ── Migrated from utilities.css ── */
 /* ==================== MessageItem ==================== */
 .leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: var(--space-1-5); margin-top: var(--space-1-5); }
-.leadero-root .message-edit-btn { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: 1px solid var(--fill-quarternary); background: transparent; color: var(--fill-secondary); }
+.leadero-root .message-edit-btn { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: none; background: transparent; color: var(--fill-secondary); }
 .leadero-root .message-edit-btn:hover { background-color: var(--fill-quinary); }
-.leadero-root .message-edit-btn.save { background-color: var(--accent-blue); color: var(--text-on-accent); border-color: var(--accent-blue); }
+.leadero-root .message-edit-btn.save { background-color: var(--accent-blue); color: var(--text-on-accent); }
 .leadero-root .message-edit-btn.cancel { color: var(--fill-tertiary); }
 
 /* ── Migrated from utilities.css ── */

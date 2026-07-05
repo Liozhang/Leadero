@@ -42,12 +42,12 @@
   background: var(--user-bubble-bg);
   color: var(--user-bubble-text);
   cursor: default;
-  transition: filter var(--transition-fast);
+  transition: background-color var(--transition-fast);
   overflow: hidden;
   min-width: 0;
 }
 .leadero-root .leadero-user-row .leadero-user-request:hover {
-  filter: brightness(0.92);
+  background-color: var(--accent-blue-light);
 }
 
 /* ==================== User Request — Attachment Chips ==================== */
@@ -104,38 +104,7 @@
   border: 1px solid var(--fill-quinary);
 }
 
-/* User bubble context: invert attachment chips for accent background */
-.leadero-root .leadero-user-request .msg-att-chip {
-  background-color: var(--text-on-accent-faint);
-  border: 1px solid var(--text-on-accent-faint);
-  color: var(--text-on-accent-high);
-}
-.leadero-root .leadero-user-request .msg-att-chip-icon {
-  color: var(--text-on-accent-medium);
-}
-.leadero-root .leadero-user-request .msg-att-chip-text {
-  color: var(--text-on-accent-high);
-}
-.leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
-  background-color: var(--text-on-accent-faint);
-  border: 1px solid var(--text-on-accent-faint);
-  border-left: 2px solid var(--text-on-accent-medium);
-}
-.leadero-root .leadero-user-request-attachments .quote-chip-icon {
-  color: var(--text-on-accent-medium);
-}
-.leadero-root .leadero-user-request-attachments .quote-chip-text {
-  color: var(--text-on-accent-high);
-}
-.leadero-root .leadero-user-request-attachments .quote-chip-meta {
-  color: var(--text-on-accent-medium);
-}
-.leadero-root .leadero-user-request .msg-att-chip.image-att-chip,
-.leadero-root .leadero-user-request .msg-att-chip.file-att-chip,
-.leadero-root .leadero-user-request .msg-att-chip.item-att-chip {
-  background-color: var(--text-on-accent-faint);
-  border: 1px solid var(--text-on-accent-faint);
-}
+/* 边界消融 #1: 用户气泡改为淡 tint（非 accent 实心），chip 无需反色覆盖——用中性样式即可（见上 image/file/item chips）*/
 
 /* Assistant message — left-aligned with card */
 .leadero-root .leadero-assistant-row {

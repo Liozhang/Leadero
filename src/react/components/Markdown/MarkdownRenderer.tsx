@@ -141,7 +141,6 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
 
   const markdown = (
     <ReactMarkdown
-      className={`leadero-markdown ${themeClass} ${className || ''}`}
       remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema], rehypeKatex]}
       components={componentsMap}
@@ -150,5 +149,5 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
     </ReactMarkdown>
   );
 
-  return <CollapsibleBlock streaming={streaming}><div ref={containerRef}>{markdown}</div></CollapsibleBlock>;
+  return <CollapsibleBlock streaming={streaming}><div ref={containerRef} className={`leadero-markdown ${themeClass} ${className || ''}`}>{markdown}</div></CollapsibleBlock>;
 });

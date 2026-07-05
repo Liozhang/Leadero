@@ -84,21 +84,17 @@
 .leadero-root .usage-options-bar .leadero-btn.active {
   background: var(--accent-blue);
   color: var(--text-on-accent);
-  border-color: var(--accent-blue);
 }
 
 .leadero-root .usage-range-bar .leadero-btn.active {
   background: var(--accent-blue);
   color: var(--text-on-accent);
-  border-color: var(--accent-blue);
 }
 
 /* ── Heatmap ── */
 .leadero-root .usage-heatmap-section {
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
+  background: var(--fill-quinary);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   padding: var(--space-5);
 }
 
@@ -310,8 +306,7 @@
 .leadero-root .usage-bar-legend {
   display: flex;
   gap: var(--space-4);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--fill-quinary);
+  margin-top: var(--space-3);
 }
 
 .leadero-root .usage-bar-legend-item {
@@ -360,25 +355,21 @@
   display: flex;
   gap: 0;
   justify-content: flex-start;
-  border-bottom: 2px solid var(--fill-quinary);
   margin-bottom: var(--space-6);
 }
 
-/* Tab modifier on leadero-btn — override base border/background for underline style */
+/* Tab modifier on leadero-btn — override base border/background for background style */
 .leadero-root .usage-dashboard-tab {
   padding: var(--space-3) var(--space-5) var(--space-4);
   font-size: var(--text-base);
   border: none;
   background: transparent;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
 }
 
 .leadero-root .usage-dashboard-tab.active {
-  background: transparent;
+  background: var(--accent-blue-bg);
   color: var(--fill-primary);
   font-weight: 600;
-  border-bottom-color: var(--accent-blue);
 }
 
 /* ── Empty State Compact modifier (use with .leadero-empty) ── */
@@ -406,8 +397,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--fill-quinary);
+  margin-bottom: var(--space-4);
 }
 .leadero-root .profile-loaded-title {
   margin: 0;
@@ -459,8 +449,6 @@
 /* Side column shared */
 .leadero-root .profile-side-left .profile-section,
 .leadero-root .profile-side-right .profile-section {
-  background: var(--fill-senary);
-  border-radius: var(--radius-lg);
   padding: var(--space-3);
 }
 
@@ -473,15 +461,13 @@
   line-height: 1.6;
   color: var(--fill-primary);
   padding: var(--space-3);
-  background: var(--fill-senary);
-  border-radius: var(--radius-lg);
 }
 .leadero-root .profile-fact-item {
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--fill-primary);
   padding: var(--space-1-5) var(--space-2);
-  background: var(--fill-quarternary);
+  background: var(--fill-quinary);
   border-radius: var(--radius-sm);
   word-break: break-word;
 }
@@ -496,8 +482,6 @@
   color: var(--fill-secondary);
   line-height: 1.5;
   padding: var(--space-2);
-  background: var(--fill-quarternary);
-  border-radius: var(--radius-sm);
 }
 
 /* Full-width dimensions grid */
@@ -525,20 +509,18 @@
   margin-bottom: var(--space-2-5);
 }
 
-/* Summary card — fill-senary paper feel */
+/* Summary card — no background for flat layout */
 .leadero-root .profile-overall-text {
   font-size: var(--text-base);
   line-height: 1.6;
   color: var(--fill-primary);
   padding: var(--space-3);
-  background: var(--fill-senary);
-  border-radius: var(--radius-lg);
 }
 
 /* Dimension items */
 .leadero-root .profile-dimension {
   padding: var(--space-2) var(--space-3);
-  background: var(--fill-senary);
+  background: var(--fill-quinary);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-1-5);
 }
@@ -586,8 +568,7 @@
 .leadero-root .profile-status-bar {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--fill-quinary);
+  margin-top: var(--space-3);
 }
 
 .leadero-root .profile-phase-label {

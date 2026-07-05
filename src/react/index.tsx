@@ -18,6 +18,7 @@ import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
 import { LiteratureSearchDashboard } from './components/LiteratureSearch/LiteratureSearchDashboard';
 import PipelineDashboard from './components/Pipeline/PipelineDashboard';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { loadKatexStyles } from './utils/loadKatexStyles';
 
 /* Bundle CSS as raw strings via webpack asset/source.
@@ -113,9 +114,11 @@ function mountDashboard(
 
   const wrapped = (
     <Provider store={store}>
-      <ErrorBoundary fallbackMessage={fallbackMessage}>
-        {element}
-      </ErrorBoundary>
+      <ConfirmProvider>
+        <ErrorBoundary fallbackMessage={fallbackMessage}>
+          {element}
+        </ErrorBoundary>
+      </ConfirmProvider>
     </Provider>
   );
 
@@ -176,7 +179,7 @@ function mountElement(container: HTMLElement, element: React.ReactNode, label: s
   }
 
   const store = getStore();
-  const wrapped = <Provider store={store}>{element}</Provider>;
+  const wrapped = <Provider store={store}><ConfirmProvider>{element}</ConfirmProvider></Provider>;
 
   try {
     const root = createRoot(container);

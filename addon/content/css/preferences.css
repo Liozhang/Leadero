@@ -291,8 +291,6 @@ input[type="checkbox"][disabled] + [data-l10n-id] {
   margin-top: var(--pref-space-md);
   margin-bottom: var(--pref-space-sm);
   padding: var(--pref-space-xs) var(--pref-space-sm);
-  border-bottom: 1px solid var(--fill-quinary);
-  padding-bottom: 6px;
   cursor: pointer;
   user-select: none;
   justify-content: space-between;
@@ -330,10 +328,8 @@ groupbox + groupbox > label > h2 {
   font-size: var(--pref-font-size-small);
   font-weight: 600;
   color: var(--fill-secondary);
-  margin-top: var(--pref-space-1-5);
+  margin-top: var(--pref-space-2);
   margin-bottom: var(--pref-space-2xs);
-  padding-top: var(--pref-space-1-5);
-  border-top: 1px solid var(--fill-quarternary);
 }
 
 .pref-description {
@@ -573,17 +569,14 @@ checkbox {
 .adapter-openai {
   background-color: var(--adapter-openai-bg);
   color: var(--adapter-openai-color);
-  border: 1px solid var(--adapter-openai-border);
 }
 .adapter-anthropic {
   background-color: var(--adapter-anthropic-bg);
   color: var(--adapter-anthropic-color);
-  border: 1px solid var(--adapter-anthropic-border);
 }
 .adapter-google {
   background-color: var(--adapter-google-bg);
   color: var(--adapter-google-color);
-  border: 1px solid var(--adapter-google-border);
 }
 .model-info-label {
   font-size: var(--pref-font-size-small);
@@ -622,10 +615,8 @@ checkbox {
   font-size: var(--pref-font-size-base);
   font-weight: 600;
   color: var(--fill-secondary);
-  padding-bottom: var(--pref-space-1-5);
   margin-bottom: var(--pref-space-1-5);
   margin-top: var(--pref-space-xs);
-  border-bottom: 1px solid var(--fill-quinary);
 }
 
 /* ========== Modal Overlay ========== */
@@ -751,10 +742,8 @@ checkbox {
   font-size: var(--pref-font-size-base);
   font-weight: 600;
   color: var(--fill-secondary);
-  padding-bottom: var(--pref-space-1-5);
   margin-bottom: var(--pref-space-1-5);
   margin-top: var(--pref-space-xs);
-  border-bottom: 1px solid var(--fill-quinary);
 }
 
 /* Section toggle (clickable header for collapsible sections) */
@@ -813,8 +802,6 @@ checkbox {
   font-weight: 600;
   color: var(--fill-secondary);
   margin-bottom: var(--pref-space-min);
-  padding-bottom: var(--pref-space-min);
-  border-bottom: 1px solid var(--fill-quarternary);
 }
 .pref-prompts-view-content {
   font-size: var(--pref-font-size-base);
@@ -827,8 +814,7 @@ checkbox {
   font-family: monospace;
   font-size: var(--pref-font-size-small);
   color: var(--fill-primary);
-  background: var(--material-background);
-  border: 1px solid var(--fill-quarternary);
+  background: var(--fill-quinary);
   border-radius: var(--pref-radius-base);
   padding: var(--pref-space-xs);
   margin: 0;
@@ -841,7 +827,6 @@ checkbox {
 /* ========== API Key Collapsible Groups ========== */
 .pref-api-group {
   margin-top: var(--pref-space-1-5);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--pref-radius-base);
   overflow: hidden;
 }
@@ -853,7 +838,7 @@ checkbox {
   padding: var(--pref-space-xs) var(--pref-space-sm);
   cursor: pointer;
   user-select: none;
-  background: var(--material-mix-quinary);
+  background: var(--fill-quinary);
   transition: background var(--pref-transition-fast);
 }
 
@@ -886,9 +871,7 @@ checkbox {
 /* ========== About Card ========== */
 .pref-about-card {
   padding: var(--pref-space-sm) var(--pref-space-md);
-  border: 1px solid var(--fill-quarternary);
   border-radius: var(--pref-radius-lg);
-  background: var(--material-background);
   margin-top: var(--pref-space-min);
 }
 .pref-about-header {
@@ -1076,9 +1059,9 @@ richlistitem[selected] > div .list-row-clone:active {
 .tool-list-container {
   max-height: 200px;
   overflow-y: auto;
-  border: 1px solid var(--fill-quarternary);
   border-radius: var(--pref-radius-base);
   padding: var(--pref-space-min);
+  background: var(--fill-quinary);
 }
 .tool-checkbox-row {
   display: flex;
@@ -1092,17 +1075,15 @@ richlistitem[selected] > div .list-row-clone:active {
 }
 
 /* ========== Parent-Child Settings Grouping ========== */
-/* Parent-child settings grouping — left border indicates ownership */
+/* Parent-child settings grouping — indentation only */
 .pref-sub-settings {
   margin-inline-start: var(--pref-indent);
   padding-inline-start: var(--pref-space-sm);
-  border-inline-start: 2px solid var(--fill-quinary);
 }
 
 /* ========== Brain Risk-Informed Warning ========== */
 /* Brain token warning acceptance card */
 .pref-warning-accept {
-  border-left: 3px solid var(--accent-yellow);
   padding-left: var(--pref-space-sm);
   margin-bottom: var(--pref-space-sm);
   padding-top: var(--pref-space-min);

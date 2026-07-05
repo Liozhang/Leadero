@@ -188,16 +188,13 @@
   --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
   --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
 
-  /* ── Window background: Leadero identity ── */
-  --leadero-window-bg: #e6e2dc;
-
   /* ── Message bubbles ── */
   /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
   --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
-  /* User bubble: Zotero accent color = "this is my message" */
-  --user-bubble-bg: var(--color-accent);
-  --user-bubble-text: var(--text-on-accent);
+  /* User bubble: 极淡 accent tint（边界消融 #1，替代实心 accent 色块）*/
+  --user-bubble-bg: var(--accent-blue-bg);
+  --user-bubble-text: var(--fill-primary);
 
   /* ── Text on accent/solid backgrounds ── */
   --text-on-accent: #ffffff;
@@ -326,5 +323,24 @@
     /* ── Literature Search 补全：暗色下 ring 提亮、yellow-text 可见 ── */
     --accent-blue-ring:   rgba(92, 196, 240, 0.25);
     --accent-yellow-text: #fbbf24;
+
+    /* ── 边界消融补全：tint token 暗色 override（原无 override，暗背景上偏淡）── */
+    --accent-blue-faint:  rgba(92, 196, 240, 0.08);
+    --accent-blue-subtle: rgba(92, 196, 240, 0.12);
+    --accent-blue-light:  rgba(92, 196, 240, 0.18);
+    --accent-blue-medium: rgba(92, 196, 240, 0.28);
+    --accent-purple-bg:   rgba(167, 139, 250, 0.18);
+    --type-method-bg:     rgba(96, 165, 250, 0.18);
+    --type-theory-bg:     rgba(167, 139, 250, 0.18);
+    --type-fact-bg:       rgba(74, 222, 128, 0.18);
+    --type-metric-bg:     rgba(251, 146, 60, 0.20);
+    --type-problem-bg:    rgba(248, 113, 113, 0.20);
+    --type-tool-bg:       rgba(34, 211, 238, 0.18);
+    /* accent-blue alpha 补全（Brain 等级标识暗色可见）*/
+    --accent-blue-soft:    rgba(92, 196, 240, 0.28);
+    --accent-blue-strong:  rgba(92, 196, 240, 0.55);
+    --accent-blue-intense: rgba(92, 196, 240, 0.70);
+    --accent-blue-vivid:   rgba(92, 196, 240, 0.80);
+    --accent-blue-dark:    #4fc3f7;
   }
 }

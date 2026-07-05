@@ -207,12 +207,13 @@
 .leadero-root .leadero-markdown li > p { margin-top: var(--space-4); }
 .leadero-root .leadero-markdown li + li { margin-top: 0.25em; }
 
-/* ── Blockquote (GitHub: 0.25em left border, muted color) ── */
+/* ── Blockquote (边界消融: 左色条 → bg tint) ── */
 .leadero-root .leadero-markdown blockquote {
   margin: 0;
-  padding: 0 1em;
+  padding: var(--space-1) var(--space-3);
   color: var(--fill-tertiary);
-  border-left: 0.25em solid var(--fill-quinary);
+  background-color: var(--fill-senary);
+  border-radius: var(--radius-sm);
   overflow-wrap: break-word;
 }
 .leadero-root .leadero-markdown blockquote > :first-child { margin-top: 0; }
@@ -355,7 +356,8 @@
   height: 2em;
   margin-top: -2em;
   position: relative;
-  background: linear-gradient(transparent, var(--fill-senary));
+  background: var(--fill-senary);
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -406,7 +408,6 @@
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
     --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
-    --leadero-window-bg: #2c2824;
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
     --accent-red-bg: rgba(220, 38, 38, 0.15);
     --accent-green-bg: rgba(34, 197, 94, 0.15);

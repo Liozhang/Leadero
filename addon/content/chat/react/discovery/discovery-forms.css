@@ -24,7 +24,6 @@
 /* ── Dialog header ── */
 .leadero-root .discovery-form-header {
   padding: var(--space-3-5) var(--space-4-5);
-  border-bottom: 1px solid var(--fill-quinary);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -70,7 +69,6 @@
 /* ── Footer / Actions (modifier on leadero-dialog-actions) ── */
 .leadero-root .discovery-form-actions {
   padding: var(--space-3) var(--space-4-5);
-  border-top: 1px solid var(--fill-quinary);
 }
 
 /* ── Extra fields container ── */
@@ -201,8 +199,7 @@
 /* ── Wizard summary card ── */
 .leadero-root .discovery-wizard-summary {
   padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
   background: var(--material-sidepane);
   margin-bottom: var(--space-4);
 }
@@ -235,7 +232,7 @@
   align-items: center;
   gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2-5);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--fill-senary);
   font-size: var(--text-xs);
   color: var(--fill-primary);
@@ -370,22 +367,20 @@
 .leadero-root .discovery-wizard-config-btn {
   font-size: var(--text-base);
   padding: var(--space-1) var(--space-2-5);
-  border: 1px solid var(--stroke-secondary);
   border-radius: var(--radius-sm);
   background: var(--fill-senary);
   color: var(--fill-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .leadero-root .discovery-wizard-config-btn:hover {
-  border-color: var(--accent-blue);
+  background: var(--fill-quinary);
   color: var(--accent-blue);
 }
 
 .leadero-root .discovery-wizard-config-btn.active {
   background: var(--accent-blue-bg);
-  border-color: var(--accent-blue);
   color: var(--accent-blue);
   font-weight: 500;
 }

@@ -78,7 +78,6 @@
 
 .leadero-root .lit-source-chip {
   padding: var(--space-1) var(--space-2-5);
-  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
   background: var(--fill-primary);
   color: var(--fill-secondary);
@@ -96,7 +95,6 @@
 .leadero-root .lit-source-chip.active {
   background: var(--accent-blue);
   color: var(--text-on-accent);
-  border-color: var(--accent-blue);
 }
 
 /* ==================== Results Header ==================== */
@@ -105,9 +103,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--fill-quarternary);
-  border-bottom: 1px solid var(--fill-quarternary);
+  padding: var(--space-3) 0;
+  margin-top: var(--space-2);
 }
 
 .leadero-root .lit-results-count {
@@ -161,24 +158,20 @@
 
 .leadero-root .lit-result-card {
   background: var(--fill-primary);
-  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.15s, background 0.15s;
+  transition: background 0.15s;
 }
 
 .leadero-root .lit-result-card:hover {
-  border-color: var(--accent-blue-ring);
+  background: var(--accent-blue-faint);
 }
 
 .leadero-root .lit-result-card.selected {
-  border-color: var(--accent-blue);
   background: var(--accent-blue-bg);
 }
 
 .leadero-root .lit-result-card.imported {
-  border-color: var(--accent-green);
   background: var(--accent-green-bg);
 }
 
@@ -336,7 +329,6 @@
   margin-top: var(--space-2);
   padding: var(--space-2-5) var(--space-3);
   background: var(--accent-blue-faint);
-  border-left: 2px solid var(--accent-blue);
   border-radius: var(--radius-sm);
 }
 
@@ -384,9 +376,8 @@
 }
 
 .leadero-root .lit-translation {
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
   padding-top: var(--space-2);
-  border-top: 1px dashed var(--fill-quarternary);
 }
 
 .leadero-root .lit-translation-text {

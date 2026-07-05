@@ -7,16 +7,14 @@
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-domain-card {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--material-sidepane);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 
 .leadero-root .discovery-domain-card:hover {
-  box-shadow: var(--shadow-md);
-  border-color: var(--accent-blue);
+  background: var(--fill-quinary);
 }
 
 .leadero-root .discovery-domain-list {
