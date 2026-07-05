@@ -154,14 +154,16 @@
   align-items: stretch;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-2-5);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   cursor: pointer;
-  background: var(--fill-quinary);
-  transition: background-color 0.15s ease;
+  background: var(--fill-senary);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .leadero-root .semantic-result-item:hover {
   background-color: var(--accent-blue-bg);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .semantic-result-main {
@@ -196,6 +198,7 @@
 
 .leadero-root .semantic-result-similarity {
   font-weight: 700;
+  font-family: var(--font-mono);
   font-size: var(--text-base);
   flex-shrink: 0;
 }
