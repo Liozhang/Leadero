@@ -336,5 +336,11 @@
     --type-metric-bg:     rgba(251, 146, 60, 0.20);
     --type-problem-bg:    rgba(248, 113, 113, 0.20);
     --type-tool-bg:       rgba(34, 211, 238, 0.18);
+    /* accent-blue alpha 补全（Brain 等级标识暗色可见）*/
+    --accent-blue-soft:    rgba(92, 196, 240, 0.28);
+    --accent-blue-strong:  rgba(92, 196, 240, 0.55);
+    --accent-blue-intense: rgba(92, 196, 240, 0.70);
+    --accent-blue-vivid:   rgba(92, 196, 240, 0.80);
+    --accent-blue-dark:    #4fc3f7;
   }
 }

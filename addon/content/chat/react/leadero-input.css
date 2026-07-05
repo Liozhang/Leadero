@@ -30,10 +30,10 @@
 .leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: 500; white-space: nowrap; }
 .leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
 .leadero-root .toast-close:hover { background-color: var(--fill-quinary); }
-.leadero-root .toast-info { border-left: 3px solid var(--accent-blue); }
-.leadero-root .toast-success { border-left: 3px solid var(--accent-green); }
-.leadero-root .toast-warning { border-left: 3px solid var(--accent-yellow); }
-.leadero-root .toast-error { border-left: 3px solid var(--accent-red); }
+.leadero-root .toast-info { background-color: var(--accent-blue-bg); }
+.leadero-root .toast-success { background-color: var(--accent-green-bg); }
+.leadero-root .toast-warning { background-color: var(--accent-yellow-bg); }
+.leadero-root .toast-error { background-color: var(--accent-red-bg); }
 
 /* ==================== AgentStatusBar ==================== */
 .leadero-root .chat-status {
@@ -212,12 +212,12 @@
 /* Custom Instructions chip (inline in input area) */
 .leadero-root .custom-instructions-chip {
   display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-3);
-  background-color: var(--accent-blue-bg); border: 1px solid rgba(46, 168, 229, 0.2);
+  background-color: var(--accent-blue-bg);
   border-radius: var(--radius-md); font-size: var(--text-xs); color: var(--accent-blue);
-  cursor: pointer; transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  cursor: pointer; transition: background-color var(--transition-fast);
   max-width: 100%; animation: leadero-chip-in 0.15s var(--ease-spring);
 }
-.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-blue-light); border-color: var(--accent-blue-medium); }
+.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-blue-light); }
 .leadero-root .custom-instructions-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .custom-instructions-chip-remove {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -343,7 +343,7 @@
 /* Send button ready glow pulse */
 @keyframes leadero-send-glow {
   0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
-  50% { box-shadow: 0 0 0 4px rgba(46, 168, 229, 0); }
+  50% { box-shadow: 0 0 0 4px transparent; }
 }
 .leadero-root .send-btn.ready {
   animation: leadero-send-glow 2s ease-in-out infinite;
@@ -412,9 +412,9 @@
 
 /* Pulse glow when a quote auto-arrives from PDF selection */
 @keyframes leadero-quote-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(46, 168, 229, 0.4); }
+  0% { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
   50% { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
-  100% { box-shadow: 0 0 0 0 rgba(46, 168, 229, 0); }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 .leadero-root .attachment-chip.quote-chip.quote-arrived {
   animation: leadero-attachment-in 0.2s var(--ease-spring), leadero-quote-pulse 0.8s ease-out 0.2s;
