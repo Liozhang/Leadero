@@ -9,8 +9,7 @@
   min-height: var(--discovery-graph-min-height);
   max-height: var(--discovery-graph-max-height);
   background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
