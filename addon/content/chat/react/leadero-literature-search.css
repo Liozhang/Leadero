@@ -157,10 +157,12 @@
 }
 
 .leadero-root .lit-result-card {
+  box-sizing: border-box;
   background: var(--fill-primary);
+  border-left: 3px solid transparent;
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
-  transition: background 0.15s;
+  transition: background 0.15s, border-left-color 0.15s;
 }
 
 .leadero-root .lit-result-card:hover {
@@ -169,10 +171,12 @@
 
 .leadero-root .lit-result-card.selected {
   background: var(--accent-blue-bg);
+  border-left-color: var(--accent-blue);
 }
 
 .leadero-root .lit-result-card.imported {
   background: var(--accent-green-bg);
+  border-left-color: var(--accent-green);
 }
 
 .leadero-root .lit-result-main {
