@@ -943,14 +943,26 @@ export const researchTaskPreset: PipelinePreset = {
       const { runSearchPipeline } = await import('../../search/SearchPipeline');
       state.report('Pre-search: expanding queries...');
 
-      const result = await runSearchPipeline({
-        query: config.question,
-        maxRounds: 2,
-        maxResultsPerRound: 15,
-        maxTotalResults: 30,
-        scoreThreshold: 40,
-        aiWeight: DEFAULT_AI_WEIGHT,
-      });
+      // I1: wrap with 60s timeout — if search provider hangs (network issue),
+      // pre-search would block afterInit forever, preventing pipeline from reaching
+      // savePhaseState/report. Timeout throws → caught by outer try/catch (non-blocking).
+      const PRE_SEARCH_TIMEOUT_MS = 60_000;
+      const result = await Promise.race([
+        runSearchPipeline({
+          query: config.question,
+          maxRounds: 2,
+          maxResultsPerRound: 15,
+          maxTotalResults: 30,
+          scoreThreshold: 40,
+          aiWeight: DEFAULT_AI_WEIGHT,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error(`Pre-search timeout (${PRE_SEARCH_TIMEOUT_MS}ms)`)),
+            PRE_SEARCH_TIMEOUT_MS,
+          ),
+        ),
+      ]);
 
       const papers = result?.papers || [];
       const metadata = result?.metadata;
