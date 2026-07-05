@@ -27,6 +27,7 @@ interface EnrichedTrackedItem {
   lastChecked: number;
   changeCount: number;
   unreadCount: number;
+  weeklyChange?: number;
 }
 
 async function getItemInfo(itemId: number): Promise<{
@@ -48,9 +49,12 @@ async function getItemInfo(itemId: number): Promise<{
 }
 
 async function enrichTrack(track: TrackedItem): Promise<EnrichedTrackedItem> {
-  const [info, unread] = await Promise.all([
+  const store = await import('../../core/tracking/TrackingStore');
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const [info, unread, weeklyChange] = await Promise.all([
     getItemInfo(track.itemId),
-    (await import('../../core/tracking/TrackingStore')).countUnreadEvents(track.itemId),
+    store.countUnreadEvents(track.itemId),
+    store.countEventsInTimeRange(track.itemId, sevenDaysAgo, Date.now()),
   ]);
   return {
     itemId: track.itemId,
@@ -62,6 +66,7 @@ async function enrichTrack(track: TrackedItem): Promise<EnrichedTrackedItem> {
     lastChecked: track.lastChecked,
     changeCount: track.changeCount,
     unreadCount: unread,
+    weeklyChange,
   };
 }
 
