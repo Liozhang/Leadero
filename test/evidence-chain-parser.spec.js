@@ -118,4 +118,17 @@ More text.
     expect(links).to.have.lengthOf(1);
     expect(links[0].claim).to.equal('First');
   });
+
+  // M-4: string-encoded evidenceItemId (some LLMs output numbers as strings)
+  it('accepts string-encoded evidenceItemId and coerces to number', function () {
+    const markdown = `<!-- claim-evidence-links -->
+\`\`\`json
+{"links": [{"claim": "String ID test", "evidenceItemId": "12345", "relation": "supports"}]}
+\`\`\`
+<!-- /claim-evidence-links -->`;
+    const links = parseClaimEvidenceLinks(markdown);
+    expect(links).to.have.lengthOf(1);
+    expect(links[0].evidenceItemId).to.equal(12345);
+    expect(typeof links[0].evidenceItemId).to.equal('number');
+  });
 });
