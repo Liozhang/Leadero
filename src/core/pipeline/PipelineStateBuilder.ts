@@ -129,6 +129,22 @@ export function buildPhaseState(
     }
   }
 
+  // D-P1-1: Wrap serialize() in try/catch — evidenceStore may contain
+  // entries with circular refs or toJSON() that throws on edge cases.
+  // Without this, a serialize failure aborts the entire checkpoint save,
+  // losing all pipeline state (phase outputs, subTask outputs, mutable).
+  let evidenceSerialized: string | undefined;
+  try {
+    evidenceSerialized = state.evidenceStore.serialize();
+  } catch (e) {
+    Zotero.debug(
+      "[Leadero] buildPhaseState: evidenceStore.serialize() failed: " +
+        e,
+    );
+    // Leave evidenceSerialized undefined — checkpoint saves without evidence
+    // (can be rehydrated from live store on next resume if needed)
+  }
+
   return {
     sessionId: state.sessionId,
     pipelineType: state.definition.type,
@@ -136,7 +152,7 @@ export function buildPhaseState(
     subTaskOutputs: state.subTaskOutputs,
     currentPhaseIndex: phaseIndex,
     currentSubIndex: subIndex,
-    evidenceSerialized: state.evidenceStore.serialize(),
+    evidenceSerialized,
     actionLog:
       state.actionLog.length > 200
         ? state.actionLog.slice(-200)
