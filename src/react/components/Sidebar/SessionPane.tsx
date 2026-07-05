@@ -325,6 +325,20 @@ export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
           </div>
         )}
       </div>
+
+      {/* Soul footer — 当前 soul 身份持续可见 */}
+      {activeAgentInfo && (
+        <div className="sidebar-soul-footer" onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}>
+          <span className="sidebar-soul-footer-avatar">{(activeSoulName || '?').charAt(0)}</span>
+          <div className="sidebar-soul-footer-info">
+            <span className="sidebar-soul-footer-name">{activeSoulName}</span>
+            {activeAgentInfo.description && (
+              <span className="sidebar-soul-footer-desc">{activeAgentInfo.description}</span>
+            )}
+          </div>
+          <ChevronDownIcon size={ICON.sm} className={`sidebar-soul-footer-arrow ${soulDropdownOpen ? 'open' : ''}`} />
+        </div>
+      )}
     </div>
   );
 }
