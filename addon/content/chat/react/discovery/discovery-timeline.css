@@ -5,7 +5,6 @@
   position: relative;
   padding-left: var(--space-5);
   margin-left: var(--space-1-5);
-  border-left: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .discovery-timeline-item {
