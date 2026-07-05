@@ -599,15 +599,15 @@
 }
 
 .leadero-root .lens-contradiction-card.type-direct {
-  background: linear-gradient(to right, var(--type-problem-bg) 0, var(--material-background) 4px, var(--material-background) 100%);
+  background-color: var(--type-problem-bg);
 }
 
 .leadero-root .lens-contradiction-card.type-medium {
-  background: linear-gradient(to right, var(--type-metric-bg) 0, var(--material-background) 4px, var(--material-background) 100%);
+  background-color: var(--type-metric-bg);
 }
 
 .leadero-root .lens-contradiction-card.type-cross_domain {
-  background: linear-gradient(to right, var(--type-theory-bg) 0, var(--material-background) 4px, var(--material-background) 100%);
+  background-color: var(--type-theory-bg);
 }
 
 .leadero-root .lens-contradiction-header {
