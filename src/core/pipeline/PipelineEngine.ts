@@ -237,13 +237,23 @@ class PipelineEngine {
         }
       }
 
-      const status: PipelineStatus =
-        errorMsg === "cancelled" ? "paused" : "failed";
-      await saveSession(sessionId, {
-        status,
-        error: errorMsg !== "cancelled" ? errorMsg : undefined,
-        updatedAt: Date.now(),
-      });
+      const isCancelled = errorMsg === "cancelled";
+      const status: PipelineStatus = isCancelled ? "paused" : "failed";
+
+      // I8: wrap saveSession in try/catch — don't let persistence failure mask the original error
+      try {
+        await saveSession(sessionId, {
+          status,
+          error: !isCancelled ? errorMsg : undefined,
+          updatedAt: Date.now(),
+        });
+      } catch (sessionErr) {
+        Zotero.debug(
+          `[Leadero] PipelineEngine: saveSession failed during error handling: ${
+            sessionErr instanceof Error ? sessionErr.message : String(sessionErr)
+          }`,
+        );
+      }
 
       if (queueId) {
         failQueue(
@@ -252,21 +262,21 @@ class PipelineEngine {
         );
       }
 
+      // I3: cancelled → stage 'paused'; real errors → stage 'error'
       onProgress?.({
         pipelineType: preset.definition.type,
-        stage: "error",
+        stage: isCancelled ? "paused" : "error",
         type: "detail",
-        detail:
-          errorMsg === "cancelled"
-            ? "Paused — can resume"
-            : `Error: ${errorMsg}`,
+        detail: isCancelled ? "Paused — can resume" : `Error: ${errorMsg}`,
         sessionId,
       });
 
+      // C2: signal failure via rejected flag + error in data so bridge can detect
       return {
         sessionId,
         pipelineType: preset.definition.type,
-        data: {},
+        rejected: !isCancelled,
+        data: isCancelled ? {} : { error: errorMsg, status: "failed" },
         completedAt: Date.now(),
       };
     } finally {
@@ -1223,18 +1233,23 @@ class PipelineEngine {
       // Index assignment (not push) — avoids duplicate accumulation on resume
       state.subTaskOutputs[phase.id][i] = result.content || "";
 
-      // Monitoring: track truncation reasons (iteration_limit / idle_timeout).
-      // Sub-task path does NOT pause on needsMore (unlike phase-level path above),
-      // so truncation here is silent. Surface it for diagnosis.
+      // C3: Sub-task truncation (needsMore) — surface as a warning so the user
+      // can see when a section/dimension was truncated by iteration_limit or
+      // idle_timeout. Full pause-and-resume would be ideal but requires sub-task
+      // checkpoint work; minimum fix is making the truncation visible.
       if (result.needsMore) {
         const subDiagReason = result.cancelled
           ? "idle_timeout"
           : "iteration_limit";
+        const truncationWarning = `Subtask #${i + 1} (${phase.id}) truncated (${subDiagReason}, iterations=${result.iterations ?? "?"}) — output may be incomplete`;
+        if (!state.mutable._stagnationWarnings)
+          state.mutable._stagnationWarnings = [];
+        state.mutable._stagnationWarnings.push(truncationWarning);
         state.onProgress?.({
           pipelineType: state.definition.type,
           stage: "executing",
           type: "detail",
-          detail: `[diagnostic] Subtask #${i + 1} (${phase.id}) truncated: ${subDiagReason}, iterations=${result.iterations ?? "?"}`,
+          detail: `[warning] ${truncationWarning}`,
           iteration: result.iterations,
           sessionId: state.sessionId,
         });
