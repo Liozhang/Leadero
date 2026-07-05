@@ -67,7 +67,8 @@
 .leadero-root .brain-nav-header {
   font-size: var(--text-xl);
   font-weight: 700;
-  color: var(--accent-blue);
+  font-family: var(--font-display);
+  color: var(--leadero-brand);
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-4);
   letter-spacing: -0.3px;
@@ -144,6 +145,7 @@
 .leadero-root .brain-content-header h2 {
   font-size: var(--text-xl);
   font-weight: 700;
+  font-family: var(--font-display);
   margin: 0 0 var(--space-1) 0;
   color: var(--fill-primary);
 }
@@ -374,6 +376,7 @@
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
+  font-family: var(--font-display);
   color: var(--fill-primary);
 }
 

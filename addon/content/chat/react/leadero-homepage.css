@@ -129,9 +129,10 @@
 .leadero-root .leadero-greeting {
   font-size: var(--text-xl);
   font-weight: 700;
+  font-family: var(--font-display);
   text-align: center;
   padding: var(--space-2);
-  color: var(--fill-primary);
+  color: var(--leadero-brand);
 }
 
 /* Tagline below globe */

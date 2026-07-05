@@ -397,6 +397,7 @@
 .leadero-root .leadero-empty-title {
   font-size: var(--text-lg);
   font-weight: 600;
+  font-family: var(--font-display);
   color: var(--fill-secondary);
   margin-bottom: var(--space-1);
 }
