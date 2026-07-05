@@ -10,6 +10,8 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
+import { highlightText } from '../../utils/highlight';
+import { escapeHtml } from '../../../utils/escapeHtml';
 import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
@@ -253,7 +255,10 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
                 </span>
               </div>
               {r.snippet && (
-                <div className="semantic-result-snippet">{r.snippet}</div>
+                <div
+                  className="semantic-result-snippet"
+                  dangerouslySetInnerHTML={{ __html: highlightText(escapeHtml(r.snippet), searchQuery) }}
+                />
               )}
             </div>
           ))}
