@@ -10,7 +10,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { discRequest } from '../../utils/discoveryBridge';
 import { getString } from '../../utils/locale';
-import { getEntityTypeLabel } from './constants';
+import { getEntityTypeLabel, getEntityIcon } from './constants';
+import { TintedIcon } from '../ui/TintedIcon';
 import { EvidenceList } from './EvidenceList';
 import { MiningConfigModal } from './MiningConfigModal';
 import { ContextMenu } from '../ui/ContextMenu';
@@ -162,15 +163,21 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
       {/* Entity Header */}
       <div className="discovery-entity-detail-header">
         <div className="discovery-entity-detail-name-row">
-          <span className="discovery-entity-type-badge">
-            {getEntityTypeLabel(entity.entity_type)}
-          </span>
+          <TintedIcon
+            variant={entity.entity_type.replace(/_/g, '-')}
+            size={36}
+            title={getEntityTypeLabel(entity.entity_type)}
+          >
+            {getEntityIcon(entity.entity_type)}
+          </TintedIcon>
           <span className="discovery-entity-detail-name">{entity.name}</span>
         </div>
 
         <div className="discovery-entity-detail-badges">
           <span className={`discovery-entity-confidence ${confidenceLevel}`}>
-            <span className="discovery-entity-confidence-dot" />
+            <span className="discovery-confidence-bar">
+              <span className={`discovery-confidence-fill ${confidenceLevel}`} style={{ width: `${confidencePct}%` }} />
+            </span>
             {confidencePct}%
           </span>
           {entity.is_in_library === 1 && (

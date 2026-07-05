@@ -12,7 +12,8 @@
 
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { getString } from '../../utils/locale';
-import { getEntityTypeLabel } from './constants';
+import { getEntityTypeLabel, getEntityIcon } from './constants';
+import { TintedIcon } from '../ui/TintedIcon';
 import { ContextMenu } from '../ui/ContextMenu';
 import { MoreVerticalIconSvg } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
@@ -72,9 +73,13 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
       <div className="entity-card-top-row">
         <div className="entity-card-name-col">
           <div className="entity-card-name-row">
-            <span className="discovery-entity-type-badge">
-              {getEntityTypeLabel(entity.entity_type)}
-            </span>
+            <TintedIcon
+              variant={entity.entity_type.replace(/_/g, '-')}
+              size={36}
+              title={getEntityTypeLabel(entity.entity_type)}
+            >
+              {getEntityIcon(entity.entity_type)}
+            </TintedIcon>
             <span
               className="common-name"
               onClick={onViewDetail ? () => onViewDetail(entity) : undefined}
@@ -89,7 +94,9 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
         <div className="discovery-entity-badges">
           {/* Confidence badge */}
           <span className={`discovery-entity-confidence ${confidenceLevel}`} title={`Confidence: ${confidencePct}%`}>
-            <span className="discovery-entity-confidence-dot" />
+            <span className="discovery-confidence-bar">
+              <span className={`discovery-confidence-fill ${confidenceLevel}`} style={{ width: `${confidencePct}%` }} />
+            </span>
             {confidencePct}%
           </span>
 

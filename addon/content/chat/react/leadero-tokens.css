@@ -182,6 +182,23 @@
   --discovery-edge-highlight: #3b82f6;
   --discovery-node-default: #94a3b8;
 
+  /* ── Discovery entity type bg (alpha 0.10,for TintedIcon 卡片/列表) ── */
+  --discovery-researcher-bg: rgba(59, 130, 246, 0.10);
+  --discovery-journal-bg: rgba(139, 92, 246, 0.10);
+  --discovery-technology-bg: rgba(16, 185, 129, 0.10);
+  --discovery-lab-bg: rgba(245, 158, 11, 0.10);
+  --discovery-institution-bg: rgba(239, 68, 68, 0.10);
+  --discovery-company-bg: rgba(236, 72, 153, 0.10);
+  --discovery-conference-bg: rgba(13, 148, 136, 0.10);
+  --discovery-funding-agency-bg: rgba(202, 138, 4, 0.10);
+  --discovery-dataset-bg: rgba(249, 115, 22, 0.10);
+  --discovery-opensource-project-bg: rgba(20, 184, 166, 0.10);
+  --discovery-key-paper-bg: rgba(129, 140, 248, 0.10);
+  --discovery-patent-bg: rgba(192, 38, 211, 0.10);
+  --discovery-standard-bg: rgba(100, 116, 139, 0.10);
+  --discovery-regulation-bg: rgba(168, 162, 158, 0.10);
+  --discovery-grant-bg: rgba(234, 88, 12, 0.10);
+
   /* ── Stroke / Border tokens ── */
   --stroke-secondary: var(--fill-quarternary);
 
@@ -356,5 +373,22 @@
     --leadero-brand: #e8a3a7;
     --leadero-brand-bg: rgba(232, 163, 167, 0.18);
     --leadero-brand-light: rgba(232, 163, 167, 0.22);
+
+    /* ── Discovery entity bg 暗色:提亮到 0.20(参照 accent 暗色)── */
+    --discovery-researcher-bg: rgba(59, 130, 246, 0.20);
+    --discovery-journal-bg: rgba(139, 92, 246, 0.20);
+    --discovery-technology-bg: rgba(16, 185, 129, 0.20);
+    --discovery-lab-bg: rgba(245, 158, 11, 0.20);
+    --discovery-institution-bg: rgba(239, 68, 68, 0.20);
+    --discovery-company-bg: rgba(236, 72, 153, 0.20);
+    --discovery-conference-bg: rgba(13, 148, 136, 0.20);
+    --discovery-funding-agency-bg: rgba(202, 138, 4, 0.20);
+    --discovery-dataset-bg: rgba(249, 115, 22, 0.20);
+    --discovery-opensource-project-bg: rgba(20, 184, 166, 0.20);
+    --discovery-key-paper-bg: rgba(129, 140, 248, 0.20);
+    --discovery-patent-bg: rgba(192, 38, 211, 0.20);
+    --discovery-standard-bg: rgba(100, 116, 139, 0.20);
+    --discovery-regulation-bg: rgba(168, 162, 158, 0.20);
+    --discovery-grant-bg: rgba(234, 88, 12, 0.20);
   }
 }

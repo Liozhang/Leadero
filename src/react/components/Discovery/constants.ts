@@ -36,6 +36,30 @@ export function getEntityTypeLabel(type: string): string {
   return entry ? getString(entry.labelKey) : type;
 }
 
+/** Emoji icon per entity type (for TintedIcon;后续可换 SVG) */
+const ENTITY_ICONS: Record<string, string> = {
+  researcher: '👤',
+  journal: '📰',
+  technology: '⚙️',
+  lab: '🧪',
+  institution: '🏛',
+  company: '🏢',
+  conference: '🎤',
+  funding_agency: '💰',
+  dataset: '🗄',
+  opensource_project: '💻',
+  key_paper: '📄',
+  patent: '📜',
+  standard: '📋',
+  regulation: '⚖️',
+  grant: '🎯',
+};
+
+/** Get emoji icon for an entity type */
+export function getEntityIcon(type: string): string {
+  return ENTITY_ICONS[type] || '📌';
+}
+
 // ── Sidebar navigation groups ──────────────────────────────────
 
 export const NAV_GROUPS: { id: string; labelKey: string; types: EntityType[] }[] = [
