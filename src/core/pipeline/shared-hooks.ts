@@ -352,8 +352,49 @@ export function createInvestigationHooks(options?: {
       return parts.join("\n\n");
     },
 
-    parseOutput: (content: string, _ctx: PhaseContext) => {
-      return { output: content };
+    parseOutput: (content: string, ctx: PhaseContext) => {
+      // B-P1: Build investigation subTasks from exploration dimension outputs.
+      // Exploration stores per-dimension outputs in subTaskOutputs["exploration"].
+      // Each entry becomes one investigation sub-task (deep-dive into that dimension).
+      const explorationOutputs =
+        ctx.subTaskOutputs["exploration"] ||
+        ctx.subTaskOutputs["deep-dive"] ||
+        {};
+      const dimEntries = Object.entries(explorationOutputs).filter(
+        ([, v]) => v && typeof v === "string" && v.trim().length > 0,
+      );
+
+      let subTasks: SubTaskDef[];
+
+      if (dimEntries.length > 0) {
+        subTasks = dimEntries.slice(0, MAX_DIMENSIONS).map(([idx, dimOutput], i) => {
+          const dims = parseDimensions(dimOutput, { inferTypes: true });
+          const dim = dims[0] || {
+            id: `dim-${idx}`,
+            label: `Dimension ${Number(idx) + 1}`,
+            suggestedEntityType: "custom" as const,
+            sampleQuery: "",
+            priority: 2,
+            origin: "ai-discovered" as const,
+          };
+          return {
+            id: `investigation-dim-${i}`,
+            label: dim.label,
+            payload: { dimension: dim, index: i },
+          };
+        });
+      } else {
+        // Fallback: no exploration outputs — parse investigation's own output
+        // (e.g. single-call mode or resumed pipeline with missing exploration data)
+        const dims = parseDimensions(content, { inferTypes: true });
+        subTasks = dims.slice(0, MAX_DIMENSIONS).map((d, i) => ({
+          id: `investigation-dim-${i}`,
+          label: d.label,
+          payload: { dimension: d, index: i },
+        }));
+      }
+
+      return { output: content, subTasks };
     },
 
     onToolResult: createCommonToolResultHandler({ isProject, mode }),
