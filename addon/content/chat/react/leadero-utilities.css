@@ -207,12 +207,13 @@
 .leadero-root .leadero-markdown li > p { margin-top: var(--space-4); }
 .leadero-root .leadero-markdown li + li { margin-top: 0.25em; }
 
-/* ── Blockquote (GitHub: 0.25em left border, muted color) ── */
+/* ── Blockquote (边界消融: 左色条 → bg tint) ── */
 .leadero-root .leadero-markdown blockquote {
   margin: 0;
-  padding: 0 1em;
+  padding: var(--space-1) var(--space-3);
   color: var(--fill-tertiary);
-  border-left: 0.25em solid var(--fill-quinary);
+  background-color: var(--fill-senary);
+  border-radius: var(--radius-sm);
   overflow-wrap: break-word;
 }
 .leadero-root .leadero-markdown blockquote > :first-child { margin-top: 0; }
