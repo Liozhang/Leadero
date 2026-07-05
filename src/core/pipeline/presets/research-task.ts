@@ -1091,6 +1091,19 @@ export const researchTaskPreset: PipelinePreset = {
       }
     }
 
+    // I4: re-derive _outlineSections if outline ran but mutable field is missing.
+    // section-writing's parseOutput reads this to build subtasks; without it,
+    // section-writing silently runs as a single non-subtask phase.
+    const outlineOutput = state.phaseOutputs['outline'];
+    if (outlineOutput && !state.mutable._outlineSections) {
+      const sections = parseSections(
+        typeof outlineOutput === 'string' ? outlineOutput : '',
+      );
+      if (sections.length > 0) {
+        state.mutable._outlineSections = sections.slice(0, 20);
+      }
+    }
+
     // ── Cognitive Resume Summary ──
     // Build a structured resume summary so the AI knows where it left off.
     // Injected once by buildMessage (see exploration hooks below).
@@ -1324,10 +1337,11 @@ export const researchTaskPreset: PipelinePreset = {
     const beliefConflictWarnings: string[] = [];
     try {
       const { detectConflicts, formatConflictReport } = await import('../../brain/BeliefRevisor');
-      const chain = state.mutable._evidenceChain as
-        | { detectContradictions?: () => any[] }
-        | undefined;
-      const contradictions = chain?.detectContradictions?.() ?? [];
+      // I7: use instanceof instead of duck-type — prevents silent failure if
+      // EvidenceChain.detectContradictions is ever renamed.
+      const chain = state.mutable._evidenceChain;
+      const contradictions =
+        chain instanceof EvidenceChain ? chain.detectContradictions() : [];
       const conflicts = detectConflicts(contradictions);
       if (conflicts.length > 0) {
         const report = formatConflictReport(conflicts);
@@ -1386,7 +1400,7 @@ export const researchTaskPreset: PipelinePreset = {
       },
       reportContent: effectiveContent,
       noteIds: reportNoteId ? [reportNoteId] : [],
-      confidence,
+      confidence: confidence ?? undefined,
       warnings: [
         ...(state.mutable._stagnationWarnings || []),
         ...(state.mutable._qualityWarnings || []),
@@ -1503,9 +1517,12 @@ function calculateConfidence(
   invalidCount: number,
   unverifiedCount: number,
   lowSimCount: number,
-): number {
+): number | null {
   const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
-  if (totalCitations === 0) return 0;
+  // I-F: return null when there are no citations — distinguishable from
+  // "0% of citations valid" (which is a real confidence: 0). null tells the
+  // UI to render "N/A" rather than a misleading 0% bar.
+  if (totalCitations === 0) return null;
   const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
   return Math.max(0, (totalCitations - flaggedCount) / totalCitations);
 }
