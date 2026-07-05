@@ -33,6 +33,7 @@ import {
   buildLandscapeSummary,
   loadContexts,
   parseSections,
+  MAX_SECTIONS,
   smartTruncate,
   SEARCH_TOOLS_FOR_LEARNINGS,
   appendStructuredLearning,
@@ -1108,7 +1109,7 @@ export const researchTaskPreset: PipelinePreset = {
         typeof outlineOutput === 'string' ? outlineOutput : '',
       );
       if (sections.length > 0) {
-        state.mutable._outlineSections = sections.slice(0, 20);
+        state.mutable._outlineSections = sections.slice(0, MAX_SECTIONS);
       }
     }
 
@@ -1161,10 +1162,15 @@ export const researchTaskPreset: PipelinePreset = {
     try {
       const chainSerialized = state.mutable._evidenceChainSerialized as string | undefined;
       if (chainSerialized && !state.mutable._evidenceChain) {
-        const { EvidenceChain } = await import('../../research/EvidenceChain');
+        // I-3: use statically-imported EvidenceChain (top-level import) instead of
+        // dynamic import — prevents instanceof identity mismatch if module resolves
+        // to a different instance (e.g., dual CJS/ESM, test harness quirks).
         const chain = new EvidenceChain();
         if (chain.deserialize(chainSerialized)) {
           state.mutable._evidenceChain = chain;
+          // I-2: clear the stale serialized blob — live instance is now authoritative.
+          // Future schema changes won't accidentally read stale data.
+          delete state.mutable._evidenceChainSerialized;
           Zotero.debug('[Leadero] onResume: EvidenceChain restored from serialized state');
         }
       }

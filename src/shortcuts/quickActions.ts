@@ -1,5 +1,6 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import RetractionAdapter from "../core/zotero/retractionAdapter";
+import { getString } from "../utils/locale";
 
 export const quickActionShortcuts: Record<string, ShortcutHandler> = {
   checkRetraction: async (ctx: ShortcutContext) => {
@@ -8,7 +9,8 @@ export const quickActionShortcuts: Record<string, ShortcutHandler> = {
     const cw18 = await ctx.chatWindowManager.openChat();
     if (!cw18) return;
     await new Promise(r => setTimeout(r, 500));
-    await cw18.addSystemMessage(`**Retraction Check** — checking ${Math.min(ids.length, 20)} item(s)...\n`);
+    const checkCount = Math.min(ids.length, 20);
+    await cw18.addSystemMessage(`**${getString('quickaction-retraction-title')}** — ${getString('quickaction-retraction-checking', { args: { count: checkCount } })}\n`);
     const retractionResults: any[] = [];
     for (const id of ids.slice(0, 20)) {
       try {
@@ -27,14 +29,14 @@ export const quickActionShortcuts: Record<string, ShortcutHandler> = {
     }
     const retracted = retractionResults.filter(r => r.isRetracted);
     const clean = retractionResults.filter(r => !r.isRetracted && !r.error);
-    let retMsg = `Checked: ${retractionResults.length} | Retracted: ${retracted.length} | Clean: ${clean.length}`;
+    let retMsg = getString('quickaction-retraction-summary', { args: { total: retractionResults.length, retracted: retracted.length, clean: clean.length } });
     if (retracted.length > 0) {
-      retMsg += `\n\n**Retracted:**\n`;
+      retMsg += `\n\n**${getString('quickaction-retraction-section')}:**\n`;
       retMsg += retracted.map(r =>
         `- [${r.id}] **${r.title}**: ${r.reason} (${r.source})`
       ).join("\n");
     } else {
-      retMsg += `\n\nAll checked items are clean.`;
+      retMsg += `\n\n${getString('quickaction-retraction-all-clean')}`;
     }
     await cw18.addSystemMessage(retMsg);
   },

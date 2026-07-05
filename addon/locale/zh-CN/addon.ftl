@@ -121,6 +121,29 @@ reader-hint = 在阅读器中选择文本以与 Leadero 交互。
 reader-send-selection = 发送选中文本到对话
 reader-ask-about-paper = 关于论文提问
 error-boundary-message = 出错了
+error-sidebar-render = 侧边栏渲染失败
+error-brain-render = Brain 渲染失败
+error-usage-render = 使用统计渲染失败
+error-research-render = 研究渲染失败
+error-discovery-render = 发现渲染失败
+error-tracking-render = 页面监控渲染失败
+error-semantic-render = 语义搜索渲染失败
+error-literature-render = 文献搜索渲染失败
+error-pipeline-render = 方法渲染失败
+error-chat-render = 聊天渲染失败
+tag-input-remove = 移除 { $value }
+shortcut-ask-about = 关于 { $count } 个条目提问
+shortcut-ask-about-hint = 在聊天中输入你的问题。
+shortcut-import-article = 导入文章
+shortcut-import-article-hint = 粘贴 DOI、arXiv ID、PMID、ISBN 或 URL 以导入。
+shortcut-import-examples = 示例
+shortcut-fulltext-qa = 全文问答
+shortcut-fulltext-qa-hint = 就选中的论文提出任何问题。
+shortcut-bibliography = 参考文献
+shortcut-bibliography-items = （{ $count } 个条目，APA）
+shortcut-bibliography-failed = 生成失败。
+shortcut-citation-failed = 生成引文失败。
+shortcut-extract-references = 提取参考文献
 
 # Relative time
 time-just-now = 刚刚
@@ -264,7 +287,6 @@ export-exporting = 导出中...
 export-export-btn = 导出
 export-no-sessions-error = 没有可导出的会话
 export-load-failed = 加载会话失败，请重试。
-export-failed = 导出失败，请重试。
 export-close-confirm = 导出正在进行中，确定要关闭吗？
 
 # Agent & Progress
@@ -453,6 +475,8 @@ cron-default-soul = 默认助手
 cron-last-run-prefix = 上次运行：
 cron-next-run-prefix = 下次运行：
 cron-error-prefix = 错误：
+cron-alert-success-prefix = ✓
+cron-alert-error-prefix = ✗
 tools-agent-router = Agent 路由
 tools-agent-add = 添加 Agent
 tools-agent-remove = 移除 Agent
@@ -1696,8 +1720,36 @@ chat-error-network = 网络错误，请检查网络连接。
 chat-error-cancelled = 请求已取消。
 chat-execution-cancelled = 执行已取消，生成的内容未保存。
 chat-error-with-detail = 错误：{ $error }
+chat-export-success = 聊天已复制到剪贴板
+chat-export-clipboard-failed = 导出失败：剪贴板不可用
+action-save-note-success = 已保存为 Zotero 笔记
+chat-steering-save-failed = 保存引导消息到历史记录失败
 chat-load-more = 加载更早的消息（{ $count } 条）
 chat-init-timeout = 聊天未能在 30 秒内完成初始化。
+
+# Batch Operations
+batch-title-normalize = 规范化元数据
+batch-title-rename = 重命名附件
+batch-title-format-creators = 格式化作者
+batch-attachment-check-title = 附件检查结果
+batch-attachment-check-scanned = 已扫描：{ $count } 个条目
+batch-attachment-check-issues = 发现问题：{ $count }
+batch-attachment-check-missing = 缺失文件：{ $count }
+batch-attachment-check-empty-type = 空内容类型：{ $count }
+batch-attachment-check-none = 未发现问题。
+batch-duplicate-detect-title = 重复检测（演练）
+batch-duplicate-detect-found = 发现 { $count } 个重复组
+batch-duplicate-detect-none = 未发现重复。
+batch-format-creators-prompt = 选择作者姓名格式：
+batch-format-creators-option-last-first = 姓, 名（如：Smith, John）
+batch-format-creators-option-first-last = 名 姓（如：John Smith）
+batch-format-creators-option-initial-last = 名首字母. 姓（如：J. Smith）
+batch-result-total = 总计
+batch-result-succeeded = 成功
+batch-result-failed = 失败
+batch-result-changed = 变更
+batch-result-errors = 错误
+batch-result-success = 所有操作已成功完成。
 
 # Markdown Renderer
 
@@ -2136,6 +2188,32 @@ tracker-change-type-release = 新版本发布
 tracker-state-up-to-date = 已是最新
 tracker-state-n-unread = { $count } 条未读变化
 tracker-confirm-untrack = 停止追踪此条目？变化历史将被删除。
+tracker-shortcut-select-one = 请选择一个条目进行追踪
+tracker-shortcut-select-one-untrack = 请选择一个条目取消追踪
+tracker-shortcut-select-one-check = 请选择一个条目进行检查
+tracker-shortcut-enabled = 已启用追踪（每日）
+tracker-shortcut-failed = 追踪失败
+tracker-shortcut-removed = 已取消追踪
+tracker-shortcut-remove-failed = 取消追踪失败
+tracker-shortcut-checking = 正在检查变化...
+tracker-shortcut-change-detected = 检测到变化
+tracker-shortcut-no-changes = 未检测到变化
+tracker-shortcut-stop-prompt = 停止追踪此条目的变化？
+tracker-shortcut-title = 条目追踪器
+quickaction-retraction-title = 撤稿检查
+quickaction-retraction-checking = 正在检查 { $count } 个条目...
+quickaction-retraction-summary = 已检查：{ $total } | 已撤稿：{ $retracted } | 正常：{ $clean }
+quickaction-retraction-section = 已撤稿
+quickaction-retraction-all-clean = 所有检查的条目均正常。
+export-note-title = 导出笔记
+export-note-saved = 已保存为 { $path }
+export-note-cancelled = 已取消
+export-notes-title = 导出笔记
+export-notes-truncated = （已截断 — 使用 AI 导出完整内容）
+export-bibtex-title = BibTeX 导出
+export-bibtex-items = （{ $count } 个条目）
+export-bibtex-truncated = ...（已截断）
+export-failed = 失败 — { $error }
 
 # ============================================================
 # Literature Search Window

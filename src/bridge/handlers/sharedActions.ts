@@ -44,7 +44,7 @@ export async function handleSaveAsNote(ctx: BridgeContext, payload: any): Promis
     const msg = msgs.find((m: any) => m.id === messageId);
     if (!msg || msg.role !== 'assistant') return;
     await api.zotero.saveNote(msg.content);
-    await ctx.addSystemMessage('Saved as Zotero note');
+    await ctx.addSystemMessage(getString('action-save-note-success'));
   } catch (err: any) {
     ctx.notify('progress', {
       type: 'error',

@@ -1276,7 +1276,12 @@ class PipelineEngine {
       // the first-write path (when draft already clears length+citation gates
       // and loop doesn't iterate). Without this, section N+1 sees section N-1's
       // ending (or undefined), degrading writing continuity.
-      const draftParagraphs = (result.content || "").split("\n\n").filter(Boolean);
+      // I-1: strip self-review tags + claim-evidence JSON block before computing
+      // prevDraftEnding — otherwise the next section's LLM sees internal markers.
+      const cleanDraftForContinuity = (result.content || "")
+        .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
+        .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
+      const draftParagraphs = cleanDraftForContinuity.split("\n\n").filter(Boolean);
       const draftTail =
         draftParagraphs.length > 1
           ? draftParagraphs.slice(-2).join("\n\n")

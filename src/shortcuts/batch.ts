@@ -7,7 +7,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
     const result = await ctx.executeTool.batchNormalizeMetadata({ itemIds: ids });
-    await showBatchResult("Normalize Metadata", result);
+    await showBatchResult(getString('batch-title-normalize'), result);
   },
 
   batchCheckAttachments: async (ctx: ShortcutContext) => {
@@ -16,16 +16,16 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     if (!cw1) return;
     await new Promise(r => setTimeout(r, 500));
     await cw1.addSystemMessage(
-      `**Attachment Check Results**\n\n` +
-      `Scanned: ${result.scanned} items\n` +
-      `Issues found: ${result.problemItems.length}\n` +
-      `  - Missing files: ${result.issues.missing}\n` +
-      `  - Empty content type: ${result.issues.emptyType}\n\n` +
+      `**${getString('batch-attachment-check-title')}**\n\n` +
+      `${getString('batch-attachment-check-scanned', { args: { count: result.scanned } })}\n` +
+      `${getString('batch-attachment-check-issues', { args: { count: result.problemItems.length } })}\n` +
+      `  - ${getString('batch-attachment-check-missing', { args: { count: result.issues.missing } })}\n` +
+      `  - ${getString('batch-attachment-check-empty-type', { args: { count: result.issues.emptyType } })}\n\n` +
       (result.problemItems.length > 0
         ? result.problemItems.slice(0, 20).map((p: any) =>
             `- [${p.parentId}] ${p.parentTitle}: ${p.attachmentTitle} (${p.issues.join(", ")})`
           ).join("\n")
-        : "No issues found.")
+        : getString('batch-attachment-check-none'))
     );
   },
 
@@ -33,7 +33,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     const ids = ctx.getSelectedItemIds();
     if (ids.length === 0) return;
     const result = await ctx.executeTool.batchRenameAttachments({ itemIds: ids });
-    await showBatchResult("Rename Attachments", result);
+    await showBatchResult(getString('batch-title-rename'), result);
   },
 
   mergeDuplicates: async (ctx: ShortcutContext) => {
@@ -46,10 +46,10 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
         `Set ${s.setID}: ${s.items.map((i: any) => `[${i.id}] ${i.title} (${i.year || "N/A"})`).join(" / ")}`
       ).join("\n");
       await cw2.addSystemMessage(
-        `**Duplicate Detection** (dry-run)\n\nFound ${result.total} duplicate sets:\n\n${list}\n\nTo merge, use: batch-merge-duplicates with dryRun=false`
+        `**${getString('batch-duplicate-detect-title')}**\n\n${getString('batch-duplicate-detect-found', { args: { count: result.total } })}\n\n${list}\n\nTo merge, use: batch-merge-duplicates with dryRun=false`
       );
     } else {
-      await cw2.addSystemMessage("**Duplicate Detection**: No duplicates found.");
+      await cw2.addSystemMessage(`**${getString('batch-duplicate-detect-title')}**: ${getString('batch-duplicate-detect-none')}`);
     }
   },
 
@@ -58,18 +58,18 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
     if (ids.length === 0) return;
     const Services = (globalThis as any).Services || (Zotero as any).Services;
     const formats = [
-      { format: "last-first" as const, label: "LastName, FirstName (e.g. Smith, John)" },
-      { format: "first-last" as const, label: "FirstName LastName (e.g. John Smith)" },
-      { format: "initial-last" as const, label: "F. LastName (e.g. J. Smith)" },
+      { format: "last-first" as const, label: getString('batch-format-creators-option-last-first') },
+      { format: "first-last" as const, label: getString('batch-format-creators-option-first-last') },
+      { format: "initial-last" as const, label: getString('batch-format-creators-option-initial-last') },
     ];
     const formatLabels = formats.map(f => f.label);
     const choice = Services?.prompt?.select?.(
-      null, "Leadero", "Choose creator name format:", formatLabels, {}
+      null, "Leadero", getString('batch-format-creators-prompt'), formatLabels, {}
     );
     const selectedIndex = typeof choice?.value === "number" ? choice.value : 0;
     const selected = formats[selectedIndex];
     const result = await ctx.executeTool.batchFormatCreators({ itemIds: ids, format: selected.format });
-    await showBatchResult("Format Creators", result);
+    await showBatchResult(getString('batch-title-format-creators'), result);
   },
 
   deduplicatePdfs: async (ctx: ShortcutContext) => {

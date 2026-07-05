@@ -12,6 +12,7 @@
  */
 
 import chatWindowManager from "./chat/ChatWindowManager";
+import { getString } from "../utils/locale";
 import { ensureSidebarVisible } from "../modules/sidebar";
 
 class ReaderIntegrationManager {
@@ -66,21 +67,21 @@ class ReaderIntegrationManager {
 
     // Add annotation-specific actions via append() with { label, onCommand } pattern
     append({
-      label: "Explain with AI",
+      label: getString('reader-action-explain'),
       onCommand: () => {
         this.explainAnnotationByIds(annotationIds, reader?.itemID);
       },
     });
 
     append({
-      label: "Summarize",
+      label: getString('reader-action-summarize'),
       onCommand: () => {
         this.summarizeAnnotationByIds(annotationIds, reader?.itemID);
       },
     });
 
     append({
-      label: "Find Related Papers",
+      label: getString('reader-action-find-related'),
       onCommand: () => {
         this.findRelatedForAnnotationByIds(annotationIds, reader?.itemID);
       },

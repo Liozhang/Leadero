@@ -197,7 +197,7 @@ export function renderChatSidebar(
   container: HTMLElement,
   location: 'library' | 'reader',
 ): void {
-  mountElement(container, <ErrorBoundary fallbackMessage="Sidebar failed to render"><ChatSidebar location={location} /></ErrorBoundary>, 'createRoot-sidebar');
+  mountElement(container, <ErrorBoundary fallbackMessage={getString('error-sidebar-render')}><ChatSidebar location={location} /></ErrorBoundary>, 'createRoot-sidebar');
 }
 
 export { unmountFromElement };
@@ -256,56 +256,56 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       // Brain Dashboard init
       if (e.data?.type === 'leadero-brain-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-brain-init',
-          <BrainDashboard />, 'Brain failed to render');
+          <BrainDashboard />, getString('error-brain-render'));
         return;
       }
       // Usage Dashboard init
       if (e.data?.type === 'leadero-usage-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-usage-init',
-          <UsageDashboard initialTab={e.data.initialTab} />, 'Usage failed to render');
+          <UsageDashboard initialTab={e.data.initialTab} />, getString('error-usage-render'));
         return;
       }
       // Research Dashboard init
       if (e.data?.type === 'leadero-research-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-research-init',
-          <ResearchDashboard />, 'Research failed to render');
+          <ResearchDashboard />, getString('error-research-render'));
         return;
       }
       // Discovery Dashboard init
       if (e.data?.type === 'leadero-discovery-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-discovery-init',
-          <DiscoveryDashboard />, 'Discovery failed to render');
+          <DiscoveryDashboard />, getString('error-discovery-render'));
         return;
       }
       // Tracking Dashboard init
       if (e.data?.type === 'leadero-tracking-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-tracking-init',
-          <TrackingDashboard />, 'Page Monitor failed to render');
+          <TrackingDashboard />, getString('error-tracking-render'));
         return;
       }
       // Semantic Search init
       if (e.data?.type === 'leadero-semantic-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-semantic-init',
-          <SemanticDashboard />, 'Semantic Search failed to render');
+          <SemanticDashboard />, getString('error-semantic-render'));
         return;
       }
       // Literature Search init
       if (e.data?.type === 'leadero-literature-search-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-literature-search-init',
-          <LiteratureSearchDashboard />, 'Literature Search failed to render');
+          <LiteratureSearchDashboard />, getString('error-literature-render'));
         return;
       }
       // Methods init
       if (e.data?.type === 'leadero-pipeline-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-pipeline-init',
-          <PipelineDashboard />, 'Methods failed to render');
+          <PipelineDashboard />, getString('error-pipeline-render'));
         return;
       }
       // Chat init
       if (e.data?.type === 'leadero-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-init',
           <ChatPane sessionId={e.data.sessionId} soulId={e.data.soulId} isWindow />,
-          'Chat failed to render',
+          getString('error-chat-render'),
           () => {
             (window as any).__leaderoSession = { sessionId: e.data.sessionId, soulId: e.data.soulId };
           });

@@ -1,11 +1,12 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import { showProgressNotification } from "../core/tracking/NotificationHelper";
+import { getString } from "../utils/locale";
 
 export const trackingShortcuts: Record<string, ShortcutHandler> = {
   trackItem: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length !== 1) {
-      showProgressNotification("Item Tracker", "Select exactly one item to track");
+      showProgressNotification(getString('tracker-shortcut-title'), getString('tracker-shortcut-select-one'));
       return;
     }
     const { ChangeTracker } = await import("../core/tracking/ChangeTracker");
@@ -15,44 +16,44 @@ export const trackingShortcuts: Record<string, ShortcutHandler> = {
       frequency: "daily",
     });
     showProgressNotification(
-      "Item Tracker",
-      track ? "Tracking enabled (daily)" : "Failed to track item",
+      getString('tracker-shortcut-title'),
+      track ? getString('tracker-shortcut-enabled') : getString('tracker-shortcut-failed'),
     );
   },
 
   untrackItem: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length !== 1) {
-      showProgressNotification("Item Tracker", "Select exactly one item to untrack");
+      showProgressNotification(getString('tracker-shortcut-title'), getString('tracker-shortcut-select-one-untrack'));
       return;
     }
     const confirmed = Services.prompt.confirm(
       null as any,
-      "Item Tracker",
-      "Stop tracking changes for this item?",
+      getString('tracker-shortcut-title'),
+      getString('tracker-shortcut-stop-prompt'),
     );
     if (!confirmed) return;
 
     const { ChangeTracker } = await import("../core/tracking/ChangeTracker");
     const removed = await ChangeTracker.untrackItem(ids[0]);
     showProgressNotification(
-      "Item Tracker",
-      removed ? "Tracking removed" : "Failed to remove tracking",
+      getString('tracker-shortcut-title'),
+      removed ? getString('tracker-shortcut-removed') : getString('tracker-shortcut-remove-failed'),
     );
   },
 
   checkItemNow: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length !== 1) {
-      showProgressNotification("Item Tracker", "Select exactly one item to check");
+      showProgressNotification(getString('tracker-shortcut-title'), getString('tracker-shortcut-select-one-check'));
       return;
     }
-    showProgressNotification("Item Tracker", "Checking for changes...");
+    showProgressNotification(getString('tracker-shortcut-title'), getString('tracker-shortcut-checking'));
     const { ChangeTracker } = await import("../core/tracking/ChangeTracker");
     const event = await ChangeTracker.checkItem(ids[0], { manual: true });
     showProgressNotification(
-      "Item Tracker",
-      event ? "Change detected" : "No changes detected",
+      getString('tracker-shortcut-title'),
+      event ? getString('tracker-shortcut-change-detected') : getString('tracker-shortcut-no-changes'),
     );
   },
 };

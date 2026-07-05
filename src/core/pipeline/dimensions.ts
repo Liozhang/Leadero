@@ -26,7 +26,13 @@ export function parseDimensions(
   content: string,
   options?: { inferTypes?: boolean; existingDimensions?: DimensionProposal[] },
 ): DimensionProposal[] {
-  const titles = extractDimensionTitles(content);
+  // I-5: Strip P1.5 claim-evidence JSON blocks + self-review tags before parsing.
+  // Without this, JSON block content (```json, "claim", "evidenceItemId") could
+  // match dimension extraction regexes in future, producing phantom dimensions.
+  const cleanContent = (content || '')
+    .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
+    .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
+  const titles = extractDimensionTitles(cleanContent);
   const existing = options?.existingDimensions;
 
   return titles.map((title) => {

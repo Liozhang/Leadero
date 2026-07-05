@@ -1,4 +1,5 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
+import { getString } from "../utils/locale";
 
 export const exportShortcuts: Record<string, ShortcutHandler> = {
   exportNoteAsDocx: async (ctx: ShortcutContext) => {
@@ -17,14 +18,14 @@ export const exportShortcuts: Record<string, ShortcutHandler> = {
         if (cw21) {
           await new Promise(r => setTimeout(r, 300));
           await cw21.addSystemMessage(filePath
-            ? `**Export Note**: Saved as \`${filePath}\``
-            : `**Export Note**: Cancelled.`);
+            ? `**${getString('export-note-title')}**: ${getString('export-note-saved', { args: { path: filePath } })}`
+            : `**${getString('export-note-title')}**: ${getString('export-note-cancelled')}.`);
         }
       } catch (e: any) {
         const cw22 = await ctx.chatWindowManager.openChat();
         if (cw22) {
           await new Promise(r => setTimeout(r, 300));
-          await cw22.addSystemMessage(`**Export Note**: Failed — ${e.message}`);
+          await cw22.addSystemMessage(`**${getString('export-note-title')}**: ${getString('export-failed', { args: { error: e.message } })}`);
         }
       }
     }
@@ -39,9 +40,9 @@ export const exportShortcuts: Record<string, ShortcutHandler> = {
     try {
       const result = await ctx.executeTool.exportNotes({ itemId: ids[0], format: "markdown" });
       const content = (result as any).content ?? (result as any).notes ?? "";
-      await cwEN.addSystemMessage(`**Export Notes**\n\n${String(content).slice(0, 3000)}${String(content).length > 3000 ? "\n\n(truncated — use AI to export full content)" : ""}`);
+      await cwEN.addSystemMessage(`**${getString('export-notes-title')}**\n\n${String(content).slice(0, 3000)}${String(content).length > 3000 ? `\n\n${getString('export-notes-truncated')}` : ""}`);
     } catch (e: any) {
-      await cwEN.addSystemMessage(`**Export Notes**: Failed — ${e.message}`);
+      await cwEN.addSystemMessage(`**${getString('export-notes-title')}**: ${getString('export-failed', { args: { error: e.message } })}`);
     }
   },
 
@@ -54,9 +55,9 @@ export const exportShortcuts: Record<string, ShortcutHandler> = {
     try {
       const result = await ctx.executeTool.exportBibtex({ itemIds: ids });
       const bibtex = (result as any).bibtex ?? "";
-      await cwEB.addSystemMessage(`**BibTeX Export** (${ids.length} items)\n\n\`\`\`bibtex\n${bibtex.slice(0, 3000)}${bibtex.length > 3000 ? "\n... (truncated)" : ""}\n\`\`\``);
+      await cwEB.addSystemMessage(`**${getString('export-bibtex-title')}** ${getString('export-bibtex-items', { args: { count: ids.length } })}\n\n\`\`\`bibtex\n${bibtex.slice(0, 3000)}${bibtex.length > 3000 ? `\n${getString('export-bibtex-truncated')}` : ""}\n\`\`\``);
     } catch (e: any) {
-      await cwEB.addSystemMessage(`**BibTeX Export**: Failed — ${e.message}`);
+      await cwEB.addSystemMessage(`**${getString('export-bibtex-title')}**: ${getString('export-failed', { args: { error: e.message } })}`);
     }
   },
 };

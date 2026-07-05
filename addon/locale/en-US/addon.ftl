@@ -116,6 +116,29 @@ reader-hint = Select text in the reader to interact with Leadero.
 reader-send-selection = Send Selection to Chat
 reader-ask-about-paper = Ask about Paper
 error-boundary-message = Something went wrong
+error-sidebar-render = Sidebar failed to render
+error-brain-render = Brain failed to render
+error-usage-render = Usage failed to render
+error-research-render = Research failed to render
+error-discovery-render = Discovery failed to render
+error-tracking-render = Page Monitor failed to render
+error-semantic-render = Semantic Search failed to render
+error-literature-render = Literature Search failed to render
+error-pipeline-render = Methods failed to render
+error-chat-render = Chat failed to render
+tag-input-remove = Remove { $value }
+shortcut-ask-about = Ask About { $count } Item(s)
+shortcut-ask-about-hint = Type your question in the chat.
+shortcut-import-article = Import Article
+shortcut-import-article-hint = Paste a DOI, arXiv ID, PMID, ISBN, or URL to import.
+shortcut-import-examples = Examples
+shortcut-fulltext-qa = Full-text Q&A
+shortcut-fulltext-qa-hint = Ask any question about the selected paper(s).
+shortcut-bibliography = Bibliography
+shortcut-bibliography-items = ({ $count } items, APA)
+shortcut-bibliography-failed = Failed to generate.
+shortcut-citation-failed = Failed to generate citation.
+shortcut-extract-references = Extract References
 
 # Relative time
 time-just-now = Just now
@@ -268,7 +291,6 @@ export-exporting = Exporting...
 export-export-btn = Export
 export-no-sessions-error = No sessions to export
 export-load-failed = Failed to load sessions. Please try again.
-export-failed = Export failed. Please try again.
 export-close-confirm = Export is in progress. Close anyway?
 
 # Agent & Progress
@@ -456,6 +478,8 @@ cron-default-soul = Default Assistant
 cron-last-run-prefix = Last run:
 cron-next-run-prefix = Next run:
 cron-error-prefix = Error:
+cron-alert-success-prefix = ✓
+cron-alert-error-prefix = ✗
 cron-run-now = Run Now
 cron-reset = Reset to defaults
 tools-agent-router = Agent Router
@@ -1720,8 +1744,36 @@ chat-error-network = Network error. Please check your internet connection.
 chat-error-cancelled = Request was cancelled.
 chat-execution-cancelled = Execution cancelled. Any generated content has not been saved.
 chat-error-with-detail = Error: { $error }
+chat-export-success = Chat exported to clipboard
+chat-export-clipboard-failed = Export failed: clipboard unavailable
+action-save-note-success = Saved as Zotero note
+chat-steering-save-failed = Failed to save steering message to history
 chat-load-more = Load earlier messages ({ $count })
 chat-init-timeout = Chat failed to initialize within 30 seconds.
+
+# Batch Operations
+batch-title-normalize = Normalize Metadata
+batch-title-rename = Rename Attachments
+batch-title-format-creators = Format Creators
+batch-attachment-check-title = Attachment Check Results
+batch-attachment-check-scanned = Scanned: { $count } items
+batch-attachment-check-issues = Issues found: { $count }
+batch-attachment-check-missing = Missing files: { $count }
+batch-attachment-check-empty-type = Empty content type: { $count }
+batch-attachment-check-none = No issues found.
+batch-duplicate-detect-title = Duplicate Detection (dry-run)
+batch-duplicate-detect-found = Found { $count } duplicate sets
+batch-duplicate-detect-none = No duplicates found.
+batch-format-creators-prompt = Choose creator name format:
+batch-format-creators-option-last-first = LastName, FirstName (e.g. Smith, John)
+batch-format-creators-option-first-last = FirstName LastName (e.g. John Smith)
+batch-format-creators-option-initial-last = F. LastName (e.g. J. Smith)
+batch-result-total = Total
+batch-result-succeeded = Succeeded
+batch-result-failed = Failed
+batch-result-changed = Changed
+batch-result-errors = Errors
+batch-result-success = All operations completed successfully.
 
 # Markdown Renderer
 
@@ -2155,6 +2207,32 @@ tracker-state-n-unread = { $count ->
    *[other] { $count } unread changes
 }
 tracker-confirm-untrack = Stop tracking this item? Its change history will be deleted.
+tracker-shortcut-select-one = Select exactly one item to track
+tracker-shortcut-select-one-untrack = Select exactly one item to untrack
+tracker-shortcut-select-one-check = Select exactly one item to check
+tracker-shortcut-enabled = Tracking enabled (daily)
+tracker-shortcut-failed = Failed to track item
+tracker-shortcut-removed = Tracking removed
+tracker-shortcut-remove-failed = Failed to remove tracking
+tracker-shortcut-checking = Checking for changes...
+tracker-shortcut-change-detected = Change detected
+tracker-shortcut-no-changes = No changes detected
+tracker-shortcut-stop-prompt = Stop tracking changes for this item?
+tracker-shortcut-title = Item Tracker
+quickaction-retraction-title = Retraction Check
+quickaction-retraction-checking = Checking { $count } item(s)...
+quickaction-retraction-summary = Checked: { $total } | Retracted: { $retracted } | Clean: { $clean }
+quickaction-retraction-section = Retracted
+quickaction-retraction-all-clean = All checked items are clean.
+export-note-title = Export Note
+export-note-saved = Saved as { $path }
+export-note-cancelled = Cancelled
+export-notes-title = Export Notes
+export-notes-truncated = (truncated — use AI to export full content)
+export-bibtex-title = BibTeX Export
+export-bibtex-items = ({ $count } items)
+export-bibtex-truncated = ... (truncated)
+export-failed = Failed — { $error }
 
 # ============================================================
 # Literature Search Window

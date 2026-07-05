@@ -248,13 +248,13 @@ var CronDialog = (function () {
     try {
       var result = await api.runJob(jobId);
       if (result.success) {
-        window.alert("✓ " + (result.content || ""));
+        window.alert(S.alertSuccessPrefix + " " + (result.content || ""));
       } else {
-        window.alert("✗ " + (result.error || ""));
+        window.alert(S.alertErrorPrefix + " " + (result.error || ""));
       }
       await refresh();
     } catch (e) {
-      window.alert("Error: " + (e.message || String(e)));
+      window.alert(S.errorPrefix + " " + (e.message || String(e)));
     } finally {
       btn.textContent = origText;
       btn.disabled = false;
@@ -524,7 +524,7 @@ var CronDialog = (function () {
 
       if (result.success) {
         showFeedback(S.testSuccess, false, true);
-        window.alert("✓ " + (result.content || ""));
+        window.alert(S.alertSuccessPrefix + " " + (result.content || ""));
       } else {
         showFeedback(S.testFailed + ": " + (result.error || ""), true);
       }

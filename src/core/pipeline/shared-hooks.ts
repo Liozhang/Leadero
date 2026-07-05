@@ -32,7 +32,7 @@ import { truncate } from "../../utils/truncate";
 // ── Constants ──
 
 const MAX_DIMENSIONS = 10;
-const MAX_SECTIONS = 10;
+export const MAX_SECTIONS = 10;
 const MAX_LEARNINGS = 100;
 const LEARNING_SLICE = 300;
 
@@ -102,7 +102,7 @@ export function appendStructuredLearning(
     if (
       existingFp === fp &&
       existing.source === entry.source &&
-      (existing as any).dimensionIndex === (entry as any).dimensionIndex
+      existing.dimensionIndex === entry.dimensionIndex
     ) {
       return false;
     }
@@ -368,7 +368,14 @@ export function createOutlineHooks(): PhaseHooks {
     onToolResult: createCommonToolResultHandler(),
     buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
       const { config, phaseOutputs, subTaskOutputs } = ctx;
-      const phase1Content = phaseOutputs["exploration"] || "";
+      // I-4: strip P1.5 claim-evidence JSON blocks + self-review tags from
+      // cross-phase context. Without this, exploration/investigation outputs
+      // (which contain JSON blocks per P1.5 prompt) leak into outline LLM input.
+      const stripInternal = (s: string): string =>
+        (s || "")
+          .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, "")
+          .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, "");
+      const phase1Content = stripInternal(phaseOutputs["exploration"] || "");
       const truncatedP1 = smartTruncate(phase1Content, 6000);
       const phase2SubTasks =
         subTaskOutputs["investigation"] || subTaskOutputs["deep-dive"] || {};

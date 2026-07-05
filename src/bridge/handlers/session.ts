@@ -9,6 +9,7 @@ import PermissionManager from '../../core/security/PermissionManager';
 import type { ChatMessage } from '../../types/chat';
 import type { BridgeContext } from './BridgeContext';
 import { compactSession } from '../../core/agent/ConversationCompactor';
+import { getString } from '../../utils/locale';
 
 /** Handle loadSession action */
 export async function handleLoadSession(ctx: BridgeContext, payload: any): Promise<void> {
@@ -65,7 +66,7 @@ export async function handleExportChat(ctx: BridgeContext, payload: any): Promis
       (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(md);
       copied = true;
     } catch (e) { Zotero.debug("[Leadero] clipboard copy failed: " + e); }
-    await ctx.addSystemMessage(copied ? 'Chat exported to clipboard' : 'Export failed: clipboard unavailable');
+    await ctx.addSystemMessage(copied ? getString('chat-export-success') : getString('chat-export-clipboard-failed'));
   } catch (err: any) {
     ctx.notify('progress', {
       type: 'error',

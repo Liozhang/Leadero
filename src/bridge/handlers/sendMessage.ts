@@ -626,7 +626,7 @@ export async function handleSteeringMessage(ctx: BridgeContext, payload: any): P
     await ctx.getApi()?.chat.addMessage(state.sessionId, state.soulId, 'user', text);
     ctx.notify('progress', { type: 'user_message_added', sessionId: state.sessionId });
   } catch {
-    ctx.notify('progress', { type: 'error', sessionId: state.sessionId, error: 'Failed to save steering message to history' });
+    ctx.notify('progress', { type: 'error', sessionId: state.sessionId, error: getString('chat-steering-save-failed') });
   }
 
   ctx.setState({ steeringQueue: [...state.steeringQueue, text] });

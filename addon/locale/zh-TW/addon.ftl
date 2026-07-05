@@ -121,6 +121,29 @@ reader-hint = 在閱讀器中選擇文本以與 Leadero 交互。
 reader-send-selection = 發送選取文字到對話
 reader-ask-about-paper = 關於論文提問
 error-boundary-message = 發生錯誤
+error-sidebar-render = 側邊欄渲染失敗
+error-brain-render = Brain 渲染失敗
+error-usage-render = 使用統計渲染失敗
+error-research-render = 研究渲染失敗
+error-discovery-render = 發現渲染失敗
+error-tracking-render = 頁面監控渲染失敗
+error-semantic-render = 語義搜索渲染失敗
+error-literature-render = 文獻搜索渲染失敗
+error-pipeline-render = 方法渲染失敗
+error-chat-render = 聊天渲染失敗
+tag-input-remove = 移除 { $value }
+shortcut-ask-about = 關於 { $count } 個條目提問
+shortcut-ask-about-hint = 在聊天中輸入你的問題。
+shortcut-import-article = 匯入文章
+shortcut-import-article-hint = 貼上 DOI、arXiv ID、PMID、ISBN 或 URL 以匯入。
+shortcut-import-examples = 示例
+shortcut-fulltext-qa = 全文問答
+shortcut-fulltext-qa-hint = 就選中的論文提出任何問題。
+shortcut-bibliography = 參考文獻
+shortcut-bibliography-items = （{ $count } 個條目，APA）
+shortcut-bibliography-failed = 生成失敗。
+shortcut-citation-failed = 生成引文失敗。
+shortcut-extract-references = 提取參考文獻
 
 # Chat init timeout
 chat-load-more = 載入更早的訊息（{ $count } 條）
@@ -268,7 +291,6 @@ export-exporting = 導出中...
 export-export-btn = 導出
 export-no-sessions-error = 沒有可導出的會話
 export-load-failed = 加載會話失敗，請重試。
-export-failed = 導出失敗，請重試。
 export-close-confirm = 導出正在進行中，確定要關閉嗎？
 
 # Agent & Progress
@@ -457,6 +479,8 @@ cron-default-soul = 預設助手
 cron-last-run-prefix = 上次執行：
 cron-next-run-prefix = 下次執行：
 cron-error-prefix = 錯誤：
+cron-alert-success-prefix = ✓
+cron-alert-error-prefix = ✗
 tools-agent-router = Agent 路由
 tools-agent-add = 添加 Agent
 tools-agent-remove = 移除 Agent
@@ -1698,6 +1722,34 @@ chat-error-network = 網路錯誤，請檢查網路連線。
 chat-error-cancelled = 請求已取消。
 chat-execution-cancelled = 執行已取消，生成的內容未保存。
 chat-error-with-detail = 錯誤：{ $error }
+chat-export-success = 聊天已複製到剪貼板
+chat-export-clipboard-failed = 匯出失敗：剪貼板不可用
+action-save-note-success = 已儲存為 Zotero 筆記
+chat-steering-save-failed = 儲存引導訊息到歷史記錄失敗
+
+# Batch Operations
+batch-title-normalize = 規範化元數據
+batch-title-rename = 重新命名附件
+batch-title-format-creators = 格式化作者
+batch-attachment-check-title = 附件檢查結果
+batch-attachment-check-scanned = 已掃描：{ $count } 個条目
+batch-attachment-check-issues = 發現問題：{ $count }
+batch-attachment-check-missing = 缺失檔案：{ $count }
+batch-attachment-check-empty-type = 空內容類型：{ $count }
+batch-attachment-check-none = 未發現問題。
+batch-duplicate-detect-title = 重複檢測（演練）
+batch-duplicate-detect-found = 發現 { $count } 個重複組
+batch-duplicate-detect-none = 未發現重複。
+batch-format-creators-prompt = 選擇作者姓名格式：
+batch-format-creators-option-last-first = 姓, 名（如：Smith, John）
+batch-format-creators-option-first-last = 名 姓（如：John Smith）
+batch-format-creators-option-initial-last = 名首字母. 姓（如：J. Smith）
+batch-result-total = 總計
+batch-result-succeeded = 成功
+batch-result-failed = 失敗
+batch-result-changed = 變更
+batch-result-errors = 錯誤
+batch-result-success = 所有操作已成功完成。
 
 # Markdown Renderer
 
@@ -2201,7 +2253,32 @@ tracker-change-type-release = 新版本發布
 tracker-state-up-to-date = 已是最新
 tracker-state-n-unread = { $count } 條未讀變化
 tracker-confirm-untrack = 停止追蹤此條目？變化歷史將被刪除。
-
+tracker-shortcut-select-one = 請選擇一個條目進行追蹤
+tracker-shortcut-select-one-untrack = 請選擇一個條目取消追蹤
+tracker-shortcut-select-one-check = 請選擇一個條目進行檢查
+tracker-shortcut-enabled = 已啟用追蹤（每日）
+tracker-shortcut-failed = 追蹤失敗
+tracker-shortcut-removed = 已取消追蹤
+tracker-shortcut-remove-failed = 取消追蹤失敗
+tracker-shortcut-checking = 正在檢查變化...
+tracker-shortcut-change-detected = 檢測到變化
+tracker-shortcut-no-changes = 未檢測到變化
+tracker-shortcut-stop-prompt = 停止追蹤此條目的變化？
+tracker-shortcut-title = 條目追蹤器
+quickaction-retraction-title = 撤稿檢查
+quickaction-retraction-checking = 正在檢查 { $count } 個條目...
+quickaction-retraction-summary = 已檢查：{ $total } | 已撤稿：{ $retracted } | 正常：{ $clean }
+quickaction-retraction-section = 已撤稿
+quickaction-retraction-all-clean = 所有檢查的條目均正常。
+export-note-title = 匯出筆記
+export-note-saved = 已儲存為 { $path }
+export-note-cancelled = 已取消
+export-notes-title = 匯出筆記
+export-notes-truncated = （已截斷 — 使用 AI 匯出完整內容）
+export-bibtex-title = BibTeX 匯出
+export-bibtex-items = （{ $count } 個條目）
+export-bibtex-truncated = ...（已截斷）
+export-failed = 失敗 — { $error }
 
 # ============================================================
 # Datasource manager tool labels (Plan 3 Task 12)

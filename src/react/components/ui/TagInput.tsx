@@ -84,7 +84,7 @@ export const TagInput: React.FC<TagInputProps> = ({
               type="button"
               className="leadero-tag-input-remove"
               onClick={() => onRemove(v)}
-              aria-label={`Remove ${v}`}
+              aria-label={getString('tag-input-remove', { args: { value: v } })}
             >
               &times;
             </button>

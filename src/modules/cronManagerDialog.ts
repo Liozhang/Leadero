@@ -68,6 +68,8 @@ export async function openCronManagerDialog(): Promise<void> {
     lastRunPrefix: getString("cron-last-run-prefix"),
     nextRunPrefix: getString("cron-next-run-prefix"),
     errorPrefix: getString("cron-error-prefix"),
+    alertSuccessPrefix: getString("cron-alert-success-prefix"),
+    alertErrorPrefix: getString("cron-alert-error-prefix"),
     dayNames: DAY_L10N.map((k) => getString(k as any)),
   };
 

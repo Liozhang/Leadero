@@ -1,5 +1,6 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import { truncate } from "../utils/truncate";
+import { getString } from "../utils/locale";
 
 export const analysisShortcuts: Record<string, ShortcutHandler> = {
   suggestTags: async (ctx: ShortcutContext) => {
@@ -167,7 +168,7 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     const itemIds = ids.slice(0, 10);
     const pwm = ctx.progressWindowManager;
 
-    const pwId = pwm.create({ title: "Extract References" });
+    const pwId = pwm.create({ title: getString('shortcut-extract-references') });
     if (!pwId) return;
 
     try {
