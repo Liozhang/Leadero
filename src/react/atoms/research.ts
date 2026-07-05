@@ -28,6 +28,9 @@ export interface ResearchProgressSummary {
   dimensions: string[];
   /** Section titles from Phase 3 outline (available after Phase 3 completes) */
   sections: string[];
+  /** Per-subtask durations (ms) — undefined if not yet completed */
+  dimensionsDurations?: (number | undefined)[];
+  sectionsDurations?: (number | undefined)[];
   /** Approximate tool call count for current phase */
   toolCallCount: number;
 }

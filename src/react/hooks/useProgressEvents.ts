@@ -344,6 +344,8 @@ export function useProgressEvents(sessionId: string) {
             latestDetail: prev.latestDetail,
             dimensions: [...prev.dimensions],
             sections: [...prev.sections],
+            dimensionsDurations: info?.dimensionsDurations ?? prev.dimensionsDurations,
+            sectionsDurations: info?.sectionsDurations ?? prev.sectionsDurations,
             stage: info?.stage || prev.stage,
             toolCallCount: info?.toolCallCount ?? prev.toolCallCount,
           };

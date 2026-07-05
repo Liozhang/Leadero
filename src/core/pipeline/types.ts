@@ -402,6 +402,9 @@ export interface PipelineProgressEvent {
   /** Dimension/section labels for frontend subtask list display */
   dimensions?: string[];
   sections?: string[];
+  /** Per-subtask durations (ms) — derived from _iterationSummaries; undefined if not yet completed */
+  dimensionsDurations?: (number | undefined)[];
+  sectionsDurations?: (number | undefined)[];
   /**
    * Semantic progress snapshot — emitted on iteration/subtask events.
    * Computed by PipelineProgressManager from RunState (pure read).

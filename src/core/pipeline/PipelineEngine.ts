@@ -767,12 +767,19 @@ class PipelineEngine {
                 ? "sections"
                 : null;
           if (subTaskKey && subTaskLabels.length > 0) {
+            // Derive per-subtask durations from _iterationSummaries (startTime/endTime 已记录)
+            const summaries = (state.mutable as any)?._iterationSummaries ?? {};
+            const subTaskDurations: (number | undefined)[] = subTasks.map((_, idx) => {
+              const s = summaries[idx + 1];
+              return s?.startTime && s?.endTime ? s.endTime - s.startTime : undefined;
+            });
             state.onProgress?.({
               pipelineType: definition.type,
               stage: "executing",
               type: "detail",
               detail: "",
               [subTaskKey]: subTaskLabels,
+              [`${subTaskKey}Durations`]: subTaskDurations,
               phase: {
                 id: phase.id,
                 name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,

@@ -29,10 +29,19 @@ export const PROJECT_PHASE_LABELS: Record<string, string> = {
   'domain-synthesis': 'research-project-phase-domain-synthesis',
 };
 
-export function SubtaskList({ title, items, subIndex }: {
+function formatDuration(ms: number): string {
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(0)}s`;
+  const m = Math.floor(ms / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  return `${m}m ${s}s`;
+}
+
+export function SubtaskList({ title, items, subIndex, durations }: {
   title: string;
   items: string[];
   subIndex?: number;
+  durations?: (number | undefined)[];
 }): React.ReactElement {
   return (
     <div className="research-subtask-list">
@@ -41,6 +50,7 @@ export function SubtaskList({ title, items, subIndex }: {
         const allDone = subIndex !== undefined && subIndex >= items.length;
         const isCompleted = allDone || (subIndex !== undefined && subIndex > i + 1);
         const isActive = !allDone && subIndex === i + 1;
+        const duration = durations?.[i];
         return (
           <div
             key={i}
@@ -50,6 +60,9 @@ export function SubtaskList({ title, items, subIndex }: {
               {isCompleted ? '\u2713' : isActive ? <span className="research-phase-spinner" /> : '\u25CB'}
             </span>
             <span className="research-subtask-label">{item}</span>
+            {duration != null && (
+              <span className="research-subtask-duration">{formatDuration(duration)}</span>
+            )}
           </div>
         );
       })}

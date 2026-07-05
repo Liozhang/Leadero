@@ -158,6 +158,7 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           title={getString('research-dimensions-title')}
           items={progress.dimensions}
           subIndex={subIndex}
+          durations={progress.dimensionsDurations}
         />
       )}
 
@@ -167,6 +168,7 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           title={getString('research-sections-title')}
           items={progress.sections}
           subIndex={subIndex}
+          durations={progress.sectionsDurations}
         />
       )}
 

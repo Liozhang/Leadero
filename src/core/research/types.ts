@@ -123,6 +123,9 @@ export interface ResearchProgressEvent {
   dimensions?: string[];
   /** Section titles (sent when Phase 4 starts) */
   sections?: string[];
+  /** Per-subtask durations (ms) — undefined if not yet completed */
+  dimensionsDurations?: (number | undefined)[];
+  sectionsDurations?: (number | undefined)[];
   /** Research session ID */
   sessionId?: string;
 }
