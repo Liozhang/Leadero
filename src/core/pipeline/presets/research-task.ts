@@ -50,7 +50,7 @@ import { truncate } from '../../../utils/truncate';
 // ── Constants ──
 
 const MAX_DIMENSIONS = 10;
-const MAX_SECTIONS = 10;
+// MAX_SECTIONS imported from shared-hooks (M-6: single source of truth)
 
 // ── Phase-Specific Hooks ──
 
