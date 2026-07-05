@@ -17,20 +17,17 @@
 .leadero-root .brain-concept-card {
   position: relative;
   background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
   cursor: pointer;
 }
 
 .leadero-root .brain-concept-card:hover {
-  border-color: var(--brain-hover-border);
-  box-shadow: var(--shadow-md);
+  background: var(--fill-quinary);
 }
 
 .leadero-root .brain-concept-card.brain-concept-hidden,
@@ -81,15 +78,14 @@
   padding: var(--padding-btn-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
-  border-left: 2px solid;
 }
 .leadero-root .brain-concept-type.type-method,
-.leadero-root .cm-type { background: var(--brain-type-method-bg); color: var(--brain-type-method); border-color: var(--brain-type-method); }
-.leadero-root .brain-concept-type.type-theory { background: var(--brain-type-theory-bg); color: var(--brain-type-theory); border-color: var(--brain-type-theory); }
-.leadero-root .brain-concept-type.type-fact { background: var(--brain-type-fact-bg); color: var(--brain-type-fact); border-color: var(--brain-type-fact); }
-.leadero-root .brain-concept-type.type-metric { background: var(--brain-type-metric-bg); color: var(--brain-type-metric); border-color: var(--brain-type-metric); }
-.leadero-root .brain-concept-type.type-problem { background: var(--brain-type-problem-bg); color: var(--brain-type-problem); border-color: var(--brain-type-problem); }
-.leadero-root .brain-concept-type.type-tool { background: var(--brain-type-tool-bg); color: var(--brain-type-tool); border-color: var(--brain-type-tool); }
+.leadero-root .cm-type { background: var(--brain-type-method-bg); color: var(--brain-type-method); }
+.leadero-root .brain-concept-type.type-theory { background: var(--brain-type-theory-bg); color: var(--brain-type-theory); }
+.leadero-root .brain-concept-type.type-fact { background: var(--brain-type-fact-bg); color: var(--brain-type-fact); }
+.leadero-root .brain-concept-type.type-metric { background: var(--brain-type-metric-bg); color: var(--brain-type-metric); }
+.leadero-root .brain-concept-type.type-problem { background: var(--brain-type-problem-bg); color: var(--brain-type-problem); }
+.leadero-root .brain-concept-type.type-tool { background: var(--brain-type-tool-bg); color: var(--brain-type-tool); }
 
 .leadero-root .brain-concept-desc {
   font-size: var(--text-base);
@@ -140,24 +136,20 @@
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2-5);
   background: var(--fill-senary);
-  border: 1px solid var(--fill-quinary);
   border-radius: 999px;
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .leadero-root .brain-seed-chip:hover {
-  background: var(--accent-blue-bg);
-  border-color: var(--brain-hover-border);
+  background: var(--accent-blue-subtle);
   color: var(--accent-blue);
 }
 
 .leadero-root .brain-seed-chip.selected {
-  background: var(--accent-blue-bg);
-  border-color: var(--brain-hover-border);
+  background: var(--accent-blue-subtle);
   color: var(--accent-blue);
   font-weight: 500;
 }
@@ -194,7 +186,6 @@
 
 .leadero-root .brain-digest-content {
   background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   line-height: 1.7;
@@ -212,10 +203,8 @@
 .leadero-root .brain-digest-content h2 {
   font-size: var(--text-md);
   font-weight: 600;
-  margin: var(--space-4) 0 var(--space-2) 0;
+  margin: var(--space-4) 0 var(--space-3) 0;
   color: var(--fill-primary);
-  padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .brain-digest-content h3 {
@@ -264,8 +253,7 @@
   color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  border-bottom: 2px solid var(--fill-quinary);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 .leadero-root .brain-cm-header .cmh-check {
@@ -297,9 +285,8 @@
   padding: var(--space-1-5) var(--space-3);
   border-radius: var(--radius-sm);
   background: transparent;
-  border: 1px solid transparent;
   font-size: var(--text-base);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
   cursor: pointer;
 }
 
@@ -308,8 +295,7 @@
 }
 
 .leadero-root .brain-cm-row.selected {
-  background: var(--accent-blue-bg);
-  border-color: var(--brain-select-border);
+  background: var(--accent-blue-subtle);
 }
 
 .leadero-root .brain-cm-row .cm-name {
@@ -340,9 +326,7 @@
 .leadero-root .brain-extraction-panel {
   margin-top: var(--space-4);
   background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   padding: var(--space-4);
 }
 
@@ -372,22 +356,18 @@
   gap: var(--space-1);
   padding: var(--space-1-5) var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
   cursor: pointer;
-  transition: background-color var(--transition-fast),
-              color var(--transition-fast),
-              border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
 }
 
 .leadero-root .brain-extraction-mode:hover {
-  border-color: var(--fill-quarternary);
+  background: var(--fill-quinary);
 }
 
 .leadero-root .brain-extraction-mode.active {
-  background: var(--accent-blue-bg);
-  border-color: var(--brain-extract-border);
+  background: var(--accent-blue-subtle);
   color: var(--accent-blue);
 }
 
@@ -422,7 +402,6 @@
 .leadero-root .brain-extraction-collections {
   max-height: var(--list-max-height-sm);
   overflow-y: auto;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-3);
 }
@@ -434,12 +413,11 @@
   padding: var(--space-1-5) var(--space-3);
   cursor: pointer;
   transition: background var(--transition-fast);
-  border-bottom: 1px solid var(--fill-quinary);
   font-size: var(--text-base);
 }
 
 .leadero-root .brain-extraction-collection-item:last-child {
-  border-bottom: none;
+  /* border removed - spacing only */
 }
 
 .leadero-root .brain-extraction-collection-item:hover {
@@ -447,7 +425,7 @@
 }
 
 .leadero-root .brain-extraction-collection-item.selected {
-  background: var(--accent-blue-bg);
+  background: var(--accent-blue-subtle);
 }
 
 .leadero-root .brain-extraction-collection-item input[type="checkbox"] {
