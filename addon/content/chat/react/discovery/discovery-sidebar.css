@@ -12,8 +12,6 @@
 .leadero-root .discovery-detail-nav {
   width: var(--dash-nav-width);
   min-width: var(--dash-nav-min-width);
-  background: var(--fill-senary);
-  border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
   padding: var(--space-2-5);
@@ -36,8 +34,7 @@
   background: none;
   width: 100%;
   text-align: left;
-  border-bottom: 1px solid var(--fill-quinary);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -140,7 +137,6 @@
 .leadero-root .discovery-nav-footer {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  border-top: 1px solid var(--fill-quinary);
   padding: var(--space-2) var(--space-1);
   margin-top: auto;
 }
