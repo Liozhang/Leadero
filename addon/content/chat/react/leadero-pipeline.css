@@ -21,10 +21,10 @@
   width: 240px;
   min-width: 240px;
   background: var(--fill-senary);
-  border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
   padding: var(--space-2);
+  margin-right: var(--space-1);
   gap: var(--space-2);
   overflow: auto;
 }
@@ -33,16 +33,14 @@
   flex: 1;
   padding: var(--space-4);
   overflow: auto;
-  border-left: 1px solid var(--fill-quarternary);
-  border-right: 1px solid var(--fill-quarternary);
 }
 
 .leadero-root .pipeline-dash-detail {
   width: 280px;
   min-width: 280px;
   padding: var(--space-4);
+  margin-left: var(--space-1);
   overflow: auto;
-  border-left: 1px solid var(--fill-quarternary);
 }
 
 /* ==================== Sidebar internals ==================== */
@@ -56,7 +54,6 @@
   flex: 1;
   padding: var(--space-1) var(--space-2);
   background: transparent;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--text-2xs);
@@ -79,7 +76,6 @@
   font-size: var(--text-2xs);
   padding: var(--space-1) var(--space-2);
   background: transparent;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--fill-primary);
@@ -183,9 +179,9 @@
 
 /* ==================== Parameter editor ==================== */
 .leadero-root .pipeline-block {
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   padding: var(--space-2);
+  background: var(--fill-senary);
 }
 
 .leadero-root .pipeline-param-row {
@@ -230,7 +226,6 @@
   font-size: var(--text-2xs);
   padding: var(--space-1) var(--space-2);
   background: transparent;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--fill-primary);
@@ -240,7 +235,6 @@
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-2xs);
   background: transparent;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--fill-secondary);
@@ -248,13 +242,12 @@
 
 .leadero-root .pipeline-icon-btn:hover {
   color: var(--accent-red);
-  border-color: var(--accent-red-ring);
+  background: var(--accent-red-bg);
 }
 
 .leadero-root .pipeline-save-btn {
   padding: var(--space-1-5) var(--space-4);
   cursor: pointer;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   background: var(--fill-secondary);
   color: var(--fill-primary);
@@ -269,7 +262,6 @@
 .leadero-root .pipeline-retry-btn {
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   background: var(--fill-secondary);
   color: var(--fill-primary);
@@ -286,7 +278,6 @@
 .leadero-root .pipeline-error-block {
   padding: var(--space-1-5) var(--space-2);
   background: var(--accent-red-bg);
-  border: 1px solid var(--accent-red);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
   color: var(--accent-red);
@@ -296,7 +287,6 @@
 .leadero-root .pipeline-warning-block {
   padding: var(--space-1-5) var(--space-2);
   background: var(--fill-secondary);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
 }
@@ -379,7 +369,6 @@
   overflow: auto;
   padding: var(--space-2);
   background: var(--fill-quarternary);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -439,7 +428,6 @@
 .leadero-root .pipeline-version-item {
   font-size: var(--text-2xs);
   padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .pipeline-version-summary {
