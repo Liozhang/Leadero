@@ -1179,6 +1179,13 @@ export const researchTaskPreset: PipelinePreset = {
       }
     }
 
+    // C-B: ensure internal emission blocks are stripped from ALL effectiveContent
+    // paths (normal verifyCitations path already strips, but fallback drafts/query
+    // paths bypass verifyCitations and may still contain JSON blocks).
+    effectiveContent = (effectiveContent || '')
+      .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
+      .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
+
     // Build bibliography from evidence entries (Orchestrator parity)
     const evidenceEntries = getEvidenceEntries(state);
     const bibliography = evidenceEntries.map((e: any) => {
@@ -1377,6 +1384,17 @@ interface VerifyResult {
 
 function verifyCitations(content: string, state: RunState): VerifyResult {
   let checkedContent = content;
+
+  // C-B: Strip pipeline-internal emission blocks before any citation processing.
+  // P1.5 prompts instruct the LLM to append a <!-- claim-evidence-links --> JSON
+  // block at the end of analysis. Without stripping, this internal data leaks
+  // into the user-visible report and Zotero note. Also strip self-review tags
+  // (<!-- self-review: pass -->) which serve the same internal-only purpose.
+  // This runs FIRST so subsequent regex passes see clean markdown.
+  checkedContent = checkedContent
+    .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
+    .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
+
   const evidenceEntries = getEvidenceEntries(state);
   const readNoteIds = new Set(state.mutable._readNoteIds || []);
 
