@@ -1251,6 +1251,9 @@ discovery-keywords-required = 請輸入至少一個關鍵詞
 discovery-create-error = 建立失敗
 
 discovery-updated = 已更新
+discovery-stats-papers = 文獻
+discovery-stats-entities = 實體
+discovery-stats-relations = 關係
 discovery-detail-title = 領域詳情
 tools-open-research = 深度研究
 

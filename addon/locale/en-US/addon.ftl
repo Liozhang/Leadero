@@ -1261,6 +1261,9 @@ discovery-keywords-required = At least one keyword is required
 discovery-create-error = Creation failed
 
 discovery-updated = Updated
+discovery-stats-papers = Papers
+discovery-stats-entities = Entities
+discovery-stats-relations = Relations
 discovery-detail-title = Domain Detail
 
 # ── Token Usage Dashboard ──

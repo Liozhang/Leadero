@@ -1257,6 +1257,9 @@ discovery-keywords-required = 请输入至少一个关键词
 discovery-create-error = 创建失败
 
 discovery-updated = 已更新
+discovery-stats-papers = 文献
+discovery-stats-entities = 实体
+discovery-stats-relations = 关系
 discovery-detail-title = 领域详情
 
 # ── Token 用量统计 ──

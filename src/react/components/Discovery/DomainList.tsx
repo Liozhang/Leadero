@@ -125,9 +125,9 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                 </div>
                 {(d.entityCount != null || d.relationCount != null || d.paperCount != null) && (
                   <div className="discovery-domain-stats">
-                    <span className="discovery-domain-stat" title="papers">📄 {d.paperCount ?? 0}</span>
-                    <span className="discovery-domain-stat" title="entities">👤 {d.entityCount ?? 0}</span>
-                    <span className="discovery-domain-stat" title="relations">🔗 {d.relationCount ?? 0}</span>
+                    <span className="discovery-domain-stat" title={getString('discovery-stats-papers')}>📄 {d.paperCount ?? 0}</span>
+                    <span className="discovery-domain-stat" title={getString('discovery-stats-entities')}>👤 {d.entityCount ?? 0}</span>
+                    <span className="discovery-domain-stat" title={getString('discovery-stats-relations')}>🔗 {d.relationCount ?? 0}</span>
                   </div>
                 )}
               </div>
