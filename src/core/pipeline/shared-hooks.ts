@@ -413,11 +413,11 @@ export function createOutlineHooks(): PhaseHooks {
         sections[0].title === "Main Content" &&
         content.length > 100
       ) {
-        const warnings = (ctx.state as any).mutable._stagnationWarnings ?? [];
+        const warnings = ((ctx.mutable as any)._stagnationWarnings as string[]) ?? [];
         warnings.push(
           "Outline parsing fell back to single-section mode (no ## or ** section markers detected). Report structure may be undivided.",
         );
-        (ctx.state as any).mutable._stagnationWarnings = warnings;
+        (ctx.mutable as any)._stagnationWarnings = warnings;
       }
       return { output: content };
     },
