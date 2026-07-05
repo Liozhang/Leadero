@@ -220,8 +220,16 @@ export function ResearchDashboard(): React.ReactElement {
       }
     });
 
-    const unsubPaused = bridge().on('research.paused', async () => {
+    const unsubPaused = bridge().on('research.paused', async (payload: any) => {
       await loadSessions();
+      if (cancelled) return;
+      // I2 UI side: surface pause visibly. Previously only refreshed sessions
+      // silently — user saw spinner and thought pipeline was still running.
+      notify('success', 'Research paused — review results and click Resume to continue');
+      if (payload?.sessionId) {
+        setSelectedId(payload.sessionId);
+        setView('active');
+      }
     });
 
     const unsubError = bridge().on('research.error', async (payload: any) => {
