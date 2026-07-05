@@ -286,44 +286,72 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
                 ))}
               </div>
 
-              {/* Individual bar rows */}
-              <div className="usage-bar-rows">
-                {currentRows.map((row: any, i: number) => {
-                  const label = resolveRowLabel(row, breakdownView, itemNames, collectionNames);
-                  const segments = getSegments(row, isCostView);
-                  const barWidthPct = maxRowTokens > 0 ? ((row.tokens || 0) / maxRowTokens) * 100 : 0;
-                  return (
-                    <div key={i} className="usage-bar-row">
-                      <div className="usage-bar-label-row">
-                        <span className="usage-bar-name">{label}</span>
-                        <span className="usage-bar-meta">
-                          {row.calls.toLocaleString()}
-                          {' · '}{formatTokens(row.tokens)}
+              {/* Individual rows — model 维度用表格(多维数值),其他 view 用条形图 */}
+              {breakdownView === 'model' ? (
+                <div className="usage-model-table">
+                  <div className="usage-model-thead">
+                    <span>{getString('usage-by-model')}</span>
+                    <span>{getString('usage-col-calls')}</span>
+                    <span className="usage-num">{getString('usage-col-input')}</span>
+                    <span className="usage-num">{getString('usage-col-output')}</span>
+                    <span className="usage-num">{getString('usage-col-total')}</span>
+                  </div>
+                  {currentRows.map((row: any, i: number) => {
+                    const m = row as ModelEntry;
+                    const dotColor = ['var(--accent-blue)', 'var(--accent-green)', 'var(--accent-yellow-text)', 'var(--accent-purple)', 'var(--accent-red)'][i % 5];
+                    return (
+                      <div key={i} className="usage-model-trow">
+                        <span className="usage-model-name">
+                          <span className="usage-model-dot" style={{ background: dotColor }} />
+                          {m.modelId}
                         </span>
+                        <span className="usage-num">{m.calls.toLocaleString()}</span>
+                        <span className="usage-num">{formatTokens(m.inputTokens)}</span>
+                        <span className="usage-num">{formatTokens(m.outputTokens)}</span>
+                        <span className="usage-num usage-num-strong">{formatTokens(m.tokens)}</span>
                       </div>
-                      <div
-                        className="usage-bar-track"
-                        style={{ width: `${barWidthPct}%` }}
-                        role="progressbar"
-                        aria-valuenow={Math.round(barWidthPct)}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`${label}: ${formatTokens(row.tokens || 0)} ${getString('usage-tokens-label')}`}
-                      >
-                        {segments.map((seg, si) => (
-                          <div
-                            key={si}
-                            className="usage-bar-segment"
-                            data-key={seg.key}
-                            style={{ width: `${seg.pct}%` }}
-                            title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
-                          />
-                        ))}
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="usage-bar-rows">
+                  {currentRows.map((row: any, i: number) => {
+                    const label = resolveRowLabel(row, breakdownView, itemNames, collectionNames);
+                    const segments = getSegments(row, isCostView);
+                    const barWidthPct = maxRowTokens > 0 ? ((row.tokens || 0) / maxRowTokens) * 100 : 0;
+                    return (
+                      <div key={i} className="usage-bar-row">
+                        <div className="usage-bar-label-row">
+                          <span className="usage-bar-name">{label}</span>
+                          <span className="usage-bar-meta">
+                            {row.calls.toLocaleString()}
+                            {' · '}{formatTokens(row.tokens)}
+                          </span>
+                        </div>
+                        <div
+                          className="usage-bar-track"
+                          style={{ width: `${barWidthPct}%` }}
+                          role="progressbar"
+                          aria-valuenow={Math.round(barWidthPct)}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={`${label}: ${formatTokens(row.tokens || 0)} ${getString('usage-tokens-label')}`}
+                        >
+                          {segments.map((seg, si) => (
+                            <div
+                              key={si}
+                              className="usage-bar-segment"
+                              data-key={seg.key}
+                              style={{ width: `${seg.pct}%` }}
+                              title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Legend */}
               <div className="usage-bar-legend">

@@ -249,6 +249,61 @@
   margin-bottom: var(--space-4);
 }
 
+/* ── Model detail table (model view bar→table,5 列:模型/调用/输入/输出/总量) ── */
+.leadero-root .usage-model-table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.leadero-root .usage-model-thead,
+.leadero-root .usage-model-trow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  align-items: center;
+}
+.leadero-root .usage-model-thead {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: var(--fill-senary);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .usage-model-trow {
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .usage-model-trow:last-child {
+  border-bottom: none;
+}
+.leadero-root .usage-model-trow:hover {
+  background: var(--accent-blue-faint);
+}
+.leadero-root .usage-model-name {
+  display: flex; align-items: center; gap: var(--space-1-5);
+  font-weight: 500;
+  color: var(--fill-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.leadero-root .usage-model-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.leadero-root .usage-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  text-align: right;
+}
+.leadero-root .usage-num-strong {
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+
 .leadero-root .usage-bar-row {
   display: flex;
   flex-direction: column;
