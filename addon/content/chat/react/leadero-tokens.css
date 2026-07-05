@@ -195,9 +195,9 @@
   /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
   --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
-  /* User bubble: Zotero accent color = "this is my message" */
-  --user-bubble-bg: var(--color-accent);
-  --user-bubble-text: var(--text-on-accent);
+  /* User bubble: 极淡 accent tint（边界消融 #1，替代实心 accent 色块）*/
+  --user-bubble-bg: var(--accent-blue-bg);
+  --user-bubble-text: var(--fill-primary);
 
   /* ── Text on accent/solid backgrounds ── */
   --text-on-accent: #ffffff;
