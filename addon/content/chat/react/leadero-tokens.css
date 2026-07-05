@@ -188,9 +188,6 @@
   --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
   --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
 
-  /* ── Window background: Leadero identity ── */
-  --leadero-window-bg: #e6e2dc;
-
   /* ── Message bubbles ── */
   /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);

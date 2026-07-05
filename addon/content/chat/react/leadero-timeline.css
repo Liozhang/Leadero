@@ -38,7 +38,7 @@
   left: 0;
   right: 0;
   height: 60px;
-  background: linear-gradient(transparent, var(--bubble-bg));
+  background: var(--bubble-bg);
   pointer-events: none;
 }
 .leadero-root .leadero-collapsible-toggle {
@@ -107,8 +107,7 @@
 
 .leadero-root .leadero-shimmer-line {
   height: 12px;
-  background: linear-gradient(90deg, var(--fill-senary) 25%, var(--fill-quinary) 50%, var(--fill-senary) 75%);
-  background-size: 200% 100%;
+  background: var(--fill-senary);
   animation: leadero-shimmer 1.5s ease-in-out infinite;
   border-radius: var(--radius-sm);
 }
@@ -302,9 +301,8 @@
 }
 
 @keyframes leadero-shimmer {
-  0% { background-position: 200% 0; }
-  85% { background-position: -200% 0; }
-  100% { background-position: 0% 0; }
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
 }
 
 /* ==================== Scroll Down Button ==================== */
