@@ -22,8 +22,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: var(--accent-blue);
   color: var(--material-sidepane);
@@ -40,8 +39,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: var(--fill-quarternary);
   color: var(--fill-secondary);
@@ -58,8 +56,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: var(--fill-quinary);
   color: var(--fill-secondary);
@@ -76,8 +73,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-secondary);
@@ -94,8 +90,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: var(--fill-senary);
   color: var(--fill-secondary);
@@ -112,8 +107,7 @@
   cursor: pointer;
   border: 0 solid transparent;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-secondary);
@@ -131,8 +125,7 @@
   cursor: pointer;
   border: 0 solid transparent;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-secondary);
@@ -148,8 +141,7 @@
   cursor: pointer;
   border: 0 solid transparent;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   background-color: transparent;
   color: var(--fill-tertiary);
@@ -166,8 +158,7 @@
   cursor: pointer;
   border: 0 solid transparent;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
   padding: var(--padding-btn-compact);
   display: inline-flex;
@@ -188,8 +179,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), filter var(--transition-fast);
   font-size: var(--text-base);
   background-color: var(--tag-red-primary);
   color: var(--text-on-accent);
@@ -206,8 +196,7 @@
   cursor: pointer;
   border: none;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), filter var(--transition-fast);
   font-size: var(--text-base);
   background-color: var(--tag-green-primary);
   color: var(--text-on-accent);
@@ -334,7 +323,7 @@
   color: var(--text-on-accent);
 }
 .leadero-root .variant-outline.danger:disabled {
-  background: var(--fill-quinary);
+  background-color: var(--fill-quinary);
   color: var(--fill-tertiary);
   filter: none;
 }
@@ -458,6 +447,9 @@
 
 .leadero-root .leadero-stat-card:hover {
   background-color: var(--fill-senary);
+}
+.leadero-root .leadero-stat-card.primary:hover {
+  background-color: var(--accent-blue-medium);
 }
 
 .leadero-root .leadero-stat-card .stat-label {
