@@ -89,6 +89,9 @@ export interface ResearchDomain {
   last_mining_at?: number;
   created_at: number;
   updated_at: number;
+  entityCount?: number;
+  relationCount?: number;
+  paperCount?: number;
 }
 
 export interface DomainEntity {

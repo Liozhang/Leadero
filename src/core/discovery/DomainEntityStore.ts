@@ -726,6 +726,24 @@ class DomainEntityStore {
     return counts;
   }
 
+  /** Per-domain stats: entity/relation/paper counts(for DomainList 卡片三联)。 */
+  async getDomainStats(domainId: string): Promise<{ entityCount: number; relationCount: number; paperCount: number }> {
+    const [entityRows, relationRows, domainRows] = await Promise.all([
+      queryPlain(`SELECT COUNT(*) AS cnt FROM leadero_domain_entities WHERE domain_id = ?`, [domainId]),
+      queryPlain(`SELECT COUNT(*) AS cnt FROM leadero_entity_relations WHERE domain_id = ?`, [domainId]),
+      queryPlain(`SELECT seed_paper_ids FROM leadero_domains WHERE id = ?`, [domainId]),
+    ]);
+    let paperCount = 0;
+    try {
+      paperCount = domainRows[0]?.seed_paper_ids ? JSON.parse(domainRows[0].seed_paper_ids).length : 0;
+    } catch { /* malformed JSON */ }
+    return {
+      entityCount: entityRows[0]?.cnt ?? 0,
+      relationCount: relationRows[0]?.cnt ?? 0,
+      paperCount,
+    };
+  }
+
   // ═══════════════════════════════════════════════════════════════
   // Library Cross-Reference
   // ═══════════════════════════════════════════════════════════════
