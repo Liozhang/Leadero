@@ -304,6 +304,11 @@
   color: var(--fill-primary);
 }
 
+/* ── Month-over-month stat-sub 方向色(Usage primary card 环比) ── */
+.leadero-root .stat-sub.mom-up { color: var(--accent-green); }
+.leadero-root .stat-sub.mom-down { color: var(--accent-red); }
+.leadero-root .stat-sub.mom-flat { color: var(--fill-tertiary); }
+
 .leadero-root .usage-bar-row {
   display: flex;
   flex-direction: column;

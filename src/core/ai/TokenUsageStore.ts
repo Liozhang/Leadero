@@ -47,6 +47,8 @@ export interface TokenUsageStats {
   bySoul: Array<{ soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number }>;
   byItem: Array<{ itemId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number }>;
   byCollection: Array<{ collectionId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number }>;
+  /** Month-over-month comparison (calendar month, 本月 vs 上月) */
+  monthOverMonth?: { current: number; previous: number; changePercent: number; direction: 'up' | 'down' | 'flat' };
 }
 
 export interface HeatmapDay {
@@ -415,7 +417,28 @@ class TokenUsageStore {
         params,
       );
 
+      // Month-over-month (calendar month: 本月 vs 上月,基于 total_tokens)
+      const nowDate = new Date();
+      const thisMonthStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1).getTime();
+      const lastMonthStart = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, 1).getTime();
+      const nowMs = nowDate.getTime();
+      const momCurrentRow: any = (await Zotero.DB.queryAsync(
+        `SELECT COALESCE(SUM(total_tokens),0) as total FROM leadero_token_usage WHERE created_at >= ? AND created_at <= ?`,
+        [thisMonthStart, nowMs],
+      ))[0];
+      const momPreviousRow: any = (await Zotero.DB.queryAsync(
+        `SELECT COALESCE(SUM(total_tokens),0) as total FROM leadero_token_usage WHERE created_at >= ? AND created_at < ?`,
+        [lastMonthStart, thisMonthStart],
+      ))[0];
+      const momCurrent = momCurrentRow?.total ?? 0;
+      const momPrevious = momPreviousRow?.total ?? 0;
+      const changePercent = momPrevious > 0
+        ? ((momCurrent - momPrevious) / momPrevious) * 100
+        : (momCurrent > 0 ? 100 : 0);
+      const direction: 'up' | 'down' | 'flat' = changePercent > 0.5 ? 'up' : changePercent < -0.5 ? 'down' : 'flat';
+
       return {
+        monthOverMonth: { current: momCurrent, previous: momPrevious, changePercent, direction },
         totalTokens: totalRow?.total ?? 0,
         totalCalls: totalRow?.cnt ?? 0,
         todayTokens: todayRow?.total ?? 0,

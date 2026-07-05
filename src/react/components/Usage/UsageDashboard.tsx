@@ -23,6 +23,7 @@ interface UsageStats {
   totalInputTokens: number; totalOutputTokens: number; totalCacheReadTokens: number; totalReasoningTokens: number;
   byModel: ModelEntry[]; byFeature: FeatureEntry[]; bySoul: SoulEntry[];
   byItem: ItemEntry[]; byCollection: CollectionEntry[];
+  monthOverMonth?: { current: number; previous: number; changePercent: number; direction: 'up' | 'down' | 'flat' };
 }
 
 const DAY_KEYS = ['', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', ''];
@@ -390,6 +391,12 @@ const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: 
       <div className="leadero-stat-card primary">
         <span className="stat-label">{getString('usage-input-tokens')}</span>
         <span className="stat-value">{formatTokens(stats.totalInputTokens)}</span>
+        {stats.monthOverMonth && (
+          <span className={`stat-sub mom-${stats.monthOverMonth.direction}`}>
+            {stats.monthOverMonth.direction === 'up' ? '↑' : stats.monthOverMonth.direction === 'down' ? '↓' : '→'}
+            {Math.abs(stats.monthOverMonth.changePercent).toFixed(1)}%
+          </span>
+        )}
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-output-tokens')}</span>
