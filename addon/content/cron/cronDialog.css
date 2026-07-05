@@ -85,18 +85,17 @@
 
 /* ==================== Job Card ==================== */
 .cron-job-card {
-  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-3);
-  background: var(--fill-tertiary);
+  background: var(--fill-quinary);
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  transition: box-shadow 0.12s ease;
+  transition: background 0.12s ease;
 }
 
 .cron-job-card:hover {
-  box-shadow: var(--shadow-sm);
+  background: var(--fill-quarternary);
 }
 
 /* Card top row */
@@ -198,11 +197,10 @@
 
 /* ==================== Form ==================== */
 .cron-form {
-  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   padding: var(--space-4);
   margin-top: var(--space-2);
-  background: var(--material-background);
+  background: var(--fill-quinary);
 }
 
 .cron-form-title {
