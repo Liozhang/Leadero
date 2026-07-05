@@ -66,18 +66,15 @@
 }
 
 .leadero-root .tracking-target-card {
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-left: 3px solid var(--fill-tertiary);
+  background: var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-3) var(--space-3-5);
   cursor: pointer;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 .leadero-root .tracking-target-card:hover,
 .leadero-root .tracking-target-card:focus-visible {
-  border-left-color: var(--accent-blue);
-  background: var(--fill-quinary);
+  background: var(--fill-quarternary);
   outline: none;
 }
 
@@ -135,7 +132,6 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  border: 1px solid currentColor;
 }
 .leadero-root .tracking-status-badge.active {
   color: var(--accent-green);
@@ -154,14 +150,13 @@
 .leadero-root .tracking-card-action-btn,
 .leadero-root .tracking-card-delete-btn {
   background: transparent;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-xs);
   padding: var(--space-0-5) var(--space-2);
   font-size: var(--text-xs);
   line-height: 1.2;
   color: var(--fill-secondary);
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .tracking-card-action-btn:hover,
 .leadero-root .tracking-card-delete-btn:hover {
@@ -174,7 +169,7 @@
 }
 .leadero-root .tracking-card-delete-btn.confirming {
   color: var(--accent-red);
-  border-color: var(--accent-red);
+  background: var(--accent-red-bg);
   font-weight: 600;
 }
 
@@ -186,7 +181,6 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-6);
   background: var(--accent-yellow-bg);
-  border-bottom: 1px solid var(--fill-quinary);
   font-size: var(--text-sm);
 }
 .leadero-root .tracking-unread-text {
@@ -199,7 +193,6 @@
 .leadero-root .tracking-check-error-banner {
   padding: var(--space-2) var(--space-6);
   font-size: var(--text-sm);
-  border-bottom: 1px solid var(--fill-quinary);
   color: var(--fill-primary);
 }
 .leadero-root .tracking-success-banner {
@@ -243,15 +236,13 @@
   flex-direction: column;
   gap: var(--space-0-5);
   padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
-  background: var(--material-sidepane);
+  background: var(--fill-quinary);
   cursor: pointer;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 .leadero-root .tracking-freq-option.selected {
-  border-color: var(--accent-blue);
-  background: var(--fill-quinary);
+  background: var(--accent-blue-bg);
 }
 .leadero-root .tracking-freq-option input[type="radio"] {
   margin: 0;
@@ -270,8 +261,7 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--fill-quinary);
+  margin-top: var(--space-3);
 }
 
 /* ─── Detail view ─── */
@@ -283,18 +273,15 @@
 .leadero-root .tracking-changes-section {
   margin-bottom: var(--space-6);
   padding: var(--space-3-5) var(--space-4);
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
+  background: var(--fill-quinary);
   border-radius: var(--radius-lg);
 }
 
 .leadero-root .tracking-section-title {
   margin: 0 0 var(--space-2-5);
-  padding-bottom: var(--space-1-5);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--fill-primary);
-  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .tracking-overview-grid {
@@ -338,15 +325,6 @@
   gap: var(--space-3-5);
   padding-left: var(--space-1);
 }
-.leadero-root .tracking-timeline::before {
-  content: "";
-  position: absolute;
-  left: 7px;
-  top: 6px;
-  bottom: 6px;
-  width: 1px;
-  background: var(--fill-quinary);
-}
 
 .leadero-root .tracking-timeline-item {
   position: relative;
@@ -366,13 +344,12 @@
   margin-top: 5px;
   border-radius: 50%;
   background: var(--fill-secondary);
-  border: 1px solid var(--fill-tertiary);
   position: relative;
   z-index: 1;
 }
-.leadero-root .tracking-timeline-dot.major { background: var(--accent-red); border-color: var(--accent-red); }
-.leadero-root .tracking-timeline-dot.minor { background: var(--accent-blue); border-color: var(--accent-blue); }
-.leadero-root .tracking-timeline-dot.trivial { background: var(--fill-tertiary); border-color: var(--fill-tertiary); }
+.leadero-root .tracking-timeline-dot.major { background: var(--accent-red); }
+.leadero-root .tracking-timeline-dot.minor { background: var(--accent-blue); }
+.leadero-root .tracking-timeline-dot.trivial { background: var(--fill-tertiary); }
 
 .leadero-root .tracking-timeline-content {
   flex: 1 1 auto;
