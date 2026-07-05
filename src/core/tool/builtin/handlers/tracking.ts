@@ -154,10 +154,15 @@ export const trackingHandlers = {
         ? limited.filter((t) => infos.get(t.itemId)?.itemType === args.itemType)
         : limited;
 
+      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
       const items = await Promise.all(
         finalItems.map(async (t) => {
           const info = infos.get(t.itemId);
-          const unread = await Store.countUnreadEvents(t.itemId);
+          const [unread, weeklyChange] = await Promise.all([
+            Store.countUnreadEvents(t.itemId),
+            Store.countEventsInTimeRange(t.itemId, sevenDaysAgo, nowMs),
+          ]);
           return {
             itemId: t.itemId,
             title: info?.title || '(missing)',
@@ -168,6 +173,7 @@ export const trackingHandlers = {
             lastChecked: t.lastChecked,
             changeCount: t.changeCount,
             unreadCount: unread,
+            weeklyChange,
           };
         }),
       );

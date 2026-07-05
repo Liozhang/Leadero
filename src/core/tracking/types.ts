@@ -63,4 +63,6 @@ export interface ListItemChangesFilter {
   unreadOnly?: boolean;
   limit?: number;
   offset?: number;
+  from?: number;
+  to?: number;
 }

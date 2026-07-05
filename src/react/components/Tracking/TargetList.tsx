@@ -151,6 +151,9 @@ export const TargetList: React.FC<Props> = ({
                       {changeCount > 0 && (
                         <span className="tracking-target-change" title={getString('tracking-changes-count')}>{changeCount}</span>
                       )}
+                      {(t.weeklyChange ?? 0) > 0 && (
+                        <span className="tracking-target-weekly">+{t.weeklyChange}</span>
+                      )}
                       {(t.unreadCount ?? 0) > 0 && (
                         <span className="tracking-target-unread">{t.unreadCount}</span>
                       )}

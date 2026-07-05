@@ -278,6 +278,14 @@ export async function listEvents(
   if (filter.unreadOnly) {
     clauses.push('read = 0');
   }
+  if (filter.from !== undefined) {
+    clauses.push('detected_at >= ?');
+    params.push(filter.from);
+  }
+  if (filter.to !== undefined) {
+    clauses.push('detected_at < ?');
+    params.push(filter.to);
+  }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   params.push(cap, safeOffset);
 
@@ -324,6 +332,16 @@ export async function countEvents(itemId?: number): Promise<number> {
     : ((await Zotero.DB.queryAsync(
         `SELECT COUNT(*) AS n FROM ${EVENTS_TABLE}`,
       )) as Array<{ n: number }> | undefined);
+  return rows?.[0]?.n ?? 0;
+}
+
+/** Count events for an item within [fromMs, toMs). For weeklyChange (7-day window). */
+export async function countEventsInTimeRange(itemId: number, fromMs: number, toMs: number): Promise<number> {
+  await initialize();
+  const rows = (await Zotero.DB.queryAsync(
+    `SELECT COUNT(*) AS n FROM ${EVENTS_TABLE} WHERE item_id = ? AND detected_at >= ? AND detected_at < ?`,
+    [itemId, fromMs, toMs],
+  )) as Array<{ n: number }> | undefined;
   return rows?.[0]?.n ?? 0;
 }
 

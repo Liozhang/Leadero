@@ -60,4 +60,5 @@ export interface EnrichedTrackedItem {
   lastChecked: number;
   changeCount: number;
   unreadCount: number;
+  weeklyChange?: number;
 }
