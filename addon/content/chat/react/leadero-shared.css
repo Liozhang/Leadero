@@ -402,6 +402,17 @@
   margin-bottom: var(--space-1);
 }
 
+/* ── TintedIcon (32×32 tinted 方块外壳;配色由 .leadero-tinted-icon-${variant} 在各页 CSS 定义) ── */
+.leadero-root .leadero-tinted-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  font-size: var(--text-base);
+  line-height: 1;
+}
+
 .leadero-root .leadero-empty-desc {
   font-size: var(--text-base);
   max-width: 400px;
