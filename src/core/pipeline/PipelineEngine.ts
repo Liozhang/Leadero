@@ -630,16 +630,45 @@ class PipelineEngine {
           // (see resume optimization above) instead of blindly re-running
           // the entire phase.
           state.phaseOutputs[phase.id] = phaseResult.output;
+
+          // ROOT CAUSE FIX: truncation pause previously returned without calling
+          // buildResult, guaranteeing empty report on any truncation. Now attempt
+          // buildResult with whatever phases completed — section drafts from
+          // section-writing can still produce a usable partial report even if
+          // review didn't finish. buildResult has its own 3-tier fallback.
+          let partialReport: any = undefined;
+          try {
+            const partialResult = await preset.buildResult(state);
+            partialReport = partialResult?.data?.report;
+          } catch (e) {
+            Zotero.debug(
+              `[Leadero] truncation pause: buildResult failed (non-blocking): ${e}`,
+            );
+          }
+
           await savePhaseState(state.sessionId, state, i, 0);
           await saveSession(state.sessionId, {
             status: "paused",
             updatedAt: Date.now(),
+            result: partialReport
+              ? {
+                  sessionId: state.sessionId,
+                  pipelineType: definition.type,
+                  data: { report: partialReport },
+                  completedAt: Date.now(),
+                }
+              : undefined,
           });
-          completeQueue(state.queueId, "Paused — context limit");
+          completeQueue(
+            state.queueId,
+            partialReport ? "Paused — partial report available" : "Paused — context limit",
+          );
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
-            data: state.phaseOutputs,
+            data: partialReport
+              ? { ...state.phaseOutputs, report: partialReport }
+              : state.phaseOutputs,
             completedAt: Date.now(),
           };
         }
