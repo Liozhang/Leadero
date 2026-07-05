@@ -30,6 +30,7 @@
   /* ── Typography: type scale (13px base, matches Zotero native) ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+  --font-display: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
   --text-3xs: 9px;    /* micro badges */
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
@@ -275,6 +276,14 @@
   --accent-purple: #8b5cf6;
   --accent-purple-bg: rgba(139, 92, 246, 0.06);
 
+  /* ── Leadero brand (学术识别色,仅用于标题/品牌/强调;交互仍走 accent-blue) ── */
+  --leadero-brand: #a83a3f;
+  --leadero-brand-dark: #8a2f33;
+  --leadero-brand-faint: rgba(168, 58, 63, 0.03);
+  --leadero-brand-subtle: rgba(168, 58, 63, 0.06);
+  --leadero-brand-bg: rgba(168, 58, 63, 0.08);
+  --leadero-brand-light: rgba(168, 58, 63, 0.12);
+
   /* ── Container sizes ── */
   --graph-force-height: 500px;
   --graph-force-compact-height: 280px;
@@ -342,5 +351,10 @@
     --accent-blue-intense: rgba(92, 196, 240, 0.70);
     --accent-blue-vivid:   rgba(92, 196, 240, 0.80);
     --accent-blue-dark:    #4fc3f7;
+
+    /* ── Brand 暗色:提亮主色、加深 alpha 占比(参照 accent 暗色策略)── */
+    --leadero-brand: #e8a3a7;
+    --leadero-brand-bg: rgba(232, 163, 167, 0.18);
+    --leadero-brand-light: rgba(232, 163, 167, 0.22);
   }
 }
