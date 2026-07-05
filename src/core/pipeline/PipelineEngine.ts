@@ -1274,6 +1274,18 @@ class PipelineEngine {
         }
       }
 
+      // C-C: Update prevDraftEnding for section-to-section continuity.
+      // Previously only updated inside the subtask self-review loop, missing
+      // the first-write path (when draft already clears length+citation gates
+      // and loop doesn't iterate). Without this, section N+1 sees section N-1's
+      // ending (or undefined), degrading writing continuity.
+      const draftParagraphs = (result.content || "").split("\n\n").filter(Boolean);
+      const draftTail =
+        draftParagraphs.length > 1
+          ? draftParagraphs.slice(-2).join("\n\n")
+          : draftParagraphs[0] || "";
+      state.mutable.prevDraftEnding = draftTail.slice(0, 1500);
+
       if (hooks.onSubTaskComplete) {
         await hooks.onSubTaskComplete(
           i,

@@ -1124,6 +1124,26 @@ export const researchTaskPreset: PipelinePreset = {
       // will use its inline defaults.
       Zotero.debug(`[Leadero] onResume: validation standards resolve failed (non-blocking): ${e}`);
     }
+
+    // ── C-A: EvidenceChain restore (P1.5) ──
+    // buildPhaseState now serializes the chain via chain.serialize() into
+    // _evidenceChainSerialized. Restore the instance here so BeliefRevisor /
+    // ContradictionSync can read detectContradictions() after resume.
+    // Without this, any pause/resume loses all claim-evidence links collected
+    // in pre-pause phases, and BeliefRevisor operates on empty data.
+    try {
+      const chainSerialized = state.mutable._evidenceChainSerialized as string | undefined;
+      if (chainSerialized && !state.mutable._evidenceChain) {
+        const { EvidenceChain } = await import('../../research/EvidenceChain');
+        const chain = new EvidenceChain();
+        if (chain.deserialize(chainSerialized)) {
+          state.mutable._evidenceChain = chain;
+          Zotero.debug('[Leadero] onResume: EvidenceChain restored from serialized state');
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] onResume: EvidenceChain restore failed (non-blocking): ${e}`);
+    }
   },
 
   onTruncated: (_state, _phaseIndex, _subIndex) => {
