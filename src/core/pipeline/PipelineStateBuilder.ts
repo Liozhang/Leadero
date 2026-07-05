@@ -146,13 +146,18 @@ export function buildPhaseState(
     // break JSON.stringify or produce useless output. Drop them here; in-memory
     // instances stay on state.mutable at runtime.
     // - _hypothesisTree: serialized separately as _hypothesisTreeSerialized
-    // - _evidenceChain (EvidenceChain, P1.5): in-memory only
+    // - _evidenceChain (EvidenceChain, P1.5): serialized separately as
+    //   _evidenceChainSerialized (C-A fix — previously dropped entirely,
+    //   losing all P1.5 claim-evidence data on pause/resume)
     // - _evidence (TaskEvidenceAdapter): wraps EvidenceStore + Promise init
     metadata: {
       ...state.mutable,
       _hypothesisTree: undefined,
       _evidenceChain: undefined,
       _evidence: undefined,
+      _evidenceChainSerialized: (state.mutable._evidenceChain as
+        | { serialize?: () => string }
+        | undefined)?.serialize?.(),
     },
   };
 }

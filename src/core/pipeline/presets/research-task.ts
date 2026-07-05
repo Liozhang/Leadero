@@ -447,6 +447,12 @@ export const researchTaskPreset: PipelinePreset = {
         id: 'exploration',
         label: 'Exploration',
         allowedTools: toolsForPhase('exploration'),
+        // D-B: systemPromptKey resolves via PromptTemplateManager. The .md file
+        // for this key does NOT exist in addon/content/prompts/, so getTemplate
+        // returns undefined → fallbackPrompt (FALLBACK_EXPLORATION_PROMPT) is used.
+        // The fallback contains the P1.5 claim-evidence-links JSON instruction.
+        // WARNING: if you add research-exploration.md to BUILTIN_FILES, you MUST
+        // include the same JSON instruction or EvidenceChain wiring breaks.
         systemPromptKey: 'research-exploration',
         fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
         disableForceSynthesis: false,
@@ -459,6 +465,7 @@ export const researchTaskPreset: PipelinePreset = {
         id: 'investigation',
         label: 'Investigation',
         allowedTools: toolsForPhase('investigation'),
+        // D-B: see exploration note — fallbackPrompt contains P1.5 JSON instruction
         systemPromptKey: 'research-deep-dive',
         fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
         disableForceSynthesis: true,
@@ -520,6 +527,7 @@ export const researchTaskPreset: PipelinePreset = {
         id: 'section-writing',
         label: 'Writing',
         allowedTools: toolsForPhase('section-writing'),
+        // D-B: see exploration note — fallbackPrompt contains P1.5 JSON instruction
         systemPromptKey: 'research-section-writing',
         fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
         disableForceSynthesis: true,
@@ -943,14 +951,26 @@ export const researchTaskPreset: PipelinePreset = {
       const { runSearchPipeline } = await import('../../search/SearchPipeline');
       state.report('Pre-search: expanding queries...');
 
-      const result = await runSearchPipeline({
-        query: config.question,
-        maxRounds: 2,
-        maxResultsPerRound: 15,
-        maxTotalResults: 30,
-        scoreThreshold: 40,
-        aiWeight: DEFAULT_AI_WEIGHT,
-      });
+      // I1: wrap with 60s timeout — if search provider hangs (network issue),
+      // pre-search would block afterInit forever, preventing pipeline from reaching
+      // savePhaseState/report. Timeout throws → caught by outer try/catch (non-blocking).
+      const PRE_SEARCH_TIMEOUT_MS = 60_000;
+      const result = await Promise.race([
+        runSearchPipeline({
+          query: config.question,
+          maxRounds: 2,
+          maxResultsPerRound: 15,
+          maxTotalResults: 30,
+          scoreThreshold: 40,
+          aiWeight: DEFAULT_AI_WEIGHT,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error(`Pre-search timeout (${PRE_SEARCH_TIMEOUT_MS}ms)`)),
+            PRE_SEARCH_TIMEOUT_MS,
+          ),
+        ),
+      ]);
 
       const papers = result?.papers || [];
       const metadata = result?.metadata;
@@ -1023,6 +1043,12 @@ export const researchTaskPreset: PipelinePreset = {
     state.mutable._stagnationWarnings = [];
     state.mutable._stagnation = {};
 
+    // I-A: reset one-shot injection flags so resume's first buildMessage re-runs
+    // semantic-memory + cognitive-resume injection. Previously these flags
+    // survived checkpoint restore, silently skipping injection for resumed runs.
+    state.mutable._evidenceInjected = false;
+    state.mutable._cognitiveResumeInjected = false;
+
     // Rebuild evidence adapter from serialized state
     const cfg = state.mutable._adapterConfig;
     if (cfg) {
@@ -1073,6 +1099,19 @@ export const researchTaskPreset: PipelinePreset = {
       }
     }
 
+    // I4: re-derive _outlineSections if outline ran but mutable field is missing.
+    // section-writing's parseOutput reads this to build subtasks; without it,
+    // section-writing silently runs as a single non-subtask phase.
+    const outlineOutput = state.phaseOutputs['outline'];
+    if (outlineOutput && !state.mutable._outlineSections) {
+      const sections = parseSections(
+        typeof outlineOutput === 'string' ? outlineOutput : '',
+      );
+      if (sections.length > 0) {
+        state.mutable._outlineSections = sections.slice(0, 20);
+      }
+    }
+
     // ── Cognitive Resume Summary ──
     // Build a structured resume summary so the AI knows where it left off.
     // Injected once by buildMessage (see exploration hooks below).
@@ -1111,6 +1150,26 @@ export const researchTaskPreset: PipelinePreset = {
       // Falls back to whatever was restored from metadata, or qualityGate
       // will use its inline defaults.
       Zotero.debug(`[Leadero] onResume: validation standards resolve failed (non-blocking): ${e}`);
+    }
+
+    // ── C-A: EvidenceChain restore (P1.5) ──
+    // buildPhaseState now serializes the chain via chain.serialize() into
+    // _evidenceChainSerialized. Restore the instance here so BeliefRevisor /
+    // ContradictionSync can read detectContradictions() after resume.
+    // Without this, any pause/resume loses all claim-evidence links collected
+    // in pre-pause phases, and BeliefRevisor operates on empty data.
+    try {
+      const chainSerialized = state.mutable._evidenceChainSerialized as string | undefined;
+      if (chainSerialized && !state.mutable._evidenceChain) {
+        const { EvidenceChain } = await import('../../research/EvidenceChain');
+        const chain = new EvidenceChain();
+        if (chain.deserialize(chainSerialized)) {
+          state.mutable._evidenceChain = chain;
+          Zotero.debug('[Leadero] onResume: EvidenceChain restored from serialized state');
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] onResume: EvidenceChain restore failed (non-blocking): ${e}`);
     }
   },
 
@@ -1166,6 +1225,13 @@ export const researchTaskPreset: PipelinePreset = {
         }
       }
     }
+
+    // C-B: ensure internal emission blocks are stripped from ALL effectiveContent
+    // paths (normal verifyCitations path already strips, but fallback drafts/query
+    // paths bypass verifyCitations and may still contain JSON blocks).
+    effectiveContent = (effectiveContent || '')
+      .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
+      .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
 
     // Build bibliography from evidence entries (Orchestrator parity)
     const evidenceEntries = getEvidenceEntries(state);
@@ -1279,10 +1345,11 @@ export const researchTaskPreset: PipelinePreset = {
     const beliefConflictWarnings: string[] = [];
     try {
       const { detectConflicts, formatConflictReport } = await import('../../brain/BeliefRevisor');
-      const chain = state.mutable._evidenceChain as
-        | { detectContradictions?: () => any[] }
-        | undefined;
-      const contradictions = chain?.detectContradictions?.() ?? [];
+      // I7: use instanceof instead of duck-type — prevents silent failure if
+      // EvidenceChain.detectContradictions is ever renamed.
+      const chain = state.mutable._evidenceChain;
+      const contradictions =
+        chain instanceof EvidenceChain ? chain.detectContradictions() : [];
       const conflicts = detectConflicts(contradictions);
       if (conflicts.length > 0) {
         const report = formatConflictReport(conflicts);
@@ -1341,7 +1408,7 @@ export const researchTaskPreset: PipelinePreset = {
       },
       reportContent: effectiveContent,
       noteIds: reportNoteId ? [reportNoteId] : [],
-      confidence,
+      confidence: confidence ?? undefined,
       warnings: [
         ...(state.mutable._stagnationWarnings || []),
         ...(state.mutable._qualityWarnings || []),
@@ -1365,6 +1432,17 @@ interface VerifyResult {
 
 function verifyCitations(content: string, state: RunState): VerifyResult {
   let checkedContent = content;
+
+  // C-B: Strip pipeline-internal emission blocks before any citation processing.
+  // P1.5 prompts instruct the LLM to append a <!-- claim-evidence-links --> JSON
+  // block at the end of analysis. Without stripping, this internal data leaks
+  // into the user-visible report and Zotero note. Also strip self-review tags
+  // (<!-- self-review: pass -->) which serve the same internal-only purpose.
+  // This runs FIRST so subsequent regex passes see clean markdown.
+  checkedContent = checkedContent
+    .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
+    .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
+
   const evidenceEntries = getEvidenceEntries(state);
   const readNoteIds = new Set(state.mutable._readNoteIds || []);
 
@@ -1424,7 +1502,12 @@ function verifyCitations(content: string, state: RunState): VerifyResult {
 
         const ctxStart = Math.max(0, offset - 50);
         const ctxEnd = Math.min(checkedContent.length, offset + fullMatch.length + 50);
-        const claimText = checkedContent.slice(ctxStart, ctxEnd);
+        // I-E: strip OTHER [[itemId:N]] markers from claimText before similarity.
+        // Without this, densely-cited passages overlap neighbors' markers,
+        // distorting the jaccard score and potentially misclassifying valid citations.
+        const claimText = checkedContent
+          .slice(ctxStart, ctxEnd)
+          .replace(/\[\[itemId:\d+\]\]/g, ' ');
 
         if (jaccardSimilarity(claimText, excerpt) < 0.1) {
           flaggedItemIds.add(itemId); lowSimCount++; return '';
@@ -1447,9 +1530,12 @@ function calculateConfidence(
   invalidCount: number,
   unverifiedCount: number,
   lowSimCount: number,
-): number {
+): number | null {
   const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
-  if (totalCitations === 0) return 0;
+  // I-F: return null when there are no citations — distinguishable from
+  // "0% of citations valid" (which is a real confidence: 0). null tells the
+  // UI to render "N/A" rather than a misleading 0% bar.
+  if (totalCitations === 0) return null;
   const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
   return Math.max(0, (totalCitations - flaggedCount) / totalCitations);
 }

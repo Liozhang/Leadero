@@ -125,6 +125,17 @@ export class ResearchWindowBridge extends BaseWindowBridge {
             this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
           }, sessionId).then((pipelineResult: any) => {
             this.activeResearchSessionId = null;
+
+            // C2: detect pipeline failure — engine catch returns rejected: true
+            // or data.error for runtime errors. Emit research.error (not completed).
+            if (pipelineResult?.rejected || pipelineResult?.data?.error) {
+              this.sendNotifyToIframe('research.error', {
+                sessionId: pipelineResult?.sessionId || sessionId,
+                error: pipelineResult?.data?.error || 'Pipeline failed (no error detail)',
+              });
+              return;
+            }
+
             const report = extractReport(pipelineResult);
             if (report?.fullContent) {
               this.sendNotifyToIframe('research.completed', {
@@ -132,7 +143,9 @@ export class ResearchWindowBridge extends BaseWindowBridge {
                 report,
               });
             } else {
-              this.sendNotifyToIframe('research.completed', {
+              // I2: no report + no error = pauseAfter triggered (phase with pauseAfter
+              // returned early) or empty result. Emit paused so UI doesn't show empty completed.
+              this.sendNotifyToIframe('research.paused', {
                 sessionId: pipelineResult?.sessionId || sessionId,
               });
             }
@@ -175,6 +188,16 @@ export class ResearchWindowBridge extends BaseWindowBridge {
             this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
           }).then((pipelineResult: any) => {
             this.activeResearchSessionId = null;
+
+            // C2: detect resume failure (same as startPipeline)
+            if (pipelineResult?.rejected || pipelineResult?.data?.error) {
+              this.sendNotifyToIframe('research.error', {
+                sessionId: sid,
+                error: pipelineResult?.data?.error || 'Resume failed (no error detail)',
+              });
+              return;
+            }
+
             const report = extractReport(pipelineResult);
             if (report?.fullContent) {
               this.sendNotifyToIframe('research.completed', {
@@ -182,7 +205,8 @@ export class ResearchWindowBridge extends BaseWindowBridge {
                 report,
               });
             } else {
-              this.sendNotifyToIframe('research.completed', { sessionId: sid });
+              // I2: no report = pauseAfter triggered again or empty
+              this.sendNotifyToIframe('research.paused', { sessionId: sid });
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;

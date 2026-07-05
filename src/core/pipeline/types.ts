@@ -380,7 +380,7 @@ export interface PipelinePhaseState {
 export interface PipelineProgressEvent {
   sessionId?: string;
   pipelineType: string;
-  stage: 'executing' | 'done' | 'error' | 'waiting_user';
+  stage: 'executing' | 'done' | 'error' | 'waiting_user' | 'paused';
   type: 'detail' | 'phase' | 'subtask' | 'iteration';
   detail: string;
   /** i18n status code for UI layer */

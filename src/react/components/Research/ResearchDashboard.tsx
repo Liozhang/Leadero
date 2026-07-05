@@ -227,6 +227,9 @@ export function ResearchDashboard(): React.ReactElement {
     const unsubError = bridge().on('research.error', async (payload: any) => {
       await loadSessions();
       if (cancelled) return;
+      // C1: surface error visibly to user. Previously only switched view silently —
+      // user saw empty completed page with no indication of failure.
+      notify('error', payload?.error || 'Research failed');
       if (payload?.sessionId) {
         setSelectedId(payload.sessionId);
         setView('completed');

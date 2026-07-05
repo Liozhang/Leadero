@@ -73,8 +73,13 @@ function extractFirstBlock(markdown: string): string | null {
  * Falls back to unfenced {...} object extraction.
  */
 function extractJsonFromBlock(block: string): string | null {
-  const fenceMatch = block.match(/```json\s*\n([\s\S]*?)\n```/);
-  if (fenceMatch) return fenceMatch[1];
+  // M-D: tolerate single-line ```json{...}``` (some LLMs collapse whitespace).
+  // \s* (not \n) allows optional whitespace including newline OR nothing.
+  const fenceMatch = block.match(/```json\s*([\s\S]*?)\s*```/);
+  if (fenceMatch) {
+    const inner = fenceMatch[1].trim();
+    if (inner) return inner;
+  }
   // Fallback: try unfenced JSON object
   const objMatch = block.match(/\{[\s\S]*\}/);
   return objMatch ? objMatch[0] : null;
