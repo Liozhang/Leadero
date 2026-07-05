@@ -870,6 +870,11 @@ class PipelineEngine {
             sessionId: state.sessionId,
           });
           completeQueue(state.queueId, "Paused — awaiting confirmation");
+
+          // A-B1: Phase completed — reset resume re-execution counter
+          // before returning (user will resume to next phase).
+          state.mutable._resumeReExecCount = {};
+
           return {
             sessionId: state.sessionId,
             pipelineType: definition.type,
@@ -882,6 +887,12 @@ class PipelineEngine {
         await savePhaseState(state.sessionId, state, i, 0);
 
         this.checkCancel(state.sessionId);
+
+        // A-B1: Phase completed normally (not truncated) — reset resume
+        // re-execution counter. Without this, the counter persists across
+        // checkpoints and accumulates across sessions, causing future resumes
+        // to skip the optimization prematurely.
+        state.mutable._resumeReExecCount = {};
       } catch (error) {
         if (error instanceof Error && error.message === "cancelled")
           throw error;
@@ -1017,28 +1028,54 @@ class PipelineEngine {
         : null;
 
     if (partialOutput) {
-      try {
-        const ctx: PhaseContext = {
-          config: state.config,
-          phase,
-          phaseOutputs: state.phaseOutputs,
-          subTaskOutputs: state.subTaskOutputs,
-          evidenceManifest: state.evidenceStore.getManifestSummary(),
-          mutable: state.mutable,
-        };
-        const parsed = hooks.parseOutput(partialOutput, ctx);
-        if (parsed.subTasks && parsed.subTasks.length > 0) {
-          state.report(
-            `Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`,
-          );
-          return { output: partialOutput, subTasks: parsed.subTasks };
-        }
-      } catch (e) {
-        // parseOutput threw — fall through to full re-execution
-        Zotero.debug(
-          "[Leadero] runPhaseWithResumeReuse: parseOutput failed, falling back to full re-execution: " +
-            e,
+      // A-B1: Track resume re-execution count per phase to prevent infinite
+      // loops. When truncated output fails subTask extraction (→ re-execution),
+      // the next resume will hit the same truncation. After MAX_RE_EXECUTIONS,
+      // skip the resume optimization and do a full re-execution with a warning.
+      if (!state.mutable._resumeReExecCount) {
+        state.mutable._resumeReExecCount = {};
+      }
+      const reExecKey = `phase-${phaseIndex}`;
+      const prevCount = state.mutable._resumeReExecCount[reExecKey] || 0;
+
+      if (prevCount >= 3) {
+        // Exhausted retry budget — skip resume optimization, do fresh execution
+        state.report(
+          `Phase ${phaseIndex + 1}: resume optimization skipped (${prevCount} re-executions) — running fresh`,
         );
+        if (!state.mutable._stagnationWarnings) state.mutable._stagnationWarnings = [];
+        state.mutable._stagnationWarnings.push(
+          `Phase "${phase.label}" resume optimization skipped after ${prevCount} attempts — running fresh execution`,
+        );
+      } else {
+        try {
+          const ctx: PhaseContext = {
+            config: state.config,
+            phase,
+            phaseOutputs: state.phaseOutputs,
+            subTaskOutputs: state.subTaskOutputs,
+            evidenceManifest: state.evidenceStore.getManifestSummary(),
+            mutable: state.mutable,
+          };
+          const parsed = hooks.parseOutput(partialOutput, ctx);
+          if (parsed.subTasks && parsed.subTasks.length > 0) {
+            // Successful extraction — reset re-execution counter
+            state.mutable._resumeReExecCount[reExecKey] = 0;
+            state.report(
+              `Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`,
+            );
+            return { output: partialOutput, subTasks: parsed.subTasks };
+          }
+          // Extraction yielded no subTasks — count as re-execution attempt
+          state.mutable._resumeReExecCount[reExecKey] = prevCount + 1;
+        } catch (e) {
+          // parseOutput threw — increment counter and fall through
+          state.mutable._resumeReExecCount[reExecKey] = prevCount + 1;
+          Zotero.debug(
+            "[Leadero] runPhaseWithResumeReuse: parseOutput failed, falling back to full re-execution: " +
+              e,
+          );
+        }
       }
     }
 
