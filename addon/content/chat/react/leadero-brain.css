@@ -58,7 +58,6 @@
   width: var(--dash-nav-width);
   min-width: var(--dash-nav-min-width);
   background: var(--fill-senary);
-  border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
   padding: var(--space-4);
@@ -116,7 +115,6 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--fill-quinary);
   margin-top: var(--space-3);
 }
 
@@ -319,7 +317,6 @@
 /* ── View Toggle (Card / Table switch) ── */
 .leadero-root .brain-view-toggle {
   display: inline-flex;
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin-left: var(--space-2);
@@ -336,7 +333,7 @@
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .brain-view-toggle-btn + .brain-view-toggle-btn {
-  border-left: 1px solid var(--fill-quinary);
+  /* border removed - spacing only */
 }
 .leadero-root .brain-view-toggle-btn.active {
   background: var(--accent-blue-bg);
@@ -362,7 +359,6 @@
 
 .leadero-root .brain-graph-header {
   flex-shrink: 0;
-  border-bottom: 1px solid var(--fill-quinary);
   padding: var(--space-3) var(--space-4);
   background: var(--material-sidepane);
 }
@@ -391,7 +387,6 @@
   flex: 1;
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-md);
-  border: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
   font-size: var(--text-base);
   max-width: var(--info-max-width);
@@ -407,7 +402,6 @@
 
 .leadero-root .brain-graph-statusbar {
   flex-shrink: 0;
-  border-top: 1px solid var(--fill-quinary);
   padding: var(--space-1-5) var(--space-4);
   font-size: var(--text-xs);
   color: var(--fill-secondary);
@@ -568,12 +562,10 @@
   display: flex;
   gap: var(--space-2);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .lens-aggregate-tab {
   padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--fill-secondary);
@@ -587,9 +579,8 @@
 }
 
 .leadero-root .lens-aggregate-tab.active {
-  background: var(--accent-blue-bg);
+  background: var(--accent-blue-subtle);
   color: var(--accent-blue);
-  border-color: var(--accent-blue);
 }
 
 .leadero-root .lens-contradiction-list {
@@ -603,21 +594,20 @@
 
 .leadero-root .lens-contradiction-card {
   padding: var(--space-4);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   background: var(--material-background);
 }
 
 .leadero-root .lens-contradiction-card.type-direct {
-  border-left: 3px solid var(--type-problem);
+  background: linear-gradient(to right, var(--type-problem-bg) 0, var(--material-background) 4px, var(--material-background) 100%);
 }
 
 .leadero-root .lens-contradiction-card.type-medium {
-  border-left: 3px solid var(--type-metric);
+  background: linear-gradient(to right, var(--type-metric-bg) 0, var(--material-background) 4px, var(--material-background) 100%);
 }
 
 .leadero-root .lens-contradiction-card.type-cross_domain {
-  border-left: 3px solid var(--type-theory);
+  background: linear-gradient(to right, var(--type-theory-bg) 0, var(--material-background) 4px, var(--material-background) 100%);
 }
 
 .leadero-root .lens-contradiction-header {
