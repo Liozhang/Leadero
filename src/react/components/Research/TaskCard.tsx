@@ -10,6 +10,7 @@ import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { PHASE_ORDER } from './SubtaskList';
 import { XIconSvg, CheckIconSvg } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import { TintedIcon } from '../ui/TintedIcon';
 import ConfirmButton from '../ui/ConfirmButton';
 
 interface TaskCardProps {
@@ -61,21 +62,31 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
       <div className="research-dash-task-status">
         {isRunning && (
           <span className="research-dash-task-status-running research-dash-task-status-running-layout">
-            <span className="leadero-spinner leadero-spinner-sm" />
+            <TintedIcon variant="running" size={28}><span className="leadero-spinner leadero-spinner-sm" /></TintedIcon>
+            <span>{getString(statusLabel(status))}</span>
+          </span>
+        )}
+        {isCompleted && (
+          <span className="research-dash-task-status-completed">
+            <TintedIcon variant="completed" size={28}><CheckIconSvg size={ICON.sm} /></TintedIcon>
+          </span>
+        )}
+        {isFailed && (
+          <span className="research-dash-task-status-failed">
+            <TintedIcon variant="failed" size={28}><XIconSvg size={ICON.sm} /></TintedIcon>
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
         {isPaused && (
-          <span className="research-dash-task-status-paused">{getString(statusLabel(status))}</span>
-        )}
-        {isFailed && (
-          <span className="research-dash-task-status-failed">
-            <span className="research-dash-status-icon-red"><XIconSvg size={ICON.xs} /></span>
+          <span className="research-dash-task-status-paused">
+            <TintedIcon variant="paused" size={28}>⏸</TintedIcon>
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
         {!isRunning && !isPaused && !isCompleted && !isFailed && (
-          <span>{getString(statusLabel(status))}</span>
+          <span className="research-dash-task-status-pending">
+            <TintedIcon variant="pending" size={28}>○</TintedIcon>
+          </span>
         )}
       </div>
       <div className="research-dash-task-question">{session.topicName || session.question}</div>
