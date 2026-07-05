@@ -569,6 +569,12 @@ class PipelineEngine {
       const phase = definition.phases[i];
       const phaseHooks = hooks[phase.id];
 
+      // Clear per-phase stagnation warnings — each phase starts with a clean
+      // slate. Without this, warnings from earlier phases (e.g. investigation)
+      // accumulate and cause PipelineProgressManager to report 'stuck' in later
+      // phases (e.g. review) that don't even have stagnation detection.
+      state.mutable._stagnationWarnings = [];
+
       if (!phaseHooks) {
         state.report(
           `Phase ${i + 1}/${definition.phases.length}: ${phase.label} — no hooks defined, skipping`,
