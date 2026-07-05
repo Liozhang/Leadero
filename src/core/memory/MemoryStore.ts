@@ -115,7 +115,16 @@ class MemoryStore extends VersionedStore {
   async update(id: string, updates: Partial<MemoryEntry>): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
       const existing = await this.get(id);
-      if (!existing) return;
+      if (!existing) {
+        // C-D: previously silent no-op (caller couldn't detect stale update).
+        // Log so concurrent-create races / purged-row bugs surface in debug output.
+        // Full upsert would require soulId/tier fields which update() doesn't take —
+        // leave that as a larger API refactor.
+        Zotero.debug(
+          `[Leadero] MemoryStore.update: id "${id}" not found, update silently skipped`,
+        );
+        return;
+      }
 
       const content = updates.content ?? existing.content;
       const key = updates.key !== undefined ? updates.key : existing.key;

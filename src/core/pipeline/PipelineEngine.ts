@@ -1080,10 +1080,10 @@ class PipelineEngine {
       : null;
     let systemPrompt = template?.content || phase.fallbackPrompt;
 
-    const manifest = state.evidenceStore.getManifestSummary();
-    if (manifest) {
-      systemPrompt += "\n\n" + manifest;
-    }
+    // I-C: manifest injection removed from systemPrompt — buildMessage receives
+    // evidenceManifest via PhaseContext and injects it into the user message when
+    // appropriate. Previous duplicate injection here wasted 6-15k tokens per phase
+    // (manifest appeared 2-3 times in LLM input).
 
     const result = await agent.execute({
       message: messageOverride,
@@ -1187,10 +1187,7 @@ class PipelineEngine {
         ? promptTemplateManager.getTemplate(phase.systemPromptKey)
         : null;
       let systemPrompt = template?.content || phase.fallbackPrompt;
-      const manifest = state.evidenceStore.getManifestSummary();
-      if (manifest) {
-        systemPrompt += "\n\n" + manifest;
-      }
+      // I-C: manifest injection removed (see runPhaseOnce comment above)
 
       if (hooks.onSubTaskStart) {
         await hooks.onSubTaskStart(i, subTasks[i], state);
@@ -1330,10 +1327,9 @@ class PipelineEngine {
               )
             : await hooks.buildMessage(ctx, subTasks[i]);
 
-          // Rebuild systemPrompt (manifest may have changed from tool calls)
+          // Rebuild systemPrompt (manifest handled by buildMessage via ctx)
           let loopSystemPrompt = template?.content || phase.fallbackPrompt;
-          const loopManifest = state.evidenceStore.getManifestSummary();
-          if (loopManifest) loopSystemPrompt += "\n\n" + loopManifest;
+          // I-C: loop manifest injection removed (same rationale as runPhaseOnce)
 
           const loopResult = await agent.execute({
             message: loopMsg,

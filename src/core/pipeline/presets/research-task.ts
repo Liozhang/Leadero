@@ -1035,6 +1035,12 @@ export const researchTaskPreset: PipelinePreset = {
     state.mutable._stagnationWarnings = [];
     state.mutable._stagnation = {};
 
+    // I-A: reset one-shot injection flags so resume's first buildMessage re-runs
+    // semantic-memory + cognitive-resume injection. Previously these flags
+    // survived checkpoint restore, silently skipping injection for resumed runs.
+    state.mutable._evidenceInjected = false;
+    state.mutable._cognitiveResumeInjected = false;
+
     // Rebuild evidence adapter from serialized state
     const cfg = state.mutable._adapterConfig;
     if (cfg) {
