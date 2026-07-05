@@ -7,15 +7,14 @@
    ══════════════════════════════════════════════════════════════ */
 .leadero-root .discovery-entity-card {
   padding: var(--space-3);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--material-sidepane);
   margin-bottom: var(--space-2);
-  transition: box-shadow var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 
 .leadero-root .discovery-entity-card:hover {
-  box-shadow: var(--shadow-sm);
+  background: var(--fill-quinary);
 }
 
 /* Entity card layout helpers */
@@ -249,17 +248,15 @@
   gap: var(--space-1);
   padding: var(--space-1-5) var(--space-3-5);
   font-size: var(--text-xs);
-  border: 1px solid var(--stroke-secondary);
   border-radius: var(--radius-md);
-  background: var(--material-sidepane);
+  background: var(--fill-senary);
   color: var(--fill-primary);
   cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 
 .leadero-root .discovery-action-btn:hover {
   background: var(--fill-quinary);
-  border-color: var(--accent-primary);
 }
 
 .leadero-root .discovery-entity-detail-meta {
@@ -267,9 +264,8 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-2-5) var(--space-3);
-  background: var(--material-sidepane);
+  background: var(--fill-senary);
   border-radius: var(--radius-md);
-  border: 1px solid var(--stroke-secondary);
 }
 
 .leadero-root .discovery-entity-detail-section {
@@ -290,7 +286,7 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1-5) var(--space-2-5);
-  background: var(--material-sidepane);
+  background: var(--fill-senary);
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
 }
@@ -348,19 +344,18 @@
   padding: var(--space-2-5) var(--space-3);
   background: var(--material-sidepane);
   border-radius: var(--radius-md);
-  border-left: 3px solid var(--fill-tertiary);
 }
 
 .leadero-root .discovery-evidence-item.conf-high {
-  border-left-color: var(--discovery-confidence-high);
+  background: var(--accent-green-bg);
 }
 
 .leadero-root .discovery-evidence-item.conf-medium {
-  border-left-color: var(--discovery-confidence-medium);
+  background: var(--accent-yellow-bg);
 }
 
 .leadero-root .discovery-evidence-item.conf-low {
-  border-left-color: var(--discovery-confidence-low);
+  background: var(--accent-red-bg);
 }
 
 .leadero-root .discovery-evidence-header {
