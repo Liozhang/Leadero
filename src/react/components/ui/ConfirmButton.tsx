@@ -1,34 +1,39 @@
 /**
- * ConfirmButton — Inline confirmation pattern.
- * Replaces window.confirm with a two-click inline UI:
- * first click shows confirmation text + cancel, second click fires onConfirm.
+ * ConfirmButton — 触发公用 ConfirmDialog 弹窗的按钮。
+ *
+ * 原为行内两次点击确认（inline），现改为命令式调用 useConfirm() 弹 modal
+ * （更强制的确认反馈，风格与 leadero 其他 dialog 一致）。
+ *
+ * 调用方接口不变：<ConfirmButton confirmMessage confirmLabel onConfirm />
+ * 点击 → 弹 ConfirmDialog → 用户确认 → onConfirm()
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import Button from './Button';
+import { useConfirm } from './ConfirmDialog';
 
 interface ConfirmButtonProps {
-  /** Text shown in the initial state */
+  /** 触发按钮的文字/icon */
   children: React.ReactNode;
-  /** Message shown when confirming */
+  /** 弹窗正文（原 confirmMessage） */
   confirmMessage: string;
-  /** Label for the confirm button (danger action) */
+  /** 弹窗确认按钮文字 */
   confirmLabel: string;
-  /** Label for the cancel button */
+  /** 弹窗取消按钮文字 */
   cancelLabel?: string;
-  /** Callback when user confirms */
+  /** 用户确认后回调 */
   onConfirm: () => void;
-  /** Stop propagation from parent click handlers */
+  /** 阻止冒泡（默认 true） */
   stopPropagation?: boolean;
-  /** Additional class for the trigger button */
+  /** 触发按钮额外 class */
   className?: string;
-  /** Variant for the trigger button */
+  /** 触发按钮 variant */
   variant?: 'outline' | 'ghost' | 'subtle' | 'solid';
-  /** Size for the trigger button */
+  /** 触发按钮 size */
   size?: 'compact' | 'md' | 'base';
-  /** Title attribute */
+  /** Title 属性 */
   title?: string;
-  /** Icon for trigger button */
+  /** 触发按钮 icon */
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | React.ReactElement;
 }
 
@@ -45,47 +50,18 @@ export function ConfirmButton({
   title,
   icon,
 }: ConfirmButtonProps): React.ReactElement {
-  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
 
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
     if (stopPropagation) e.stopPropagation();
-    if (confirming) {
-      setConfirming(false);
-      onConfirm();
-    } else {
-      setConfirming(true);
-    }
+    const ok = await confirm({
+      message: confirmMessage,
+      confirmLabel,
+      cancelLabel,
+      danger: true,
+    });
+    if (ok) onConfirm();
   };
-
-  const handleCancel = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (stopPropagation) e.stopPropagation();
-    setConfirming(false);
-  };
-
-  if (confirming) {
-    return (
-      <span className={`leadero-confirm-inline ${className}`}>
-        <span className="leadero-confirm-inline-text">{confirmMessage}</span>
-        <Button
-          variant="outline"
-          size={size}
-          className="danger"
-          onClick={handleClick}
-        >
-          {confirmLabel}
-        </Button>
-        {cancelLabel && (
-          <Button
-            variant="outline"
-            size={size}
-            onClick={handleCancel}
-          >
-            {cancelLabel}
-          </Button>
-        )}
-      </span>
-    );
-  }
 
   return (
     <Button
