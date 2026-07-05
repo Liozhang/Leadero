@@ -21,7 +21,6 @@
 
 .leadero-markdown .mermaid-error {
   display: block;
-  border: 1px solid var(--accent-red);
   background: var(--accent-red-bg);
   padding: 0.75em;
   border-radius: var(--radius-md);
@@ -39,7 +38,6 @@
 /* ── Mermaid interactive container ── */
 
 .leadero-markdown .mermaid-container {
-  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin: 12px 0;
@@ -52,7 +50,6 @@
   align-items: center;
   gap: 2px;
   padding: 5px 8px;
-  border-bottom: 1px solid var(--border-primary);
   background: var(--fill-quinary);
 }
 
@@ -116,7 +113,6 @@
   background: var(--fill-quinary);
   max-height: 400px;
   overflow: auto;
-  border-top: 1px solid var(--border-primary);
 }
 
 .leadero-markdown .mermaid-source-view code {
