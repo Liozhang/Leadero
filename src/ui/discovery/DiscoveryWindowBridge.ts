@@ -13,6 +13,7 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+import { toDiscoveryTaskSession } from '../../core/pipeline/sessionAdapters';
 
 export class DiscoveryWindowBridge extends BaseWindowBridge {
   /**
@@ -40,6 +41,31 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
       && payload?.stage === 'executing'
       && payload?.type !== 'phase';
     this.throttleNotify(event, payload, isThrottleable);
+  }
+
+  private notifyDeepResearchTerminalState(sessionId: string, domainId: string | undefined, pipelineResult: any): void {
+    if (pipelineResult?.rejected || pipelineResult?.data?.error) {
+      this.sendNotifyToIframe('discovery.taskProgress', {
+        stage: 'error',
+        sessionId,
+        domainId,
+        error: pipelineResult?.data?.error || 'Pipeline failed (no error detail)',
+      });
+      return;
+    }
+
+    const report = pipelineResult?.data?.report;
+    if (report?.fullContent) {
+      this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId, report });
+      return;
+    }
+
+    this.sendNotifyToIframe('discovery.taskProgress', {
+      stage: 'paused',
+      sessionId,
+      domainId,
+      ...(report ? { report } : {}),
+    });
   }
 
   protected async handleRequest(
@@ -396,12 +422,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
             pipelineEngine.startPipeline(researchTaskPreset, config as Parameters<typeof pipelineEngine.startPipeline>[1], (event: any) => {
               this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
             }, sessionId).then((pipelineResult: any) => {
-              const report = pipelineResult?.data?.report;
-              if (report?.fullContent) {
-                this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId, report });
-              } else {
-                this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId, domainId });
-              }
+              this.notifyDeepResearchTerminalState(sessionId, domainId, pipelineResult);
             }).catch((e: any) => {
               this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId, domainId, error: e.message || String(e) });
             });
@@ -417,16 +438,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           const { default: engine } = await import('../../core/pipeline/PipelineEngine');
           const session = await engine.getInstance().getSession(sid);
           if (!session) { error = `Session ${sid} not found`; break; }
-          result = {
-            sessionId: session.sessionId,
-            question: session.question,
-            status: session.status,
-            createdAt: session.createdAt,
-            updatedAt: session.updatedAt,
-            report: null, // Report stored in PipelineResult, not on session
-            error: session.error,
-            researchCollectionId: session.outputCollectionId,
-          };
+          result = toDiscoveryTaskSession(session);
           break;
         }
         case 'discovery.resumeTask': {
@@ -443,12 +455,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           pipelineEngine.resumePipeline(sid, (event: any) => {
             this.sendNotifyToIframe('discovery.taskProgress', { ...event, domainId });
           }).then((pipelineResult: any) => {
-            const report = pipelineResult?.data?.report;
-            if (report?.fullContent) {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId: sid, domainId, report });
-            } else {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'done', sessionId: sid, domainId });
-            }
+            this.notifyDeepResearchTerminalState(sid, domainId, pipelineResult);
           }).catch((e: any) => {
             this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId: sid, domainId, error: e.message || String(e) });
           });

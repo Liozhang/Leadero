@@ -13,6 +13,10 @@
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+import {
+  extractSessionReport,
+  toResearchSessionSummary,
+} from '../../core/pipeline/sessionAdapters';
 
 /** Lazy-loaded PipelineEngine singleton */
 function getEngine(): Promise<any> {
@@ -73,27 +77,15 @@ export class ResearchWindowBridge extends BaseWindowBridge {
         case 'research.listSessions': {
           const engine = await getEngine();
           const sessions = await engine.listSessions('research-task');
-          // Lift config-level fields (topicName, keywords, field, parentDomainId, etc.)
-          // to top-level so React components can access them directly.
-          result = (sessions as unknown[]).map((s: any) => ({
-            ...s,
-            researchCollectionId: s.outputCollectionId,
-            topicName: s.config?.topicName,
-            keywords: s.config?.keywords,
-            field: s.config?.field,
-            scope: s.config?.scope,
-            collectionId: s.config?.collectionId,
-            parentDomainId: s.config?.parentDomainId,
-            parentDomainName: s.config?.parentDomainName,
-            addedToDomainId: s.config?.addedToDomainId,
-          }));
+          result = (sessions as any[]).map(toResearchSessionSummary);
           break;
         }
         case 'research.getSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
           const engine = await getEngine();
-          result = await engine.getSession(sid);
+          const session = await engine.getSession(sid);
+          result = session ? toResearchSessionSummary(session) : null;
           break;
         }
         case 'research.start': {
@@ -242,12 +234,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           if (!sid) { error = 'sessionId is required'; break; }
           const engine = await getEngine();
           const session = await engine.getSession(sid);
-          // PipelineSession stores report as a top-level field (set by buildResult)
-          if (session?.report) {
-            result = session.report;
-          } else {
-            result = null;
-          }
+          result = extractSessionReport(session);
           break;
         }
         case 'research.getCollections': {

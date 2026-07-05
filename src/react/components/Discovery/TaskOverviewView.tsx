@@ -115,8 +115,8 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
       if (payload?.sessionId !== sessionId) return;
 
       // Synthesis events from bridge (stage:'paused', 'done', 'error')
-      if (payload.stage === 'done' || payload.stage === 'error') {
-        fetchSession(); // Refresh for completed view
+      if (payload.stage === 'paused' || payload.stage === 'done' || payload.stage === 'error') {
+        fetchSession(); // Refresh status/report before rendering paused or completed state
         return;
       }
 
