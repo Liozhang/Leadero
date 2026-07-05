@@ -5,15 +5,15 @@
  * 字体层级：description --text-base（行内主标题），meta --text-xs。
  */
 
-/* 行列表项：连续 border-bottom 分隔（最后一项无） */
+/* 行列表项：padding + margin 分隔（最后一项无） */
 .leadero-root .task-card {
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--fill-senary);
+  margin-bottom: var(--space-1);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
 .leadero-root .task-card:last-child {
-  border-bottom: none;
+  margin-bottom: 0;
 }
 
 .leadero-root .task-card-row {
