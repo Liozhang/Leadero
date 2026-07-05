@@ -6,7 +6,6 @@
 
 .leadero-root .task-list-panel {
   background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-3);
   margin: var(--space-1-5) var(--space-2) 0;
