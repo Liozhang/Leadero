@@ -24,6 +24,7 @@
   /* Concept level badges */
   --brain-level-L1-bg: var(--accent-blue-faint);     --brain-level-L1-text: var(--accent-blue-intense);
   --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
+  --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
   --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
 
   /* Interaction states */

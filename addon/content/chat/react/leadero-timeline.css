@@ -120,7 +120,7 @@
 .leadero-root .leadero-user-request {
   padding: var(--space-3);
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-sm) var(--radius-lg) var(--radius-lg);
   background: var(--user-bubble-bg);
   color: var(--user-bubble-text);
   user-select: text;
