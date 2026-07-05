@@ -70,7 +70,6 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
 
   const {
     cancellingMining,
-    pendingDeleteDomain,
     handleSaveEntity,
     handleDeleteEntityClick,
     handleDeleteDomainClick,
@@ -107,12 +106,12 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
       });
     }
     items.push({
-      label: pendingDeleteDomain ? getString('discovery-delete-domain-confirm-again') : getString('discovery-delete-domain'),
+      label: getString('discovery-delete-domain'),
       onClick: handleDeleteDomainClick,
       danger: true,
     });
     return items;
-  }, [domain, domainId, fetchDomain, handleDeleteDomainClick, pendingDeleteDomain]);
+  }, [domain, domainId, fetchDomain, handleDeleteDomainClick]);
 
   if (!domain) {
     return (

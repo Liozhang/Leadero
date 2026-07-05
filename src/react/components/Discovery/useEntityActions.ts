@@ -1,7 +1,9 @@
 /** Extracted from DomainDetail.tsx */
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { discRequest } from '../../utils/discoveryBridge';
 import type { DomainEntity, EntityType } from '../../../types/discovery';
+import { getString } from '../../utils/locale';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 interface SaveEntityInput {
   domainId: string;
@@ -14,8 +16,7 @@ interface SaveEntityInput {
 /**
  * All entity CRUD + mining control handlers for DomainDetail.
  *
- * Each pending-* flag implements a two-step confirm: first click arms the
- * action, second click within 3s commits it.
+ * 删除操作走公用 ConfirmDialog 弹窗（useConfirm），不再行内二次点击。
  */
 export function useEntityActions(
   domainId: string,
@@ -29,19 +30,7 @@ export function useEntityActions(
   onDeleteDomain?: (domainId: string) => void,
 ) {
   const [cancellingMining, setCancellingMining] = useState(false);
-  const [pendingDeleteEntityId, setPendingDeleteEntityId] = useState<number | null>(null);
-  const [pendingDeleteDomain, setPendingDeleteDomain] = useState(false);
-
-  // Two-step confirm timers — cleared on unmount so no setState fires
-  // against an unmounted component (React warning / no-op).
-  const entityConfirmTimerRef = useRef<number | null>(null);
-  const domainConfirmTimerRef = useRef<number | null>(null);
-  useEffect(() => {
-    return () => {
-      if (entityConfirmTimerRef.current !== null) clearTimeout(entityConfirmTimerRef.current);
-      if (domainConfirmTimerRef.current !== null) clearTimeout(domainConfirmTimerRef.current);
-    };
-  }, []);
+  const confirm = useConfirm();
 
   const handleSaveEntity = useCallback(async (data: SaveEntityInput): Promise<boolean> => {
     if (editEntity) {
@@ -84,40 +73,24 @@ export function useEntityActions(
     }
   }, [fetchEntities, fetchDomain, setDomainError]);
 
-  const handleDeleteEntityClick = useCallback((entity: DomainEntity) => {
-    if (pendingDeleteEntityId === entity.id) {
-      if (entityConfirmTimerRef.current !== null) {
-        clearTimeout(entityConfirmTimerRef.current);
-        entityConfirmTimerRef.current = null;
-      }
-      setPendingDeleteEntityId(null);
-      handleDeleteEntity(entity);
-    } else {
-      setPendingDeleteEntityId(entity.id);
-      entityConfirmTimerRef.current = window.setTimeout(() => {
-        entityConfirmTimerRef.current = null;
-        setPendingDeleteEntityId(null);
-      }, 3000);
-    }
-  }, [pendingDeleteEntityId, handleDeleteEntity]);
+  const handleDeleteEntityClick = useCallback(async (entity: DomainEntity) => {
+    const ok = await confirm({
+      message: getString('discovery-delete-domain-confirm-again'),
+      confirmLabel: getString('discovery-delete-domain'),
+      danger: true,
+    });
+    if (ok) await handleDeleteEntity(entity);
+  }, [confirm, handleDeleteEntity]);
 
-  const handleDeleteDomainClick = useCallback(() => {
+  const handleDeleteDomainClick = useCallback(async () => {
     setHeaderMenuOpen(false);
-    if (pendingDeleteDomain) {
-      if (domainConfirmTimerRef.current !== null) {
-        clearTimeout(domainConfirmTimerRef.current);
-        domainConfirmTimerRef.current = null;
-      }
-      setPendingDeleteDomain(false);
-      onDeleteDomain?.(domainId);
-    } else {
-      setPendingDeleteDomain(true);
-      domainConfirmTimerRef.current = window.setTimeout(() => {
-        domainConfirmTimerRef.current = null;
-        setPendingDeleteDomain(false);
-      }, 3000);
-    }
-  }, [pendingDeleteDomain, onDeleteDomain, domainId, setHeaderMenuOpen]);
+    const ok = await confirm({
+      message: getString('discovery-delete-domain-confirm-again'),
+      confirmLabel: getString('discovery-delete-domain'),
+      danger: true,
+    });
+    if (ok) onDeleteDomain?.(domainId);
+  }, [confirm, onDeleteDomain, domainId, setHeaderMenuOpen]);
 
   const handleCancelMining = useCallback(async () => {
     if (cancellingMining) return;
@@ -136,8 +109,6 @@ export function useEntityActions(
 
   return {
     cancellingMining,
-    pendingDeleteEntityId,
-    pendingDeleteDomain,
     handleSaveEntity,
     handleDeleteEntity,
     handleDeleteEntityClick,
