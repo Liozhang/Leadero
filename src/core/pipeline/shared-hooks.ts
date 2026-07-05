@@ -96,7 +96,14 @@ export function appendStructuredLearning(
       .toLowerCase()
       .replace(/\s+/g, " ")
       .trim();
-    if (existingFp === fp && existing.source === entry.source) {
+    // M-B: include dimensionIndex in dedup key — different dimensions legitimately
+    // issuing the same query (cross-dimension triangulation) should both be kept.
+    // Previously global dedup silently dropped the second occurrence.
+    if (
+      existingFp === fp &&
+      existing.source === entry.source &&
+      (existing as any).dimensionIndex === (entry as any).dimensionIndex
+    ) {
       return false;
     }
   }

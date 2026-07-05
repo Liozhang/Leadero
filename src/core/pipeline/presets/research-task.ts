@@ -447,6 +447,12 @@ export const researchTaskPreset: PipelinePreset = {
         id: 'exploration',
         label: 'Exploration',
         allowedTools: toolsForPhase('exploration'),
+        // D-B: systemPromptKey resolves via PromptTemplateManager. The .md file
+        // for this key does NOT exist in addon/content/prompts/, so getTemplate
+        // returns undefined → fallbackPrompt (FALLBACK_EXPLORATION_PROMPT) is used.
+        // The fallback contains the P1.5 claim-evidence-links JSON instruction.
+        // WARNING: if you add research-exploration.md to BUILTIN_FILES, you MUST
+        // include the same JSON instruction or EvidenceChain wiring breaks.
         systemPromptKey: 'research-exploration',
         fallbackPrompt: FALLBACK_EXPLORATION_PROMPT,
         disableForceSynthesis: false,
@@ -459,6 +465,7 @@ export const researchTaskPreset: PipelinePreset = {
         id: 'investigation',
         label: 'Investigation',
         allowedTools: toolsForPhase('investigation'),
+        // D-B: see exploration note — fallbackPrompt contains P1.5 JSON instruction
         systemPromptKey: 'research-deep-dive',
         fallbackPrompt: FALLBACK_DEEP_DIVE_PROMPT,
         disableForceSynthesis: true,
@@ -520,6 +527,7 @@ export const researchTaskPreset: PipelinePreset = {
         id: 'section-writing',
         label: 'Writing',
         allowedTools: toolsForPhase('section-writing'),
+        // D-B: see exploration note — fallbackPrompt contains P1.5 JSON instruction
         systemPromptKey: 'research-section-writing',
         fallbackPrompt: FALLBACK_SECTION_WRITING_PROMPT,
         disableForceSynthesis: true,
