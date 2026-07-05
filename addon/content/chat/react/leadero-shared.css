@@ -429,27 +429,29 @@
 
 /* ── Stat Card ── */
 .leadero-root .leadero-stat-card {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: var(--space-3) 0;
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .leadero-root .leadero-stat-card.primary {
-  background: var(--accent-blue-bg);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  background: var(--leadero-brand-bg);
+  border-color: var(--leadero-brand-light);
 }
 
 .leadero-root .leadero-stat-card:hover {
-  background-color: var(--fill-senary);
+  border-color: var(--fill-tertiary);
+  box-shadow: var(--shadow-md);
 }
 .leadero-root .leadero-stat-card.primary:hover {
-  background-color: var(--accent-blue-medium);
+  background-color: var(--leadero-brand-light);
+  border-color: var(--leadero-brand);
 }
 
 .leadero-root .leadero-stat-card .stat-label {
@@ -462,10 +464,15 @@
 
 .leadero-root .leadero-stat-card .stat-value {
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--fill-primary);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+}
+
+.leadero-root .leadero-stat-card.primary .stat-value {
+  color: var(--leadero-brand);
 }
 
 .leadero-root .leadero-stat-card .stat-sub {
