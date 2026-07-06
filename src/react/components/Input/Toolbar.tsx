@@ -71,8 +71,8 @@ export function Toolbar({ _onSendMessage }: ToolbarProps) {
         if (!cancelled && list.length > 0) {
           getStore().set(toolsAtom, list);
         }
-      } catch (e) {
-        Zotero.debug('[Leadero] Toolbar: load tools failed: ' + e);
+      } catch {
+        // fire-and-forget load; store stays stale and retries on next mount
       }
     }
     load();
@@ -100,8 +100,8 @@ export function Toolbar({ _onSendMessage }: ToolbarProps) {
         if (!cancelled && list.length > 0) {
           getStore().set(promptTemplatesAtom, list);
         }
-      } catch (e) {
-        Zotero.debug('[Leadero] Toolbar: load prompt templates failed: ' + e);
+      } catch {
+        // fire-and-forget load; store stays stale and retries on next mount
       }
     }
     load();

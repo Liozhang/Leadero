@@ -319,7 +319,7 @@ export class EvidenceChain {
 
     // Sort by createdAt ascending (oldest first), remove excess
     this.links.sort((a, b) => a.createdAt - b.createdAt);
-    const removed = this.links.splice(0, this.links.length - MAX_LINKS);
+    this.links.splice(0, this.links.length - MAX_LINKS);
 
     // Clean up claimIds that no longer have any links
     const remainingClaimIds = new Set(this.links.map(l => l.claimId));
@@ -328,8 +328,6 @@ export class EvidenceChain {
         this.claimIds.delete(claimId);
       }
     }
-    // removed is intentionally unused beyond splice — no further cleanup needed
-    void removed;
   }
 
   /**

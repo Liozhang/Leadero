@@ -5,7 +5,7 @@
  * React dispatches `CustomEvent` on the window for actions that mutate state.
  */
 
-import type { ChatSession, ChatMessage, SessionSearchResult, SendOptions } from '../types/chat';
+import type { ChatSession, ChatMessage, SessionSearchResult } from '../types/chat';
 import type { SoulConfig } from '../types/soul';
 import type { AgentOutput } from '../types/agent';
 import type { ResearchConfig, ResearchResult, ResearchProgressEvent } from '../core/research/types';
@@ -179,40 +179,4 @@ export interface LeaderoAPI {
       multiple?: boolean;
     }): Promise<string | string[] | null>;
   };
-}
-
-/** Events dispatched by React → Main bundle */
-export type BridgeEventType =
-  | 'leadero:sendMessage'
-  | 'leadero:loadSession'
-  | 'leadero:deleteSession'
-  | 'leadero:switchSoul'
-  | 'leadero:cancelExecution'
-  | 'leadero:approval'
-  | 'leadero:exportChat'
-  | 'leadero:regenerateMessage'
-  | 'leadero:attachItems'
-  | 'leadero:researchStart'
-  | 'leadero:researchCancel'
-  | 'leadero:importArticles'
-  | 'leadero:cancelReview'
-  | 'leadero:research'
-  | 'leadero:resumeResearch';
-
-export interface BridgeEvents {
-  'leadero:sendMessage': { content: string; sessionId: string; attachments?: any[]; options?: SendOptions };
-  'leadero:loadSession': { sessionId: string };
-  'leadero:deleteSession': { sessionId: string };
-  'leadero:switchSoul': { soulId: string };
-  'leadero:cancelExecution': void;
-  'leadero:approval': { decision: 'block' | 'allow_once' | 'allow_session'; approvalId?: string };
-  'leadero:exportChat': { sessionId: string; format: string };
-  'leadero:regenerateMessage': { messageId: string };
-  'leadero:attachItems': void;
-  'leadero:researchStart': { config: any };
-  'leadero:researchCancel': void;
-  'leadero:importArticles': { articles: any[] };
-  'leadero:cancelReview': void;
-  'leadero:research': { action: string };
-  'leadero:resumeResearch': { sessionId: string };
 }

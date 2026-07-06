@@ -541,30 +541,6 @@ ${topConcepts}
     setPref(BLACKLIST_PREF, JSON.stringify(blacklist));
   }
 
-  private filterBlacklisted(papers: any[]): any[] {
-    const blacklist = this.getBlacklist();
-    if (
-      blacklist.domains.length === 0 &&
-      blacklist.journals.length === 0
-    ) {
-      return papers;
-    }
-
-    return papers.filter((p) => {
-      // Domain blacklist
-      const url = (p.url || p.pdfUrl || p.oaUrl || "").toLowerCase();
-      for (const domain of blacklist.domains) {
-        if (url.includes(domain)) return false;
-      }
-      // Journal blacklist
-      const journal = (p.containerTitle || "").toLowerCase();
-      for (const j of blacklist.journals) {
-        if (journal.includes(j)) return false;
-      }
-      return true;
-    });
-  }
-
   // ==================== Whitelist ====================
 
   getWhitelist(): { domains: string[]; journals: string[] } {
@@ -641,14 +617,6 @@ ${topConcepts}
 
       return true;
     });
-  }
-
-  /**
-   * Get full DiscoveryFilterConfig.
-   * Static utility for SearchPipeline.
-   */
-  static getFilterConfig(): DiscoveryFilterConfig {
-    return discoveryEngine.getFilterConfig();
   }
 
   // ==================== Search Pipeline Extensions ====================
