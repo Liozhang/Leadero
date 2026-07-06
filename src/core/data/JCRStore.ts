@@ -22,6 +22,7 @@ import {
   type DeleteResult,
   type ConflictReport,
 } from "./utils/crud";
+import { normalizeISSN, csvEscape } from "./utils/normalize";
 
 /** JCR record returned from database */
 export interface JCRRecord {
@@ -43,13 +44,6 @@ export interface JCRRecord {
   jci: number | null;
   jif_quartile: string | null;
   jif_rank: number | null;
-}
-
-/**
- * Normalize ISSN: strip hyphens and whitespace, uppercase.
- */
-function normalizeISSN(issn: string): string {
-  return issn.replace(/[-\s]/g, "").toUpperCase();
 }
 
 class JCRStore {
@@ -346,13 +340,4 @@ class JCRStore {
     return result;
   }
 }
-
-/** CSV escape helper: quote/escape per RFC 4180 when value contains comma, quote, or newline. */
-function csvEscape(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
 export default new JCRStore();

@@ -20,6 +20,7 @@ import {
   clearTable,
   type ConflictReport,
 } from "./utils/crud";
+import { normalizeJournalName, csvEscape } from "./utils/normalize";
 
 // --- Three-table config ---
 
@@ -89,10 +90,6 @@ const STOP_WORDS = new Set([
   "JOURNAL", "INTERNATIONAL", "ADVANCES", "RESEARCH", "SCIENCE",
   "STUDIES", "REVIEW", "REVIEWS", "ANNALS",
 ]);
-
-function normalizeJournalName(name: string): string {
-  return name.trim().replace(/\s+/g, " ").toUpperCase();
-}
 
 function extractDomain(url: string): string | null {
   if (!url) return null;
@@ -582,12 +579,7 @@ class BeallsListStore {
     // CSV
     const columns = Object.keys(rows[0] ?? {});
     const header = columns.join(',');
-    const lines = rows.map((r) => columns.map((c) => {
-      const v = r[c];
-      if (v === null || v === undefined) return '';
-      const s = String(v);
-      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    }).join(','));
+    const lines = rows.map((r) => columns.map((c) => csvEscape(r[c])).join(','));
     return {
       format: 'csv',
       table,

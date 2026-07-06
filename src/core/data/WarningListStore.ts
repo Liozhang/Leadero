@@ -22,6 +22,7 @@ import {
   type DeleteResult,
   type ConflictReport,
 } from "./utils/crud";
+import { normalizeJournalName, csvEscape } from "./utils/normalize";
 
 /** Warning record returned from database */
 export interface WarningRecord {
@@ -33,14 +34,6 @@ export interface WarningRecord {
   warning_reason: string | null;
   warning_reason_en: string | null;
 }
-
-/**
- * Normalize journal name: trim, collapse whitespace, uppercase.
- */
-function normalizeJournalName(name: string): string {
-  return name.trim().replace(/\s+/g, " ").toUpperCase();
-}
-
 class WarningListStore {
   private initialized = false;
 
@@ -256,13 +249,4 @@ class WarningListStore {
     });
   }
 }
-
-/** CSV escape helper: quote/escape per RFC 4180 when value contains comma, quote, or newline. */
-function csvEscape(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
 export default new WarningListStore();
