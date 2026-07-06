@@ -6,7 +6,6 @@
  * concept labels, guided by the cross-domain concept isomorphism map.
  */
 
-import { ConceptAbstraction } from '../../types/crossdomain';
 import { CONCEPT_ISOMORPHISMS } from './conceptMap';
 
 export class ConceptAbstractor {
@@ -21,23 +20,6 @@ export class ConceptAbstractor {
         .join('; ');
       return `${iso.concept} -> ${domainSummary}`;
     }).join('\n');
-  }
-
-  /**
-   * Abstract a problem description into structured concept tags.
-   * TODO: Replace with AgentEngine.execute() call when available.
-   */
-  abstract(
-    problemDescription: string,
-    hints?: { domain?: string; constraints?: string[]; goal?: string }
-  ): ConceptAbstraction {
-    // Placeholder: AgentEngine integration will replace this
-    return {
-      problemStatement: '',
-      conceptTags: [],
-      structureType: 'custom',
-      constraints: [],
-    };
   }
 
   buildSystemPrompt(): string {

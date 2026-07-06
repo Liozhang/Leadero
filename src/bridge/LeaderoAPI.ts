@@ -622,13 +622,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       startAnalysis: async (sessionId: string) => {
         const engine = CrossDomainEngine.getInstance();
-        engine.onProgress((progress) => {
-          window.dispatchEvent(new CustomEvent('leadero:cross-domain-progress', { detail: progress }));
-        });
-        // Consume the async generator; errors are handled inside the generator
+        // Consume the async generator; dispatch each progress event via CustomEvent
         const gen = engine.runAnalysis(sessionId);
-        for await (const _ of gen) {
-          // Progress events are dispatched via the onProgress callback
+        for await (const progress of gen) {
+          window.dispatchEvent(new CustomEvent('leadero:cross-domain-progress', { detail: progress }));
         }
         return { started: true };
       },

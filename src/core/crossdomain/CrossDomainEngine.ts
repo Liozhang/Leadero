@@ -35,7 +35,6 @@ export class CrossDomainEngine {
   private assessor: MigrationAssessor;
   private reporter: ReportGenerator;
   private store: CrossDomainStore;
-  private progressCallback?: (progress: PipelineProgress) => void;
 
   constructor() {
     this.abstractor = new ConceptAbstractor();
@@ -43,14 +42,6 @@ export class CrossDomainEngine {
     this.assessor = new MigrationAssessor();
     this.reporter = new ReportGenerator();
     this.store = CrossDomainStore.getInstance();
-  }
-
-  onProgress(callback: (progress: PipelineProgress) => void): void {
-    this.progressCallback = callback;
-  }
-
-  private emitProgress(phase: PipelineProgress['phase'], data: unknown): void {
-    this.progressCallback?.({ sessionId: '', phase, data });
   }
 
   /**

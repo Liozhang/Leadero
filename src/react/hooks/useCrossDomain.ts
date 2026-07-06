@@ -126,7 +126,6 @@ export function useCrossDomain() {
     setReport(null);
     setPhase('input');
     setError(null);
-    setMessages([]);
     // Request history — iframe mode returns data directly; legacy mode fires event
     const result = await api.crossDomain.getSessionHistory(sessionId);
     if (result) {
