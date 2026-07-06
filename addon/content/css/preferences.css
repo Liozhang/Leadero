@@ -13,7 +13,6 @@
   --pref-radius-md: 5px;            /* 无精确对应 (--radius-md=6px) */
   --pref-radius-lg: 6px;            /* ≈ --radius-md (6px) — 命名错位 */
   --pref-danger-color: var(--accent-red);   /* 主 token 映射 */
-  --color-danger: var(--accent-red);         /* 主 token 映射 */
   --color-warning: var(--accent-yellow);     /* 主 token 映射 */
   --accent-yellow: #f59e0b;           /* 首选 token 映射 (同 leadero-tokens.css) */
   --pref-transition-fast: 0.12s ease;        /* ≈ --transition-fast (0.12s) */
@@ -526,7 +525,7 @@ checkbox {
   text-align: center;
 }
 .connection-status.success { color: var(--color-accent); }
-.connection-status.error { color: var(--color-danger); }
+.connection-status.error { color: var(--color-error); }
 .connection-status.testing { color: var(--color-warning); }
 
 .connection-message {
@@ -536,7 +535,7 @@ checkbox {
 }
 .connection-message.success { color: var(--color-accent); }
 
-.connection-message.error { color: var(--color-danger); }
+.connection-message.error { color: var(--color-error); }
 
 /* ========== Form Help ========== */
 .form-help {
@@ -1092,10 +1091,10 @@ richlistitem[selected] > div .list-row-clone:active {
 }
 
 /* ========== Inline Style Replacements ========== */
-/* Warning text (replaces inline style="font-size:12px;color:var(--color-danger)") */
+/* Warning text (replaces inline style="font-size:12px;color:var(--color-error)") */
 .pref-warning-text {
   font-size: var(--pref-font-size-small);
-  color: var(--color-danger);
+  color: var(--color-error);
 }
 /* Muted description text */
 .pref-muted-text {

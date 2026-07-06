@@ -174,7 +174,7 @@
 
 **Files:**
 - Modify: `addon/content/chat/react/leadero-tokens.css:102-110`
-- Migrate: Task 5 实际 5 处/4 文件（`leadero-agent.css:347` `--border-primary`、`leadero-semantic.css:130` `--fill-warning`、`leadero-sidebar.css:136` `--fill-danger`、`leadero-tool-display.css:499` `--bg-primary` + `:534` `--accent-primary`）。**注**：`preferences.css` 的 `--color-danger`（`:529`/`:539`/`:1098`）与 `prefUtils.ts:26`/`prefProviderFieldSave.ts:22` 的红别名引用归 **Task 4** 处理（Task 4 删红别名时一并迁移）。
+- Migrate: Task 5 实际 4 处/3 文件（`leadero-agent.css:347` `--border-primary`、`leadero-semantic.css:130` `--fill-warning`、`leadero-tool-display.css:499` `--bg-primary` + `:534` `--accent-primary`）。**注**：`--fill-danger`（`leadero-sidebar.css:136`）与 `--color-danger`（`preferences.css:529`/`:539`/`:1098`、`prefUtils.ts:26`、`prefProviderFieldSave.ts:22`）是红别名，归 **Task 4** 处理（迁移到 `--color-error`）。
 
 - [ ] **Step 1: 逐个 grep 定位（每个 alias 一条命令）**
 
@@ -194,7 +194,7 @@
   | `--fill-warning` | `--accent-yellow-text` |
   | `--border-primary` | `--fill-quarternary` |
 
-  每处 `var(--<old>)` → `var(--<new>)`。preferences.css 的 4 处 + 2 个 ts 文件逐一改。
+  每处 `var(--<old>)` → `var(--<new>)`。`leadero-tool-display.css` × 2、`leadero-agent.css`、`leadero-semantic.css` 逐一改（preferences.css 与 2 个 ts 文件是红别名，归 Task 4）。
 
 - [ ] **Step 3: 删 alias 定义**
 

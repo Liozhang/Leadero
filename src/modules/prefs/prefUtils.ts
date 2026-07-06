@@ -23,7 +23,7 @@ function showFeedback(doc: Document, id: string, message: string, isError: boole
     return;
   }
   el.textContent = message;
-  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-danger)" : "var(--color-accent)"};`);
+  el.setAttribute("style", `font-size: 12px; margin-left: 8px; color: ${isError ? "var(--color-error)" : "var(--color-accent)"};`);
   setTimeout(() => { el.textContent = ""; el.removeAttribute("style"); }, 3000);
 }
 

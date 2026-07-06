@@ -116,9 +116,7 @@
   --color-background: var(--fill-primary);
   --bg-primary: var(--material-sidepane);
   --accent-primary: var(--accent-blue);
-  --fill-danger: var(--accent-red);
   --color-error: var(--accent-red);
-  --color-danger: var(--accent-red);
   --fill-warning: var(--accent-yellow-text);
   --border-primary: var(--fill-quarternary);
 
