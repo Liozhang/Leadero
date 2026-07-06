@@ -243,6 +243,13 @@
   line-height: 1.4;
 }
 
+.leadero-root .research-dash-elapsed {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-3);
+}
+
 .leadero-root .research-dash-active-actions {
   display: flex;
   align-items: center;
@@ -502,11 +509,11 @@
 }
 
 /* ── TintedIcon 状态 variants(Research TaskCard 四态 + pending) ── */
-.leadero-root .leadero-tinted-icon.running { background: var(--accent-blue-bg); color: var(--accent-blue); }
-.leadero-root .leadero-tinted-icon.completed { background: var(--accent-green-bg); color: var(--accent-green); }
-.leadero-root .leadero-tinted-icon.failed { background: var(--accent-red-bg); color: var(--accent-red); }
-.leadero-root .leadero-tinted-icon.paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
-.leadero-root .leadero-tinted-icon.pending { background: var(--fill-quinary); color: var(--fill-tertiary); }
+.leadero-root .leadero-tinted-icon-running { background: var(--accent-blue-bg); color: var(--accent-blue); }
+.leadero-root .leadero-tinted-icon-completed { background: var(--accent-green-bg); color: var(--accent-green); }
+.leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red); }
+.leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
+.leadero-root .leadero-tinted-icon-pending { background: var(--fill-quinary); color: var(--fill-tertiary); }
 .leadero-root .research-dash-task-status-completed,
 .leadero-root .research-dash-task-status-pending {
   display: inline-flex; align-items: center;

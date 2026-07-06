@@ -3,7 +3,7 @@
  * Inline simplified progress display (does not import ResearchProgressView which uses sendToBackend).
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
@@ -47,6 +47,13 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
 
   const [warningsExpanded, setWarningsExpanded] = useState(false);
 
+  // 执行已用时间(每秒更新)— session.createdAt 来自 ResearchSessionSummary
+  const [elapsedMs, setElapsedMs] = useState(() => Date.now() - session.createdAt);
+  useEffect(() => {
+    const timer = setInterval(() => setElapsedMs(Date.now() - session.createdAt), 1000);
+    return () => clearInterval(timer);
+  }, [session.createdAt]);
+
   const phaseState = useMemo(() => {
     const phaseEvents = progress.phaseEvents;
     const latestPhase = phaseEvents.length > 0
@@ -80,6 +87,9 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
       {session.topicName && session.question !== session.topicName && (
         <div className="research-dash-active-subtitle">{session.question}</div>
       )}
+      <div className="research-dash-elapsed" role="timer">
+        <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
+      </div>
 
       {/* 5-phase progress bar */}
       <div className="research-phase-bar">
@@ -158,7 +168,6 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           title={getString('research-dimensions-title')}
           items={progress.dimensions}
           subIndex={subIndex}
-          durations={progress.dimensionsDurations}
         />
       )}
 
@@ -168,7 +177,6 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           title={getString('research-sections-title')}
           items={progress.sections}
           subIndex={subIndex}
-          durations={progress.sectionsDurations}
         />
       )}
 
@@ -287,4 +295,16 @@ function MetricChip({ label, value, show }: {
       <span className="research-semantic-metric-value">{value}</span>
     </span>
   );
+}
+
+/** Format elapsed ms as compact duration: "45s" / "4m 15s" / "1h 23m". */
+function formatElapsed(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  if (totalSec < 60) return `${totalSec}s`;
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  if (m < 60) return `${m}m ${s}s`;
+  const h = Math.floor(m / 60);
+  const rm = m % 60;
+  return `${h}h ${rm}m`;
 }
