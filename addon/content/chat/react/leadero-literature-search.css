@@ -160,7 +160,8 @@
   box-sizing: border-box;
   background: var(--fill-primary);
   border-left: 3px solid transparent;
-  border-radius: var(--radius-md);
+  /* Academia 签名:arch-top 拱顶(顶部 radius-xl 区别于其他 dashboard 卡片的全 radius-md)*/
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
   padding: var(--space-3) var(--space-4);
   transition: background 0.15s, border-left-color 0.15s;
 }
