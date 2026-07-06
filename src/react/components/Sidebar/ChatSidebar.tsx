@@ -23,6 +23,7 @@ import { ChatPane } from './ChatPane';
 import { SessionPane } from './SessionPane';
 import { PaperRecommendPanel } from '../CrossLink/PaperRecommendPanel';
 import { ToastContainer } from '../Toast/ToastContainer';
+import { CrossDomainPane } from '../CrossDomain/CrossDomainPane';
 
 export interface ChatSidebarProps {
   location: 'library' | 'reader';
@@ -162,6 +163,16 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
     return (
       <>
         <ChatPane sessionId={sessionId!} soulId={soulId!} isWindow />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  // Cross-domain discovery view
+  if (sidebarView === 'cross-domain') {
+    return (
+      <>
+        <CrossDomainPane />
         <ToastContainer />
       </>
     );
