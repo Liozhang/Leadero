@@ -441,10 +441,10 @@
 
 /* ── Stat Card ── */
 .leadero-root .leadero-stat-card {
-  background: var(--fill-senary);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  padding: var(--card-padding);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -458,8 +458,8 @@
 }
 
 .leadero-root .leadero-stat-card:hover {
-  border-color: var(--fill-tertiary);
-  box-shadow: var(--shadow-md);
+  border-color: var(--card-hover-border);
+  box-shadow: var(--card-hover-shadow);
 }
 .leadero-root .leadero-stat-card.primary:hover {
   background-color: var(--leadero-brand-light);
@@ -600,11 +600,11 @@
 
 .leadero-root .leadero-form-input {
   width: 100%;
-  padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  background: var(--material-sidepane);
-  color: var(--fill-primary);
+  padding: var(--input-padding);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
   font-size: var(--text-base);
   font-family: var(--font-sans);
   outline: none;
@@ -612,11 +612,11 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .leadero-root .leadero-form-input:focus {
-  border-color: var(--accent-blue);
-  box-shadow: var(--focus-ring);
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-ring);
 }
 .leadero-root .leadero-form-input::placeholder {
-  color: var(--fill-tertiary);
+  color: var(--input-placeholder-fg);
 }
 .leadero-root .leadero-form-input:disabled {
   opacity: var(--opacity-disabled);
@@ -625,11 +625,11 @@
 
 .leadero-root .leadero-form-select {
   width: 100%;
-  padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  background: var(--material-sidepane);
-  color: var(--fill-primary);
+  padding: var(--input-padding);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
   font-size: var(--text-base);
   font-family: var(--font-sans);
   outline: none;
@@ -639,18 +639,18 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .leadero-root .leadero-form-select:focus {
-  border-color: var(--accent-blue);
-  box-shadow: var(--focus-ring);
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-ring);
 }
 
 .leadero-root .leadero-form-textarea {
   width: 100%;
   min-height: 80px;
-  padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  background: var(--material-sidepane);
-  color: var(--fill-primary);
+  padding: var(--input-padding);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
   font-size: var(--text-base);
   font-family: var(--font-sans);
   line-height: 1.5;
@@ -660,11 +660,11 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .leadero-root .leadero-form-textarea:focus {
-  border-color: var(--accent-blue);
-  box-shadow: var(--focus-ring);
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-ring);
 }
 .leadero-root .leadero-form-textarea::placeholder {
-  color: var(--fill-tertiary);
+  color: var(--input-placeholder-fg);
 }
 
 .leadero-root .leadero-form-error {
