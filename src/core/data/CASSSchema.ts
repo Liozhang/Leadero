@@ -7,6 +7,8 @@
  * @module core/data/CASSSchema
  */
 
+import { tableExists } from "./utils/schema";
+
 const SCHEMA_VERSION = 2;
 const PREF_KEY = "cass.schemaVersion";
 
@@ -16,8 +18,14 @@ class CASSSchema {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion =
+    let currentVersion =
       (Zotero.Prefs.get(PREF_KEY, true) as number) ?? 0;
+
+    // Self-heal: pref may claim "migrated" while the table is actually missing
+    // (DB reset, manual DROP, profile pref/DB desync). Force full re-migration.
+    if (currentVersion >= 1 && !(await tableExists("leadero_cass_quartiles"))) {
+      currentVersion = 0;
+    }
 
     if (currentVersion >= SCHEMA_VERSION) {
       this.initialized = true;

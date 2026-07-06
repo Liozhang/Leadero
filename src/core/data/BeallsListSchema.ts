@@ -11,6 +11,8 @@
  * @module core/data/BeallsListSchema
  */
 
+import { tableExists } from "./utils/schema";
+
 const SCHEMA_VERSION = 2;
 const PREF_KEY = "beallsList.schemaVersion";
 
@@ -20,8 +22,21 @@ class BeallsListSchema {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion =
+    let currentVersion =
       (Zotero.Prefs.get(PREF_KEY, true) as number) ?? 0;
+
+    // Self-heal: pref may claim "migrated" while tables are actually missing
+    // (DB reset, manual DROP, profile pref/DB desync). v1 = journals+publishers,
+    // v2 adds metrics; only require the tables the current pref level claims.
+    if (currentVersion >= 1) {
+      const journalsOk = await tableExists("leadero_bealls_journals");
+      const publishersOk = await tableExists("leadero_bealls_publishers");
+      const metricsOk =
+        currentVersion < 2 || (await tableExists("leadero_bealls_metrics"));
+      if (!(journalsOk && publishersOk && metricsOk)) {
+        currentVersion = 0;
+      }
+    }
 
     if (currentVersion >= SCHEMA_VERSION) {
       this.initialized = true;
