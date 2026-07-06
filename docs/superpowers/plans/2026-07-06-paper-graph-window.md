@@ -386,26 +386,13 @@ window.addEventListener("load", onLoad, { once: true });
 window.addEventListener("unload", onUnload, { once: true });
 ```
 
-#### Step 2d: Register `windowtype` in `chrome.manifest`
+#### Step 2c: Create `paperGraphWindow.js`
 
-Check if `chrome.manifest` exists and register the new window type.
-
-- [ ] Read `chrome.manifest` to find the existing `windowtype` registrations
-- [ ] Add: `windowtype leadero:paper-graph=chrome://leadero/content/paperGraph/paperGraphWindow.xhtml`
-
-- [ ] Commit:
-
-```bash
-git add src/ui/paperGraph/PaperGraphWindowManager.ts addon/content/paperGraph/paperGraphWindow.xhtml addon/content/paperGraph/paperGraphWindow.js chrome.manifest
-git commit -m "feat: add paper graph window manager and XUL files"
+```javascript
+/* eslint-disable no-undef, no-restricted-globals */
+var { Zotero } = ChromeUtils.importESModule("chrome://zotero/content/zotero.mjs");
 ```
 
----
-
-### Task 3: PaperGraphWindowBridge
-
-**Files:**
-- Create: `src/ui/paperGraph/PaperGraphWindowBridge.ts`
 
 Minimal bridge — only exposes `citation.buildGraph` and locale routes. Pattern: `BrainWindowBridge`.
 
@@ -478,7 +465,7 @@ git commit -m "feat: add paper graph window bridge"
 
 ---
 
-### Task 4: CSS for three-panel layout
+### Task 3: PaperGraphWindowBridge
 
 **Files:**
 - Create: `src/react/components/PaperGraph/PaperGraphWindow.css`
@@ -782,7 +769,7 @@ git commit -m "feat(paperGraph): add three-panel layout CSS"
 
 ---
 
-### Task 5: RelatedPanel (left panel)
+### Task 4: CSS for three-panel layout
 
 **Files:**
 - Create: `src/react/components/PaperGraph/RelatedPanel.tsx`
@@ -900,7 +887,7 @@ git commit -m "feat(paperGraph): add RelatedPanel component"
 
 ---
 
-### Task 6: DetailPanel (right panel)
+### Task 5: RelatedPanel (left panel)
 
 **Files:**
 - Create: `src/react/components/PaperGraph/DetailPanel.tsx`
@@ -1025,7 +1012,7 @@ git commit -m "feat(paperGraph): add DetailPanel component"
 
 ---
 
-### Task 7: PaperGraphWindow (main component + init handler)
+### Task 6: DetailPanel (right panel)
 
 **Files:**
 - Create: `src/react/components/PaperGraph/PaperGraphWindow.tsx`
@@ -1224,7 +1211,7 @@ git commit -m "feat(paperGraph): add PaperGraphWindow component and init handler
 
 ---
 
-### Task 8: Entry points
+### Task 7: PaperGraphWindow (main component + init handler)
 
 **Files:**
 - Modify: `src/hooks/shortcuts/window.ts`
@@ -1276,7 +1263,7 @@ git commit -m "feat(paperGraph): add tools menu and context menu entries"
 
 ---
 
-### Task 9: Locale keys
+### Task 8: Entry points
 
 **Files:**
 - Modify: `addon/locale/en-US/addon.ftl`
@@ -1327,7 +1314,7 @@ git commit -m "feat(paperGraph): add locale keys for paper graph window"
 
 ---
 
-### Task 10: Build verification
+### Task 9: Locale keys
 
 - [ ] Run `npm run build` and confirm exit code 0
 - [ ] Run `npx tsc --noEmit` and confirm no new errors
