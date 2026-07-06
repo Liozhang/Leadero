@@ -20,7 +20,6 @@ import AutoActions from "../core/AutoActions";
 import pdfRecognizer from "../core/pdf/PDFRecognizer";
 import readerStateManager from "../core/reader/ReaderState";
 import attachmentConverter from "../core/attachments/AttachmentConverter";
-import fulltextManager from "../core/fulltext/FulltextManager";
 import citeManager from "../core/citation/CiteManager";
 import agentRouter from "../core/routing/AgentRouter";
 import cronScheduler from "../core/cron/CronScheduler";
@@ -44,7 +43,7 @@ export async function servicesInit(): Promise<void> {
     "AICache", "EmbeddingStore", "NoteTemplate",
     "ToolManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "PipelineEngine",
-    "AIEnhancements", "Zotero8BaseAPIs", "Zotero8APIManagers",
+    "AIEnhancements",
     "AgentRouter", "CronScheduler", "RemoteExecutor",
   ];
   for (const svc of allServices) {
@@ -483,18 +482,6 @@ export async function servicesInit(): Promise<void> {
 
   // 6.6 Initialize additional Zotero 8 APIs
   // (pdfRecognizer, readerStateManager, attachmentConverter initialized on demand)
-
-  // 6.8 Initialize newly implemented API managers
-  try {
-    // Full-text indexing and search
-    if (fulltextManager.initialize) {
-      await fulltextManager.initialize();
-    }
-
-  } catch (e) {
-    Zotero.debug("[Leadero] Zotero 8 API managers init failed: " + e);
-    appStateManager.setServiceStatus("Zotero8APIManagers", "failed");
-  }
 
   // 6.10 Initialize Agent Router (after SoulManager)
   try {

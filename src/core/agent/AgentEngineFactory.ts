@@ -47,11 +47,6 @@ class AgentEngineFactoryClass {
     return engine;
   }
 
-  /** 检查 sessionId 是否有活跃实例 */
-  has(sessionId: string): boolean {
-    return this.instances.has(sessionId);
-  }
-
   /** 获取已存在的实例（不创建） */
   get(sessionId: string): AgentEngine | undefined {
     return this.instances.get(sessionId);
@@ -65,22 +60,6 @@ class AgentEngineFactoryClass {
       throw new Error('Cannot destroy main engine');
     }
     this.instances.delete(sessionId);
-  }
-
-  /** 列出所有活跃 sessionId（含 MAIN_SESSION_ID） */
-  listSessionIds(): string[] {
-    return Array.from(this.instances.keys());
-  }
-
-  /** 当前实例数（含 main） */
-  size(): number {
-    return this.instances.size;
-  }
-
-  /** 重置：销毁所有非 main 实例（测试用，生产代码不要调） */
-  reset(): void {
-    this.instances.clear();
-    this.instances.set(MAIN_SESSION_ID, this.mainEngine);
   }
 }
 

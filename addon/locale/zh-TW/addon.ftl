@@ -906,9 +906,6 @@ prompt-format-review-desc = 對照期刊格式規範審查論文，生成違規�
 # ============================================================
 
 prefs-soul-not-found = Soul 未找到
-tool-shell-blocked = Shell 命令被封鎖：不在白名單或工作階段快取中
-tool-shell-error = Shell 錯誤：{ $stderr }
-tool-shell-failed = Shell 執行失敗：{ $message }
 tool-no-provider = 未設定 AI 提供者
 tool-empty-response = AI 回傳了空回應
 tool-exec-failed = Prompt 工具執行失敗：{ $message }
@@ -1047,8 +1044,6 @@ graph-section-tooltip = 選中文獻的引文圖譜
 leadero-pg-window =
     .title = 引文圖譜
 tools-open-paper-graph = 引文圖譜
-window-init-failed = { $name } 初始化失敗。
-window-init-failed-retry = 請關閉後重新打開視窗。
 
 tools-open-discovery = 領域追蹤
 tools-open-semantic-search = 語義搜尋

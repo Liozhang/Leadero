@@ -837,9 +837,6 @@ prompt-smart-annotation-desc = AI batch annotate key sentences, summarize highli
 # ============================================================
 
 prefs-soul-not-found = Soul not found
-tool-shell-blocked = Shell command blocked: not in whitelist or session cache
-tool-shell-error = Shell error: { $stderr }
-tool-shell-failed = Shell execution failed: { $message }
 tool-no-provider = No AI provider configured
 tool-empty-response = AI returned empty response
 tool-exec-failed = Prompt tool execution failed: { $message }
@@ -1071,8 +1068,6 @@ graph-section-tooltip = Citation graph for selected item
 leadero-pg-window =
     .title = Paper Graph
 tools-open-paper-graph = Paper Graph
-window-init-failed = { $name } failed to initialize.
-window-init-failed-retry = Please try closing and reopening the window.
 
 tools-open-discovery = Domain Following
 tools-open-semantic-search = Semantic Search

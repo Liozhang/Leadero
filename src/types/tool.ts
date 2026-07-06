@@ -11,11 +11,6 @@ export interface ToolConfig {
   isPreset: boolean;
   createdAt: number;
   updatedAt: number;
-  /** Prompt-tool fields (used by PromptToolExecutor, not by builtin handlers) */
-  format?: string;
-  promptBody?: string;
-  argNames?: string[];
-  shell?: string;
   model?: string;
 }
 

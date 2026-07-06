@@ -25,7 +25,3 @@ export function setPrefDynamic(key: string, value: string | number | boolean) {
 export function getPrefDynamic(key: string) {
   return Zotero.Prefs.get(`${PREFS_PREFIX}.${key}`, true);
 }
-
-export function clearPref(key: string) {
-  return Zotero.Prefs.clear(`${PREFS_PREFIX}.${key}`, true);
-}

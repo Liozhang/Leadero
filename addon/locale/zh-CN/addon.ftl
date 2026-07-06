@@ -833,9 +833,6 @@ prompt-smart-annotation-desc = AI 批量标注论文关键句、汇总高亮为�
 # ============================================================
 
 prefs-soul-not-found = Soul 未找到
-tool-shell-blocked = Shell 命令被阻止：不在白名单或会话缓存中
-tool-shell-error = Shell 错误：{ $stderr }
-tool-shell-failed = Shell 执行失败：{ $message }
 tool-no-provider = 未配置 AI 提供商
 tool-empty-response = AI 返回了空响应
 tool-exec-failed = Prompt 工具执行失败：{ $message }
@@ -1067,8 +1064,6 @@ graph-section-tooltip = 选中文献的引文图谱
 leadero-pg-window =
     .title = 引文图谱
 tools-open-paper-graph = 引文图谱
-window-init-failed = { $name } 初始化失败。
-window-init-failed-retry = 请关闭后重新打开窗口。
 
 tools-open-discovery = 领域跟踪
 tools-open-semantic-search = 语义搜索
