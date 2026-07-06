@@ -94,7 +94,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
             正在构建引用图谱...
           </div>
         </div>
-        <div className="pg-right-panel" />
+        <div className="pg-right-panel leadero-scroll" />
       </div>
     );
   }
@@ -111,7 +111,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
             重试
           </button>
         </div>
-        <div className="pg-right-panel" />
+        <div className="pg-right-panel leadero-scroll" />
       </div>
     );
   }
@@ -126,7 +126,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
             未找到引用关系
           </div>
         </div>
-        <div className="pg-right-panel">
+        <div className="pg-right-panel leadero-scroll">
           <div className="pg-detail-empty">
             未找到该论文的引用关系
           </div>

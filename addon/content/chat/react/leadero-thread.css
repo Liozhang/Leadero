@@ -42,26 +42,6 @@
   /* scroll-behavior: smooth removed — interferes with programmatic auto-scroll.
      Smooth scrolling is applied explicitly via scrollTo({ behavior: 'smooth' })
      in useAutoScroll.ts for user-initiated actions only. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--fill-quinary) transparent;
-}
-
-/* Scrollbar styling */
-.leadero-root .leadero-thread-view::-webkit-scrollbar {
-  width: 6px;
-}
-
-.leadero-root .leadero-thread-view::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.leadero-root .leadero-thread-view::-webkit-scrollbar-thumb {
-  background-color: var(--fill-quinary);
-  border-radius: var(--radius-xs);
-}
-
-.leadero-root .leadero-thread-view::-webkit-scrollbar-thumb:hover {
-  background-color: var(--fill-quarternary);
 }
 
 /* ==================== In-Conversation Search Bar ==================== */

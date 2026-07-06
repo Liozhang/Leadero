@@ -66,7 +66,7 @@ export function RelatedPanel({ graphData, selectedNodeId, onSelect }: Props): Re
             : `${graphData.nodes.length} 篇论文 · ${graphData.edges.length} 条关系`}
         </div>
       </div>
-      <div className="pg-related-list">
+      <div className="pg-related-list leadero-scroll">
         {relatedItems.length === 0 && selectedNodeId !== null && (
           <div style={{ padding: 'var(--space-4)', color: 'var(--fill-tertiary)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
             该节点无直接关联

@@ -186,7 +186,7 @@ export function MessageList({
   return (
     <div className="leadero-thread-container">
       <MessageSearch />
-      <div ref={containerRef} className="leadero-thread-view">
+      <div ref={containerRef} className="leadero-thread-view leadero-scroll">
           {runs.length > visibleCount && (
             <div
               className="leadero-load-more"

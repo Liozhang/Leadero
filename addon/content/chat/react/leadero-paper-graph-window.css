@@ -270,14 +270,3 @@
   white-space: nowrap;
 }
 
-/* ── Scrollbar ── */
-.leadero-root .pg-related-list::-webkit-scrollbar,
-.leadero-root .pg-right-panel::-webkit-scrollbar {
-  width: 6px;
-}
-
-.leadero-root .pg-related-list::-webkit-scrollbar-thumb,
-.leadero-root .pg-right-panel::-webkit-scrollbar-thumb {
-  background: var(--fill-quarternary);
-  border-radius: 3px;
-}

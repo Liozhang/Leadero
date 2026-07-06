@@ -22,7 +22,7 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
 
   if (!node) {
     return (
-      <div className="pg-right-panel">
+      <div className="pg-right-panel leadero-scroll">
         <div className="pg-detail-empty">
           点击图节点或左侧条目<br/>查看文献详情
         </div>

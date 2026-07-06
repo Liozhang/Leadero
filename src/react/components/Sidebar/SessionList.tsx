@@ -158,7 +158,7 @@ export function SessionList({
   // Show skeleton rows during initial load
   if (loading) {
     return (
-      <div className="sidebar-sessions">
+      <div className="sidebar-sessions leadero-scroll">
         {Array.from({ length: 6 }, (_, i) => (
           <SkeletonRow key={i} index={i} />
         ))}

@@ -440,17 +440,3 @@
   to { transform: rotate(360deg); }
 }
 
-/* ==================== Scrollbar ==================== */
-
-.leadero-root .lit-results-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.leadero-root .lit-results-list::-webkit-scrollbar-thumb {
-  background: var(--fill-quarternary);
-  border-radius: 3px;
-}
-
-.leadero-root .lit-results-list::-webkit-scrollbar-track {
-  background: transparent;
-}

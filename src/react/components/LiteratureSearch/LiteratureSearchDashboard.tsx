@@ -482,7 +482,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       ) : results.length === 0 && searchPerformed ? (
         <EmptyState desc={getString('lit-no-results')} />
       ) : results.length > 0 ? (
-        <div className="lit-results-list">
+        <div className="lit-results-list leadero-scroll">
           {results.map((article, index) => {
             const key = getKey(article, index);
             const importResult = importResults.get(key);
