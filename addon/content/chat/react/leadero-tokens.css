@@ -340,6 +340,73 @@
   --info-max-width: 350px;
   --context-menu-min-width: 140px;
   --toolbar-btn-min-width: 26px;
+
+  /* ── Layer 3: Component（T1：按钮/badge/表单/card）── */
+  /* Button shared */
+  --btn-radius: var(--radius-md);
+  --btn-font-size: var(--text-base);
+  --btn-gap: var(--space-1-5);
+  --btn-disabled-opacity: var(--opacity-disabled);
+  --btn-padding-compact: var(--space-0-5) var(--space-1-5);
+  --btn-padding-md: var(--space-1-5) var(--space-3);
+  --btn-padding-base: var(--space-2) var(--space-4);
+  /* Button: solid */
+  --btn-solid-bg: var(--accent-caramel);
+  --btn-solid-fg: var(--text-on-accent);
+  --btn-solid-hover-bg: var(--accent-caramel-hover);
+  --btn-solid-active-bg: var(--accent-caramel-active);
+  /* Button: surface */
+  --btn-surface-bg: var(--fill-quarternary);
+  --btn-surface-fg: var(--fill-secondary);
+  --btn-surface-hover-bg: var(--fill-tertiary);
+  --btn-surface-active-bg: var(--fill-quinary);
+  /* Button: surface-light */
+  --btn-surface-light-bg: var(--fill-quinary);
+  --btn-surface-light-hover-bg: var(--fill-quarternary);
+  /* Button: outline */
+  --btn-outline-bg: transparent;
+  --btn-outline-fg: var(--fill-secondary);
+  --btn-outline-hover-bg: var(--fill-quinary);
+  /* Button: subtle */
+  --btn-subtle-bg: var(--fill-senary);
+  --btn-subtle-fg: var(--fill-secondary);
+  --btn-subtle-hover-bg: var(--fill-quinary);
+  /* Button: ghost */
+  --btn-ghost-fg: var(--fill-secondary);
+  --btn-ghost-hover-bg: var(--fill-senary);
+  /* Badge */
+  --badge-padding: var(--space-0-5) var(--space-1-5);
+  --badge-radius: var(--radius-sm);
+  --badge-font-size: var(--text-2xs);
+  --badge-font-weight: 500;
+  --badge-blue-bg: var(--accent-blue-bg);
+  --badge-blue-fg: var(--accent-blue);
+  --badge-green-bg: var(--accent-green-bg);
+  --badge-green-fg: var(--accent-green);
+  --badge-red-bg: var(--accent-red-bg);
+  --badge-red-fg: var(--accent-red);
+  --badge-caramel-bg: var(--accent-caramel-bg);
+  --badge-caramel-fg: var(--accent-caramel);
+  --badge-brand-bg: var(--leadero-brand-bg);
+  --badge-brand-fg: var(--leadero-brand);
+  --badge-neutral-bg: var(--fill-quinary);
+  --badge-neutral-fg: var(--fill-secondary);
+  /* Form input */
+  --input-bg: var(--material-sidepane);
+  --input-border: var(--fill-quinary);
+  --input-fg: var(--fill-primary);
+  --input-placeholder-fg: var(--fill-tertiary);
+  --input-focus-border: var(--accent-blue);
+  --input-focus-ring: var(--focus-ring);
+  --input-radius: var(--radius-md);
+  --input-padding: var(--space-2) var(--space-2-5);
+  /* Card */
+  --card-bg: var(--fill-senary);
+  --card-border: var(--fill-quinary);
+  --card-radius: var(--radius-md);
+  --card-padding: var(--space-4);
+  --card-hover-border: var(--fill-tertiary);
+  --card-hover-shadow: var(--shadow-md);
 }
 
 /* ==================== Dark mode adapter overrides ==================== */
