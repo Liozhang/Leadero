@@ -9,6 +9,7 @@ import type {
   ChatMessage,
   ChatSession,
 } from "../../../types/chat";
+import { safeJsonParse } from "../../../utils/json";
 
 export interface ChatSessionRow {
   id: string;
@@ -33,16 +34,6 @@ export interface ChatMessageRow {
   metadata: string | null;
   timestamp: number;
   created_at: number;
-}
-
-/** Safe JSON parse with fallback. Never throws. */
-export function safeJsonParse<T>(str: string | null | undefined, fallback: T): T {
-  if (!str) return fallback;
-  try {
-    return JSON.parse(str) as T;
-  } catch {
-    return fallback;
-  }
 }
 
 /** Map a DB row to a ChatSession domain object. */

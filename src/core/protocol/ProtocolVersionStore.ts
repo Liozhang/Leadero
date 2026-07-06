@@ -3,15 +3,7 @@
 import type { ProtocolVersion } from './types';
 import type { Protocol } from './types';
 import ProtocolStore from './ProtocolStore';
-
-function safeJsonParse<T>(value: string | null | undefined, fallback: T): T {
-  if (!value) return fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
+import { safeJsonParse } from '../../utils/json';
 
 class ProtocolVersionStoreClass {
   async list(protocolId: string): Promise<ProtocolVersion[]> {

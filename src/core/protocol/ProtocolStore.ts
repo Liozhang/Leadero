@@ -1,15 +1,7 @@
 // src/core/protocol/ProtocolStore.ts
 
 import type { Protocol, ProtocolFilter, ProtocolSource, ProtocolStep } from './types';
-
-function safeJsonParse<T>(value: string | null, fallback: T): T {
-  if (!value) return fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
+import { safeJsonParse } from '../../utils/json';
 
 function generateId(): string {
   return `protocol_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;

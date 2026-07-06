@@ -2,15 +2,7 @@
 
 import type { Pipeline, PipelineFilter, PipelineStep } from './types';
 import { parseMarkdownToSteps } from './MarkdownPipelineParser';
-
-function safeJsonParse<T>(value: string | null, fallback: T): T {
-  if (!value) return fallback;
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
+import { safeJsonParse } from '../../utils/json';
 
 function generateId(): string {
   return `pipeline_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;

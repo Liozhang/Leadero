@@ -1,5 +1,6 @@
 import { config } from "../../../package.json";
 import ConfigManager from "../../utils/config/ConfigManager";
+import { safeJsonParse } from '../../utils/json';
 import { ALL_FEATURES } from "./prefProviderConstants";
 import type { AIFeature } from "../../types/config";
 
@@ -11,14 +12,6 @@ export const NULL_WIN = null as any;
 // Local logger for preferences window context (isolated JS context)
 function logError(...args: any[]) {
   Zotero.debug(`[Leadero Prefs ERROR] ${args.map(String).join(" ")}`, 1);
-}
-
-function safeJsonParse<T>(json: string, fallback: T): T {
-  try {
-    return JSON.parse(json);
-  } catch {
-    return fallback;
-  }
 }
 
 function createXUL(doc: Document, tag: string) { return (doc as any).createXULElement(tag); }
