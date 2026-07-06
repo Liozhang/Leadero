@@ -2425,3 +2425,50 @@ lens-source-add = 添加外部数据源
 lens-error-load-failed = 加载失败
 lens-empty-no-contradictions = 当前透视暂无矛盾。
 lens-contradiction-latent = 潜在冲突
+
+# CrossDomain Pane
+cd-title = 跨领域发现
+cd-new-session = 新建会话
+cd-no-sessions = 暂无会话
+cd-session-delete-confirm = 确定要删除这个会话吗？
+cd-you = 你
+cd-compatible = 兼容
+cd-incompatible = 不兼容
+
+# ProblemInputView
+cd-problem-title = 描述你的技术问题
+cd-problem-hint = 用自然语言描述你遇到的技术问题。AI 将分析其结构特征，并在其他领域寻找同构解法。
+cd-problem-placeholder = 例如：我需要检测时序数据中的异常突变点，但数据噪声大、突变幅度不一...
+cd-domain-label = 所属领域（可选）
+cd-domain-placeholder = 如：生物信息学、金融工程...
+cd-constraints-label = 约束条件（可选，每行一个）
+cd-constraints-placeholder = 如：
+Requires real-time processing
+Data size under 100MB
+Accuracy over speed
+cd-goal-label = 目标（可选）
+cd-goal-placeholder = 如：找到一个比现有方法精度高 20% 的方案
+cd-submit-btn = 开始分析
+
+# AnalysisReportView
+cd-section-problem-structure = 问题结构
+cd-section-candidates = 跨领域候选方法（{ $count } 个）
+cd-section-reasoning-chain = 推理链
+cd-structure-type = 结构类型: { $type }
+cd-isomorphism-score = 同构度: { $score }
+cd-migration-score = 可行性: { $score }/5
+cd-risks = 风险
+cd-references = 参考
+cd-save-entity = 保存为实体
+cd-saved = 已保存
+
+# DiscussionView
+cd-discussion-title = 讨论
+cd-discussion-placeholder = 继续追问分析结果...
+cd-discussion-send = 发送
+
+# Progress
+cd-progress-abstraction = 正在分析问题结构...
+cd-progress-matching = 搜索跨领域同构解法...
+cd-progress-assessment = 评估迁移可行性...
+cd-progress-report = 生成分析报告...

@@ -2443,3 +2443,50 @@ lens-source-add = Add External Source
 lens-error-load-failed = Load failed
 lens-empty-no-contradictions = No contradictions found for this inquiry.
 lens-contradiction-latent = Latent Conflict
+
+# CrossDomain Pane
+cd-title = Cross-Domain Discovery
+cd-new-session = New Session
+cd-no-sessions = No sessions yet
+cd-session-delete-confirm = Are you sure you want to delete this session?
+cd-you = You
+cd-compatible = Compatible
+cd-incompatible = Incompatible
+
+# ProblemInputView
+cd-problem-title = Describe Your Technical Problem
+cd-problem-hint = Describe the technical problem you're facing in natural language. AI will analyze its structural features and find isomorphic solutions from other domains.
+cd-problem-placeholder = e.g., I need to detect anomalous change points in time series data, but the data has high noise and varying change magnitudes...
+cd-domain-label = Domain (optional)
+cd-domain-placeholder = e.g., Bioinformatics, Financial Engineering...
+cd-constraints-label = Constraints (optional, one per line)
+cd-constraints-placeholder = e.g.,
+Requires real-time processing
+Data size under 100MB
+Accuracy over speed
+cd-goal-label = Goal (optional)
+cd-goal-placeholder = e.g., Find a solution 20% more accurate than existing methods
+cd-submit-btn = Start Analysis
+
+# AnalysisReportView
+cd-section-problem-structure = Problem Structure
+cd-section-candidates = Cross-Domain Candidates ({ $count })
+cd-section-reasoning-chain = Reasoning Chain
+cd-structure-type = Structure Type: { $type }
+cd-isomorphism-score = Isomorphism: { $score }
+cd-migration-score = Feasibility: { $score }/5
+cd-risks = Risks
+cd-references = References
+cd-save-entity = Save as Entity
+cd-saved = Saved
+
+# DiscussionView
+cd-discussion-title = Discussion
+cd-discussion-placeholder = Continue asking about the analysis results...
+cd-discussion-send = Send
+
+# Progress
+cd-progress-abstraction = Analyzing problem structure...
+cd-progress-matching = Searching cross-domain isomorphic solutions...
+cd-progress-assessment = Evaluating migration feasibility...
+cd-progress-report = Generating analysis report...
