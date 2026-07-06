@@ -22,6 +22,7 @@ import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapte
 import { scoreAcademicArticle, prefetchMetrics } from "./scoring/academic-scorer";
 import { SearchLearning } from "./SearchLearning";
 import { SAFE_BATCH_SIZE } from "../../utils/constants";
+import { parseJsonFromMarkdown } from "../../utils/json";
 
 // ==================== Types ====================
 
@@ -780,7 +781,7 @@ ${langInstruction}
         maxTokens: Math.min(4000, scored.length * 200 + 500),
       });
 
-      const json = this.parseJSON(response.content);
+      const json = parseJsonFromMarkdown(response.content);
       if (!json?.evaluations || !Array.isArray(json.evaluations)) {
         return scored.map(defaultResult);
       }
@@ -823,19 +824,6 @@ ${langInstruction}
     } catch { /* skip invalid URLs */ }
   }
 
-  private parseJSON(content: string): any {
-    if (!content) return null;
-    const codeBlockMatch = content.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-    if (codeBlockMatch) {
-      try { return JSON.parse(codeBlockMatch[1].trim()); } catch { /* fall through */ }
-    }
-    try { return JSON.parse(content.trim()); } catch { /* fall through */ }
-    const jsonMatch = content.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-    if (jsonMatch) {
-      try { return JSON.parse(jsonMatch[1]); } catch { return null; }
-    }
-    return null;
-  }
 }
 
 // ==================== Export ====================

@@ -12,6 +12,7 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { IAIProvider } from "../../types/ai";
 import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import { SearchLearning } from "./SearchLearning";
+import { parseJsonFromMarkdown } from "../../utils/json";
 
 /** Stop words for rule-based query expansion fallback */
 const QUERY_EXPANSION_STOP_WORDS = new Set([
@@ -178,7 +179,7 @@ Tags: ${tags || "None"}
         maxTokens: 800,
       });
 
-      const json = this.parseJSON(response.content);
+      const json = parseJsonFromMarkdown(response.content);
       return {
         concepts: (json?.concepts || []).filter(
           (c: any) => c.concept && c.relevance >= 0.3,
@@ -345,7 +346,7 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
         maxTokens: 1500,
       });
 
-      const evaluations = this.parseJSON(response.content);
+      const evaluations = parseJsonFromMarkdown(response.content);
       if (!Array.isArray(evaluations)) return [];
 
       // Import scoring functions for fusion
@@ -462,7 +463,7 @@ ${topConcepts}
         maxTokens: 1000,
       });
 
-      return this.parseJSON(response.content) || [];
+      return parseJsonFromMarkdown(response.content) || [];
     } catch {
       return [];
     }
@@ -661,7 +662,7 @@ ${historySection}
         maxTokens: 600,
       });
 
-      const result = this.parseJSON(response.content);
+      const result = parseJsonFromMarkdown(response.content);
       if (!result) return this.ruleBasedExpand(query);
 
       const queries = (result.expanded_queries || [])
@@ -764,7 +765,7 @@ ${JSON.stringify(summaries)}
         maxTokens: 1000,
       });
 
-      const result = this.parseJSON(response.content);
+      const result = parseJsonFromMarkdown(response.content);
       if (!result?.events || !Array.isArray(result.events)) {
         return { subQueries: [], events: [] };
       }
@@ -832,7 +833,7 @@ ${JSON.stringify(summaries)}
         maxTokens: 600,
       });
 
-      const result = this.parseJSON(response.content);
+      const result = parseJsonFromMarkdown(response.content);
       return {
         newSearchQueries: (result?.new_search_queries || []).filter((q: any) => typeof q === "string" && q.length >= 5),
         newDomains: (result?.new_domains || []).filter((d: any) => typeof d === "string"),
@@ -894,33 +895,6 @@ ${JSON.stringify(summaries)}
     if (!target.doi && source.doi) target.doi = source.doi;
   }
 
-  private parseJSON(content: string): any {
-    if (!content) return null;
-    // Try to extract JSON from markdown code blocks first
-    const codeBlockMatch = content.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-    if (codeBlockMatch) {
-      try {
-        return JSON.parse(codeBlockMatch[1].trim());
-      } catch {
-        // fall through
-      }
-    }
-    // Try direct parse
-    try {
-      return JSON.parse(content.trim());
-    } catch {
-      // Try to find JSON object/array in content
-      const jsonMatch = content.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-      if (jsonMatch) {
-        try {
-          return JSON.parse(jsonMatch[1]);
-        } catch {
-          return null;
-        }
-      }
-    }
-    return null;
-  }
 }
 
 /**

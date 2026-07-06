@@ -9,6 +9,7 @@
 import type { FusionPaper } from "./SearchPipeline";
 import MemoryStore from "../memory/MemoryStore";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
+import { parseJsonFromMarkdown } from "../../utils/json";
 
 // ==================== Types ====================
 
@@ -37,31 +38,8 @@ const INEFFECTIVE_AVG_THRESHOLD = 30;
 const HIGH_QUALITY_SCORE_THRESHOLD = 70;
 
 // ==================== JSON Parsing Utility ====================
-
-function parseJSON(content: string): any {
-  if (!content) return null;
-  const codeBlockMatch = content.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-  if (codeBlockMatch) {
-    try {
-      return JSON.parse(codeBlockMatch[1].trim());
-    } catch {
-      // fall through
-    }
-  }
-  try {
-    return JSON.parse(content.trim());
-  } catch {
-    const jsonMatch = content.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
-    if (jsonMatch) {
-      try {
-        return JSON.parse(jsonMatch[1]);
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-}
+// parseJsonFromMarkdown now imported from ../../utils/json (shared with
+// SearchPipeline and DiscoveryEngine).
 
 // ==================== SearchLearning ====================
 
@@ -250,7 +228,7 @@ ${Array.from(this.getHighQualityDomains().entries())
         feature: "search-learning",
       });
 
-      const parsed = parseJSON(response.content);
+      const parsed = parseJsonFromMarkdown(response.content);
       if (!parsed) return empty;
 
       return {
