@@ -8,7 +8,6 @@
 
 import type { BridgeContext } from './BridgeContext';
 import ProtocolStore from '../../core/protocol/ProtocolStore';
-import ProtocolVersionStore from '../../core/protocol/ProtocolVersionStore';
 import type { ProtocolFilter } from '../../core/protocol/types';
 
 /** Handle protocol.list action */
@@ -90,27 +89,6 @@ export async function handleProtocolSearchParams(ctx: BridgeContext, payload: an
     ctx.notify('progress', { type: 'protocol_search_result', data: protocols });
   } catch (e: any) {
     ctx.notify('progress', { type: 'error', error: `protocol.search failed: ${e.message}` });
-  }
-}
-
-/** Handle protocol.versions action */
-export async function handleProtocolVersionList(ctx: BridgeContext, payload: any): Promise<void> {
-  try {
-    const versions = await ProtocolVersionStore.list(payload?.id);
-    ctx.notify('progress', { type: 'protocol_versions_result', data: versions });
-  } catch (e: any) {
-    ctx.notify('progress', { type: 'error', error: `protocol.versions failed: ${e.message}` });
-  }
-}
-
-/** Handle protocol.restore action */
-export async function handleProtocolVersionRestore(ctx: BridgeContext, payload: any): Promise<void> {
-  const { id, version } = payload || {};
-  try {
-    const success = await ProtocolVersionStore.restore(id, version);
-    ctx.notify('progress', { type: 'protocol_restored', data: { id, version, success } });
-  } catch (e: any) {
-    ctx.notify('progress', { type: 'error', error: `protocol.restore failed: ${e.message}` });
   }
 }
 

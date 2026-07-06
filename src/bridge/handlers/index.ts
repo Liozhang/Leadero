@@ -21,13 +21,11 @@ import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArti
 import {
   handleProtocolList, handleProtocolGet, handleProtocolCreate,
   handleProtocolUpdate, handleProtocolDelete, handleProtocolSearchParams,
-  handleProtocolVersionList, handleProtocolVersionRestore, handleProtocolRelateToPaper
+  handleProtocolRelateToPaper
 } from './protocols';
 import {
   handlePipelineList, handlePipelineGet, handlePipelineCreate,
-  handlePipelineUpdate, handlePipelineDelete, handlePipelineParseMarkdown,
-  handlePipelineSerialize, handlePipelineValidate,
-  handlePipelineVersionList, handlePipelineVersionRestore
+  handlePipelineUpdate, handlePipelineDelete, handlePipelineParseMarkdown
 } from './pipelines';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
@@ -141,8 +139,6 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     protocolUpdate: (p) => handleProtocolUpdate(ctx, p),
     protocolDelete: (p) => handleProtocolDelete(ctx, p),
     protocolSearchParams: (p) => handleProtocolSearchParams(ctx, p),
-    protocolVersionList: (p) => handleProtocolVersionList(ctx, p),
-    protocolVersionRestore: (p) => handleProtocolVersionRestore(ctx, p),
     protocolRelateToPaper: (p) => handleProtocolRelateToPaper(ctx, p),
     // Pipeline handlers
     pipelineList: (p) => handlePipelineList(ctx, p),
@@ -151,10 +147,6 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     pipelineUpdate: (p) => handlePipelineUpdate(ctx, p),
     pipelineDelete: (p) => handlePipelineDelete(ctx, p),
     pipelineParseMarkdown: (p) => handlePipelineParseMarkdown(ctx, p),
-    pipelineSerialize: (p) => handlePipelineSerialize(ctx, p),
-    pipelineValidate: (p) => handlePipelineValidate(ctx, p),
-    pipelineVersionList: (p) => handlePipelineVersionList(ctx, p),
-    pipelineVersionRestore: (p) => handlePipelineVersionRestore(ctx, p),
   };
 }
 
