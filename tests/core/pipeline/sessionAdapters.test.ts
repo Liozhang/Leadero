@@ -65,16 +65,14 @@ describe('sessionAdapters', () => {
       outputCollectionId: 123,
       config: {
         question: 'What is retrieval-augmented generation?',
+        topicName: 'RAG',
+        keywords: ['retrieval', 'generation'],
+        field: 'NLP',
         scope: '2023-2025',
         collectionId: 456,
-        params: {
-          topicName: 'RAG',
-          keywords: ['retrieval', 'generation'],
-          field: 'NLP',
-          parentDomainId: 'domain-1',
-          parentDomainName: 'LLM Systems',
-          addedToDomainId: 'domain-2',
-        },
+        parentDomainId: 'domain-1',
+        parentDomainName: 'LLM Systems',
+        addedToDomainId: 'domain-2',
       } as any,
       result: {
         sessionId: 'research-task-1',

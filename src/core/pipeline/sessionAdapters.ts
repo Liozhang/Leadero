@@ -16,32 +16,19 @@ export function extractSessionError(session: PipelineSession | null | undefined)
 }
 
 export function toResearchSessionSummary(session: PipelineSession) {
-  const params = session.config?.params as Record<string, any> | undefined;
-
   return {
-    sessionId: session.sessionId,
-    question: session.question,
-    status: session.status,
-    createdAt: session.createdAt,
-    updatedAt: session.updatedAt,
-    completedAt: session.completedAt,
-    config: session.config,
-    currentPhaseIndex: session.currentPhaseIndex,
-    currentSubIndex: session.currentSubIndex,
-    outputCollectionId: session.outputCollectionId,
-    subCollectionId: session.subCollectionId,
-    result: session.result,
+    ...session,
     report: extractSessionReport(session),
     error: extractSessionError(session),
     researchCollectionId: session.outputCollectionId,
-    topicName: params?.topicName,
-    keywords: params?.keywords,
-    field: params?.field,
+    topicName: session.config?.topicName,
+    keywords: session.config?.keywords,
+    field: session.config?.field,
     scope: session.config?.scope,
     collectionId: session.config?.collectionId,
-    parentDomainId: params?.parentDomainId,
-    parentDomainName: params?.parentDomainName,
-    addedToDomainId: params?.addedToDomainId,
+    parentDomainId: session.config?.parentDomainId,
+    parentDomainName: session.config?.parentDomainName,
+    addedToDomainId: session.config?.addedToDomainId,
   };
 }
 

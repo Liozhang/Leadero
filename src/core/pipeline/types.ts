@@ -197,6 +197,13 @@ export interface PipelineConfig {
   selectedItems?: number[];
   maxItems?: number;
   timeoutMinutes?: number;
+  /** Research project metadata (flattened from params for direct access) */
+  topicName?: string;
+  keywords?: string[];
+  field?: string;
+  parentDomainId?: string;
+  parentDomainName?: string;
+  addedToDomainId?: string;
   /** Pipeline-specific parameters */
   params?: Record<string, any>;
 }
