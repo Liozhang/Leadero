@@ -38,11 +38,11 @@ export const API_KEY_FIELDS: ApiKeyFieldGroup[] = [
     groupId: "academic",
     fieldIds: [
       "apis-core-apiKey", "apis-semanticscholar-apiKey", "apis-openalex-apiKey",
-      "apis-dimensions-apiKey", "apis-pubmed-apiKey", "apis-github-token", "apis-orcid-accessToken",
+      "apis-dimensions-apiKey", "apis-pubmed-apiKey", "apis-github-token",
     ],
     prefKeys: [
       "apis.core.apiKey", "apis.semanticScholar.apiKey", "apis.openalex.apiKey",
-      "apis.dimensions.apiKey", "apis.pubmed.apiKey", "apis.github.token", "apis.orcid.accessToken",
+      "apis.dimensions.apiKey", "apis.pubmed.apiKey", "apis.github.token",
     ],
   },
   {

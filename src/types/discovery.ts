@@ -205,7 +205,6 @@ export interface ResearcherMetadata {
   researchTopics?: string[];
   homepage?: string;
   googleScholar?: string;
-  orcid?: string;
 }
 
 export interface JournalMetadata {
