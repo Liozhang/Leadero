@@ -426,5 +426,14 @@
     --discovery-standard-bg: rgba(100, 116, 139, 0.20);
     --discovery-regulation-bg: rgba(168, 162, 158, 0.20);
     --discovery-grant-bg: rgba(234, 88, 12, 0.20);
+
+    /* dark mode shadow/scrollbar（从 utilities.css 归并）*/
+    --color-scrollbar: rgba(255, 255, 255, 0.3);
+    --color-scrollbar-background: transparent;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
+    --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
+    --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
   }
 }

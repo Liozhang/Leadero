@@ -400,21 +400,6 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .leadero-root {
-    --color-scrollbar: rgba(255, 255, 255, 0.3);
-    --color-scrollbar-background: transparent;
-    /* --bubble-bg and --bubble-border now derived via color-mix() from Zotero vars */
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
-    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
-    --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
-    --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
-    --accent-red-bg: rgba(220, 38, 38, 0.15);
-    --accent-green-bg: rgba(34, 197, 94, 0.15);
-    --accent-yellow-bg: rgba(245, 158, 11, 0.15);
-    --accent-yellow-text: #fbbf24;
-  }
-
   /* Dark mode override when Zotero CSS variables are not available */
   .leadero-root:not(.theme-injected) {
     --fill-primary: #ebe7e1;
