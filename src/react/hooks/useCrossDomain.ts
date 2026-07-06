@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
-import { api } from '../../utils/bridge';
+import { api, sendToBackend } from '../../utils/bridge';
 import {
   cdSessionsAtom, cdCurrentSessionIdAtom, cdMessagesAtom,
   cdReportAtom, cdAnalysisPhaseAtom, cdProgressAtom, cdIsAnalyzingAtom, cdErrorAtom,
@@ -95,6 +95,12 @@ export function useCrossDomain() {
       }
     });
 
+    const unsubHistory = api.onBackendEvent('cross-domain-history', (data: { sessionId: string; messages: any[] }) => {
+      if (data.sessionId === currentSessionId) {
+        setMessages(data.messages);
+      }
+    });
+
     return () => {
       unsubProgress();
       unsubComplete();
@@ -102,6 +108,7 @@ export function useCrossDomain() {
       unsubEntity();
       unsubSessions();
       unsubDeleted();
+      unsubHistory();
     };
   }, [setProgress, setPhase, setMessages, setReport, setIsAnalyzing, setError, setSessions, currentSessionId, setCurrentSessionId]);
 
@@ -119,11 +126,14 @@ export function useCrossDomain() {
     setReport(null);
     setPhase('input');
     setError(null);
-    try {
-      const result = await api.crossDomain.getSessionHistory(sessionId);
+    setMessages([]);
+    // Request history — iframe mode returns data directly; legacy mode fires event
+    const result = await api.crossDomain.getSessionHistory(sessionId);
+    if (result) {
       setMessages(result);
-    } catch (e) {
-      // Error handling
+    } else {
+      // Legacy mode: data arrives via cross-domain-history event
+      sendToBackend('crossDomain:getSessionHistory', [sessionId]);
     }
   }, [setCurrentSessionId, setReport, setPhase, setError, setMessages]);
 

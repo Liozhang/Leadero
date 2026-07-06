@@ -6,9 +6,11 @@
 
 import type { BridgeContext } from './BridgeContext';
 import { CrossDomainEngine } from '../../core/crossdomain/CrossDomainEngine';
+import { CrossDomainStore } from '../../core/crossdomain/CrossDomainStore';
 import { generateId } from '../../core/utils/id';
 
-const cdEngine = new CrossDomainEngine();
+const cdEngine = CrossDomainEngine.getInstance();
+const cdStore = CrossDomainStore.getInstance();
 
 /** Handle crossDomain:createSession */
 export async function handleCrossDomainCreateSession(ctx: BridgeContext, payload: any): Promise<void> {
@@ -46,27 +48,29 @@ export async function handleCrossDomainSendMessage(ctx: BridgeContext, payload: 
 }
 
 /** Handle crossDomain:getSessions */
-export async function handleCrossDomainGetSessions(_ctx: BridgeContext, _payload: any): Promise<void> {
-  const sessions = await cdEngine.createSession('', {}).then(async () => {
-    const store = (cdEngine as unknown as { store: { getSessions: () => Promise<any[]> } }).store;
-    return store.getSessions();
-  });
-  _ctx.notify('progress', { type: 'cross_domain_sessions', data: sessions });
+export async function handleCrossDomainGetSessions(ctx: BridgeContext, _payload: any): Promise<void> {
+  const sessions = await cdStore.getSessions();
+  ctx.notify('progress', { type: 'cross_domain_sessions', data: sessions });
+}
+
+/** Handle crossDomain:getSessionHistory */
+export async function handleCrossDomainGetSessionHistory(ctx: BridgeContext, payload: any): Promise<void> {
+  const [sessionId] = payload as [string];
+  const messages = await cdStore.getMessages(sessionId);
+  ctx.notify('progress', { type: 'cross_domain_history', data: { sessionId, messages } });
 }
 
 /** Handle crossDomain:deleteSession */
 export async function handleCrossDomainDeleteSession(ctx: BridgeContext, payload: any): Promise<void> {
   const [sessionId] = payload as [string];
-  const store = (cdEngine as unknown as { store: { deleteSession: (id: string) => Promise<void> } }).store;
-  await store.deleteSession(sessionId);
+  await cdStore.deleteSession(sessionId);
   ctx.notify('progress', { type: 'cross_domain_deleted', data: { sessionId } });
 }
 
 /** Handle crossDomain:saveEntity */
 export async function handleCrossDomainSaveEntity(ctx: BridgeContext, payload: any): Promise<void> {
   const [sessionId, candidateId] = payload as [string, string];
-  const store = (cdEngine as unknown as { store: { getReport: (id: string) => Promise<any>; createEntity: (e: any) => Promise<void> } }).store;
-  const report = await store.getReport(sessionId);
+  const report = await cdStore.getReport(sessionId);
   if (!report) {
     ctx.notify('progress', { type: 'cross_domain_error', data: { error: 'Report not found' } });
     return;
@@ -77,7 +81,7 @@ export async function handleCrossDomainSaveEntity(ctx: BridgeContext, payload: a
     return;
   }
   const entityId = generateId('cde');
-  await store.createEntity({
+  await cdStore.createEntity({
     id: entityId, sessionId, name: candidate.name,
     domain: candidate.sourceDomain, type: 'method',
     description: candidate.coreIdea,

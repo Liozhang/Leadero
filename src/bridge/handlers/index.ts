@@ -30,7 +30,8 @@ import {
 import {
   handleCrossDomainCreateSession, handleCrossDomainStartAnalysis,
   handleCrossDomainSendMessage, handleCrossDomainGetSessions,
-  handleCrossDomainDeleteSession, handleCrossDomainSaveEntity,
+  handleCrossDomainGetSessionHistory, handleCrossDomainDeleteSession,
+  handleCrossDomainSaveEntity,
 } from './crossDomain';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
@@ -157,6 +158,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     crossDomainStartAnalysis: (p) => handleCrossDomainStartAnalysis(ctx, p),
     crossDomainSendMessage: (p) => handleCrossDomainSendMessage(ctx, p),
     crossDomainGetSessions: (p) => handleCrossDomainGetSessions(ctx, p),
+    crossDomainGetSessionHistory: (p) => handleCrossDomainGetSessionHistory(ctx, p),
     crossDomainDeleteSession: (p) => handleCrossDomainDeleteSession(ctx, p),
     crossDomainSaveEntity: (p) => handleCrossDomainSaveEntity(ctx, p),
   };

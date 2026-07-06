@@ -35,6 +35,9 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
   // Metadata — paper metadata extraction & scoring → uses agent model
   "metadata.extract": "agent",
   "bg.paper-scorer": "agent",
+
+  // Cross-domain discovery — structured analysis with reasoning
+  "crossdomain.analysis": "agent",
 };
 
 class ModelRouter {

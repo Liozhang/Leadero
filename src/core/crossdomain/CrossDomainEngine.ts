@@ -18,6 +18,8 @@ import { ReportGenerator } from './ReportGenerator';
 import { CrossDomainStore } from './CrossDomainStore';
 import { generateId } from '../../core/utils/id';
 import progressTracker from '../../core/progress/ProgressTracker';
+import modelRouter from '../../core/ai/ModelRouter';
+import ConfigManager from '../../utils/config/ConfigManager';
 
 export class CrossDomainEngine {
   private static instance: CrossDomainEngine | null = null;
@@ -49,6 +51,27 @@ export class CrossDomainEngine {
 
   private emitProgress(phase: PipelineProgress['phase'], data: unknown): void {
     this.progressCallback?.({ sessionId: '', phase, data });
+  }
+
+  /**
+   * Call LLM with system + user messages, return parsed JSON response.
+   * Uses ModelRouter to resolve the agent feature provider.
+   */
+  private async callLLM(systemPrompt: string, userMessage: string): Promise<string> {
+    const provider = modelRouter.resolve('crossdomain.analysis');
+    if (!provider) {
+      throw new Error('AI provider not configured for cross-domain analysis');
+    }
+    const model = ConfigManager.getModelForFeature('agent') || '';
+    const result = await provider.execute({
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ],
+      model,
+      maxTokens: 4096,
+    });
+    return result.content || '';
   }
 
   async createSession(
@@ -118,9 +141,9 @@ export class CrossDomainEngine {
         metadata: { phase: 'abstraction', status: 'in_progress' },
       });
 
-      // TODO: AgentEngine integration
-      // const result = await AgentEngine.execute(systemPrompt, userMessage, [zotero_search, web_search]);
-      const abstraction = this.abstractor.abstract(session.problemDescription, session.domainHints);
+      // Call LLM to abstract the problem
+      const llmResponse = await this.callLLM(systemPrompt, userMessage);
+      const abstraction = this.parseAbstraction(llmResponse);
 
       progressTracker.update(progressId, { message: '概念抽象完成', current: 1 });
 
@@ -170,8 +193,11 @@ export class CrossDomainEngine {
         metadata: { phase: 'matching', relevantConcepts: relevantIsomorphisms.map(i => i.concept) },
       });
 
-      // TODO: AgentEngine integration
-      const matchingResult: MatchingResult = { candidates: [], reasoningChain: [] };
+      // Call LLM to find cross-domain candidates
+      const matcherSystemPrompt = this.matcher.buildSystemPrompt();
+      const matcherUserMessage = this.matcher.buildUserMessage(abstraction);
+      const matcherResponse = await this.callLLM(matcherSystemPrompt, matcherUserMessage);
+      const matchingResult = this.parseMatchingResult(matcherResponse);
 
       progressTracker.update(progressId, { message: `找到 ${matchingResult.candidates.length} 个候选方法`, current: 2 });
 
@@ -213,9 +239,11 @@ export class CrossDomainEngine {
       }
       const candidates = candidatesMsg.metadata.candidates as CrossDomainCandidate[];
 
-      // TODO: AgentEngine integration
-      const assessed: Array<CrossDomainCandidate & { assessmentNotes: string; feasibilitySummary: string }> =
-        candidates.map(c => ({ ...c, assessmentNotes: '待评估', feasibilitySummary: '待评估' }));
+      // Call LLM to assess migration feasibility
+      const assessorSystemPrompt = this.assessor.buildSystemPrompt();
+      const assessorUserMessage = this.assessor.buildUserMessage(candidates);
+      const assessorResponse = await this.callLLM(assessorSystemPrompt, assessorUserMessage);
+      const assessed = this.parseAssessment(candidates, assessorResponse);
 
       progressTracker.update(progressId, { message: `完成 ${assessed.length} 个候选评估`, current: 3 });
 
@@ -310,8 +338,14 @@ export class CrossDomainEngine {
       content: userMessage, messageType: 'discussion',
     });
 
-    // TODO: AgentEngine integration
-    const response = '[讨论回复 - 待接入 AgentEngine]';
+    // Call LLM for discussion response with report context
+    const discussionPrompt = `你是一个跨领域分析助手。以下是用户之前的分析报告：
+
+${reportSummary}
+
+请基于报告内容回答用户的问题。如果用户询问某个候选方法的细节，引用报告中的相关内容。`;
+
+    const response = await this.callLLM(discussionPrompt, userMessage);
 
     await this.store.addMessage({
       id: generateId('msg'), sessionId, role: 'assistant',
@@ -319,5 +353,56 @@ export class CrossDomainEngine {
     });
 
     return response;
+  }
+
+  /** Parse LLM JSON response for concept abstraction */
+  private parseAbstraction(llmResponse: string): ConceptAbstraction {
+    try {
+      // Extract JSON from response (LLM may wrap it in markdown code blocks)
+      const jsonMatch = llmResponse.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in response');
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        problemStatement: parsed.problemStatement || '',
+        conceptTags: Array.isArray(parsed.conceptTags) ? parsed.conceptTags : [],
+        structureType: parsed.structureType || 'custom',
+        constraints: Array.isArray(parsed.constraints) ? parsed.constraints : [],
+      };
+    } catch (e) {
+      // Fallback: return empty abstraction
+      return { problemStatement: '', conceptTags: [], structureType: 'custom', constraints: [] };
+    }
+  }
+
+  /** Parse LLM JSON response for cross-domain matching */
+  private parseMatchingResult(llmResponse: string): MatchingResult {
+    try {
+      const jsonMatch = llmResponse.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) throw new Error('No JSON array found in response');
+      const candidates = JSON.parse(jsonMatch[0]) as CrossDomainCandidate[];
+      return { candidates: candidates.slice(0, 5), reasoningChain: [] };
+    } catch (e) {
+      return { candidates: [], reasoningChain: [] };
+    }
+  }
+
+  /** Parse LLM JSON response for migration assessment */
+  private parseAssessment(
+    candidates: CrossDomainCandidate[],
+    llmResponse: string
+  ): Array<CrossDomainCandidate & { assessmentNotes: string; feasibilitySummary: string }> {
+    try {
+      const jsonMatch = llmResponse.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) throw new Error('No JSON array found in response');
+      const assessments = JSON.parse(jsonMatch[0]);
+      return candidates.map((c, i) => ({
+        ...c,
+        ...(assessments[i] || {}),
+        assessmentNotes: assessments[i]?.assessmentNotes || '未评估',
+        feasibilitySummary: assessments[i]?.feasibilitySummary || '未评估',
+      }));
+    } catch (e) {
+      return candidates.map(c => ({ ...c, assessmentNotes: '评估失败', feasibilitySummary: '评估失败' }));
+    }
   }
 }
