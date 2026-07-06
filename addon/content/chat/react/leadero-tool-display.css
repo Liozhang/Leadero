@@ -496,7 +496,7 @@
   overflow: hidden;
   cursor: pointer;
   transition: opacity var(--transition-fast);
-  background: var(--bg-primary);
+  background: var(--material-sidepane);
 }
 .leadero-root .tool-result-paper-images-card:hover {
   opacity: 0.85;
@@ -531,7 +531,7 @@
   color: var(--fill-secondary);
 }
 .leadero-root .tool-result-paper-images-label {
-  color: var(--accent-primary);
+  color: var(--accent-blue);
 }
 .leadero-root .tool-result-paper-images-caption {
   padding: 0 8px 6px;

@@ -113,12 +113,7 @@
   --leading-normal: 1.5;
 
   /* ── Alias: legacy name → current token ── */
-  --color-background: var(--fill-primary);
-  --bg-primary: var(--material-sidepane);
-  --accent-primary: var(--accent-blue);
   --color-error: var(--accent-red);
-  --fill-warning: var(--accent-yellow-text);
-  --border-primary: var(--fill-quarternary);
 
   /* ── Accent alpha variants (ordered by opacity) ── */
   /* Ultra-light: backgrounds for large areas */

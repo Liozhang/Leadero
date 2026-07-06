@@ -127,7 +127,7 @@
   background: var(--fill-quinary);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
-  color: var(--fill-warning);
+  color: var(--accent-yellow-text);
 }
 
 .leadero-root .semantic-model-warning span {
