@@ -20,6 +20,14 @@ import { generateId } from '../../core/utils/id';
 import progressTracker from '../../core/progress/ProgressTracker';
 
 export class CrossDomainEngine {
+  private static instance: CrossDomainEngine | null = null;
+
+  static getInstance(): CrossDomainEngine {
+    if (!CrossDomainEngine.instance) {
+      CrossDomainEngine.instance = new CrossDomainEngine();
+    }
+    return CrossDomainEngine.instance;
+  }
   private abstractor: ConceptAbstractor;
   private matcher: CrossDomainMatcher;
   private assessor: MigrationAssessor;

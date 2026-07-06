@@ -14,6 +14,7 @@ import { formatRelativeTime } from '../utils/locale';
 import ConfigManager from '../utils/config/ConfigManager';
 import AgentEngine from '../core/agent/AgentEngine';
 import PipelineEngine from '../core/pipeline/PipelineEngine';
+import { CrossDomainEngine } from '../core/crossdomain/CrossDomainEngine';
 import { MathRenderer } from '../core/utils/MathRenderer';
 import { DiagramRenderer } from '../core/utils/DiagramRenderer';
 import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
@@ -616,25 +617,59 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     crossDomain: {
       createSession: async (problem: string, hints?: Record<string, unknown>) => {
-        return bridgeRequest('crossDomainCreateSession', [problem, hints]);
+        const engine = CrossDomainEngine.getInstance();
+        return engine.createSession(problem, hints);
       },
       startAnalysis: async (sessionId: string) => {
-        return bridgeRequest('crossDomainStartAnalysis', [sessionId]);
+        const engine = CrossDomainEngine.getInstance();
+        engine.onProgress((progress) => {
+          window.dispatchEvent(new CustomEvent('leadero:cross-domain-progress', { detail: progress }));
+        });
+        // Consume the async generator; errors are handled inside the generator
+        const gen = engine.runAnalysis(sessionId);
+        for await (const _ of gen) {
+          // Progress events are dispatched via the onProgress callback
+        }
+        return { started: true };
       },
       sendMessage: async (sessionId: string, content: string) => {
-        return bridgeRequest('crossDomainSendMessage', [sessionId, content]);
+        const engine = CrossDomainEngine.getInstance();
+        const response = await engine.discuss(sessionId, content);
+        return { content: response };
       },
       getSessions: async () => {
-        return bridgeRequest('crossDomainGetSessions', []);
+        const engine = CrossDomainEngine.getInstance();
+        const store = (engine as unknown as { store: { getSessions: () => Promise<any[]> } }).store;
+        return store.getSessions();
       },
       getSessionHistory: async (sessionId: string) => {
-        return bridgeRequest('crossDomainGetSessionHistory', [sessionId]);
+        const engine = CrossDomainEngine.getInstance();
+        const store = (engine as unknown as { store: { getMessages: (id: string) => Promise<any[]> } }).store;
+        return store.getMessages(sessionId);
       },
       deleteSession: async (sessionId: string) => {
-        return bridgeRequest('crossDomainDeleteSession', [sessionId]);
+        const engine = CrossDomainEngine.getInstance();
+        const store = (engine as unknown as { store: { deleteSession: (id: string) => Promise<void> } }).store;
+        await store.deleteSession(sessionId);
+        return { deleted: true };
       },
       saveEntity: async (sessionId: string, candidateId: string) => {
-        return bridgeRequest('crossDomainSaveEntity', [sessionId, candidateId]);
+        const engine = CrossDomainEngine.getInstance();
+        const store = (engine as unknown as { store: { getReport: (id: string) => Promise<any>; createEntity: (e: any) => Promise<void> } }).store;
+        const report = await store.getReport(sessionId);
+        if (!report) throw new Error('Report not found');
+        const candidate = (report.candidates as any[]).find((c: any) => c.id === candidateId);
+        if (!candidate) throw new Error('Candidate not found');
+        const entityId = `cde_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        await store.createEntity({
+          id: entityId, sessionId, name: candidate.name,
+          domain: candidate.sourceDomain, type: 'method',
+          description: candidate.coreIdea,
+          conceptTags: (report.problemStructure as any).conceptTags ?? [],
+          relatedDomains: [candidate.sourceDomain],
+          references: candidate.references ?? [],
+        });
+        return { entityId };
       },
     },
   };
