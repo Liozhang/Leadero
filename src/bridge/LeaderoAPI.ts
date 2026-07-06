@@ -614,5 +614,28 @@ export function buildLeaderoAPI(): LeaderoAPI {
         });
       },
     },
+    crossDomain: {
+      createSession: async (problem: string, hints?: Record<string, unknown>) => {
+        return bridgeRequest('crossDomainCreateSession', [problem, hints]);
+      },
+      startAnalysis: async (sessionId: string) => {
+        return bridgeRequest('crossDomainStartAnalysis', [sessionId]);
+      },
+      sendMessage: async (sessionId: string, content: string) => {
+        return bridgeRequest('crossDomainSendMessage', [sessionId, content]);
+      },
+      getSessions: async () => {
+        return bridgeRequest('crossDomainGetSessions', []);
+      },
+      getSessionHistory: async (sessionId: string) => {
+        return bridgeRequest('crossDomainGetSessionHistory', [sessionId]);
+      },
+      deleteSession: async (sessionId: string) => {
+        return bridgeRequest('crossDomainDeleteSession', [sessionId]);
+      },
+      saveEntity: async (sessionId: string, candidateId: string) => {
+        return bridgeRequest('crossDomainSaveEntity', [sessionId, candidateId]);
+      },
+    },
   };
 }

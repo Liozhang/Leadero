@@ -179,4 +179,23 @@ export interface LeaderoAPI {
       multiple?: boolean;
     }): Promise<string | string[] | null>;
   };
+  crossDomain: {
+    createSession(problem: string, hints?: Record<string, unknown>): Promise<{
+      id: string; title: string; status: string;
+      problemDescription: string; domainHints?: Record<string, unknown>;
+      createdAt: number; updatedAt: number;
+    }>;
+    startAnalysis(sessionId: string): Promise<{ started: boolean }>;
+    sendMessage(sessionId: string, content: string): Promise<{ content: string }>;
+    getSessions(): Promise<Array<{
+      id: string; title: string; status: string;
+      problemDescription: string; createdAt: number; updatedAt: number;
+    }>>;
+    getSessionHistory(sessionId: string): Promise<Array<{
+      id: string; sessionId: string; role: string; content: string;
+      messageType: string; metadata?: Record<string, unknown>; createdAt: number;
+    }>>;
+    deleteSession(sessionId: string): Promise<{ deleted: boolean }>;
+    saveEntity(sessionId: string, candidateId: string): Promise<{ entityId: string }>;
+  };
 }
