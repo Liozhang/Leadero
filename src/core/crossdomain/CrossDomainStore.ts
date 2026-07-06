@@ -27,6 +27,11 @@ export class CrossDomainStore extends VersionedStore {
     super();
   }
 
+  /** Ensure schema tables exist before any operation */
+  private async ensureReady(): Promise<void> {
+    await this.ensureSchema();
+  }
+
   protected async createSchema(): Promise<void> {
     const db = Zotero.DB;
 
@@ -93,6 +98,7 @@ export class CrossDomainStore extends VersionedStore {
     problemDescription: string;
     domainHints?: { domain?: string; constraints?: string[]; goal?: string };
   }): Promise<void> {
+    await this.ensureReady();
     // CLAUDE.md: INSERT must be wrapped in transaction
     const now = Date.now();
     await Zotero.DB.executeTransaction(async () => {
@@ -110,6 +116,7 @@ export class CrossDomainStore extends VersionedStore {
   }
 
   async updateSessionStatus(id: string, status: string): Promise<void> {
+    await this.ensureReady();
     await Zotero.DB.queryAsync(
       `UPDATE leadero_cross_domain_sessions SET status = ?, updated_at = ? WHERE id = ?`,
       [status, Date.now(), id]
@@ -121,6 +128,7 @@ export class CrossDomainStore extends VersionedStore {
     problemDescription: string; domainHints?: Record<string, unknown>;
     createdAt: number; updatedAt: number;
   }>> {
+    await this.ensureReady();
     const rows = await queryPlain(
       `SELECT id, title, status, problem_description, domain_hints, created_at, updated_at
        FROM leadero_cross_domain_sessions ORDER BY updated_at DESC`
@@ -138,6 +146,7 @@ export class CrossDomainStore extends VersionedStore {
     problemDescription: string; domainHints?: Record<string, unknown>;
     createdAt: number; updatedAt: number;
   } | null> {
+    await this.ensureReady();
     const rows = await queryPlain(
       `SELECT id, title, status, problem_description, domain_hints, created_at, updated_at
        FROM leadero_cross_domain_sessions WHERE id = ?`,
@@ -154,6 +163,7 @@ export class CrossDomainStore extends VersionedStore {
   }
 
   async deleteSession(id: string): Promise<void> {
+    await this.ensureReady();
     // CLAUDE.md: DELETE must be wrapped in transaction
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(`DELETE FROM leadero_cross_domain_messages WHERE session_id = ?`, [id]);
@@ -169,6 +179,7 @@ export class CrossDomainStore extends VersionedStore {
     id: string; sessionId: string; role: string;
     content: string; messageType: string; metadata?: Record<string, unknown>;
   }): Promise<void> {
+    await this.ensureReady();
     // CLAUDE.md: INSERT must be wrapped in transaction
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
@@ -185,6 +196,7 @@ export class CrossDomainStore extends VersionedStore {
     id: string; sessionId: string; role: string; content: string;
     messageType: string; metadata?: Record<string, unknown>; createdAt: number;
   }>> {
+    await this.ensureReady();
     const rows = await queryPlain(
       `SELECT id, session_id, role, content, message_type, metadata, created_at
        FROM leadero_cross_domain_messages WHERE session_id = ? ORDER BY created_at ASC`,
@@ -201,6 +213,7 @@ export class CrossDomainStore extends VersionedStore {
   // === Report CRUD ===
 
   async saveReport(report: CrossDomainReport): Promise<void> {
+    await this.ensureReady();
     // CLAUDE.md: INSERT must be wrapped in transaction
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
@@ -214,6 +227,7 @@ export class CrossDomainStore extends VersionedStore {
   }
 
   async getReport(sessionId: string): Promise<CrossDomainReport | null> {
+    await this.ensureReady();
     const rows = await queryPlain(
       `SELECT id, session_id, problem_structure, candidates, reasoning_chain, generated_at
        FROM leadero_cross_domain_reports WHERE session_id = ?`,
@@ -237,6 +251,7 @@ export class CrossDomainStore extends VersionedStore {
     type: string; description: string; conceptTags: string[];
     relatedDomains: string[]; references: { title: string; url?: string; summary: string }[];
   }): Promise<void> {
+    await this.ensureReady();
     // CLAUDE.md: INSERT must be wrapped in transaction
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
@@ -256,6 +271,7 @@ export class CrossDomainStore extends VersionedStore {
     relatedDomains: string[]; references: { title: string; url?: string; summary: string }[];
     createdAt: number;
   }>> {
+    await this.ensureReady();
     const rows = await queryPlain(
       `SELECT id, session_id, name, domain, type, description, concept_tags,
               related_domains, references, created_at

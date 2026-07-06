@@ -385,13 +385,18 @@ ${reportSummary}
     try {
       const jsonMatch = llmResponse.match(/\[[\s\S]*\]/);
       if (!jsonMatch) throw new Error('No JSON array found in response');
-      const assessments = JSON.parse(jsonMatch[0]);
-      return candidates.map((c, i) => ({
-        ...c,
-        ...(assessments[i] || {}),
-        assessmentNotes: assessments[i]?.assessmentNotes || '未评估',
-        feasibilitySummary: assessments[i]?.feasibilitySummary || '未评估',
-      }));
+      const assessments = JSON.parse(jsonMatch[0]) as Array<{ id?: string; assessmentNotes?: string; feasibilitySummary?: string }>;
+      // Index by id for robust merge (LLM may return fewer/different order items)
+      const byId = new Map(assessments.filter(a => a.id).map(a => [a.id, a]));
+      return candidates.map(c => {
+        const a = byId.get(c.id);
+        return {
+          ...c,
+          ...(a || {}),
+          assessmentNotes: a?.assessmentNotes || '未评估',
+          feasibilitySummary: a?.feasibilitySummary || '未评估',
+        };
+      });
     } catch (e) {
       return candidates.map(c => ({ ...c, assessmentNotes: '评估失败', feasibilitySummary: '评估失败' }));
     }
