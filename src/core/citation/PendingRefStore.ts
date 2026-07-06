@@ -15,6 +15,8 @@
  * @module core/citation/PendingRefStore
  */
 
+import { SQLITE_MAX_VARIABLES } from "../../utils/constants";
+
 // ── Types ──────────────────────────────────────────────────────
 
 export interface PendingRefRow {
@@ -170,8 +172,8 @@ class PendingRefStore {
       const normalized = dois.map(d => d.toLowerCase());
       // SQLite IN clause limit is 999
       const chunks: string[][] = [];
-      for (let i = 0; i < normalized.length; i += 999) {
-        chunks.push(normalized.slice(i, i + 999));
+      for (let i = 0; i < normalized.length; i += SQLITE_MAX_VARIABLES) {
+        chunks.push(normalized.slice(i, i + SQLITE_MAX_VARIABLES));
       }
 
       const result = new Map<string, PendingRefRow[]>();
@@ -235,8 +237,8 @@ class PendingRefStore {
     if (!this.initialized || ids.length === 0) return;
     try {
       const chunks: number[][] = [];
-      for (let i = 0; i < ids.length; i += 999) {
-        chunks.push(ids.slice(i, i + 999));
+      for (let i = 0; i < ids.length; i += SQLITE_MAX_VARIABLES) {
+        chunks.push(ids.slice(i, i + SQLITE_MAX_VARIABLES));
       }
       for (const chunk of chunks) {
         const placeholders = chunk.map(() => "?").join(",");

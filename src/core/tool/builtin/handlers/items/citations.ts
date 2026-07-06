@@ -3,6 +3,7 @@
 import progressWindowManager from "../../../../progress/ProgressWindowManager";
 import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
 import { sleep } from "../../../../../utils/sleep";
+import { SQLITE_MAX_VARIABLES } from "../../../../../utils/constants";
 
 function normalizeDOI(doi: string): string {
   return doi.replace(/^https?:\/\/doi\.org\//i, "").trim().toLowerCase();
@@ -17,8 +18,8 @@ function normalizeDOI(doi: string): string {
 async function batchQueryDois(dois: string[]): Promise<Map<string, number>> {
   const doiToItemId = new Map<string, number>();
   const uniqueDois = [...new Set(dois.map(normalizeDOI))];
-  for (let i = 0; i < uniqueDois.length; i += 999) {
-    const batch = uniqueDois.slice(i, i + 999);
+  for (let i = 0; i < uniqueDois.length; i += SQLITE_MAX_VARIABLES) {
+    const batch = uniqueDois.slice(i, i + SQLITE_MAX_VARIABLES);
     const ph = batch.map(() => "?").join(",");
     try {
       const rows = await Zotero.DB.queryAsync(

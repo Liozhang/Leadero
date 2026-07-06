@@ -1,5 +1,6 @@
 import type { MemoryEntry, MemoryQuery, MemoryStats } from "../../types/memory";
 import VersionedStore from "../utils/VersionedStore";
+import { SQLITE_MAX_VARIABLES } from "../../utils/constants";
 
 /**
  * Persistent memory storage using Zotero.DB.
@@ -158,8 +159,8 @@ class MemoryStore extends VersionedStore {
   async deleteMany(ids: string[]): Promise<void> {
     if (ids.length === 0) return;
     await Zotero.DB.executeTransaction(async () => {
-      for (let i = 0; i < ids.length; i += 999) {
-        const batch = ids.slice(i, i + 999);
+      for (let i = 0; i < ids.length; i += SQLITE_MAX_VARIABLES) {
+        const batch = ids.slice(i, i + SQLITE_MAX_VARIABLES);
         const placeholders = batch.map(() => "?").join(",");
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_memory WHERE id IN (${placeholders})`,
