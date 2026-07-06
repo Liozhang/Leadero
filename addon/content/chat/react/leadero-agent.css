@@ -214,10 +214,6 @@
   }
 }
 
-@keyframes leadero-spin {
-  to { transform: rotate(360deg); }
-}
-
 /* LiveProgress v2 — label text */
 .leadero-root .live-progress-v2-label {
   font-size: var(--text-xs);

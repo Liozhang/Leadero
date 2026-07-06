@@ -242,11 +242,7 @@
   border: 2px solid var(--fill-quarternary);
   border-top-color: var(--accent-blue);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+  animation: leadero-spin 1s linear infinite;
 }
 
 .leadero-root.cdPane .progressLog {

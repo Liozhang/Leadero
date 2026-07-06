@@ -23,7 +23,7 @@
 }
 
 /* Spinner 对齐 leadero 对话窗标准：icon-sm (12px) + 2px border。
- * 复用全局 @keyframes leadero-spin（leadero-agent.css）。 */
+ * 复用全局 @keyframes leadero-spin（leadero-shared.css）。 */
 .leadero-root .task-card-spinner {
   display: inline-block;
   width: var(--icon-sm);
