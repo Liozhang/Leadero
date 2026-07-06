@@ -9,8 +9,9 @@
 /* Design tokens are inherited from leadero-tokens.css via .leadero-root scope.
    This file defines only dialog-specific overrides. */
 #leadero-cron-root {
-  /* Dialog needs larger base font for readability (override canonical 13px → 15px) */
-  --text-base: 15px;
+  /* Dialog needs larger base font for readability (override canonical 13px → 15px).
+     Renamed from --text-base to avoid clash with canonical token (13px); dialog-scoped variant only. */
+  --text-base-dialog: 15px;
 }
 
 /* ==================== Base ==================== */
@@ -67,7 +68,7 @@
 }
 
 .cron-empty-title {
-  font-size: var(--text-base);
+  font-size: var(--text-base-dialog);
   margin: 0 0 var(--space-2);
 }
 
@@ -121,7 +122,7 @@
 }
 
 .cron-job-name {
-  font-size: var(--text-base);
+  font-size: var(--text-base-dialog);
   font-weight: 600;
   color: var(--fill-primary);
   flex: 1;
@@ -205,7 +206,7 @@
 
 .cron-form-title {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-base);
+  font-size: var(--text-base-dialog);
   font-weight: 600;
   color: var(--fill-primary);
 }
@@ -344,8 +345,8 @@
     --fill-quarternary: #3e3e3e;
     --fill-quinary: #4a4a4a;
     --fill-senary: #333333;
-    --color-accent: #4db8e8;
-    --accent-blue: #4db8e8;
+    --color-accent: #5cc4f0;
+    --accent-blue: #5cc4f0;
     --accent-red: #f85149;
     --accent-green: #3fb950;
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);

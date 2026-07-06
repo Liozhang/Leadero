@@ -425,10 +425,10 @@
     --fill-senary: #2c2824;
     --material-sidepane: #211e1a;
     --material-mix-quarternary: rgba(255, 255, 255, 0.06);
-    --accent-blue: #4db8e8;
-    --accent-green: #22c55e;
+    --accent-blue: #5cc4f0;
+    --accent-green: #4ade80;
     --accent-yellow: #f59e0b;
-    --color-accent: #4db8e8;
+    --color-accent: #5cc4f0;
   }
 
   /* Fix hardcoded colors that don't auto-adapt */
