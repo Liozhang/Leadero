@@ -141,6 +141,24 @@ export class TrackingWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        // === All events (cross-target, for change log view) ===
+        case 'tracking.getAllEvents': {
+          const { listEvents, countEvents } = await import('../../core/tracking/TrackingStore');
+          const pageSize = Math.max(1, payload?.pageSize ?? payload?.limit ?? 50);
+          const page = Math.max(1, payload?.page ?? 1);
+          const offset = (page - 1) * pageSize;
+          const [list, total] = await Promise.all([
+            listEvents({
+              limit: pageSize,
+              offset,
+              ...(payload?.unreadOnly ? { unreadOnly: true } : {}),
+            }),
+            countEvents(),
+          ]);
+          result = { items: list, events: list, total };
+          break;
+        }
+
         // === Mark event read ===
         case 'tracking.markEventRead': {
           if (!payload?.eventId) { error = 'markEventRead: missing eventId'; break; }

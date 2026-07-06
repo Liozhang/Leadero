@@ -96,7 +96,7 @@
 }
 
 /* ── TintedIcon item variant + 右侧 stats(TargetList) ── */
-.leadero-root .leadero-tinted-icon.item {
+.leadero-root .leadero-tinted-icon-item {
   background: var(--accent-blue-bg);
   color: var(--accent-blue);
   font-size: var(--text-md);
@@ -362,6 +362,16 @@
   gap: var(--space-3-5);
   padding-left: var(--space-1);
 }
+/* Vertical spine line through the dots (对齐 dot 中心:timeline pad + item pad + dot radius - line half) */
+.leadero-root .tracking-timeline::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--space-1) + var(--space-1-5) + 3.5px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--fill-quinary);
+}
 
 .leadero-root .tracking-timeline-item {
   position: relative;
@@ -439,6 +449,56 @@
 .leadero-root .tracking-load-more {
   display: block;
   margin: var(--space-4) auto 0;
+}
+
+/* ─── View tabs (目标列表 / 变更日志 切换) ─── */
+.leadero-root .tracking-view-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) 0;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .tracking-view-tab {
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--fill-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.leadero-root .tracking-view-tab:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .tracking-view-tab.active {
+  color: var(--leadero-brand);
+  border-bottom-color: var(--leadero-brand);
+}
+
+/* ─── Change log: clickable target name (jumps to target detail) ─── */
+.leadero-root .tracking-timeline-target {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-blue);
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .tracking-timeline-target:hover {
+  text-decoration: underline;
 }
 
 /* ─── Error state override (shared.css defines .leadero-root .leadero-error-banner;

@@ -11,6 +11,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { TargetList } from './TargetList';
 import { TargetDetail } from './TargetDetail';
+import { ChangeLogView } from './ChangeLogView';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
@@ -20,7 +21,7 @@ import ErrorBoundary from '../ui/ErrorBoundary';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 
 export const TrackingDashboard: React.FC = () => {
-  const [view, setView] = useState<'list' | 'detail'>('list');
+  const [view, setView] = useState<'list' | 'changelog' | 'detail'>('list');
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [items, setItems] = useState<EnrichedTrackedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -147,13 +148,37 @@ export const TrackingDashboard: React.FC = () => {
             </Button>
           </div>
         )}
-        <TargetList
-          targets={items}
-          loading={loading}
-          onSelectTarget={(id) => handleSelectItem(Number(id))}
-          onRefresh={fetchItems}
-          onDeleteTarget={(id) => handleDeleteItem(Number(id))}
-        />
+        <div className="tracking-view-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'list'}
+            className={`tracking-view-tab${view === 'list' ? ' active' : ''}`}
+            onClick={() => setView('list')}
+          >
+            {getString('tracking-tab-targets')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'changelog'}
+            className={`tracking-view-tab${view === 'changelog' ? ' active' : ''}`}
+            onClick={() => setView('changelog')}
+          >
+            {getString('tracking-tab-changelog')}
+          </button>
+        </div>
+        {view === 'changelog' ? (
+          <ChangeLogView onOpenTarget={(id) => handleSelectItem(Number(id))} />
+        ) : (
+          <TargetList
+            targets={items}
+            loading={loading}
+            onSelectTarget={(id) => handleSelectItem(Number(id))}
+            onRefresh={fetchItems}
+            onDeleteTarget={(id) => handleDeleteItem(Number(id))}
+          />
+        )}
       </>
     </ErrorBoundary>
   );
