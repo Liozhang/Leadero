@@ -22,7 +22,8 @@ import {
   type DeleteResult,
   type ConflictReport,
 } from "./utils/crud";
-import { normalizeISSN, normalizeJournalName, csvEscape } from "./utils/normalize";
+import { normalizeISSN, normalizeJournalName } from "./utils/normalize";
+import { exportTable } from "./utils/export";
 
 /** Minor category entry parsed from JSON */
 export interface CASSMinorCategory {
@@ -275,33 +276,11 @@ class CASSStore {
     content: string;
     columns: string[];
   }> {
-    const format = opts?.format ?? 'json';
-    const where = opts?.whereClause ?? (opts?.year ? `cass_year = ${opts.year}` : '');
-    const sql = where
-      ? `SELECT * FROM leadero_cass_quartiles WHERE ${where}`
-      : `SELECT * FROM leadero_cass_quartiles`;
-    const rows = await queryPlain(sql);
-
-    if (format === 'json') {
-      return {
-        format: 'json',
-        year: opts?.year,
-        count: rows.length,
-        content: JSON.stringify({ year: opts?.year, data: rows }),
-        columns: Object.keys(rows[0] ?? {}),
-      };
-    }
-    // CSV
-    const columns = Object.keys(rows[0] ?? {});
-    const header = columns.join(',');
-    const lines = rows.map((r) => columns.map((c) => csvEscape(r[c])).join(','));
-    return {
-      format: 'csv',
-      year: opts?.year,
-      count: rows.length,
-      content: [header, ...lines].join('\n'),
-      columns,
-    };
+    return exportTable({
+      tableName: 'leadero_cass_quartiles',
+      yearColumn: 'cass_year',
+      ...opts,
+    });
   }
 
   /** Dry-run import: classify rows into insert/update/noop/older-overwrite. */
