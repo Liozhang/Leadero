@@ -156,7 +156,7 @@ Read `EntityCard.tsx:47-94` 确认结构。改动模式:
 - [ ] **Step 5: discovery-entity.css 加 variant 配色 + bar**
 
 ```css
-.leadero-root .leadero-tinted-icon.researcher { background: var(--discovery-researcher-bg); color: var(--discovery-researcher); }
+.leadero-root .leadero-tinted-icon-researcher { background: var(--discovery-researcher-bg); color: var(--discovery-researcher); }
 /* ... 12 类同理,每类 background: var(--discovery-<type>-bg); color: var(--discovery-<type>); */
 .leadero-root .leadero-tinted-icon { font-size: var(--text-md); }  /* emoji 居中 */
 
@@ -220,10 +220,10 @@ Read `TaskCard.tsx:34-79` 确认。改动模式(替换行 62-79 的 status 渲�
 - [ ] **Step 2: research-dash.css 加状态 variant 配色**
 
 ```css
-.leadero-root .leadero-tinted-icon.running { background: var(--accent-blue-bg); color: var(--accent-blue); }
-.leadero-root .leadero-tinted-icon.completed { background: var(--accent-green-bg); color: var(--accent-green); }
-.leadero-root .leadero-tinted-icon.failed { background: var(--accent-red-bg); color: var(--accent-red); }
-.leadero-root .leadero-tinted-icon.paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
+.leadero-root .leadero-tinted-icon-running { background: var(--accent-blue-bg); color: var(--accent-blue); }
+.leadero-root .leadero-tinted-icon-completed { background: var(--accent-green-bg); color: var(--accent-green); }
+.leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red); }
+.leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
 ```
 
 - [ ] **Step 3: Commit**
@@ -265,7 +265,7 @@ Read `TargetList.tsx:131-201` 确认。改动模式:
 - [ ] **Step 2: tracking.css 加 item variant + stats CSS**
 
 ```css
-.leadero-root .leadero-tinted-icon.item {
+.leadero-root .leadero-tinted-icon-item {
   background: var(--accent-blue-bg); color: var(--accent-blue);
   font-size: var(--text-md);
 }

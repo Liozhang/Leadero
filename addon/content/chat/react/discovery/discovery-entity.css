@@ -154,21 +154,21 @@
 }
 
 /* ── TintedIcon entity variants (15 类,用于 EntityCard / EntityDetailView) ── */
-.leadero-root .leadero-tinted-icon.researcher { background: var(--discovery-researcher-bg); color: var(--discovery-researcher); }
-.leadero-root .leadero-tinted-icon.journal { background: var(--discovery-journal-bg); color: var(--discovery-journal); }
-.leadero-root .leadero-tinted-icon.technology { background: var(--discovery-technology-bg); color: var(--discovery-technology); }
-.leadero-root .leadero-tinted-icon.lab { background: var(--discovery-lab-bg); color: var(--discovery-lab); }
-.leadero-root .leadero-tinted-icon.institution { background: var(--discovery-institution-bg); color: var(--discovery-institution); }
-.leadero-root .leadero-tinted-icon.company { background: var(--discovery-company-bg); color: var(--discovery-company); }
-.leadero-root .leadero-tinted-icon.conference { background: var(--discovery-conference-bg); color: var(--discovery-conference); }
-.leadero-root .leadero-tinted-icon.funding-agency { background: var(--discovery-funding-agency-bg); color: var(--discovery-funding-agency); }
-.leadero-root .leadero-tinted-icon.dataset { background: var(--discovery-dataset-bg); color: var(--discovery-dataset); }
-.leadero-root .leadero-tinted-icon.opensource-project { background: var(--discovery-opensource-project-bg); color: var(--discovery-opensource-project); }
-.leadero-root .leadero-tinted-icon.key-paper { background: var(--discovery-key-paper-bg); color: var(--discovery-key-paper); }
-.leadero-root .leadero-tinted-icon.patent { background: var(--discovery-patent-bg); color: var(--discovery-patent); }
-.leadero-root .leadero-tinted-icon.standard { background: var(--discovery-standard-bg); color: var(--discovery-standard); }
-.leadero-root .leadero-tinted-icon.regulation { background: var(--discovery-regulation-bg); color: var(--discovery-regulation); }
-.leadero-root .leadero-tinted-icon.grant { background: var(--discovery-grant-bg); color: var(--discovery-grant); }
+.leadero-root .leadero-tinted-icon-researcher { background: var(--discovery-researcher-bg); color: var(--discovery-researcher); }
+.leadero-root .leadero-tinted-icon-journal { background: var(--discovery-journal-bg); color: var(--discovery-journal); }
+.leadero-root .leadero-tinted-icon-technology { background: var(--discovery-technology-bg); color: var(--discovery-technology); }
+.leadero-root .leadero-tinted-icon-lab { background: var(--discovery-lab-bg); color: var(--discovery-lab); }
+.leadero-root .leadero-tinted-icon-institution { background: var(--discovery-institution-bg); color: var(--discovery-institution); }
+.leadero-root .leadero-tinted-icon-company { background: var(--discovery-company-bg); color: var(--discovery-company); }
+.leadero-root .leadero-tinted-icon-conference { background: var(--discovery-conference-bg); color: var(--discovery-conference); }
+.leadero-root .leadero-tinted-icon-funding-agency { background: var(--discovery-funding-agency-bg); color: var(--discovery-funding-agency); }
+.leadero-root .leadero-tinted-icon-dataset { background: var(--discovery-dataset-bg); color: var(--discovery-dataset); }
+.leadero-root .leadero-tinted-icon-opensource-project { background: var(--discovery-opensource-project-bg); color: var(--discovery-opensource-project); }
+.leadero-root .leadero-tinted-icon-key-paper { background: var(--discovery-key-paper-bg); color: var(--discovery-key-paper); }
+.leadero-root .leadero-tinted-icon-patent { background: var(--discovery-patent-bg); color: var(--discovery-patent); }
+.leadero-root .leadero-tinted-icon-standard { background: var(--discovery-standard-bg); color: var(--discovery-standard); }
+.leadero-root .leadero-tinted-icon-regulation { background: var(--discovery-regulation-bg); color: var(--discovery-regulation); }
+.leadero-root .leadero-tinted-icon-grant { background: var(--discovery-grant-bg); color: var(--discovery-grant); }
 
 /* ── Confidence bar (替代 dot,48×4 三级色) ── */
 .leadero-root .discovery-confidence-bar {
