@@ -27,6 +27,11 @@ import {
   handlePipelineList, handlePipelineGet, handlePipelineCreate,
   handlePipelineUpdate, handlePipelineDelete, handlePipelineParseMarkdown
 } from './pipelines';
+import {
+  handleCrossDomainCreateSession, handleCrossDomainStartAnalysis,
+  handleCrossDomainSendMessage, handleCrossDomainGetSessions,
+  handleCrossDomainDeleteSession, handleCrossDomainSaveEntity,
+} from './crossDomain';
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
@@ -147,6 +152,13 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     pipelineUpdate: (p) => handlePipelineUpdate(ctx, p),
     pipelineDelete: (p) => handlePipelineDelete(ctx, p),
     pipelineParseMarkdown: (p) => handlePipelineParseMarkdown(ctx, p),
+    // Cross-domain discovery handlers
+    crossDomainCreateSession: (p) => handleCrossDomainCreateSession(ctx, p),
+    crossDomainStartAnalysis: (p) => handleCrossDomainStartAnalysis(ctx, p),
+    crossDomainSendMessage: (p) => handleCrossDomainSendMessage(ctx, p),
+    crossDomainGetSessions: (p) => handleCrossDomainGetSessions(ctx, p),
+    crossDomainDeleteSession: (p) => handleCrossDomainDeleteSession(ctx, p),
+    crossDomainSaveEntity: (p) => handleCrossDomainSaveEntity(ctx, p),
   };
 }
 
