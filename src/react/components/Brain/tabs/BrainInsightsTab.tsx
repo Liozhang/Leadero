@@ -3,7 +3,7 @@ import { getString } from '../../../utils/locale';
 import Button from '../../ui/Button';
 import ForceGraph from '../ForceGraph';
 import { MarkdownRenderer } from '../../Markdown/MarkdownRenderer';
-import { CheckSmallIconSvg } from '../../../utils/icons';
+import { CheckSmallIconSvg, GridViewIconSvg, ListViewIconSvg } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
 import {
   brainRequest,
@@ -37,6 +37,7 @@ export function BrainInsightsTab(): React.ReactElement {
 
   // ── Network Graph state ──
   const [graphData, setGraphData] = useState<{ nodes: any[]; edges: any[] } | null>(null);
+  const [netViewMode, setNetViewMode] = useState<'graph' | 'list'>('graph');
   const [netLoading, setNetLoading] = useState(false);
   const [netError, setNetError] = useState(false);
   const [topConcepts, setTopConcepts] = useState<any[]>([]);
@@ -306,7 +307,40 @@ export function BrainInsightsTab(): React.ReactElement {
             </Button>
           </div>
           {graphData ? (
-            <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
+            <>
+              <div className="brain-view-toggle" role="group" aria-label="Graph view">
+                <button
+                  className={`brain-view-toggle-btn ${netViewMode === 'graph' ? 'active' : ''}`}
+                  onClick={() => setNetViewMode('graph')}
+                  title="Graph view"
+                  aria-label="Graph view"
+                  aria-pressed={netViewMode === 'graph'}
+                >
+                  <GridViewIconSvg size={ICON.sm} />
+                </button>
+                <button
+                  className={`brain-view-toggle-btn ${netViewMode === 'list' ? 'active' : ''}`}
+                  onClick={() => setNetViewMode('list')}
+                  title="List view"
+                  aria-label="List view"
+                  aria-pressed={netViewMode === 'list'}
+                >
+                  <ListViewIconSvg size={ICON.sm} />
+                </button>
+              </div>
+              {netViewMode === 'graph' ? (
+                <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
+              ) : (
+                <ul className="brain-network-list">
+                  {graphData.nodes.map((n: any) => (
+                    <li key={n.id} className="brain-network-list-item">
+                      <span className={`brain-concept-level ${n.level || DEFAULT_LEVEL}`}>{LEVEL_NAMES(n.level || DEFAULT_LEVEL)}</span>
+                      <span className="brain-network-list-label">{n.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           ) : netError ? (
             <EmptyState title={getString('brain-network-empty-title')} desc={getString('brain-network-error')} />
           ) : (
