@@ -21,197 +21,197 @@
 .leadero-root .variant-solid {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
-  background-color: var(--accent-caramel);
-  color: var(--text-on-accent);
-  padding: var(--padding-btn-compact);
+  font-size: var(--btn-font-size);
+  background-color: var(--btn-solid-bg);
+  color: var(--btn-solid-fg);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
-.leadero-root .variant-solid:hover { background-color: var(--accent-caramel-hover); }
-.leadero-root .variant-solid:active { background-color: var(--accent-caramel-active); }
-.leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-solid:hover { background-color: var(--btn-solid-hover-bg); }
+.leadero-root .variant-solid:active { background-color: var(--btn-solid-active-bg); }
+.leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-surface {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
-  background-color: var(--fill-quarternary);
-  color: var(--fill-secondary);
-  padding: var(--padding-btn-compact);
+  font-size: var(--btn-font-size);
+  background-color: var(--btn-surface-bg);
+  color: var(--btn-surface-fg);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
-.leadero-root .variant-surface:hover { color: var(--fill-primary); background-color: var(--fill-tertiary); }
-.leadero-root .variant-surface:active { background-color: var(--fill-quinary); }
-.leadero-root .variant-surface:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-surface:hover { color: var(--fill-primary); background-color: var(--btn-surface-hover-bg); }
+.leadero-root .variant-surface:active { background-color: var(--btn-surface-active-bg); }
+.leadero-root .variant-surface:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-surface-light {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
-  background-color: var(--fill-quinary);
-  color: var(--fill-secondary);
+  font-size: var(--btn-font-size);
+  background-color: var(--btn-surface-light-bg);
+  color: var(--btn-surface-fg);
   padding: var(--space-1-5) var(--space-2);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
-.leadero-root .variant-surface-light:hover { background-color: var(--fill-quarternary); }
-.leadero-root .variant-surface-light:active { background-color: var(--fill-quinary); }
-.leadero-root .variant-surface-light:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-surface-light:hover { background-color: var(--btn-surface-light-hover-bg); }
+.leadero-root .variant-surface-light:active { background-color: var(--btn-surface-light-bg); }
+.leadero-root .variant-surface-light:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-outline {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
-  background-color: transparent;
-  color: var(--fill-secondary);
-  padding: var(--padding-btn-compact);
+  font-size: var(--btn-font-size);
+  background-color: var(--btn-outline-bg);
+  color: var(--btn-outline-fg);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
-.leadero-root .variant-outline:hover { background-color: var(--fill-quinary); }
+.leadero-root .variant-outline:hover { background-color: var(--btn-outline-hover-bg); }
 .leadero-root .variant-outline:active { background-color: var(--fill-senary); }
-.leadero-root .variant-outline:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-outline:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-subtle {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
-  background-color: var(--fill-senary);
-  color: var(--fill-secondary);
-  padding: var(--padding-btn-compact);
+  font-size: var(--btn-font-size);
+  background-color: var(--btn-subtle-bg);
+  color: var(--btn-subtle-fg);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
-.leadero-root .variant-subtle:hover { color: var(--fill-primary); background-color: var(--fill-quinary); }
+.leadero-root .variant-subtle:hover { color: var(--fill-primary); background-color: var(--btn-subtle-hover-bg); }
 .leadero-root .variant-subtle:active { background-color: var(--fill-senary); }
-.leadero-root .variant-subtle:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-subtle:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-ghost {
   cursor: pointer;
   border: 0 solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
+  font-size: var(--btn-font-size);
   background-color: transparent;
-  color: var(--fill-secondary);
-  padding: var(--padding-btn-compact);
+  color: var(--btn-ghost-fg);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
-.leadero-root .variant-ghost:hover { color: var(--fill-primary); background-color: var(--fill-senary); }
+.leadero-root .variant-ghost:hover { color: var(--fill-primary); background-color: var(--btn-ghost-hover-bg); }
 .leadero-root .variant-ghost:active { background-color: var(--fill-quinary); }
-.leadero-root .variant-ghost:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-ghost:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 .leadero-root .variant-ghost:disabled:hover { background-color: transparent; }
 
 .leadero-root .variant-ghost-secondary {
   cursor: pointer;
   border: 0 solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
+  font-size: var(--btn-font-size);
   background-color: transparent;
-  color: var(--fill-secondary);
-  padding: var(--padding-btn-compact);
+  color: var(--btn-ghost-fg);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
 .leadero-root .variant-ghost-secondary:hover { color: var(--fill-primary); }
-.leadero-root .variant-ghost-secondary:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-ghost-secondary:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-ghost-tertiary {
   cursor: pointer;
   border: 0 solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
+  font-size: var(--btn-font-size);
   background-color: transparent;
   color: var(--fill-tertiary);
-  padding: var(--padding-btn-compact);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
 .leadero-root .variant-ghost-tertiary:hover { color: var(--fill-secondary); }
-.leadero-root .variant-ghost-tertiary:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-ghost-tertiary:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 /* Button: Thread menu */
 .leadero-root .variant-thread-menu {
   cursor: pointer;
   border: 0 solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  font-size: var(--text-base);
-  padding: var(--padding-btn-compact);
+  font-size: var(--btn-font-size);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
   align-items: center;
   justify-content: center;
 }
 
 .leadero-root .variant-thread-menu:hover { color: var(--fill-primary); }
-.leadero-root .variant-thread-menu:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
+.leadero-root .variant-thread-menu:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); }
 
 /* Error variant button hover */
 .leadero-root .variant-error:hover { background-color: var(--tag-red-quarternary); }
-.leadero-root .variant-error:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
+.leadero-root .variant-error:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); }
 
 /* ==================== Color variants ==================== */
 .leadero-root .variant-solid-red {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast), filter var(--transition-fast);
-  font-size: var(--text-base);
+  font-size: var(--btn-font-size);
   background-color: var(--tag-red-primary);
   color: var(--text-on-accent);
-  padding: var(--padding-btn-compact);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
 .leadero-root .variant-solid-red:hover { filter: brightness(1.1); }
 .leadero-root .variant-solid-red:active { filter: brightness(0.9); }
-.leadero-root .variant-solid-red:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-solid-red:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 .leadero-root .variant-solid-green {
   cursor: pointer;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast), filter var(--transition-fast);
-  font-size: var(--text-base);
+  font-size: var(--btn-font-size);
   background-color: var(--tag-green-primary);
   color: var(--text-on-accent);
-  padding: var(--padding-btn-compact);
+  padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--btn-gap);
 }
 .leadero-root .variant-solid-green:hover { filter: brightness(1.1); }
 .leadero-root .variant-solid-green:active { filter: brightness(0.9); }
-.leadero-root .variant-solid-green:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
+.leadero-root .variant-solid-green:disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }
 
 /* ==================== Size variants ==================== */
-.leadero-root .btn-size-md { padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); }
-.leadero-root .btn-size-base { padding: var(--space-2) var(--space-4); font-size: var(--text-base); }
+.leadero-root .btn-size-md { padding: var(--btn-padding-md); font-size: var(--text-xs); }
+.leadero-root .btn-size-base { padding: var(--btn-padding-base); font-size: var(--text-base); }
 
 /* ==================== Button Sub-rules ==================== */
 /* Loading state */
