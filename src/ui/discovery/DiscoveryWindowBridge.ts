@@ -84,17 +84,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           try {
             result = await Promise.race([
-              (async () => {
-                const domains = await store.listDomains();
-                return Promise.all(domains.map(async (d) => {
-                  try {
-                    const stats = await store.getDomainStats(d.id);
-                    return { ...d, ...stats };
-                  } catch {
-                    return d;  // 单 domain stats 失败不影响整体
-                  }
-                }));
-              })(),
+              store.listDomains(),
               new Promise<never>((_, reject) =>
                 setTimeout(() => reject(new Error('DB query timed out')), 5000)
               ),

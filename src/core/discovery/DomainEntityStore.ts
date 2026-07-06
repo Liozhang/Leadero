@@ -146,9 +146,22 @@ class DomainEntityStore {
 
   async listDomains(): Promise<ResearchDomain[]> {
     try {
-      return await queryPlain(
-        `SELECT * FROM leadero_domains ORDER BY updated_at DESC`,
+      // 一条 SQL 算出 entityCount/relationCount(替代原 handler 的 N+1 getDomainStats);
+      // paperCount 需 parse seed_paper_ids JSON,SQL 不便,后端补。
+      const rows = await queryPlain(
+        `SELECT d.id, d.name, d.seed_keywords, d.seed_paper_ids, d.scope, d.status, d.mining_progress, d.config, d.created_at, d.updated_at, d.last_mining_run_id, d.last_mining_at, d.collection_id,
+           (SELECT COUNT(*) FROM leadero_domain_entities e WHERE e.domain_id = d.id) AS entityCount,
+           (SELECT COUNT(*) FROM leadero_entity_relations r WHERE r.domain_id = d.id) AS relationCount
+         FROM leadero_domains d
+         ORDER BY d.updated_at DESC`,
       );
+      return rows.map((r: any) => {
+        let paperCount = 0;
+        try {
+          paperCount = r.seed_paper_ids ? JSON.parse(r.seed_paper_ids).length : 0;
+        } catch { /* malformed JSON */ }
+        return { ...r, paperCount };
+      });
     } catch {
       // Table may not exist yet if schema initialization failed silently
       return [];
