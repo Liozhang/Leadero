@@ -1035,7 +1035,7 @@ import PaperGraph from '../Brain/PaperGraph';
 import { RelatedPanel } from './RelatedPanel';
 import { DetailPanel } from './DetailPanel';
 import type { PaperGraphData } from '../../../core/citation/CitationGraphBuilder';
-import { sendToBackend } from '../../utils/bridge';
+import { bridgeRequest } from '../../utils/bridge';
 import { getStore } from '../../store';
 import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
 
@@ -1056,7 +1056,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
     setStatus('building');
     setError(null);
     try {
-      const data = await sendToBackend<PaperGraphData>('citation.buildGraph', { itemId, depth });
+      const data = await bridgeRequest<PaperGraphData>('citation.buildGraph', { itemId, depth });
       if (versionRef.current === 0 || data?.nodes?.length > 0) {
         setGraphData(data);
         setStatus('done');
