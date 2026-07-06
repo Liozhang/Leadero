@@ -19,6 +19,19 @@
 /* ==================== Token Layer ==================== */
 /* Scoped to .leadero-root to prevent leaking CSS vars to Zotero UI and other plugins */
 .leadero-root {
+  /* ── Layer 1: Primitive（原始值；只被 Semantic 引用）── */
+  --color-blue-500: #2ea8e5;
+  --color-red-600:  #dc2626;
+  --color-green-500:#22c55e;
+  --color-amber-500:#f59e0b;
+  --color-brand:    #b5343a;
+  --color-caramel:  #b45309;
+  /* graph level primitives */
+  --color-level-L1: #dc2626;
+  --color-level-L2: #f59e0b;
+  --color-level-L3: #2ea8e5;
+  --color-level-L4: #7c3aed;
+
   /* ── Tag colors (theme-independent) ── */
   --tag-blue-primary: #2ea8e5;
   --tag-blue-secondary: #2ea8e58c;
@@ -87,8 +100,8 @@
   --shadow-panel: -4px 0 32px rgba(0, 0, 0, 0.08);
 
   /* ── Accent colors ── */
-  --accent-blue: #2ea8e5;
-  --accent-yellow: #f59e0b;
+  --accent-blue: var(--color-blue-500);
+  --accent-yellow: var(--color-amber-500);
 
   /* ── Overlay / tooltip / floating UI ── */
   --overlay-bg: rgba(0, 0, 0, 0.4);
@@ -130,8 +143,8 @@
   --accent-red-bg:     rgba(220, 38, 38, 0.10);
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
   --accent-red-subtle: rgba(220, 38, 38, 0.08);
-  --accent-red: #dc2626;
-  --accent-green: #22c55e;
+  --accent-red: var(--color-red-600);
+  --accent-green: var(--color-green-500);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
   --accent-yellow-text: #92400e;
@@ -156,7 +169,7 @@
   --type-tool: #0891b2;         --type-tool-bg: rgba(6, 182, 212, 0.08);
 
   /* ── Graph structural colors ── */
-  --level-L1: #dc2626;  --level-L2: #f59e0b;  --level-L3: #2ea8e5;  --level-L4: #7c3aed;
+  --level-L1: var(--color-level-L1);  --level-L2: var(--color-level-L2);  --level-L3: var(--color-level-L3);  --level-L4: var(--color-level-L4);
   --edge-related: #94a3b8;      --edge-extends: #2ea8e5;
   --edge-contradicts: #dc2626;  --edge-uses: #16a34a;
   --edge-alternative: #f59e0b;  --edge-prerequisite: #7c3aed;
@@ -294,12 +307,12 @@
   --accent-purple-bg: rgba(139, 92, 246, 0.06);
 
   /* ── Leadero brand (学术识别色,用于标题/品牌/nav active/徽章;对齐设计稿 brand-primary) ── */
-  --leadero-brand: #b5343a;
+  --leadero-brand: var(--color-brand);
   --leadero-brand-bg: rgba(181, 52, 58, 0.08);
   --leadero-brand-light: rgba(181, 52, 58, 0.12);
 
   /* ── Accent caramel (交互主色;主操作按钮/running 态;对齐设计稿 interactive-primary #b45309) ── */
-  --accent-caramel: #b45309;
+  --accent-caramel: var(--color-caramel);
   --accent-caramel-hover: #96420a;
   --accent-caramel-active: #7d3810;
   --accent-caramel-bg: rgba(180, 83, 9, 0.08);
