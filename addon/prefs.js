@@ -82,6 +82,7 @@ pref("security.codeExec.timeout", 300000);
 pref("security.codeExec.whitelist", "[]");
 pref("security.codeExec.maxOutputLength", 100000);
 pref("security.autoApproveReadOps", true);
+pref("security.remoteExec.enabled", false);
 
 // Tool Approval Bypass
 pref("security.bypassMode", false);

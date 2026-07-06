@@ -111,8 +111,8 @@ export function handlePresetProviderQuickAdd(doc: Document) {
   } else {
     const feedbackEl = doc.getElementById("leadero-model-feedback");
     if (feedbackEl) {
-      feedbackEl.textContent = getString("pref-provider-added-success");
-      feedbackEl.className = "connection-message success";
+      feedbackEl.textContent = getString("pref-preset-provider-exists", { args: { name: preset.name || preset.id } });
+      feedbackEl.className = "connection-message";
     }
   }
 
@@ -372,7 +372,7 @@ async function handleAddModel(doc: Document) {
   const providerSelect = doc.getElementById("leadero-model-provider") as any;
   const modelIdInput = doc.getElementById("leadero-model-modelid") as HTMLInputElement;
   const tempInput = doc.getElementById("leadero-model-temperature") as HTMLInputElement;
-  const maxTokensInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
+  const contextWindowInput = doc.getElementById("leadero-model-contextwindow") as HTMLInputElement;
   const thinkingCheckbox = doc.getElementById("leadero-model-thinking") as any;
   const statusEl = doc.getElementById("leadero-model-test-status");
   const messageEl = doc.getElementById("leadero-model-test-message");
@@ -463,7 +463,7 @@ async function handleAddModel(doc: Document) {
     modelId,
     providerId,
     temperature: parseFloat(tempInput?.value) ?? 0.7,
-    contextWindow: parseInt(maxTokensInput?.value ?? "128000") || 128000,
+    contextWindow: parseInt(contextWindowInput?.value ?? "128000") || 128000,
     maxOutputTokens: parseInt((doc.getElementById("leadero-model-maxoutput") as HTMLInputElement)?.value ?? "") || undefined,
     thinkingEnabled: thinkingCheckbox?.checked || false,
     thinkingModel: "",

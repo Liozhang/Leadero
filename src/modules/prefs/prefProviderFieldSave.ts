@@ -45,8 +45,6 @@ export function bindProviderAdapterSave(doc: Document) {
   if (!adapterSelect) return;
 
   adapterSelect.addEventListener("command", () => {
-    if (providerModelState.providerFormIsNew) return;
-
     const providerSelect = doc.getElementById("leadero-model-provider") as any;
     const providerId = providerSelect?.value;
     if (!providerId) return;

@@ -52,13 +52,6 @@ export async function testProviderConnection(doc: Document) {
       return;
     }
 
-    // New provider mode: test with form values directly
-    if (providerModelState.providerFormIsNew) {
-      await testProviderConnectivity(doc, adapter as AdapterType, baseUrl, apiKey,
-        "leadero-provider-test-status", "leadero-provider-test-message");
-      return;
-    }
-
     // Edit mode: use selected provider
     if (!providerId) {
       alertError(getString("pref-provider-select-required"));

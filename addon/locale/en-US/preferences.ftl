@@ -318,6 +318,7 @@ pref-provider-empty-hint = Click "Edit Provider" to configure API Key and Base U
 # Preset provider quick add
 pref-preset-provider-placeholder = -- Quick add preset provider --
 pref-preset-provider-added = Added { $name }. Please configure the API Key.
+pref-preset-provider-exists = { $name } already exists
 pref-save = Save
 
 # Provider dropdown group labels

@@ -319,6 +319,7 @@ pref-provider-empty-hint = 请点击"编辑供应商"填写 API Key 和 Base URL
 # 预设供应商快速添加
 pref-preset-provider-placeholder = -- 快速添加预设供应商 --
 pref-preset-provider-added = 已添加 { $name }，请配置 API Key
+pref-preset-provider-exists = { $name } 已存在
 pref-save = 保存
 
 # 供应商下拉分组标签

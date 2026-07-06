@@ -1,6 +1,7 @@
 import { logError, NULL_WIN } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
+import ConfigManager from "../../utils/config/ConfigManager";
 import { getProviderAuthMode, handleCopilotLogin, handleCopilotLogout, handleCodexLogin, handleCodexLogout, updateAuthSectionVisibility } from "./prefProviderAuth";
 import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
@@ -169,24 +170,51 @@ function bindUnifiedEvents(doc: Document) {
   // Edit model: real-time save on input events
   bindModelFieldSave(doc);
 
-  // Adapter change: re-populate provider dropdown (only in new-model mode)
+  // Adapter change: re-populate provider dropdown, save adapter, manage selection
   const adapterSelect = doc.getElementById("leadero-provider-adapter") as any;
   if (adapterSelect) {
     adapterSelect.addEventListener("command", () => {
-      if (!providerModelState.modelFormIsNew) return; // In edit mode, adapter save is handled by bindProviderAdapterSave
-
       const modelProviderSelect = doc.getElementById("leadero-model-provider") as any;
       if (modelProviderSelect) {
         populateProviderDropdown(doc, modelProviderSelect);
-        modelProviderSelect.value = "";
+        // In edit mode, try to keep current provider if it matches new adapter
+        if (!providerModelState.modelFormIsNew) {
+          const currentProviderId = modelProviderSelect.value;
+          if (currentProviderId) {
+            const provider = ConfigManager.getProvider(currentProviderId);
+            if (provider && provider.adapter === adapterSelect.value) {
+              // Current provider is valid under new adapter — keep it selected
+              modelProviderSelect.value = currentProviderId;
+            } else {
+              // Current provider doesn't match new adapter — clear selection
+              modelProviderSelect.value = "";
+            }
+          }
+        } else {
+          modelProviderSelect.value = "";
+        }
       }
-      // Clear base URL + API key
-      const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
-      const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
-      const lockEl = doc.getElementById("leadero-baseurl-lock") as HTMLElement | null;
-      if (baseUrlInput) { baseUrlInput.value = ""; baseUrlInput.readOnly = false; baseUrlInput.style.opacity = ""; baseUrlInput.style.cursor = ""; }
-      if (apiKeyInput) apiKeyInput.value = "";
-      if (lockEl) { lockEl.textContent = ""; lockEl.style.display = "none"; }
+      // Persist adapter change (independent of provider selection)
+      const currentAdapter = adapterSelect.value;
+      const providerSelect = doc.getElementById("leadero-model-provider") as any;
+      const providerId = providerSelect?.value;
+      if (providerId) {
+        const provider = ConfigManager.getProvider(providerId);
+        if (provider) {
+          provider.adapter = currentAdapter;
+          ConfigManager.updateProvider(provider);
+        }
+      }
+      // In new model mode, clear base URL + API key (provider switching context)
+      // In edit mode, keep them — user is just correcting adapter type for same provider
+      if (providerModelState.modelFormIsNew) {
+        const baseUrlInput = doc.getElementById("leadero-provider-baseurl") as HTMLInputElement;
+        const apiKeyInput = doc.getElementById("leadero-provider-apikey") as HTMLInputElement;
+        const lockEl = doc.getElementById("leadero-baseurl-lock") as HTMLElement | null;
+        if (baseUrlInput) { baseUrlInput.value = ""; baseUrlInput.readOnly = false; baseUrlInput.style.opacity = ""; baseUrlInput.style.cursor = ""; }
+        if (apiKeyInput) apiKeyInput.value = "";
+        if (lockEl) { lockEl.textContent = ""; lockEl.style.display = "none"; }
+      }
     });
   }
 
