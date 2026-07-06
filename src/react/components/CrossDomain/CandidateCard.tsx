@@ -13,27 +13,27 @@ interface Props {
 
 export function CandidateCard({ candidate, onSaveEntity }: Props) {
   return (
-    <div className="candidateCard">
-      <div className="candidateHeader">
+    <div className="leadero-cd-candidate-card">
+      <div className="leadero-cd-candidate-header">
         <h4>{candidate.name}</h4>
         <span className="leadero-badge leadero-badge--brand">{candidate.sourceDomain}</span>
-        <span className="scoreBadge">
+        <span className="leadero-cd-score-badge">
           {getString('cd-isomorphism-score', { score: candidate.isomorphismScore.toFixed(2) })}
         </span>
       </div>
-      <p className="coreIdea">{candidate.coreIdea}</p>
-      <p className="reasoning">{candidate.isomorphismReasoning}</p>
+      <p className="leadero-cd-core-idea">{candidate.coreIdea}</p>
+      <p className="leadero-cd-reasoning">{candidate.isomorphismReasoning}</p>
 
-      <div className="feasibility">
-        <div className="feasibilityHeader">
+      <div className="leadero-cd-feasibility">
+        <div className="leadero-cd-feasibility-header">
           <span>{getString('cd-migration-score', { score: candidate.migrationFeasibility.score })}</span>
-          <span className="stars">
+          <span className="leadero-cd-stars">
             {'⭐'.repeat(candidate.migrationFeasibility.score)}
           </span>
         </div>
         <p>{candidate.migrationFeasibility.implementationPath}</p>
         {candidate.migrationFeasibility.constraints.length > 0 && (
-          <div className="constraints">
+          <div className="leadero-cd-constraints">
             {candidate.migrationFeasibility.constraints.map((c, i) => (
               <span key={i} className={`leadero-badge leadero-badge--${c.compatible ? 'green' : 'red'}`}>
                 {c.name}: {c.compatible ? getString('cd-compatible') : getString('cd-incompatible')}
@@ -42,7 +42,7 @@ export function CandidateCard({ candidate, onSaveEntity }: Props) {
           </div>
         )}
         {candidate.migrationFeasibility.risks.length > 0 && (
-          <div className="risks">
+          <div className="leadero-cd-risks">
             <strong>{getString('cd-risks')}: </strong>
             {candidate.migrationFeasibility.risks.join('; ')}
           </div>
@@ -50,10 +50,10 @@ export function CandidateCard({ candidate, onSaveEntity }: Props) {
       </div>
 
       {candidate.references.length > 0 && (
-        <div className="references">
+        <div className="leadero-cd-references">
           <strong>{getString('cd-references')}</strong>
           {candidate.references.map((ref, i) => (
-            <div key={i} className="refItem">
+            <div key={i} className="leadero-cd-ref-item">
               {ref.url ? <a href={ref.url} target="_blank" rel="noopener">{ref.title}</a> : ref.title}
               {ref.summary && <span> — {ref.summary}</span>}
             </div>
@@ -62,12 +62,12 @@ export function CandidateCard({ candidate, onSaveEntity }: Props) {
       )}
 
       {onSaveEntity && !candidate.savedAsEntity && (
-        <button className="saveEntityBtn" onClick={() => onSaveEntity(candidate.id)}>
+        <button className="leadero-cd-save-entity-btn" onClick={() => onSaveEntity(candidate.id)}>
           {getString('cd-save-entity')}
         </button>
       )}
       {candidate.savedAsEntity && (
-        <span className="savedLabel">{getString('cd-saved')}</span>
+        <span className="leadero-cd-saved-label">{getString('cd-saved')}</span>
       )}
     </div>
   );

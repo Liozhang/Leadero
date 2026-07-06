@@ -22,13 +22,13 @@ export function AnalysisReportView() {
     const progressMsg = messages.filter(m => m.messageType === 'analysis_progress');
     const lastProgress = progressMsg[progressMsg.length - 1];
     return (
-      <div className="analysisProgress">
-        <div className="progressIndicator">
-          <div className="spinner" />
+      <div className="leadero-cd-analysis-progress">
+        <div className="leadero-cd-progress-indicator">
+          <div className="leadero-cd-spinner" />
           <p>{progress?.message || getString('cd-progress-abstraction')}</p>
         </div>
         {progressMsg.map((m, i) => (
-          <div key={i} className="progressLog">{m.content}</div>
+          <div key={i} className="leadero-cd-progress-log">{m.content}</div>
         ))}
       </div>
     );
@@ -36,7 +36,7 @@ export function AnalysisReportView() {
 
   if (!reportData || phase !== 'report') {
     return (
-      <div className="analysisProgress">
+      <div className="leadero-cd-analysis-progress">
         <p>{getString('cd-progress-report')}</p>
       </div>
     );
@@ -46,23 +46,23 @@ export function AnalysisReportView() {
   const reasoningChain = reportData.reasoningChain ?? [];
 
   return (
-    <div className="analysisReport">
-      <div className="section">
+    <div className="leadero-cd-analysis-report">
+      <div className="leadero-cd-section">
         <h3>{getString('cd-section-problem-structure')}</h3>
         <p>{reportData.problemStructure?.abstractDescription || ''}</p>
-        <div className="tags">
+        <div className="leadero-cd-tags">
           {reportData.problemStructure?.conceptTags?.map((tag: string, i: number) => (
             <span key={i} className="leadero-badge leadero-badge--blue">{tag}</span>
           ))}
         </div>
-        <span className="structureType">
+        <span className="leadero-cd-structure-type">
           {getString('cd-structure-type', { type: reportData.problemStructure?.structureType || '' })}
         </span>
       </div>
 
-      <div className="section">
+      <div className="leadero-cd-section">
         <h3>{getString('cd-section-candidates', { count: candidates.length })}</h3>
-        <div className="candidatesList">
+        <div className="leadero-cd-candidates-list">
           {candidates.map((c: { id: string }) => (
             <CandidateCard
               key={c.id}

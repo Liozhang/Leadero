@@ -31,24 +31,24 @@ export function DiscussionView() {
   const discussionMessages = messages.filter(m => m.messageType === 'discussion');
 
   return (
-    <div className="discussionView">
-      <div className="reportSection">
+    <div className="leadero-cd-discussion-view">
+      <div className="leadero-cd-report-section">
         <AnalysisReportView />
       </div>
-      <div className="discussionSection">
+      <div className="leadero-cd-discussion-section">
         <h4>{getString('cd-discussion-title')}</h4>
-        <div className="discussionMessages">
+        <div className="leadero-cd-discussion-messages">
           {discussionMessages.map(m => (
-            <div key={m.id} className={`message ${m.role}`}>
-              <div className="messageRole">
+            <div key={m.id} className={`leadero-cd-message ${m.role}`}>
+              <div className="leadero-cd-message-role">
                 {m.role === 'user' ? getString('cd-you') : 'AI'}
               </div>
-              <div className="messageContent">{m.content}</div>
+              <div className="leadero-cd-message-content">{m.content}</div>
             </div>
           ))}
           <div ref={messagesEndRef} />
         </div>
-        <div className="discussionInput">
+        <div className="leadero-cd-discussion-input">
           <textarea
             value={input}
             onChange={e => setInput(e.target.value)}

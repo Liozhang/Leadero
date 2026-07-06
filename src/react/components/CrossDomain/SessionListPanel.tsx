@@ -26,28 +26,28 @@ export function SessionListPanel() {
   };
 
   return (
-    <div className="sessionList">
-      <div className="sessionListHeader">
+    <div className="leadero-cd-session-list">
+      <div className="leadero-cd-session-list-header">
         <h3>{getString('cd-title')}</h3>
-        <button className="newBtn" onClick={handleNew} title={getString('cd-new-session')}>+</button>
+        <button className="leadero-cd-new-btn" onClick={handleNew} title={getString('cd-new-session')}>+</button>
       </div>
-      <div className="sessionListItems">
+      <div className="leadero-cd-session-list-items">
         {sessions.length === 0 && (
-          <div className="empty">{getString('cd-no-sessions')}</div>
+          <div className="leadero-cd-empty">{getString('cd-no-sessions')}</div>
         )}
         {sessions.map(s => (
           <div
             key={s.id}
-            className={`sessionItem ${s.id === currentSessionId ? 'active' : ''}`}
+            className={`leadero-cd-session-item ${s.id === currentSessionId ? 'is-active' : ''}`}
             onClick={() => handleSelect(s.id)}
           >
-            <div className="sessionTitle">{s.title || '未命名会话'}</div>
-            <div className="sessionMeta">
-              <span className={`statusDot ${s.status || ''}`} />
+            <div className="leadero-cd-session-title">{s.title || '未命名会话'}</div>
+            <div className="leadero-cd-session-meta">
+              <span className={`leadero-cd-status-dot${s.status ? ` is-${s.status}` : ''}`} />
               {new Date(s.createdAt).toLocaleDateString()}
             </div>
             <button
-              className="deleteBtn"
+              className="leadero-cd-delete-btn"
               onClick={(e) => handleDelete(e, s.id)}
               title="删除"
             >

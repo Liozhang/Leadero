@@ -1,19 +1,19 @@
 /* leadero-cross-domain.css — Cross-Domain Discovery global styles (converted from CSS Modules) */
 
-.leadero-root.cdPane {
+.leadero-root.leadero-cd-pane {
   display: flex;
   flex-direction: column;
   height: 100%;
   background: var(--material-sidepane);
 }
 
-.leadero-root.cdPane .layout {
+.leadero-root.leadero-cd-pane .leadero-cd-layout {
   display: flex;
   flex: 1;
   overflow: hidden;
 }
 
-.leadero-root.cdPane .sidebar {
+.leadero-root.leadero-cd-pane .leadero-cd-sidebar {
   width: 240px;
   background: var(--material-sidepane);
   border-right: 1px solid var(--fill-quarternary);
@@ -21,33 +21,33 @@
   flex-direction: column;
 }
 
-.leadero-root.cdPane .main {
+.leadero-root.leadero-cd-pane .leadero-cd-main {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-4);
 }
 
 /* SessionListPanel */
-.leadero-root.cdPane .sessionList {
+.leadero-root.leadero-cd-pane .leadero-cd-session-list {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.leadero-root.cdPane .sessionListHeader {
+.leadero-root.leadero-cd-pane .leadero-cd-session-list-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: var(--space-3) var(--space-3) 0;
 }
 
-.leadero-root.cdPane .sessionListHeader h3 {
+.leadero-root.leadero-cd-pane .leadero-cd-session-list-header h3 {
   font-size: var(--text-sm);
   font-weight: 600;
   margin: 0;
 }
 
-.leadero-root.cdPane .newBtn {
+.leadero-root.leadero-cd-pane .leadero-cd-new-btn {
   width: var(--icon-lg);
   height: var(--icon-lg);
   border: none;
@@ -59,20 +59,20 @@
   line-height: 1;
 }
 
-.leadero-root.cdPane .sessionListItems {
+.leadero-root.leadero-cd-pane .leadero-cd-session-list-items {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-2) 0;
 }
 
-.leadero-root.cdPane .empty {
+.leadero-root.leadero-cd-pane .leadero-cd-empty {
   padding: var(--space-3);
   color: var(--fill-quinary);
   font-size: var(--text-xs);
   text-align: center;
 }
 
-.leadero-root.cdPane .sessionItem {
+.leadero-root.leadero-cd-pane .leadero-cd-session-item {
   padding: var(--space-2) var(--space-3);
   cursor: pointer;
   border-left: 2px solid transparent;
@@ -80,16 +80,16 @@
   transition: background var(--transition-fast);
 }
 
-.leadero-root.cdPane .sessionItem:hover {
+.leadero-root.leadero-cd-pane .leadero-cd-session-item:hover {
   background: var(--fill-quinary);
 }
 
-.leadero-root.cdPane .sessionItem.active {
+.leadero-root.leadero-cd-pane .leadero-cd-session-item.is-active {
   background: var(--accent-blue-faint);
   border-left-color: var(--accent-blue);
 }
 
-.leadero-root.cdPane .sessionTitle {
+.leadero-root.leadero-cd-pane .leadero-cd-session-title {
   font-size: var(--text-xs);
   color: var(--fill-primary);
   white-space: nowrap;
@@ -98,7 +98,7 @@
   padding-right: var(--space-5);
 }
 
-.leadero-root.cdPane .sessionMeta {
+.leadero-root.leadero-cd-pane .leadero-cd-session-meta {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -107,19 +107,19 @@
   margin-top: var(--space-0-5);
 }
 
-.leadero-root.cdPane .statusDot {
+.leadero-root.leadero-cd-pane .leadero-cd-status-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   display: inline-block;
 }
 
-.leadero-root.cdPane .statusDot.draft { background: var(--fill-quinary); }
-.leadero-root.cdPane .statusDot.analyzing { background: var(--accent-yellow); }
-.leadero-root.cdPane .statusDot.completed { background: var(--accent-green); }
-.leadero-root.cdPane .statusDot.archived { background: var(--fill-quinary); }
+.leadero-root.leadero-cd-pane .leadero-cd-status-dot.is-draft { background: var(--fill-quinary); }
+.leadero-root.leadero-cd-pane .leadero-cd-status-dot.is-analyzing { background: var(--accent-yellow); }
+.leadero-root.leadero-cd-pane .leadero-cd-status-dot.is-completed { background: var(--accent-green); }
+.leadero-root.leadero-cd-pane .leadero-cd-status-dot.is-archived { background: var(--fill-quinary); }
 
-.leadero-root.cdPane .deleteBtn {
+.leadero-root.leadero-cd-pane .leadero-cd-delete-btn {
   position: absolute;
   right: var(--space-2);
   top: 50%;
@@ -133,33 +133,33 @@
   transition: opacity var(--transition-fast);
 }
 
-.leadero-root.cdPane .sessionItem:hover .deleteBtn {
+.leadero-root.leadero-cd-pane .leadero-cd-session-item:hover .leadero-cd-delete-btn {
   opacity: 1;
 }
 
-.leadero-root.cdPane .deleteBtn:hover {
+.leadero-root.leadero-cd-pane .leadero-cd-delete-btn:hover {
   color: var(--accent-red);
 }
 
 /* ProblemInputView */
-.leadero-root.cdPane .problemInput {
+.leadero-root.leadero-cd-pane .leadero-cd-problem-input {
   max-width: 720px;
   margin: 0 auto;
 }
 
-.leadero-root.cdPane .problemInput h2 {
+.leadero-root.leadero-cd-pane .leadero-cd-problem-input h2 {
   font-size: var(--text-lg);
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
-.leadero-root.cdPane .hint {
+.leadero-root.leadero-cd-pane .leadero-cd-hint {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   margin-bottom: var(--space-3);
 }
 
-.leadero-root.cdPane .problemTextarea {
+.leadero-root.leadero-cd-pane .leadero-cd-problem-textarea {
   width: 100%;
   padding: var(--space-3);
   border: 1px solid var(--fill-quarternary);
@@ -172,27 +172,27 @@
   min-height: 120px;
 }
 
-.leadero-root.cdPane .optionalFields {
+.leadero-root.leadero-cd-pane .leadero-cd-optional-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
 
-.leadero-root.cdPane .field {
+.leadero-root.leadero-cd-pane .leadero-cd-field {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }
 
-.leadero-root.cdPane .field label {
+.leadero-root.leadero-cd-pane .leadero-cd-field label {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   font-weight: 500;
 }
 
-.leadero-root.cdPane .field input,
-.leadero-root.cdPane .field textarea {
+.leadero-root.leadero-cd-pane .leadero-cd-field input,
+.leadero-root.leadero-cd-pane .leadero-cd-field textarea {
   padding: var(--space-2);
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
@@ -202,7 +202,7 @@
   font-size: var(--text-xs);
 }
 
-.leadero-root.cdPane .submitBtn {
+.leadero-root.leadero-cd-pane .leadero-cd-submit-btn {
   margin-top: var(--space-4);
   padding: var(--space-2) var(--space-6);
   border: none;
@@ -215,13 +215,13 @@
   transition: opacity var(--transition-fast);
 }
 
-.leadero-root.cdPane .submitBtn:disabled {
+.leadero-root.leadero-cd-pane .leadero-cd-submit-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
 /* AnalysisReportView */
-.leadero-root.cdPane .analysisProgress {
+.leadero-root.leadero-cd-pane .leadero-cd-analysis-progress {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -230,13 +230,13 @@
   gap: var(--space-3);
 }
 
-.leadero-root.cdPane .progressIndicator {
+.leadero-root.leadero-cd-pane .leadero-cd-progress-indicator {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-.leadero-root.cdPane .spinner {
+.leadero-root.leadero-cd-pane .leadero-cd-spinner {
   width: 32px;
   height: 32px;
   border: 2px solid var(--fill-quarternary);
@@ -245,7 +245,7 @@
   animation: leadero-spin 1s linear infinite;
 }
 
-.leadero-root.cdPane .progressLog {
+.leadero-root.leadero-cd-pane .leadero-cd-progress-log {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   padding: var(--space-1) var(--space-2);
@@ -253,15 +253,15 @@
   border-radius: var(--radius-sm);
 }
 
-.leadero-root.cdPane .analysisReport {
+.leadero-root.leadero-cd-pane .leadero-cd-analysis-report {
   max-width: 800px;
 }
 
-.leadero-root.cdPane .section {
+.leadero-root.leadero-cd-pane .leadero-cd-section {
   margin-bottom: var(--space-6);
 }
 
-.leadero-root.cdPane .section h3 {
+.leadero-root.leadero-cd-pane .leadero-cd-section h3 {
   font-size: var(--text-md);
   font-weight: 600;
   margin-bottom: var(--space-2);
@@ -269,16 +269,16 @@
   border-bottom: 1px solid var(--fill-quarternary);
 }
 
-.leadero-root.cdPane .tags {
+.leadero-root.leadero-cd-pane .leadero-cd-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-2);
 }
 
-/* .tag / .domainBadge / .constraintTag 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
+/* tag / domain badge / constraint tag → .leadero-badge 基类 + modifier（见 leadero-shared.css） */
 
-.leadero-root.cdPane .structureType {
+.leadero-root.leadero-cd-pane .leadero-cd-structure-type {
   display: inline-block;
   margin-top: var(--space-2);
   padding: 2px var(--space-2);
@@ -288,106 +288,106 @@
   font-size: var(--text-2xs);
 }
 
-.leadero-root.cdPane .candidatesList {
+.leadero-root.leadero-cd-pane .leadero-cd-candidates-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 /* CandidateCard */
-.leadero-root.cdPane .candidateCard {
+.leadero-root.leadero-cd-pane .leadero-cd-candidate-card {
   padding: var(--space-3);
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   background: var(--fill-senary);
 }
 
-.leadero-root.cdPane .candidateHeader {
+.leadero-root.leadero-cd-pane .leadero-cd-candidate-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
 
-.leadero-root.cdPane .candidateHeader h4 {
+.leadero-root.leadero-cd-pane .leadero-cd-candidate-header h4 {
   font-size: var(--text-sm);
   font-weight: 600;
   margin: 0;
 }
 
-.leadero-root.cdPane .scoreBadge {
+.leadero-root.leadero-cd-pane .leadero-cd-score-badge {
   margin-left: auto;
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
-.leadero-root.cdPane .coreIdea {
+.leadero-root.leadero-cd-pane .leadero-cd-core-idea {
   font-size: var(--text-xs);
   color: var(--fill-primary);
   margin: var(--space-2) 0;
 }
 
-.leadero-root.cdPane .reasoning {
+.leadero-root.leadero-cd-pane .leadero-cd-reasoning {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   line-height: 1.5;
 }
 
-.leadero-root.cdPane .feasibility {
+.leadero-root.leadero-cd-pane .leadero-cd-feasibility {
   margin-top: var(--space-3);
   padding: var(--space-2);
   background: var(--fill-quinary);
   border-radius: var(--radius-sm);
 }
 
-.leadero-root.cdPane .feasibilityHeader {
+.leadero-root.leadero-cd-pane .leadero-cd-feasibility-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-1);
 }
 
-.leadero-root.cdPane .feasibilityHeader span:first-child {
+.leadero-root.leadero-cd-pane .leadero-cd-feasibility-header span:first-child {
   font-size: var(--text-xs);
   font-weight: 500;
 }
 
-.leadero-root.cdPane .stars {
+.leadero-root.leadero-cd-pane .leadero-cd-stars {
   font-size: var(--text-xs);
 }
 
-.leadero-root.cdPane .constraints {
+.leadero-root.leadero-cd-pane .leadero-cd-constraints {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-1);
 }
 
-.leadero-root.cdPane .risks {
+.leadero-root.leadero-cd-pane .leadero-cd-risks {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   margin-top: var(--space-1);
 }
 
-.leadero-root.cdPane .references {
+.leadero-root.leadero-cd-pane .leadero-cd-references {
   margin-top: var(--space-2);
 }
 
-.leadero-root.cdPane .refItem {
+.leadero-root.leadero-cd-pane .leadero-cd-ref-item {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
-.leadero-root.cdPane .refItem a {
+.leadero-root.leadero-cd-pane .leadero-cd-ref-item a {
   color: var(--accent-blue);
   text-decoration: none;
 }
 
-.leadero-root.cdPane .refItem a:hover {
+.leadero-root.leadero-cd-pane .leadero-cd-ref-item a:hover {
   text-decoration: underline;
 }
 
-.leadero-root.cdPane .saveEntityBtn {
+.leadero-root.leadero-cd-pane .leadero-cd-save-entity-btn {
   margin-top: var(--space-2);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--accent-blue);
@@ -398,39 +398,39 @@
   cursor: pointer;
 }
 
-.leadero-root.cdPane .savedLabel {
+.leadero-root.leadero-cd-pane .leadero-cd-saved-label {
   margin-top: var(--space-2);
   font-size: var(--text-2xs);
   color: var(--accent-green);
 }
 
 /* ReasoningChain */
-.leadero-root.cdPane .reasoningChain {
+.leadero-root.leadero-cd-pane .leadero-cd-reasoning-chain {
   margin-top: var(--space-4);
   padding: var(--space-3);
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
 }
 
-.leadero-root.cdPane .reasoningChain h4 {
+.leadero-root.leadero-cd-pane .leadero-cd-reasoning-chain h4 {
   font-size: var(--text-xs);
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
-.leadero-root.cdPane .chainSteps {
+.leadero-root.leadero-cd-pane .leadero-cd-chain-steps {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.leadero-root.cdPane .chainStep {
+.leadero-root.leadero-cd-pane .leadero-cd-chain-step {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.leadero-root.cdPane .chainNode {
+.leadero-root.leadero-cd-pane .leadero-cd-chain-node {
   padding: 2px var(--space-2);
   background: var(--fill-quinary);
   border-radius: var(--radius-xs);
@@ -438,7 +438,7 @@
   color: var(--fill-primary);
 }
 
-.leadero-root.cdPane .chainArrow {
+.leadero-root.leadero-cd-pane .leadero-cd-chain-arrow {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -446,42 +446,42 @@
   font-size: var(--text-2xs);
 }
 
-.leadero-root.cdPane .chainRelation {
+.leadero-root.leadero-cd-pane .leadero-cd-chain-relation {
   color: var(--accent-blue);
 }
 
-.leadero-root.cdPane .chainHop {
+.leadero-root.leadero-cd-pane .leadero-cd-chain-hop {
   color: var(--fill-quinary);
 }
 
 /* DiscussionView */
-.leadero-root.cdPane .discussionView {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-view {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.leadero-root.cdPane .reportSection {
+.leadero-root.leadero-cd-pane .leadero-cd-report-section {
   max-height: 50%;
   overflow-y: auto;
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--fill-quarternary);
 }
 
-.leadero-root.cdPane .discussionSection {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-section {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-.leadero-root.cdPane .discussionSection h4 {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-section h4 {
   font-size: var(--text-xs);
   font-weight: 600;
   margin: var(--space-3) 0 var(--space-2);
 }
 
-.leadero-root.cdPane .discussionMessages {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-messages {
   flex: 1;
   overflow-y: auto;
   display: flex;
@@ -489,31 +489,31 @@
   gap: var(--space-2);
 }
 
-.leadero-root.cdPane .message {
+.leadero-root.leadero-cd-pane .leadero-cd-message {
   display: flex;
   flex-direction: column;
   max-width: 80%;
 }
 
-.leadero-root.cdPane .message.user {
+.leadero-root.leadero-cd-pane .leadero-cd-message.user {
   align-self: flex-end;
 }
 
-.leadero-root.cdPane .message.assistant {
+.leadero-root.leadero-cd-pane .leadero-cd-message.assistant {
   align-self: flex-start;
 }
 
-.leadero-root.cdPane .messageRole {
+.leadero-root.leadero-cd-pane .leadero-cd-message-role {
   font-size: var(--text-3xs);
   color: var(--fill-quinary);
   margin-bottom: 2px;
 }
 
-.leadero-root.cdPane .message.user .messageRole {
+.leadero-root.leadero-cd-pane .leadero-cd-message.user .leadero-cd-message-role {
   text-align: right;
 }
 
-.leadero-root.cdPane .messageContent {
+.leadero-root.leadero-cd-pane .leadero-cd-message-content {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--text-xs);
@@ -521,19 +521,19 @@
   white-space: pre-wrap;
 }
 
-.leadero-root.cdPane .message.user .messageContent {
+.leadero-root.leadero-cd-pane .leadero-cd-message.user .leadero-cd-message-content {
   background: var(--accent-blue);
   color: var(--text-on-accent);
   border-bottom-right-radius: var(--radius-xs);
 }
 
-.leadero-root.cdPane .message.assistant .messageContent {
+.leadero-root.leadero-cd-pane .leadero-cd-message.assistant .leadero-cd-message-content {
   background: var(--fill-quinary);
   color: var(--fill-primary);
   border-bottom-left-radius: var(--radius-xs);
 }
 
-.leadero-root.cdPane .discussionInput {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-input {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
@@ -541,7 +541,7 @@
   border-top: 1px solid var(--fill-quarternary);
 }
 
-.leadero-root.cdPane .discussionInput textarea {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-input textarea {
   flex: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fill-quarternary);
@@ -553,7 +553,7 @@
   resize: none;
 }
 
-.leadero-root.cdPane .discussionInput button {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-input button {
   padding: var(--space-2) var(--space-4);
   border: none;
   border-radius: var(--radius-md);
@@ -563,7 +563,7 @@
   cursor: pointer;
 }
 
-.leadero-root.cdPane .discussionInput button:disabled {
+.leadero-root.leadero-cd-pane .leadero-cd-discussion-input button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }

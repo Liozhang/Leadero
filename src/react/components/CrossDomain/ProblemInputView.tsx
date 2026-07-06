@@ -24,20 +24,20 @@ export function ProblemInputView() {
   };
 
   return (
-    <div className="problemInput">
+    <div className="leadero-cd-problem-input">
       <h2>{getString('cd-problem-title')}</h2>
-      <p className="hint">
+      <p className="leadero-cd-hint">
         {getString('cd-problem-hint')}
       </p>
       <textarea
-        className="problemTextarea"
+        className="leadero-cd-problem-textarea"
         value={problem}
         onChange={e => setProblem(e.target.value)}
         placeholder={getString('cd-problem-placeholder')}
         rows={6}
       />
-      <div className="optionalFields">
-        <div className="field">
+      <div className="leadero-cd-optional-fields">
+        <div className="leadero-cd-field">
           <label>{getString('cd-domain-label')}</label>
           <input
             type="text"
@@ -46,7 +46,7 @@ export function ProblemInputView() {
             placeholder={getString('cd-domain-placeholder')}
           />
         </div>
-        <div className="field">
+        <div className="leadero-cd-field">
           <label>{getString('cd-constraints-label')}</label>
           <textarea
             value={constraints}
@@ -55,7 +55,7 @@ export function ProblemInputView() {
             rows={3}
           />
         </div>
-        <div className="field">
+        <div className="leadero-cd-field">
           <label>{getString('cd-goal-label')}</label>
           <input
             type="text"
@@ -66,7 +66,7 @@ export function ProblemInputView() {
         </div>
       </div>
       <button
-        className="submitBtn"
+        className="leadero-cd-submit-btn"
         onClick={handleSubmit}
         disabled={!problem.trim()}
       >

@@ -18,12 +18,12 @@ export function CrossDomainPane() {
   }, [loadSessions]);
 
   return (
-    <div className={`leadero-root cdPane`}>
-      <div className="layout">
-        <div className="sidebar">
+    <div className={`leadero-root leadero-cd-pane`}>
+      <div className="leadero-cd-layout">
+        <div className="leadero-cd-sidebar">
           <SessionListPanel />
         </div>
-        <div className="main">
+        <div className="leadero-cd-main">
           {phase === 'input' && <ProblemInputView />}
           {(phase === 'analyzing' || phase === 'report') && <AnalysisReportView />}
           {phase === 'discussion' && <DiscussionView />}
