@@ -98,7 +98,7 @@
 ```
 
 **落地（删多源）**：
-- 删 `leadero-utilities.css:387-419` dark fallback 块（重复 `--accent-blue/-green/-red` 等）
+- `leadero-utilities.css` dark fallback **分层处理**（非整块删）：`--fill-*`/`--material-sidepane` 的 light/dark fallback（`:387-400`/`:419-435`）**保留**（非 Zotero 上下文功能兜底）；dark 重复块（`:402-416`）删/归并主源；`--accent-blue` fallback 值对齐 `#5cc4f0`（消 P0）。详见 P1 Task 3
 - 删 `cronDialog.css:339-351` dark 块（随 P4 接入）
 - 删 `preferences.css:88` dark `:root` 块（随 P4 接入）
 - 修 P0：`--accent-blue` dark 统一为 `#5cc4f0`；`cronDialog.css:13` 的 `--text-base: 15px` 重命名为 `--text-base-dialog`
@@ -176,7 +176,7 @@ empty / pagination / tag-input / searchable-select / context-menu / section-titl
 
 | 窗口 | 加载方式 | 动作 |
 |---|---|---|
-| `cronDialog.xhtml` | `<?xml-stylesheet?>` | 已引 tokens.css（`:6`），补引 shared.css；`#leadero-cron-root` 加 `.leadero-root` 类；删 `cronDialog.css:152-297` 自写的 `.cron-btn-*`/`.cron-form-input`，换用 `.variant-*`/`.leadero-form-*`；删 `:339-351` dark 块；删 `:11-13` 重复 token 定义 |
+| `cronDialog.xhtml` | `<?xml-stylesheet?>` | 已引 tokens.css（`:6`），补引 shared.css；`#leadero-cron-root` **已有** `.leadero-root` 类（`cronDialog.xhtml:23`，无需新增）；删 `cronDialog.css:152-297` 自写的 `.cron-btn-*`/`.cron-form-input`（含 `cron-form-feedback` `:321-333`），换用 `.variant-*`/`.leadero-form-*`；删 `:339-351` dark 块；删 `:11-18` 重复 token 定义（`--text-base` 在 `:17`） |
 | `preferences.xhtml` | `<linkset><html:link>` | linkset 加 tokens.css + shared.css；根加 `.leadero-root`；迁移 74 个 `--pref-*` 引用为 shared 类；删 `preferences.css:1-83` 自有 token 块 |
 
 **优势**：cron/preferences 在 XUL 根上下文，Zotero 原生变量（`--fill-*`/`--material-sidepane`）直接可用，**不需要** `injectThemeVars()`（仅 React iframe 需要）。
