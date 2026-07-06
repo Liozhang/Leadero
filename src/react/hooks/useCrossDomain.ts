@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
-import { api, sendToBackend } from '../../utils/bridge';
+import { api, sendToBackend } from '../utils/bridge';
 import {
   cdSessionsAtom, cdCurrentSessionIdAtom, cdMessagesAtom,
   cdReportAtom, cdAnalysisPhaseAtom, cdProgressAtom, cdIsAnalyzingAtom, cdErrorAtom,
@@ -15,7 +15,7 @@ import {
 import {
   CrossDomainReport, PipelineProgress, AnalysisError,
 } from '../../../types/crossdomain';
-import { generateId } from '../../utils/id';
+import { generateId } from '../../core/utils/id';
 
 export function useCrossDomain() {
   const [sessions, setSessions] = useAtom(cdSessionsAtom);
