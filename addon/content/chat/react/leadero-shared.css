@@ -955,6 +955,36 @@
   background: var(--accent-red-bg);
 }
 
+/* ── Badge（标准小色块 pill；T5 迁移消费方）── */
+.leadero-root .leadero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--badge-padding);
+  border-radius: var(--badge-radius);
+  font-size: var(--badge-font-size);
+  font-weight: var(--badge-font-weight);
+  white-space: nowrap;
+}
+.leadero-root .leadero-badge--blue   { background: var(--badge-blue-bg);   color: var(--badge-blue-fg); }
+.leadero-root .leadero-badge--green  { background: var(--badge-green-bg);  color: var(--badge-green-fg); }
+.leadero-root .leadero-badge--red    { background: var(--badge-red-bg);    color: var(--badge-red-fg); }
+.leadero-root .leadero-badge--caramel{ background: var(--badge-caramel-bg);color: var(--badge-caramel-fg); }
+.leadero-root .leadero-badge--brand  { background: var(--badge-brand-bg);  color: var(--badge-brand-fg); }
+.leadero-root .leadero-badge--neutral{ background: var(--badge-neutral-bg);color: var(--badge-neutral-fg); }
+
+/* ── Scrollbar（webkit + firefox；T6 迁移 4 处消费方）── */
+.leadero-root .leadero-scroll::-webkit-scrollbar { width: var(--scrollbar-width); }
+.leadero-root .leadero-scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
+}
+.leadero-root .leadero-scroll::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+.leadero-root .leadero-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
 /* ── Reduced Motion ── */
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .leadero-spinner,
