@@ -25,7 +25,7 @@ function injectThemeVars(iframeDoc) {
       '--fill-quarternary', '--fill-quinary', '--fill-senary',
       '--material-sidepane', '--material-mix-quarternary', '--material-mix-quinary',
       '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
-      '--color-accent', '--color-background', '--zotero-font-size'
+      '--color-accent', '--zotero-font-size'
     ];
     var lines = [];
     for (var i = 0; i < vars.length; i++) {
