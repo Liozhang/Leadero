@@ -20,8 +20,7 @@ import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExport
 import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleGetUndoState, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './sharedActions';
 import {
   handleProtocolList, handleProtocolGet, handleProtocolCreate,
-  handleProtocolUpdate, handleProtocolDelete, handleProtocolSearchParams,
-  handleProtocolRelateToPaper
+  handleProtocolUpdate, handleProtocolDelete
 } from './protocols';
 import {
   handlePipelineList, handlePipelineGet, handlePipelineCreate,
@@ -144,8 +143,6 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     protocolCreate: (p) => handleProtocolCreate(ctx, p),
     protocolUpdate: (p) => handleProtocolUpdate(ctx, p),
     protocolDelete: (p) => handleProtocolDelete(ctx, p),
-    protocolSearchParams: (p) => handleProtocolSearchParams(ctx, p),
-    protocolRelateToPaper: (p) => handleProtocolRelateToPaper(ctx, p),
     // Pipeline handlers
     pipelineList: (p) => handlePipelineList(ctx, p),
     pipelineGet: (p) => handlePipelineGet(ctx, p),

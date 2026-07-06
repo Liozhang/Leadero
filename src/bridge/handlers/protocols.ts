@@ -81,30 +81,3 @@ export async function handleProtocolDelete(ctx: BridgeContext, payload: any): Pr
     ctx.notify('progress', { type: 'error', error: `protocol.delete failed: ${e.message}` });
   }
 }
-
-/** Handle protocol.search action */
-export async function handleProtocolSearchParams(ctx: BridgeContext, payload: any): Promise<void> {
-  try {
-    const protocols = await ProtocolStore.searchByParameters(payload?.query || '');
-    ctx.notify('progress', { type: 'protocol_search_result', data: protocols });
-  } catch (e: any) {
-    ctx.notify('progress', { type: 'error', error: `protocol.search failed: ${e.message}` });
-  }
-}
-
-/** Handle protocol.relate action — associate protocol with a paper */
-export async function handleProtocolRelateToPaper(ctx: BridgeContext, payload: any): Promise<void> {
-  const { protocolId, paperItemId } = payload || {};
-  if (!protocolId || !paperItemId) {
-    ctx.notify('progress', { type: 'error', error: 'protocol.relate: protocolId 和 paperItemId 必填' });
-    return;
-  }
-  try {
-    await ProtocolStore.update(protocolId, {
-      source: { type: 'paper', itemId: paperItemId },
-    }, '关联论文');
-    ctx.notify('progress', { type: 'protocol_related', data: { protocolId, paperItemId } });
-  } catch (e: any) {
-    ctx.notify('progress', { type: 'error', error: `protocol.relate failed: ${e.message}` });
-  }
-}
