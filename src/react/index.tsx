@@ -12,7 +12,7 @@ import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
-import { PaperGraphWindow } from '../components/PaperGraph/PaperGraphWindow';
+import { PaperGraphWindow } from './components/PaperGraph/PaperGraphWindow';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
 import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
