@@ -65,7 +65,7 @@ function createPgIframe() {
         _bridge.setIframeWindow(_iframe.contentWindow);
       }
       // Pass seed item ID if provided
-      var seedId = (window as any).__leaderoSeedItemId;
+      var seedId = window.__leaderoSeedItemId;
       _iframe.contentWindow.postMessage({
         type: "leadero-paper-graph-init",
         seedItemId: seedId || null,
@@ -86,7 +86,7 @@ function createPgIframe() {
   iframe.setAttribute("id", "leadero-pg-iframe");
 
   var readyHandler = function(e) {
-    if (e.data && e.data.type === "leadero-paper-graph-ready") {
+    if (e.data && e.data.type === "leadero-brain-ready") {
       window.removeEventListener("message", readyHandler);
       _readyHandler = null;
       initialize();
