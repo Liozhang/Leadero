@@ -70,7 +70,9 @@ export class CrossDomainWindowBridge extends BaseWindowBridge {
           break;
         }
         case 'crossDomain.sendMessage': {
-          result = await cdEngine.discuss(payload?.sessionId, payload?.content || '');
+          // Wrap in { content } to match LeaderoAPI legacy shape — frontend reads response.content
+          const discussResponse = await cdEngine.discuss(payload?.sessionId, payload?.content || '');
+          result = { content: discussResponse };
           break;
         }
         case 'crossDomain.getSessions': {
@@ -85,6 +87,8 @@ export class CrossDomainWindowBridge extends BaseWindowBridge {
         }
         case 'crossDomain.deleteSession': {
           await cdStore.deleteSession(payload?.sessionId);
+          // Notify frontend to remove session from list (useCrossDomain subscribes to this event)
+          this.sendNotifyToIframe('cross-domain-deleted', { sessionId: payload?.sessionId });
           result = { deleted: true };
           break;
         }
@@ -110,6 +114,8 @@ export class CrossDomainWindowBridge extends BaseWindowBridge {
             relatedDomains: [candidate.sourceDomain],
             references: candidate.references ?? [],
           });
+          // Notify frontend to mark candidate as saved (useCrossDomain subscribes to this event)
+          this.sendNotifyToIframe('cross-domain-entity-saved', { entityId, candidateId });
           result = { entityId };
           break;
         }

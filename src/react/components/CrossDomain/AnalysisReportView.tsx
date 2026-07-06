@@ -7,7 +7,6 @@ import { useCrossDomain } from '../../hooks/useCrossDomain';
 import { CandidateCard } from './CandidateCard';
 import { ReasoningChain } from './ReasoningChain';
 import { getString } from '../../utils/locale';
-import styles from './CrossDomainPane.module.css';
 
 export function AnalysisReportView() {
   const { messages, report, phase, progress, saveEntity } = useCrossDomain();
@@ -23,13 +22,13 @@ export function AnalysisReportView() {
     const progressMsg = messages.filter(m => m.messageType === 'analysis_progress');
     const lastProgress = progressMsg[progressMsg.length - 1];
     return (
-      <div className={styles.analysisProgress}>
-        <div className={styles.progressIndicator}>
-          <div className={styles.spinner} />
+      <div className="analysisProgress">
+        <div className="progressIndicator">
+          <div className="spinner" />
           <p>{progress?.message || getString('cd-progress-abstraction')}</p>
         </div>
         {progressMsg.map((m, i) => (
-          <div key={i} className={styles.progressLog}>{m.content}</div>
+          <div key={i} className="progressLog">{m.content}</div>
         ))}
       </div>
     );
@@ -37,7 +36,7 @@ export function AnalysisReportView() {
 
   if (!reportData || phase !== 'report') {
     return (
-      <div className={styles.analysisProgress}>
+      <div className="analysisProgress">
         <p>{getString('cd-progress-report')}</p>
       </div>
     );
@@ -47,23 +46,23 @@ export function AnalysisReportView() {
   const reasoningChain = reportData.reasoningChain ?? [];
 
   return (
-    <div className={styles.analysisReport}>
-      <div className={styles.section}>
+    <div className="analysisReport">
+      <div className="section">
         <h3>{getString('cd-section-problem-structure')}</h3>
         <p>{reportData.problemStructure?.abstractDescription || ''}</p>
-        <div className={styles.tags}>
+        <div className="tags">
           {reportData.problemStructure?.conceptTags?.map((tag: string, i: number) => (
-            <span key={i} className={styles.tag}>{tag}</span>
+            <span key={i} className="tag">{tag}</span>
           ))}
         </div>
-        <span className={styles.structureType}>
+        <span className="structureType">
           {getString('cd-structure-type', { type: reportData.problemStructure?.structureType || '' })}
         </span>
       </div>
 
-      <div className={styles.section}>
+      <div className="section">
         <h3>{getString('cd-section-candidates', { count: candidates.length })}</h3>
-        <div className={styles.candidatesList}>
+        <div className="candidatesList">
           {candidates.map((c: { id: string }) => (
             <CandidateCard
               key={c.id}

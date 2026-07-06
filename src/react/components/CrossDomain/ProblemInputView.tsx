@@ -5,7 +5,6 @@
 import React, { useState } from 'react';
 import { useCrossDomain } from '../../hooks/useCrossDomain';
 import { getString } from '../../utils/locale';
-import styles from './CrossDomainPane.module.css';
 
 export function ProblemInputView() {
   const { createSession, startAnalysis } = useCrossDomain();
@@ -25,20 +24,20 @@ export function ProblemInputView() {
   };
 
   return (
-    <div className={styles.problemInput}>
+    <div className="problemInput">
       <h2>{getString('cd-problem-title')}</h2>
-      <p className={styles.hint}>
+      <p className="hint">
         {getString('cd-problem-hint')}
       </p>
       <textarea
-        className={styles.problemTextarea}
+        className="problemTextarea"
         value={problem}
         onChange={e => setProblem(e.target.value)}
         placeholder={getString('cd-problem-placeholder')}
         rows={6}
       />
-      <div className={styles.optionalFields}>
-        <div className={styles.field}>
+      <div className="optionalFields">
+        <div className="field">
           <label>{getString('cd-domain-label')}</label>
           <input
             type="text"
@@ -47,7 +46,7 @@ export function ProblemInputView() {
             placeholder={getString('cd-domain-placeholder')}
           />
         </div>
-        <div className={styles.field}>
+        <div className="field">
           <label>{getString('cd-constraints-label')}</label>
           <textarea
             value={constraints}
@@ -56,7 +55,7 @@ export function ProblemInputView() {
             rows={3}
           />
         </div>
-        <div className={styles.field}>
+        <div className="field">
           <label>{getString('cd-goal-label')}</label>
           <input
             type="text"
@@ -67,7 +66,7 @@ export function ProblemInputView() {
         </div>
       </div>
       <button
-        className={styles.submitBtn}
+        className="submitBtn"
         onClick={handleSubmit}
         disabled={!problem.trim()}
       >

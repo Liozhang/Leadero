@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
-import { api, sendToBackend } from '../utils/bridge';
+import { onBackendEvent, bridgeRequest, sendToBackend } from '../utils/bridge';
 import {
   cdSessionsAtom, cdCurrentSessionIdAtom, cdMessagesAtom,
   cdReportAtom, cdAnalysisPhaseAtom, cdProgressAtom, cdIsAnalyzingAtom, cdErrorAtom,
@@ -29,7 +29,7 @@ export function useCrossDomain() {
 
   // Subscribe to backend progress events
   useEffect(() => {
-    const unsubProgress = api.onBackendEvent('cross-domain-progress', (event: PipelineProgress) => {
+    const unsubProgress = onBackendEvent('cross-domain-progress', (event: PipelineProgress) => {
       setProgress({ phase: event.phase, message: '' });
       const data = event.data as Record<string, unknown>;
 
@@ -60,16 +60,16 @@ export function useCrossDomain() {
       }
     });
 
-    const unsubComplete = api.onBackendEvent('cross-domain-complete', () => {
+    const unsubComplete = onBackendEvent('cross-domain-complete', () => {
       setIsAnalyzing(false);
     });
 
-    const unsubError = api.onBackendEvent('cross-domain-error', (err: { error: string }) => {
+    const unsubError = onBackendEvent('cross-domain-error', (err: { error: string }) => {
       setError({ phase: 'unknown', message: err.error });
       setIsAnalyzing(false);
     });
 
-    const unsubEntity = api.onBackendEvent('cross-domain-entity-saved', (data: { entityId: string; candidateId: string }) => {
+    const unsubEntity = onBackendEvent('cross-domain-entity-saved', (data: { entityId: string; candidateId: string }) => {
       setReport(prev => {
         if (!prev || !prev.candidates) return prev;
         return {
@@ -81,11 +81,11 @@ export function useCrossDomain() {
       });
     });
 
-    const unsubSessions = api.onBackendEvent('cross-domain-sessions', (sessions: any[]) => {
+    const unsubSessions = onBackendEvent('cross-domain-sessions', (sessions: any[]) => {
       setSessions(sessions);
     });
 
-    const unsubDeleted = api.onBackendEvent('cross-domain-deleted', (data: { sessionId: string }) => {
+    const unsubDeleted = onBackendEvent('cross-domain-deleted', (data: { sessionId: string }) => {
       setSessions(prev => prev.filter(s => s.id !== data.sessionId));
       if (currentSessionId === data.sessionId) {
         setCurrentSessionId(null);
@@ -95,7 +95,7 @@ export function useCrossDomain() {
       }
     });
 
-    const unsubHistory = api.onBackendEvent('cross-domain-history', (data: { sessionId: string; messages: any[] }) => {
+    const unsubHistory = onBackendEvent('cross-domain-history', (data: { sessionId: string; messages: any[] }) => {
       if (data.sessionId === currentSessionId) {
         setMessages(data.messages);
       }
@@ -114,7 +114,7 @@ export function useCrossDomain() {
 
   const loadSessions = useCallback(async () => {
     try {
-      const result = await api.crossDomain.getSessions();
+      const result = await bridgeRequest('crossDomain.getSessions');
       setSessions(result);
     } catch (e) {
       // Error surfaced via progress events
@@ -127,7 +127,7 @@ export function useCrossDomain() {
     setPhase('input');
     setError(null);
     // Request history — iframe mode returns data directly; legacy mode fires event
-    const result = await api.crossDomain.getSessionHistory(sessionId);
+    const result = await bridgeRequest('crossDomain.getSessionHistory', { sessionId });
     if (result) {
       setMessages(result);
     } else {
@@ -139,7 +139,7 @@ export function useCrossDomain() {
   const createSession = useCallback(async (problem: string, hints?: Record<string, unknown>) => {
     setError(null);
     try {
-      const session = await api.crossDomain.createSession(problem, hints);
+      const session = await bridgeRequest('crossDomain.createSession', { problem, hints });
       setSessions(prev => [session, ...prev]);
       setCurrentSessionId(session.id);
       setMessages([]);
@@ -156,7 +156,7 @@ export function useCrossDomain() {
     setError(null);
     setIsAnalyzing(true);
     setPhase('analyzing');
-    await api.crossDomain.startAnalysis(sessionId);
+    await bridgeRequest('crossDomain.startAnalysis', { sessionId });
   }, [setIsAnalyzing, setPhase, setError]);
 
   const sendMessage = useCallback(async (content: string) => {
@@ -166,7 +166,7 @@ export function useCrossDomain() {
       { id: generateId('msg'), sessionId: currentSessionId, role: 'user', content, messageType: 'discussion', createdAt: Date.now() },
     ]);
     try {
-      const response = await api.crossDomain.sendMessage(currentSessionId, content);
+      const response = await bridgeRequest('crossDomain.sendMessage', { sessionId: currentSessionId, content });
       setMessages(prev => [
         ...prev,
         { id: generateId('msg'), sessionId: currentSessionId, role: 'assistant', content: response.content, messageType: 'discussion', createdAt: Date.now() },
@@ -178,7 +178,7 @@ export function useCrossDomain() {
 
   const deleteSession = useCallback(async (sessionId: string) => {
     try {
-      await api.crossDomain.deleteSession(sessionId);
+      await bridgeRequest('crossDomain.deleteSession', { sessionId });
       // The actual removal is handled by the cross-domain-deleted event
     } catch (e) {
       setError({ phase: 'delete', message: e instanceof Error ? e.message : String(e) });
@@ -188,7 +188,7 @@ export function useCrossDomain() {
   const saveEntity = useCallback(async (candidateId: string) => {
     if (!currentSessionId) return null;
     try {
-      const result = await api.crossDomain.saveEntity(currentSessionId, candidateId);
+      const result = await bridgeRequest('crossDomain.saveEntity', { sessionId: currentSessionId, candidateId });
       return result.entityId;
     } catch (e) {
       setError({ phase: 'save', message: e instanceof Error ? e.message : String(e) });

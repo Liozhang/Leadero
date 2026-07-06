@@ -10,8 +10,6 @@ import { ProblemInputView } from './ProblemInputView';
 import { AnalysisReportView } from './AnalysisReportView';
 import { DiscussionView } from './DiscussionView';
 import { useCrossDomain } from '../../hooks/useCrossDomain';
-import styles from './CrossDomainPane.module.css';
-
 export function CrossDomainPane() {
   const { phase, loadSessions } = useCrossDomain();
 
@@ -20,12 +18,12 @@ export function CrossDomainPane() {
   }, [loadSessions]);
 
   return (
-    <div className={`leadero-root ${styles.cdPane}`}>
-      <div className={styles.layout}>
-        <div className={styles.sidebar}>
+    <div className={`leadero-root cdPane`}>
+      <div className="layout">
+        <div className="sidebar">
           <SessionListPanel />
         </div>
-        <div className={styles.main}>
+        <div className="main">
           {phase === 'input' && <ProblemInputView />}
           {(phase === 'analyzing' || phase === 'report') && <AnalysisReportView />}
           {phase === 'discussion' && <DiscussionView />}

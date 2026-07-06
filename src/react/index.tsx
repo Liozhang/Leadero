@@ -65,6 +65,7 @@ import literatureSearchCss from '../../addon/content/chat/react/leadero-literatu
 import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import taskListPanelCss from '../../addon/content/chat/react/leadero-task-list-panel.css';
 import paperGraphWindowCss from '../../addon/content/chat/react/leadero-paper-graph-window.css';
+import leaderoCrossDomainCss from '../../addon/content/chat/react/leadero-cross-domain.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 
@@ -90,7 +91,7 @@ try {
     discoveryFormsCss, discoveryGraphCss, discoveryStatesCss,
     trackingDashboardCss, semanticDashboardCss, literatureSearchCss,
     markdownCss, githubCss,
-    taskCardCss, taskListPanelCss, paperGraphWindowCss,
+    taskCardCss, taskListPanelCss, paperGraphWindowCss, leaderoCrossDomainCss,
   );
 } catch { /* non-critical */ }
 

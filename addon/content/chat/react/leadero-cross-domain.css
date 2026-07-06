@@ -1,53 +1,53 @@
-/* CrossDomainPane.module.css — Design tokens only, no hardcoded values */
+/* leadero-cross-domain.css — Cross-Domain Discovery global styles (converted from CSS Modules) */
 
-.cdPane {
+.leadero-root.cdPane {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--color-background);
+  background: var(--material-sidepane);
 }
 
-.layout {
+.leadero-root.cdPane .layout {
   display: flex;
   flex: 1;
   overflow: hidden;
 }
 
-.sidebar {
+.leadero-root.cdPane .sidebar {
   width: 240px;
   background: var(--material-sidepane);
-  border-right: 1px solid var(--fill-faint);
+  border-right: 1px solid var(--fill-quarternary);
   display: flex;
   flex-direction: column;
 }
 
-.main {
+.leadero-root.cdPane .main {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-4);
 }
 
 /* SessionListPanel */
-.sessionList {
+.leadero-root.cdPane .sessionList {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.sessionListHeader {
+.leadero-root.cdPane .sessionListHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: var(--space-3) var(--space-3) 0;
 }
 
-.sessionListHeader h3 {
+.leadero-root.cdPane .sessionListHeader h3 {
   font-size: var(--text-sm);
   font-weight: 600;
   margin: 0;
 }
 
-.newBtn {
+.leadero-root.cdPane .newBtn {
   width: var(--icon-lg);
   height: var(--icon-lg);
   border: none;
@@ -59,20 +59,20 @@
   line-height: 1;
 }
 
-.sessionListItems {
+.leadero-root.cdPane .sessionListItems {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-2) 0;
 }
 
-.empty {
+.leadero-root.cdPane .empty {
   padding: var(--space-3);
-  color: var(--text-faint);
+  color: var(--fill-quinary);
   font-size: var(--text-xs);
   text-align: center;
 }
 
-.sessionItem {
+.leadero-root.cdPane .sessionItem {
   padding: var(--space-2) var(--space-3);
   cursor: pointer;
   border-left: 2px solid transparent;
@@ -80,148 +80,148 @@
   transition: background var(--transition-fast);
 }
 
-.sessionItem:hover {
-  background: var(--fill-faint);
+.leadero-root.cdPane .sessionItem:hover {
+  background: var(--fill-quinary);
 }
 
-.sessionItem.active {
+.leadero-root.cdPane .sessionItem.active {
   background: var(--accent-blue-faint);
   border-left-color: var(--accent-blue);
 }
 
-.sessionTitle {
+.leadero-root.cdPane .sessionTitle {
   font-size: var(--text-xs);
-  color: var(--text-primary);
+  color: var(--fill-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-right: var(--space-5);
 }
 
-.sessionMeta {
+.leadero-root.cdPane .sessionMeta {
   display: flex;
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-3xs);
-  color: var(--text-faint);
+  color: var(--fill-quinary);
   margin-top: var(--space-0-5);
 }
 
-.statusDot {
+.leadero-root.cdPane .statusDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   display: inline-block;
 }
 
-.statusDot.draft { background: var(--text-faint); }
-.statusDot.analyzing { background: var(--accent-yellow); }
-.statusDot.completed { background: var(--accent-green); }
-.statusDot.archived { background: var(--text-faint); }
+.leadero-root.cdPane .statusDot.draft { background: var(--fill-quinary); }
+.leadero-root.cdPane .statusDot.analyzing { background: var(--accent-yellow); }
+.leadero-root.cdPane .statusDot.completed { background: var(--accent-green); }
+.leadero-root.cdPane .statusDot.archived { background: var(--fill-quinary); }
 
-.deleteBtn {
+.leadero-root.cdPane .deleteBtn {
   position: absolute;
   right: var(--space-2);
   top: 50%;
   transform: translateY(-50%);
   border: none;
   background: none;
-  color: var(--text-faint);
+  color: var(--fill-quinary);
   cursor: pointer;
   font-size: var(--text-sm);
   opacity: 0;
   transition: opacity var(--transition-fast);
 }
 
-.sessionItem:hover .deleteBtn {
+.leadero-root.cdPane .sessionItem:hover .deleteBtn {
   opacity: 1;
 }
 
-.deleteBtn:hover {
-  color: var(--tag-red-primary);
+.leadero-root.cdPane .deleteBtn:hover {
+  color: var(--accent-red);
 }
 
 /* ProblemInputView */
-.problemInput {
+.leadero-root.cdPane .problemInput {
   max-width: 720px;
   margin: 0 auto;
 }
 
-.problemInput h2 {
+.leadero-root.cdPane .problemInput h2 {
   font-size: var(--text-lg);
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
-.hint {
+.leadero-root.cdPane .hint {
   font-size: var(--text-xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
   margin-bottom: var(--space-3);
 }
 
-.problemTextarea {
+.leadero-root.cdPane .problemTextarea {
   width: 100%;
   padding: var(--space-3);
-  border: 1px solid var(--fill-faint);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
-  background: var(--fill-primary);
-  color: var(--text-primary);
+  background: var(--fill-senary);
+  color: var(--fill-primary);
   font-family: inherit;
   font-size: var(--text-sm);
   resize: vertical;
   min-height: 120px;
 }
 
-.optionalFields {
+.leadero-root.cdPane .optionalFields {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
 
-.field {
+.leadero-root.cdPane .field {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }
 
-.field label {
+.leadero-root.cdPane .field label {
   font-size: var(--text-2xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
   font-weight: 500;
 }
 
-.field input,
-.field textarea {
+.leadero-root.cdPane .field input,
+.leadero-root.cdPane .field textarea {
   padding: var(--space-2);
-  border: 1px solid var(--fill-faint);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
-  background: var(--fill-primary);
-  color: var(--text-primary);
+  background: var(--fill-senary);
+  color: var(--fill-primary);
   font-family: inherit;
   font-size: var(--text-xs);
 }
 
-.submitBtn {
+.leadero-root.cdPane .submitBtn {
   margin-top: var(--space-4);
   padding: var(--space-2) var(--space-6);
   border: none;
   border-radius: var(--radius-md);
   background: var(--accent-blue);
-  color: white;
+  color: var(--text-on-accent);
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
   transition: opacity var(--transition-fast);
 }
 
-.submitBtn:disabled {
+.leadero-root.cdPane .submitBtn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
 /* AnalysisReportView */
-.analysisProgress {
+.leadero-root.cdPane .analysisProgress {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -230,16 +230,16 @@
   gap: var(--space-3);
 }
 
-.progressIndicator {
+.leadero-root.cdPane .progressIndicator {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-.spinner {
+.leadero-root.cdPane .spinner {
   width: 32px;
   height: 32px;
-  border: 2px solid var(--fill-faint);
+  border: 2px solid var(--fill-quarternary);
   border-top-color: var(--accent-blue);
   border-radius: 50%;
   animation: spin 1s linear infinite;
@@ -249,38 +249,38 @@
   to { transform: rotate(360deg); }
 }
 
-.progressLog {
+.leadero-root.cdPane .progressLog {
   font-size: var(--text-xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
   padding: var(--space-1) var(--space-2);
-  background: var(--fill-faint);
+  background: var(--fill-quinary);
   border-radius: var(--radius-sm);
 }
 
-.analysisReport {
+.leadero-root.cdPane .analysisReport {
   max-width: 800px;
 }
 
-.section {
+.leadero-root.cdPane .section {
   margin-bottom: var(--space-6);
 }
 
-.section h3 {
+.leadero-root.cdPane .section h3 {
   font-size: var(--text-md);
   font-weight: 600;
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--fill-faint);
+  border-bottom: 1px solid var(--fill-quarternary);
 }
 
-.tags {
+.leadero-root.cdPane .tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-2);
 }
 
-.tag {
+.leadero-root.cdPane .tag {
   padding: 2px var(--space-2);
   background: var(--accent-blue-faint);
   color: var(--accent-blue);
@@ -288,140 +288,140 @@
   font-size: var(--text-2xs);
 }
 
-.structureType {
+.leadero-root.cdPane .structureType {
   display: inline-block;
   margin-top: var(--space-2);
   padding: 2px var(--space-2);
-  background: var(--fill-faint);
-  color: var(--text-secondary);
+  background: var(--fill-quinary);
+  color: var(--fill-secondary);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
 }
 
-.candidatesList {
+.leadero-root.cdPane .candidatesList {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
 /* CandidateCard */
-.candidateCard {
+.leadero-root.cdPane .candidateCard {
   padding: var(--space-3);
-  border: 1px solid var(--fill-faint);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
-  background: var(--fill-primary);
+  background: var(--fill-senary);
 }
 
-.candidateHeader {
+.leadero-root.cdPane .candidateHeader {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
 
-.candidateHeader h4 {
+.leadero-root.cdPane .candidateHeader h4 {
   font-size: var(--text-sm);
   font-weight: 600;
   margin: 0;
 }
 
-.domainBadge {
+.leadero-root.cdPane .domainBadge {
   padding: 2px var(--space-2);
-  background: var(--accent-purple-faint);
+  background: var(--accent-purple-bg);
   color: var(--accent-purple);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
 }
 
-.scoreBadge {
+.leadero-root.cdPane .scoreBadge {
   margin-left: auto;
   font-size: var(--text-2xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
 }
 
-.coreIdea {
+.leadero-root.cdPane .coreIdea {
   font-size: var(--text-xs);
-  color: var(--text-primary);
+  color: var(--fill-primary);
   margin: var(--space-2) 0;
 }
 
-.reasoning {
+.leadero-root.cdPane .reasoning {
   font-size: var(--text-xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
   line-height: 1.5;
 }
 
-.feasibility {
+.leadero-root.cdPane .feasibility {
   margin-top: var(--space-3);
   padding: var(--space-2);
-  background: var(--fill-faint);
+  background: var(--fill-quinary);
   border-radius: var(--radius-sm);
 }
 
-.feasibilityHeader {
+.leadero-root.cdPane .feasibilityHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-1);
 }
 
-.feasibilityHeader span:first-child {
+.leadero-root.cdPane .feasibilityHeader span:first-child {
   font-size: var(--text-xs);
   font-weight: 500;
 }
 
-.stars {
+.leadero-root.cdPane .stars {
   font-size: var(--text-xs);
 }
 
-.constraints {
+.leadero-root.cdPane .constraints {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-1);
 }
 
-.constraintTag {
+.leadero-root.cdPane .constraintTag {
   padding: 1px var(--space-1);
   border-radius: var(--radius-xs);
   font-size: var(--text-3xs);
 }
 
-.constraintTag.compatible {
-  background: var(--accent-green-faint);
+.leadero-root.cdPane .constraintTag.compatible {
+  background: var(--accent-green-bg);
   color: var(--accent-green);
 }
 
-.constraintTag.incompatible {
-  background: var(--tag-red-faint);
-  color: var(--tag-red);
+.leadero-root.cdPane .constraintTag.incompatible {
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
 }
 
-.risks {
+.leadero-root.cdPane .risks {
   font-size: var(--text-2xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
   margin-top: var(--space-1);
 }
 
-.references {
+.leadero-root.cdPane .references {
   margin-top: var(--space-2);
 }
 
-.refItem {
+.leadero-root.cdPane .refItem {
   font-size: var(--text-2xs);
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
 }
 
-.refItem a {
+.leadero-root.cdPane .refItem a {
   color: var(--accent-blue);
   text-decoration: none;
 }
 
-.refItem a:hover {
+.leadero-root.cdPane .refItem a:hover {
   text-decoration: underline;
 }
 
-.saveEntityBtn {
+.leadero-root.cdPane .saveEntityBtn {
   margin-top: var(--space-2);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--accent-blue);
@@ -432,90 +432,90 @@
   cursor: pointer;
 }
 
-.savedLabel {
+.leadero-root.cdPane .savedLabel {
   margin-top: var(--space-2);
   font-size: var(--text-2xs);
   color: var(--accent-green);
 }
 
 /* ReasoningChain */
-.reasoningChain {
+.leadero-root.cdPane .reasoningChain {
   margin-top: var(--space-4);
   padding: var(--space-3);
-  border: 1px solid var(--fill-faint);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
 }
 
-.reasoningChain h4 {
+.leadero-root.cdPane .reasoningChain h4 {
   font-size: var(--text-xs);
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
-.chainSteps {
+.leadero-root.cdPane .chainSteps {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.chainStep {
+.leadero-root.cdPane .chainStep {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.chainNode {
+.leadero-root.cdPane .chainNode {
   padding: 2px var(--space-2);
-  background: var(--fill-faint);
+  background: var(--fill-quinary);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
-  color: var(--text-primary);
+  color: var(--fill-primary);
 }
 
-.chainArrow {
+.leadero-root.cdPane .chainArrow {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--text-faint);
+  color: var(--fill-quinary);
   font-size: var(--text-2xs);
 }
 
-.chainRelation {
+.leadero-root.cdPane .chainRelation {
   color: var(--accent-blue);
 }
 
-.chainHop {
-  color: var(--text-faint);
+.leadero-root.cdPane .chainHop {
+  color: var(--fill-quinary);
 }
 
 /* DiscussionView */
-.discussionView {
+.leadero-root.cdPane .discussionView {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.reportSection {
+.leadero-root.cdPane .reportSection {
   max-height: 50%;
   overflow-y: auto;
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--fill-faint);
+  border-bottom: 1px solid var(--fill-quarternary);
 }
 
-.discussionSection {
+.leadero-root.cdPane .discussionSection {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-.discussionSection h4 {
+.leadero-root.cdPane .discussionSection h4 {
   font-size: var(--text-xs);
   font-weight: 600;
   margin: var(--space-3) 0 var(--space-2);
 }
 
-.discussionMessages {
+.leadero-root.cdPane .discussionMessages {
   flex: 1;
   overflow-y: auto;
   display: flex;
@@ -523,31 +523,31 @@
   gap: var(--space-2);
 }
 
-.message {
+.leadero-root.cdPane .message {
   display: flex;
   flex-direction: column;
   max-width: 80%;
 }
 
-.message.user {
+.leadero-root.cdPane .message.user {
   align-self: flex-end;
 }
 
-.message.assistant {
+.leadero-root.cdPane .message.assistant {
   align-self: flex-start;
 }
 
-.messageRole {
+.leadero-root.cdPane .messageRole {
   font-size: var(--text-3xs);
-  color: var(--text-faint);
+  color: var(--fill-quinary);
   margin-bottom: 2px;
 }
 
-.message.user .messageRole {
+.leadero-root.cdPane .message.user .messageRole {
   text-align: right;
 }
 
-.messageContent {
+.leadero-root.cdPane .messageContent {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--text-xs);
@@ -555,49 +555,49 @@
   white-space: pre-wrap;
 }
 
-.message.user .messageContent {
+.leadero-root.cdPane .message.user .messageContent {
   background: var(--accent-blue);
-  color: white;
+  color: var(--text-on-accent);
   border-bottom-right-radius: var(--radius-xs);
 }
 
-.message.assistant .messageContent {
-  background: var(--fill-faint);
-  color: var(--text-primary);
+.leadero-root.cdPane .message.assistant .messageContent {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
   border-bottom-left-radius: var(--radius-xs);
 }
 
-.discussionInput {
+.leadero-root.cdPane .discussionInput {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
   padding-top: var(--space-2);
-  border-top: 1px solid var(--fill-faint);
+  border-top: 1px solid var(--fill-quarternary);
 }
 
-.discussionInput textarea {
+.leadero-root.cdPane .discussionInput textarea {
   flex: 1;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--fill-faint);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
-  background: var(--fill-primary);
-  color: var(--text-primary);
+  background: var(--fill-senary);
+  color: var(--fill-primary);
   font-family: inherit;
   font-size: var(--text-sm);
   resize: none;
 }
 
-.discussionInput button {
+.leadero-root.cdPane .discussionInput button {
   padding: var(--space-2) var(--space-4);
   border: none;
   border-radius: var(--radius-md);
   background: var(--accent-blue);
-  color: white;
+  color: var(--text-on-accent);
   font-size: var(--text-sm);
   cursor: pointer;
 }
 
-.discussionInput button:disabled {
+.leadero-root.cdPane .discussionInput button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }

@@ -6,7 +6,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useCrossDomain } from '../../hooks/useCrossDomain';
 import { AnalysisReportView } from './AnalysisReportView';
 import { getString } from '../../utils/locale';
-import styles from './CrossDomainPane.module.css';
 
 export function DiscussionView() {
   const { messages, sendMessage, currentSessionId } = useCrossDomain();
@@ -32,24 +31,24 @@ export function DiscussionView() {
   const discussionMessages = messages.filter(m => m.messageType === 'discussion');
 
   return (
-    <div className={styles.discussionView}>
-      <div className={styles.reportSection}>
+    <div className="discussionView">
+      <div className="reportSection">
         <AnalysisReportView />
       </div>
-      <div className={styles.discussionSection}>
+      <div className="discussionSection">
         <h4>{getString('cd-discussion-title')}</h4>
-        <div className={styles.discussionMessages}>
+        <div className="discussionMessages">
           {discussionMessages.map(m => (
-            <div key={m.id} className={`${styles.message} ${styles[m.role]}`}>
-              <div className={styles.messageRole}>
+            <div key={m.id} className={`message ${m.role}`}>
+              <div className="messageRole">
                 {m.role === 'user' ? getString('cd-you') : 'AI'}
               </div>
-              <div className={styles.messageContent}>{m.content}</div>
+              <div className="messageContent">{m.content}</div>
             </div>
           ))}
           <div ref={messagesEndRef} />
         </div>
-        <div className={styles.discussionInput}>
+        <div className="discussionInput">
           <textarea
             value={input}
             onChange={e => setInput(e.target.value)}
