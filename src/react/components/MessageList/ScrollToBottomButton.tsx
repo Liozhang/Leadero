@@ -25,6 +25,7 @@ export function ScrollToBottomButton({ visible, onClick, unreadCount }: ScrollTo
       onClick={onClick}
       type="button"
       title={getString('btn-scroll-to-bottom')}
+      aria-label={getString('btn-scroll-to-bottom')}
     >
       <ArrowDownIcon size={ICON.base} />
       {unreadCount !== undefined && unreadCount > 0 && (

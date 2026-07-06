@@ -206,9 +206,9 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       onMouseLeave={handleMouseUp}
     >
       <div className="brain-force-toolbar">
-        <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
-        <button className="brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button className="brain-force-btn" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
+        <button className="brain-force-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
+        <button className="brain-force-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
         <span className="brain-force-info">{nodes.length} nodes &middot; {edges.length} edges</span>
       </div>
 

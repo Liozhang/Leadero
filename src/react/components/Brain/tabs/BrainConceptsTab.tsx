@@ -187,6 +187,8 @@ export function BrainConceptsTab(): React.ReactElement {
             className={`brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
             onClick={() => setViewMode('card')}
             title={getString('brain-view-card')}
+            aria-label={getString('brain-view-card')}
+            aria-pressed={viewMode === 'card'}
           >
             <GridViewIconSvg size={ICON.sm} />
           </button>
@@ -194,6 +196,8 @@ export function BrainConceptsTab(): React.ReactElement {
             className={`brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
             onClick={() => setViewMode('table')}
             title={getString('brain-view-table')}
+            aria-label={getString('brain-view-table')}
+            aria-pressed={viewMode === 'table'}
           >
             <ListViewIconSvg size={ICON.sm} />
           </button>

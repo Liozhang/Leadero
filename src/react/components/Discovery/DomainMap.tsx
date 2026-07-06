@@ -193,9 +193,9 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
     >
       {/* Toolbar */}
       <div className="discovery-force-toolbar">
-        <button className="discovery-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="discovery-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
-        <button className="discovery-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button className="discovery-force-btn" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
+        <button className="discovery-force-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
+        <button className="discovery-force-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
         <span className="discovery-force-info">{graph.nodes.length} nodes &middot; {graph.edges.length} edges</span>
       </div>
 

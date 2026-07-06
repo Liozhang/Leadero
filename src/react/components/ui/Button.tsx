@@ -70,7 +70,7 @@ const Button: React.FC<ButtonProps> = ({
     <button
       className={classes}
       onClick={onClick}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel || title}
       disabled={disabled || loading}
       title={title}
       type={type}
