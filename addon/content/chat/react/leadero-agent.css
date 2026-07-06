@@ -208,6 +208,12 @@
   flex-shrink: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .live-progress-v2-spinner {
+    animation-duration: 1.5s;
+  }
+}
+
 @keyframes leadero-spin {
   to { transform: rotate(360deg); }
 }

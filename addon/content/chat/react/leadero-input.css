@@ -583,6 +583,16 @@
   animation: leadero-drag-pulse 1.5s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .status-dot.thinking,
+  .leadero-root .status-dot.approving,
+  .leadero-root .send-btn.steer.ready,
+  .leadero-root .send-btn.ready,
+  .leadero-root .drag-drop-content {
+    animation: none;
+  }
+}
+
 .leadero-root .drag-drop-icon {
   width: var(--icon-xl); height: var(--icon-xl);
   color: var(--accent-blue);

@@ -429,6 +429,12 @@
   animation: leadero-spin 0.6s linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-spinner-sm {
+    animation-duration: 1.5s;
+  }
+}
+
 @keyframes leadero-spin {
   to { transform: rotate(360deg); }
 }

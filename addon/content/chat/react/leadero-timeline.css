@@ -397,6 +397,13 @@
   animation: leadero-cursor-blink 0.8s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-shimmer-line,
+  .leadero-root .streaming-cursor {
+    animation: none;
+  }
+}
+
 @keyframes leadero-cursor-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }

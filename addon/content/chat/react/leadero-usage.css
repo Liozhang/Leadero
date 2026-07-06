@@ -642,6 +642,13 @@
   color: var(--fill-secondary);
   animation: profile-pulse 1.5s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .profile-phase-label,
+  .leadero-root .profile-phase-label-inline {
+    animation: none;
+  }
+}
 @keyframes profile-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }

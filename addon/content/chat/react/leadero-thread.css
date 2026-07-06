@@ -214,6 +214,12 @@
   animation: leadero-spin 0.8s linear infinite;
   flex-shrink: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-new-content-bar-spinner {
+    animation-duration: 1.5s;
+  }
+}
 .leadero-root .leadero-new-content-bar-text {
   overflow: hidden;
   text-overflow: ellipsis;

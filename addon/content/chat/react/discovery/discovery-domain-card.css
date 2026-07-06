@@ -139,6 +139,12 @@
   animation: discovery-mining-pulse 2s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .discovery-status-badge.mining {
+    animation: none;
+  }
+}
+
 .leadero-root .discovery-status-badge.draft {
   background: var(--fill-senary);
   color: var(--discovery-draft-text);

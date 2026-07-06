@@ -112,6 +112,15 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   className = '',
   animated = true,
 }) => {
+  // Respect prefers-reduced-motion: freeze the globe (static draw) when requested.
+  const prefersReducedMotion = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    [],
+  );
+  const animatedEffective = animated && !prefersReducedMotion;
+
   const pathRef = useRef<SVGPathElement>(null);
   const lonPathRef = useRef<SVGPathElement>(null);
   const frameRef = useRef<number>(0);
@@ -136,7 +145,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
 
     applyFrame(idxRef.current);
 
-    if (!animated) return; // Static mode — just draw once
+    if (!animatedEffective) return; // Static mode — just draw once
 
     // Time-based animation: speed is independent of monitor refresh rate.
     const startTime = performance.now();
@@ -149,13 +158,13 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
 
     frameRef.current = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frameRef.current);
-  }, [continentPaths, longitudePaths, animated]);
+  }, [continentPaths, longitudePaths, animatedEffective]);
 
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.35;
   const stroke = 'var(--fill-tertiary)';
-  const animState = animated ? 'running' : 'paused';
+  const animState = animatedEffective ? 'running' : 'paused';
 
   // Orbit rings — multi-segment circles in the page plane
   const orbitConfigs = [
