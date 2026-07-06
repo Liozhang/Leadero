@@ -1067,6 +1067,13 @@ tools-open-usage = Usage Statistics
 graph-section-header = Paper Graph
 graph-section-tooltip = Citation graph for selected item
 
+# ── Paper Graph Window ──
+leadero-pg-window =
+    .title = Paper Graph
+tools-open-paper-graph = Paper Graph
+window-init-failed = { $name } failed to initialize.
+window-init-failed-retry = Please try closing and reopening the window.
+
 tools-open-discovery = Domain Following
 tools-open-semantic-search = Semantic Search
 tools-open-tracking = Page Monitor

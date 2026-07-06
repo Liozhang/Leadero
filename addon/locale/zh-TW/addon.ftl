@@ -1043,6 +1043,13 @@ tools-open-usage = 用量統計
 graph-section-header = 引文圖譜
 graph-section-tooltip = 選中文獻的引文圖譜
 
+# ── Paper Graph Window ──
+leadero-pg-window =
+    .title = 引文圖譜
+tools-open-paper-graph = 引文圖譜
+window-init-failed = { $name } 初始化失敗。
+window-init-failed-retry = 請關閉後重新打開視窗。
+
 tools-open-discovery = 領域追蹤
 tools-open-semantic-search = 語義搜尋
 tools-open-tracking = 頁面監控

@@ -1063,6 +1063,13 @@ tools-open-usage = 用量统计
 graph-section-header = 引文图谱
 graph-section-tooltip = 选中文献的引文图谱
 
+# ── Paper Graph Window ──
+leadero-pg-window =
+    .title = 引文图谱
+tools-open-paper-graph = 引文图谱
+window-init-failed = { $name } 初始化失败。
+window-init-failed-retry = 请关闭后重新打开窗口。
+
 tools-open-discovery = 领域跟踪
 tools-open-semantic-search = 语义搜索
 tools-open-tracking = 页面监控
