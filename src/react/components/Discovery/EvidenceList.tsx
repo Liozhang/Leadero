@@ -9,6 +9,7 @@
 
 import React, { useState } from 'react';
 import { getString } from '../../utils/locale';
+import { Icon } from '../../utils/icons';
 import { discRequest } from '../../utils/discoveryBridge';
 import { truncate } from '../../../utils/truncate';
 import { formatDate } from '../../../utils/formatTime';
@@ -28,13 +29,13 @@ function evidenceTypeLabel(type: string): string {
 
 function evidenceTypeIcon(type: string): string {
   const map: Record<string, string> = {
-    'pdf-text': '📄',
-    'webpage': '🌐',
-    'academic-search': '🔍',
-    'imported': '📥',
-    'ai-reasoning': '🧠',
+    'pdf-text': 'fileText',
+    'webpage': 'globe',
+    'academic-search': 'search',
+    'imported': 'import',
+    'ai-reasoning': 'brain',
   };
-  return map[type] || '📌';
+  return map[type] || 'tag';
 }
 
 async function handleOpenEvidence(evidence: EntityEvidence): Promise<void> {
@@ -70,7 +71,7 @@ export const EvidenceList: React.FC<Props> = ({ evidence }) => {
         return (
           <div key={ev.id} className={`discovery-evidence-item conf-${confidenceLevel}`}>
             <div className="discovery-evidence-header">
-              <span className="discovery-evidence-icon">{evidenceTypeIcon(ev.evidence_type)}</span>
+              <span className="discovery-evidence-icon"><Icon name={evidenceTypeIcon(ev.evidence_type)} size={14} /></span>
               <div className="discovery-evidence-info">
                 <div className="common-evidence">{ev.title}</div>
                 <div className="discovery-evidence-meta">

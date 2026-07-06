@@ -36,28 +36,28 @@ export function getEntityTypeLabel(type: string): string {
   return entry ? getString(entry.labelKey) : type;
 }
 
-/** Emoji icon per entity type (for TintedIcon;后续可换 SVG) */
+/** Icon name per entity type (consumed via <Icon name=... /> inside TintedIcon). */
 const ENTITY_ICONS: Record<string, string> = {
-  researcher: '👤',
-  journal: '📰',
-  technology: '⚙️',
-  lab: '🧪',
-  institution: '🏛',
-  company: '🏢',
-  conference: '🎤',
-  funding_agency: '💰',
-  dataset: '🗄',
-  opensource_project: '💻',
-  key_paper: '📄',
-  patent: '📜',
-  standard: '📋',
-  regulation: '⚖️',
-  grant: '🎯',
+  researcher: 'user',
+  journal: 'newspaper',
+  technology: 'bolt',
+  lab: 'flask',
+  institution: 'shield',
+  company: 'shareNetwork',
+  conference: 'chatBubble',
+  funding_agency: 'circleDollar',
+  dataset: 'barChart',
+  opensource_project: 'code',
+  key_paper: 'fileText',
+  patent: 'fileDown',
+  standard: 'book',
+  regulation: 'shieldCheck',
+  grant: 'circleDollar',
 };
 
-/** Get emoji icon for an entity type */
+/** Get icon name for an entity type (for <Icon name=... />). */
 export function getEntityIcon(type: string): string {
-  return ENTITY_ICONS[type] || '📌';
+  return ENTITY_ICONS[type] || 'tag';
 }
 
 // ── Sidebar navigation groups ──────────────────────────────────

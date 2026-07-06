@@ -15,7 +15,7 @@ import { getString } from '../../utils/locale';
 import { getEntityTypeLabel, getEntityIcon } from './constants';
 import { TintedIcon } from '../ui/TintedIcon';
 import { ContextMenu } from '../ui/ContextMenu';
-import { MoreVerticalIconSvg } from '../../utils/icons';
+import { MoreVerticalIconSvg, Icon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import type { DomainEntity } from '../../../types/discovery';
 
@@ -78,7 +78,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
               size={36}
               title={getEntityTypeLabel(entity.entity_type)}
             >
-              {getEntityIcon(entity.entity_type)}
+              <Icon name={getEntityIcon(entity.entity_type)} size={20} />
             </TintedIcon>
             <span
               className="common-name"

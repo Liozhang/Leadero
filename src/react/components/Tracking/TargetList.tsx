@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { getString } from '../../utils/locale';
+import { Icon } from '../../utils/icons';
 import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
 import { onBackendEvent } from '../../utils/bridge';
@@ -143,7 +144,7 @@ export const TargetList: React.FC<Props> = ({
                   }}
                 >
                   <div className="tracking-target-card-header">
-                    <TintedIcon variant="item" size={36} title={t.itemType}>📄</TintedIcon>
+                    <TintedIcon variant="item" size={36} title={t.itemType}><Icon name="fileText" size={20} /></TintedIcon>
                     <span className="tracking-target-name">
                       {t.title || t.url}
                     </span>

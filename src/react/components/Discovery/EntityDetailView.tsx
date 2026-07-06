@@ -11,6 +11,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { discRequest } from '../../utils/discoveryBridge';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel, getEntityIcon } from './constants';
+import { Icon } from '../../utils/icons';
 import { TintedIcon } from '../ui/TintedIcon';
 import { EvidenceList } from './EvidenceList';
 import { MiningConfigModal } from './MiningConfigModal';
@@ -168,7 +169,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
             size={36}
             title={getEntityTypeLabel(entity.entity_type)}
           >
-            {getEntityIcon(entity.entity_type)}
+            <Icon name={getEntityIcon(entity.entity_type)} size={20} />
           </TintedIcon>
           <span className="discovery-entity-detail-name">{entity.name}</span>
         </div>
