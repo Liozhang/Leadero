@@ -104,7 +104,7 @@ export const TargetList: React.FC<Props> = ({
             onClick={onRefresh}
             title={getString('btn-refresh')}
           >
-            ↻
+            <Icon name="refresh" />
           </Button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export const TargetList: React.FC<Props> = ({
                         onClick={(e) => handleToggle(e, t)}
                         disabled={togglingId === String(t.itemId)}
                       >
-                        {!isActive ? '▶' : '❚❚'}
+                        {!isActive ? <Icon name="play" /> : <Icon name="pause" />}
                       </button>
                       <button
                         className="tracking-card-action-btn"

@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import { Icon } from '../../utils/icons';
 import { formatTimeAgo } from '../../utils/formatTime';
 import { trackRequest } from '../../utils/trackingBridge';
 import { onBackendEvent } from '../../utils/bridge';
@@ -140,7 +141,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       <div className="tracking-dashboard" data-window="">
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
-            ← {getString('btn-back')}
+            <Icon name="arrowLeft" /> {getString('btn-back')}
           </Button>
         </div>
         <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
@@ -153,7 +154,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       <div className="tracking-dashboard" data-window="">
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
-            ← {getString('btn-back')}
+            <Icon name="arrowLeft" /> {getString('btn-back')}
           </Button>
         </div>
         <EmptyState>

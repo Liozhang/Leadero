@@ -10,7 +10,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import { StatusBadge } from '../ui/StatusBadge';
-import { MicroscopeIcon } from '../../utils/icons';
+import { MicroscopeIcon, RefreshIcon, SettingsIcon } from '../../utils/icons';
 import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchDomain } from '../../../types/discovery';
 import Button from '../ui/Button';
@@ -46,7 +46,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
             onClick={onRefresh}
             title={getString('btn-refresh')}
           >
-            ↻
+            <RefreshIcon />
           </Button>
           <Button
             variant="solid"
@@ -96,7 +96,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                         title={getString('discovery-mining-config')}
                         onClick={(e) => handleConfigClick(e, d.id)}
                       >
-                        ⚙
+                        <SettingsIcon />
                       </button>
                     )}
                     {onDeleteDomain && (

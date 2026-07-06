@@ -17,6 +17,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { getString } from '../../utils/locale';
+import { Icon } from '../../utils/icons';
 import { discRequest } from '../../utils/discoveryBridge';
 import { EntityCard } from './EntityCard';
 import { EntityDetailView } from './EntityDetailView';
@@ -210,7 +211,7 @@ export const DomainDetail: React.FC<Props> = ({ domainId, onBack, onDeleteDomain
                   className="discovery-back-btn"
                   title={getString('discovery-domain-menu')}
                 >
-                  ⋯
+                  <Icon name="moreVertical" />
                 </button>
                 {headerMenuOpen && (
                   <ContextMenu

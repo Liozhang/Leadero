@@ -8,7 +8,7 @@ import { getString } from '../../utils/locale';
 import { formatTimeAgo } from '../../utils/formatTime';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { PHASE_ORDER } from './SubtaskList';
-import { XIconSvg, CheckIconSvg } from '../../utils/icons';
+import { XIconSvg, CheckIconSvg, Icon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { TintedIcon } from '../ui/TintedIcon';
 import ConfirmButton from '../ui/ConfirmButton';
@@ -85,7 +85,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         )}
         {!isRunning && !isPaused && !isCompleted && !isFailed && (
           <span className="research-dash-task-status-pending">
-            <TintedIcon variant="pending" size={28}>○</TintedIcon>
+            <TintedIcon variant="pending" size={28}><Icon name="clock" size={16} /></TintedIcon>
           </span>
         )}
       </div>

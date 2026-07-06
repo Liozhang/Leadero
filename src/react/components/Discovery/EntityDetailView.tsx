@@ -150,7 +150,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
             className="discovery-back-btn"
             title={getString('discovery-entity-menu')}
           >
-            ⋯
+            <Icon name="moreVertical" />
           </button>
           {headerMenuOpen && (
             <ContextMenu

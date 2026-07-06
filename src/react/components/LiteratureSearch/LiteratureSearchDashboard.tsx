@@ -8,6 +8,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { Icon } from '../../utils/icons';
 import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
 import ErrorBanner from '../ui/ErrorBanner';
@@ -520,7 +521,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                     >
                       {article.title}
                       {article.abstract && (
-                        <span className="lit-expand-icon">{isExpanded ? '▾' : '▸'}</span>
+                        <span className="lit-expand-icon">{isExpanded ? <Icon name="chevronDown" size={12} /> : <Icon name="chevronRight" size={12} />}</span>
                       )}
                     </div>
                     <div className="lit-result-authors">{article.authors}</div>
