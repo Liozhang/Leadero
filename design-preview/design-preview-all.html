@@ -637,6 +637,10 @@ body {
 .discovery-entity-icon.institution { background: rgba(239,68,68,0.1); color: #ef4444; }
 .discovery-entity-icon.conference { background: rgba(13,148,136,0.1); color: #0d9488; }
 .discovery-entity-icon.journal { background: rgba(139,92,246,0.1); color: #8b5cf6; }
+.discovery-entity-icon.technology { background: rgba(16,185,129,0.1); color: #10b981; }
+.discovery-entity-icon.dataset { background: rgba(249,115,22,0.1); color: #f97316; }
+.discovery-entity-icon.project { background: rgba(20,184,166,0.1); color: #14b8a6; }
+.discovery-entity-icon.paper { background: rgba(129,140,248,0.1); color: #818cf8; }
 .discovery-entity-info { flex: 1; min-width: 0; }
 .discovery-entity-name {
   font-size: 13px; font-weight: 500; color: var(--text-primary);
@@ -1899,6 +1903,51 @@ body.force-dark {
   font-size: 13px; color: var(--danger-primary); margin-top: var(--space-2);
 }
 .pipeline-stage-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+
+/* ═════ Chat status — token/cost meta ═════ */
+.chat-status-right { display: flex; align-items: center; gap: var(--space-1-5); }
+.chat-status-model { color: var(--text-secondary); }
+.chat-status-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+
+/* ═════ Usage — year activity heatmap ═════ */
+.usage-year-heatmap-card {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: var(--space-4);
+}
+.usage-year-heatmap-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle);
+}
+.usage-year-heatmap-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.usage-year-heatmap-legend {
+  display: flex; align-items: center; gap: var(--space-1);
+  font-size: 11px; color: var(--text-tertiary);
+}
+.usage-year-heatmap-legend .usage-year-cell {
+  width: 11px; height: 11px; min-height: 0; aspect-ratio: auto; display: inline-block;
+}
+.usage-year-heatmap-months {
+  display: flex; justify-content: space-between;
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: 10px; color: var(--text-tertiary);
+}
+.usage-year-heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+.usage-year-cell {
+  aspect-ratio: 1 / 1; min-height: 10px;
+  border-radius: 2px; background: var(--surface-hover);
+}
+.usage-year-cell.l1 { background: var(--brand-bg); }
+.usage-year-cell.l2 { background: var(--brand-light); }
+.usage-year-cell.l3 { background: color-mix(in srgb, var(--brand-primary) 40%, transparent); }
+.usage-year-cell.l4 { background: var(--brand-primary); }
 </style>
 </head>
 <body>
@@ -2008,7 +2057,7 @@ body.force-dark {
       </div>
       <div class="chat-status">
         <div class="chat-status-left"><span class="chat-status-dot"></span><span>研究助手 · 就绪</span></div>
-        <div><span>Claude Sonnet 4.5</span></div>
+        <div class="chat-status-right"><span class="chat-status-model">Claude Sonnet 4.5</span><span class="chat-status-meta">· 2.4M tokens · ≈$0.42</span></div>
       </div>
     </div>
   </div>
@@ -2206,6 +2255,50 @@ body.force-dark {
             <div class="discovery-entity-confidence">
               <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:95%;background:var(--success)"></div></div>
               <span style="font-size:11px;font-weight:600;color:var(--success)">95%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon technology">⚙️</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">GraphRAG 框架</div>
+              <div class="discovery-entity-meta">技术 · 检索增强生成框架</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:96%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">96%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon dataset">🗄️</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">HotpotQA</div>
+              <div class="discovery-entity-meta">数据集 · 多跳问答基准</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:85%;background:var(--info)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--info)">85%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon project">💻</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">microsoft/graphrag</div>
+              <div class="discovery-entity-meta">开源项目 · GitHub 2.8k★</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:91%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">91%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon paper">📄</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">GraphRAG: Unlocking LLM</div>
+              <div class="discovery-entity-meta">关键论文 · Edge et al. 2024</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:98%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">98%</span>
             </div>
           </div>
         </div>
@@ -2501,6 +2594,33 @@ function showPage(name, el) {
   if (target) { target.classList.add('active'); }
   el.classList.add('active');
 }
+
+// 全年活动热力图：53 周 × 7 天，确定性伪随机密度（工作日/周末差异 + 近期偏密 + 周期波动）
+// 注：script 在 body 中段，需等 DOM 完全解析后再填充（#page-usage 在 script 之后）
+window.addEventListener('DOMContentLoaded', function generateYearHeatmap() {
+  const grid = document.getElementById('usage-year-grid');
+  const months = document.getElementById('usage-year-months');
+  if (!grid || !months) return;
+  ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'].forEach(m => {
+    const s = document.createElement('span'); s.textContent = m; months.appendChild(s);
+  });
+  for (let week = 0; week < 53; week++) {
+    for (let day = 0; day < 7; day++) {
+      const weekend = (day === 0 || day === 6) ? 0.3 : 1;
+      const recency = 0.35 + (week / 53) * 0.65;
+      const wave = 0.5 + 0.5 * Math.sin(week * 0.55 + day * 0.9);
+      const v = weekend * recency * wave;
+      let level = 0;
+      if (v > 0.15) level = 1;
+      if (v > 0.35) level = 2;
+      if (v > 0.55) level = 3;
+      if (v > 0.78) level = 4;
+      const cell = document.createElement('span');
+      cell.className = 'usage-year-cell l' + level;
+      grid.appendChild(cell);
+    }
+  }
+});
 </script>
 
 <!-- PAGE 4: RESEARCH DASHBOARD -->
@@ -2631,6 +2751,22 @@ function showPage(name, el) {
               <div class="usage-heatmap-row"><span class="usage-heatmap-label">周日</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar output" style="width:30%"></div></div><span class="usage-heatmap-value">78K output</span></div>
             </div>
           </div>
+        </div>
+        <div class="usage-year-heatmap-card">
+          <div class="usage-year-heatmap-header">
+            <div class="usage-year-heatmap-title">全年活动密度</div>
+            <div class="usage-year-heatmap-legend">
+              <span>少</span>
+              <span class="usage-year-cell l0"></span>
+              <span class="usage-year-cell l1"></span>
+              <span class="usage-year-cell l2"></span>
+              <span class="usage-year-cell l3"></span>
+              <span class="usage-year-cell l4"></span>
+              <span>多</span>
+            </div>
+          </div>
+          <div class="usage-year-heatmap-months" id="usage-year-months"></div>
+          <div class="usage-year-heatmap-grid" id="usage-year-grid"></div>
         </div>
         <div class="usage-model-table">
           <div class="usage-model-header"><div class="usage-model-title">模型使用明细</div></div>
