@@ -66,6 +66,39 @@
   white-space: nowrap;
 }
 
+.leadero-root .brain-force-legend {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: var(--z-toolbar);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  max-width: calc(100% - var(--space-4));
+  pointer-events: none;
+}
+
+.leadero-root .brain-force-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.leadero-root .brain-force-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 .leadero-root .brain-force-svg {
   display: block;
   cursor: grab;

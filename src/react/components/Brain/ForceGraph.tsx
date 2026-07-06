@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import {
   forceSimulation,
   forceLink,
@@ -186,6 +186,17 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
   const sl = linksRef.current;
   const { x: tx, y: ty, k } = transform;
 
+  // Legend: collect knowledge types + levels actually present in the graph
+  const legend = useMemo(() => {
+    const types = new Set<string>();
+    const levels = new Set<string>();
+    for (const n of nodes) {
+      if (n.knowledgeType) types.add(n.knowledgeType);
+      else levels.add(n.level);
+    }
+    return { types: Array.from(types), levels: Array.from(levels) };
+  }, [nodes]);
+
   return (
     <div
       ref={containerRef}
@@ -297,6 +308,24 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
             <> &middot; {hoveredNode.domain || getString('brain-domain-general' as any)}</>
             <> &middot; {(hoveredNode.confidence * 100).toFixed(0)}%</>
           </div>
+        </div>
+      )}
+
+      {/* Legend — color key for node types/levels present in the graph */}
+      {(legend.types.length > 0 || legend.levels.length > 0) && (
+        <div className="brain-force-legend">
+          {legend.types.map(t => (
+            <div key={`t${t}`} className="brain-force-legend-item">
+              <span className="brain-force-legend-dot" style={{ background: getTypeColor(t) || getNodeDefaultColor() }} />
+              <span>{getTypeLabels()[t] || t}</span>
+            </div>
+          ))}
+          {legend.levels.map(l => (
+            <div key={`l${l}`} className="brain-force-legend-item">
+              <span className="brain-force-legend-dot" style={{ background: getLevelColor(l) || getNodeDefaultColor() }} />
+              <span>{getLevelLabels()[l] || l}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
