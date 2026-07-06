@@ -8,6 +8,7 @@ import semanticSearchWindowManager from "../ui/semantic/SemanticSearchWindowMana
 import literatureSearchWindowManager from "../ui/literature-search/LiteratureSearchWindowManager";
 import CrossDomainWindowManager from '../ui/cross-domain/CrossDomainWindowManager';
 import pipelineWindowManager from '../ui/pipeline/PipelineWindowManager';
+import paperGraphWindowManager from '../ui/paperGraph/PaperGraphWindowManager';
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -32,6 +33,10 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   openBrainDashboard: async (_ctx: ShortcutContext) => {
     await brainWindowManager.openBrain();
+  },
+
+  openPaperGraph: async (_ctx: ShortcutContext) => {
+    await paperGraphWindowManager.openPaperGraph();
   },
 
   openResearchDashboard: async (_ctx: ShortcutContext) => {

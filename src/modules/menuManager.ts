@@ -31,6 +31,7 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "sep-batch", type: "separator" },
   // ── Analysis & Actions ──
   { id: "extract-references", l10n: "menuitem-extract-references", action: "extractReferences", group: "analysis" },
+  { id: "build-graph", l10n: "menuitem-build-graph", action: "openPaperGraph", group: "analysis" },
   { id: "reset-citation-tracking", l10n: "menuitem-reset-citation-tracking", action: "resetCitationTracking", group: "analysis" },
   { id: "sep-analysis", type: "separator" },
   // ── Annotations ──
@@ -134,6 +135,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "sep-1", type: "separator" },
     // ── Knowledge ──
     { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
+    { id: "open-paper-graph", l10n: "tools-open-paper-graph", action: "openPaperGraph" },
     { id: "open-cross-domain", l10n: "tools-open-cross-domain", action: "openCrossDomainDiscovery" },
     { id: "sep-2", type: "separator" },
     // ── Research & Search ──
