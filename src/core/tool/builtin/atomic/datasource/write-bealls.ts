@@ -59,89 +59,6 @@ interface WriteContext {
   agentId?: string;
 }
 
-/**
- * Write a follow-up audit entry (and snapshot when applicable) inside a single
- * transaction. Called AFTER the underlying store mutation succeeds.
- *
- * `tableName` is passed in explicitly (instead of always reading from
- * TABLE_CONFIG) so the same helper can serve per-table ops.
- */
-async function writeAuditAndSnapshot(opts: {
-  ctx: WriteContext;
-  tableName: string;
-  operation: 'insert' | 'update' | 'delete' | 'clear' | 'import';
-  recordKey: string | null;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-  affectedCount: number;
-  /** When set, write a per-row snapshot with this reason before the audit row. */
-  snapshotReason?:
-    | 'pre-update'
-    | 'pre-clear'
-    | 'pre-import'
-    | 'pre-delete';
-  /**
-   * When true (clear / import), snapshot the entire current table state.
-   * Mutually exclusive with snapshotReason (per-row) in practice — callers
-   * pick one mode.
-   */
-  fullTableSnapshot?: boolean;
-  /**
-   * Pre-captured rows to write into the snapshot. Required for clear: by the
-   * time writeAuditAndSnapshot runs, store.clear has already wiped the rows,
-   * so we MUST capture them BEFORE clear and pass them in — otherwise the
-   * snapshot reflects the post-clear empty table and restoreSnapshot cannot
-   * recover the deleted data.
-   */
-  snapshotRows?: Array<Record<string, unknown>>;
-}): Promise<{ snapshotId: number | null }> {
-  const { writeAuditLog, writeSnapshot } = await import(
-    '../../../../data/utils/audit'
-  );
-
-  return Zotero.DB.executeTransaction(async () => {
-    let snapshotId: number | null = null;
-
-    if (opts.fullTableSnapshot) {
-      snapshotId = await writeSnapshot(
-        {
-          tableName: opts.tableName,
-          reason: opts.snapshotReason ?? 'pre-clear',
-          agentId: opts.ctx.agentId ?? null,
-          rows: opts.snapshotRows,
-        },
-        /* tx= */ true,
-      );
-    } else if (opts.snapshotReason && opts.before) {
-      snapshotId = await writeSnapshot(
-        {
-          tableName: opts.tableName,
-          reason: opts.snapshotReason,
-          agentId: opts.ctx.agentId ?? null,
-          rows: [opts.before],
-        },
-        /* tx= */ true,
-      );
-    }
-
-    await writeAuditLog(
-      {
-        agentId: opts.ctx.agentId ?? null,
-        operation: opts.operation,
-        tableName: opts.tableName,
-        recordKey: opts.recordKey,
-        before: opts.before ?? null,
-        after: opts.after ?? null,
-        affectedCount: opts.affectedCount,
-        snapshotId,
-      },
-      /* tx= */ true,
-    );
-
-    return { snapshotId };
-  });
-}
-
 function keyToString(key: Record<string, unknown>): string {
   return JSON.stringify(key);
 }
@@ -175,6 +92,9 @@ async function beallsInsert(args: {
     const { default: store } = await import('../../../../data/BeallsListStore');
     const result = await store.insert(args.table, args.record);
     if (result.status === 'inserted') {
+      const { writeAuditAndSnapshot } = await import(
+        '../../../../data/utils/audit'
+      );
       await writeAuditAndSnapshot({
         ctx: args,
         tableName: TABLE_CONFIG[args.table].name,
@@ -207,6 +127,9 @@ async function beallsUpdate(args: {
     const { default: store } = await import('../../../../data/BeallsListStore');
     const result = await store.updateByKey(args.table, args.key, args.changes);
     if (result.status === 'updated' && result.before) {
+      const { writeAuditAndSnapshot } = await import(
+        '../../../../data/utils/audit'
+      );
       await writeAuditAndSnapshot({
         ctx: args,
         tableName: TABLE_CONFIG[args.table].name,
@@ -239,6 +162,9 @@ async function beallsDelete(args: {
     const { default: store } = await import('../../../../data/BeallsListStore');
     const result = await store.deleteByKey(args.table, args.key);
     if (result.status === 'deleted' && result.before) {
+      const { writeAuditAndSnapshot } = await import(
+        '../../../../data/utils/audit'
+      );
       await writeAuditAndSnapshot({
         ctx: args,
         tableName: TABLE_CONFIG[args.table].name,
@@ -277,6 +203,9 @@ async function beallsClear(args: {
       `SELECT * FROM ${tableName} WHERE ${where}`,
     );
     const result = await store.clear(args.table, args.whereClause);
+    const { writeAuditAndSnapshot } = await import(
+      '../../../../data/utils/audit'
+    );
     const { snapshotId } = await writeAuditAndSnapshot({
       ctx: args,
       tableName,
@@ -392,6 +321,9 @@ export async function beallsClearAll(args: {
 
     // Then write snapshot + audit per table in separate follow-up transactions
     // (same pattern as the per-table clear — store already mutated the data).
+    const { writeAuditAndSnapshot } = await import(
+      '../../../../data/utils/audit'
+    );
     for (const t of tables) {
       const { snapshotId } = await writeAuditAndSnapshot({
         ctx: args,
@@ -539,6 +471,9 @@ export async function beallsImportRows(args: {
     // One audit row per affected table (operation='import').
     const tables: BeallsTable[] = ['journals', 'publishers', 'metrics'];
     const snapshotIds: Record<string, number | null> = {};
+    const { writeAuditAndSnapshot } = await import(
+      '../../../../data/utils/audit'
+    );
     for (const t of tables) {
       const { snapshotId } = await writeAuditAndSnapshot({
         ctx: args,

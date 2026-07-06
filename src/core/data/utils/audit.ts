@@ -112,6 +112,93 @@ export async function writeSnapshot(
 }
 
 /**
+ * Write an audit entry (and snapshot when applicable) inside a single
+ * transaction. Called AFTER the underlying store mutation succeeds.
+ *
+ * Extracted from the per-datasource write tools (jcr/cass/warning/bealls),
+ * which each previously carried a local copy — byte-identical for jcr/cass/
+ * warning (modulo the TABLE constant) and parameterized for bealls. The
+ * unified signature takes `tableName` explicitly so the same helper serves
+ * single-table and multi-table datasources.
+ *
+ * Why a follow-up transaction (not wrapping the mutation): the underlying
+ * Store methods (insert / updateByKey / deleteByKey / clear / importRows) each
+ * open their OWN transaction, and Zotero DB forbids nested executeTransaction.
+ * The mutation runs first, then snapshot + audit log run together here. This
+ * leaves a tiny window where the write succeeded but the audit row is missing;
+ * the trade-off is documented in the plan and accepted for simplicity.
+ *
+ * `before` is the pre-image of the affected row (populates both the snapshot
+ * when given and the audit `before`). `after` is the post-image (or null for
+ * delete/clear).
+ *
+ * For clear: `snapshotRows` MUST be captured BEFORE store.clear runs and passed
+ * in — by the time this helper executes the rows are already wiped, so without
+ * the pre-captured copy the snapshot would reflect the post-clear empty table
+ * and restoreSnapshot could not recover the deleted data.
+ */
+export async function writeAuditAndSnapshot(opts: {
+  ctx: { agentId?: string };
+  tableName: string;
+  operation: 'insert' | 'update' | 'delete' | 'clear' | 'import';
+  recordKey: string | null;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  affectedCount: number;
+  /** When set, write a per-row snapshot with this reason before the audit row. */
+  snapshotReason?: 'pre-update' | 'pre-clear' | 'pre-import' | 'pre-delete';
+  /**
+   * When true (clear / import), snapshot whole-table state. Mutually exclusive
+   * with per-row snapshotReason in practice — callers pick one mode.
+   */
+  fullTableSnapshot?: boolean;
+  /** Pre-captured rows for the snapshot (see clear caveat above). */
+  snapshotRows?: Array<Record<string, unknown>>;
+}): Promise<{ snapshotId: number | null }> {
+  return Zotero.DB.executeTransaction(async () => {
+    let snapshotId: number | null = null;
+
+    if (opts.fullTableSnapshot) {
+      snapshotId = await writeSnapshot(
+        {
+          tableName: opts.tableName,
+          reason: opts.snapshotReason ?? 'pre-clear',
+          agentId: opts.ctx.agentId ?? null,
+          rows: opts.snapshotRows,
+        },
+        /* tx= */ true,
+      );
+    } else if (opts.snapshotReason && opts.before) {
+      snapshotId = await writeSnapshot(
+        {
+          tableName: opts.tableName,
+          reason: opts.snapshotReason,
+          agentId: opts.ctx.agentId ?? null,
+          rows: [opts.before],
+        },
+        /* tx= */ true,
+      );
+    }
+
+    await writeAuditLog(
+      {
+        agentId: opts.ctx.agentId ?? null,
+        operation: opts.operation,
+        tableName: opts.tableName,
+        recordKey: opts.recordKey,
+        before: opts.before ?? null,
+        after: opts.after ?? null,
+        affectedCount: opts.affectedCount,
+        snapshotId,
+      },
+      /* tx= */ true,
+    );
+
+    return { snapshotId };
+  });
+}
+
+/**
  * Restore rows from a snapshot.
  *
  * - For full-table snapshots (reason='pre-clear' / 'pre-import' with no `rows`):

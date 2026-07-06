@@ -33,89 +33,6 @@ interface WriteContext {
   sessionId?: string;
 }
 
-/**
- * Write an audit entry (and snapshot when `snapshotReason` is provided) inside
- * a single transaction. Called AFTER the underlying store mutation succeeds.
- *
- * `before` is the pre-image of the affected row (used to populate both the
- * snapshot when given, and the audit row). `after` is the post-image (or null
- * for delete/clear).
- */
-async function writeAuditAndSnapshot(opts: {
-  ctx: WriteContext;
-  operation: 'insert' | 'update' | 'delete' | 'clear' | 'import';
-  recordKey: string | null;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-  affectedCount: number;
-  /** When set, write a per-row snapshot with this reason before the audit row. */
-  snapshotReason?:
-    | 'pre-update'
-    | 'pre-clear'
-    | 'pre-import'
-    | 'pre-delete';
-  /**
-   * When true (clear / import), snapshot the entire current table state.
-   * Mutually exclusive with snapshotReason (per-row) in practice — callers
-   * pick one mode.
-   */
-  fullTableSnapshot?: boolean;
-  /**
-   * Pre-captured rows to write into the snapshot. Required for clear: by the
-   * time writeAuditAndSnapshot runs, store.clear has already wiped the rows,
-   * so we MUST capture them BEFORE clear and pass them in — otherwise the
-   * snapshot reflects the post-clear empty table and restoreSnapshot cannot
-   * recover the deleted data.
-   */
-  snapshotRows?: Array<Record<string, unknown>>;
-}): Promise<{ snapshotId: number | null }> {
-  const { writeAuditLog, writeSnapshot } = await import(
-    '../../../../data/utils/audit'
-  );
-
-  return Zotero.DB.executeTransaction(async () => {
-    let snapshotId: number | null = null;
-
-    if (opts.fullTableSnapshot) {
-      snapshotId = await writeSnapshot(
-        {
-          tableName: TABLE,
-          reason: opts.snapshotReason ?? 'pre-clear',
-          agentId: opts.ctx.agentId ?? null,
-          rows: opts.snapshotRows,
-        },
-        /* tx= */ true,
-      );
-    } else if (opts.snapshotReason && opts.before) {
-      snapshotId = await writeSnapshot(
-        {
-          tableName: TABLE,
-          reason: opts.snapshotReason,
-          agentId: opts.ctx.agentId ?? null,
-          rows: [opts.before],
-        },
-        /* tx= */ true,
-      );
-    }
-
-    await writeAuditLog(
-      {
-        agentId: opts.ctx.agentId ?? null,
-        operation: opts.operation,
-        tableName: TABLE,
-        recordKey: opts.recordKey,
-        before: opts.before ?? null,
-        after: opts.after ?? null,
-        affectedCount: opts.affectedCount,
-        snapshotId,
-      },
-      /* tx= */ true,
-    );
-
-    return { snapshotId };
-  });
-}
-
 function keyToString(key: { jcr_year: number; journal_name: string }): string {
   return JSON.stringify(key);
 }
@@ -130,8 +47,12 @@ export async function jcrInsert(
     const { default: store } = await import('../../../../data/JCRStore');
     const result = await store.insert(args.record as any);
     if (result.status === 'inserted') {
+      const { writeAuditAndSnapshot } = await import(
+        '../../../../data/utils/audit'
+      );
       await writeAuditAndSnapshot({
         ctx: args,
+        tableName: TABLE,
         operation: 'insert',
         recordKey: JSON.stringify(pickKey(args.record)),
         after: args.record,
@@ -162,8 +83,12 @@ export async function jcrUpdate(
     const { default: store } = await import('../../../../data/JCRStore');
     const result = await store.updateByKey(args.key, args.changes);
     if (result.status === 'updated' && result.before) {
+      const { writeAuditAndSnapshot } = await import(
+        '../../../../data/utils/audit'
+      );
       await writeAuditAndSnapshot({
         ctx: args,
+        tableName: TABLE,
         operation: 'update',
         recordKey: keyToString(args.key),
         before: result.before as Record<string, unknown>,
@@ -192,8 +117,12 @@ export async function jcrDelete(
     const { default: store } = await import('../../../../data/JCRStore');
     const result = await store.deleteByKey(args.key);
     if (result.status === 'deleted' && result.before) {
+      const { writeAuditAndSnapshot } = await import(
+        '../../../../data/utils/audit'
+      );
       await writeAuditAndSnapshot({
         ctx: args,
+        tableName: TABLE,
         operation: 'delete',
         recordKey: keyToString(args.key),
         before: result.before as Record<string, unknown>,
@@ -231,8 +160,12 @@ export async function jcrClear(
       `SELECT * FROM ${TABLE} WHERE ${where}`,
     );
     const result = await store.clear(args.whereClause);
+    const { writeAuditAndSnapshot } = await import(
+      '../../../../data/utils/audit'
+    );
     const { snapshotId } = await writeAuditAndSnapshot({
       ctx: args,
+      tableName: TABLE,
       operation: 'clear',
       recordKey: args.whereClause ?? null,
       affectedCount: result.deleted,
@@ -330,8 +263,12 @@ export async function jcrImportRows(
 
     const { default: store } = await import('../../../../data/JCRStore');
     const result = await store.importRows(rows as any);
+    const { writeAuditAndSnapshot } = await import(
+      '../../../../data/utils/audit'
+    );
     const { snapshotId } = await writeAuditAndSnapshot({
       ctx: args,
+      tableName: TABLE,
       operation: 'import',
       recordKey: null,
       affectedCount: result.inserted,
