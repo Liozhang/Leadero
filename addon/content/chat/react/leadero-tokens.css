@@ -407,6 +407,22 @@
   --card-padding: var(--space-4);
   --card-hover-border: var(--fill-tertiary);
   --card-hover-shadow: var(--shadow-md);
+
+  /* ── Layer 3: Component（T2：scrollbar/spinner/dialog）── */
+  /* Scrollbar */
+  --scrollbar-width: 6px;
+  --scrollbar-thumb: var(--fill-quinary);
+  --scrollbar-thumb-hover: var(--fill-quarternary);
+  --scrollbar-radius: 3px;
+  /* Spinner */
+  --spinner-size: var(--icon-md);
+  --spinner-border: var(--fill-quinary);
+  --spinner-top: var(--accent-blue);
+  /* Dialog */
+  --dialog-overlay-bg: var(--overlay-bg);
+  --dialog-bg: var(--material-sidepane);
+  --dialog-radius: var(--radius-xl);
+  --dialog-padding: var(--space-6);
 }
 
 /* ==================== Dark mode adapter overrides ==================== */
