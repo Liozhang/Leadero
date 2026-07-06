@@ -85,6 +85,8 @@ export interface BrainStats {
   processedItems: number;
   totalLibraryItems: number;
   recentNew: number; // new in last 7 days
+  relationsNew?: number; // relations new in last 7 days
+  processedThisWeek?: number; // items successfully processed in last 7 days
   byDomain: Record<string, number>;
   byLevel: Record<BrainLevel, number>;
   byKnowledgeType: Record<string, number>;

@@ -35,7 +35,7 @@ export function BrainOverview({
   onSetExtractionProgress: (p: ExtractionProgress) => void;
   onSetExtractionResult: (r: ExtractionResult | null) => void;
 }): React.ReactElement {
-  const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, byDomain: {}, byLevel: {} };
+  const s = stats ?? { totalKnowledge: 0, totalRelations: 0, processedItems: 0, totalLibraryItems: 0, recentNew: 0, relationsNew: 0, processedThisWeek: 0, byDomain: {}, byLevel: {} };
   const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0);
   const pct = s.totalKnowledge > 0 ? Math.round((l3plus / s.totalKnowledge) * 100) : 0;
   const domainCount = Object.keys(s.byDomain || {}).length;
@@ -50,17 +50,26 @@ export function BrainOverview({
       <div className="brain-stats-grid">
         <div className="leadero-stat-card primary">
           <span className="stat-label">{getString('brain-stat-total')}</span>
-          <span className="stat-value">{s.totalKnowledge}</span>
+          <span className="stat-value">
+            {s.totalKnowledge}
+            {s.recentNew > 0 && <span className="stat-weekly">+{s.recentNew}</span>}
+          </span>
           <span className="stat-sub">{getString('brain-stat-recent-new', { count: s.recentNew })}</span>
         </div>
         <div className="leadero-stat-card">
           <span className="stat-label">{getString('brain-stat-relations')}</span>
-          <span className="stat-value">{s.totalRelations}</span>
+          <span className="stat-value">
+            {s.totalRelations}
+            {(s.relationsNew ?? 0) > 0 && <span className="stat-weekly">+{s.relationsNew}</span>}
+          </span>
           <span className="stat-sub">{getString('brain-stat-domains-count', { count: domainCount })}</span>
         </div>
         <div className="leadero-stat-card">
           <span className="stat-label">{getString('brain-stat-processed')}</span>
-          <span className="stat-value">{s.processedItems}</span>
+          <span className="stat-value">
+            {s.processedItems}
+            {(s.processedThisWeek ?? 0) > 0 && <span className="stat-weekly">+{s.processedThisWeek}</span>}
+          </span>
           <span className="stat-sub">{getString('brain-stat-total-items', { count: s.totalLibraryItems })}</span>
         </div>
         <div className="leadero-stat-card">

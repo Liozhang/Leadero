@@ -14,6 +14,8 @@ export interface BrainStats {
   processedItems: number;
   totalLibraryItems: number;
   recentNew: number;
+  relationsNew?: number;
+  processedThisWeek?: number;
   byDomain: Record<string, number>;
   byLevel: Record<string, number>;
 }

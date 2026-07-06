@@ -752,7 +752,8 @@ class AcademicBrainStore {
 
   async getStats(): Promise<BrainStats> {
     try {
-      const [knowledgeRows, relationRows, processedRows, libraryRows, recentRows] =
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const [knowledgeRows, relationRows, processedRows, libraryRows, recentRows, recentRelationRows, processedWeekRows] =
         await Promise.all([
           Zotero.DB.queryAsync(
             `SELECT domain, level, knowledge_type, COUNT(*) as count FROM leadero_academic_knowledge GROUP BY domain, level, knowledge_type`,
@@ -768,7 +769,15 @@ class AcademicBrainStore {
           ),
           Zotero.DB.queryAsync(
             `SELECT COUNT(*) as count FROM leadero_academic_knowledge WHERE created_at > ?`,
-            [Date.now() - 7 * 24 * 60 * 60 * 1000],
+            [weekAgo],
+          ),
+          Zotero.DB.queryAsync(
+            `SELECT COUNT(*) as count FROM leadero_knowledge_relations WHERE created_at > ?`,
+            [weekAgo],
+          ),
+          Zotero.DB.queryAsync(
+            `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success' AND processed_at > ?`,
+            [weekAgo],
           ),
         ]);
 
@@ -793,6 +802,8 @@ class AcademicBrainStore {
         processedItems: processedRows?.[0]?.count ?? 0,
         totalLibraryItems: libraryRows?.[0]?.count ?? 0,
         recentNew: recentRows?.[0]?.count ?? 0,
+        relationsNew: recentRelationRows?.[0]?.count ?? 0,
+        processedThisWeek: processedWeekRows?.[0]?.count ?? 0,
         byDomain,
         byLevel,
         byKnowledgeType,
@@ -804,6 +815,8 @@ class AcademicBrainStore {
         processedItems: 0,
         totalLibraryItems: 0,
         recentNew: 0,
+        relationsNew: 0,
+        processedThisWeek: 0,
         byDomain: {},
         byLevel: {} as Record<BrainLevel, number>,
         byKnowledgeType: {},

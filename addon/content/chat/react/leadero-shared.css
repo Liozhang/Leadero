@@ -493,6 +493,15 @@
   font-weight: 500;
 }
 
+.leadero-root .leadero-stat-card .stat-weekly {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--accent-green);
+  margin-left: var(--space-1-5);
+  vertical-align: middle;
+}
+
 /* ── Pagination ── */
 .leadero-root .leadero-pagination {
   display: flex;
