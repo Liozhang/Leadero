@@ -17,6 +17,7 @@ import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
 import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
 import { LiteratureSearchDashboard } from './components/LiteratureSearch/LiteratureSearchDashboard';
 import PipelineDashboard from './components/Pipeline/PipelineDashboard';
+import { CrossDomainPane } from './components/CrossDomain/CrossDomainPane';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { loadKatexStyles } from './utils/loadKatexStyles';
@@ -302,6 +303,12 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       if (e.data?.type === 'leadero-pipeline-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-pipeline-init',
           <PipelineDashboard />, getString('error-pipeline-render'));
+        return;
+      }
+      // Cross-Domain Discovery init
+      if (e.data?.type === 'leadero-cross-domain-init') {
+        mountDashboard(root, store, cleanup, e, 'leadero-cross-domain-init',
+          <CrossDomainPane />, getString('error-discovery-render'));
         return;
       }
       // Chat init

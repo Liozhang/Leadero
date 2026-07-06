@@ -37,8 +37,8 @@ export const sidebarVisibleAtom = atom<boolean>(false);
 /** Session ID currently open in sidebar chat view (null = show session list) */
 export const sidebarChatSessionIdAtom = atom<string | null>(null);
 
-/** Sidebar view: 'chat' = session list/chat, 'recommend' = recommendation panel, 'cross-domain' = cross-domain discovery */
-export const sidebarViewAtom = atom<'chat' | 'recommend' | 'cross-domain'>('chat');
+/** Sidebar view: 'chat' = session list/chat, 'recommend' = recommendation panel */
+export const sidebarViewAtom = atom<'chat' | 'recommend'>('chat');
 
 /** Soul configurations list (loaded once) */
 export const soulsAtom = atom<SoulConfig[]>([]);

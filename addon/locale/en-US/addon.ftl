@@ -1059,6 +1059,7 @@ menuitem-quick-actions = Quick Actions
 menuitem-check-retraction = Check Retraction
 
 tools-open-brain = Academic Brain
+tools-open-cross-domain = Cross-Domain Discovery
 tools-open-research = Deep Research
 tools-open-usage = Usage Statistics
 
@@ -2158,6 +2159,9 @@ brain-dash-title = Academic Brain
 
 leadero-brain-window =
     .title = Leadero Academic Brain
+
+leadero-cross-domain-window =
+    .title = Cross-Domain Discovery
 
 leadero-research-window =
     .title = Leadero Deep Research

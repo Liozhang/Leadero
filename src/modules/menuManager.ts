@@ -134,6 +134,7 @@ export function registerToolsMenu(win: Window): void {
     { id: "sep-1", type: "separator" },
     // ── Knowledge ──
     { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
+    { id: "open-cross-domain", l10n: "tools-open-cross-domain", action: "openCrossDomainDiscovery" },
     { id: "sep-2", type: "separator" },
     // ── Research & Search ──
     { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },

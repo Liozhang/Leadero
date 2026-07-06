@@ -1055,6 +1055,7 @@ menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 检查撤稿
 
 tools-open-brain = 学术脑
+tools-open-cross-domain = 跨领域发现
 tools-open-research = 深度研究
 tools-open-usage = 用量统计
 
@@ -2142,6 +2143,9 @@ reading-empty-tab = 该视图暂无数据
 
 leadero-brain-window =
     .title = Leadero 学术脑
+
+leadero-cross-domain-window =
+    .title = Leadero 跨领域发现
 
 leadero-research-window =
     .title = Leadero 深度研究

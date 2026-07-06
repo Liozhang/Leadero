@@ -172,9 +172,6 @@ export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
           <button className="new-session-btn" onClick={() => setSidebarView('recommend')}>
             {getString('recommend-panel-button')}
           </button>
-          <button className="new-session-btn" onClick={() => setSidebarView('cross-domain')}>
-            {getString('cd-title')}
-          </button>
           <button className="new-session-btn" onClick={handleNewSession}>
             <PlusIcon size={ICON.base} />
             {getString('chat-sidebar-new-session')}

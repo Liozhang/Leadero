@@ -6,10 +6,16 @@ import discoveryWindowManager from "../ui/discovery/DiscoveryWindowManager";
 import trackingWindowManager from "../ui/tracking/TrackingWindowManager";
 import semanticSearchWindowManager from "../ui/semantic/SemanticSearchWindowManager";
 import literatureSearchWindowManager from "../ui/literature-search/LiteratureSearchWindowManager";
-import pipelineWindowManager from "../ui/pipeline/PipelineWindowManager";
+import CrossDomainWindowManager from '../ui/cross-domain/CrossDomainWindowManager';
+import pipelineWindowManager from '../ui/pipeline/PipelineWindowManager';
+
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
     await _ctx.chatWindowManager.openChat();
+  },
+
+  openCrossDomainDiscovery: async (_ctx: ShortcutContext) => {
+    await CrossDomainWindowManager.openCrossDomain();
   },
 
   semanticSearch: async (_ctx: ShortcutContext) => {

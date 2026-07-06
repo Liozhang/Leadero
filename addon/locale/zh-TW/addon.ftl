@@ -1036,6 +1036,7 @@ menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 檢查撤回
 
 tools-open-brain = 學術腦
+tools-open-cross-domain = 跨領域發現
 tools-open-usage = 用量統計
 
 # ── Item Pane: Paper Graph Section ──
@@ -2160,6 +2161,9 @@ reading-empty-tab = 該檢視暫無資料
 
 leadero-brain-window =
     .title = Leadero 學術腦
+
+leadero-cross-domain-window =
+    .title = Leadero 跨領域發現
 
 leadero-research-window =
     .title = Leadero 深度研究
