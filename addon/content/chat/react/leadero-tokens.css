@@ -348,7 +348,7 @@
 
     /* ── Literature Search 补全：暗色下 ring 提亮、yellow-text 可见 ── */
     --accent-blue-ring:   rgba(92, 196, 240, 0.25);
-    --accent-yellow-text: #fbbf24;
+    --accent-yellow-text: #d4a574;
 
     /* ── 边界消融补全：tint token 暗色 override（原无 override，暗背景上偏淡）── */
     --accent-blue-faint:  rgba(92, 196, 240, 0.08);
@@ -370,9 +370,9 @@
     --accent-blue-dark:    #4fc3f7;
 
     /* ── Brand 暗色:提亮主色、加深 alpha 占比(参照 accent 暗色策略)── */
-    --leadero-brand: #e8a3a7;
-    --leadero-brand-bg: rgba(232, 163, 167, 0.18);
-    --leadero-brand-light: rgba(232, 163, 167, 0.22);
+    --leadero-brand: #d97078;
+    --leadero-brand-bg: rgba(217, 112, 120, 0.18);
+    --leadero-brand-light: rgba(217, 112, 120, 0.22);
 
     /* ── Discovery entity bg 暗色:提亮到 0.20(参照 accent 暗色)── */
     --discovery-researcher-bg: rgba(59, 130, 246, 0.20);
