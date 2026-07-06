@@ -144,13 +144,13 @@
 }
 
 .leadero-root .brain-seed-chip:hover {
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-light);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .brain-seed-chip.selected {
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-light);
+  color: var(--accent-caramel);
   font-weight: 500;
 }
 
@@ -295,7 +295,7 @@
 }
 
 .leadero-root .brain-cm-row.selected {
-  background: var(--accent-blue-subtle);
+  background: var(--accent-caramel-light);
 }
 
 .leadero-root .brain-cm-row .cm-name {
@@ -367,12 +367,12 @@
 }
 
 .leadero-root .brain-extraction-mode.active {
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-light);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .brain-extraction-mode input[type="radio"] {
-  accent-color: var(--accent-blue);
+  accent-color: var(--accent-caramel);
   margin: 0;
 }
 
@@ -396,7 +396,7 @@
 
 .leadero-root .brain-extraction-mode.active .brain-extraction-count {
   background: var(--brain-extract-count-bg);
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .brain-extraction-collections {
@@ -425,11 +425,11 @@
 }
 
 .leadero-root .brain-extraction-collection-item.selected {
-  background: var(--accent-blue-subtle);
+  background: var(--accent-caramel-light);
 }
 
 .leadero-root .brain-extraction-collection-item input[type="checkbox"] {
-  accent-color: var(--accent-blue);
+  accent-color: var(--accent-caramel);
   margin: 0;
   flex-shrink: 0;
 }
@@ -452,7 +452,7 @@
 }
 
 .leadero-root .brain-extraction-collection-item.selected .brain-collection-stats {
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .brain-extraction-empty {
@@ -475,7 +475,7 @@
 
 .leadero-root .brain-extraction-progress-fill {
   height: 100%;
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
   border-radius: 999px;
   transition: width 0.3s ease;
 }

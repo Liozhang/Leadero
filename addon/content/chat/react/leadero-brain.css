@@ -98,8 +98,8 @@
 }
 
 .leadero-root .brain-nav-item.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: 600;
 }
 
@@ -188,7 +188,7 @@
 .leadero-root .brain-progress-fill {
   height: 100%;
   border-radius: var(--radius-sm);
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
   transition: width 0.3s ease;
 }
 
@@ -339,8 +339,8 @@
   /* border removed - spacing only */
 }
 .leadero-root .brain-view-toggle-btn.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
 }
 .leadero-root .brain-view-toggle-btn:hover:not(.active) {
   background: var(--fill-senary);
@@ -572,17 +572,17 @@
 
 .leadero-root .lens-inquiry-create-btn {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--accent-blue);
+  border: 1px solid var(--accent-caramel);
   border-radius: var(--radius-md);
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
   font-size: var(--text-base);
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 
 .leadero-root .lens-inquiry-create-btn:hover {
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
   color: var(--material-background);
 }
 
@@ -607,8 +607,8 @@
 }
 
 .leadero-root .lens-aggregate-tab.active {
-  background: var(--accent-blue-subtle);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-light);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .lens-contradiction-list {

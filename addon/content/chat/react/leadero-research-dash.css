@@ -78,8 +78,8 @@
 }
 
 .leadero-root .research-dash-filter.active {
-  color: var(--accent-blue);
-  background: var(--accent-blue-bg);
+  color: var(--accent-caramel);
+  background: var(--accent-caramel-bg);
   font-weight: 600;
 }
 
@@ -113,11 +113,11 @@
 }
 
 .leadero-root .research-dash-task:hover {
-  background: var(--accent-blue-bg);
+  background: var(--accent-caramel-bg);
 }
 
 .leadero-root .research-dash-task.selected {
-  background: var(--accent-blue-medium);
+  background: var(--accent-caramel-ring);
 }
 
 .leadero-root .research-dash-task-status {
@@ -128,7 +128,7 @@
 }
 
 .leadero-root .research-dash-task-status-running {
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .research-dash-task-status-paused {
@@ -321,8 +321,8 @@
 }
 
 .leadero-root .research-dash-report-tab.active {
-  background: var(--accent-blue-medium);
-  color: var(--accent-blue);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: 500;
 }
 
@@ -509,7 +509,7 @@
 }
 
 /* ── TintedIcon 状态 variants(Research TaskCard 四态 + pending) ── */
-.leadero-root .leadero-tinted-icon-running { background: var(--accent-blue-bg); color: var(--accent-blue); }
+.leadero-root .leadero-tinted-icon-running { background: var(--accent-caramel-bg); color: var(--accent-caramel); }
 .leadero-root .leadero-tinted-icon-completed { background: var(--accent-green-bg); color: var(--accent-green); }
 .leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red); }
 .leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }

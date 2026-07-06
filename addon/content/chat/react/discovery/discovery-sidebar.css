@@ -70,8 +70,8 @@
 }
 
 .leadero-root .discovery-nav-overview.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: 600;
 }
 
@@ -108,8 +108,8 @@
 }
 
 .leadero-root .discovery-nav-item.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: 600;
 }
 
@@ -130,7 +130,7 @@
 }
 
 .leadero-root .discovery-nav-item.active .discovery-nav-count {
-  color: var(--accent-blue);
+  color: var(--leadero-brand);
 }
 
 /* ── Footer stats ── */

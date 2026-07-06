@@ -279,7 +279,7 @@
   transition: background var(--transition-fast);
 }
 .leadero-root .tracking-freq-option.selected {
-  background: var(--accent-blue-bg);
+  background: var(--accent-caramel-bg);
 }
 .leadero-root .tracking-freq-option input[type="radio"] {
   margin: 0;
@@ -395,7 +395,7 @@
   z-index: 1;
 }
 .leadero-root .tracking-timeline-dot.major { background: var(--accent-red); }
-.leadero-root .tracking-timeline-dot.minor { background: var(--accent-blue); }
+.leadero-root .tracking-timeline-dot.minor { background: var(--accent-caramel); }
 .leadero-root .tracking-timeline-dot.trivial { background: var(--fill-tertiary); }
 
 .leadero-root .tracking-timeline-content {
@@ -415,7 +415,7 @@
   width: var(--space-1);
   height: var(--space-1);
   border-radius: 50%;
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
 }
 
 .leadero-root .tracking-timeline-desc {

@@ -305,6 +305,7 @@
   --accent-caramel-bg: rgba(180, 83, 9, 0.08);
   --accent-caramel-light: rgba(180, 83, 9, 0.12);
   --accent-caramel-ring: rgba(180, 83, 9, 0.20);
+  --accent-caramel-faint: rgba(180, 83, 9, 0.03);
 
   /* ── Container sizes ── */
   --graph-force-height: 500px;
@@ -383,10 +384,13 @@
     --accent-blue-dark:    #4fc3f7;
 
     /* ── Caramel 暗色(交互主色):参照 accent-blue 暗色策略提亮 ── */
-    --accent-caramel:       #d97706;
-    --accent-caramel-bg:    rgba(217, 119, 6, 0.18);
-    --accent-caramel-light: rgba(217, 119, 6, 0.22);
-    --accent-caramel-ring:  rgba(217, 119, 6, 0.30);
+    --accent-caramel:        #d97706;
+    --accent-caramel-hover:  #b45309;
+    --accent-caramel-active: #96420a;
+    --accent-caramel-bg:     rgba(217, 119, 6, 0.18);
+    --accent-caramel-light:  rgba(217, 119, 6, 0.22);
+    --accent-caramel-ring:   rgba(217, 119, 6, 0.30);
+    --accent-caramel-faint:  rgba(217, 119, 6, 0.08);
 
     /* ── Brand 暗色:提亮主色、加深 alpha 占比(参照 accent 暗色策略)── */
     --leadero-brand: #d97078;

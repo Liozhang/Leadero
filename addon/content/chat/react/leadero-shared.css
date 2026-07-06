@@ -528,8 +528,8 @@
 }
 
 .leadero-root .leadero-pagination button.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
   font-weight: 500;
 }
 
@@ -717,8 +717,8 @@
 .leadero-root .error-boundary-retry {
   padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-md);
-  border: 1px solid var(--accent-blue);
-  background: var(--accent-blue);
+  border: 1px solid var(--accent-caramel);
+  background: var(--accent-caramel);
   color: var(--text-on-accent);
   cursor: pointer;
   font-size: var(--text-base);

@@ -158,7 +158,7 @@
 }
 
 .leadero-root .discovery-wizard-step.active .step-number {
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
   color: var(--text-on-accent);
 }
 
@@ -380,8 +380,8 @@
 }
 
 .leadero-root .discovery-wizard-config-btn.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
   font-weight: 500;
 }
 

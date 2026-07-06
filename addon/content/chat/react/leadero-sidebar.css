@@ -10,7 +10,7 @@
 .leadero-root .sidebar-title { font-size: var(--text-lg); font-weight: 600; font-family: var(--font-display); color: var(--leadero-brand); }
 .leadero-root .new-session-btn {
   display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-md);
-  border: none; background: var(--accent-blue); color: var(--text-on-accent); font-size: var(--text-base); font-weight: 500; cursor: pointer;
+  border: none; background: var(--accent-caramel); color: var(--text-on-accent); font-size: var(--text-base); font-weight: 500; cursor: pointer;
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
 .leadero-root .new-session-btn:hover { filter: brightness(0.85); transform: translateY(-1px); }
@@ -49,7 +49,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .soul-select-option:hover { background-color: var(--fill-quinary); }
-.leadero-root .soul-select-option.selected { color: var(--accent-blue); }
+.leadero-root .soul-select-option.selected { color: var(--accent-caramel); }
 .leadero-root .soul-option-name { font-size: var(--text-base); font-weight: 500; }
 .leadero-root .soul-option-desc { font-size: var(--text-xs); color: var(--fill-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .soul-option-tags { font-size: var(--text-xs); color: var(--fill-secondary); }
@@ -200,12 +200,12 @@
   border-radius: var(--radius-xs); flex-shrink: 0; margin-right: var(--space-1-5); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
-.leadero-root .batch-checkbox:hover { border-color: var(--accent-blue); }
+.leadero-root .batch-checkbox:hover { border-color: var(--accent-caramel-ring); }
 .leadero-root .batch-checkbox.checked {
-  background: var(--accent-blue); border-color: var(--accent-blue); color: var(--text-on-accent);
+  background: var(--accent-caramel); border-color: var(--accent-caramel); color: var(--text-on-accent);
 }
-.leadero-root .session-item.batch-selected { background-color: var(--accent-blue-light); }
-.leadero-root .session-item.batch-selected:hover { background-color: var(--accent-blue-soft); }
+.leadero-root .session-item.batch-selected { background-color: var(--accent-caramel-light); }
+.leadero-root .session-item.batch-selected:hover { background-color: var(--accent-caramel-ring); }
 
 /* ── Session dimmed state (deleting / skeleton) ── */
 .leadero-root .session-dimmed {
@@ -277,7 +277,7 @@
 .leadero-root .option { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); color: var(--fill-primary); cursor: pointer; }
 .leadero-root .option:hover { background-color: var(--fill-quinary); }
 .leadero-root .option:active { background-color: var(--fill-senary); }
-.leadero-root .option.selected { color: var(--accent-blue); font-weight: 500; }
+.leadero-root .option.selected { color: var(--accent-caramel); font-weight: 500; }
 .leadero-root .option-group-label { padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: 600; color: var(--fill-tertiary); text-transform: uppercase; }
 
 /* ==================== Translate Panel ==================== */

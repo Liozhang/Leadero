@@ -27,7 +27,7 @@
 }
 
 .leadero-root .discovery-timeline-dot.discovery {
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
 }
 
 .leadero-root .discovery-timeline-dot.milestone {
@@ -39,7 +39,7 @@
 }
 
 .leadero-root .discovery-timeline-dot.insight {
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
 }
 
 .leadero-root .discovery-timeline-dot.update {

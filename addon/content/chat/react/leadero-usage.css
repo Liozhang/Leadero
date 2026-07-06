@@ -83,12 +83,12 @@
 
 /* Reuse leadero-btn system */
 .leadero-root .usage-options-bar .leadero-btn.active {
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
   color: var(--text-on-accent);
 }
 
 .leadero-root .usage-range-bar .leadero-btn.active {
-  background: var(--accent-blue);
+  background: var(--accent-caramel);
   color: var(--text-on-accent);
 }
 
@@ -428,7 +428,7 @@
 }
 
 .leadero-root .usage-dashboard-tab.active {
-  background: var(--accent-blue-bg);
+  background: var(--leadero-brand-bg);
   color: var(--fill-primary);
   font-weight: 600;
 }

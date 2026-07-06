@@ -47,7 +47,7 @@
 .leadero-root .status-text { color: var(--fill-secondary); }
 .leadero-root .status-context-warning { color: var(--accent-yellow); font-size: var(--text-2xs); }
 .leadero-root .status-dot { width: var(--icon-xs); height: var(--icon-xs); border-radius: 50%; flex-shrink: 0; }
-.leadero-root .status-dot.thinking { background-color: var(--accent-blue); animation: leadero-live-pulse 1.5s ease-in-out infinite; }
+.leadero-root .status-dot.thinking { background-color: var(--accent-caramel); animation: leadero-live-pulse 1.5s ease-in-out infinite; }
 .leadero-root .status-dot.approving { background-color: var(--accent-yellow); animation: leadero-live-pulse 2s ease-in-out infinite; }
 .leadero-root .status-dot.error { background-color: var(--accent-red); }
 .leadero-root .status-dot.idle { background-color: var(--fill-quarternary); }
@@ -118,7 +118,7 @@
   background-color: var(--fill-senary); color: var(--fill-primary);
 }
 .leadero-root .toolbar-accordion-header.expanded {
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
 }
 .leadero-root .toolbar-accordion-chevron {
   display: flex; align-items: center; justify-content: center;
@@ -126,7 +126,7 @@
   transition: transform var(--transition-fast);
 }
 .leadero-root .toolbar-accordion-header.expanded .toolbar-accordion-chevron {
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
 }
 .leadero-root .toolbar-accordion-title { flex: 1; }
 /* ===== Accordion body (expandable content area) ===== */
@@ -147,13 +147,13 @@
   cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
 }
 .leadero-root .toolbar-option:hover { background-color: var(--fill-senary); }
-.leadero-root .toolbar-option.active { color: var(--accent-blue); font-weight: 600; }
+.leadero-root .toolbar-option.active { color: var(--accent-caramel); font-weight: 600; }
 .leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: 0.6; }
 .leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
 .leadero-root .toolbar-option-disabled-tag {
   margin-left: var(--space-1); font-size: var(--text-2xs); color: var(--fill-tertiary); font-style: italic;
 }
-.leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-blue); color: var(--accent-blue); }
+.leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-caramel); color: var(--accent-caramel); }
 .leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .toolbar-divider { height: 1px; background: var(--fill-quinary); margin: var(--space-1) var(--space-2); }
 .leadero-root .toolbar-icon-btn {
@@ -162,7 +162,7 @@
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 .leadero-root .toolbar-icon-btn:hover { color: var(--fill-primary); background-color: var(--fill-senary); }
-.leadero-root .toolbar-icon-btn.active { color: var(--accent-blue); background-color: var(--accent-blue-bg); }
+.leadero-root .toolbar-icon-btn.active { color: var(--accent-caramel); background-color: var(--accent-caramel-bg); }
 
 /* ==================== Toolbar Row (toolbar + model switch) ==================== */
 .leadero-root .leadero-toolbar-row {
@@ -204,7 +204,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .model-quick-switch-item:hover { background-color: var(--fill-senary); }
-.leadero-root .model-quick-switch-item.selected { color: var(--accent-blue); font-weight: 500; }
+.leadero-root .model-quick-switch-item.selected { color: var(--accent-caramel); font-weight: 500; }
 .leadero-root .model-quick-switch-item-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -212,18 +212,18 @@
 /* Custom Instructions chip (inline in input area) */
 .leadero-root .custom-instructions-chip {
   display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-3);
-  background-color: var(--accent-blue-bg);
-  border-radius: var(--radius-md); font-size: var(--text-xs); color: var(--accent-blue);
+  background-color: var(--accent-caramel-bg);
+  border-radius: var(--radius-md); font-size: var(--text-xs); color: var(--accent-caramel);
   cursor: pointer; transition: background-color var(--transition-fast);
   max-width: 100%; animation: leadero-chip-in 0.15s var(--ease-spring);
 }
-.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-blue-light); }
+.leadero-root .custom-instructions-chip:hover { background-color: var(--accent-caramel-light); }
 .leadero-root .custom-instructions-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .custom-instructions-chip-remove {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 14px; height: 14px; border-radius: 50%; color: var(--accent-blue);
+  width: 14px; height: 14px; border-radius: 50%; color: var(--accent-caramel);
 }
-.leadero-root .custom-instructions-chip-remove:hover { background-color: var(--accent-blue-ring); }
+.leadero-root .custom-instructions-chip-remove:hover { background-color: var(--accent-caramel-ring); }
 
 /* Custom Instructions inline editor */
 .leadero-root .custom-instructions-editor {
@@ -312,7 +312,7 @@
 .leadero-root .attachment-btn.disabled { opacity: var(--opacity-disabled); pointer-events: none; }
 .leadero-root .undo-badge {
   position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
-  padding: 0 3px; border-radius: 7px; background: var(--accent-blue);
+  padding: 0 3px; border-radius: 7px; background: var(--accent-caramel);
   color: var(--text-on-accent); font-size: var(--text-2xs); line-height: 14px; text-align: center;
   font-weight: 600; pointer-events: none;
 }
@@ -320,7 +320,7 @@
 
 .leadero-root .send-btn {
   flex-shrink: 0; width: var(--icon-xl); height: var(--icon-xl); display: flex; align-items: center;
-  justify-content: center; border-radius: 50%; background-color: var(--accent-blue);
+  justify-content: center; border-radius: 50%; background-color: var(--accent-caramel);
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
               opacity var(--transition-normal); border: none;
@@ -346,7 +346,7 @@
 
 /* Send button ready glow pulse */
 @keyframes leadero-send-glow {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-caramel-ring); }
   50% { box-shadow: 0 0 0 4px transparent; }
 }
 .leadero-root .send-btn.ready {
@@ -532,7 +532,7 @@
 .leadero-root .slash-menu-item.focused {
   background-color: var(--fill-senary);
   color: var(--fill-primary);
-  border-left-color: var(--accent-blue);
+  border-left-color: var(--accent-caramel);
 }
 .leadero-root .slash-menu-item:active {
   background-color: var(--fill-quinary);
@@ -562,8 +562,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-blue-faint); /* intentionally lighter than --accent-blue-bg */
-  border: 2px dashed var(--accent-blue);
+  background: var(--accent-caramel-faint);
+  border: 2px dashed var(--accent-caramel);
   border-radius: var(--radius-lg);
   opacity: 0;
   pointer-events: none;
@@ -595,13 +595,13 @@
 
 .leadero-root .drag-drop-icon {
   width: var(--icon-xl); height: var(--icon-xl);
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
   opacity: 0.8;
 }
 
 .leadero-root .drag-drop-text {
   font-size: var(--text-xs);
-  color: var(--accent-blue);
+  color: var(--accent-caramel);
   font-weight: 500;
 }
 
@@ -771,8 +771,8 @@
   color: var(--text-on-accent);
 }
 .leadero-root .item-picker-checkbox.checked {
-  background: var(--tag-blue-primary);
-  border-color: var(--tag-blue-primary);
+  background: var(--accent-caramel);
+  border-color: var(--accent-caramel);
 }
 .leadero-root .item-picker-item-type-icon {
   color: var(--fill-tertiary);
@@ -825,8 +825,8 @@
   background: var(--fill-quinary);
 }
 .leadero-root .item-picker-btn.confirm {
-  background: var(--tag-blue-primary);
-  border-color: var(--tag-blue-primary);
+  background: var(--accent-caramel);
+  border-color: var(--accent-caramel);
   color: var(--text-on-accent);
 }
 .leadero-root .item-picker-btn.confirm:hover {
