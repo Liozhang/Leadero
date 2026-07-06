@@ -268,6 +268,15 @@ function createIframeAPI(): LeaderoAPI {
       // useProgressEvents listening on bridge.on('progress', ...).
       subscribe: () => () => {},
     },
+    crossDomain: {
+      createSession: null,
+      startAnalysis: null,
+      sendMessage: null,
+      getSessions: null,
+      getSessionHistory: null,
+      deleteSession: null,
+      saveEntity: null,
+    },
   };
 
   const api = wrap(spec);

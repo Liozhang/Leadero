@@ -483,6 +483,35 @@ export class ChatWindowBridge {
           result = await api.datasource.pickFile(payload);
           break;
         }
+        // crossDomain.*
+        case 'crossDomain.createSession': {
+          result = await api.crossDomain.createSession(payload?.problem, payload?.hints);
+          break;
+        }
+        case 'crossDomain.startAnalysis': {
+          result = await api.crossDomain.startAnalysis(payload?.sessionId);
+          break;
+        }
+        case 'crossDomain.sendMessage': {
+          result = await api.crossDomain.sendMessage(payload?.sessionId, payload?.content);
+          break;
+        }
+        case 'crossDomain.getSessions': {
+          result = await api.crossDomain.getSessions();
+          break;
+        }
+        case 'crossDomain.getSessionHistory': {
+          result = await api.crossDomain.getSessionHistory(payload?.sessionId);
+          break;
+        }
+        case 'crossDomain.deleteSession': {
+          result = await api.crossDomain.deleteSession(payload?.sessionId);
+          break;
+        }
+        case 'crossDomain.saveEntity': {
+          result = await api.crossDomain.saveEntity(payload?.sessionId, payload?.candidateId);
+          break;
+        }
         default: {
           this.sendResponse(id, { success: false, error: `Unknown method: ${method}` }, source);
           return;
