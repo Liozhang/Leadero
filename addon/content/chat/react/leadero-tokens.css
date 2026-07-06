@@ -301,6 +301,14 @@
   /* ── Container sizes ── */
   --graph-force-height: 500px;
   --graph-force-compact-height: 280px;
+
+  /* ── Paper Graph Window ── */
+  --pg-left-width: 280px;
+  --pg-right-width: 320px;
+  --pg-item-hover: var(--fill-quinary);
+  --pg-item-selected: var(--accent-blue-bg);
+  --pg-item-selected-border: var(--accent-blue);
+  --pg-detail-divider: var(--fill-quarternary);
   --form-dialog-width: 440px;
   --leadero-spinner-size: 16px;
   --bar-height-sm: 6px;
