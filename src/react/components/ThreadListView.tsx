@@ -189,7 +189,16 @@ export function ThreadListView({
             {searchQuery && (
               <span
                 className="thread-search-icon cursor-pointer"
+                role="button"
+                tabIndex={0}
+                aria-label="Clear search"
                 onClick={() => setSearchQuery('')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSearchQuery('');
+                  }
+                }}
               >
                 <CloseIcon size={ICON.sm} />
               </span>
@@ -251,10 +260,36 @@ export function ThreadListView({
                         )}
                       </div>
                       <div className="thread-list-item-actions">
-                        <span onClick={(e) => { e.stopPropagation(); handleStartRename(session); }} title={getString('chat-sidebar-action-rename')}>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-label={getString('chat-sidebar-action-rename')}
+                          onClick={(e) => { e.stopPropagation(); handleStartRename(session); }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleStartRename(session);
+                            }
+                          }}
+                          title={getString('chat-sidebar-action-rename')}
+                        >
                           <EditIcon size={ICON.sm} />
                         </span>
-                        <span onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }} title={session.pinned ? getString('chat-sidebar-action-unpin') : getString('chat-sidebar-action-pin')}>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-label={session.pinned ? getString('chat-sidebar-action-unpin') : getString('chat-sidebar-action-pin')}
+                          onClick={(e) => { e.stopPropagation(); onTogglePin?.(session.id); }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onTogglePin?.(session.id);
+                            }
+                          }}
+                          title={session.pinned ? getString('chat-sidebar-action-unpin') : getString('chat-sidebar-action-pin')}
+                        >
                           <PinIcon size={ICON.sm} />
                         </span>
                         <ConfirmButton

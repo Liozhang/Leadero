@@ -115,9 +115,19 @@ export function SessionItem({
       <div className="session-actions">
         <span
           className="session-action-btn delete-btn"
+          role="button"
+          tabIndex={0}
+          aria-label={getString('btn-delete')}
           onClick={(e) => {
             e.stopPropagation();
             onDelete(session.id);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              onDelete(session.id);
+            }
           }}
           title={getString('btn-delete')}
         >

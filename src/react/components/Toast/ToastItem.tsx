@@ -36,11 +36,34 @@ export function ToastItem({ id, message, severity, duration = 4000, action, onDi
     <div className={`toast toast-${severity}${visible ? ' toast-visible' : ''}`}>
       <span className="toast-message">{message}</span>
       {action && (
-        <span className="toast-action" onClick={action.onClick}>
+        <span
+          className="toast-action"
+          role="button"
+          tabIndex={0}
+          onClick={action.onClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              action.onClick();
+            }
+          }}
+        >
           {action.label}
         </span>
       )}
-      <span className="toast-close" onClick={() => onDismiss(id)}>
+      <span
+        className="toast-close"
+        role="button"
+        tabIndex={0}
+        aria-label="Close"
+        onClick={() => onDismiss(id)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onDismiss(id);
+          }
+        }}
+      >
         <CloseIcon size={ICON.sm} />
       </span>
     </div>
