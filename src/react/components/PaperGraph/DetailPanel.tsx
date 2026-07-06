@@ -40,7 +40,7 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
   const url = item?.getField('url') || '';
 
   return (
-    <div className="pg-right-panel">
+    <div className="pg-right-panel leadero-scroll">
       <div className="pg-detail-panel">
         <div className="pg-detail-title">{title}</div>
 

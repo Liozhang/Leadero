@@ -184,7 +184,7 @@ export function SessionList({
   }
 
   return (
-    <div className="sidebar-sessions">
+    <div className="sidebar-sessions leadero-scroll">
       {groups.map((group, gi) => (
         <React.Fragment key={gi}>
           {group.label && <SessionGroupHeader label={group.label} />}
