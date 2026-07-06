@@ -1078,6 +1078,8 @@ discovery-empty-desc = Create your first research domain to start tracking entit
 leadero-tracking-window =
     .title = Page Monitor
 tracking-title = Page Monitor
+tracking-tab-targets = Targets
+tracking-tab-changelog = Change Log
 tracking-empty-title = No tracked pages yet
 tracking-empty-desc = Add a URL to start tracking content changes
 tracking-create-first = Add your first page
@@ -1618,6 +1620,10 @@ no-model-banner-desc = No chat model configured. Please set one up in Settings.
 no-model-banner-open-settings = Open Settings
 
 # Semantic Search Panel
+semantic-sort-label = Sort
+semantic-sort-relevance = Relevance
+semantic-sort-date = Date
+semantic-sort-title = Title
 semantic-tab-search = Semantic Search
 semantic-tab-similar = Find Similar
 semantic-tab-duplicates = Duplicate Detection

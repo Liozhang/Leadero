@@ -14,6 +14,8 @@ export interface SearchResult {
   similarity: number;
   title?: string;
   type?: string;
+  /** Zotero item dateAdded (ISO-ish string), for date sorting. */
+  dateAdded?: string;
   /** Full-text preview: first ~200 chars of the highest-scoring chunk.
    *  Only present for full-text (useFullText=true) searches. */
   snippet?: string;

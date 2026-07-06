@@ -1073,6 +1073,8 @@ discovery-empty-title = 还没有研究领域
 leadero-tracking-window =
     .title = 页面监控
 tracking-title = 页面监控
+tracking-tab-targets = 目标列表
+tracking-tab-changelog = 变更日志
 tracking-empty-title = 还有没监控的页面
 tracking-empty-desc = 添加一个网址，开始追踪页面内容变化
 tracking-create-first = 添加第一个页面
@@ -1594,6 +1596,10 @@ no-model-banner-desc = 尚未配置聊天模型，请先在设置中配置。
 no-model-banner-open-settings = 打开设置
 
 # Semantic Search Panel
+semantic-sort-label = 排序
+semantic-sort-relevance = 相关性
+semantic-sort-date = 日期
+semantic-sort-title = 标题
 semantic-tab-search = 语义搜索
 semantic-tab-similar = 查找相似
 semantic-tab-duplicates = 重复检测

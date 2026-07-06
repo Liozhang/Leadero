@@ -22,6 +22,7 @@ export interface SemanticSearchResult {
   similarity: number;
   title?: string;
   type?: string;
+  dateAdded?: string;
 }
 
 export interface FullTextSearchResult {
@@ -29,6 +30,7 @@ export interface FullTextSearchResult {
   similarity: number;
   title?: string;
   type?: string;
+  dateAdded?: string;
   sectionCategory?: string;
   sectionName?: string;
   /** First ~200 chars of the highest-scoring chunk for quick preview */
@@ -111,6 +113,7 @@ export class SemanticSearch {
           similarity: item.similarity,
           title: zoteroItem.getDisplayName(),
           type: Zotero.ItemTypes.getName(zoteroItem.itemTypeID),
+          dateAdded: String(zoteroItem.dateAdded),
         });
       }
 
@@ -225,6 +228,7 @@ export class SemanticSearch {
           type: zoteroItem
             ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
             : undefined,
+          dateAdded: zoteroItem ? String(zoteroItem.dateAdded) : undefined,
           sectionCategory: v.sectionCategory,
           sectionName: chunk?.sectionName,
           snippet: chunk?.chunkText.slice(0, 200),
@@ -293,6 +297,7 @@ export class SemanticSearch {
           similarity: item.similarity,
           title: zoteroItem.getDisplayName(),
           type: Zotero.ItemTypes.getName(zoteroItem.itemTypeID),
+          dateAdded: String(zoteroItem.dateAdded),
         });
       }
 

@@ -8,7 +8,7 @@
  * @module react/components/Semantic/SearchTab
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { highlightText } from '../../utils/highlight';
 import { escapeHtml } from '../../../utils/escapeHtml';
@@ -80,6 +80,19 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
   } = props;
 
   const thresholdDisplay = (threshold / 100).toFixed(2);
+
+  const [sortBy, setSortBy] = useState<'relevance' | 'date' | 'title'>('relevance');
+  const sortedResults = useMemo(() => {
+    const arr = [...searchResults];
+    if (sortBy === 'relevance') {
+      arr.sort((a, b) => b.similarity - a.similarity);
+    } else if (sortBy === 'date') {
+      arr.sort((a, b) => (b.dateAdded ?? '').localeCompare(a.dateAdded ?? ''));
+    } else {
+      arr.sort((a, b) => (a.title ?? '').localeCompare(b.title ?? ''));
+    }
+    return arr;
+  }, [searchResults, sortBy]);
 
   return (
     <div className="semantic-search-section">
@@ -212,7 +225,21 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
 
       {/* Search results */}
       {resultsHeader && (
-        <div className="semantic-results-header">{resultsHeader}</div>
+        <div className="semantic-results-header">
+          <span>{resultsHeader}</span>
+          {searchResults.length > 1 && (
+            <select
+              className="leadero-form-input semantic-sort-select"
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as 'relevance' | 'date' | 'title')}
+              aria-label={getString('semantic-sort-label')}
+            >
+              <option value="relevance">{getString('semantic-sort-relevance')}</option>
+              <option value="date">{getString('semantic-sort-date')}</option>
+              <option value="title">{getString('semantic-sort-title')}</option>
+            </select>
+          )}
+        </div>
       )}
 
       {isSearching ? (
@@ -227,7 +254,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
         </div>
       ) : (
         <div className="semantic-results-list">
-          {searchResults.map(r => (
+          {sortedResults.map(r => (
             <div
               key={r.itemID}
               className="semantic-result-item"
