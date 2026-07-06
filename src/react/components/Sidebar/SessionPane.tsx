@@ -236,14 +236,14 @@ export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
           </div>
           <div className="sidebar-action-btns">
             {!batchMode && (
-              <button className="sidebar-icon-btn" onClick={batchOps.handleToggleBatchMode} title={getString('session-batch-select')}>
+              <button className="sidebar-icon-btn" onClick={batchOps.handleToggleBatchMode} title={getString('session-batch-select')} aria-label={getString('session-batch-select')}>
                 <CheckIcon size={ICON.sm} />
               </button>
             )}
-            <button className="sidebar-icon-btn" onClick={() => sessionActions.handleExportSession(activeSessionId)} title={getString('sidebar-export-chat')}>
+            <button className="sidebar-icon-btn" onClick={() => sessionActions.handleExportSession(activeSessionId)} title={getString('sidebar-export-chat')} aria-label={getString('sidebar-export-chat')}>
               <DownloadIcon size={ICON.sm} />
             </button>
-            <button className="sidebar-icon-btn" onClick={sessionActions.handleAttachItems} title={getString('sidebar-attach-items')}>
+            <button className="sidebar-icon-btn" onClick={sessionActions.handleAttachItems} title={getString('sidebar-attach-items')} aria-label={getString('sidebar-attach-items')}>
               <DownloadIcon size={ICON.sm} style={{ transform: 'rotate(180deg)' }} />
             </button>
           </div>

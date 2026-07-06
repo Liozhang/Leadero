@@ -166,6 +166,7 @@ export const TargetList: React.FC<Props> = ({
                       <button
                         className="tracking-card-action-btn"
                         title={!isActive ? getString('tracking-resume') : getString('action-pause')}
+                        aria-label={!isActive ? getString('tracking-resume') : getString('action-pause')}
                         onClick={(e) => handleToggle(e, t)}
                         disabled={togglingId === String(t.itemId)}
                       >
@@ -174,10 +175,11 @@ export const TargetList: React.FC<Props> = ({
                       <button
                         className="tracking-card-action-btn"
                         title={getString('tracking-check-now')}
+                        aria-label={getString('tracking-check-now')}
                         onClick={(e) => handleCheckNow(e, t)}
                         disabled={checkingId === String(t.itemId)}
                       >
-                        ⟳
+                        <Icon name="refresh" />
                       </button>
                       {onDeleteTarget && (
                         <ConfirmButton

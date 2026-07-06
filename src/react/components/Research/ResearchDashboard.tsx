@@ -395,6 +395,7 @@ export function ResearchDashboard(): React.ReactElement {
               className="research-dash-notification-close"
               onClick={dismissNotification}
               title={getString('research-dash-notification-close')}
+              aria-label={getString('research-dash-notification-close')}
             >
               {'\u2715'}
             </button>

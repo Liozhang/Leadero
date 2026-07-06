@@ -120,6 +120,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
                 onClick={() => menuOpen ? setMenuOpen(false) : handleMenuOpen()}
                 className="entity-card-menu-btn"
                 title={getString('discovery-entity-card-menu')}
+                aria-label={getString('discovery-entity-card-menu')}
               >
                 <MoreVerticalIconSvg size={ICON.sm} />
               </button>

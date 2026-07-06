@@ -94,6 +94,7 @@ export const DomainList: React.FC<Props> = ({ domains, loading, onCreateClick, o
                       <button
                         className="discovery-card-config-btn"
                         title={getString('discovery-mining-config')}
+                        aria-label={getString('discovery-mining-config')}
                         onClick={(e) => handleConfigClick(e, d.id)}
                       >
                         <SettingsIcon />

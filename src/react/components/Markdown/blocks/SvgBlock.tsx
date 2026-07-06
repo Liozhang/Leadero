@@ -67,9 +67,9 @@ function SvgBlockIframe({ code }: { code: string }) {
           <button className="mermaid-zoom-btn" onClick={() => setShowCode(false)}>{getString('mermaid-btn-svg')}</button>
         ) : (
           <>
-            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.min(z * 1.25, 4))}>+</button>
-            <button className="mermaid-zoom-btn" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))}>{'\u2212'}</button>
-            <button className="mermaid-zoom-btn" onClick={() => setZoom(1)}>1:1</button>
+            <button className="mermaid-zoom-btn" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(z * 1.25, 4))}>+</button>
+            <button className="mermaid-zoom-btn" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))}>{'\u2212'}</button>
+            <button className="mermaid-zoom-btn" aria-label="Reset zoom" onClick={() => setZoom(1)}>1:1</button>
           </>
         )}
         <div className="mermaid-toolbar-spacer" />
