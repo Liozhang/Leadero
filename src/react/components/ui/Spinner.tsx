@@ -16,7 +16,7 @@ export const Spinner: React.FC<SpinnerProps> = ({ size = 16, className = '' }) =
   >
     <span
       className="leadero-spinner-ring"
-      style={{ '--leadero-spinner-size': `${size}px` } as React.CSSProperties}
+      style={{ '--spinner-size': `${size}px` } as React.CSSProperties}
     />
   </span>
 );

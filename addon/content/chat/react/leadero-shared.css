@@ -328,13 +328,16 @@
   filter: none;
 }
 
+/* ── Spinner keyframes（唯一定义；agent.css/literature-search.css 副本由 T7 删）── */
+@keyframes leadero-spin { to { transform: rotate(360deg); } }
+
 /* ── Loading Spinner ── */
 .leadero-root .leadero-spinner {
   display: inline-block;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  border: 2px solid var(--fill-quinary);
-  border-top-color: var(--accent-blue);
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border: 2px solid var(--spinner-border);
+  border-top-color: var(--spinner-top);
   border-radius: 50%;
   animation: leadero-spin 0.6s linear infinite;
 }
@@ -368,10 +371,10 @@
 
 .leadero-root .leadero-spinner-ring {
   display: block;
-  width: var(--leadero-spinner-size);
-  height: var(--leadero-spinner-size);
-  border: 2px solid var(--fill-quinary);
-  border-top-color: var(--accent-blue);
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border: 2px solid var(--spinner-border);
+  border-top-color: var(--spinner-top);
   border-radius: 50%;
   animation: leadero-spin 0.8s linear infinite;
   box-sizing: border-box;
@@ -547,7 +550,7 @@
 .leadero-root .leadero-dialog-overlay {
   position: fixed;
   inset: 0;
-  background: var(--overlay-bg);
+  background: var(--dialog-overlay-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -556,9 +559,9 @@
 }
 
 .leadero-root .leadero-dialog {
-  background: var(--material-sidepane);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
+  background: var(--dialog-bg);
+  border-radius: var(--dialog-radius);
+  padding: var(--dialog-padding);
   max-width: 420px;
   width: 90%;
   box-shadow: var(--shadow-lg);

@@ -325,7 +325,7 @@
   --pg-item-selected-border: var(--accent-blue);
   --pg-detail-divider: var(--fill-quarternary);
   --form-dialog-width: 440px;
-  --leadero-spinner-size: 16px;
+  --leadero-spinner-size: var(--spinner-size);
   --bar-height-sm: 6px;
   --tooltip-max-width: 260px;
   --tooltip-max-width-lg: 360px;
