@@ -464,6 +464,5 @@
 .leadero-root .recommend-item-meta { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-0-5); flex-wrap: wrap; }
 .leadero-root .recommend-item-authors { font-size: var(--text-2xs); color: var(--fill-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
 .leadero-root .recommend-item-year { font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
-.leadero-root .recommend-item-badge { font-size: var(--text-2xs); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-xs); flex-shrink: 0; }
-.leadero-root .recommend-item-badge.in-library { background: var(--tag-green-primary); color: var(--text-on-accent); }
+/* .recommend-item-badge / .in-library 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
 .leadero-root .recommend-item-doi { font-size: var(--text-2xs); color: var(--fill-tertiary); background: var(--fill-quinary); padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-xs); flex-shrink: 0; }

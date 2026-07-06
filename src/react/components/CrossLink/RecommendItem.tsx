@@ -34,7 +34,7 @@ export function RecommendItem({ paper }: RecommendItemProps) {
         {paper.authors && <span className="recommend-item-authors">{paper.authors}</span>}
         {paper.year && <span className="recommend-item-year">{paper.year}</span>}
         {paper.inLibrary && paper.itemId && (
-          <span className="recommend-item-badge in-library">{getString('recommend-item-in-library')}</span>
+          <span className="leadero-badge leadero-badge--green">{getString('recommend-item-in-library')}</span>
         )}
         {paper.doi && (
           <span className="common-doi" title={paper.doi}>{getString('common-doi')}</span>

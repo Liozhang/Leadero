@@ -280,13 +280,7 @@
   margin-top: var(--space-2);
 }
 
-.leadero-root.cdPane .tag {
-  padding: 2px var(--space-2);
-  background: var(--accent-blue-faint);
-  color: var(--accent-blue);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-2xs);
-}
+/* .tag / .domainBadge / .constraintTag 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
 
 .leadero-root.cdPane .structureType {
   display: inline-block;
@@ -323,14 +317,6 @@
   font-size: var(--text-sm);
   font-weight: 600;
   margin: 0;
-}
-
-.leadero-root.cdPane .domainBadge {
-  padding: 2px var(--space-2);
-  background: var(--accent-purple-bg);
-  color: var(--accent-purple);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-2xs);
 }
 
 .leadero-root.cdPane .scoreBadge {
@@ -379,22 +365,6 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-1);
-}
-
-.leadero-root.cdPane .constraintTag {
-  padding: 1px var(--space-1);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-3xs);
-}
-
-.leadero-root.cdPane .constraintTag.compatible {
-  background: var(--accent-green-bg);
-  color: var(--accent-green);
-}
-
-.leadero-root.cdPane .constraintTag.incompatible {
-  background: var(--accent-red-bg);
-  color: var(--accent-red);
 }
 
 .leadero-root.cdPane .risks {

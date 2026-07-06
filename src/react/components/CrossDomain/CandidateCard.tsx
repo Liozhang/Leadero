@@ -16,7 +16,7 @@ export function CandidateCard({ candidate, onSaveEntity }: Props) {
     <div className="candidateCard">
       <div className="candidateHeader">
         <h4>{candidate.name}</h4>
-        <span className="domainBadge">{candidate.sourceDomain}</span>
+        <span className="leadero-badge leadero-badge--brand">{candidate.sourceDomain}</span>
         <span className="scoreBadge">
           {getString('cd-isomorphism-score', { score: candidate.isomorphismScore.toFixed(2) })}
         </span>
@@ -35,7 +35,7 @@ export function CandidateCard({ candidate, onSaveEntity }: Props) {
         {candidate.migrationFeasibility.constraints.length > 0 && (
           <div className="constraints">
             {candidate.migrationFeasibility.constraints.map((c, i) => (
-              <span key={i} className={`constraintTag ${c.compatible ? 'compatible' : 'incompatible'}`}>
+              <span key={i} className={`leadero-badge leadero-badge--${c.compatible ? 'green' : 'red'}`}>
                 {c.name}: {c.compatible ? getString('cd-compatible') : getString('cd-incompatible')}
               </span>
             ))}

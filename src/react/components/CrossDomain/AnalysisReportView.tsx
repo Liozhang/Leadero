@@ -52,7 +52,7 @@ export function AnalysisReportView() {
         <p>{reportData.problemStructure?.abstractDescription || ''}</p>
         <div className="tags">
           {reportData.problemStructure?.conceptTags?.map((tag: string, i: number) => (
-            <span key={i} className="tag">{tag}</span>
+            <span key={i} className="leadero-badge leadero-badge--blue">{tag}</span>
           ))}
         </div>
         <span className="structureType">
