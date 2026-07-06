@@ -24,15 +24,15 @@
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: var(--text-base);
-  background-color: var(--accent-blue);
-  color: var(--material-sidepane);
+  background-color: var(--accent-caramel);
+  color: var(--text-on-accent);
   padding: var(--padding-btn-compact);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
 }
-.leadero-root .variant-solid:hover { background-color: var(--accent-blue-hover); }
-.leadero-root .variant-solid:active { background-color: var(--accent-blue-active); }
+.leadero-root .variant-solid:hover { background-color: var(--accent-caramel-hover); }
+.leadero-root .variant-solid:active { background-color: var(--accent-caramel-active); }
 .leadero-root .variant-solid:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); filter: none; }
 
 .leadero-root .variant-surface {

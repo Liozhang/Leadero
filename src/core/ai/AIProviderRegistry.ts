@@ -195,6 +195,7 @@ export class UnifiedAIProvider implements IAIProvider {
 
   destroy(): void {
     this.activeAbortSignals = new Set();
+    this.languageModelOverrides.clear();
   }
 
   constructor(config: {

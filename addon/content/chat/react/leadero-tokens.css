@@ -293,10 +293,18 @@
   --accent-purple: #8b5cf6;
   --accent-purple-bg: rgba(139, 92, 246, 0.06);
 
-  /* ── Leadero brand (学术识别色,仅用于标题/品牌/强调;交互仍走 accent-blue) ── */
-  --leadero-brand: #a83a3f;
-  --leadero-brand-bg: rgba(168, 58, 63, 0.08);
-  --leadero-brand-light: rgba(168, 58, 63, 0.12);
+  /* ── Leadero brand (学术识别色,用于标题/品牌/nav active/徽章;对齐设计稿 brand-primary) ── */
+  --leadero-brand: #b5343a;
+  --leadero-brand-bg: rgba(181, 52, 58, 0.08);
+  --leadero-brand-light: rgba(181, 52, 58, 0.12);
+
+  /* ── Accent caramel (交互主色;主操作按钮/running 态;对齐设计稿 interactive-primary #b45309) ── */
+  --accent-caramel: #b45309;
+  --accent-caramel-hover: #96420a;
+  --accent-caramel-active: #7d3810;
+  --accent-caramel-bg: rgba(180, 83, 9, 0.08);
+  --accent-caramel-light: rgba(180, 83, 9, 0.12);
+  --accent-caramel-ring: rgba(180, 83, 9, 0.20);
 
   /* ── Container sizes ── */
   --graph-force-height: 500px;
@@ -373,6 +381,12 @@
     --accent-blue-intense: rgba(92, 196, 240, 0.70);
     --accent-blue-vivid:   rgba(92, 196, 240, 0.80);
     --accent-blue-dark:    #4fc3f7;
+
+    /* ── Caramel 暗色(交互主色):参照 accent-blue 暗色策略提亮 ── */
+    --accent-caramel:       #d97706;
+    --accent-caramel-bg:    rgba(217, 119, 6, 0.18);
+    --accent-caramel-light: rgba(217, 119, 6, 0.22);
+    --accent-caramel-ring:  rgba(217, 119, 6, 0.30);
 
     /* ── Brand 暗色:提亮主色、加深 alpha 占比(参照 accent 暗色策略)── */
     --leadero-brand: #d97078;
