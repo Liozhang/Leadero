@@ -6,6 +6,7 @@
 
 import VersionedStore from '../utils/VersionedStore';
 import { queryPlain } from '../data/queryPlain';
+import { CrossDomainReport } from '../../types/crossdomain';
 
 export class CrossDomainStore extends VersionedStore {
   private static readonly SCHEMA_NAME = 'cross_domain';
@@ -199,12 +200,7 @@ export class CrossDomainStore extends VersionedStore {
 
   // === Report CRUD ===
 
-  async saveReport(report: {
-    id: string; sessionId: string;
-    problemStructure: Record<string, unknown>;
-    candidates: unknown[];
-    reasoningChain: unknown[];
-  }): Promise<void> {
+  async saveReport(report: CrossDomainReport): Promise<void> {
     // CLAUDE.md: INSERT must be wrapped in transaction
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
@@ -212,18 +208,12 @@ export class CrossDomainStore extends VersionedStore {
          (id, session_id, problem_structure, candidates, reasoning_chain, generated_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
         [report.id, report.sessionId, JSON.stringify(report.problemStructure),
-         JSON.stringify(report.candidates), JSON.stringify(report.reasoningChain), Date.now()]
+         JSON.stringify(report.candidates), JSON.stringify(report.reasoningChain), report.generatedAt]
       );
     });
   }
 
-  async getReport(sessionId: string): Promise<{
-    id: string; sessionId: string;
-    problemStructure: Record<string, unknown>;
-    candidates: unknown[];
-    reasoningChain: unknown[];
-    generatedAt: number;
-  } | null> {
+  async getReport(sessionId: string): Promise<CrossDomainReport | null> {
     const rows = await queryPlain(
       `SELECT id, session_id, problem_structure, candidates, reasoning_chain, generated_at
        FROM leadero_cross_domain_reports WHERE session_id = ?`,

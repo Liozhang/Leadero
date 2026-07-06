@@ -67,7 +67,7 @@ export class CrossDomainEngine {
 
     try {
       yield* this.runAbstraction(sessionId, session);
-      yield* this.runMatching(sessionId, session);
+      yield* this.runMatching(sessionId);
       yield* this.runAssessment(sessionId);
       yield* this.runReport(sessionId);
     } catch (error) {
@@ -93,7 +93,7 @@ export class CrossDomainEngine {
   ): AsyncGenerator<PipelineProgress> {
     const progressId = progressTracker.start({
       type: 'custom', name: 'cross-domain-abstraction',
-      message: '正在分析问题结构...',
+      message: '正在分析问题结构...', total: 4,
     });
 
     try {
@@ -114,7 +114,7 @@ export class CrossDomainEngine {
       // const result = await AgentEngine.execute(systemPrompt, userMessage, [zotero_search, web_search]);
       const abstraction = this.abstractor.abstract(session.problemDescription, session.domainHints);
 
-      progressTracker.update(progressId, { message: '概念抽象完成', current: 1, total: 4 });
+      progressTracker.update(progressId, { message: '概念抽象完成', current: 1 });
 
       await this.store.addMessage({
         id: generateId('msg'), sessionId, role: 'assistant',
@@ -126,7 +126,7 @@ export class CrossDomainEngine {
       yield { sessionId, phase: 'abstraction', data: { status: 'complete', abstraction } };
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      progressTracker.update(progressId, { status: 'failed', message: errMsg });
+      progressTracker.fail(progressId, errMsg);
       yield {
         sessionId, phase: 'abstraction',
         data: { status: 'error', error: { phase: 'abstraction', message: errMsg, recoverable: true } },
@@ -165,7 +165,7 @@ export class CrossDomainEngine {
       // TODO: AgentEngine integration
       const matchingResult: MatchingResult = { candidates: [], reasoningChain: [] };
 
-      progressTracker.update(progressId, { message: `找到 ${matchingResult.candidates.length} 个候选方法`, current: 2, total: 4 });
+      progressTracker.update(progressId, { message: `找到 ${matchingResult.candidates.length} 个候选方法`, current: 2 });
 
       await this.store.addMessage({
         id: generateId('msg'), sessionId, role: 'assistant',
@@ -177,7 +177,7 @@ export class CrossDomainEngine {
       yield { sessionId, phase: 'matching', data: { status: 'complete', candidates: matchingResult.candidates } };
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      progressTracker.update(progressId, { status: 'failed', message: errMsg });
+      progressTracker.fail(progressId, errMsg);
       yield {
         sessionId, phase: 'matching',
         data: { status: 'error', error: { phase: 'matching', message: errMsg, recoverable: true } },
@@ -209,7 +209,7 @@ export class CrossDomainEngine {
       const assessed: Array<CrossDomainCandidate & { assessmentNotes: string; feasibilitySummary: string }> =
         candidates.map(c => ({ ...c, assessmentNotes: '待评估', feasibilitySummary: '待评估' }));
 
-      progressTracker.update(progressId, { message: `完成 ${assessed.length} 个候选评估`, current: 3, total: 4 });
+      progressTracker.update(progressId, { message: `完成 ${assessed.length} 个候选评估`, current: 3 });
 
       await this.store.addMessage({
         id: generateId('msg'), sessionId, role: 'assistant',
@@ -221,7 +221,7 @@ export class CrossDomainEngine {
       yield { sessionId, phase: 'assessment', data: { status: 'complete', assessments: assessed } };
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      progressTracker.update(progressId, { status: 'failed', message: errMsg });
+      progressTracker.fail(progressId, errMsg);
       yield {
         sessionId, phase: 'assessment',
         data: { status: 'error', error: { phase: 'assessment', message: errMsg, recoverable: true } },
@@ -250,9 +250,10 @@ export class CrossDomainEngine {
       }
 
       const abstraction = abstractionMsg.metadata?.abstraction as ConceptAbstraction;
-      let candidates = (candidatesMsg.metadata?.candidates as CrossDomainCandidate[]) ?? [];
+      type CandidateLike = CrossDomainCandidate & { assessmentNotes?: string; feasibilitySummary?: string };
+      let candidates: CandidateLike[] = (candidatesMsg.metadata?.candidates as CrossDomainCandidate[]) ?? [];
       if (assessmentMsg?.metadata?.assessments) {
-        candidates = assessmentMsg.metadata.assessments;
+        candidates = assessmentMsg.metadata.assessments as CandidateLike[];
       }
 
       const reasoningChain: ReasoningStep[] = [];
@@ -264,7 +265,7 @@ export class CrossDomainEngine {
       await this.store.saveReport(report);
       await this.store.updateSessionStatus(sessionId, 'completed');
 
-      progressTracker.update(progressId, { message: '报告生成完成', current: 4, total: 4 });
+      progressTracker.update(progressId, { message: '报告生成完成', current: 4 });
 
       const summary = this.reporter.generateSummary(report);
       await this.store.addMessage({
@@ -276,7 +277,7 @@ export class CrossDomainEngine {
       yield { sessionId, phase: 'report', data: { status: 'complete', report } };
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : String(error);
-      progressTracker.update(progressId, { status: 'failed', message: errMsg });
+      progressTracker.fail(progressId, errMsg);
       yield {
         sessionId, phase: 'report',
         data: { status: 'error', error: { phase: 'report', message: errMsg, recoverable: false } },

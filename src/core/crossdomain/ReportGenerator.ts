@@ -6,13 +6,17 @@
  */
 
 import { CrossDomainReport, ConceptAbstraction, CrossDomainCandidate, ReasoningStep } from '../../types/crossdomain';
-import { AssessedCandidate } from './MigrationAssessor';
+
+export interface AssessedCandidate extends CrossDomainCandidate {
+  assessmentNotes: string;
+  feasibilitySummary: string;
+}
 
 export class ReportGenerator {
   generate(
     sessionId: string,
     abstraction: ConceptAbstraction,
-    candidates: AssessedCandidate[],
+    candidates: CrossDomainCandidate[],
     reasoningChain: ReasoningStep[]
   ): CrossDomainReport {
     return {
