@@ -17,6 +17,8 @@
   position: relative;
   width: 100%;
   height: var(--graph-force-height);
+  /* Academia 签名:vignette 暗角聚焦中心节点(inset shadow,非渐变,符合禁渐变约束)*/
+  box-shadow: inset 0 0 80px 0 var(--fill-senary);
 }
 
 /* Compact mode: fill parent pane, no fixed height */
