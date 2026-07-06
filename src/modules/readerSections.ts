@@ -5,7 +5,6 @@
  * - Paper Graph: Library item pane, shows citation graph for selected item
  */
 
-import { getLocaleID } from '../utils/locale';
 import { getPref } from '../utils/prefs';
 import { pollUntilReady } from '../utils/pollUntilReady';
 import { ensureLeaderoAPI } from './sidebar';
@@ -67,11 +66,11 @@ export function registerReaderSections(win: Window): void {
       paneID: 'leadero-translate',
       pluginID,
       header: {
-        l10nID: getLocaleID('translate-action'),
+        l10nID: 'translate-action',
         icon: 'chrome://leadero/content/icons/translate.svg',
       },
       sidenav: {
-        l10nID: getLocaleID('translate-section-tooltip'),
+        l10nID: 'translate-section-tooltip',
         icon: 'chrome://leadero/content/icons/translate-20.svg',
       },
       onItemChange: ({ tabType, setEnabled }) => {
@@ -95,11 +94,11 @@ export function registerReaderSections(win: Window): void {
     paneID: 'leadero-paper-graph',
     pluginID,
     header: {
-      l10nID: getLocaleID('graph-section-header'),
+      l10nID: 'graph-section-header',
       icon: 'chrome://leadero/content/icons/citation-graph.svg',
     },
     sidenav: {
-      l10nID: getLocaleID('graph-section-tooltip'),
+      l10nID: 'graph-section-tooltip',
       icon: 'chrome://leadero/content/icons/citation-graph-20.svg',
     },
     onItemChange: ({ item, tabType, setEnabled }) => {
