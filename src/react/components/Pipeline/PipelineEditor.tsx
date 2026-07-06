@@ -14,6 +14,9 @@ import { formatCategory } from "./categories";
 import type { Pipeline } from "../../../core/protocol/types";
 import type { ParsedPipeline } from "../../../core/protocol/MarkdownPipelineParser";
 
+/** Roman numerals for step order — Academia 签名(>12 步回退阿拉伯)。 */
+const STEP_ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'];
+
 interface Props {
   pipelineId: string;
   /** Called with changed fields after a successful save (local refresh, no full reload). */
@@ -213,7 +216,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
                 </div>
                 {(parsed.steps ?? []).map((s, i) => (
                   <div key={i} className="pipeline-preview-step">
-                    <strong>{s.order}.</strong> {s.rawText}
+                    <strong>{STEP_ROMAN[s.order - 1] ?? s.order}.</strong> {s.rawText}
                     {s.protocolId && (
                       <span className="pipeline-preview-step-ref">
                         → {s.protocolId}

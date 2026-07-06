@@ -13,6 +13,9 @@ import { addToastAtom } from "../../atoms/chat";
 import { formatCategory } from "./categories";
 import type { Protocol, ProtocolStep } from "../../../core/protocol/types";
 
+/** Roman numerals for step indices — Academia 签名(学术工序仪式感);>12 步回退阿拉伯。 */
+const STEP_ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ'];
+
 interface Props {
   protocolId: string;
   /** Called with changed fields after a successful save (local refresh, no full reload). */
@@ -328,7 +331,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         <div className="pipeline-block">
           {(protocol.steps ?? []).map((step: ProtocolStep, index: number) => (
             <div key={index} className="pipeline-step-row">
-              <span className="pipeline-step-index">{index + 1}.</span>
+              <span className="pipeline-step-index">{STEP_ROMAN[index] ?? index + 1}.</span>
               <input
                 value={step.text ?? ""}
                 onChange={(e) =>
