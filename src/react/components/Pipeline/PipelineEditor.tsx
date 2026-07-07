@@ -19,13 +19,15 @@ const STEP_ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ
 
 interface Props {
   pipelineId: string;
+  /** 方法名索引（id → name）,用于预览里把 protocolId 显示为方法名。由 Dashboard 从全量 protocols 派生传入。 */
+  protocolNameById: Map<string, string>;
   /** Called with changed fields after a successful save (local refresh, no full reload). */
   onSave: (changes: { updatedAt?: number }) => void;
 }
 
 type LoadState = "loading" | "ready" | "not-found" | "error";
 
-export default function PipelineEditor({ pipelineId, onSave }: Props) {
+export default function PipelineEditor({ pipelineId, protocolNameById, onSave }: Props) {
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [markdown, setMarkdown] = useState("");
   const [parsed, setParsed] = useState<ParsedPipeline | null>(null);
@@ -219,7 +221,7 @@ export default function PipelineEditor({ pipelineId, onSave }: Props) {
                     <strong>{STEP_ROMAN[s.order - 1] ?? s.order}.</strong> {s.rawText}
                     {s.protocolId && (
                       <span className="pipeline-preview-step-ref">
-                        → {s.protocolId}
+                        → {protocolNameById.get(s.protocolId) ?? s.protocolId}
                       </span>
                     )}
                     {s.parametersOverride &&
