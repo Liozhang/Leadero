@@ -1543,6 +1543,8 @@ EOF
 
 - [ ] **Step 1: 追加新样式到 leadero-pipeline.css**
 
+> ⚠️ **项目 CSS scope 约束**: 所有选择器必须加 `.leadero-root` 前缀（`scripts/check-css-scope.cjs` 强制, build 前置）。下面 CSS 代码块的每条选择器实际写成 `.leadero-root .pipeline-xxx`（实施时已给 30 个选择器补全前缀; 代码块为可读性省略前缀）。
+
 在文件末尾追加:
 
 ```css
