@@ -65,7 +65,7 @@
 /* Scrollbar */
 .leadero-root .scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-scrollbar) var(--color-scrollbar-background);
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 /* ==================== XUL Reset ==================== */
