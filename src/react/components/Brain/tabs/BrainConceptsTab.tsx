@@ -150,20 +150,20 @@ export function BrainConceptsTab(): React.ReactElement {
 
   return (
     <>
-      <div className="brain-content-header">
+      <div className="leadero-brain-content-header">
         <h2>{getString('brain-concepts-title')}</h2>
         <p>{getString('brain-concepts-desc')}</p>
       </div>
 
-      <div className="brain-search-bar">
+      <div className="leadero-brain-search-bar">
         <input
-          className="brain-search-input"
+          className="leadero-brain-search-input"
           placeholder={getString('common-search-placeholder')}
           value={query}
           onChange={e => { setQuery(e.target.value); setPage(1); }}
         />
         <select
-          className="brain-filter-select"
+          className="leadero-brain-filter-select"
           value={domain}
           onChange={e => { setDomain(e.target.value); setPage(1); }}
         >
@@ -182,9 +182,9 @@ export function BrainConceptsTab(): React.ReactElement {
           onChange={v => { setFilterCollectionId(v as number | undefined); setFilterItemId(undefined); setPage(1); }}
           placeholder={getString('brain-filter-collection')}
         />
-        <div className="brain-view-toggle">
+        <div className="leadero-brain-view-toggle">
           <button
-            className={`brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
+            className={`leadero-brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
             onClick={() => setViewMode('card')}
             title={getString('brain-view-card')}
             aria-label={getString('brain-view-card')}
@@ -193,7 +193,7 @@ export function BrainConceptsTab(): React.ReactElement {
             <GridViewIconSvg size={ICON.sm} />
           </button>
           <button
-            className={`brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+            className={`leadero-brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
             onClick={() => setViewMode('table')}
             title={getString('brain-view-table')}
             aria-label={getString('brain-view-table')}
@@ -202,14 +202,14 @@ export function BrainConceptsTab(): React.ReactElement {
             <ListViewIconSvg size={ICON.sm} />
           </button>
         </div>
-        <label className="brain-checkbox-label brain-show-hidden-toggle">
+        <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
           <input type="checkbox" checked={showHidden} onChange={e => { setShowHidden(e.target.checked); setPage(1); }} />
           {getString('brain-show-hidden')}
         </label>
       </div>
       {selected.size > 0 && (
-        <div className="brain-cm-toolbar">
-          <label className="brain-checkbox-label">
+        <div className="leadero-brain-cm-toolbar">
+          <label className="leadero-brain-checkbox-label">
             <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
             {getString('brain-selected-count', { count: selected.size })}
           </label>
@@ -227,8 +227,8 @@ export function BrainConceptsTab(): React.ReactElement {
           <Button size="md" variant="outline" onClick={exportSelected}>
             {getString('brain-export')}
           </Button>
-          <span className="brain-flex-1" />
-          <span className="brain-total-count">{getString('brain-total-count', { count: total })}</span>
+          <span className="leadero-brain-flex-1" />
+          <span className="leadero-brain-total-count">{getString('brain-total-count', { count: total })}</span>
         </div>
       )}
 
@@ -236,36 +236,36 @@ export function BrainConceptsTab(): React.ReactElement {
         <EmptyState title={getString('brain-no-concepts')} desc={getString('brain-no-concepts-desc')} />
       ) : viewMode === 'card' ? (
         /* ── Card View ── */
-        <div className="brain-concept-grid">
+        <div className="leadero-brain-concept-grid">
           {items.map(c => (
-            <div key={c.id} className={`brain-concept-card ${c.isHidden ? 'brain-concept-hidden' : ''}`} onClick={() => openDetail(c)}>
-              <div className="brain-insights-close" onClick={e => e.stopPropagation()}>
+            <div key={c.id} className={`leadero-brain-concept-card ${c.isHidden ? 'leadero-brain-concept-hidden' : ''}`} onClick={() => openDetail(c)}>
+              <div className="leadero-brain-insights-close" onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
               </div>
-              <div className="brain-concept-header">
-                <span className="brain-concept-name">{c.concept}</span>
-                <span className={`brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>
+              <div className="leadero-brain-concept-header">
+                <span className="leadero-brain-concept-name">{c.concept}</span>
+                <span className={`leadero-brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>
                   {c.level || DEFAULT_LEVEL}
                 </span>
                 {(c as any).knowledgeType && (
-                  <span className={`brain-concept-type type-${(c as any).knowledgeType}`} title={getTypeName((c as any).knowledgeType)}>
+                  <span className={`leadero-brain-concept-type type-${(c as any).knowledgeType}`} title={getTypeName((c as any).knowledgeType)}>
                     {getTypeName((c as any).knowledgeType)}
                   </span>
                 )}
               </div>
-              {c.description && <div className="brain-concept-desc">{c.description}</div>}
-              <div className="brain-concept-meta">
-                {c.domain && <span className="brain-concept-domain">{c.domain}</span>}
+              {c.description && <div className="leadero-brain-concept-desc">{c.description}</div>}
+              <div className="leadero-brain-concept-meta">
+                {c.domain && <span className="leadero-brain-concept-domain">{c.domain}</span>}
                 {c.confidence != null && (
-                  <span className="brain-concept-confidence">
+                  <span className="leadero-brain-concept-confidence">
                     {getString('brain-confidence')} {(c.confidence * 100).toFixed(0)}%
                   </span>
                 )}
                 {c.sourceTitle && (
-                  <span className="brain-concept-source">{getString('common-source')}: {c.sourceTitle}</span>
+                  <span className="leadero-brain-concept-source">{getString('common-source')}: {c.sourceTitle}</span>
                 )}
               </div>
-              <div className="brain-concept-actions" onClick={e => e.stopPropagation()}>
+              <div className="leadero-brain-concept-actions" onClick={e => e.stopPropagation()}>
                 <Button size="md" variant="outline" onClick={() => handleToggleHidden(c.id, !c.isHidden)}>
                   {c.isHidden ? getString('brain-unhide') : getString('common-hide')}
                 </Button>
@@ -276,7 +276,7 @@ export function BrainConceptsTab(): React.ReactElement {
       ) : (
         /* ── Table View ── */
         <>
-          <div className="brain-cm-header">
+          <div className="leadero-brain-cm-header">
             <span className="cmh-check">
               <input type="checkbox" checked={selected.size === items.length && items.length > 0} onChange={toggleAll} />
             </span>
@@ -284,11 +284,11 @@ export function BrainConceptsTab(): React.ReactElement {
             <span className="cmh-domain">{getString('brain-col-domain')}</span>
             <span className="cmh-level">{getString('brain-col-level')}</span>
           </div>
-          <div className="brain-cm-list">
+          <div className="leadero-brain-cm-list">
             {items.map(c => (
               <div
                 key={c.id}
-                className={`brain-cm-row ${selected.has(c.id) ? 'selected' : ''} ${c.isHidden ? 'brain-concept-hidden' : ''}`}
+                className={`leadero-brain-cm-row ${selected.has(c.id) ? 'selected' : ''} ${c.isHidden ? 'leadero-brain-concept-hidden' : ''}`}
                 onClick={() => openDetail(c)}
               >
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
@@ -313,64 +313,64 @@ export function BrainConceptsTab(): React.ReactElement {
       {/* ── Concept Detail Dialog ── */}
       {detailTarget && (
         <div className="leadero-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
-          <div className="leadero-dialog brain-detail-dialog" onClick={e => e.stopPropagation()}>
-            <div className="brain-row-between">
-              <h3 className="brain-flex-1">{detailTarget.concept}</h3>
-              <Button variant="outline" className="brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('btn-close')}><XIconSvg size={ICON.sm} /></Button>
+          <div className="leadero-dialog leadero-brain-detail-dialog" onClick={e => e.stopPropagation()}>
+            <div className="leadero-brain-row-between">
+              <h3 className="leadero-brain-flex-1">{detailTarget.concept}</h3>
+              <Button variant="outline" className="leadero-brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('btn-close')}><XIconSvg size={ICON.sm} /></Button>
             </div>
-            <div className="brain-concept-stats">
-              <span className={`brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>
+            <div className="leadero-brain-concept-stats">
+              <span className={`leadero-brain-concept-level ${detailTarget.level || DEFAULT_LEVEL}`}>
                 {LEVEL_NAMES(detailTarget.level || DEFAULT_LEVEL)}
               </span>
               {(detailTarget as any).knowledgeType && (
-                <span className={`brain-concept-type type-${(detailTarget as any).knowledgeType}`}>
+                <span className={`leadero-brain-concept-type type-${(detailTarget as any).knowledgeType}`}>
                   {getTypeName((detailTarget as any).knowledgeType)}
                 </span>
               )}
-              {detailTarget.domain && <span className="brain-concept-domain">{detailTarget.domain}</span>}
+              {detailTarget.domain && <span className="leadero-brain-concept-domain">{detailTarget.domain}</span>}
               {detailTarget.confidence != null && (
-                <span className="brain-concept-confidence">
+                <span className="leadero-brain-concept-confidence">
                   {getString('brain-confidence')} {(detailTarget.confidence * 100).toFixed(0)}%
                 </span>
               )}
             </div>
             {detailTarget.description && (
-              <p className="brain-detail-desc">{detailTarget.description}</p>
+              <p className="leadero-brain-detail-desc">{detailTarget.description}</p>
             )}
             {detailTarget.keywords?.length > 0 && (
-              <div className="brain-detail-keywords-section">
-                <span className="brain-label-secondary">
+              <div className="leadero-brain-detail-keywords-section">
+                <span className="leadero-brain-label-secondary">
                   {getString('brain-detail-keywords')}:
                 </span>
                 {detailTarget.keywords.map((k: string) => (
-                  <span key={k} className="brain-seed-chip brain-domain-tag">{k}</span>
+                  <span key={k} className="leadero-brain-seed-chip leadero-brain-domain-tag">{k}</span>
                 ))}
               </div>
             )}
             {detailTarget.createdAt && (
-              <div className="brain-detail-date">
+              <div className="leadero-brain-detail-date">
                 {getString('brain-detail-created')}: {new Date(detailTarget.createdAt).toLocaleDateString()}
               </div>
             )}
             {detailLoading ? (
-              <div className="brain-concept-center"><div className="leadero-spinner" /></div>
+              <div className="leadero-brain-concept-center"><div className="leadero-spinner" /></div>
             ) : detailData?.relations?.length > 0 ? (
               <div>
-                <div className="brain-section-title">
+                <div className="leadero-brain-section-title">
                   {getString('brain-detail-relations')} ({detailData.relations.length})
                 </div>
-                <div className="brain-relation-list">
+                <div className="leadero-brain-relation-list">
                   {detailData.relations.map((r: any) => (
-                    <div key={r.id} className="brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })}>
-                      <span className="brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
-                      <span className="brain-relation-name">{r.conceptName}</span>
-                      {r.conceptLevel && <span className={`brain-concept-level ${r.conceptLevel} brain-text-2xs`}>{LEVEL_NAMES(r.conceptLevel)}</span>}
+                    <div key={r.id} className="leadero-brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })}>
+                      <span className="leadero-brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
+                      <span className="leadero-brain-relation-name">{r.conceptName}</span>
+                      {r.conceptLevel && <span className={`leadero-brain-concept-level ${r.conceptLevel} leadero-brain-text-2xs`}>{LEVEL_NAMES(r.conceptLevel)}</span>}
                     </div>
                   ))}
                 </div>
               </div>
             ) : !detailLoading && (
-              <div className="brain-detail-no-relations">
+              <div className="leadero-brain-detail-no-relations">
                 {getString('brain-detail-no-relations')}
               </div>
             )}

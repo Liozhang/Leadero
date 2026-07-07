@@ -130,11 +130,11 @@ export function ExtractionPanel({
   const isRunning = status === 'running';
 
   return (
-    <div className="brain-extraction-panel">
+    <div className="leadero-brain-extraction-panel">
       {extractionError && (
         <ErrorBanner message={extractionError} onDismiss={() => setExtractionError('')} />
       )}
-      <div className="brain-extraction-header">
+      <div className="leadero-brain-extraction-header">
         <h3>{getString('brain-extraction-title')}</h3>
         {isRunning ? (
           <Button size="md" variant="outline" className="danger" onClick={handleCancel}>
@@ -154,60 +154,60 @@ export function ExtractionPanel({
         )}
       </div>
 
-      <div className="brain-extraction-modes">
-        <label className={`brain-extraction-mode ${mode === 'all' ? 'active' : ''}`}>
+      <div className="leadero-brain-extraction-modes">
+        <label className={`leadero-brain-extraction-mode ${mode === 'all' ? 'active' : ''}`}>
           <input
             type="radio" name="extraction-mode" value="all"
             checked={mode === 'all'} onChange={() => setMode('all')}
             disabled={isRunning}
           />
-          <span className="brain-radio-label">
+          <span className="leadero-brain-radio-label">
             {getString('brain-extraction-mode-all')}
-            <span className="brain-extraction-count">
+            <span className="leadero-brain-extraction-count">
               {stats.processedItems}/{stats.totalLibraryItems}
             </span>
           </span>
         </label>
 
-        <label className={`brain-extraction-mode ${mode === 'unprocessed' ? 'active' : ''}`}>
+        <label className={`leadero-brain-extraction-mode ${mode === 'unprocessed' ? 'active' : ''}`}>
           <input
             type="radio" name="extraction-mode" value="unprocessed"
             checked={mode === 'unprocessed'} onChange={() => setMode('unprocessed')}
             disabled={isRunning}
           />
-          <span className="brain-radio-label">
+          <span className="leadero-brain-radio-label">
             {getString('brain-extraction-mode-unprocessed')}
-            <span className="brain-extraction-count">{unprocessedCount}</span>
+            <span className="leadero-brain-extraction-count">{unprocessedCount}</span>
           </span>
         </label>
 
-        <label className={`brain-extraction-mode ${mode === 'collections' ? 'active' : ''}`}>
+        <label className={`leadero-brain-extraction-mode ${mode === 'collections' ? 'active' : ''}`}>
           <input
             type="radio" name="extraction-mode" value="collections"
             checked={mode === 'collections'} onChange={() => setMode('collections')}
             disabled={isRunning}
           />
-          <span className="brain-radio-label">
+          <span className="leadero-brain-radio-label">
             {getString('brain-extraction-mode-collection')}
           </span>
         </label>
       </div>
 
       {mode === 'collections' && (
-        <div className="brain-extraction-collections">
+        <div className="leadero-brain-extraction-collections">
           {collections.length === 0 ? (
-            <div className="brain-extraction-empty">{getString('brain-extraction-no-items')}</div>
+            <div className="leadero-brain-extraction-empty">{getString('brain-extraction-no-items')}</div>
           ) : (
             collections.map(c => (
-              <label key={c.id} className={`brain-extraction-collection-item ${selectedIds.has(c.id) ? 'selected' : ''}`}>
+              <label key={c.id} className={`leadero-brain-extraction-collection-item ${selectedIds.has(c.id) ? 'selected' : ''}`}>
                 <input
                   type="checkbox"
                   checked={selectedIds.has(c.id)}
                   onChange={() => toggleCollection(c.id)}
                   disabled={isRunning}
                 />
-                <span className="brain-collection-name">{c.name}</span>
-                <span className="brain-collection-stats">
+                <span className="leadero-brain-collection-name">{c.name}</span>
+                <span className="leadero-brain-collection-stats">
                   {c.itemCount} · {c.unprocessed ?? '?'} {getString('brain-extraction-unprocessed-count')}
                 </span>
               </label>
@@ -217,14 +217,14 @@ export function ExtractionPanel({
       )}
 
       {(isRunning || status === 'complete') && (
-        <div className="brain-extraction-progress">
-          <div className="brain-extraction-progress-bar">
+        <div className="leadero-brain-extraction-progress">
+          <div className="leadero-brain-extraction-progress-bar">
             <div
-              className="brain-extraction-progress-fill"
+              className="leadero-brain-extraction-progress-fill"
               style={{ width: progress.total > 0 ? `${(progress.done / progress.total) * 100}%` : '0%' }}
             />
           </div>
-          <div className="brain-extraction-progress-text">
+          <div className="leadero-brain-extraction-progress-text">
             {isRunning
               ? `${progress.done}/${progress.total} — ${getString('brain-extraction-running')}`
               : result
@@ -237,7 +237,7 @@ export function ExtractionPanel({
             }
           </div>
           {status === 'complete' && result?.failReasons && result.failReasons.length > 0 && (
-            <div className="brain-knowledge-item">
+            <div className="leadero-brain-knowledge-item">
               {result.failReasons.map((r, i) => <div key={i}>{r}</div>)}
             </div>
           )}

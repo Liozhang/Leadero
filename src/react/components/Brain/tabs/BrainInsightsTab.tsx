@@ -248,12 +248,12 @@ export function BrainInsightsTab(): React.ReactElement {
 
   return (
     <>
-      <div className="brain-content-header">
+      <div className="leadero-brain-content-header">
         <h2>{getString('brain-insights-title')}</h2>
         <p>{getString('brain-insights-desc')}</p>
       </div>
 
-      <div className="brain-digest-options">
+      <div className="leadero-brain-digest-options">
         {INSIGHT_OPTIONS.map(opt => (
           <Button
             key={opt.id}
@@ -269,24 +269,24 @@ export function BrainInsightsTab(): React.ReactElement {
       {/* ── Network Graph Mode ── */}
       {insightMode === 'network' && (
         <>
-          <div className="brain-seed-section">
-            <div className="brain-seed-row">
-              <span className="brain-section-label">{getString('brain-seed-label')}</span>
+          <div className="leadero-brain-seed-section">
+            <div className="leadero-brain-seed-row">
+              <span className="leadero-brain-section-label">{getString('brain-seed-label')}</span>
               {selectedSeeds.length > 0 && (
-                <span className="brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
+                <span className="leadero-brain-seed-count">{getString('brain-seed-selected', { count: selectedSeeds.length })}</span>
               )}
             </div>
             <input
-              className="brain-search-input brain-seed-search-input"
+              className="leadero-brain-search-input leadero-brain-seed-search-input"
               placeholder={getString('common-search-placeholder')}
               value={seedQuery}
               onChange={e => setSeedQuery(e.target.value)}
             />
-            <div className="brain-chip-row">
+            <div className="leadero-brain-chip-row">
               {displayConcepts.map((c: any) => (
                 <button
                   key={c.concept}
-                  className={`brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
+                  className={`leadero-brain-seed-chip ${selectedSeeds.includes(c.concept) ? 'selected' : ''}`}
                   onClick={() => toggleSeed(c.concept)}
                 >
                   <CheckSmallIconSvg size={ICON.xs} />
@@ -301,16 +301,16 @@ export function BrainInsightsTab(): React.ReactElement {
               )}
             </div>
           </div>
-          <div className="brain-graph-toolbar">
+          <div className="leadero-brain-graph-toolbar">
             <Button size="md" variant="solid" onClick={buildGraph} disabled={netLoading}>
               {netLoading ? getString('progress-generating') : getString('brain-generate-graph')}
             </Button>
           </div>
           {graphData ? (
             <>
-              <div className="brain-view-toggle" role="group" aria-label="Graph view">
+              <div className="leadero-brain-view-toggle" role="group" aria-label="Graph view">
                 <button
-                  className={`brain-view-toggle-btn ${netViewMode === 'graph' ? 'active' : ''}`}
+                  className={`leadero-brain-view-toggle-btn ${netViewMode === 'graph' ? 'active' : ''}`}
                   onClick={() => setNetViewMode('graph')}
                   title="Graph view"
                   aria-label="Graph view"
@@ -319,7 +319,7 @@ export function BrainInsightsTab(): React.ReactElement {
                   <GridViewIconSvg size={ICON.sm} />
                 </button>
                 <button
-                  className={`brain-view-toggle-btn ${netViewMode === 'list' ? 'active' : ''}`}
+                  className={`leadero-brain-view-toggle-btn ${netViewMode === 'list' ? 'active' : ''}`}
                   onClick={() => setNetViewMode('list')}
                   title="List view"
                   aria-label="List view"
@@ -331,11 +331,11 @@ export function BrainInsightsTab(): React.ReactElement {
               {netViewMode === 'graph' ? (
                 <ForceGraph nodes={graphData.nodes} edges={graphData.edges} />
               ) : (
-                <ul className="brain-network-list">
+                <ul className="leadero-brain-network-list">
                   {graphData.nodes.map((n: any) => (
-                    <li key={n.id} className="brain-network-list-item">
-                      <span className={`brain-concept-level ${n.level || DEFAULT_LEVEL}`}>{LEVEL_NAMES(n.level || DEFAULT_LEVEL)}</span>
-                      <span className="brain-network-list-label">{n.label}</span>
+                    <li key={n.id} className="leadero-brain-network-list-item">
+                      <span className={`leadero-brain-concept-level ${n.level || DEFAULT_LEVEL}`}>{LEVEL_NAMES(n.level || DEFAULT_LEVEL)}</span>
+                      <span className="leadero-brain-network-list-label">{n.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -352,10 +352,10 @@ export function BrainInsightsTab(): React.ReactElement {
       {/* ── Concepts Browser Mode ── */}
       {insightMode === 'browser' && (
         <>
-          <div className="brain-controls-row">
+          <div className="leadero-brain-controls-row">
             {domains.length > 0 && (
               <select
-                className="brain-filter-select"
+                className="leadero-brain-filter-select"
                 value={selectedDomain}
                 onChange={e => setSelectedDomain(e.target.value)}
               >
@@ -363,23 +363,23 @@ export function BrainInsightsTab(): React.ReactElement {
                 {domains.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             )}
-            <div className="brain-view-toggle">
+            <div className="leadero-brain-view-toggle">
               <button
-                className={`brain-view-toggle-btn ${browserGroupBy === 'level' ? 'active' : ''}`}
+                className={`leadero-brain-view-toggle-btn ${browserGroupBy === 'level' ? 'active' : ''}`}
                 onClick={() => setBrowserGroupBy('level')}
                 title={getString('brain-group-by-level')}
               >
                 {getString('brain-group-by-level')}
               </button>
               <button
-                className={`brain-view-toggle-btn ${browserGroupBy === 'type' ? 'active' : ''}`}
+                className={`leadero-brain-view-toggle-btn ${browserGroupBy === 'type' ? 'active' : ''}`}
                 onClick={() => setBrowserGroupBy('type')}
                 title={getString('brain-group-by-type')}
               >
                 {getString('brain-group-by-type')}
               </button>
               <button
-                className={`brain-view-toggle-btn ${browserGroupBy === 'domain' ? 'active' : ''}`}
+                className={`leadero-brain-view-toggle-btn ${browserGroupBy === 'domain' ? 'active' : ''}`}
                 onClick={() => setBrowserGroupBy('domain')}
                 title={getString('brain-group-by-domain')}
               >
@@ -387,12 +387,12 @@ export function BrainInsightsTab(): React.ReactElement {
               </button>
             </div>
           </div>
-          <div className="brain-time-range-row">
+          <div className="leadero-brain-time-range-row">
             {TIME_RANGE_OPTIONS.map(opt => (
               <Button
                 key={opt.id}
                 variant={browserTimeRange === opt.id ? 'solid' : 'outline'}
-                className="brain-action-btn"
+                className="leadero-brain-action-btn"
                 onClick={() => setBrowserTimeRange(opt.id)}
               >
                 {getString(opt.labelKey)}
@@ -403,13 +403,13 @@ export function BrainInsightsTab(): React.ReactElement {
             </Button>
           </div>
           {digestError && (
-            <div className="brain-error-banner-custom">{digestError}</div>
+            <div className="leadero-brain-error-banner-custom">{digestError}</div>
           )}
           {digestLoading ? (
-            <div className="brain-digest-loading"><div className="leadero-spinner" /></div>
+            <div className="leadero-brain-digest-loading"><div className="leadero-spinner" /></div>
           ) : content ? (
             <>
-              <MarkdownRenderer content={content} className="brain-digest-content" />
+              <MarkdownRenderer content={content} className="leadero-brain-digest-content" />
               {totalDigestPages > 1 && (
                 <div className="leadero-pagination">
                   <Button size="md" variant="outline" disabled={currentPage <= 1} onClick={() => generateDigest(currentPage - 1)}>{getString('brain-prev-page')}</Button>

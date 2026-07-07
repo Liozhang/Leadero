@@ -188,31 +188,31 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
   return (
     <div
       ref={containerRef}
-      className={`brain-force-container${compact ? ' compact' : ''}`}
+      className={`leadero-brain-force-container${compact ? ' compact' : ''}`}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
       {/* Toolbar (hidden in compact) */}
       {!compact && (
-        <div className="brain-force-toolbar brain-force-toolbar-wrap">
-          <button className="brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-          <button className="brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
-          <button className="brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
-          <span className="brain-force-info">{nodes.length} papers &middot; {edges.length} edges</span>
+        <div className="leadero-brain-force-toolbar leadero-brain-force-toolbar-wrap">
+          <button className="leadero-brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
+          <button className="leadero-brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
+          <button className="leadero-brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+          <span className="leadero-brain-force-info">{nodes.length} papers &middot; {edges.length} edges</span>
           {/* Year legend */}
-          <div className="brain-force-year-legend">
-            <span className="brain-force-year-label">{minYear}</span>
+          <div className="leadero-brain-force-year-legend">
+            <span className="leadero-brain-force-year-label">{minYear}</span>
             <div
-              className="brain-force-year-bar"
+              className="leadero-brain-force-year-bar"
               style={{
                 background: `linear-gradient(to right, ${yearStops.map(s => s.color).join(', ')})`,
               }}
             />
-            <span className="brain-force-year-label">{maxYear}</span>
+            <span className="leadero-brain-force-year-label">{maxYear}</span>
           </div>
           {/* Edge legend */}
-          <div className="brain-force-edge-legend">
+          <div className="leadero-brain-force-edge-legend">
             <span style={{ color: accentBlue() }}>— cites ({citesEdges})</span>
             <span style={{ color: accentRed() }}>— cited-by ({citedByEdges})</span>
             <span style={{ color: edgeGray() }}>- - similar ({similarEdges})</span>
@@ -222,7 +222,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
 
       <svg
         ref={svgRef}
-        className="brain-force-svg"
+        className="leadero-brain-force-svg"
         width={size.w}
         height={size.h}
         onMouseDown={handleBgDown}
@@ -291,7 +291,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
                 <text textAnchor="middle" dy={r + 12}
                   fontSize="var(--text-xs)"
                   fontWeight={isHov ? 600 : 400}
-                  className="brain-force-node-label"
+                  className="leadero-brain-force-node-label"
                   style={{ fill: dim ? 'var(--fill-tertiary)' : 'var(--fill-primary)' }}
                 >
                   {trunc(node.title, labelTruncLen)}
@@ -304,14 +304,14 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
 
       {/* Tooltip */}
       {hoveredNode && (
-        <div className="brain-force-tooltip"
+        <div className="leadero-brain-force-tooltip"
           style={{
             left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
             top: Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
           }}
         >
-          <div className="brain-force-tooltip-title">{hoveredNode.title}</div>
-          <div className="brain-force-tooltip-meta">
+          <div className="leadero-brain-force-tooltip-title">{hoveredNode.title}</div>
+          <div className="leadero-brain-force-tooltip-meta">
             {hoveredNode.year || '?'} &middot; {hoveredNode.citationCount} {getString('paper-graph-citations' as any)}
           </div>
         </div>

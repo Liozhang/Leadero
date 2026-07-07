@@ -59,37 +59,37 @@ export function BrainDashboard(): React.ReactElement {
 
   return (
     <ErrorBoundary>
-      <div className="brain-dashboard">
-        <nav className="brain-nav">
-          <div className="brain-nav-header">{getString('brain-dash-title')}</div>
+      <div className="leadero-brain-dashboard">
+        <nav className="leadero-brain-nav">
+          <div className="leadero-brain-nav-header">{getString('brain-dash-title')}</div>
           {NAV_ITEMS.map(item => (
             <button
               key={item.id}
-              className={`brain-nav-item ${view === item.id ? 'active' : ''}`}
+              className={`leadero-brain-nav-item ${view === item.id ? 'active' : ''}`}
               onClick={() => setView(item.id)}
             >
               <item.icon />
               <span>{getString(item.labelKey)}</span>
             </button>
           ))}
-          <div className="brain-nav-spacer" />
+          <div className="leadero-brain-nav-spacer" />
           {stats && (
-            <div className="brain-nav-stats">
+            <div className="leadero-brain-nav-stats">
               {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
             </div>
           )}
           {extractionStatus === 'running' && (
-            <div className="brain-nav-extraction-badge">
+            <div className="leadero-brain-nav-extraction-badge">
               <div className="leadero-spinner leadero-spinner-sm" />
               {extractionProgress.done}/{extractionProgress.total}
             </div>
           )}
         </nav>
 
-        <main className="brain-content">
+        <main className="leadero-brain-content">
           {loading ? (
             <EmptyState icon={<div className="leadero-spinner" />}>
-              <div className="brain-loading-text">{getString('common-loading')}</div>
+              <div className="leadero-brain-loading-text">{getString('common-loading')}</div>
             </EmptyState>
           ) : (
             <>

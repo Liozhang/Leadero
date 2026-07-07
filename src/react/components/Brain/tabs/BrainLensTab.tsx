@@ -11,13 +11,13 @@ export function BrainLensTab(): React.ReactElement {
   const [tab, setTab] = useState<Tab>('contradictions');
 
   return (
-    <div className="brain-lens-tab">
-      <div className="brain-lens-header">
-        <h2 className="brain-lens-title">{getString('lens-tab-title')}</h2>
+    <div className="leadero-brain-lens-tab">
+      <div className="leadero-brain-lens-header">
+        <h2 className="leadero-brain-lens-title">{getString('lens-tab-title')}</h2>
         <LensInquirySelector selectedId={inquiryId} onSelect={setInquiryId} />
       </div>
       {inquiryId === null ? (
-        <p className="brain-lens-empty">
+        <p className="leadero-brain-lens-empty">
           {getString('lens-empty-no-inquiry')}
         </p>
       ) : (
@@ -27,7 +27,7 @@ export function BrainLensTab(): React.ReactElement {
             active={tab}
             onChange={setTab}
           />
-          <div className="brain-lens-content">
+          <div className="leadero-brain-lens-content">
             {tab === 'contradictions' && (
               <LensContradictionView inquiryId={inquiryId} />
             )}

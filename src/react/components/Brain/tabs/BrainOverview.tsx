@@ -42,12 +42,12 @@ export function BrainOverview({
 
   return (
     <>
-      <div className="brain-content-header">
+      <div className="leadero-brain-content-header">
         <h2>{getString('brain-overview-title')}</h2>
         <p>{getString('brain-overview-desc')}</p>
       </div>
 
-      <div className="brain-stats-grid">
+      <div className="leadero-brain-stats-grid">
         <div className="leadero-stat-card primary">
           <span className="stat-label">{getString('brain-stat-total')}</span>
           <span className="stat-value">
@@ -79,17 +79,17 @@ export function BrainOverview({
         </div>
       </div>
 
-      <div className="brain-progress-section">
-        <div className="brain-progress-label">
+      <div className="leadero-brain-progress-section">
+        <div className="leadero-brain-progress-label">
           <span>{getString('brain-progress-label')}</span>
           <span>L3+ {pct}%</span>
         </div>
-        <div className="brain-progress-bar">
-          <div className="brain-progress-fill" style={{ width: `${pct}%` }} />
+        <div className="leadero-brain-progress-bar">
+          <div className="leadero-brain-progress-fill" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
-      <div className="brain-activity-section">
+      <div className="leadero-brain-activity-section">
         <h3>{getString('brain-recent-extractions')}</h3>
         <BrainRecentActivity />
       </div>
@@ -105,7 +105,7 @@ export function BrainOverview({
         onSetResult={onSetExtractionResult}
       />
 
-      <div className="brain-cta-area">
+      <div className="leadero-brain-cta-area">
         <Button size="md" variant="solid" onClick={() => onNavigate('concepts')}>
           {getString('brain-browse-all')}
         </Button>
@@ -136,13 +136,13 @@ function BrainRecentActivity(): React.ReactElement {
   }
 
   return (
-    <div className="brain-activity-list">
+    <div className="leadero-brain-activity-list">
       {concepts.map(c => (
-        <div key={c.id} className="brain-activity-item">
-          <div className={`brain-activity-dot level-${c.level || DEFAULT_LEVEL}`} />
-          <span className="brain-activity-concept">{c.concept}</span>
-          <span className="brain-activity-domain">{c.domain || '—'}</span>
-          <span className="brain-activity-time">
+        <div key={c.id} className="leadero-brain-activity-item">
+          <div className={`leadero-brain-activity-dot level-${c.level || DEFAULT_LEVEL}`} />
+          <span className="leadero-brain-activity-concept">{c.concept}</span>
+          <span className="leadero-brain-activity-domain">{c.domain || '—'}</span>
+          <span className="leadero-brain-activity-time">
             {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : ''}
           </span>
         </div>

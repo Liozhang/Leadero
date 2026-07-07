@@ -6,14 +6,14 @@
  */
 
 /* ── Network Graph ── */
-.leadero-root .brain-graph-toolbar {
+.leadero-root .leadero-brain-graph-toolbar {
   display: flex;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
 
 /* ── Force Graph ── */
-.leadero-root .brain-force-container {
+.leadero-root .leadero-brain-force-container {
   position: relative;
   width: 100%;
   height: var(--graph-force-height);
@@ -22,12 +22,12 @@
 }
 
 /* Compact mode: fill parent pane, no fixed height */
-.leadero-root .brain-force-container.compact {
+.leadero-root .leadero-brain-force-container.compact {
   height: var(--graph-force-compact-height);
   min-height: 0;
 }
 
-.leadero-root .brain-force-toolbar {
+.leadero-root .leadero-brain-force-toolbar {
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
@@ -42,7 +42,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-.leadero-root .brain-force-btn {
+.leadero-root .leadero-brain-force-btn {
   min-width: 28px;
   padding: var(--space-0-5) var(--space-2);
   border: 1px solid transparent;
@@ -57,18 +57,18 @@
   transition: background var(--transition-fast);
 }
 
-.leadero-root .brain-force-btn:hover {
+.leadero-root .leadero-brain-force-btn:hover {
   background: var(--fill-quinary);
 }
 
-.leadero-root .brain-force-info {
+.leadero-root .leadero-brain-force-info {
   margin-left: var(--space-2);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   white-space: nowrap;
 }
 
-.leadero-root .brain-force-legend {
+.leadero-root .leadero-brain-force-legend {
   position: absolute;
   right: var(--space-2);
   bottom: var(--space-2);
@@ -87,37 +87,37 @@
   pointer-events: none;
 }
 
-.leadero-root .brain-force-legend-item {
+.leadero-root .leadero-brain-force-legend-item {
   display: flex;
   align-items: center;
   gap: var(--space-1);
   white-space: nowrap;
 }
 
-.leadero-root .brain-force-legend-dot {
+.leadero-root .leadero-brain-force-legend-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.leadero-root .brain-force-svg {
+.leadero-root .leadero-brain-force-svg {
   display: block;
   cursor: grab;
 }
 
-.leadero-root .brain-force-svg:active {
+.leadero-root .leadero-brain-force-svg:active {
   cursor: grabbing;
 }
 
-.leadero-root .brain-force-node {
+.leadero-root .leadero-brain-force-node {
   stroke: var(--fill-quinary);
 }
-.leadero-root .brain-force-node.hov {
+.leadero-root .leadero-brain-force-node.hov {
   stroke: var(--material-sidepane);
 }
 
-.leadero-root .brain-force-tooltip {
+.leadero-root .leadero-brain-force-tooltip {
   position: absolute;
   z-index: var(--z-force-toolbar);
   pointer-events: none;
@@ -129,19 +129,19 @@
   max-width: var(--tooltip-max-width);
 }
 
-.leadero-root .brain-force-tooltip-title {
+.leadero-root .leadero-brain-force-tooltip-title {
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--fill-primary);
   margin-bottom: var(--space-0-5);
 }
 
-.leadero-root .brain-force-tooltip-meta {
+.leadero-root .leadero-brain-force-tooltip-meta {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
 }
 
-.leadero-root .brain-checkbox-label {
+.leadero-root .leadero-brain-checkbox-label {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -151,36 +151,36 @@
   cursor: pointer;
 }
 
-.leadero-root .brain-checkbox-label input {
+.leadero-root .leadero-brain-checkbox-label input {
   accent-color: var(--accent-blue);
 }
 
 /* ── PaperGraph toolbar helpers ── */
 
-.leadero-root .brain-force-toolbar-wrap {
+.leadero-root .leadero-brain-force-toolbar-wrap {
   gap: var(--space-2);
   flex-wrap: wrap;
 }
 
-.leadero-root .brain-force-year-legend {
+.leadero-root .leadero-brain-force-year-legend {
   display: flex;
   align-items: center;
   gap: var(--space-0-5);
   margin-left: var(--space-2);
 }
 
-.leadero-root .brain-force-year-label {
+.leadero-root .leadero-brain-force-year-label {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
-.leadero-root .brain-force-year-bar {
+.leadero-root .leadero-brain-force-year-bar {
   width: 100px;
   height: var(--space-2);
   border-radius: var(--radius-sm);
 }
 
-.leadero-root .brain-force-edge-legend {
+.leadero-root .leadero-brain-force-edge-legend {
   display: flex;
   gap: var(--space-2);
   margin-left: var(--space-2);
@@ -188,18 +188,18 @@
   color: var(--fill-secondary);
 }
 
-.leadero-root .brain-force-node-label {
+.leadero-root .leadero-brain-force-node-label {
   pointer-events: none;
   user-select: none;
 }
 
 /* Network graph seed section wrapper */
-.leadero-root .brain-seed-section {
+.leadero-root .leadero-brain-seed-section {
   margin-bottom: var(--space-3);
 }
 
 /* Network graph seed row (space-between header) */
-.leadero-root .brain-seed-row {
+.leadero-root .leadero-brain-seed-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -207,7 +207,7 @@
 }
 
 /* Seed search input (full width) */
-.leadero-root .brain-seed-search-input {
+.leadero-root .leadero-brain-seed-search-input {
   width: 100%;
   margin-bottom: var(--space-2);
 }

@@ -200,21 +200,21 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
   return (
     <div
       ref={containerRef}
-      className="brain-force-container"
+      className="leadero-brain-force-container"
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
-      <div className="brain-force-toolbar">
-        <button className="brain-force-btn" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="brain-force-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
-        <button className="brain-force-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
-        <span className="brain-force-info">{nodes.length} nodes &middot; {edges.length} edges</span>
+      <div className="leadero-brain-force-toolbar">
+        <button className="leadero-brain-force-btn" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
+        <button className="leadero-brain-force-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
+        <button className="leadero-brain-force-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <span className="leadero-brain-force-info">{nodes.length} nodes &middot; {edges.length} edges</span>
       </div>
 
       <svg
         ref={svgRef}
-        className="brain-force-svg"
+        className="leadero-brain-force-svg"
         width={size.w}
         height={size.h}
         onMouseDown={handleBgDown}
@@ -280,7 +280,7 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
                   fill={color}
                   fillOpacity={dim ? 0.25 : 1}
                   strokeWidth={isHov ? 2.5 : 1}
-                  className={isHov ? 'brain-force-node hov' : 'brain-force-node'}
+                  className={isHov ? 'leadero-brain-force-node hov' : 'leadero-brain-force-node'}
                 />
                 {/* Label */}
                 <text textAnchor="middle" dy={NODE_R + 14}
@@ -298,11 +298,11 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
 
       {/* Tooltip */}
       {hoveredNode && (
-        <div className="brain-force-tooltip"
+        <div className="leadero-brain-force-tooltip"
           style={{ left: tooltipPos.x + TOOLTIP_OFFSET_X, top: tooltipPos.y + TOOLTIP_OFFSET_Y }}
         >
-          <div className="brain-force-tooltip-title">{hoveredNode.label}</div>
-          <div className="brain-force-tooltip-meta">
+          <div className="leadero-brain-force-tooltip-title">{hoveredNode.label}</div>
+          <div className="leadero-brain-force-tooltip-meta">
             {getLevelLabels()[hoveredNode.level] || hoveredNode.level}
             {hoveredNode.knowledgeType && <> &middot; {getTypeLabels()[hoveredNode.knowledgeType] || hoveredNode.knowledgeType}</>}
             <> &middot; {hoveredNode.domain || getString('brain-domain-general' as any)}</>
@@ -313,16 +313,16 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
 
       {/* Legend — color key for node types/levels present in the graph */}
       {(legend.types.length > 0 || legend.levels.length > 0) && (
-        <div className="brain-force-legend">
+        <div className="leadero-brain-force-legend">
           {legend.types.map(t => (
-            <div key={`t${t}`} className="brain-force-legend-item">
-              <span className="brain-force-legend-dot" style={{ background: getTypeColor(t) || getNodeDefaultColor() }} />
+            <div key={`t${t}`} className="leadero-brain-force-legend-item">
+              <span className="leadero-brain-force-legend-dot" style={{ background: getTypeColor(t) || getNodeDefaultColor() }} />
               <span>{getTypeLabels()[t] || t}</span>
             </div>
           ))}
           {legend.levels.map(l => (
-            <div key={`l${l}`} className="brain-force-legend-item">
-              <span className="brain-force-legend-dot" style={{ background: getLevelColor(l) || getNodeDefaultColor() }} />
+            <div key={`l${l}`} className="leadero-brain-force-legend-item">
+              <span className="leadero-brain-force-legend-dot" style={{ background: getLevelColor(l) || getNodeDefaultColor() }} />
               <span>{getLevelLabels()[l] || l}</span>
             </div>
           ))}

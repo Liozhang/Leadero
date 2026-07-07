@@ -43,7 +43,7 @@
 }
 
 /* ── Dashboard Layout ── */
-.leadero-root .brain-dashboard {
+.leadero-root .leadero-brain-dashboard {
   display: flex;
   height: 100vh;
   width: 100%;
@@ -55,7 +55,7 @@
 }
 
 /* ── Left Navigation ── */
-.leadero-root .brain-nav {
+.leadero-root .leadero-brain-nav {
   width: var(--dash-nav-width);
   min-width: var(--dash-nav-min-width);
   background: var(--fill-senary);
@@ -65,7 +65,7 @@
   gap: var(--space-0-5);
 }
 
-.leadero-root .brain-nav-header {
+.leadero-root .leadero-brain-nav-header {
   font-size: var(--text-xl);
   font-weight: 700;
   font-family: var(--font-display);
@@ -75,7 +75,7 @@
   letter-spacing: -0.3px;
 }
 
-.leadero-root .brain-nav-item {
+.leadero-root .leadero-brain-nav-item {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -92,35 +92,35 @@
   text-align: left;
 }
 
-.leadero-root .brain-nav-item:hover {
+.leadero-root .leadero-brain-nav-item:hover {
   background: var(--fill-senary);
   color: var(--fill-primary);
 }
 
-.leadero-root .brain-nav-item.active {
+.leadero-root .leadero-brain-nav-item.active {
   background: var(--leadero-brand-bg);
   color: var(--leadero-brand);
   font-weight: 600;
 }
 
-.leadero-root .brain-nav-item svg {
+.leadero-root .leadero-brain-nav-item svg {
   width: var(--icon-lg);
   height: var(--icon-lg);
   flex-shrink: 0;
 }
 
-.leadero-root .brain-nav-spacer {
+.leadero-root .leadero-brain-nav-spacer {
   flex: 1;
 }
 
-.leadero-root .brain-nav-stats {
+.leadero-root .leadero-brain-nav-stats {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   padding: var(--space-2) var(--space-3);
   margin-top: var(--space-3);
 }
 
-.leadero-root .brain-nav-extraction-badge {
+.leadero-root .leadero-brain-nav-extraction-badge {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -133,17 +133,17 @@
 }
 
 /* ── Content Area ── */
-.leadero-root .brain-content {
+.leadero-root .leadero-brain-content {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-6);
 }
 
-.leadero-root .brain-content-header {
+.leadero-root .leadero-brain-content-header {
   margin-bottom: var(--space-6);
 }
 
-.leadero-root .brain-content-header h2 {
+.leadero-root .leadero-brain-content-header h2 {
   font-size: var(--text-xl);
   font-weight: 700;
   font-family: var(--font-display);
@@ -151,14 +151,14 @@
   color: var(--fill-primary);
 }
 
-.leadero-root .brain-content-header p {
+.leadero-root .leadero-brain-content-header p {
   font-size: var(--text-base);
   color: var(--fill-secondary);
   margin: 0;
 }
 
 /* ── Stats Cards ── */
-.leadero-root .brain-stats-grid {
+.leadero-root .leadero-brain-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-4);
@@ -166,11 +166,11 @@
 }
 
 /* ── Progress Bar ── */
-.leadero-root .brain-progress-section {
+.leadero-root .leadero-brain-progress-section {
   margin-bottom: var(--space-6);
 }
 
-.leadero-root .brain-progress-label {
+.leadero-root .leadero-brain-progress-label {
   display: flex;
   justify-content: space-between;
   font-size: var(--text-xs);
@@ -178,14 +178,14 @@
   margin-bottom: var(--space-1);
 }
 
-.leadero-root .brain-progress-bar {
+.leadero-root .leadero-brain-progress-bar {
   height: 8px;
   background: var(--fill-quinary);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
-.leadero-root .brain-progress-fill {
+.leadero-root .leadero-brain-progress-fill {
   height: 100%;
   border-radius: var(--radius-sm);
   background: var(--accent-caramel);
@@ -193,20 +193,20 @@
 }
 
 /* ── Activity List ── */
-.leadero-root .brain-activity-section h3 {
+.leadero-root .leadero-brain-activity-section h3 {
   font-size: var(--text-base);
   font-weight: 600;
   margin: 0 0 var(--space-3) 0;
   color: var(--fill-primary);
 }
 
-.leadero-root .brain-activity-list {
+.leadero-root .leadero-brain-activity-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.leadero-root .brain-activity-item {
+.leadero-root .leadero-brain-activity-item {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -217,11 +217,11 @@
   transition: background-color var(--transition-fast);
 }
 
-.leadero-root .brain-activity-item:hover {
+.leadero-root .leadero-brain-activity-item:hover {
   background: var(--fill-senary);
 }
 
-.leadero-root .brain-activity-dot {
+.leadero-root .leadero-brain-activity-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -229,12 +229,12 @@
 }
 
 /* Unified accent-blue depth for activity dots */
-.leadero-root .brain-activity-dot.level-L1 { background: var(--brain-dot-L1); }
-.leadero-root .brain-activity-dot.level-L2 { background: var(--brain-dot-L2); }
-.leadero-root .brain-activity-dot.level-L3 { background: var(--brain-dot-L3); }
-.leadero-root .brain-activity-dot.level-L4 { background: var(--accent-blue); }
+.leadero-root .leadero-brain-activity-dot.level-L1 { background: var(--brain-dot-L1); }
+.leadero-root .leadero-brain-activity-dot.level-L2 { background: var(--brain-dot-L2); }
+.leadero-root .leadero-brain-activity-dot.level-L3 { background: var(--brain-dot-L3); }
+.leadero-root .leadero-brain-activity-dot.level-L4 { background: var(--accent-blue); }
 
-.leadero-root .brain-activity-concept {
+.leadero-root .leadero-brain-activity-concept {
   font-weight: 500;
   color: var(--fill-primary);
   flex: 1;
@@ -243,7 +243,7 @@
   white-space: nowrap;
 }
 
-.leadero-root .brain-activity-domain {
+.leadero-root .leadero-brain-activity-domain {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   background: var(--fill-senary);
@@ -251,14 +251,14 @@
   border-radius: var(--radius-sm);
 }
 
-.leadero-root .brain-activity-time {
+.leadero-root .leadero-brain-activity-time {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   white-space: nowrap;
 }
 
 /* ── Search & Filter Bar ── */
-.leadero-root .brain-search-bar {
+.leadero-root .leadero-brain-search-bar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -266,7 +266,7 @@
   align-items: center;
 }
 
-.leadero-root .brain-search-input {
+.leadero-root .leadero-brain-search-input {
   flex: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fill-quinary);
@@ -278,16 +278,16 @@
   transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-.leadero-root .brain-search-input:focus {
+.leadero-root .leadero-brain-search-input:focus {
   border-color: var(--accent-blue);
   box-shadow: var(--focus-ring);
 }
 
-.leadero-root .brain-search-input::placeholder {
+.leadero-root .leadero-brain-search-input::placeholder {
   color: var(--fill-tertiary);
 }
 
-.leadero-root .brain-filter-select {
+.leadero-root .leadero-brain-filter-select {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
@@ -300,31 +300,31 @@
 /* ── Searchable Select (combo-box): see leadero-shared.css ── */
 
 /* ── CTA Button Area ── */
-.leadero-root .brain-cta-area {
+.leadero-root .leadero-brain-cta-area {
   margin-top: var(--space-6);
 }
 
 /* ── Section label (replaces inline style) ── */
-.leadero-root .brain-section-label {
+.leadero-root .leadero-brain-section-label {
   font-size: var(--text-base);
   color: var(--fill-secondary);
   margin-bottom: var(--space-2);
 }
 
 /* ── Total count (replaces inline style) ── */
-.leadero-root .brain-total-count {
+.leadero-root .leadero-brain-total-count {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
 
 /* ── View Toggle (Card / Table switch) ── */
-.leadero-root .brain-view-toggle {
+.leadero-root .leadero-brain-view-toggle {
   display: inline-flex;
   border-radius: var(--radius-md);
   overflow: hidden;
   margin-left: var(--space-2);
 }
-.leadero-root .brain-view-toggle-btn {
+.leadero-root .leadero-brain-view-toggle-btn {
   padding: var(--space-1) var(--space-2);
   border: none;
   background: transparent;
@@ -335,19 +335,19 @@
   font-size: var(--text-base);
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
-.leadero-root .brain-view-toggle-btn + .brain-view-toggle-btn {
+.leadero-root .leadero-brain-view-toggle-btn + .leadero-brain-view-toggle-btn {
   /* border removed - spacing only */
 }
-.leadero-root .brain-view-toggle-btn.active {
+.leadero-root .leadero-brain-view-toggle-btn.active {
   background: var(--accent-caramel-bg);
   color: var(--accent-caramel);
 }
-.leadero-root .brain-view-toggle-btn:hover:not(.active) {
+.leadero-root .leadero-brain-view-toggle-btn:hover:not(.active) {
   background: var(--fill-senary);
 }
 
 /* ── Network List (ForceGraph 的并列可达视图,满足 chart 无障碍 D→A) ── */
-.leadero-root .brain-network-list {
+.leadero-root .leadero-brain-network-list {
   list-style: none;
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -357,7 +357,7 @@
   flex-direction: column;
   gap: var(--space-1);
 }
-.leadero-root .brain-network-list-item {
+.leadero-root .leadero-brain-network-list-item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -365,14 +365,14 @@
   border-radius: var(--radius-sm);
   background: var(--fill-senary);
 }
-.leadero-root .brain-network-list-label {
+.leadero-root .leadero-brain-network-list-label {
   font-size: var(--text-sm);
   color: var(--fill-primary);
 }
 
 /* ==================== Graph Dashboard ==================== */
 
-.leadero-root .brain-graph-dashboard {
+.leadero-root .leadero-brain-graph-dashboard {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -384,20 +384,20 @@
   overflow: hidden;
 }
 
-.leadero-root .brain-graph-header {
+.leadero-root .leadero-brain-graph-header {
   flex-shrink: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--material-sidepane);
 }
 
-.leadero-root .brain-graph-title-row {
+.leadero-root .leadero-brain-graph-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-2-5);
 }
 
-.leadero-root .brain-graph-title-row h2 {
+.leadero-root .leadero-brain-graph-title-row h2 {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
@@ -405,13 +405,13 @@
   color: var(--fill-primary);
 }
 
-.leadero-root .brain-graph-controls {
+.leadero-root .leadero-brain-graph-controls {
   display: flex;
   gap: var(--space-2);
   align-items: center;
 }
 
-.leadero-root .brain-graph-paper-info {
+.leadero-root .leadero-brain-graph-paper-info {
   flex: 1;
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-md);
@@ -424,11 +424,11 @@
   color: var(--fill-primary);
 }
 
-.leadero-root .brain-graph-paper-info.empty {
+.leadero-root .leadero-brain-graph-paper-info.empty {
   color: var(--fill-tertiary);
 }
 
-.leadero-root .brain-graph-statusbar {
+.leadero-root .leadero-brain-graph-statusbar {
   flex-shrink: 0;
   padding: var(--space-1-5) var(--space-4);
   font-size: var(--text-xs);
@@ -440,52 +440,52 @@
 }
 
 /* Graph body area — flex container for the graph canvas */
-.leadero-root .brain-graph-body {
+.leadero-root .leadero-brain-graph-body {
   flex: 1;
   position: relative;
   overflow: hidden;
 }
 
 /* Error title in graph/extract views */
-.leadero-root .brain-error-title {
+.leadero-root .leadero-brain-error-title {
   color: var(--accent-red);
 }
 
 /* Retry button below error message */
-.leadero-root .brain-retry-btn {
+.leadero-root .leadero-brain-retry-btn {
   margin-top: var(--space-3);
 }
 
 /* ── Generic inline style helpers ── */
 
 /* Flex spacer (flex: 1) */
-.leadero-root .brain-flex-1 {
+.leadero-root .leadero-brain-flex-1 {
   flex: 1;
 }
 
 /* Row with space-between alignment (flex row, justify-between, items-start) */
-.leadero-root .brain-row-between {
+.leadero-root .leadero-brain-row-between {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
 }
 
 /* Secondary label (small text, muted color, right margin) */
-.leadero-root .brain-label-secondary {
+.leadero-root .leadero-brain-label-secondary {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   margin-right: var(--space-1-5);
 }
 
 /* Section title inside dialogs */
-.leadero-root .brain-section-title {
+.leadero-root .leadero-brain-section-title {
   font-size: var(--text-xs);
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
 
 /* Controls row (flex, gap 8, center, margin-bottom 8, wrap) */
-.leadero-root .brain-controls-row {
+.leadero-root .leadero-brain-controls-row {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -494,25 +494,25 @@
 }
 
 /* Time range action button (small font, compact padding) */
-.leadero-root .brain-action-btn {
+.leadero-root .leadero-brain-action-btn {
   font-size: var(--text-2xs);
   padding: var(--space-1) var(--space-2-5);
 }
 
 /* Error banner for digest errors */
-.leadero-root .brain-error-banner-custom {
+.leadero-root .leadero-brain-error-banner-custom {
   color: var(--accent-red);
   padding: var(--space-3);
   margin: var(--space-2) 0;
 }
 
 /* Extra-extra-small text (10px) */
-.leadero-root .brain-text-2xs {
+.leadero-root .leadero-brain-text-2xs {
   font-size: var(--text-2xs);
 }
 
 /* Browser time range row */
-.leadero-root .brain-time-range-row {
+.leadero-root .leadero-brain-time-range-row {
   display: flex;
   gap: var(--space-1-5);
   align-items: center;
@@ -521,12 +521,12 @@
 }
 
 /* Loading text margin */
-.leadero-root .brain-loading-text {
+.leadero-root .leadero-brain-loading-text {
   margin-top: var(--space-3);
 }
 
 /* ==================== Brain Lens Tab (P1) ==================== */
-.leadero-root .brain-lens-tab {
+.leadero-root .leadero-brain-lens-tab {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -535,21 +535,21 @@
   overflow: auto;
 }
 
-.leadero-root .brain-lens-header {
+.leadero-root .leadero-brain-lens-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
 }
 
-.leadero-root .brain-lens-title {
+.leadero-root .leadero-brain-lens-title {
   font-size: var(--text-xl);
   font-weight: 600;
   color: var(--fill-primary);
   margin: 0;
 }
 
-.leadero-root .brain-lens-empty {
+.leadero-root .leadero-brain-lens-empty {
   color: var(--fill-secondary);
   padding: var(--space-8);
   text-align: center;
