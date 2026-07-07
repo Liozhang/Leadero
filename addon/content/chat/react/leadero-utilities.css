@@ -421,27 +421,27 @@
     background-color: var(--overlay-bg);
     color: var(--material-sidepane);
   }
-  .leadero-root .brain-force-tooltip {
+  .leadero-root .leadero-brain-force-tooltip {
     background: var(--tooltip-bg-solid);
   }
-  .leadero-root .brain-force-toolbar {
+  .leadero-root .leadero-brain-force-toolbar {
     background: var(--toolbar-float-bg);
   }
-  .leadero-root .brain-concept-level.L4 { color: var(--accent-blue); }
-  .leadero-root .brain-concept-level.L5 { color: var(--accent-blue); }
+  .leadero-root .leadero-brain-concept-level.L4 { color: var(--accent-blue); }
+  .leadero-root .leadero-brain-concept-level.L5 { color: var(--accent-blue); }
   /* ForceGraph SVG text fill — override inline style fallback in dark mode */
-  .leadero-root .brain-force-svg text {
+  .leadero-root .leadero-brain-force-svg text {
     fill: var(--fill-primary);
   }
   /* ForceGraph node stroke — brighter outline in dark mode */
-  .leadero-root .brain-force-node {
+  .leadero-root .leadero-brain-force-node {
     stroke: var(--fill-quinary);
   }
-  .leadero-root .brain-force-node.hov {
+  .leadero-root .leadero-brain-force-node.hov {
     stroke: var(--material-sidepane);
   }
   /* ForceGraph container background */
-  .leadero-root .brain-force-container {
+  .leadero-root .leadero-brain-force-container {
     background: var(--material-sidepane);
   }
   /* Discovery force graph — dark mode overrides */
