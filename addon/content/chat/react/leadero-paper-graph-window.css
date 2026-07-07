@@ -4,14 +4,14 @@
  */
 
 /* ── Layout ── */
-.leadero-root .pg-layout {
+.leadero-root .leadero-pg-layout {
   display: flex;
   flex-direction: row;
   height: 100vh;
   overflow: hidden;
 }
 
-.leadero-root .pg-left-panel {
+.leadero-root .leadero-pg-left-panel {
   width: var(--pg-left-width);
   min-width: var(--pg-left-width);
   background: var(--material-sidepane);
@@ -21,7 +21,7 @@
   overflow: hidden;
 }
 
-.leadero-root .pg-graph-area {
+.leadero-root .leadero-pg-graph-area {
   flex: 1;
   min-width: 0;
   background: var(--fill-senary);
@@ -30,7 +30,7 @@
   box-shadow: inset 0 0 80px 0 var(--fill-senary);
 }
 
-.leadero-root .pg-right-panel {
+.leadero-root .leadero-pg-right-panel {
   width: var(--pg-right-width);
   min-width: var(--pg-right-width);
   background: var(--material-sidepane);
@@ -41,50 +41,50 @@
 }
 
 /* ── Left panel: header ── */
-.leadero-root .pg-left-header {
+.leadero-root .leadero-pg-left-header {
   padding: var(--space-3) var(--space-3) var(--space-2);
   flex-shrink: 0;
   border-bottom: 1px solid var(--pg-detail-divider);
 }
 
-.leadero-root .pg-left-title {
+.leadero-root .leadero-pg-left-title {
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--fill-primary);
   margin: 0;
 }
 
-.leadero-root .pg-left-count {
+.leadero-root .leadero-pg-left-count {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   margin-top: var(--space-0-5);
 }
 
 /* ── Left panel: related items list ── */
-.leadero-root .pg-related-list {
+.leadero-root .leadero-pg-related-list {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-1) 0;
 }
 
-.leadero-root .pg-related-item {
+.leadero-root .leadero-pg-related-item {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--fill-quarternary);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
 
-.leadero-root .pg-related-item:hover {
+.leadero-root .leadero-pg-related-item:hover {
   background: var(--pg-item-hover);
 }
 
-.leadero-root .pg-related-item.selected {
+.leadero-root .leadero-pg-related-item.is-selected {
   background: var(--pg-item-selected);
   border-left: 2px solid var(--pg-item-selected-border);
   padding-left: calc(var(--space-3) - 2px);
 }
 
-.leadero-root .pg-related-title {
+.leadero-root .leadero-pg-related-title {
   font-size: var(--text-sm);
   color: var(--fill-primary);
   font-weight: 500;
@@ -95,18 +95,18 @@
   overflow: hidden;
 }
 
-.leadero-root .pg-related-item.selected .pg-related-title {
+.leadero-root .leadero-pg-related-item.is-selected .leadero-pg-related-title {
   color: var(--accent-blue);
 }
 
-.leadero-root .pg-related-meta {
+.leadero-root .leadero-pg-related-meta {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   margin-top: var(--space-0-5);
 }
 
 /* ── Left panel: edge type badges ── */
-.leadero-root .pg-related-badge {
+.leadero-root .leadero-pg-related-badge {
   display: inline-block;
   font-size: var(--text-2xs);
   font-weight: 500;
@@ -116,27 +116,27 @@
   line-height: 1.4;
 }
 
-.leadero-root .pg-related-badge.cites {
+.leadero-root .leadero-pg-related-badge.cites {
   background: var(--accent-blue-bg);
   color: var(--accent-blue);
 }
 
-.leadero-root .pg-related-badge.cited-by {
+.leadero-root .leadero-pg-related-badge.cited-by {
   background: var(--accent-red-bg);
   color: var(--accent-red);
 }
 
-.leadero-root .pg-related-badge.similar {
+.leadero-root .leadero-pg-related-badge.similar {
   background: var(--fill-quinary);
   color: var(--fill-secondary);
 }
 
 /* ── Right panel: detail ── */
-.leadero-root .pg-detail-panel {
+.leadero-root .leadero-pg-detail-panel {
   padding: var(--space-4) var(--space-3);
 }
 
-.leadero-root .pg-detail-title {
+.leadero-root .leadero-pg-detail-title {
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--fill-primary);
@@ -145,32 +145,32 @@
   margin-bottom: var(--space-3);
 }
 
-.leadero-root .pg-detail-meta {
+.leadero-root .leadero-pg-detail-meta {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   margin-bottom: var(--space-2);
   line-height: 1.6;
 }
 
-.leadero-root .pg-detail-meta-row {
+.leadero-root .leadero-pg-detail-meta-row {
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
   margin-bottom: var(--space-1);
 }
 
-.leadero-root .pg-detail-meta-label {
+.leadero-root .leadero-pg-detail-meta-label {
   font-weight: 500;
   color: var(--fill-secondary);
   flex-shrink: 0;
 }
 
-.leadero-root .pg-detail-meta-value {
+.leadero-root .leadero-pg-detail-meta-value {
   color: var(--fill-secondary);
   word-break: break-word;
 }
 
-.leadero-root .pg-detail-abstract {
+.leadero-root .leadero-pg-detail-abstract {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   line-height: 1.7;
@@ -179,13 +179,13 @@
   border-top: 1px solid var(--pg-detail-divider);
 }
 
-.leadero-root .pg-detail-actions {
+.leadero-root .leadero-pg-detail-actions {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
 
-.leadero-root .pg-detail-btn {
+.leadero-root .leadero-pg-detail-btn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -199,25 +199,25 @@
   text-decoration: none;
 }
 
-.leadero-root .pg-detail-btn-primary {
+.leadero-root .leadero-pg-detail-btn-primary {
   background: var(--accent-blue);
   color: var(--text-on-accent);
 }
 
-.leadero-root .pg-detail-btn-primary:hover {
+.leadero-root .leadero-pg-detail-btn-primary:hover {
   filter: brightness(0.85);
 }
 
-.leadero-root .pg-detail-btn-secondary {
+.leadero-root .leadero-pg-detail-btn-secondary {
   background: var(--fill-quinary);
   color: var(--fill-secondary);
 }
 
-.leadero-root .pg-detail-btn-secondary:hover {
+.leadero-root .leadero-pg-detail-btn-secondary:hover {
   background: var(--fill-quarternary);
 }
 
-.leadero-root .pg-detail-empty {
+.leadero-root .leadero-pg-detail-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -230,7 +230,7 @@
 }
 
 /* ── Graph area: toolbar overlay ── */
-.leadero-root .pg-graph-toolbar {
+.leadero-root .leadero-pg-graph-toolbar {
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
@@ -247,7 +247,7 @@
   color: var(--fill-secondary);
 }
 
-.leadero-root .pg-graph-toolbar button {
+.leadero-root .leadero-pg-graph-toolbar button {
   min-width: 28px;
   padding: var(--space-0-5) var(--space-2);
   border: 1px solid transparent;
@@ -261,11 +261,11 @@
   transition: background var(--transition-fast);
 }
 
-.leadero-root .pg-graph-toolbar button:hover {
+.leadero-root .leadero-pg-graph-toolbar button:hover {
   background: var(--fill-quinary);
 }
 
-.leadero-root .pg-graph-info {
+.leadero-root .leadero-pg-graph-info {
   margin-left: var(--space-2);
   white-space: nowrap;
 }

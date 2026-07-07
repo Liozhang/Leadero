@@ -57,16 +57,16 @@ export function RelatedPanel({ graphData, selectedNodeId, onSelect }: Props): Re
   );
 
   return (
-    <div className="pg-left-panel">
-      <div className="pg-left-header">
-        <div className="pg-left-title">关联文献</div>
-        <div className="pg-left-count">
+    <div className="leadero-pg-left-panel">
+      <div className="leadero-pg-left-header">
+        <div className="leadero-pg-left-title">关联文献</div>
+        <div className="leadero-pg-left-count">
           {selectedNode
             ? `${selectedNode.title} — ${relatedItems.length} 条关联`
             : `${graphData.nodes.length} 篇论文 · ${graphData.edges.length} 条关系`}
         </div>
       </div>
-      <div className="pg-related-list leadero-scroll">
+      <div className="leadero-pg-related-list leadero-scroll">
         {relatedItems.length === 0 && selectedNodeId !== null && (
           <div style={{ padding: 'var(--space-4)', color: 'var(--fill-tertiary)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
             该节点无直接关联
@@ -75,14 +75,14 @@ export function RelatedPanel({ graphData, selectedNodeId, onSelect }: Props): Re
         {relatedItems.map((item) => (
           <div
             key={item.node.id}
-            className={`pg-related-item${item.node.id === selectedNodeId ? ' selected' : ''}`}
+            className={`leadero-pg-related-item${item.node.id === selectedNodeId ? ' is-selected' : ''}`}
             onClick={() => onSelect(item.node.id)}
           >
-            <div className="pg-related-title">{item.node.title}</div>
-            <div className="pg-related-meta">
+            <div className="leadero-pg-related-title">{item.node.title}</div>
+            <div className="leadero-pg-related-meta">
               {item.node.year || '?'} · {item.node.citationCount} 次引用
             </div>
-            <span className={`pg-related-badge ${item.edgeType}`}>
+            <span className={`leadero-pg-related-badge ${item.edgeType}`}>
               {EDGE_LABEL[item.edgeType]}
             </span>
           </div>

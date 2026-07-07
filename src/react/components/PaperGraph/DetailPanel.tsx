@@ -22,8 +22,8 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
 
   if (!node) {
     return (
-      <div className="pg-right-panel leadero-scroll">
-        <div className="pg-detail-empty">
+      <div className="leadero-pg-right-panel leadero-scroll">
+        <div className="leadero-pg-detail-empty">
           点击图节点或左侧条目<br/>查看文献详情
         </div>
       </div>
@@ -40,47 +40,47 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
   const url = item?.getField('url') || '';
 
   return (
-    <div className="pg-right-panel leadero-scroll">
-      <div className="pg-detail-panel">
-        <div className="pg-detail-title">{title}</div>
+    <div className="leadero-pg-right-panel leadero-scroll">
+      <div className="leadero-pg-detail-panel">
+        <div className="leadero-pg-detail-title">{title}</div>
 
-        <div className="pg-detail-meta">
+        <div className="leadero-pg-detail-meta">
           {authors && (
-            <div className="pg-detail-meta-row">
-              <span className="pg-detail-meta-label">作者</span>
-              <span className="pg-detail-meta-value">{authors}</span>
+            <div className="leadero-pg-detail-meta-row">
+              <span className="leadero-pg-detail-meta-label">作者</span>
+              <span className="leadero-pg-detail-meta-value">{authors}</span>
             </div>
           )}
           {year && (
-            <div className="pg-detail-meta-row">
-              <span className="pg-detail-meta-label">年份</span>
-              <span className="pg-detail-meta-value">{year}</span>
+            <div className="leadero-pg-detail-meta-row">
+              <span className="leadero-pg-detail-meta-label">年份</span>
+              <span className="leadero-pg-detail-meta-value">{year}</span>
             </div>
           )}
           {journal && (
-            <div className="pg-detail-meta-row">
-              <span className="pg-detail-meta-label">期刊</span>
-              <span className="pg-detail-meta-value">{journal}</span>
+            <div className="leadero-pg-detail-meta-row">
+              <span className="leadero-pg-detail-meta-label">期刊</span>
+              <span className="leadero-pg-detail-meta-value">{journal}</span>
             </div>
           )}
           {node.citationCount > 0 && (
-            <div className="pg-detail-meta-row">
-              <span className="pg-detail-meta-label">引用</span>
-              <span className="pg-detail-meta-value">{node.citationCount} 次</span>
+            <div className="leadero-pg-detail-meta-row">
+              <span className="leadero-pg-detail-meta-label">引用</span>
+              <span className="leadero-pg-detail-meta-value">{node.citationCount} 次</span>
             </div>
           )}
         </div>
 
         {abstract && (
-          <div className="pg-detail-abstract">{abstract}</div>
+          <div className="leadero-pg-detail-abstract">{abstract}</div>
         )}
 
-        <div className="pg-detail-actions">
-          <button className="pg-detail-btn pg-detail-btn-primary" onClick={() => onOpenItem(node.id)}>
+        <div className="leadero-pg-detail-actions">
+          <button className="leadero-pg-detail-btn leadero-pg-detail-btn-primary" onClick={() => onOpenItem(node.id)}>
             在 Zotero 中打开
           </button>
           {doi && (
-            <a className="pg-detail-btn pg-detail-btn-secondary"
+            <a className="leadero-pg-detail-btn leadero-pg-detail-btn-secondary"
               href={`https://doi.org/${doi}`}
               target="_blank"
               rel="noopener"
@@ -89,7 +89,7 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
             </a>
           )}
           {url && !doi && (
-            <a className="pg-detail-btn pg-detail-btn-secondary"
+            <a className="leadero-pg-detail-btn leadero-pg-detail-btn-secondary"
               href={url}
               target="_blank"
               rel="noopener"

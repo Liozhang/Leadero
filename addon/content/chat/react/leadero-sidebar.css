@@ -392,7 +392,7 @@
 .leadero-root .translate-panel-copy:hover { background: var(--fill-quinary); }
 
 /* ── Paper Graph Section ── */
-.leadero-root .pg-section-root {
+.leadero-root .leadero-pg-section-root {
   position: relative;
   min-height: 0;
   display: flex;
@@ -400,29 +400,29 @@
   max-height: 100%;
   overflow: hidden;
 }
-.leadero-root .pg-section-loading {
+.leadero-root .leadero-pg-section-loading {
   display: flex; flex-direction: column; align-items: center;
   justify-content: center; min-height: 200px; gap: var(--space-2);
   color: var(--fill-secondary);
 }
-.leadero-root .pg-section-error {
+.leadero-root .leadero-pg-section-error {
   padding: var(--space-4); color: var(--fill-secondary);
   display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
 }
-.leadero-root .pg-section-retry {
+.leadero-root .leadero-pg-section-retry {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm); background: none; cursor: pointer; color: var(--fill-primary);
 }
-.leadero-root .pg-section-retry:hover { background: var(--fill-quinary); }
-.leadero-root .pg-section-empty {
+.leadero-root .leadero-pg-section-retry:hover { background: var(--fill-quinary); }
+.leadero-root .leadero-pg-section-empty {
   display: flex; align-items: center; justify-content: center;
   min-height: 200px; color: var(--fill-tertiary); font-size: var(--text-base);
 }
-.leadero-root .pg-section-toolbar {
+.leadero-root .leadero-pg-section-toolbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--space-1) 0;
 }
-.leadero-root .pg-section-info { font-size: var(--text-2xs); color: var(--fill-secondary); }
+.leadero-root .leadero-pg-section-info { font-size: var(--text-2xs); color: var(--fill-secondary); }
 
 /* ==================== Sidebar Header Actions ==================== */
 .leadero-root .sidebar-header-actions { display: flex; gap: var(--space-1-5); }

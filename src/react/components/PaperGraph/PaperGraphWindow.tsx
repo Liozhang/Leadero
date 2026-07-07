@@ -87,14 +87,14 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
   // Loading state
   if (status === 'idle' || status === 'building') {
     return (
-      <div className="pg-layout">
-        <div className="pg-left-panel" />
-        <div className="pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="leadero-pg-layout">
+        <div className="leadero-pg-left-panel" />
+        <div className="leadero-pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ color: 'var(--fill-tertiary)', fontSize: 'var(--text-base)' }}>
             正在构建引用图谱...
           </div>
         </div>
-        <div className="pg-right-panel leadero-scroll" />
+        <div className="leadero-pg-right-panel leadero-scroll" />
       </div>
     );
   }
@@ -102,16 +102,16 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
   // Error state
   if (status === 'error') {
     return (
-      <div className="pg-layout">
-        <div className="pg-left-panel" />
-        <div className="pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <div className="leadero-pg-layout">
+        <div className="leadero-pg-left-panel" />
+        <div className="leadero-pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div style={{ color: 'var(--accent-red)' }}>{error}</div>
-          <button className="pg-detail-btn pg-detail-btn-primary"
+          <button className="leadero-pg-detail-btn leadero-pg-detail-btn-primary"
             onClick={() => seedItemId && buildGraph(seedItemId)}>
             重试
           </button>
         </div>
-        <div className="pg-right-panel leadero-scroll" />
+        <div className="leadero-pg-right-panel leadero-scroll" />
       </div>
     );
   }
@@ -119,15 +119,15 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
   // Empty state
   if (!graphData || graphData.nodes.length === 0) {
     return (
-      <div className="pg-layout">
-        <div className="pg-left-panel" />
-        <div className="pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="leadero-pg-layout">
+        <div className="leadero-pg-left-panel" />
+        <div className="leadero-pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ color: 'var(--fill-tertiary)', fontSize: 'var(--text-base)' }}>
             未找到引用关系
           </div>
         </div>
-        <div className="pg-right-panel leadero-scroll">
-          <div className="pg-detail-empty">
+        <div className="leadero-pg-right-panel leadero-scroll">
+          <div className="leadero-pg-detail-empty">
             未找到该论文的引用关系
           </div>
         </div>
@@ -136,13 +136,13 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
   }
 
   return (
-    <div className="pg-layout">
+    <div className="leadero-pg-layout">
       <RelatedPanel
         graphData={graphData}
         selectedNodeId={selectedNodeId}
         onSelect={setSelectedNodeId}
       />
-      <div className="pg-graph-area">
+      <div className="leadero-pg-graph-area">
         <PaperGraph
           nodes={graphData.nodes}
           edges={graphData.edges}

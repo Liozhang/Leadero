@@ -66,7 +66,7 @@ export function PaperGraphSection({ itemId }: Props) {
 
   if (status === 'idle' || status === 'building') {
     return (
-      <div className="pg-section-loading">
+      <div className="leadero-pg-section-loading">
         <Spinner size={20} />
         <span>{getString('paper-graph-building' as any)}</span>
       </div>
@@ -75,9 +75,9 @@ export function PaperGraphSection({ itemId }: Props) {
 
   if (status === 'error') {
     return (
-      <div className="pg-section-error">
+      <div className="leadero-pg-section-error">
         <span>{error}</span>
-        <button className="pg-section-retry" onClick={handleRetry}>
+        <button className="leadero-pg-section-retry" onClick={handleRetry}>
           {getString('btn-retry' as any)}
         </button>
       </div>
@@ -86,16 +86,16 @@ export function PaperGraphSection({ itemId }: Props) {
 
   if (!graphData || graphData.nodes.length === 0) {
     return (
-      <div className="pg-section-empty">
+      <div className="leadero-pg-section-empty">
         {getString('paper-graph-no-relations' as any)}
       </div>
     );
   }
 
   return (
-    <div className="pg-section-root">
-      <div className="pg-section-toolbar">
-        <span className="pg-section-info">
+    <div className="leadero-pg-section-root">
+      <div className="leadero-pg-section-toolbar">
+        <span className="leadero-pg-section-info">
           {graphData.nodes.length} papers &middot; {graphData.edges.length} edges
         </span>
       </div>
