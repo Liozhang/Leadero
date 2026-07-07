@@ -419,6 +419,40 @@
   --dialog-bg: var(--material-sidepane);
   --dialog-radius: var(--radius-xl);
   --dialog-padding: var(--space-6);
+
+  /* ── Layer 3: Component（T3：empty/pagination/taginput/combo/menu/section-title/icon-btn）── */
+  /* Empty state */
+  --empty-padding: var(--space-8) var(--space-4);
+  --empty-icon-size: var(--icon-2xl);
+  --empty-title-size: var(--text-lg);
+  --empty-fg: var(--fill-tertiary);
+  /* Pagination */
+  --pagination-gap: var(--space-2);
+  --pagination-btn-padding: var(--space-1-5) var(--space-3);
+  --pagination-active-bg: var(--accent-caramel-bg);
+  --pagination-active-fg: var(--accent-caramel);
+  /* Tag input */
+  --taginput-border: var(--fill-quinary);
+  --taginput-radius: var(--radius-md);
+  --taginput-chip-bg: var(--accent-blue-bg);
+  --taginput-chip-fg: var(--accent-blue);
+  /* Searchable select */
+  --combo-radius: var(--radius-lg);
+  --combo-border: var(--fill-quinary);
+  --combo-option-hover-bg: var(--accent-blue-bg);
+  /* Context menu */
+  --menu-bg: var(--material-sidepane);
+  --menu-border: var(--fill-quinary);
+  --menu-radius: var(--radius-md);
+  --menu-item-hover-bg: var(--fill-senary);
+  --menu-item-danger-fg: var(--accent-red);
+  --menu-item-danger-hover-bg: var(--accent-red-bg);
+  /* Section title */
+  --section-title-size: var(--text-lg);
+  /* Icon button */
+  --icon-btn-radius: var(--radius-sm);
+  --icon-btn-fg: var(--fill-secondary);
+  --icon-btn-hover-bg: var(--fill-quinary);
 }
 
 /* ==================== Dark mode adapter overrides ==================== */
