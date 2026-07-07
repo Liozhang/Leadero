@@ -80,7 +80,7 @@ export class CrossDomainStore extends VersionedStore {
         description TEXT NOT NULL,
         concept_tags TEXT NOT NULL,
         related_domains TEXT NOT NULL,
-        references TEXT NOT NULL,
+        reference_list TEXT NOT NULL,
         created_at REAL NOT NULL
       )
     `);
@@ -256,7 +256,7 @@ export class CrossDomainStore extends VersionedStore {
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(
         `INSERT INTO leadero_cross_domain_entities
-         (id, session_id, name, domain, type, description, concept_tags, related_domains, references, created_at)
+         (id, session_id, name, domain, type, description, concept_tags, related_domains, reference_list, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [entity.id, entity.sessionId, entity.name, entity.domain, entity.type,
          entity.description, JSON.stringify(entity.conceptTags), JSON.stringify(entity.relatedDomains),
@@ -274,7 +274,7 @@ export class CrossDomainStore extends VersionedStore {
     await this.ensureReady();
     const rows = await queryPlain(
       `SELECT id, session_id, name, domain, type, description, concept_tags,
-              related_domains, references, created_at
+              related_domains, reference_list, created_at
        FROM leadero_cross_domain_entities WHERE session_id = ? ORDER BY created_at ASC`,
       [sessionId]
     );
@@ -283,7 +283,7 @@ export class CrossDomainStore extends VersionedStore {
       type: r.type, description: r.description,
       conceptTags: JSON.parse(r.concept_tags),
       relatedDomains: JSON.parse(r.related_domains),
-      references: JSON.parse(r.references),
+      references: JSON.parse(r.reference_list),
       createdAt: r.created_at,
     }));
   }
