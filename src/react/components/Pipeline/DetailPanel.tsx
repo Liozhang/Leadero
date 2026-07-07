@@ -1,6 +1,7 @@
 /**
- * DetailPanel — Right metadata panel: timestamps, parameters preview, version history.
- * Loads item + versions in parallel, shows loading skeleton during fetch.
+ * DetailPanel — 右侧: 元数据 + 引用关系区 + 版本历史。
+ * 关系数据由父组件从全量 pipelines 派生传入（reverseRefs / protocolNameById），
+ * 本组件不发额外请求。item + versions 仍按 selection 加载。
  */
 
 import React, { useState, useEffect } from "react";
@@ -15,11 +16,13 @@ import type {
   PipelineVersion,
 } from "../../../core/protocol/types";
 import type { SelectionType } from "./Sidebar";
+import type { ReverseRefs } from "./relationTree";
 
 interface Props {
   selection: SelectionType;
-  /** Bumped by parent after a save to trigger reload without remount. */
   refreshNonce?: number;
+  reverseRefs: ReverseRefs;
+  protocolNameById: Map<string, string>;
 }
 
 type LoadState = "idle" | "loading" | "ready" | "not-found";
@@ -27,7 +30,12 @@ type LoadState = "idle" | "loading" | "ready" | "not-found";
 type DetailItem = Protocol | Pipeline;
 type DetailVersion = ProtocolVersion | PipelineVersion;
 
-export default function DetailPanel({ selection, refreshNonce }: Props) {
+export default function DetailPanel({
+  selection,
+  refreshNonce,
+  reverseRefs,
+  protocolNameById,
+}: Props): React.ReactElement {
   const [item, setItem] = useState<DetailItem | null>(null);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("idle");
@@ -41,7 +49,6 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
       return;
     }
     let cancelled = false;
-    // Reset immediately on selection change so stale data does not leak through.
     setItem(null);
     setVersions([]);
     setLoadState("loading");
@@ -74,7 +81,21 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [selection, refreshNonce]);
+  }, [selection, refreshNonce, addToast]);
+
+  /* ── 关系区数据（纯派生） ── */
+  const refsIn =
+    selection?.kind === "protocol" ? reverseRefs.get(selection.id) ?? [] : [];
+  // 注意: 用 "markdownSource" in item（只 Pipeline 有）而非 "steps"（两者都有，不收窄类型）
+  const refsOut =
+    selection?.kind === "pipeline" && item && "markdownSource" in item
+      ? item.steps
+          .filter((s) => s.protocolId)
+          .map((s) => ({
+            stepOrder: s.order,
+            name: s.protocolId ? protocolNameById.get(s.protocolId) : undefined,
+          }))
+      : [];
 
   return (
     <aside className="pipeline-dash-detail">
@@ -87,9 +108,7 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
         <div className="common-loading">{getString("common-loading")}</div>
       )}
       {loadState === "not-found" && (
-        <div className="pipeline-error">
-          {getString("pipeline-detail-not-found")}
-        </div>
+        <div className="pipeline-error">{getString("pipeline-detail-not-found")}</div>
       )}
       {loadState === "ready" && item && (
         <>
@@ -111,6 +130,51 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
             </div>
           </div>
 
+          {/* 引用关系区 */}
+          {selection?.kind === "protocol" && (
+            <div className="pipeline-detail-relation">
+              <div className="pipeline-detail-section-label">
+                {getString("pipeline-detail-referenced-by")}
+              </div>
+              {refsIn.length === 0 ? (
+                <div className="pipeline-empty">
+                  {getString("pipeline-detail-not-referenced")}
+                </div>
+              ) : (
+                refsIn.map((r) => (
+                  <div key={`${r.pipelineId}-${r.stepOrder}`} className="pipeline-detail-relation-item">
+                    {r.pipelineName}
+                    <span className="pipeline-detail-relation-step">
+                      {" "}{roman(r.stepOrder)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+          {selection?.kind === "pipeline" && (
+            <div className="pipeline-detail-relation">
+              <div className="pipeline-detail-section-label">
+                {getString("pipeline-detail-includes-methods")}
+              </div>
+              {refsOut.length === 0 ? (
+                <div className="pipeline-empty">
+                  {getString("pipeline-detail-no-methods")}
+                </div>
+              ) : (
+                refsOut.map((r) => (
+                  <div key={r.stepOrder} className="pipeline-detail-relation-item">
+                    {r.name ?? getString("pipeline-tree-deleted-method")}
+                    <span className="pipeline-detail-relation-step">
+                      {" "}{roman(r.stepOrder)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* 参数预览（仅 protocol，保留现有行为） */}
           {selection?.kind === "protocol" &&
             "parameters" in item &&
             item.parameters && (
@@ -124,6 +188,7 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
               </div>
             )}
 
+          {/* 版本历史 */}
           <div>
             <div className="pipeline-detail-section-label">
               {getString("pipeline-detail-version-history")}
@@ -149,4 +214,10 @@ export default function DetailPanel({ selection, refreshNonce }: Props) {
       )}
     </aside>
   );
+}
+
+/** 罗马数字（与 PipelineEditor STEP_ROMAN 一致，>12 回退阿拉伯） */
+const ROMAN = ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ", "Ⅸ", "Ⅹ", "Ⅺ", "Ⅻ"];
+function roman(n: number): string {
+  return ROMAN[n - 1] ?? String(n);
 }
