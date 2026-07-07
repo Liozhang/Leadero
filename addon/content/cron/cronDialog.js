@@ -154,36 +154,36 @@ var CronDialog = (function () {
   }
 
   function createJobCard(job) {
-    var card = el("div", "cron-job-card");
+    var card = el("div", "leadero-cron-job-card");
     card.setAttribute("data-job-id", job.id);
 
     // ── Top row: dot + name + buttons ──
-    var topRow = el("div", "cron-job-card-top");
+    var topRow = el("div", "leadero-cron-job-card-top");
 
     // Status dot
-    var dot = el("span", "cron-job-dot " + (job.enabled ? "cron-job-dot--enabled" : "cron-job-dot--disabled"));
+    var dot = el("span", "leadero-cron-job-dot " + (job.enabled ? "leadero-cron-job-dot--enabled" : "leadero-cron-job-dot--disabled"));
     topRow.appendChild(dot);
 
     // Name
-    var nameEl = el("span", "cron-job-name", job.name);
+    var nameEl = el("span", "leadero-cron-job-name", job.name);
     topRow.appendChild(nameEl);
 
     // Action buttons
-    var actions = el("div", "cron-card-actions");
+    var actions = el("div", "leadero-cron-card-actions");
 
-    var toggleBtn = el("button", "cron-btn", job.enabled ? S.btnDisable : S.btnEnable);
+    var toggleBtn = el("button", "variant-outline", job.enabled ? S.btnDisable : S.btnEnable);
     toggleBtn.addEventListener("click", function (e) { e.stopPropagation(); toggleJob(job); });
     actions.appendChild(toggleBtn);
 
-    var editBtn = el("button", "cron-btn", S.btnEdit);
+    var editBtn = el("button", "variant-outline", S.btnEdit);
     editBtn.addEventListener("click", function (e) { e.stopPropagation(); showForm(job.id); });
     actions.appendChild(editBtn);
 
-    var runBtn = el("button", "cron-btn", S.btnRun);
+    var runBtn = el("button", "variant-outline", S.btnRun);
     runBtn.addEventListener("click", function (e) { e.stopPropagation(); runJobNow(job.id, runBtn); });
     actions.appendChild(runBtn);
 
-    var delBtn = el("button", "cron-btn cron-btn--danger", S.btnDelete);
+    var delBtn = el("button", "variant-outline danger", S.btnDelete);
     delBtn.addEventListener("click", function (e) { e.stopPropagation(); deleteJob(job); });
     actions.appendChild(delBtn);
 
@@ -191,14 +191,14 @@ var CronDialog = (function () {
     card.appendChild(topRow);
 
     // ── Info row ──
-    var infoRow = el("div", "cron-job-card-info");
+    var infoRow = el("div", "leadero-cron-job-card-info");
 
     var scheduleText = api && api.formatSchedule ? api.formatSchedule(job.schedule) : "-";
     infoRow.appendChild(el("span", "", scheduleText));
 
     if (job.state.lastRunAt) {
       var ok = job.state.lastStatus === "ok";
-      var lastEl = el("span", "cron-job-status--" + (ok ? "ok" : "error"));
+      var lastEl = el("span", "leadero-cron-job-status--" + (ok ? "ok" : "error"));
       lastEl.textContent = S.lastRunPrefix + (ok ? "✓" : "✗") + " " + new Date(job.state.lastRunAt).toLocaleString();
       infoRow.appendChild(lastEl);
     }
@@ -208,7 +208,7 @@ var CronDialog = (function () {
     }
 
     if (job.state.lastError) {
-      var errEl = el("span", "cron-job-status--error");
+      var errEl = el("span", "leadero-cron-job-status--error");
       errEl.textContent = S.errorPrefix + job.state.lastError;
       errEl.title = job.state.lastError;
       infoRow.appendChild(errEl);
@@ -545,7 +545,7 @@ var CronDialog = (function () {
   function showFeedback(msg, isError, autoClear) {
     var el = $("cron-form-feedback");
     el.textContent = msg;
-    el.className = "cron-form-feedback" + (isError ? " cron-form-feedback--error" : " cron-form-feedback--success");
+    el.className = "leadero-cron-form-feedback" + (isError ? " leadero-cron-form-feedback--error" : " leadero-cron-form-feedback--success");
     clearTimeout(_feedbackTimerId);
     _feedbackTimerId = null;
     if (autoClear) _feedbackTimerId = setTimeout(clearFeedback, 2500);
@@ -554,7 +554,7 @@ var CronDialog = (function () {
   function clearFeedback() {
     var el = $("cron-form-feedback");
     el.textContent = "";
-    el.className = "cron-form-feedback";
+    el.className = "leadero-cron-form-feedback";
   }
 
   // ── Cleanup ──

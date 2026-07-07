@@ -4,6 +4,7 @@
 <?xml-stylesheet href="chrome://zotero/skin/overlay.css" type="text/css"?>
 <?xml-stylesheet href="chrome://zotero-platform/content/zotero.css" type="text/css"?>
 <?xml-stylesheet href="chrome://leadero/content/chat/react/leadero-tokens.css" type="text/css"?>
+<?xml-stylesheet href="chrome://leadero/content/chat/react/leadero-shared.css" type="text/css"?>
 <?xml-stylesheet href="chrome://leadero/content/cron/cronDialog.css" type="text/css"?>
 <!DOCTYPE window>
 <window
@@ -23,38 +24,38 @@
   <html:div id="leadero-cron-root" class="leadero-root">
 
     <!-- Header -->
-    <html:div class="cron-header">
-      <html:h2 class="cron-header-title" data-l10n-id="cron-dialog-title">Leadero — Cron Messages</html:h2>
-      <html:div class="cron-header-actions">
-        <html:button id="cron-add-btn" class="cron-btn cron-btn--primary cron-btn--header" data-l10n-id="cron-btn-add">+ New Task</html:button>
+    <html:div class="leadero-cron-header">
+      <html:h2 class="leadero-cron-header-title" data-l10n-id="cron-dialog-title">Leadero — Cron Messages</html:h2>
+      <html:div class="leadero-cron-header-actions">
+        <html:button id="cron-add-btn" class="variant-solid" data-l10n-id="cron-btn-add">+ New Task</html:button>
       </html:div>
     </html:div>
 
     <!-- Body -->
-    <html:div class="cron-body" id="cron-body">
+    <html:div class="leadero-cron-body" id="cron-body">
       <!-- Empty state -->
-      <html:div class="cron-empty" id="cron-empty">
-        <html:p class="cron-empty-title" data-l10n-id="cron-empty-title">No scheduled tasks</html:p>
-        <html:p class="cron-empty-desc" data-l10n-id="cron-empty-desc">Click "New Task" to create your first scheduled message and let the Agent fetch the latest literature for you</html:p>
+      <html:div class="leadero-cron-empty" id="cron-empty">
+        <html:p class="leadero-cron-empty-title" data-l10n-id="cron-empty-title">No scheduled tasks</html:p>
+        <html:p class="leadero-cron-empty-desc" data-l10n-id="cron-empty-desc">Click "New Task" to create your first scheduled message and let the Agent fetch the latest literature for you</html:p>
       </html:div>
 
       <!-- Job list -->
-      <html:div class="cron-list" id="cron-list" style="display:none;"></html:div>
+      <html:div class="leadero-cron-list" id="cron-list" style="display:none;"></html:div>
 
       <!-- Form (hidden by default) -->
-      <html:div class="cron-form" id="cron-form" style="display:none;">
-        <html:h3 class="cron-form-title" id="cron-form-title" data-l10n-id="cron-form-title-new">New Task</html:h3>
+      <html:div class="leadero-cron-form" id="cron-form" style="display:none;">
+        <html:h3 class="leadero-cron-form-title" id="cron-form-title" data-l10n-id="cron-form-title-new">New Task</html:h3>
 
         <!-- Name -->
-        <html:div class="cron-form-group">
-          <html:label class="cron-form-label" for="cron-form-name" data-l10n-id="cron-form-name-label">Task Name</html:label>
-          <html:input id="cron-form-name" class="cron-form-input" type="text" data-l10n-id="cron-form-name-placeholder" placeholder="e.g. ArXiv daily digest" />
+        <html:div class="leadero-cron-form-group">
+          <html:label class="leadero-form-label" for="cron-form-name" data-l10n-id="cron-form-name-label">Task Name</html:label>
+          <html:input id="cron-form-name" class="leadero-form-input" type="text" data-l10n-id="cron-form-name-placeholder" placeholder="e.g. ArXiv daily digest" />
         </html:div>
 
         <!-- Schedule type -->
-        <html:div class="cron-form-group">
-          <html:label id="cron-form-schedule-label" class="cron-form-label" data-l10n-id="cron-form-schedule-label">Schedule</html:label>
-          <html:div class="cron-schedule-types" id="cron-schedule-type-group">
+        <html:div class="leadero-cron-form-group">
+          <html:label id="cron-form-schedule-label" class="leadero-form-label" data-l10n-id="cron-form-schedule-label">Schedule</html:label>
+          <html:div class="leadero-cron-schedule-types" id="cron-schedule-type-group">
             <html:label><html:input type="radio" name="schedule-type" value="daily" checked="checked" /> <html:span data-l10n-id="cron-form-schedule-daily">Daily</html:span></html:label>
             <html:label><html:input type="radio" name="schedule-type" value="weekly" /> <html:span data-l10n-id="cron-form-schedule-weekly">Weekly</html:span></html:label>
             <html:label><html:input type="radio" name="schedule-type" value="interval" /> <html:span data-l10n-id="cron-form-schedule-interval">Interval</html:span></html:label>
@@ -62,51 +63,51 @@
           </html:div>
 
           <!-- Daily -->
-          <html:div class="cron-schedule-value" id="cron-schedule-daily">
+          <html:div class="leadero-cron-schedule-value" id="cron-schedule-daily">
             <html:span data-l10n-id="cron-form-time-daily-prefix">Every day at</html:span>
-            <html:input type="time" id="cron-time-daily" class="cron-time-input" value="09:00" />
+            <html:input type="time" id="cron-time-daily" class="leadero-form-input leadero-cron-time-input" value="09:00" />
           </html:div>
 
           <!-- Weekly -->
-          <html:div class="cron-schedule-value" id="cron-schedule-weekly" style="display:none;">
+          <html:div class="leadero-cron-schedule-value" id="cron-schedule-weekly" style="display:none;">
             <html:span data-l10n-id="cron-form-time-weekly-prefix">Every</html:span>
-            <html:select id="cron-day-weekly" class="cron-select"></html:select>
-            <html:input type="time" id="cron-time-weekly" class="cron-time-input" value="09:00" />
+            <html:select id="cron-day-weekly" class="leadero-form-select leadero-cron-select"></html:select>
+            <html:input type="time" id="cron-time-weekly" class="leadero-form-input leadero-cron-time-input" value="09:00" />
           </html:div>
 
           <!-- Interval -->
-          <html:div class="cron-schedule-value" id="cron-schedule-interval" style="display:none;">
+          <html:div class="leadero-cron-schedule-value" id="cron-schedule-interval" style="display:none;">
             <html:span data-l10n-id="cron-form-interval-prefix">Every</html:span>
-            <html:input type="number" id="cron-interval-hours" class="cron-number-input" value="6" min="1" max="720" />
+            <html:input type="number" id="cron-interval-hours" class="leadero-form-input leadero-cron-number-input" value="6" min="1" max="720" />
             <html:span data-l10n-id="cron-form-interval-suffix">hours</html:span>
           </html:div>
 
           <!-- Cron expression -->
-          <html:div class="cron-schedule-value" id="cron-schedule-cron" style="display:none;">
-            <html:input type="text" id="cron-expr" class="cron-form-input cron-form-mono" data-l10n-id="cron-form-expr-placeholder" placeholder="min hour day month weekday (e.g. 0 9 * * *)" />
+          <html:div class="leadero-cron-schedule-value" id="cron-schedule-cron" style="display:none;">
+            <html:input type="text" id="cron-expr" class="leadero-form-input leadero-cron-mono" data-l10n-id="cron-form-expr-placeholder" placeholder="min hour day month weekday (e.g. 0 9 * * *)" />
           </html:div>
         </html:div>
 
         <!-- Message -->
-        <html:div class="cron-form-group">
-          <html:label class="cron-form-label" for="cron-form-message" data-l10n-id="cron-form-message-label">Message (the Agent will execute this instruction)</html:label>
-          <html:textarea id="cron-form-message" class="cron-form-input cron-form-textarea" rows="3" data-l10n-id="cron-form-message-placeholder" placeholder="e.g. Search ArXiv for new papers in cs.CL from the last 24 hours and summarize in English"></html:textarea>
+        <html:div class="leadero-cron-form-group">
+          <html:label class="leadero-form-label" for="cron-form-message" data-l10n-id="cron-form-message-label">Message (the Agent will execute this instruction)</html:label>
+          <html:textarea id="cron-form-message" class="leadero-form-textarea" rows="3" data-l10n-id="cron-form-message-placeholder" placeholder="e.g. Search ArXiv for new papers in cs.CL from the last 24 hours and summarize in English"></html:textarea>
         </html:div>
 
         <!-- Soul -->
-        <html:div class="cron-form-group">
-          <html:label id="cron-form-soul-label" class="cron-form-label" for="cron-form-soul" data-l10n-id="cron-form-soul-label">Agent Identity</html:label>
-          <html:select id="cron-form-soul" class="cron-select">
+        <html:div class="leadero-cron-form-group">
+          <html:label id="cron-form-soul-label" class="leadero-form-label" for="cron-form-soul" data-l10n-id="cron-form-soul-label">Agent Identity</html:label>
+          <html:select id="cron-form-soul" class="leadero-form-select leadero-cron-select">
             <html:option value="" data-l10n-id="cron-default-soul">Default Assistant</html:option>
           </html:select>
         </html:div>
 
         <!-- Form actions -->
-        <html:div class="cron-form-actions">
-          <html:button id="cron-form-save" class="cron-btn cron-btn--primary" data-l10n-id="btn-save">Save</html:button>
-          <html:button id="cron-form-cancel" class="cron-btn" data-l10n-id="btn-cancel">Cancel</html:button>
-          <html:button id="cron-form-test" class="cron-btn cron-form-test" data-l10n-id="cron-form-test">Test Run</html:button>
-          <html:span id="cron-form-feedback" class="cron-form-feedback"></html:span>
+        <html:div class="leadero-cron-form-actions">
+          <html:button id="cron-form-save" class="variant-solid" data-l10n-id="btn-save">Save</html:button>
+          <html:button id="cron-form-cancel" class="variant-outline" data-l10n-id="btn-cancel">Cancel</html:button>
+          <html:button id="cron-form-test" class="variant-outline leadero-cron-form-test" data-l10n-id="cron-form-test">Test Run</html:button>
+          <html:span id="cron-form-feedback" class="leadero-cron-form-feedback"></html:span>
         </html:div>
       </html:div>
     </html:div>

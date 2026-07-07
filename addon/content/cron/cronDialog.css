@@ -2,7 +2,8 @@
  * Cron Dialog — Component Styles
  *
  * Design tokens are loaded from leadero-tokens.css via the .leadero-root scope.
- * This file defines only dialog-specific component styles and overrides.
+ * Shared component styles (buttons, form controls) come from leadero-shared.css.
+ * This file defines only dialog-specific layout, structure, and overrides.
  */
 
 /* ==================== Token Layer ==================== */
@@ -27,7 +28,7 @@
 }
 
 /* ==================== Header ==================== */
-.cron-header {
+.leadero-cron-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -36,27 +37,27 @@
   flex-shrink: 0;
 }
 
-.cron-header-title {
+.leadero-cron-header-title {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--fill-primary);
 }
 
-.cron-header-actions {
+.leadero-cron-header-actions {
   display: flex;
   gap: var(--space-2);
 }
 
 /* ==================== Body ==================== */
-.cron-body {
+.leadero-cron-body {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-3) var(--space-5);
 }
 
 /* ==================== Empty State ==================== */
-.cron-empty {
+.leadero-cron-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -67,25 +68,25 @@
   opacity: var(--opacity-secondary);
 }
 
-.cron-empty-title {
+.leadero-cron-empty-title {
   font-size: var(--text-base-dialog);
   margin: 0 0 var(--space-2);
 }
 
-.cron-empty-desc {
+.leadero-cron-empty-desc {
   font-size: var(--text-xs);
   margin: 0;
 }
 
 /* ==================== Job List ==================== */
-.cron-list {
+.leadero-cron-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2-5);
 }
 
 /* ==================== Job Card ==================== */
-.cron-job-card {
+.leadero-cron-job-card {
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-3);
   background: var(--fill-quinary);
@@ -95,33 +96,33 @@
   transition: background 0.12s ease;
 }
 
-.cron-job-card:hover {
+.leadero-cron-job-card:hover {
   background: var(--fill-quarternary);
 }
 
 /* Card top row */
-.cron-job-card-top {
+.leadero-cron-job-card-top {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.cron-job-dot {
+.leadero-cron-job-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.cron-job-dot--enabled {
+.leadero-cron-job-dot--enabled {
   background: var(--accent-green);
 }
 
-.cron-job-dot--disabled {
+.leadero-cron-job-dot--disabled {
   background: var(--fill-secondary);
 }
 
-.cron-job-name {
+.leadero-cron-job-name {
   font-size: var(--text-base-dialog);
   font-weight: 600;
   color: var(--fill-primary);
@@ -129,7 +130,7 @@
 }
 
 /* Card info row */
-.cron-job-card-info {
+.leadero-cron-job-card-info {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   display: flex;
@@ -137,11 +138,11 @@
   flex-wrap: wrap;
 }
 
-.cron-job-status--ok {
+.leadero-cron-job-status--ok {
   color: var(--accent-green);
 }
 
-.cron-job-status--error {
+.leadero-cron-job-status--error {
   color: var(--accent-red);
   max-width: 300px;
   overflow: hidden;
@@ -149,114 +150,61 @@
   white-space: nowrap;
 }
 
-/* ==================== Buttons ==================== */
-.cron-btn {
-  padding: var(--space-0-5) var(--space-2-5);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  flex-shrink: 0;
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  background: var(--material-background);
-  color: var(--fill-primary);
-}
-
-.cron-btn:hover {
-  background: var(--fill-tertiary);
-}
-
-.cron-btn:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
-
-.cron-btn--primary {
-  padding: var(--space-1-5) var(--space-4);
-  font-size: var(--text-sm);
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-  border-color: var(--color-accent);
-}
-
-.cron-btn--primary:hover {
-  opacity: 0.9;
-}
-
-.cron-btn--danger {
-  color: var(--accent-red);
-}
-
-.cron-btn--header {
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.cron-card-actions {
+/* Card actions row */
+.leadero-cron-card-actions {
   display: flex;
   gap: var(--space-1);
 }
 
 /* ==================== Form ==================== */
-.cron-form {
+.leadero-cron-form {
   border-radius: var(--radius-md);
   padding: var(--space-4);
   margin-top: var(--space-2);
   background: var(--fill-quinary);
 }
 
-.cron-form-title {
+.leadero-cron-form-title {
   margin: 0 0 var(--space-3);
   font-size: var(--text-base-dialog);
   font-weight: 600;
   color: var(--fill-primary);
 }
 
-.cron-form-group {
+.leadero-cron-form-group {
   margin-bottom: var(--space-2-5);
 }
 
-.cron-form-label {
-  display: block;
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  margin-bottom: var(--space-1);
+/* Form controls (input/select/textarea) use shared .leadero-form-* classes.
+   Below are cron-specific width/font overrides for compact schedule rows.
+   Note: scoped under #leadero-cron-root (specificity 1,1,0) to override shared
+   .leadero-root .leadero-form-* (specificity 0,2,0) width:100% / font-family. */
+#leadero-cron-root .leadero-cron-select {
+  width: auto;
 }
 
-.cron-form-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  background: var(--fill-tertiary);
-  color: var(--fill-primary);
+#leadero-cron-root .leadero-cron-time-input {
+  width: 120px;
 }
 
-.cron-form-input:focus {
-  border-color: var(--color-accent);
-  outline: none;
+#leadero-cron-root .leadero-cron-number-input {
+  width: 80px;
 }
 
-.cron-form-textarea {
-  resize: vertical;
-  font-family: var(--font-sans);
-}
-
-.cron-form-mono {
+/* Mono font for cron expression input (shared form-input uses font-sans) */
+#leadero-cron-root .leadero-cron-mono {
   font-family: var(--font-mono);
 }
 
 /* ==================== Schedule Type Radio Group ==================== */
-.cron-schedule-types {
+.leadero-cron-schedule-types {
   display: flex;
   gap: var(--space-3);
   flex-wrap: wrap;
   margin-bottom: var(--space-1-5);
 }
 
-.cron-schedule-types label {
+.leadero-cron-schedule-types label {
   font-size: var(--text-sm);
   cursor: pointer;
   display: flex;
@@ -265,90 +213,37 @@
 }
 
 /* Schedule value rows */
-.cron-schedule-value {
+.leadero-cron-schedule-value {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
 }
 
-.cron-schedule-value span {
+.leadero-cron-schedule-value span {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
 }
 
-.cron-select {
-  padding: var(--space-1) var(--space-1-5);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  background: var(--fill-tertiary);
-  color: var(--fill-primary);
-}
-
-.cron-time-input {
-  padding: var(--space-1) var(--space-1-5);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  background: var(--fill-tertiary);
-  color: var(--fill-primary);
-  width: 120px;
-}
-
-.cron-number-input {
-  padding: var(--space-1) var(--space-1-5);
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  background: var(--fill-tertiary);
-  color: var(--fill-primary);
-  width: 80px;
-}
-
 /* ==================== Form Actions ==================== */
-.cron-form-actions {
+.leadero-cron-form-actions {
   display: flex;
   gap: var(--space-2);
   align-items: center;
 }
 
-.cron-form-test {
+.leadero-cron-form-test {
   margin-left: auto;
 }
 
-.cron-form-feedback {
+.leadero-cron-form-feedback {
   font-size: var(--text-xs);
   margin-left: var(--space-2);
 }
 
-.cron-form-feedback--success {
+.leadero-cron-form-feedback--success {
   color: var(--accent-green);
 }
 
-.cron-form-feedback--error {
+.leadero-cron-form-feedback--error {
   color: var(--accent-red);
-}
-
-/* ==================== Dark Mode Fallback ==================== */
-/* Only activates when Zotero theme is NOT injected (standalone / dev preview).
-   In normal Zotero usage, Zotero's own theme variables take precedence. */
-@media (prefers-color-scheme: dark) {
-  #leadero-cron-root:not(.theme-injected) {
-    --material-sidepane: #1e1e1e;
-    --material-background: #252526;
-    --fill-primary: #e0e0e0;
-    --fill-secondary: #999999;
-    --fill-tertiary: #2d2d2d;
-    --fill-quarternary: #3e3e3e;
-    --fill-quinary: #4a4a4a;
-    --fill-senary: #333333;
-    --color-accent: #5cc4f0;
-    --accent-blue: #5cc4f0;
-    --accent-red: #f85149;
-    --accent-green: #3fb950;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
 }
