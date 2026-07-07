@@ -435,3 +435,167 @@
 .leadero-root .pipeline-version-summary {
   color: var(--fill-secondary);
 }
+
+/* ── Task 7: Sidebar 关系树 + 搜索 + 标签 + 新建菜单 ── */
+/* 所有 token 已在 leadero-tokens.css / leadero-utilities.css 核实存在（见 Step 2）*/
+
+.leadero-root .pipeline-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--input-padding);
+  font-size: var(--text-base);
+  color: var(--input-fg);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  margin-bottom: var(--space-2);
+}
+.leadero-root .pipeline-search-input::placeholder {
+  color: var(--input-placeholder-fg);
+}
+.leadero-root .pipeline-search-input:focus {
+  outline: none;
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-ring);
+}
+
+.leadero-root .pipeline-tags-row {
+  margin-bottom: var(--space-2);
+}
+.leadero-root .pipeline-tags-title {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-1);
+}
+.leadero-root .pipeline-tags-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.leadero-root .pipeline-tag-chip {
+  padding: var(--badge-padding);
+  font-size: var(--badge-font-size);
+  color: var(--fill-secondary);
+  background: var(--badge-neutral-bg);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+.leadero-root .pipeline-tag-chip.selected {
+  color: var(--accent-caramel);
+  border-color: var(--accent-caramel-ring);
+  background: var(--accent-caramel-light);
+}
+
+.leadero-root .pipeline-new-wrap {
+  position: relative;
+}
+.leadero-root .pipeline-new-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: var(--space-1);
+  min-width: var(--dropdown-min-width);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-dropdown);
+  padding: var(--space-1) 0;
+}
+.leadero-root .pipeline-new-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  border: none;
+  color: var(--fill-primary);
+  cursor: pointer;
+  font-size: var(--text-base);
+}
+.leadero-root .pipeline-new-menu-item:hover {
+  background: var(--fill-quinary);
+}
+
+.leadero-root .pipeline-tree {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: var(--space-2);
+}
+.leadero-root .pipeline-tree-group {
+  margin-bottom: var(--space-2);
+}
+.leadero-root .pipeline-tree-group-title {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: var(--space-1) var(--space-2);
+}
+.leadero-root .pipeline-tree-node {
+  margin-bottom: var(--space-1);
+}
+.leadero-root .pipeline-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.leadero-root .pipeline-tree-toggle {
+  width: var(--space-4);
+  background: transparent;
+  border: none;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  text-align: center;
+  font-size: var(--text-xs);
+}
+.leadero-root .pipeline-tree-label,
+.leadero-root .pipeline-tree-leaf {
+  flex: 1;
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--fill-primary);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+}
+.leadero-root .pipeline-tree-label:hover,
+.leadero-root .pipeline-tree-leaf:hover {
+  background: var(--fill-quinary);
+}
+.leadero-root .pipeline-tree-label.selected,
+.leadero-root .pipeline-tree-leaf.selected {
+  background: var(--accent-caramel-light);
+  color: var(--accent-caramel);
+}
+.leadero-root .pipeline-tree-children {
+  margin-left: var(--space-4);
+}
+.leadero-root .pipeline-tree-children .pipeline-tree-leaf {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+}
+.leadero-root .pipeline-tree-deleted {
+  color: var(--fill-tertiary);
+  font-style: italic;
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+/* ── DetailPanel 关系区 ── */
+.leadero-root .pipeline-detail-relation {
+  margin: var(--space-2) 0;
+}
+.leadero-root .pipeline-detail-relation-item {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+}
+.leadero-root .pipeline-detail-relation-step {
+  color: var(--fill-tertiary);
+  margin-left: var(--space-1);
+}
