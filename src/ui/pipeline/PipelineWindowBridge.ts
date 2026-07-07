@@ -18,6 +18,7 @@ import PipelineStore from '../../core/protocol/PipelineStore';
 import ProtocolVersionStore from '../../core/protocol/ProtocolVersionStore';
 import PipelineVersionStore from '../../core/protocol/PipelineVersionStore';
 import { parseMarkdown, serializeStepsToMarkdown, validateMarkdown } from '../../core/protocol/MarkdownPipelineParser';
+import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
 export class PipelineWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
@@ -35,6 +36,12 @@ export class PipelineWindowBridge extends BaseWindowBridge {
 
     try {
       switch (method) {
+        // Locale — required by iframe initLocaleCache (see react/utils/locale.ts).
+        // 10 个兄弟窗口 bridge 都注册了此 handler, pipeline 此前遗漏导致 Methods 页面文案全裸 key。
+        case 'locale.getAll': {
+          result = resolveAllLocaleKeys();
+          break;
+        }
         // Protocol methods (dot notation — window layer)
         case 'protocol.list':
           result = await ProtocolStore.list(payload);
