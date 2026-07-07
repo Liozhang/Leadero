@@ -204,7 +204,7 @@ export function buildReverseRefs(pipelines: Pipeline[]): ReverseRefs {
   return refs;
 }
 
-/** 聚合所有方法 + 流程的 tags,去重 + 字母序 */
+/** 聚合所有方法 + 流程的 tags,去重 + 字典序（默认 Unicode 码点序,稳定可预测） */
 export function collectAllTags(pipelines: Pipeline[], protocols: Protocol[]): string[] {
   const set = new Set<string>();
   for (const p of pipelines) for (const t of p.tags) set.add(t);
@@ -406,11 +406,12 @@ describe('buildReverseRefs', () => {
 });
 
 describe('collectAllTags', () => {
-  it('聚合 + 去重 + 字母序', () => {
+  it('聚合 + 去重 + 字典序（Unicode 码点）', () => {
     const p1 = makeProtocol({ tags: ['湿实验', '分子'] });
     const p2 = makeProtocol({ tags: ['分子', '计算'] });
     const f = makePipeline({ tags: ['计算'] });
-    expect(collectAllTags([f], [p1, p2])).to.deep.equal(['分子', '计算', '湿实验']);
+    // 码点升序: 分 U+5206 < 湿 U+6E7F < 计 U+8BA1
+    expect(collectAllTags([f], [p1, p2])).to.deep.equal(['分子', '湿实验', '计算']);
   });
 
   it('无标签返回空数组', () => {
