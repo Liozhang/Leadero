@@ -1,8 +1,10 @@
 <linkset>
+  <html:link rel="stylesheet" href="chrome://leadero/content/chat/react/leadero-tokens.css"/>
+  <html:link rel="stylesheet" href="chrome://leadero/content/chat/react/leadero-shared.css"/>
   <html:link rel="stylesheet" href="chrome://leadero/content/css/preferences.css" />
 </linkset>
 
-<vbox id="leadero-prefs-container"
+<vbox id="leadero-prefs-container" class="leadero-root"
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });"
   onunload="Zotero.__addonInstance__.hooks.onPrefsEvent('unload', { window });">
 
