@@ -166,7 +166,7 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
         {isEmpty ? (
           <EmptyState
             title={getString("pipeline-tree-no-match")}
-            desc={search || selectedTags.length > 0 ? "" : getString("pipeline-sidebar-no-items-desc", { type: "" })}
+            desc={search || selectedTags.length > 0 ? "" : getString("pipeline-sidebar-no-items-desc")}
           />
         ) : (
           <>
