@@ -1,87 +1,128 @@
 /**
- * Sidebar — Left navigation panel for PipelineDashboard.
+ * Sidebar — 左侧关系树导航。
  *
- * Three tabs: Protocol / Pipeline / Template.
- * Displays grouped item list, refresh, and new-item buttons.
- * Uses leadero-pipeline.css (token-driven, scoped under .leadero-root).
+ * 顶部: 搜索框（300ms 防抖） + 标签 chip（多选 OR） + 新建按钮（弹出菜单）。
+ * 树: 「流程」组（可展开,显示引用的方法） + 「独立方法」组（未被引用的方法）。
+ * 全部从传入的 protocols + pipelines 内存派生,无 Bridge 请求。
  */
 
-import React from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import EmptyState from "../ui/EmptyState";
 import { getString } from "../../utils/locale";
-import { formatCategory } from "./categories";
-
-export type SidebarSection = "protocol" | "pipeline" | "template";
+import {
+  buildRelationTree,
+  collectAllTags,
+  type RelationTree,
+} from "./relationTree";
+import type { Protocol, Pipeline } from "../../../core/protocol/types";
 
 export type SelectionType =
   | { kind: "protocol"; id: string }
   | { kind: "pipeline"; id: string }
-  | { kind: "template"; id: string }
   | null;
 
 interface SidebarProps {
-  section: SidebarSection;
-  onSectionChange: (s: SidebarSection) => void;
-  protocols: Array<{ id: string; name: string; category?: string }>;
-  pipelines: Array<{ id: string; name: string; category?: string }>;
+  protocols: Protocol[];
+  pipelines: Pipeline[];
   selection: SelectionType;
   onSelect: (s: SelectionType) => void;
   loading: boolean;
   onRefresh: () => void;
-  onNew: () => void;
+  onNew: (kind: "protocol" | "pipeline") => void;
 }
 
-const SECTION_LABEL_KEYS: Record<SidebarSection, string> = {
-  protocol: "pipeline-sidebar-section-protocol",
-  pipeline: "pipeline-sidebar-section-pipeline",
-  template: "pipeline-sidebar-section-template",
-};
-
 export default function Sidebar(props: SidebarProps): React.ReactElement {
-  const {
-    section,
-    onSectionChange,
-    protocols,
-    pipelines,
-    selection,
-    onSelect,
-    loading,
-    onRefresh,
-    onNew,
-  } = props;
+  const { protocols, pipelines, selection, onSelect, loading, onRefresh, onNew } = props;
 
-  const items =
-    section === "protocol"
-      ? protocols
-      : section === "pipeline"
-        ? pipelines
-        : []; // template section uses EmptyState, no list
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [newMenuOpen, setNewMenuOpen] = useState(false);
+  const newMenuRef = useRef<HTMLDivElement>(null);
 
-  /* Group items by category */
-  const grouped = items.reduce<Record<string, typeof items>>((acc, item) => {
-    const key = item.category ?? "uncategorized";
-    (acc[key] ??= []).push(item);
-    return acc;
-  }, {});
+  /* 搜索防抖 300ms */
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  /* 点外部关闭新建菜单 */
+  useEffect(() => {
+    if (!newMenuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (newMenuRef.current && !newMenuRef.current.contains(e.target as Node)) {
+        setNewMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [newMenuOpen]);
+
+  const allTags = useMemo(
+    () => collectAllTags(pipelines, protocols),
+    [pipelines, protocols],
+  );
+  const tree: RelationTree = useMemo(
+    () => buildRelationTree(pipelines, protocols, { search, tags: selectedTags }),
+    [pipelines, protocols, search, selectedTags],
+  );
+
+  const isEmpty =
+    tree.workflows.length === 0 && tree.independentMethods.length === 0;
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  };
+
+  const toggleExpand = (pipelineId: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(pipelineId)) next.delete(pipelineId);
+      else next.add(pipelineId);
+      return next;
+    });
+  };
+
+  const handleNewClick = (kind: "protocol" | "pipeline") => {
+    setNewMenuOpen(false);
+    onNew(kind);
+  };
 
   return (
     <aside className="pipeline-dash-sidebar">
-      {/* Section tabs */}
-      <div role="tablist" className="pipeline-tabs">
-        {(["protocol", "pipeline", "template"] as const).map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={section === s}
-            onClick={() => onSectionChange(s)}
-            className={`pipeline-tab${section === s ? " active" : ""}`}
-          >
-            {getString(SECTION_LABEL_KEYS[s])}
-          </button>
-        ))}
-      </div>
+      {/* 搜索框 */}
+      <input
+        type="text"
+        className="pipeline-search-input"
+        placeholder={getString("pipeline-sidebar-search-placeholder")}
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+      />
 
-      {/* Action buttons */}
+      {/* 标签筛选 */}
+      {allTags.length > 0 && (
+        <div className="pipeline-tags-row">
+          <div className="pipeline-tags-title">
+            {getString("pipeline-sidebar-tags-title")}
+          </div>
+          <div className="pipeline-tags-chips">
+            {allTags.map((tag) => (
+              <button
+                key={tag}
+                onClick={() => toggleTag(tag)}
+                className={`pipeline-tag-chip${selectedTags.includes(tag) ? " selected" : ""}`}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 操作行: 刷新 + 新建（菜单） */}
       <div className="pipeline-action-row">
         <button
           onClick={onRefresh}
@@ -91,53 +132,153 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
         >
           {loading ? "…" : getString("btn-refresh")}
         </button>
-        <button
-          onClick={onNew}
-          aria-label={getString("pipeline-sidebar-new")}
-          className="pipeline-action-btn"
-        >
-          {getString("pipeline-sidebar-new")}
-        </button>
+        <div className="pipeline-new-wrap" ref={newMenuRef}>
+          <button
+            onClick={() => setNewMenuOpen((v) => !v)}
+            aria-label={getString("pipeline-sidebar-new")}
+            className="pipeline-action-btn"
+          >
+            {getString("pipeline-sidebar-new")}
+          </button>
+          {newMenuOpen && (
+            <div className="pipeline-new-menu" role="menu">
+              <button
+                role="menuitem"
+                className="pipeline-new-menu-item"
+                onClick={() => handleNewClick("protocol")}
+              >
+                {getString("pipeline-sidebar-new-method")}
+              </button>
+              <button
+                role="menuitem"
+                className="pipeline-new-menu-item"
+                onClick={() => handleNewClick("pipeline")}
+              >
+                {getString("pipeline-sidebar-new-workflow")}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Content area */}
-      <div className="pipeline-list-content">
-        {section === "template" ? (
+      {/* 树内容 */}
+      <div className="pipeline-tree">
+        {isEmpty ? (
           <EmptyState
-            title={getString("pipeline-sidebar-templates-title")}
-            desc={getString("pipeline-sidebar-templates-desc")}
-          />
-        ) : items.length === 0 ? (
-          <EmptyState
-            title={getString("pipeline-sidebar-no-items")}
-            desc={getString("pipeline-sidebar-no-items-desc", {
-              type: getString(SECTION_LABEL_KEYS[section]),
-            })}
+            title={getString("pipeline-tree-no-match")}
+            desc={search || selectedTags.length > 0 ? "" : getString("pipeline-sidebar-no-items-desc", { type: "" })}
           />
         ) : (
-          Object.entries(grouped).map(([category, list]) => (
-            <div key={category}>
-              <div className="pipeline-list-group-title">
-                {formatCategory(category)}
+          <>
+            {tree.workflows.length > 0 && (
+              <div className="pipeline-tree-group">
+                <div className="pipeline-tree-group-title">
+                  {getString("pipeline-tree-group-workflows")}
+                </div>
+                {tree.workflows.map((node) => {
+                  const isExpanded = expanded.has(node.pipeline.id);
+                  const isSel = selection?.kind === "pipeline" && selection.id === node.pipeline.id;
+                  return (
+                    <div key={node.pipeline.id} className="pipeline-tree-node">
+                      <div className={`pipeline-tree-row${isSel ? " selected" : ""}`}>
+                        <button
+                          className="pipeline-tree-toggle"
+                          onClick={() => toggleExpand(node.pipeline.id)}
+                          aria-label={isExpanded ? "collapse" : "expand"}
+                        >
+                          {isExpanded ? "▾" : "▸"}
+                        </button>
+                        <button
+                          className="pipeline-tree-label"
+                          onClick={() => onSelect({ kind: "pipeline", id: node.pipeline.id })}
+                          aria-pressed={isSel}
+                        >
+                          {node.pipeline.name}
+                        </button>
+                      </div>
+                      {isExpanded && (
+                        <div className="pipeline-tree-children">
+                          {node.referencedMethods.map((m) => (
+                            <MethodChild
+                              key={m.stepId}
+                              name={m.protocol?.name}
+                              deleted={m.protocol === null}
+                              isSelected={
+                                m.protocol !== null &&
+                                selection?.kind === "protocol" &&
+                                selection.id === m.protocol.id
+                              }
+                              onSelect={
+                                m.protocol
+                                  ? () => onSelect({ kind: "protocol", id: m.protocol!.id })
+                                  : undefined
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              {list.map((item) => {
-                const isSelected = selection?.id === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => onSelect({ kind: section, id: item.id })}
-                    aria-pressed={isSelected}
-                    aria-label={item.name}
-                    className={`pipeline-list-item${isSelected ? " selected" : ""}`}
-                  >
-                    {item.name}
-                  </button>
-                );
-              })}
-            </div>
-          ))
+            )}
+
+            {tree.independentMethods.length > 0 && (
+              <div className="pipeline-tree-group">
+                <div className="pipeline-tree-group-title">
+                  {getString("pipeline-tree-group-independent", {
+                    count: tree.independentMethods.length,
+                  })}
+                </div>
+                {tree.independentMethods.map((node) => {
+                  const isSel =
+                    selection?.kind === "protocol" && selection.id === node.protocol.id;
+                  return (
+                    <button
+                      key={node.protocol.id}
+                      onClick={() => onSelect({ kind: "protocol", id: node.protocol.id })}
+                      aria-pressed={isSel}
+                      className={`pipeline-tree-leaf${isSel ? " selected" : ""}`}
+                    >
+                      {node.protocol.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     </aside>
+  );
+}
+
+/** 方法子节点（流程展开后的引用方法） */
+function MethodChild({
+  name,
+  deleted,
+  isSelected,
+  onSelect,
+}: {
+  name?: string;
+  deleted: boolean;
+  isSelected: boolean;
+  onSelect?: () => void;
+}): React.ReactElement {
+  if (deleted || !onSelect) {
+    return (
+      <div className="pipeline-tree-leaf pipeline-tree-deleted" aria-disabled="true">
+        {getString("pipeline-tree-deleted-method")}
+      </div>
+    );
+  }
+  return (
+    <button
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      className={`pipeline-tree-leaf${isSelected ? " selected" : ""}`}
+    >
+      {name}
+    </button>
   );
 }
