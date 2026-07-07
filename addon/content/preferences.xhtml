@@ -23,7 +23,7 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section"></html:h2></label>
 
       <!-- Toolbar: add + preset provider quick-add -->
-      <hbox align="center" class="hbox-end" style="gap: var(--pref-space-xs);">
+      <hbox align="center" class="hbox-end" style="gap: var(--space-2);">
         <button class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add"></button>
         <menulist id="leadero-preset-provider-select" native="true">
           <menupopup>
@@ -42,7 +42,7 @@
         <html:span class="list-header-col" style="width: 80px;" data-l10n-id="prefs-column-features"></html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="leadero-model-list" style="height: var(--pref-list-height-lg);">
+      <richlistbox id="leadero-model-list" style="height: var(--leadero-pref-list-height-lg);">
         <!-- Dynamically populated -->
       </richlistbox>
 
@@ -58,7 +58,7 @@
       </html:div>
 
       <!-- Global settings (always visible) -->
-      <html:div class="form-grid" style="margin-top: var(--pref-space-2-5);">
+      <html:div class="form-grid" style="margin-top: var(--space-2-5);">
         <html:label class="pref-checkbox">
           <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="extensions.zotero.leadero.vision.enabled" />
           <html:span data-l10n-id="pref-vision-enabled-label"></html:span>
@@ -82,7 +82,7 @@
     <groupbox aria-label="Embedding">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-tab-embedding"></html:h2></label>
 
-      <html:div id="zotero-prefpane-__addonRef__-embedding-local-config" class="form-grid" style="margin-top: var(--pref-space-2-5);">
+      <html:div id="zotero-prefpane-__addonRef__-embedding-local-config" class="form-grid" style="margin-top: var(--space-2-5);">
         <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
         <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
           <menupopup>
@@ -95,8 +95,8 @@
 
       <description class="pref-description" id="leadero-embedding-desc" data-l10n-id="pref-embedding-local-desc"></description>
 
-      <html:div id="zotero-prefpane-__addonRef__-embedding-download-section" class="full-width" style="margin-top: var(--pref-space-2-5);">
-        <hbox align="center" style="gap: var(--pref-space-2-5);">
+      <html:div id="zotero-prefpane-__addonRef__-embedding-download-section" class="full-width" style="margin-top: var(--space-2-5);">
+        <hbox align="center" style="gap: var(--space-2-5);">
           <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
           <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
           <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
@@ -162,8 +162,8 @@
       </html:div>
       </html:div>
 
-      <html:div class="full-width" style="margin-top: var(--pref-space-2-5);">
-        <hbox align="center" style="gap: var(--pref-space-2-5);">
+      <html:div class="full-width" style="margin-top: var(--space-2-5);">
+        <hbox align="center" style="gap: var(--space-2-5);">
           <button class="pref-action-link" id="zotero-prefpane-__addonRef__-mineru-test-btn" data-l10n-id="prefs-mineru-test"></button>
           <html:span id="zotero-prefpane-__addonRef__-mineru-test-status" class="connection-status"></html:span>
           <html:span id="zotero-prefpane-__addonRef__-mineru-test-message" class="connection-message"></html:span>
@@ -207,7 +207,7 @@
 
           <!-- 3. Base URL — auto-filled for presets (locked), editable for custom -->
           <html:label data-l10n-id="pref-provider-baseurl-label"></html:label>
-          <hbox align="center" style="gap: var(--pref-space-1);">
+          <hbox align="center" style="gap: var(--space-1);">
             <html:input type="text" id="leadero-provider-baseurl" />
             <html:span id="leadero-baseurl-lock" style="display: none; color: var(--fill-secondary);"></html:span>
           </hbox>
@@ -218,10 +218,10 @@
           <!-- Auth section for OAuth providers (Copilot, Codex) -->
           <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
             <html:div class="auth-section-header">
-              <html:label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: var(--pref-space-0-5);"></html:label>
+              <html:label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: var(--space-0-5);"></html:label>
               <html:div class="auth-section" style="flex: 1;">
                 <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
-                <hbox align="center" style="gap: var(--pref-space-2-5); margin-top: var(--pref-space-min);">
+                <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1);">
                   <button class="pref-action-link" id="leadero-auth-login-btn"
                         data-l10n-id="pref-auth-login"></button>
                   <button class="pref-action-link" id="leadero-auth-logout-btn"
@@ -288,7 +288,7 @@
         </html:div>
         </html:div>
         <html:div class="modal-footer">
-        <hbox align="center" style="gap: var(--pref-space-2-5);">
+        <hbox align="center" style="gap: var(--space-2-5);">
           <button class="pref-action-link" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm"></button>
           <button class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;"></button>
           <button class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection"></button>
@@ -386,7 +386,7 @@
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-agent-section"></html:h2></label>
       <description class="pref-description" data-l10n-id="pref-agent-desc"></description>
 
-      <hbox align="center" style="gap: var(--pref-space-2); margin-bottom: var(--pref-space-min);">
+      <hbox align="center" style="gap: var(--space-2); margin-bottom: var(--space-1);">
         <button class="pref-action-link" id="leadero-agent-add-btn" data-l10n-id="pref-agent-add"></button>
       </hbox>
 
@@ -398,13 +398,13 @@
         <html:span class="list-header-col" style="width: 30px;"></html:span>
         <html:span class="list-header-col" style="width: 30px;"></html:span>
       </html:div>
-      <richlistbox id="leadero-agent-list" style="height: var(--pref-list-height-md);">
+      <richlistbox id="leadero-agent-list" style="height: var(--leadero-pref-list-height-md);">
         <!-- Dynamically populated -->
       </richlistbox>
       <html:span id="leadero-agent-feedback" class="connection-message"></html:span>
 
       <!-- Sub-agent concurrency (shared with RequestQueue) -->
-      <html:div class="form-grid" style="margin-top: var(--pref-space-2-5);">
+      <html:div class="form-grid" style="margin-top: var(--space-2-5);">
         <html:label data-l10n-id="pref-agent-subagent-max-concurrent-label"></html:label>
         <html:input type="number"
           id="zotero-prefpane-__addonRef__-agent-subagent-max-concurrent"
@@ -464,13 +464,13 @@
         <!-- Section 3: Tools &amp; Parameters -->
         <html:div class="pref-detail-section" data-section="tools">
           <label><html:h3 data-l10n-id="pref-agent-section-tools"></html:h3></label>
-          <html:div style="margin-top: var(--pref-space-min);">
+          <html:div style="margin-top: var(--space-1);">
             <label style="font-weight: bold;" data-l10n-id="pref-agent-tools-label"></label>
             <html:div id="leadero-agent-tools-list" class="tool-list-container">
               <!-- Dynamically populated: checkboxes for each registered tool -->
             </html:div>
           </html:div>
-          <html:div class="form-grid" style="margin-top: var(--pref-space-1-5);">
+          <html:div class="form-grid" style="margin-top: var(--space-1-5);">
             <html:label data-l10n-id="pref-model-temperature-label"></html:label>
             <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" />
             <html:label data-l10n-id="pref-agent-default-label"></html:label>
@@ -483,7 +483,7 @@
 
           </html:div>
           <html:div class="modal-footer">
-            <hbox align="center" style="gap: var(--pref-space-2-5);">
+            <hbox align="center" style="gap: var(--space-2-5);">
               <button class="pref-action-link" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm"></button>
               <button class="pref-action-link" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;"></button>
               <button class="pref-action-link" id="leadero-agent-restore-btn" data-l10n-id="pref-agent-restore-default" style="display: none;"></button>
@@ -503,7 +503,7 @@
         <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-list-col-name"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-tools-list"
-        style="height: var(--pref-list-height-md);">
+        style="height: var(--leadero-pref-list-height-md);">
         <!-- Dynamically populated -->
       </richlistbox>
 
@@ -541,7 +541,7 @@
         <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-prompts-col-source"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-prompts-list"
-        style="height: var(--pref-list-height-sm);">
+        style="height: var(--leadero-pref-list-height-sm);">
       </richlistbox>
 
       <html:input type="text" class="pref-list-filter"
@@ -566,7 +566,7 @@
         <html:div class="modal-body">
           <!-- View mode -->
           <html:div id="zotero-prefpane-__addonRef__-prompts-view">
-            <hbox style="align-items: center; margin-bottom: var(--pref-space-2);">
+            <hbox style="align-items: center; margin-bottom: var(--space-2);">
               <html:h3 class="pref-prompts-view-name" id="zotero-prefpane-__addonRef__-prompts-view-name" />
               <spacer flex="1" />
               <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-edit-btn" data-l10n-id="pref-prompts-edit" style="display: none;"></button>
@@ -604,7 +604,7 @@
           </html:div>
         </html:div>
         <html:div class="modal-footer">
-          <hbox align="center" style="gap: var(--pref-space-2-5);">
+          <hbox align="center" style="gap: var(--space-2-5);">
             <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-save-btn" data-l10n-id="pref-prompts-save" style="display: none;"></button>
             <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-cancel-btn" data-l10n-id="pref-prompts-cancel" style="display: none;"></button>
             <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-close-btn" data-l10n-id="pref-prompts-close"></button>
@@ -1036,7 +1036,7 @@
     <groupbox aria-label="Brain Management">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-management"></html:h2></label>
 
-      <hbox pack="end" style="gap: var(--pref-space-2-5);">
+      <hbox pack="end" style="gap: var(--space-2-5);">
         <button class="pref-action-link" data-l10n-id="pref-brain-open-dashboard"
           oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></button>
         <button class="pref-action-link" data-l10n-id="pref-brain-export"
@@ -1193,7 +1193,7 @@
         <html:span class="list-header-col" style="width: 120px;" data-l10n-id="pref-shortcuts-col-key"></html:span>
       </html:div>
       <richlistbox id="zotero-prefpane-__addonRef__-shortcuts-list"
-        style="height: var(--pref-list-height-md);">
+        style="height: var(--leadero-pref-list-height-md);">
         <!-- Dynamically populated -->
       </richlistbox>
 
@@ -1304,9 +1304,9 @@
         </html:label>
       </html:div>
 
-      <html:div id="leadero-backup-detail" style="margin-top: var(--pref-space-min); color: var(--fill-secondary);"></html:div>
+      <html:div id="leadero-backup-detail" style="margin-top: var(--space-1); color: var(--fill-secondary);"></html:div>
 
-      <hbox align="center" style="gap: var(--pref-space-2-5); margin-top: var(--pref-space-1-5);">
+      <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1-5);">
         <button class="pref-action-link"
           data-l10n-id="pref-webdav-backup-now"
           oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupNow', { window })"></button>
@@ -1418,7 +1418,7 @@
           id="zotero-prefpane-__addonRef__-bypass-filter"
           class="pref-list-filter" data-filter-target="zotero-prefpane-__addonRef__-bypass-whitelist-list"
           data-l10n-id="pref-list-filter-placeholder" />
-        <richlistbox id="zotero-prefpane-__addonRef__-bypass-whitelist-list" flex="1" style="height: var(--pref-list-height-md);" />
+        <richlistbox id="zotero-prefpane-__addonRef__-bypass-whitelist-list" flex="1" style="height: var(--leadero-pref-list-height-md);" />
       </html:div>
 
       <description class="pref-description" data-l10n-id="pref-security-note" style="color: var(--fill-secondary);"></description>

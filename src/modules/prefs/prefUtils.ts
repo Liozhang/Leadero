@@ -56,7 +56,7 @@ function closeModal(doc: Document, overlayId: string, onClosed?: () => void) {
   const motionOk = !doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)")?.matches;
   if (motionOk) {
     (overlay as any)._closing = true;
-    overlay.style.animation = "pref-modal-fadeout var(--pref-transition-fast) forwards";
+    overlay.style.animation = "pref-modal-fadeout var(--transition-fast) forwards";
     const done = () => {
       overlay.style.display = "none";
       overlay.style.animation = "";
