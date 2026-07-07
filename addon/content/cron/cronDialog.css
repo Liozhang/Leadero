@@ -27,6 +27,21 @@
   overflow: hidden;
 }
 
+/* ==================== XUL Adaptation (spec R2) ====================
+   XUL <html:button>/<html:input>/<html:select>/<html:textarea> 继承 Zotero 全局
+   widget 外观（button: -moz-appearance: button → 渐变边框 + 28px 高度；input/select:
+   原生 widget），覆盖 shared 的 variant/form 样式。shared.css 设计于 React iframe
+   的 HTML 元素（无 -moz-appearance 问题，chat 窗口正常），在 XUL window 需重置
+   appearance 才能生效。preferences.css 的 .modal-close/.pref-about-link 已用此模式。
+   Scoped 到 #leadero-cron-root，仅影响 cron window（不污染 shared 主体）。 */
+#leadero-cron-root button,
+#leadero-cron-root input,
+#leadero-cron-root select,
+#leadero-cron-root textarea {
+  -moz-appearance: none;
+  appearance: none;
+}
+
 /* ==================== Header ==================== */
 .leadero-cron-header {
   display: flex;
