@@ -1,11 +1,11 @@
 /*
  * leadero-hub.css
- * Hub 窗口骨架布局样式（P1 Task 8）。
+ * Hub 窗口骨架布局样式（P1 Task 8）+ 图谱视图样式（P2 Task 6）。
  *
  * 从 tmp/hub-mockup.html v7 的 <style> 提取 Hub 骨架类（标题栏 / 功能 Tab /
- * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）。
- * 各功能模块的内容样式（stat-card / graph / phase / track-row / bubble /
- * dialog / set-card 等）属于 P2-P5 范围，本文件不含。
+ * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）+ 图谱视图类
+ * （GraphPane / UnifiedGraphCanvas）。其余功能模块的内容样式（stat-card /
+ * phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5 范围。
  *
  * 颜色 / 间距 / 字号一律用 var(--xxx)：
  *   - leadero token（--leadero-brand / --accent-* / --space-* / --text-* /
@@ -283,10 +283,214 @@
   max-width: 420px;
 }
 
+/* ==================== Graph Pane（GraphPane + UnifiedGraphCanvas） ==================== */
+/* 主区：图层 toggle（顶部）+ canvas（flex:1）+ 详情面板（右侧 aside 固定宽） */
+.leadero-root .hub-graph-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--material-sidepane);
+}
+
+/* 图层 toggle 容器：内嵌 chip 组 */
+.leadero-root .hub-graph-layers {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-0-5);
+  background: var(--fill-senary);
+  border-radius: var(--radius-md);
+  margin: var(--space-2) var(--space-3);
+  align-self: flex-start;
+}
+
+/* 图层 chip：圆点 + 标签，hover/active 态切换 */
+.leadero-root .hub-graph-layer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+  white-space: nowrap;
+}
+
+.leadero-root .hub-graph-layer-chip:hover {
+  color: var(--fill-primary);
+  background: var(--fill-quinary);
+}
+
+.leadero-root .hub-graph-layer-chip.active {
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.leadero-root .hub-graph-layer-chip:disabled {
+  cursor: default;
+  opacity: var(--opacity-secondary);
+}
+
+/* 图层圆点：颜色由内联 --layer-dot 注入（nodeRender 调色板代表色） */
+.leadero-root .hub-graph-layer-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--layer-dot);
+}
+
+/* Canvas 区：flex:1，相对定位承载 tooltip/zoom 浮层 */
+.leadero-root .hub-graph-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Canvas 容器：撑满父区，承载 svg + zoom + tooltip */
+.leadero-root .hub-graph-canvas {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* SVG 画布：宽高 100%，grab 光标提示可拖拽 */
+.leadero-root .hub-graph-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.leadero-root .hub-graph-svg:active {
+  cursor: grabbing;
+}
+
+/*
+ * 节点 stroke 契约（Task 4 review #3）：UnifiedGraphCanvas 节点只设 fill，
+ * 非 hover 时无边框。此处补弱边框让节点轮廓可见；hover 时 Canvas 内联设
+ * stroke='var(--accent-blue)' strokeWidth=2.5，inline 属性优先级高于 CSS，
+ * 正确覆盖为高亮边框。
+ */
+.leadero-root .hub-graph-svg circle,
+.leadero-root .hub-graph-svg rect {
+  stroke: var(--fill-quinary);
+  stroke-width: 1;
+}
+
+/* Zoom 控件组：绝对定位右上 */
+.leadero-root .hub-graph-zoom {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  z-index: var(--z-toolbar);
+}
+
+.leadero-root .hub-graph-zoom-btn {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-sm);
+  background: var(--material-sidepane);
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.leadero-root .hub-graph-zoom-btn:hover {
+  color: var(--fill-primary);
+  background: var(--fill-senary);
+}
+
+/* Tooltip：绝对定位浮层（位置由 Canvas tooltipPos 内联驱动） */
+.leadero-root .hub-graph-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: var(--z-dropdown);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--tooltip-bg-solid);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  max-width: var(--tooltip-max-width);
+}
+
+.leadero-root .hub-graph-tooltip-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-on-accent-high);
+  line-height: var(--leading-normal);
+}
+
+.leadero-root .hub-graph-tooltip-meta {
+  margin-top: var(--space-0-5);
+  font-size: var(--text-2xs);
+  color: var(--text-on-accent-medium);
+}
+
+/* Loading 状态：绝对居中覆盖 */
+.leadero-root .hub-graph-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+  background: var(--material-sidepane);
+}
+
+/* Empty 状态：绝对居中，fill-tertiary 文案 */
+.leadero-root .hub-graph-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-md);
+  pointer-events: none;
+}
+
+/* 详情面板（aside）：固定宽，左栏式 */
+.leadero-root .hub-graph-detail {
+  width: var(--pg-right-width);
+  flex-shrink: 0;
+  border-left: 1px solid var(--fill-quinary);
+  background: var(--fill-senary);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+/* 详情占位文案：选中节点前显示 */
+.leadero-root .hub-graph-detail-pending {
+  margin: 0;
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
 /* ==================== Responsive ==================== */
 @media (max-width: 1024px) {
   .leadero-root .hub-sidebar {
     width: 200px;
+  }
+  .leadero-root .hub-graph-detail {
+    display: none;
   }
 }
 
