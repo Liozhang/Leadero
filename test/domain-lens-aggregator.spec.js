@@ -5,15 +5,13 @@ describe('LensAggregator', function () {
   let agg, lensStore;
   let inquiryId;
 
-  // Defensive: clear all lens tables to avoid cross-test-run pollution.
-  before(async function () {
+  // Clear all lens tables before EACH it (child→parent FK order).
+  beforeEach(async function () {
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
-  });
 
-  beforeEach(async function () {
     ({ default: agg } = await import(
       '../src/core/brain/domainLens/LensAggregator.js'
     ));
@@ -29,14 +27,12 @@ describe('LensAggregator', function () {
   });
 
   afterEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_brain_contradictions WHERE stance_a LIKE ?`,
-      [`${TEST_PREFIX}%`],
-    );
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_lens_inquiries WHERE question LIKE ?`,
-      [`${TEST_PREFIX}%`],
-    );
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+    // academic_knowledge is a separate brain table aggregator reads; keep it
+    // scoped to this spec's prefix.
     await Zotero.DB.queryAsync(
       `DELETE FROM leadero_academic_knowledge WHERE concept LIKE ?`,
       [`${TEST_PREFIX}%`],

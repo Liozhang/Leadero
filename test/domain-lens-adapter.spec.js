@@ -4,15 +4,13 @@ describe('LensExternalSourceAdapter', function () {
   this.timeout(60000);
   let adapter, store;
 
-  // Defensive: clear all lens tables to avoid cross-test-run pollution.
-  before(async function () {
+  // Clear all lens tables before EACH it (child→parent FK order).
+  beforeEach(async function () {
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
-  });
 
-  beforeEach(async function () {
     ({ default: adapter } = await import(
       '../src/core/brain/domainLens/LensExternalSourceAdapter.js'
     ));
@@ -23,10 +21,12 @@ describe('LensExternalSourceAdapter', function () {
   });
 
   afterEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_external_sources WHERE title LIKE ?`,
-      [`${TEST_PREFIX}%`],
-    );
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+    // academic_knowledge is a separate brain table (not one of the 4 lens
+    // tables) the adapter may write to; keep it scoped to this spec's prefix.
     await Zotero.DB.queryAsync(
       `DELETE FROM leadero_academic_knowledge WHERE description LIKE ?`,
       [`${TEST_PREFIX}%`],

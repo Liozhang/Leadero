@@ -1,9 +1,19 @@
 describe('Domain Lens Schema', function () {
   this.timeout(30000);
 
-  // Defensive: clear all lens tables before each describe to avoid
-  // cross-test-run pollution (scaffold profile persists between runs).
-  before(async function () {
+  // Clear all lens tables before EACH it (child→parent FK order). Schema
+  // business-table state from other specs must not leak into these checks.
+  // NOTE: leadero_schema_versions is intentionally NOT cleared — the
+  // "records schema version" assertion reads the 'lens' row written by
+  // initialize().
+  beforeEach(async function () {
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
+  });
+
+  afterEach(async function () {
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
