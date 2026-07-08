@@ -14,7 +14,7 @@
  * @module react/components/Hub/GraphPane
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { hubRequest } from '../../utils/hubBridge';
 import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
@@ -82,48 +82,64 @@ export function GraphPane({ domainId }: Props): React.ReactElement {
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
 
+  // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
+  // 旧请求的 finally 不清掉新请求的 loading。
+  const reqIdRef = useRef(0);
+
   const fetchData = useCallback(async () => {
+    const myId = ++reqIdRef.current;
     setLoading(true);
     try {
-      const parts: UnifiedGraphData[] = [];
+      // 三层并发拉取；单层失败返回 null 不拖垮其他层（per-call catch）。
+      const tasks: Promise<UnifiedGraphData | null>[] = [];
 
       if (activeLayers.has('concept')) {
-        const r = await hubRequest<BrainNetworkGraph>('brain.getNetwork', {
-          seedConcepts: [],
-          depth: 2,
-          maxNodes: 30,
-        });
-        if (r) {
-          parts.push(brainToUnified(r.nodes ?? [], r.edges ?? []));
-        }
+        tasks.push(
+          hubRequest<BrainNetworkGraph>('brain.getNetwork', {
+            seedConcepts: [],
+            depth: 2,
+            maxNodes: 30,
+          })
+            .then(r => r ? brainToUnified(r.nodes ?? [], r.edges ?? []) : null)
+            .catch(() => null)
+        );
       }
 
       if (activeLayers.has('paper')) {
         // P2b 从 domain 取 seedItem；P2 用 null 占位（builder 返回空图）。
-        const r = await hubRequest<PaperGraph>('citation.buildGraph', {
-          itemId: null,
-          depth: 2,
-        });
-        if (r) {
-          parts.push(paperToUnified(r.nodes ?? [], r.edges ?? []));
-        }
+        tasks.push(
+          hubRequest<PaperGraph>('citation.buildGraph', {
+            itemId: null,
+            depth: 2,
+          })
+            .then(r => r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null)
+            .catch(() => null)
+        );
       }
 
       if (activeLayers.has('cross')) {
-        const r = await hubRequest<EntityGraph>('discovery.getEntityGraph', {
-          domainId,
-        });
-        if (r) {
-          parts.push(domainToUnified(r.nodes ?? [], r.edges ?? []));
-        }
+        tasks.push(
+          hubRequest<EntityGraph>('discovery.getEntityGraph', {
+            domainId,
+          })
+            .then(r => r ? domainToUnified(r.nodes ?? [], r.edges ?? []) : null)
+            .catch(() => null)
+        );
       }
 
+      const results = await Promise.all(tasks);
+      if (myId !== reqIdRef.current) return;  // 我已过期，不 setData
+      const parts = results.filter((r): r is UnifiedGraphData => r !== null);
       setData(parts.length ? mergeLayers(...parts) : EMPTY_DATA);
     } catch {
-      // catch 不能静默：降级为空数据，由 empty 状态文案给用户可见反馈。
+      // 外层 catch 兜底同步异常（如 mergeLayers 抛错）；降级为空数据，
+      // 由 empty 状态文案给用户可见反馈。
+      if (myId !== reqIdRef.current) return;
       setData(EMPTY_DATA);
+    } finally {
+      // 只最新的请求清 loading，避免旧请求 finally 清掉新请求的 loading。
+      if (myId === reqIdRef.current) setLoading(false);
     }
-    setLoading(false);
   }, [activeLayers, domainId]);
 
   useEffect(() => {
