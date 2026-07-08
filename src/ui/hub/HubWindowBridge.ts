@@ -28,6 +28,27 @@ export class HubWindowBridge extends BaseWindowBridge {
           result = resolveAllLocaleKeys();
           break;
         }
+
+        // === 图谱（P2：聚合 Brain/PaperGraph/Discovery） ===
+        case 'brain.getNetwork': {
+          const { default: relationBuilder } = await import('../../core/brain/RelationBuilder');
+          result = await relationBuilder.expandNetwork(
+            payload?.seedConcepts || [],
+            payload?.depth ?? 2,
+            payload?.maxNodes ?? 30,
+          );
+          break;
+        }
+        case 'citation.buildGraph': {
+          const { default: builder } = await import('../../core/citation/CitationGraphBuilder');
+          result = await builder.buildGraph(payload?.itemId, payload?.depth ?? 2);
+          break;
+        }
+        case 'discovery.getEntityGraph': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          result = await store.getEntityGraph(payload?.domainId, payload?.entityType);
+          break;
+        }
         default:
           error = `Unknown hub method: ${method}`;
       }
