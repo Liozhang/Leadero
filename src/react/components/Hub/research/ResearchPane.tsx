@@ -1,0 +1,84 @@
+/**
+ * ResearchPane — Hub Research func 主区（view 路由）。
+ *
+ * 与 ResearchDashboard:447-487 的内容路由等价，但：
+ * - 消费 useResearchHubContext（而非直接持有 state）
+ * - view === 'new' 渲染 MethodSelector（Task 6）而非 NewResearchForm
+ * - 不渲染 <main>（HubMainArea 已提供 hub-main + hub-content），用
+ *   <div className="hub-research-pane"> 作样式 hook
+ *
+ * loading 早返回 spinner；notification 横幅 + dismissNotification。
+ *
+ * @module react/components/Hub/research
+ */
+
+import { useResearchHubContext } from './ResearchHubContext';
+import { ActiveResearchView } from '../../Research/ActiveResearchView';
+import { CompletedResearchView } from '../../Research/CompletedResearchView';
+import { EmptyResearchState } from '../../Research/EmptyResearchState';
+import { MethodSelector } from './MethodSelector';
+
+export function ResearchPane(): React.ReactElement {
+  const {
+    view,
+    selectedSession,
+    progress,
+    loading,
+    notification,
+    handleCancel,
+    handleResume,
+    handleDelete,
+    handleRetry,
+    handleCopy,
+    handleExport,
+    handleNewResearch,
+    dismissNotification,
+  } = useResearchHubContext();
+
+  if (loading) {
+    return <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />;
+  }
+
+  return (
+    <div className="hub-research-pane">
+      {notification && (
+        <div className={`hub-research-notification hub-research-notification-${notification.type}`}>
+          <span>{notification.message}</span>
+          <button
+            type="button"
+            className="hub-research-notification-close"
+            onClick={dismissNotification}
+          >
+            {'✕'}
+          </button>
+        </div>
+      )}
+
+      {view === 'empty' ? (
+        <EmptyResearchState onStartNew={handleNewResearch} />
+      ) : view === 'new' ? (
+        <MethodSelector />
+      ) : view === 'active' && selectedSession ? (
+        <ActiveResearchView
+          key={selectedSession.sessionId}
+          session={selectedSession}
+          isPaused={selectedSession.status === 'paused'}
+          progress={progress}
+          warnings={progress.warnings}
+          onCancel={handleCancel}
+          onResume={handleResume}
+        />
+      ) : view === 'completed' && selectedSession ? (
+        <CompletedResearchView
+          session={selectedSession}
+          onCopy={handleCopy}
+          onExport={handleExport}
+          onDelete={() => handleDelete(selectedSession.sessionId)}
+          onRetry={handleRetry}
+        />
+      ) : (
+        <EmptyResearchState onStartNew={handleNewResearch} />
+      )}
+    </div>
+  );
+}
