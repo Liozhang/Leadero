@@ -4,8 +4,7 @@ import type { HubFunc } from './hubTypes';
 
 const TAB_LABELS: Record<HubFunc, string> = {
   graph: 'hub-tab-graph', search: 'hub-tab-search', research: 'hub-tab-research',
-  tracking: 'hub-tab-tracking', chat: 'hub-tab-chat', stats: 'hub-tab-stats',
-  settings: 'hub-tab-settings',
+  tracking: 'hub-tab-tracking', stats: 'hub-tab-stats',
 };
 
 export function HubTopTabs({
@@ -28,16 +27,6 @@ export function HubTopTabs({
           {getString(TAB_LABELS[f])}
         </button>
       ))}
-      <div className="hub-functab-sep" />
-      <button
-        className={`hub-functab settings${active === 'settings' ? ' active' : ''}`}
-        role="tab"
-        aria-selected={active === 'settings'}
-        onClick={() => onChange('settings')}
-        aria-label={getString('hub-tab-settings')}
-      >
-        {getString('hub-tab-settings')}
-      </button>
     </div>
   );
 }

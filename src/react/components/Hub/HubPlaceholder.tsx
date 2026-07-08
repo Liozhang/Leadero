@@ -3,8 +3,7 @@ import type { HubFunc } from './hubTypes';
 
 const FUNC_NAMES: Record<HubFunc, string> = {
   graph: 'hub-tab-graph', search: 'hub-tab-search', research: 'hub-tab-research',
-  tracking: 'hub-tab-tracking', chat: 'hub-tab-chat', stats: 'hub-tab-stats',
-  settings: 'hub-tab-settings',
+  tracking: 'hub-tab-tracking', stats: 'hub-tab-stats',
 };
 
 export function HubPlaceholder({ func }: { func: HubFunc }): React.ReactElement {

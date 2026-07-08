@@ -7,9 +7,7 @@ export function HubSidebar({ pane }: { pane: SidebarPane }): React.ReactElement 
   const titleKey: Record<Exclude<SidebarPane, null>, string> = {
     topic: 'hub-sidebar-topic',
     task: 'hub-sidebar-task',
-    chat: 'hub-sidebar-chat',
     track: 'hub-tab-tracking',
-    settings: 'hub-sidebar-settings',
   };
 
   return (

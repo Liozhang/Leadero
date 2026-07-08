@@ -13,7 +13,7 @@ export function HubRoot(): React.ReactElement {
   return (
     <div className="hub-window leadero-root">
       <div className="hub-titlebar">
-        <span className="hub-brand">LeaDero<span className="hub-brand-sub">{getString('hub-title')}</span></span>
+        <span className="hub-brand">Leadero<span className="hub-brand-sub">{getString('hub-title')}</span></span>
       </div>
       <HubTopTabs active={func} onChange={setFunc} />
       <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
