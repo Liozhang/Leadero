@@ -197,3 +197,32 @@ const plain = rows.map(r => Object.assign({}, r));
 
 ### 相关
 `{ ...row }` 解包只复制 enumerable own properties，XPCOM wrapper 上的方法不会带过去，是安全的转换方式。
+
+---
+
+## Lens test flaky 调查（2026-07-08，P1 Hub finishing 期间）
+
+> 真实 Zotero + 真实 Zotero.DB 跑 lens spec，flaky 6-9 failed。调查过程含一次误判，记录防再踩。
+
+### 现象
+`npm test` 的 lens spec（`domain-lens-{store,adapter,aggregator,sync,schema}.spec.js`）flaky，6-9 failed 波动。失败：`FOREIGN KEY constraint failed`（inquiry_id=N）/ `not_found`（adapter）/ `undefined`（scaffold 吞真实错误）。
+
+### 真根因：test 跨 spec 隔离/时序（**非** last_insert_rowid）
+- 5 个 lens spec **共享持久化 profile SQLite**（`.scaffold/test/profile/`，跨 run 不清，AUTOINCREMENT 持久累积 → id 单调递升如 541/564/574）
+- `beforeEach/afterEach` 的全表 DELETE 在**事务外**（普通 queryAsync），与 `ON DELETE CASCADE`（annotations）/ `ON DELETE SET NULL`（contradictions）触发时序重叠
+- 4 spec 用不同 prefix（TestLens/TestLensAgg/TestLensAdapter/TestLensSync），原 `afterEach` 只 `WHERE question LIKE '本prefix%'` 互不清对方
+- **C1 改善**（commit `f7bbecb1`：lens spec `beforeEach`+`afterEach` 全表清 5 张表，FK 子→父顺序）：6-9→3 failed，计数类 flaky 全消。剩 3 是事务外 DELETE + CASCADE 时序。
+
+### ⚠️ Zotero API 陷阱（调查中的误判，记录防再踩）
+- **`INSERT ... RETURNING` 不可用**：`Zotero.DB.queryAsync`（`D:\github_code\zotero\chrome\content\zotero\xpcom\db.js:602-687`）按 SQL 第一关键字分流，INSERT 走 else 分支 `return;`（undefined），**丢弃 RETURNING 结果**。SQLite 3.35+ 支持 RETURNING 但 Zotero API 不暴露。实测改 RETURNING 回归（5→15 failed）。→ 取新行 id 仍用 `INSERT + SELECT last_insert_rowid()`（项目约定）。
+- **`last_insert_rowid` 澄清**（纠正本次调查的误判）：db.js:684 注释 "lastInsertRowID is unreliable for async queries" 指 **JS 属性 `connection.lastInsertRowID`**（queryAsync 不暴露给 INSERT），**不是** SQL 函数 `SELECT last_insert_rowid()`。SQL 函数在 Zotero.DB **单连接**（db.js:91,1374，`_getConnection` 返回同一 `this._connection`，无连接池）事务内**可靠**。`src/core/data/utils/crud.ts:88-97` 明确记载 "Must explicitly SELECT last_insert_rowid() within the same transaction to obtain the new row's id" 是项目约定正确模式（与上文 :119-123 一致）。本次调查误把 JS 属性 unreliable 当 SQL 函数 unreliable，导致错误修复方向（RETURNING）。
+
+### 教训（调试方法论）
+- **Zotero DB 行为结论必须交叉验证**：查项目约定（crud.ts / 现有 store 模式如 AcademicBrainStore）+ Zotero 源码（db.js 分流逻辑）+ 复现特征（flaky vs 确定性），不信任单次分析。本次单次调查把推测（"564 vs 565 = last_insert_rowid 不稳定"）当确定结论，implementer 交叉验证（crud.ts 约定 + 单连接 + flaky 特征）推翻——CLAUDE.md "AI 结论：交叉验证，不信任单次分析" 救场。
+- **flaky（失败子集每次不同）≠ 确定性 bug**：flaky 强烈指向状态泄露/时序（test 隔离），非单点逻辑错。系统性 last_insert_rowid 失效会让 createInquiry 确定性失败，而非时通时败——flaky 特征本身即证伪了"last_insert_rowid 系统性失效"假设。
+
+### 剩 flaky 修法建议（未实施，test 基础设施范畴，非 P1）
+- `beforeEach/afterEach` 的全表 DELETE 包在单个 `Zotero.DB.executeTransaction` 内（原子清理，避免 CASCADE 时序重叠）
+- 或用唯一 prefix 行 + LIKE 绑定清理（像 aggregator 对 `leadero_academic_knowledge`）替代全表 DELETE
+- `getAggregateCounts` 等 FK 失败 test 加诊断断言（createInquiry 后 `SELECT COUNT(*) WHERE id=?` 验证行存在，捕获 id 失效时刻）
+- `audit restoreSnapshot`（expected 1 to equal 2，`INSERT OR IGNORE` 在 full-table restore 吞行）+ `duplicate-pdf conflict skipping`（fixture PDF 内置 annotation / `getAnnotations` 缓存）是**独立模块**问题，单独调查
