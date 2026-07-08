@@ -15,6 +15,7 @@ import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { PaperGraphWindow } from './components/PaperGraph/PaperGraphWindow';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
+import { HubRoot } from './components/Hub/HubRoot';
 import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
 import { LiteratureSearchDashboard } from './components/LiteratureSearch/LiteratureSearchDashboard';
 import PipelineDashboard from './components/Pipeline/PipelineDashboard';
@@ -66,6 +67,7 @@ import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import taskListPanelCss from '../../addon/content/chat/react/leadero-task-list-panel.css';
 import paperGraphWindowCss from '../../addon/content/chat/react/leadero-paper-graph-window.css';
 import leaderoCrossDomainCss from '../../addon/content/chat/react/leadero-cross-domain.css';
+import leaderoHubCss from '../../addon/content/chat/react/leadero-hub.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 
@@ -92,6 +94,7 @@ try {
     trackingDashboardCss, semanticDashboardCss, literatureSearchCss,
     markdownCss, githubCss,
     taskCardCss, taskListPanelCss, paperGraphWindowCss, leaderoCrossDomainCss,
+    leaderoHubCss,
   );
 } catch { /* non-critical */ }
 
@@ -318,6 +321,13 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       if (e.data?.type === 'leadero-paper-graph-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-paper-graph-init',
           <PaperGraphWindow seedItemId={e.data.seedItemId} />, getString('error-sidebar-render'));
+        return;
+      }
+      // Hub 统一工作台
+      if (e.data?.type === 'leadero-hub-init') {
+        mountDashboard(root, store, cleanup, e, 'leadero-hub-init',
+          <HubRoot />,
+          getString('error-hub-render'));
         return;
       }
       // Chat init

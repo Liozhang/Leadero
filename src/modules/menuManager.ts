@@ -151,6 +151,7 @@ export function registerToolsMenu(win: Window): void {
     // ── System ──
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
     { id: "open-pipeline-manager", l10n: "tools-open-pipeline-manager", action: "openPipelineManager" },
+    { id: "open-hub", l10n: "tools-open-hub", action: "openHub" },
   ];
 
   for (const item of items) {

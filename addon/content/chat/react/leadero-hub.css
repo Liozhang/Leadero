@@ -1,0 +1,300 @@
+/*
+ * leadero-hub.css
+ * Hub 窗口骨架布局样式（P1 Task 8）。
+ *
+ * 从 tmp/hub-mockup.html v7 的 <style> 提取 Hub 骨架类（标题栏 / 功能 Tab /
+ * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）。
+ * 各功能模块的内容样式（stat-card / graph / phase / track-row / bubble /
+ * dialog / set-card 等）属于 P2-P5 范围，本文件不含。
+ *
+ * 颜色 / 间距 / 字号一律用 var(--xxx)：
+ *   - leadero token（--leadero-brand / --accent-* / --space-* / --text-* /
+ *     --radius-* / --shadow-* / --transition-*）由 leadero-tokens.css 在
+ *     .leadero-root scope 提供；
+ *   - Zotero 原生变量（--fill-* / --material-sidepane）由 Zotero :root 提供。
+ *   故本文件不带 mockup 中模拟 :root 的 --fill-* / @media dark :root 定义。
+ *
+ * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 构建时强制要求）。
+ */
+
+/* ==================== Hub Window Shell ==================== */
+.leadero-root .hub-window {
+  width: min(1280px, 100%);
+  height: min(860px, 94vh);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ==================== Titlebar ==================== */
+.leadero-root .hub-titlebar {
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  user-select: none;
+}
+
+.leadero-root .hub-brand {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--leadero-brand);
+}
+
+.leadero-root .hub-brand .hub-brand-sub {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  color: var(--fill-tertiary);
+  margin-left: var(--space-2);
+}
+
+/* ==================== Functional Tabs ==================== */
+.leadero-root .hub-functabs {
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .hub-functab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-3-5);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  transition: color var(--transition-fast), border-color var(--transition-fast),
+              background var(--transition-fast);
+  white-space: nowrap;
+}
+
+.leadero-root .hub-functab:hover {
+  color: var(--fill-primary);
+  background: var(--fill-senary);
+}
+
+.leadero-root .hub-functab.active {
+  color: var(--leadero-brand);
+  border-bottom-color: var(--leadero-brand);
+}
+
+.leadero-root .hub-functab-sep {
+  flex: 1;
+}
+
+.leadero-root .hub-functab.settings {
+  color: var(--fill-tertiary);
+}
+
+/* ==================== Body + Sidebar ==================== */
+.leadero-root .hub-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* 主窗全宽（无侧栏时） */
+.leadero-root .hub-body.no-sidebar .hub-main {
+  flex: 1;
+}
+
+.leadero-root .hub-sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  background: var(--fill-senary);
+  border-right: 1px solid var(--fill-quinary);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* sidebar-pane-* 仅作语义标记（topic/task/chat/track/settings），
+   P1 阶段无独立样式，留给 P2-P5 各功能侧栏填充。 */
+
+/* ==================== Sidebar Head + List ==================== */
+.leadero-root .sb-head {
+  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .sb-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.leadero-root .sb-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-1-5) var(--space-1);
+}
+
+/* P1 阶段侧栏无内容，用占位文本填充；P2-P5 替换为真实列表 */
+.leadero-root .hub-sidebar-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  color: var(--fill-tertiary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.leadero-root .hub-sidebar-todo {
+  margin: 0;
+}
+
+/* ==================== Main Area ==================== */
+.leadero-root .hub-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ==================== Breadcrumb ==================== */
+.leadero-root .hub-breadcrumb {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  font-size: var(--text-base);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .hub-breadcrumb .crumb {
+  color: var(--fill-secondary);
+  white-space: nowrap;
+}
+
+.leadero-root .hub-breadcrumb .crumb.current {
+  color: var(--fill-primary);
+  font-weight: 600;
+}
+
+.leadero-root .hub-breadcrumb .crumb-spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==================== Context Pill ==================== */
+.leadero-root .hub-ctx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+.leadero-root .hub-ctx-pill.hidden {
+  display: none;
+}
+
+/* ==================== Toolbar ==================== */
+.leadero-root .hub-toolbar {
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.leadero-root .hub-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* P1 阶段工具栏无内容，用占位条占位；P2-P5 替换为真实工具按钮 */
+.leadero-root .hub-toolbar-placeholder {
+  flex: 1;
+}
+
+/* ==================== Content Container ==================== */
+.leadero-root .hub-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ==================== Placeholder（功能未实现时的占位主窗） ==================== */
+.leadero-root .hub-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .hub-placeholder-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--fill-secondary);
+}
+
+.leadero-root .hub-placeholder-desc {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--fill-tertiary);
+  line-height: 1.6;
+  max-width: 420px;
+}
+
+/* ==================== Responsive ==================== */
+@media (max-width: 1024px) {
+  .leadero-root .hub-sidebar {
+    width: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .leadero-root .hub-sidebar {
+    width: 48px;
+  }
+  .leadero-root .hub-brand .hub-brand-sub {
+    display: none;
+  }
+}

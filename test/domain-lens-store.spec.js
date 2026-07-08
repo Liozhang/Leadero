@@ -4,30 +4,28 @@ describe('DomainLensStore: inquiries + external_sources', function () {
   this.timeout(30000);
   let store;
 
-  // Defensive: clear all lens tables to avoid cross-test-run pollution.
-  before(async function () {
+  // Clear all lens tables before EACH it (child→parent FK order).
+  // The shared Zotero profile SQLite persists across runs and across specs;
+  // before-only (runs once per describe) and prefix-LIKE afterEach leave
+  // cross-spec / cross-describe pollution that breaks counts.
+  beforeEach(async function () {
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
-  });
 
-  beforeEach(async function () {
     ({ default: store } = await import(
       '../src/core/brain/domainLens/DomainLensStore.js'
     ));
     await store.initialize();
   });
 
+  // Double safety: also full-clear after each it (belt and suspenders).
   afterEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_lens_inquiries WHERE question LIKE ?`,
-      [`${TEST_PREFIX}%`],
-    );
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_external_sources WHERE title LIKE ?`,
-      [`${TEST_PREFIX}%`],
-    );
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
   });
 
   it('creates an inquiry and reads it back', async function () {
@@ -135,15 +133,13 @@ describe('DomainLensStore: contradictions + annotations', function () {
   let store;
   let inquiryId;
 
-  // Defensive: clear all lens tables to avoid cross-test-run pollution.
-  before(async function () {
+  // Clear all lens tables before EACH it (child→parent FK order).
+  beforeEach(async function () {
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
-  });
 
-  beforeEach(async function () {
     ({ default: store } = await import(
       '../src/core/brain/domainLens/DomainLensStore.js'
     ));
@@ -156,14 +152,10 @@ describe('DomainLensStore: contradictions + annotations', function () {
   });
 
   afterEach(async function () {
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_brain_contradictions WHERE stance_a LIKE ? OR stance_b LIKE ?`,
-      [`${TEST_PREFIX}%`, `${TEST_PREFIX}%`],
-    );
-    await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_lens_inquiries WHERE question LIKE ?`,
-      [`${TEST_PREFIX}%`],
-    );
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_contradictions`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_brain_property_annotations`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
   });
 
   it('adds a contradiction and lists it', async function () {

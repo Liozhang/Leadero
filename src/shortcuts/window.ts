@@ -9,6 +9,7 @@ import literatureSearchWindowManager from "../ui/literature-search/LiteratureSea
 import CrossDomainWindowManager from '../ui/cross-domain/CrossDomainWindowManager';
 import pipelineWindowManager from '../ui/pipeline/PipelineWindowManager';
 import paperGraphWindowManager from '../ui/paperGraph/PaperGraphWindowManager';
+import { hubWindowManager } from '../ui/hub/HubWindowManager';
 
 export const windowShortcuts: Record<string, ShortcutHandler> = {
   openChat: async (_ctx: ShortcutContext) => {
@@ -62,5 +63,9 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
 
   openPipelineManager: async (_ctx: ShortcutContext) => {
     await pipelineWindowManager.openPipeline();
+  },
+
+  openHub: async (_ctx: ShortcutContext) => {
+    await hubWindowManager.openHub();
   },
 };
