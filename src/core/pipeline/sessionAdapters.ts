@@ -20,6 +20,7 @@ export function toResearchSessionSummary(session: PipelineSession) {
     ...session,
     report: extractSessionReport(session),
     error: extractSessionError(session),
+    pipelineType: session.pipelineType,
     researchCollectionId: session.outputCollectionId,
     topicName: session.config?.topicName,
     keywords: session.config?.keywords,

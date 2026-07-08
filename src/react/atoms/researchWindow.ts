@@ -16,6 +16,8 @@ export interface ResearchSessionSummary {
   sessionId: string;
   question: string;
   status: string;
+  /** Pipeline type (research-task / literature-scan / citation-trace / gap-analysis) — for method-badge */
+  pipelineType?: string;
   createdAt: number;
   updatedAt?: number;
   completedAt?: number;
