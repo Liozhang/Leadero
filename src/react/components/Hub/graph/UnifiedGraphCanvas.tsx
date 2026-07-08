@@ -26,6 +26,7 @@ import type {
 } from 'd3-force';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../../graphConstants';
 import { useForceGraphInteraction } from '../../../hooks/useForceGraphInteraction';
+import { getString } from '../../../utils/locale';
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
@@ -207,14 +208,15 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
               >
                 {/* Hover ring */}
                 {isHov && (
-                  <circle r={r + HOVER_RING_GAP} fill="none" stroke={color} strokeWidth={2} strokeOpacity={0.35} />
+                  <circle r={r + HOVER_RING_GAP} fill="none"
+                    style={{ stroke: color, strokeWidth: 2, strokeOpacity: 0.35 }} />
                 )}
                 {/* Node body — 按 layer 选形状 */}
                 {shape === 'circle' && (
                   <circle r={r}
                     fill={color}
                     fillOpacity={fillOpacity}
-                    strokeWidth={isHov ? 2.5 : 1}
+                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: 2.5 } : undefined}
                   />
                 )}
                 {shape === 'rect' && (
@@ -224,7 +226,7 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
                     rx={4} ry={4}
                     fill={color}
                     fillOpacity={fillOpacity}
-                    strokeWidth={isHov ? 2.5 : 1}
+                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: 2.5 } : undefined}
                   />
                 )}
                 {shape === 'diamond' && (
@@ -234,7 +236,7 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
                     transform="rotate(45)"
                     fill={color}
                     fillOpacity={fillOpacity}
-                    strokeWidth={isHov ? 2.5 : 1}
+                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: 2.5 } : undefined}
                   />
                 )}
               </g>
@@ -250,7 +252,7 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
         >
           <div className="hub-graph-tooltip-title">{hoveredNode.data.label}</div>
           <div className="hub-graph-tooltip-meta">
-            {hoveredNode.data.layer}
+            {getString(`hub-graph-layer-${hoveredNode.data.layer}` as any)}
             {tooltipSubtitle(hoveredNode.data) && <> &middot; {tooltipSubtitle(hoveredNode.data)}</>}
           </div>
         </div>

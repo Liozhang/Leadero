@@ -2,10 +2,11 @@
  * leadero-hub.css
  * Hub 窗口骨架布局样式（P1 Task 8）+ 图谱视图样式（P2 Task 6）。
  *
- * 从 tmp/hub-mockup.html v7 的 <style> 提取 Hub 骨架类（标题栏 / 功能 Tab /
- * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）+ 图谱视图类
- * （GraphPane / UnifiedGraphCanvas）。其余功能模块的内容样式（stat-card /
- * phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5 范围。
+ * 参考 tmp/hub-mockup.html v7 的视觉意图：Hub 骨架类（标题栏 / 功能 Tab /
+ * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）按 mockup 提取；
+ * 图谱视图类（hub-graph-*）按 GraphPane / UnifiedGraphCanvas 实际结构重新
+ * 设计（mockup 用 .graph-pane 等不同类名，未直接复用）。其余功能模块的内容
+ * 样式（stat-card / phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5。
  *
  * 颜色 / 间距 / 字号一律用 var(--xxx)：
  *   - leadero token（--leadero-brand / --accent-* / --space-* / --text-* /
@@ -374,10 +375,12 @@
 }
 
 /*
- * 节点 stroke 契约（Task 4 review #3）：UnifiedGraphCanvas 节点只设 fill，
- * 非 hover 时无边框。此处补弱边框让节点轮廓可见；hover 时 Canvas 内联设
- * stroke='var(--accent-blue)' strokeWidth=2.5，inline 属性优先级高于 CSS，
- * 正确覆盖为高亮边框。
+ * 节点 stroke 契约（Task 4 review #3）：UnifiedGraphCanvas 节点本体只设 fill，
+ * 非 hover 时无边框，此处给非 hover 节点补弱边框让轮廓可见。
+ * hover 时 Canvas 通过 inline style 设 stroke=var(--accent-blue) + strokeWidth 2.5
+ * （inline style 优先级高于本 CSS 规则，正确覆盖为蓝色高亮）；hover ring 外环
+ * 也走 inline style（彩色），不受本规则影响。注意：SVG presentation attribute
+ * （JSX stroke/strokeWidth 属性）优先级低于 CSS，所以高亮必须用 inline style。
  */
 .leadero-root .hub-graph-svg circle,
 .leadero-root .hub-graph-svg rect {
