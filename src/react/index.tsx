@@ -15,6 +15,7 @@ import { PaperGraphSection } from './components/Graph/PaperGraphSection';
 import { PaperGraphWindow } from './components/PaperGraph/PaperGraphWindow';
 import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
 import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
+import { HubRoot } from './components/Hub/HubRoot';
 import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
 import { LiteratureSearchDashboard } from './components/LiteratureSearch/LiteratureSearchDashboard';
 import PipelineDashboard from './components/Pipeline/PipelineDashboard';
@@ -318,6 +319,13 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       if (e.data?.type === 'leadero-paper-graph-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-paper-graph-init',
           <PaperGraphWindow seedItemId={e.data.seedItemId} />, getString('error-sidebar-render'));
+        return;
+      }
+      // Hub 统一工作台
+      if (e.data?.type === 'leadero-hub-init') {
+        mountDashboard(root, store, cleanup, e, 'leadero-hub-init',
+          <HubRoot />,
+          getString('error-hub-render'));
         return;
       }
       // Chat init
