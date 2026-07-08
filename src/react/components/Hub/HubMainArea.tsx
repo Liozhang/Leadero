@@ -3,6 +3,7 @@ import type { HubFunc } from './hubTypes';
 import { HUB_FUNCS } from './hubTypes';
 import { HubPlaceholder } from './HubPlaceholder';
 import { GraphPane } from './GraphPane';
+import { ResearchPane } from './research/ResearchPane';
 
 export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
   const cfg = HUB_FUNCS[func];
@@ -20,6 +21,8 @@ export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
         {func === 'graph' ? (
           // P2: domainId 占位空串，P2b 接入左栏 domain 选取
           <GraphPane domainId="" />
+        ) : func === 'research' ? (
+          <ResearchPane />
         ) : (
           <HubPlaceholder func={func} />
         )}

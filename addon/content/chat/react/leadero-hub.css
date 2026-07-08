@@ -1,11 +1,15 @@
 /*
  * leadero-hub.css
- * Hub 窗口骨架布局样式（P1 Task 8）+ 图谱视图样式（P2 Task 6）。
+ * Hub 窗口骨架布局样式（P1 Task 8）+ 图谱视图样式（P2 Task 6）
+ * + 研究功能区样式（P3 Task 7）。
  *
  * 参考 tmp/hub-mockup.html v7 的视觉意图：Hub 骨架类（标题栏 / 功能 Tab /
  * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）按 mockup 提取；
  * 图谱视图类（hub-graph-*）按 GraphPane / UnifiedGraphCanvas 实际结构重新
- * 设计（mockup 用 .graph-pane 等不同类名，未直接复用）。其余功能模块的内容
+ * 设计（mockup 用 .graph-pane 等不同类名，未直接复用）；研究功能区类
+ * （hub-research-*）为 ResearchPane / MethodSelector / ResearchTaskList 的
+ * 容器布局与 method-card / notification 样式，TaskCard / 表单等子组件复用
+ * leadero-research-dash.css 已有样式，此处不重复定义。其余功能模块的内容
  * 样式（stat-card / phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5。
  *
  * 颜色 / 间距 / 字号一律用 var(--xxx)：
@@ -485,6 +489,171 @@
   color: var(--fill-tertiary);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
+}
+
+/* ==================== Research Pane（ResearchPane / MethodSelector / ResearchTaskList） ==================== */
+/* 主区容器：在 hub-content 内，column 布局承载 notification 横幅 + 内容视图。
+   注意：TaskCard / EmptyResearchView / ActiveResearchView 等子组件自带
+   research-dash-* 样式（leadero-research-dash.css），此处只做 Hub 容器布局。 */
+.leadero-root .hub-research-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--material-sidepane);
+}
+
+/* 通知横幅：success 用 accent-green 实心底，error 用 accent-red 实心底。
+   参照 research-dash-notification 语义（leadero-research-dash.css:421）。 */
+.leadero-root .hub-research-notification {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-on-accent);
+  font-size: var(--text-base);
+}
+
+.leadero-root .hub-research-notification-success {
+  background: var(--accent-green);
+}
+
+.leadero-root .hub-research-notification-error {
+  background: var(--accent-red);
+}
+
+.leadero-root .hub-research-notification-close {
+  background: none;
+  border: none;
+  color: var(--text-on-accent);
+  cursor: pointer;
+  font-size: var(--text-base);
+  line-height: 1;
+  padding: 0 var(--space-1);
+  opacity: var(--opacity-secondary);
+  transition: opacity var(--transition-fast);
+}
+
+.leadero-root .hub-research-notification-close:hover {
+  opacity: 1;
+}
+
+/* Sidebar 筛选 tab 组（ResearchTaskList）：
+   紧贴 sb-head 之下，参考 research-dash-filter 风格。 */
+.leadero-root .hub-research-filters {
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .hub-research-filter {
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+  white-space: nowrap;
+}
+
+.leadero-root .hub-research-filter:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+
+.leadero-root .hub-research-filter.active {
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
+  font-weight: 600;
+}
+
+/* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
+   此处补 flex/overflow 让列表可滚动。TaskCard 自带 research-dash-task 样式。 */
+.leadero-root .hub-research-tasks {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 方法选择器（MethodSelector）容器：
+   表单区（NewResearchForm）自带 research-dash-form 样式，此处只做 grid + spacing。 */
+.leadero-root .hub-research-method-selector {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* 2×2 preset grid */
+.leadero-root .hub-research-method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+/* 方法卡：按钮式卡，hover/active/p3b(disabled) 态。
+   参照 mockup method-opt 视觉（accent-caramel active + 文雅卡片）。 */
+.leadero-root .hub-research-method-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.leadero-root .hub-research-method-card:hover {
+  border-color: var(--fill-quarternary);
+}
+
+.leadero-root .hub-research-method-card.active {
+  border-color: var(--accent-caramel);
+  background: var(--accent-caramel-bg);
+}
+
+/* P3b 占位卡（未启用方法）：禁用态，降透明 + 禁用光标 */
+.leadero-root .hub-research-method-card.p3b {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.leadero-root .hub-research-method-card.p3b:hover {
+  border-color: var(--card-border);
+}
+
+.leadero-root .hub-research-method-name {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+
+.leadero-root .hub-research-method-desc {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  line-height: 1.4;
+}
+
+/* P3b 角标：紧贴方法名之后，弱化色 */
+.leadero-root .hub-research-method-p3b {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-weight: 500;
 }
 
 /* ==================== Responsive ==================== */

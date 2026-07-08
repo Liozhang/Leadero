@@ -7,10 +7,60 @@
  */
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+import {
+  extractSessionReport,
+  toResearchSessionSummary,
+} from '../../core/pipeline/sessionAdapters';
+
+/** Lazy-loaded PipelineEngine singleton */
+function getEngine(): Promise<any> {
+  return import('../../core/pipeline/PipelineEngine').then(m => m.default.getInstance());
+}
+
+/**
+ * Adapt PipelineEngine progress events to the format expected by the Research Dashboard UI.
+ * PipelineEngine emits: { stage, type, detail, pipelineType, sessionId, phase?, ...extra }
+ * Research Dashboard expects: { stage: 'researching'|'done'|'error', type, detail, sessionId, ... }
+ */
+function adaptProgressEvent(event: any): any {
+  // Map 'executing' → 'researching' (Dashboard only understands 'researching')
+  if (event.stage === 'executing') {
+    return { ...event, stage: 'researching' };
+  }
+  return event;
+}
+
+/**
+ * Extract the ResearchReport from a PipelineResult.
+ * PipelineResult.data.report contains the structured report (matching ResearchReport type).
+ */
+function extractReport(result: any): any {
+  const report = result?.data?.report || null;
+  if (report && result?.warnings?.length) {
+    report.warnings = result.warnings;
+  }
+  return report;
+}
 
 export class HubWindowBridge extends BaseWindowBridge {
+  private activeResearchSessionId: string | null = null;
+
   initialize(win: Window): void {
     super.initialize(win, 'hubBridge');  // 暴露 win.__hubBridge
+  }
+
+  /** Override: throttle non-phase research.progress events at 200ms（同 ResearchWindowBridge） */
+  override sendNotifyToIframe(event: string, payload: any): void {
+    if (this.destroyed) return;
+    const isThrottleable = event === 'research.progress'
+      && payload?.type !== 'phase';
+    this.throttleNotify(event, payload, isThrottleable);
+  }
+
+  destroy(): void {
+    this.destroyThrottle();
+    super.destroy();
   }
 
   protected async handleRequest(
@@ -47,6 +97,281 @@ export class HubWindowBridge extends BaseWindowBridge {
         case 'discovery.getEntityGraph': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
           result = await store.getEntityGraph(payload?.domainId, payload?.entityType);
+          break;
+        }
+
+        // === 研究（P3：聚合 ResearchWindowBridge） ===
+        case 'research.listSessions': {
+          const engine = await getEngine();
+          const sessions = await engine.listSessions('research-task');
+          result = (sessions as any[]).map(toResearchSessionSummary);
+          break;
+        }
+        case 'research.getSession': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const engine = await getEngine();
+          const session = await engine.getSession(sid);
+          result = session ? toResearchSessionSummary(session) : null;
+          break;
+        }
+        case 'research.start': {
+          const engine = await getEngine();
+          const config = payload || {};
+
+          // Early reject if already running
+          if (engine.isRunning()) {
+            this.sendNotifyToIframe('research.error', { sessionId: this.activeResearchSessionId, error: 'already_running' });
+            result = { rejected: true };
+            break;
+          }
+
+          // Load preset lazily
+          const { researchTaskPreset } = await import('../../core/pipeline/presets/research-task');
+
+          // Generate sessionId upfront
+          const sessionId = engine.generateSessionId('research-task');
+          this.activeResearchSessionId = sessionId;
+
+          // Respond immediately — progress and completion pushed via notify
+          this.sendResponse(id, { started: true, sessionId }, null, source);
+
+          // Fire-and-forget: run pipeline in background
+          engine.startPipeline(researchTaskPreset, config, (event: any) => {
+            if (event?.sessionId && !this.activeResearchSessionId) {
+              this.activeResearchSessionId = event.sessionId;
+            }
+            this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
+          }, sessionId).then((pipelineResult: any) => {
+            this.activeResearchSessionId = null;
+
+            // C2: detect pipeline failure — engine catch returns rejected: true
+            // or data.error for runtime errors. Emit research.error (not completed).
+            if (pipelineResult?.rejected || pipelineResult?.data?.error) {
+              this.sendNotifyToIframe('research.error', {
+                sessionId: pipelineResult?.sessionId || sessionId,
+                error: pipelineResult?.data?.error || 'Pipeline failed (no error detail)',
+              });
+              return;
+            }
+
+            const report = extractReport(pipelineResult);
+            if (report?.fullContent) {
+              this.sendNotifyToIframe('research.completed', {
+                sessionId: pipelineResult.sessionId,
+                report,
+              });
+            } else {
+              // I2: no report + no error = pauseAfter triggered (phase with pauseAfter
+              // returned early) or empty result. Emit paused so UI doesn't show empty completed.
+              this.sendNotifyToIframe('research.paused', {
+                sessionId: pipelineResult?.sessionId || sessionId,
+              });
+            }
+          }).catch((e: any) => {
+            this.activeResearchSessionId = null;
+            this.sendNotifyToIframe('research.error', { sessionId, error: e.message || String(e) });
+          });
+
+          return; // Skip unified sendResponse
+        }
+        case 'research.cancel': {
+          const sid = payload?.sessionId ?? this.activeResearchSessionId;
+          if (!sid) { error = 'No active research session'; break; }
+          this.activeResearchSessionId = null;
+          const engine = await getEngine();
+          await engine.cancel(sid);
+          this.sendNotifyToIframe('research.paused', { sessionId: sid });
+          result = { success: true };
+          break;
+        }
+        case 'research.resume': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+
+          const engine = await getEngine();
+
+          if (engine.isRunning()) {
+            this.sendNotifyToIframe('research.error', { sessionId: this.activeResearchSessionId, error: 'already_running' });
+            result = { rejected: true };
+            break;
+          }
+
+          this.activeResearchSessionId = sid;
+
+          // Respond immediately
+          this.sendResponse(id, { started: true, sessionId: sid }, null, source);
+
+          // Fire-and-forget
+          engine.resumePipeline(sid, (event: any) => {
+            this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
+          }).then((pipelineResult: any) => {
+            this.activeResearchSessionId = null;
+
+            // C2: detect resume failure (same as startPipeline)
+            if (pipelineResult?.rejected || pipelineResult?.data?.error) {
+              this.sendNotifyToIframe('research.error', {
+                sessionId: sid,
+                error: pipelineResult?.data?.error || 'Resume failed (no error detail)',
+              });
+              return;
+            }
+
+            const report = extractReport(pipelineResult);
+            if (report?.fullContent) {
+              this.sendNotifyToIframe('research.completed', {
+                sessionId: sid,
+                report,
+              });
+            } else {
+              // I2: no report = pauseAfter triggered again or empty
+              this.sendNotifyToIframe('research.paused', { sessionId: sid });
+            }
+          }).catch((e: any) => {
+            this.activeResearchSessionId = null;
+            this.sendNotifyToIframe('research.error', { sessionId: sid, error: e.message || String(e) });
+          });
+
+          return;
+        }
+        case 'research.deleteSession': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const engine = await getEngine();
+          await engine.deleteSession(sid);
+          result = { success: true };
+          break;
+        }
+        case 'research.reconnect': {
+          const engine = await getEngine();
+          if (engine.isRunning()) {
+            const sessions = await engine.listSessions('research-task');
+            const active = sessions.find((s: any) => s.status === 'executing');
+            if (active) {
+              this.activeResearchSessionId = active.sessionId;
+              result = { reconnected: true, sessionId: active.sessionId };
+              break;
+            }
+          }
+          result = { reconnected: false };
+          break;
+        }
+        case 'research.getReport': {
+          const sid = payload?.sessionId;
+          if (!sid) { error = 'sessionId is required'; break; }
+          const engine = await getEngine();
+          const session = await engine.getSession(sid);
+          result = extractSessionReport(session);
+          break;
+        }
+        case 'research.getCollections': {
+          const cols = await (Zotero as any).Collections.getByLibrary(
+            (Zotero as any).Libraries.userLibraryID,
+          );
+          result = (cols || []).map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            itemCount: c.getChildItems?.()?.length ?? 0,
+            parentId: c.parentID ?? null,
+          }));
+          break;
+        }
+        case 'research.getSelectedItems': {
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (!zoteroPane) { result = []; break; }
+          const items = zoteroPane.getSelectedItems();
+          if (!items) { result = []; break; }
+          result = items.map((item: any) => ({
+            id: item.id,
+            title: item.getField('title') || `#${item.id}`,
+            creators: item.getField('creators') || '',
+          }));
+          break;
+        }
+        case 'research.openCollection': {
+          const collectionId = payload?.collectionId;
+          if (!collectionId) { error = 'collectionId is required'; break; }
+          const collection = (Zotero as any).Collections.get(collectionId);
+          if (!collection) { error = 'Collection not found'; break; }
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (zoteroPane) {
+            zoteroPane.collectionsView.selectCollection(collection.id);
+          }
+          result = { success: true };
+          break;
+        }
+        case 'research.openItem': {
+          const itemId = payload?.itemId;
+          if (!itemId) { error = 'itemId is required'; break; }
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (zoteroPane) {
+            zoteroPane.selectItems([itemId]);
+          }
+          result = { success: true };
+          break;
+        }
+        case 'research.addToFollowing': {
+          const sessionId = payload?.sessionId;
+          if (!sessionId) { error = 'sessionId is required'; break; }
+          try {
+            const { default: store } = await import('../../core/discovery/DomainEntityStore');
+            const topicName = payload?.topicName || `Research ${sessionId.slice(0, 8)}`;
+            const keywords = payload?.keywords || [];
+            const field = payload?.field || '';
+            const scope = field ? field : '';
+            const domain = await store.createDomain({
+              name: topicName,
+              seedKeywords: keywords,
+              scope,
+            });
+            // Reparent research collection under domain collection
+            if (domain.collection_id && payload?.researchCollectionId) {
+              try {
+                const researchCol = Zotero.Collections.get(payload.researchCollectionId);
+                if (researchCol) {
+                  researchCol.parentID = domain.collection_id;
+                  await researchCol.saveTx();
+                }
+              } catch {
+                // reparent 失败非致命：collection 已创建，仅未挂到 domain 下，不中断 addToFollowing 主流程
+              }
+            }
+            // Persist domainId back to session config so it survives refresh
+            const engine = await getEngine();
+            const session = await engine.getSession(sessionId);
+            if (session?.config) {
+              const { default: MemoryStore } = await import('../../core/memory/MemoryStore');
+              const updatedConfig = { ...session.config, addedToDomainId: domain.id };
+              await MemoryStore.create({
+                id: `pipeline-${sessionId}`,
+                soulId: 'pipeline-sessions',
+                tier: 'facts',
+                key: 'session',
+                content: JSON.stringify({ ...session, config: updatedConfig }),
+                timestamp: Date.now(),
+              });
+            }
+            // Show Zotero progressWindow notification
+            const api = buildLeaderoAPI();
+            const headline = topicName;
+            const body = api.locale.getString('research-add-to-following-success');
+            const pw = (Zotero as any).getMainWindow?.()?.document?.defaultView;
+            if (pw) {
+              (pw as any).Zotero?.progressWindow?.({
+                closeOnClick: true,
+                headline,
+                body,
+              });
+            }
+            result = { success: true, domainId: domain.id };
+          } catch (err: any) {
+            error = err?.message || String(err);
+          }
+          break;
+        }
+        case 'locale.getString': {
+          const api = buildLeaderoAPI();
+          result = api.locale.getString(payload?.key, payload?.args);
           break;
         }
         default:
