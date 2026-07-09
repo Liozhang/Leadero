@@ -1,5 +1,5 @@
 import React from 'react';
-import { PostMessageBridge } from '../../bridge/PostMessageBridge';
+import { PostMessageBridge } from '../../../bridge/PostMessageBridge';
 import {
   BarChartIconSvg, GlobeIconSvg, LightbulbIconSvg, ShareNetworkIconSvg,
 } from '../../utils/icons';

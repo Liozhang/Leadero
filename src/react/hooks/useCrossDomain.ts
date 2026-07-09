@@ -14,7 +14,7 @@ import {
 } from '../atoms/crossDomain';
 import {
   CrossDomainReport, PipelineProgress, AnalysisError,
-} from '../../../types/crossdomain';
+} from '../../types/crossdomain';
 import { generateId } from '../../core/utils/id';
 
 export function useCrossDomain() {
