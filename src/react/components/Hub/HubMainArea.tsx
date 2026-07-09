@@ -8,7 +8,7 @@ import { ResearchPane } from './research/ResearchPane';
 import { UsageDashboard } from '../Usage/UsageDashboard';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
 
-export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
+export function HubMainArea({ func, selectedDomainId }: { func: HubFunc; selectedDomainId: string | null }): React.ReactElement {
   const cfg = HUB_FUNCS[func];
   return (
     <main className="hub-main">
@@ -22,8 +22,7 @@ export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
       <div className="hub-toolbar hub-toolbar-placeholder" />
       <div className="hub-content">
         {func === 'graph' ? (
-          // P2: domainId 占位空串，P2b 接入左栏 domain 选取
-          <GraphPane domainId="" />
+          <GraphPane domainId={selectedDomainId ?? ''} />
         ) : func === 'search' ? (
           <SearchPane />
         ) : func === 'research' ? (
