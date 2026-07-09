@@ -15,7 +15,7 @@ interface BridgeLike {
 }
 
 /** Detect and return the active bridge (PostMessageBridge or BridgeTransport) */
-function getBridge(): BridgeLike | null {
+export function getBridge(): BridgeLike | null {
   // Hub iframe mode: HubWindowBridge sets window.__hubBridge
   const hubBridge = (window as any).__hubBridge;
   if (hubBridge && typeof hubBridge.request === 'function') {

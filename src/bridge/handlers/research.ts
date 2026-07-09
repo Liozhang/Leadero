@@ -54,7 +54,7 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
       await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', summary);
     }
     if (result?.phaseStateLost) {
-      await ctx.addSystemMessage(getString('research-resume-failed'));
+      await ctx.addSystemMessage(getString('research-phase-lost'));
     }
 
     ctx.setState({ activeResearchSessionId: null });
@@ -135,7 +135,7 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
       await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', summary);
     }
     if (result?.phaseStateLost) {
-      await ctx.addSystemMessage(getString('research-resume-failed'));
+      await ctx.addSystemMessage(getString('research-phase-lost'));
     }
 
     ctx.setState({ activeResearchSessionId: null });
