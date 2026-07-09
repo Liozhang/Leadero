@@ -36,7 +36,7 @@ export function useAutoScroll(
   dependency: any,
   scrollMode: 'bottom' | 'response' = 'bottom',
   isExecuting: boolean = false,
-): [React.RefObject<HTMLDivElement | null>, () => void, boolean] {
+): [React.RefObject<HTMLDivElement>, () => void, boolean] {
   const containerRef = useRef<HTMLDivElement>(null);
   const userScrolledRef = useRef(false);
   const prevScrollHeightRef = useRef(0);

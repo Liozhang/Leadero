@@ -160,7 +160,7 @@ export function MessageList({
   // execution_end sets isExecuting=false (-1) while reloadMessages adds a message (+1),
   // so length+isExecuting stays the same. Multiplying by 2 gives a unique value.
   const [containerRef, scrollToBottom, userScrolledUp] = useAutoScroll(
-    messages.length * 2 + isExecuting,
+    messages.length * 2 + (isExecuting ? 1 : 0),
     scrollMode,
     isExecuting,
   );

@@ -177,7 +177,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
         const doc = iframe.contentDocument;
         const svg = doc?.querySelector('svg');
         if (svg) {
-          const h = parseFloat(svg.getAttribute('height')) || 200;
+          const h = parseFloat(svg.getAttribute('height') || '') || 200;
           iframe.style.height = Math.ceil(h * zoomRef.current + 24) + 'px';
         }
       } catch (e) {
@@ -207,11 +207,11 @@ function SvgBlockLegacy({ code }: { code: string }) {
     try {
       const doc = iframe.contentDocument;
       if (!doc) return;
-      const zoomDiv = doc.querySelector('.m-zoom');
+      const zoomDiv = doc.querySelector<HTMLElement>('.m-zoom');
       if (zoomDiv) zoomDiv.style.transform = 'scale(' + zoom + ')';
       const svg = doc.querySelector('svg');
       if (svg) {
-        const h = parseFloat(svg.getAttribute('height')) || 200;
+        const h = parseFloat(svg.getAttribute('height') || '') || 200;
         iframe.style.height = Math.ceil(h * zoom + 24) + 'px';
       }
     } catch (e) {

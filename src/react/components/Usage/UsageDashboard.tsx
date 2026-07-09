@@ -18,6 +18,9 @@ interface FeatureEntry { feature: string; calls: number; tokens: number; inputTo
 interface SoulEntry { soulId: string; calls: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens: number; }
 interface ItemEntry { itemId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number; }
 interface CollectionEntry { collectionId: number; calls: number; tokens: number; inputTokens: number; outputTokens: number; }
+
+/** Union of all breakdown-row shapes (share tokens/calls/inputTokens/outputTokens). */
+type BreakdownRow = ModelEntry | FeatureEntry | SoulEntry | ItemEntry | CollectionEntry;
 interface UsageStats {
   totalTokens: number; totalCalls: number; todayTokens: number;
   totalInputTokens: number; totalOutputTokens: number; totalCacheReadTokens: number; totalReasoningTokens: number;
@@ -145,7 +148,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
     : breakdownView === 'soul' ? stats.bySoul
     : breakdownView === 'item' ? (stats.byItem ?? [])
     : (stats.byCollection ?? [])
-  ) as unknown[] | undefined : undefined;
+  ) as BreakdownRow[] | undefined : undefined;
 
   const isCostView = breakdownView === 'model' || breakdownView === 'feature' || breakdownView === 'soul';
 

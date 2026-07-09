@@ -244,7 +244,8 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
       {hasRows ? (
         <div className="usage-bar-rows">
           {rows.map((row: ReadingBreakdownRow, i: number) => {
-            const label = view === 'item'
+            // Narrow the union via 'in' — TS can't correlate `view` string with row variant.
+            const label = 'itemId' in row
               ? (itemNames[row.itemId] || `#${row.itemId}`)
               : (collectionNames[row.collectionId] || `#${row.collectionId}`);
             const barWidthPct = maxMinutes > 0 ? ((row.minutes || 0) / maxMinutes) * 100 : 0;

@@ -37,7 +37,9 @@ export interface ToolbarProps {
   onSendMessage?: (content: string) => void;
 }
 
-export function Toolbar() {
+// ToolbarProps are accepted (callers pass onSendMessage) but currently unused
+// inside — kept in signature so call sites stay type-correct.
+export function Toolbar(_props: ToolbarProps) {
   const tools = useAtomValue(toolsAtom);
   const promptTemplates = useAtomValue(promptTemplatesAtom);
   const agents = useAtomValue(agentsAtom);

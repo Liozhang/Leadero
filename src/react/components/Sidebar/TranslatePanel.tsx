@@ -48,7 +48,8 @@ interface TranslatePanelProps {
   itemId?: number;
 }
 
-export function TranslatePanel() {
+// itemId prop accepted (caller passes it) but unused inside.
+export function TranslatePanel(_props: TranslatePanelProps) {
   const api = useLeaderoAPI();
   const [sourceText, setSourceText] = useState<string>('');
   const [status, setStatus] = useState<TranslateStatus>('idle');

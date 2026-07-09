@@ -28,6 +28,10 @@ interface ButtonProps {
   type?: 'button' | 'submit' | 'reset';
   size?: ButtonSize;
   tooltip?: string;
+  /** ARIA role — forwarded to the underlying <button> (e.g. 'tab'). */
+  role?: React.AriaRole;
+  /** ARIA selected state — forwarded (used when Button acts as a tab). */
+  'aria-selected'?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -47,6 +51,8 @@ const Button: React.FC<ButtonProps> = ({
   type = 'button',
   size = 'compact',
   tooltip,
+  role,
+  ...ariaProps
 }) => {
   const hasText = !!children;
   const isIconOnly = !!icon && !children;
@@ -75,6 +81,8 @@ const Button: React.FC<ButtonProps> = ({
       title={title}
       type={type}
       style={style}
+      role={role}
+      {...('aria-selected' in ariaProps ? { 'aria-selected': ariaProps['aria-selected'] } : {})}
       {...(tooltip ? { 'data-tooltip': tooltip } : {})}
     >
       {icon && renderIcon(icon)}
