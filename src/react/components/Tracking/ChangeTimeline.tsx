@@ -38,13 +38,13 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await trackRequest<{ events: ItemChangeEvent[]; total: number }>(
+      const result = await trackRequest<{ items: ItemChangeEvent[]; total: number }>(
         'tracking.getEvents',
         { itemId: targetId, page, pageSize: maxItems },
       );
       if (!mountedRef.current) return;
       if (result) {
-        setEvents((prev) => page === 1 ? result.events : [...prev, ...result.events]);
+        setEvents((prev) => page === 1 ? result.items : [...prev, ...result.items]);
         setTotal(result.total ?? 0);
       }
     } catch { /* ignore */ }

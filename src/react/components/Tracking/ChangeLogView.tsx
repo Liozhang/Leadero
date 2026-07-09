@@ -55,13 +55,13 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await trackRequest<{ events: ItemChangeEvent[]; total: number }>(
+      const result = await trackRequest<{ items: ItemChangeEvent[]; total: number }>(
         'tracking.getAllEvents',
         { page, pageSize: PAGE_SIZE },
       );
       if (!mountedRef.current) return;
       if (result) {
-        setEvents((prev) => page === 1 ? result.events : [...prev, ...result.events]);
+        setEvents((prev) => page === 1 ? result.items : [...prev, ...result.items]);
         setTotal(result.total ?? 0);
       }
     } catch { /* ignore */ }
