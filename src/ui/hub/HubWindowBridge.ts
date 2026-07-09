@@ -1079,6 +1079,28 @@ export class HubWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        case 'discovery.createDomain': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          const configPayload = {
+            ...payload,
+            config: JSON.stringify({
+              cronEnabled: false,
+              cronSchedule: '',
+              miningMode: payload?.miningMode || 'deep-mining',
+              followFrequency: payload?.followFrequency || 'manual',
+            }),
+          };
+          result = await store.createDomain(configPayload);
+          break;
+        }
+
+        case 'chat.open': {
+          const chatWindowManager = (await import('../chat/ChatWindowManager')).default;
+          chatWindowManager.openChat();
+          result = { opened: true };
+          break;
+        }
+
         default:
           error = `Unknown hub method: ${method}`;
       }

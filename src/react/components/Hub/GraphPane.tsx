@@ -264,6 +264,26 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
               >
                 {getString('hub-flow-open-in-research')}
               </button>
+              <button
+                type="button"
+                className="hub-flow-btn"
+                onClick={() => {
+                  void hubRequest('discovery.createDomain', {
+                    name: selectedNode.label,
+                    seedKeywords: [selectedNode.label],
+                    scope: selectedNode.layer,
+                  }).catch(() => {});
+                }}
+              >
+                {getString('hub-flow-add-tracking')}
+              </button>
+              <button
+                type="button"
+                className="hub-flow-btn"
+                onClick={() => { void hubRequest('chat.open').catch(() => {}); }}
+              >
+                {getString('hub-flow-start-chat')}
+              </button>
             </div>
           </>
         ) : (
