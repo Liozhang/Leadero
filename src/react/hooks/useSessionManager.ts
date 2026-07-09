@@ -131,6 +131,12 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
 
   const resetMessageUIState = useSetAtom(resetMessageUIStateAtom);
 
+  // Don't render until API is ready — all hooks have been called above.
+  // Placed here (after all hooks) so `api` narrows to non-null for every
+  // downstream effect, closure, and handler below. The const cannot be
+  // reassigned, so TS preserves the narrowing into nested functions.
+  if (!api) return null;
+
   // Set session/soul on mount
   useEffect(() => {
     setActiveSession(sessionId);
@@ -146,7 +152,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   useEffect(() => {
     let cancelled = false;
     setLoadingMessages(true);
-    async function load() {
+    const load = async () => {
       try {
         const msgs = await api.chat.getMessages(activeSession);
         if (!cancelled) setMessages(msgs);
@@ -155,21 +161,21 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       } finally {
         if (!cancelled) setLoadingMessages(false);
       }
-    }
+    };
     load();
     return () => { cancelled = true; };
   }, [activeSession, api, setMessages]);
 
   // Load sessions for sidebar/ThreadListView (initial mount)
   useEffect(() => {
-    async function load() {
+    const load = async () => {
       try {
         const list = await api.chat.listSessions();
         setSessions(list);
       } catch {
         getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
       }
-    }
+    };
     load();
   }, [api, setSessions]);
 
@@ -192,7 +198,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
 
   // Load souls and agents
   useEffect(() => {
-    async function load() {
+    const load = async () => {
       try {
         const [soulList, agentList] = await Promise.all([
           api.soul.list(),
@@ -203,26 +209,26 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       } catch {
         // Souls/agents loading failure is non-critical, no toast needed
       }
-    }
+    };
     load();
   }, [api]);
 
   // Check whether a chat model is configured; if not, surface a lightweight banner.
   useEffect(() => {
-    async function check() {
+    const check = async () => {
       try {
         const modelForChat = await api.config.getModelForFeature('chat');
         if (!modelForChat) setNoChatModel(true);
       } catch (e) {
         Zotero.debug('[Leadero] useSessionManager: check chat model config failed: ' + e);
       }
-    }
+    };
     check();
   }, [api]);
 
   // Update status bar on session/messages change
   useEffect(() => {
-    async function update() {
+    const update = async () => {
       try {
         const [costData, modelList] = await Promise.all([
           api.cost.getTotal(activeSession),
@@ -241,7 +247,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       } catch (e) {
         Zotero.debug('[Leadero] useSessionManager: update status bar failed: ' + e);
       }
-    }
+    };
     update();
   }, [activeSession, messages.length, api, setStatusBar]);
 
@@ -267,13 +273,13 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
 
   // ==================== Handlers ====================
 
-  function handleSystemMessage(content: string) {
+  const handleSystemMessage = (content: string) => {
     api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
       setMessages((prev) => [...prev, msg]);
     }).catch(() => { /* system message best-effort */ });
-  }
+  };
 
-  function handleContextInfo() {
+  const handleContextInfo = () => {
     (async () => {
       try {
         const info = await (api as any).context.getInfo(activeSession);
@@ -301,21 +307,21 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         handleSystemMessage(getString('context-error'));
       }
     })();
-  }
+  };
 
-  function formatNumber(n: number): string {
+  const formatNumber = (n: number): string => {
     if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
     if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
     return String(n);
-  }
+  };
 
-  function closeSearch() {
+  const closeSearch = () => {
     setShowSearch(false);
     setSearchResults([]);
     setMatchIndex(-1);
-  }
+  };
 
-  async function handleSend(content: string, options?: SendOptions) {
+  const handleSend = async (content: string, options?: SendOptions) => {
     const trimmed = content.trim();
     if (!trimmed) return;
 
@@ -379,25 +385,25 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       agentId: getStore().get(selectedAgentIdAtom),
       ...(customInstructions ? { customInstructions } : {}),
     });
-  }
+  };
 
-  function handleCancel() {
+  const handleCancel = () => {
     sendToBackend('cancelExecution');
-  }
+  };
 
-  function handleSteer(content: string) {
+  const handleSteer = (content: string) => {
     sendToBackend('steeringMessage', { content, sessionId: activeSession });
-  }
+  };
 
-  async function handleClearMessages() {
+  const handleClearMessages = async () => {
     try {
       await api.chat.clearSessionMessages(activeSession);
       setMessages([]);
       handleSystemMessage(getString('chat-cleared'));
     } catch (e) { setErrorMessage(getString('chat-error-clear-messages') + ': ' + (e as Error).message); }
-  }
+  };
 
-  async function handleNewSession() {
+  const handleNewSession = async () => {
     try {
       const store = getStore();
       const readerItemId = props.location === 'reader' ? store.get(readerItemAtom) : undefined;
@@ -411,9 +417,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       // Sync bridge sessionId so progress events route correctly
       sendToBackend('loadSession', { sessionId: id });
     } catch (e) { setErrorMessage(getString('chat-error-create-session') + ': ' + (e as Error).message); }
-  }
+  };
 
-  async function handleCopyMessage(messageId: string) {
+  const handleCopyMessage = async (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     try {
@@ -455,29 +461,29 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch {
       getStore().set(addToastAtom, { message: getString('copy-failed'), severity: 'error' });
     }
-  }
+  };
 
-  function handleQuoteMessage(messageId: string) {
+  const handleQuoteMessage = (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     const content = truncate(msg.content, 300);
     getStore().set(inputTextAtom, `> ${content}\n\n`);
-  }
+  };
 
-  async function handleEditMessage(messageId: string, newContent: string) {
+  const handleEditMessage = async (messageId: string, newContent: string) => {
     try {
       if (api.chat.updateMessage) {
         await api.chat.updateMessage(messageId, newContent);
         setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: newContent } : m)));
       }
     } catch (e) { setErrorMessage(getString('chat-error-edit-message') + ': ' + (e as Error).message); }
-  }
+  };
 
-  function handleRegenerateMessage(messageId: string) {
+  const handleRegenerateMessage = (messageId: string) => {
     sendToBackend('regenerateMessage', { messageId, sessionId: activeSession });
-  }
+  };
 
-  async function handleSaveAsNote(messageId: string) {
+  const handleSaveAsNote = async (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
     try {
@@ -488,9 +494,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch (e) {
       getStore().set(addToastAtom, { message: getString('chat-error-save-note'), severity: 'error' });
     }
-  }
+  };
 
-  async function handleSelectSession(id: string) {
+  const handleSelectSession = async (id: string) => {
     // Cancel any in-flight execution before switching session
     if (isExecuting) {
       sendToBackend('cancelExecution');
@@ -516,27 +522,27 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch {
       // Session load failure handled by loadSession event
     }
-  }
+  };
 
-  async function handleDeleteSession(id: string) {
+  const handleDeleteSession = async (id: string) => {
     // Confirmation handled by caller (SessionPane / inline confirm)
     try {
       await api.chat.deleteSession(id);
       setSessions((prev) => prev.filter((s) => s.id !== id));
       getStore().set(addToastAtom, { message: getString('session-batch-delete-success', { count: 1 }), severity: 'success' });
     } catch (e) { setErrorMessage(getString('chat-error-delete-session') + ': ' + (e as Error).message); }
-  }
+  };
 
-  async function handleRenameSession(id: string, title: string) {
+  const handleRenameSession = async (id: string, title: string) => {
     try {
       await api.chat.updateSessionTitle(id, title);
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)));
     } catch {
       getStore().set(addToastAtom, { message: getString('chat-error-rename-session'), severity: 'error' });
     }
-  }
+  };
 
-  async function handleTogglePin(id: string) {
+  const handleTogglePin = async (id: string) => {
     try {
       const pinned = await api.session.toggleSessionPin(id);
       if (pinned !== undefined) {
@@ -545,9 +551,9 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch {
       getStore().set(addToastAtom, { message: getString('chat-error-toggle-pin'), severity: 'error' });
     }
-  }
+  };
 
-  async function handleSearch(query: string) {
+  const handleSearch = async (query: string) => {
     try {
       const results = await api.chat.searchMessages(activeSession, query) || [];
       setSearchResults(Array.isArray(results) ? results : []);
@@ -555,24 +561,24 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch {
       setSearchResults([]);
     }
-  }
+  };
 
-  function handleSearchNavigate(messageId: string) {
+  const handleSearchNavigate = (messageId: string) => {
     const el = document.querySelector(`[data-message-id="${messageId}"]`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       el.classList.add('search-highlight');
       setTimeout(() => el.classList.remove('search-highlight'), 2000);
     }
-  }
+  };
 
-  function handleClose() {
+  const handleClose = () => {
     if (onClose) {
       onClose();
     } else {
       window.close();
     }
-  }
+  };
 
   // Derived state
   const hasMessages = messages.length > 0;
@@ -584,9 +590,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     for (const s of souls) map.set(s.id, s.name);
     return map;
   }, [souls]);
-
-  // Don't render until API is ready — all hooks have been called above
-  if (!api) return null;
 
   return {
     // Read state

@@ -8,7 +8,11 @@ import { createStore } from 'jotai';
 
 let store: ReturnType<typeof createStore> | null = null;
 
-export function getStore() {
+export function getStore(): ReturnType<typeof createStore> {
+  // Module-level cached store — initialized once, shared across all callers.
+  // Both branches below assign `store` before return, so this never returns
+  // null at runtime. The non-null return type propagates to all 45+ callers,
+  // eliminating redundant null checks at every call site.
   if (store) return store;
 
   if (typeof Zotero !== 'undefined') {
@@ -23,5 +27,5 @@ export function getStore() {
     store = createStore();
   }
 
-  return store;
+  return store!;
 }
