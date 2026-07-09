@@ -674,6 +674,24 @@
   min-height: 0;
 }
 
+/* ==================== Tracking Pane（P4b：整体复用 TrackingDashboard） ==================== */
+/* tracking-dashboard 已 height:100%（leadero-tracking.css:13），无需覆盖 height（与 P4a 不同）。
+   但 tracking-dashboard 无 width:100% 也无水平 flex，作为 hub-content row flex 的 item 会宽度塌缩。
+   故 wrapper flex:1 撑满 hub-content 宽度，+ .tracking-dashboard flex:1 撑满 wrapper（双保险）。
+   模式同 hub-stats-pane / hub-graph-pane / hub-research-pane。 */
+.leadero-root .hub-tracking-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.leadero-root .hub-tracking-pane .tracking-dashboard {
+  flex: 1;
+  min-width: 0;
+}
+
 /* ==================== Responsive ==================== */
 @media (max-width: 1024px) {
   .leadero-root .hub-sidebar {

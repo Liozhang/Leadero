@@ -12,6 +12,60 @@ import {
   extractSessionReport,
   toResearchSessionSummary,
 } from '../../core/pipeline/sessionAdapters';
+import type { TrackedItem } from '../../core/tracking/types';
+
+interface EnrichedTrackedItem {
+  itemId: number;
+  title: string;
+  itemType: string;
+  url: string;
+  mode: 'active' | 'passive';
+  frequency: string;
+  lastChecked: number;
+  changeCount: number;
+  unreadCount: number;
+  weeklyChange?: number;
+}
+
+async function getItemInfo(itemId: number): Promise<{
+  title: string;
+  itemType: string;
+  url: string;
+} | null> {
+  try {
+    const item = await Zotero.Items.getAsync(itemId);
+    if (!item) return null;
+    return {
+      title: (item.getField?.('title') as string) || '',
+      itemType: (item as any).itemType || '',
+      url: (item.getField?.('url') as string) || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function enrichTrack(track: TrackedItem): Promise<EnrichedTrackedItem> {
+  const store = await import('../../core/tracking/TrackingStore');
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const [info, unread, weeklyChange] = await Promise.all([
+    getItemInfo(track.itemId),
+    store.countUnreadEvents(track.itemId),
+    store.countEventsInTimeRange(track.itemId, sevenDaysAgo, Date.now()),
+  ]);
+  return {
+    itemId: track.itemId,
+    title: info?.title || '(missing)',
+    itemType: info?.itemType || '(unknown)',
+    url: info?.url || '',
+    mode: track.monitoringMode,
+    frequency: track.frequency,
+    lastChecked: track.lastChecked,
+    changeCount: track.changeCount,
+    unreadCount: unread,
+    weeklyChange,
+  };
+}
 
 /** Lazy-loaded PipelineEngine singleton */
 function getEngine(): Promise<any> {
@@ -479,6 +533,108 @@ export class HubWindowBridge extends BaseWindowBridge {
           await ProfileManager.clearProfile();
           result = { cleared: true };
           break;
+        }
+
+        // === 追踪（P4b：聚合 TrackingWindowBridge） ===
+        case 'tracking.getTargets': {
+          const { listAllTracks } = await import('../../core/tracking/TrackingStore');
+          let tracks: TrackedItem[] = [];
+          try {
+            tracks = await Promise.race([
+              listAllTracks(),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('DB query timed out')), 5000),
+              ),
+            ]);
+          } catch {
+            tracks = [];
+          }
+          result = await Promise.all(tracks.map(enrichTrack));
+          break;
+        }
+        case 'tracking.removeTarget': {
+          const itemId = Number(payload?.id ?? payload?.itemId);
+          if (!itemId) { error = 'removeTarget: missing itemId'; break; }
+          const { ChangeTracker } = await import('../../core/tracking/ChangeTracker');
+          const ok = await ChangeTracker.untrackItem(itemId);
+          result = { deleted: ok };
+          if (!ok) error = 'removeTarget: track not found';
+          break;
+        }
+        case 'tracking.toggleTarget': {
+          const itemId = Number(payload?.id ?? payload?.itemId);
+          if (!itemId) { error = 'toggleTarget: missing itemId'; break; }
+          const mode = payload?.enabled === false ? 'passive' : 'active';
+          const { ChangeTracker } = await import('../../core/tracking/ChangeTracker');
+          result = await ChangeTracker.toggleMode(itemId, mode);
+          break;
+        }
+        case 'tracking.getEvents': {
+          const itemId = Number(payload?.targetId ?? payload?.itemId);
+          if (!itemId) { error = 'getEvents: missing itemId'; break; }
+          const { listEvents, countEvents } = await import('../../core/tracking/TrackingStore');
+          const pageSize = Math.max(1, payload?.pageSize ?? payload?.limit ?? 50);
+          const page = Math.max(1, payload?.page ?? 1);
+          const offset = (page - 1) * pageSize;
+          const [list, total] = await Promise.all([
+            listEvents({ itemId, limit: pageSize, offset }),
+            countEvents(itemId),
+          ]);
+          result = { items: list, events: list, total };
+          break;
+        }
+        case 'tracking.getAllEvents': {
+          const { listEvents, countEvents } = await import('../../core/tracking/TrackingStore');
+          const pageSize = Math.max(1, payload?.pageSize ?? payload?.limit ?? 50);
+          const page = Math.max(1, payload?.page ?? 1);
+          const offset = (page - 1) * pageSize;
+          const [list, total] = await Promise.all([
+            listEvents({
+              limit: pageSize,
+              offset,
+              ...(payload?.unreadOnly ? { unreadOnly: true } : {}),
+            }),
+            countEvents(),
+          ]);
+          result = { items: list, events: list, total };
+          break;
+        }
+        case 'tracking.markEventRead': {
+          if (!payload?.eventId) { error = 'markEventRead: missing eventId'; break; }
+          const { markEventRead } = await import('../../core/tracking/TrackingStore');
+          await markEventRead(payload.eventId);
+          result = { updated: true };
+          break;
+        }
+        case 'tracking.getUnreadCount': {
+          const itemId = Number(payload?.trackId ?? payload?.itemId);
+          const { countUnreadEvents } = await import('../../core/tracking/TrackingStore');
+          result = await countUnreadEvents(itemId || undefined);
+          break;
+        }
+        case 'tracking.checkNow': {
+          const itemId = Number(payload?.targetId ?? payload?.itemId);
+          if (!itemId) { error = 'checkNow: missing itemId'; break; }
+          const { ChangeTracker } = await import('../../core/tracking/ChangeTracker');
+          // Respond immediately, fire-and-forget check
+          result = { started: true };
+          this.sendResponse(id, result, null, source);
+
+          (async () => {
+            try {
+              await ChangeTracker.checkItem(itemId, { manual: true });
+              this.sendNotifyToIframe('tracking.checkComplete', {
+                itemId,
+              });
+            } catch (e: any) {
+              this.sendNotifyToIframe('tracking.checkError', {
+                itemId,
+                error: e?.message ?? String(e),
+              });
+            }
+          })();
+
+          return; // Skip unified sendResponse
         }
         default:
           error = `Unknown hub method: ${method}`;
