@@ -24,7 +24,7 @@ export interface FuncConfig {
 export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
   graph:    { crumbKey: 'hub-tab-graph',    sidebar: 'topic',    ctxPill: true  },
   research: { crumbKey: 'hub-tab-research', sidebar: 'task',     ctxPill: true  },
-  tracking: { crumbKey: 'hub-tab-tracking', sidebar: 'track',    ctxPill: false },
+  tracking: { crumbKey: 'hub-tab-tracking', sidebar: null,       ctxPill: false },
   search:   { crumbKey: 'hub-tab-search',   sidebar: null,       ctxPill: false },
   stats:    { crumbKey: 'hub-tab-stats',    sidebar: null,       ctxPill: false },
 };
