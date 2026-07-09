@@ -3,6 +3,7 @@ import type { HubFunc } from './hubTypes';
 import { HUB_FUNCS } from './hubTypes';
 import { HubPlaceholder } from './HubPlaceholder';
 import { GraphPane } from './GraphPane';
+import { SearchPane } from './SearchPane';
 import { ResearchPane } from './research/ResearchPane';
 import { UsageDashboard } from '../Usage/UsageDashboard';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
@@ -23,6 +24,8 @@ export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
         {func === 'graph' ? (
           // P2: domainId 占位空串，P2b 接入左栏 domain 选取
           <GraphPane domainId="" />
+        ) : func === 'search' ? (
+          <SearchPane />
         ) : func === 'research' ? (
           <ResearchPane />
         ) : func === 'stats' ? (
