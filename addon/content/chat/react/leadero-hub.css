@@ -674,6 +674,14 @@
   min-height: 0;
 }
 
+/* 隐藏 UsageDashboard 页面级标题区（usage-content-header：h2 usage-title + p usage-desc）。
+   Hub 已用 breadcrumb 标识功能区（Stats），dashboard 自带页面标题是独立 Usage iframe 设计，
+   在 Hub 里与 breadcrumb 重复，且与 graph/research（无功能区级 h2）不一致。隐藏后 tokens tab
+   直接显示 heatmap/cards（各组件自带 label，内容自明）。Hub-scoped，不影响独立 Usage 窗口。 */
+.leadero-root .hub-stats-pane .usage-content-header {
+  display: none;
+}
+
 /* ==================== Tracking Pane（P4b：整体复用 TrackingDashboard） ==================== */
 /* tracking-dashboard 已 height:100%（leadero-tracking.css:13），无需覆盖 height（与 P4a 不同）。
    但 tracking-dashboard 无 width:100% 也无水平 flex，作为 hub-content row flex 的 item 会宽度塌缩。
