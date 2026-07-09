@@ -29,7 +29,6 @@ const BUILTIN_FILES = [
   "systematic-review.md",
   "knowledge-graph.md",
   "research-clarification.md",
-  "research-execution.md",
   "research-review.md",
   // Writing
   "writing-assistant.md",
