@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["zotero-types/entries/sandbox"]
+  },
+  "include": ["src", "typings"],
+  "exclude": []
+}
