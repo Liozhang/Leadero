@@ -10,7 +10,7 @@
  * @module core/discovery/DomainSchema
  */
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 class DomainSchema {
   private initialized = false;
@@ -220,6 +220,19 @@ class DomainSchema {
           }
           const { invalidateTableColumnsCache } = await import('./DomainEntityStore');
           invalidateTableColumnsCache('leadero_domains');
+        }
+
+        // ── v5: drop orphan note_id column from leadero_entity_evidence ──
+        if (currentVersion < 5) {
+          const cols = await Zotero.DB.queryAsync(
+            "PRAGMA table_info(leadero_entity_evidence)"
+          );
+          const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
+          if (colNames.has("note_id")) {
+            await Zotero.DB.queryAsync(
+              "ALTER TABLE leadero_entity_evidence DROP COLUMN note_id"
+            );
+          }
         }
 
         // Persist schema version in DB (transactional with schema changes)

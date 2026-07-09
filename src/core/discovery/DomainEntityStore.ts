@@ -814,79 +814,7 @@ class DomainEntityStore {
   // Cross-System: Unified Item View (Brain + Discovery + Evidence)
   // ═══════════════════════════════════════════════════════════════
 
-  /**
-   * Get unified view of a Zotero item across systems:
-   *   - Brain concepts linked to this item
-   *   - Discovery entities with related_item_ids containing this item
-   *   - Evidence entries with parent_item_id = this item
-   */
-  async getUnifiedItemView(itemId: number): Promise<{
-    brainConcepts: Array<{ id: number; concept: string; domain: string; confidence: number }>;
-    discoveryEntities: Array<{ id: number; name: string; entityType: string; domainId: string }>;
-    evidenceEntries: Array<{ id: number; entityType: string; evidenceType: string; title: string }>;
-  }> {
-    const result = {
-      brainConcepts: [] as Array<{ id: number; concept: string; domain: string; confidence: number }>,
-      discoveryEntities: [] as Array<{ id: number; name: string; entityType: string; domainId: string }>,
-      evidenceEntries: [] as Array<{ id: number; entityType: string; evidenceType: string; title: string }>,
-    };
-
-    try {
-      // Brain concepts: use json_each to filter server-side instead of full table scan
-      const brainRows = await queryPlain(
-        `SELECT k.id, k.concept, k.domain, k.confidence
-         FROM leadero_academic_knowledge k, json_each(k.source_item_ids) j
-         WHERE k.source_item_ids IS NOT NULL AND k.is_hidden = 0 AND j.value = ?`,
-        [itemId],
-      );
-      for (const r of brainRows) {
-        result.brainConcepts.push({
-          id: r.id,
-          concept: r.concept,
-          domain: r.domain || '',
-          confidence: r.confidence,
-        });
-      }
-    } catch { /* Brain is optional */ }
-
-    try {
-      // Discovery entities: use json_each to filter server-side
-      const entities = await queryPlain(
-        `SELECT e.id, e.entity_type, e.name, e.domain_id
-         FROM leadero_domain_entities e, json_each(e.related_item_ids) j
-         WHERE e.is_hidden = 0 AND j.value = ?`,
-        [itemId],
-      );
-      for (const e of entities) {
-        result.discoveryEntities.push({
-          id: e.id,
-          name: e.name,
-          entityType: e.entity_type,
-          domainId: e.domain_id,
-        });
-      }
-    } catch { /* best effort */ }
-
-    try {
-      // Evidence entries
-      const evidence = await queryPlain(
-        `SELECT id, entity_id, evidence_type, title FROM leadero_entity_evidence WHERE parent_item_id = ?`,
-        [itemId],
-      );
-      for (const ev of evidence) {
-        result.evidenceEntries.push({
-          id: ev.id,
-          entityType: `entity:${ev.entity_id}`,
-          evidenceType: ev.evidence_type,
-          title: ev.title,
-        });
-      }
-    } catch { /* best effort */ }
-
-    return result;
-  }
-
-  // ═══════════════════════════════════════════════════════════════
+  // ── Evidence Entries ─────────────────────────────────────────
   // Cleanup: remove item references from entities
   // ═══════════════════════════════════════════════════════════════
 
@@ -949,7 +877,7 @@ class DomainEntityStore {
   /**
    * Set parent_item_id to NULL for evidence entries pointing to deleted items.
    *
-   * Preserves all content fields (excerpt, title, source, note_id, etc.).
+   * Preserves all content fields (excerpt, title, source, etc.).
    * The evidence record remains valid — it just loses its item backlink.
    * Batched to respect SQLite's 999-variable IN clause limit.
    */

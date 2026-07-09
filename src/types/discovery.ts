@@ -108,7 +108,6 @@ export interface DomainEntity {
   mention_count: number;
   related_item_ids: string; // JSON number[]
   is_in_library: number;    // 0 | 1
-  is_hidden: number;         // 0 | 1 (soft-delete for merge)
   source: EntitySource;
   source_urls: string;      // JSON string[]
   source_queries: string;   // JSON string[]
@@ -174,7 +173,6 @@ export interface EntityEvidence {
   evidence_type: EvidenceType;
   source: string;
   title: string;
-  note_id: number | null;
   parent_item_id: number | null;
   excerpt: string | null;
   confidence: 'high' | 'medium' | 'low';

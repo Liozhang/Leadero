@@ -72,9 +72,6 @@ export async function suggestMerges(
         const a = group[i];
         const b = group[j];
 
-        // Skip if either is already hidden
-        if ((a as any).is_hidden === 1 || (b as any).is_hidden === 1) continue;
-
         const sim = wordSimilarity(a.name, b.name);
         if (sim >= minSimilarity) {
           candidates.push({
@@ -160,13 +157,7 @@ export async function mergeEntities(
       aliases: JSON.stringify([...allAliases]),
     } as any);
 
-    // 4. Soft-delete source (mark hidden)
-    await Zotero.DB.queryAsync(
-      `UPDATE leadero_domain_entities SET is_hidden = 1 WHERE id = ?`,
-      [sourceId],
-    );
-
-    // 5. Clean up self-referencing relations (A→A after merge)
+    // 4. Clean up self-referencing relations (A→A after merge)
     await Zotero.DB.queryAsync(
       `DELETE FROM leadero_entity_relations
        WHERE source_name = ? AND target_name = ? AND source_type = ? AND target_type = ? AND domain_id = ?`,
