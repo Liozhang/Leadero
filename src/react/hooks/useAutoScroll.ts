@@ -54,7 +54,7 @@ export function useAutoScroll(
     const el = containerRef.current;
     if (!el) return;
 
-    function handleScroll() {
+    const handleScroll = () => {
       const scrollTop = el.scrollTop;
       const delta = lastScrollTopRef.current - scrollTop; // positive = scrolled up
 
@@ -79,7 +79,7 @@ export function useAutoScroll(
       }
 
       lastScrollTopRef.current = scrollTop;
-    }
+    };
 
     el.addEventListener('scroll', handleScroll, { passive: true });
     return () => el.removeEventListener('scroll', handleScroll);

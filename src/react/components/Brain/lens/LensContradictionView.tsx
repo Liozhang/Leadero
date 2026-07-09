@@ -43,7 +43,7 @@ export function LensContradictionView({
       inquiryId,
     }).then(
       (res) => {
-        setItems(res.items ?? []);
+        setItems(res?.items ?? []);
         setLoading(false);
       },
       (e: unknown) => {

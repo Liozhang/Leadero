@@ -32,11 +32,12 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
     setError(null);
     try {
       const data = await bridgeRequest<PaperGraphData>('citation.buildGraph', { itemId, depth });
-      if (versionRef.current === 0 || data?.nodes?.length > 0) {
+      const hasNodes = !!data && (data.nodes?.length ?? 0) > 0;
+      if (versionRef.current === 0 || hasNodes) {
         setGraphData(data);
         setStatus('done');
         // Auto-select seed node
-        setSelectedNodeId(data.seedId ?? data.nodes[0]?.id ?? null);
+        setSelectedNodeId(data ? (data.seedId ?? data.nodes[0]?.id ?? null) : null);
       } else {
         // Stale request — a newer one replaced it
       }

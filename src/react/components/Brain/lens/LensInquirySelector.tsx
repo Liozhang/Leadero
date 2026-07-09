@@ -20,7 +20,7 @@ export function LensInquirySelector({
 
   useEffect(() => {
     brainRequest<{ items: Inquiry[] }>('lens.listInquiries', {}).then(
-      (res) => setInquiries(res.items ?? []),
+      (res) => setInquiries(res?.items ?? []),
       () => setInquiries([]),
     );
   }, []);
@@ -34,12 +34,17 @@ export function LensInquirySelector({
         scopeType: 'mixed',
         scope: {},
       });
+      // bridgeRequest may return null when the bridge is unavailable or the
+      // response carries no data — treat as a creation failure.
+      if (!res) {
+        throw new Error(getString('lens-inquiry-create') + ': no id returned');
+      }
       onSelect(res.id);
       const refreshed = await brainRequest<{ items: Inquiry[] }>(
         'lens.listInquiries',
         {},
       );
-      setInquiries(refreshed.items ?? []);
+      setInquiries(refreshed?.items ?? []);
     } catch (e) {
       // CLAUDE.md: 用户操作必须有反馈（成功/失败都需可见反馈，不允许静默无响应）
       window.alert(

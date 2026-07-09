@@ -303,9 +303,9 @@ function MermaidBlockLegacy({ code }: { code: string }) {
         const a = iframeDoc.createElement('a');
         a.href = url;
         a.download = `diagram-${Date.now()}.svg`;
-        iframeDoc.body.appendChild(a);
+        iframeDoc.body?.appendChild(a);
         a.click();
-        iframeDoc.body.removeChild(a);
+        iframeDoc.body?.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 100);
         setCopied('download');
         setTimeout(() => setCopied(null), 1500);

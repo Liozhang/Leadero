@@ -55,6 +55,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
 
     let cancelled = false;
     (async () => {
+      if (!api) return;
       try {
         const session = await api.chat.findLatestSessionByItemId(readerItemId);
         if (cancelled || !session) return;

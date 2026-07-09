@@ -212,7 +212,7 @@ export const DomainMap: React.FC<Props> = ({ domainId }) => {
           {sl.map((link, i) => {
             const s = link.source as SimNode;
             const t = link.target as SimNode;
-            if (s.x == null || t.x == null) return null;
+            if (s.x == null || t.x == null || s.y == null || t.y == null) return null;
             const isHighlighted = hovered !== null && (s.id === hovered || t.id === hovered);
             const dim = hovered !== null && !isHighlighted;
             const sw = 0.5 + (link.strength || 0.5) * 1.5;
