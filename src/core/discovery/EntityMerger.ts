@@ -8,8 +8,11 @@
  *   1. Update entity_relations: point source/target names to target entity
  *   2. Merge evidence: reassign entity_id to target
  *   3. Merge aliases
- *   4. Soft-delete source entity (is_hidden)
- *   5. Clean up self-referencing relations
+ *   4. Clean up self-referencing relations
+ *   5. Delete source entity (hard-delete; by now relations/evidence/aliases
+ *      are all on target, source is orphaned. is_hidden soft-delete was removed
+ *      because discovery queries never filtered on it — soft-deleted sources
+ *      were still returned, causing duplicates.)
  *
  * @module core/discovery/EntityMerger
  */
@@ -162,6 +165,15 @@ export async function mergeEntities(
       `DELETE FROM leadero_entity_relations
        WHERE source_name = ? AND target_name = ? AND source_type = ? AND target_type = ? AND domain_id = ?`,
       [target.name, target.name, target.entity_type, target.entity_type, domainId],
+    );
+
+    // 5. Delete source entity — orphaned by now (steps 1-3 transferred its
+    // relations/evidence/aliases to target). Avoids duplicate display.
+    // (is_hidden soft-delete was removed: discovery queries never filtered on
+    // it, so soft-deleted sources were still returned.)
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_domain_entities WHERE id = ?`,
+      [sourceId],
     );
   });
 }
