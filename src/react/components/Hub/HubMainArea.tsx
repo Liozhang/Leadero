@@ -30,7 +30,9 @@ export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
             <UsageDashboard />
           </div>
         ) : func === 'tracking' ? (
-          <TrackingDashboard />
+          <div className="hub-tracking-pane">
+            <TrackingDashboard />
+          </div>
         ) : (
           <HubPlaceholder func={func} />
         )}
