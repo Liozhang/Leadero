@@ -133,8 +133,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
                   case 'toggleSource': break;
                 }
               }}
-              onEditMessage={sm.handleEditMessage}
             />
+            {/* NOTE: onEditMessage removed — MessageList renders no inline edit UI;
+                edit lives in session-manager handleEditMessage for other entry points. */}
 
             {/* Sub-agent task list — auto-hides when empty (hideWhenEmpty) */}
             <TaskListPanel hideWhenEmpty maxTasks={10} />

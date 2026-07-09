@@ -102,7 +102,7 @@ export function useDomainData(
     if (!b) return;
     const unsub = b.on('discovery.taskProgress', (payload: any) => {
       if (payload?.domainId === domainId && payload?.sessionId) {
-        setActiveTaskSession(prev => {
+        setActiveTaskSession((prev: any) => {
           if (prev?.sessionId === payload.sessionId) return prev;
           return { sessionId: payload.sessionId, domainId };
         });

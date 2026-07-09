@@ -71,8 +71,8 @@ export function groupMessagesIntoRuns(messages: ChatMessage[]): AgentRun[] {
       // System/error messages — standalone run
       currentRun = {
         id: `run-${msg.id}`,
-        userMessage: msg.role === 'system' || msg.role === 'error' ? msg : null,
-        assistantMessages: msg.role !== 'user' && msg.role !== 'system' && msg.role !== 'error' ? [msg] : [],
+        userMessage: msg,
+        assistantMessages: [],
         compact: false,
         showTimestamp: false,
       };

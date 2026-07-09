@@ -162,7 +162,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     try {
       await sendToBackend('switchSoul', { soulId });
     } catch {
-      setActiveSoulId(previousSoulId);
+      setActiveSoulId(previousSoulId ?? 'default');
       addToast({ message: getString('sidebar-error-switch-soul'), severity: 'error' });
     } finally {
       setSwitchingSoul(false);

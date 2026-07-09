@@ -134,7 +134,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
             setFocusedIndex(i);
           }}
         >
-          <span className="slash-menu-item-icon"><Icon name={cmd.icon} size={ICON.base} /></span>
+          <span className="slash-menu-item-icon"><Icon name={cmd.icon ?? 'message'} size={ICON.base} /></span>
           <span className="slash-menu-item-label">{cmd.label}</span>
           {cmd.description && (
             <span className="slash-menu-item-desc">{cmd.description}</span>

@@ -140,7 +140,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
 
   if (!image || !src) return null;
 
-  const _isSvg = isSvgContent(image.base64) || (image.url?.endsWith('.svg') ?? false);
+  const _isSvg = isSvgContent(image.base64 ?? '') || (image.url?.endsWith('.svg') ?? false);
 
   return (
     <div className="tool-result-image">

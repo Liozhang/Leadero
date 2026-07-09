@@ -150,7 +150,7 @@ const HomePage: React.FC<HomePageProps> = ({
         <Toolbar onSendMessage={onSendMessage} />
         <ChatInput
           onSend={onSendMessage}
-          onCancel={onCancel}
+          onCancel={onCancel ?? (() => {})}
           conversationLength={0}
         />
       </div>
