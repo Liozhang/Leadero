@@ -12,6 +12,7 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
+import { runFullLibraryBuild } from '../../core/search/runFullLibraryBuild';
 import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { getString } from '../../utils/locale';
 import type { FluentMessageId } from '../../../typings/i10n';
@@ -143,46 +144,11 @@ export class SemanticWindowBridge extends BaseWindowBridge {
           const myGen = ++this.buildGeneration;
           this.cancelGeneration = myGen - 1;
 
-          (async () => {
-            try {
-              const buildResult = await PdfChunkIndexer.default.buildFullLibraryIndex(
-                (p: { current: number; total: number }) => {
-                  this.sendNotifyToIframe('semantic.buildProgress', {
-                    current: p.current,
-                    total: p.total,
-                  });
-                },
-                () => this.cancelGeneration >= myGen || this.destroyed,
-              );
-
-              const failedDetails = (buildResult.skippedDetails ?? []).filter(
-                (d: { reason: string }) => d.reason.startsWith('error:'),
-              );
-              const failedList =
-                failedDetails.length > 0
-                  ? failedDetails
-                      .slice(0, 5)
-                      .map((d: { itemId: number; reason: string }) =>
-                        `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`,
-                      )
-                      .join('\n') +
-                    (failedDetails.length > 5
-                      ? `\n  • … and ${failedDetails.length - 5} more`
-                      : '')
-                  : '';
-
-              this.sendNotifyToIframe('semantic.buildComplete', {
-                processed: buildResult.processed,
-                skipped: buildResult.skipped,
-                errors: buildResult.errors,
-                failedList,
-              });
-            } catch (e: any) {
-              this.sendNotifyToIframe('semantic.buildError', {
-                error: e.message ?? String(e),
-              });
-            }
-          })();
+          void runFullLibraryBuild(
+            PdfChunkIndexer.default,
+            (event, payload) => this.sendNotifyToIframe(event, payload),
+            () => this.cancelGeneration >= myGen || this.destroyed,
+          );
 
           return; // Skip unified sendResponse
         }
@@ -222,46 +188,11 @@ export class SemanticWindowBridge extends BaseWindowBridge {
           const myGen = ++this.buildGeneration;
           this.cancelGeneration = myGen - 1;
 
-          (async () => {
-            try {
-              const buildResult = await PdfChunkIndexer2.default.buildFullLibraryIndex(
-                (p: { current: number; total: number }) => {
-                  this.sendNotifyToIframe('semantic.buildProgress', {
-                    current: p.current,
-                    total: p.total,
-                  });
-                },
-                () => this.cancelGeneration >= myGen || this.destroyed,
-              );
-
-              const failedDetails = (buildResult.skippedDetails ?? []).filter(
-                (d: { reason: string }) => d.reason.startsWith('error:'),
-              );
-              const failedList =
-                failedDetails.length > 0
-                  ? failedDetails
-                      .slice(0, 5)
-                      .map((d: { itemId: number; reason: string }) =>
-                        `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`,
-                      )
-                      .join('\n') +
-                    (failedDetails.length > 5
-                      ? `\n  • … and ${failedDetails.length - 5} more`
-                      : '')
-                  : '';
-
-              this.sendNotifyToIframe('semantic.buildComplete', {
-                processed: buildResult.processed,
-                skipped: buildResult.skipped,
-                errors: buildResult.errors,
-                failedList,
-              });
-            } catch (e: any) {
-              this.sendNotifyToIframe('semantic.buildError', {
-                error: e.message ?? String(e),
-              });
-            }
-          })();
+          void runFullLibraryBuild(
+            PdfChunkIndexer2.default,
+            (event, payload) => this.sendNotifyToIframe(event, payload),
+            () => this.cancelGeneration >= myGen || this.destroyed,
+          );
 
           return; // Skip unified sendResponse
         }

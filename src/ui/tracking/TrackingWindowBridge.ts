@@ -168,14 +168,6 @@ export class TrackingWindowBridge extends BaseWindowBridge {
           break;
         }
 
-        // === Unread count ===
-        case 'tracking.getUnreadCount': {
-          const itemId = Number(payload?.trackId ?? payload?.itemId);
-          const { countUnreadEvents } = await import('../../core/tracking/TrackingStore');
-          result = await countUnreadEvents(itemId || undefined);
-          break;
-        }
-
         // === Manual check ===
         case 'tracking.checkNow': {
           const itemId = Number(payload?.targetId ?? payload?.itemId);

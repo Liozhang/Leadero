@@ -80,14 +80,6 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           result = (sessions as any[]).map(toResearchSessionSummary);
           break;
         }
-        case 'research.getSession': {
-          const sid = payload?.sessionId;
-          if (!sid) { error = 'sessionId is required'; break; }
-          const engine = await getEngine();
-          const session = await engine.getSession(sid);
-          result = session ? toResearchSessionSummary(session) : null;
-          break;
-        }
         case 'research.start': {
           const engine = await getEngine();
           const config = payload || {};
@@ -215,28 +207,6 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           result = { success: true };
           break;
         }
-        case 'research.reconnect': {
-          const engine = await getEngine();
-          if (engine.isRunning()) {
-            const sessions = await engine.listSessions('research-task');
-            const active = sessions.find((s: any) => s.status === 'executing');
-            if (active) {
-              this.activeResearchSessionId = active.sessionId;
-              result = { reconnected: true, sessionId: active.sessionId };
-              break;
-            }
-          }
-          result = { reconnected: false };
-          break;
-        }
-        case 'research.getReport': {
-          const sid = payload?.sessionId;
-          if (!sid) { error = 'sessionId is required'; break; }
-          const engine = await getEngine();
-          const session = await engine.getSession(sid);
-          result = extractSessionReport(session);
-          break;
-        }
         case 'research.getCollections': {
           const cols = await (Zotero as any).Collections.getByLibrary(
             (Zotero as any).Libraries.userLibraryID,
@@ -246,18 +216,6 @@ export class ResearchWindowBridge extends BaseWindowBridge {
             name: c.name,
             itemCount: c.getChildItems?.()?.length ?? 0,
             parentId: c.parentID ?? null,
-          }));
-          break;
-        }
-        case 'research.getSelectedItems': {
-          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-          if (!zoteroPane) { result = []; break; }
-          const items = zoteroPane.getSelectedItems();
-          if (!items) { result = []; break; }
-          result = items.map((item: any) => ({
-            id: item.id,
-            title: item.getField('title') || `#${item.id}`,
-            creators: item.getField('creators') || '',
           }));
           break;
         }
