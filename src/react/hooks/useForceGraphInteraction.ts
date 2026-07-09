@@ -142,7 +142,10 @@ export function useForceGraphInteraction<
       sizeRef.current = s;
       setSize(s);
       const sim = simRef.current;
-      if (sim) {
+      // Skip when container is hidden (display:none → size 0): otherwise the
+      // center force anchors to (0,0), nodes cluster top-left, and the sim
+      // re-layouts when shown again (the P6 keep-alive "flicker on switch").
+      if (sim && s.w > 0 && s.h > 0) {
         const cf = sim.force('center');
         if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
         sim.alpha(0.3).restart();
