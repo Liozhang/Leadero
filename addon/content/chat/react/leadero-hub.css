@@ -259,33 +259,14 @@
   overflow: hidden;
 }
 
-/* ==================== Placeholder（功能未实现时的占位主窗） ==================== */
-.leadero-root .hub-placeholder {
+/* keep-alive slot（P6：lazy mount + display 切换，挂载后不卸载保留状态） */
+.leadero-root .hub-pane-slot {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--fill-tertiary);
-}
-
-.leadero-root .hub-placeholder-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  color: var(--fill-secondary);
-}
-
-.leadero-root .hub-placeholder-desc {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--fill-tertiary);
-  line-height: 1.6;
-  max-width: 420px;
+  overflow: hidden;
 }
 
 /* ==================== Graph Pane（GraphPane + UnifiedGraphCanvas） ==================== */
