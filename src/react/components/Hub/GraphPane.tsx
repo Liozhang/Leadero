@@ -87,6 +87,9 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
   const [loading, setLoading] = useState(false);
   // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [copiedNodeId, setCopiedNodeId] = useState<string | null>(null);
+  const [flowFeedback, setFlowFeedback] = useState<{ type: 'success' | 'error'; key: string } | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
@@ -158,6 +161,13 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
     setSelectedNodeId(prev => (prev && data.nodes.some(n => n.id === prev) ? prev : null));
   }, [data.nodes]);
 
+  // 复制反馈定时器清理
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const selectedNode = selectedNodeId
     ? data.nodes.find(n => n.id === selectedNodeId) ?? null
     : null;
@@ -178,7 +188,7 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
   return (
     <div className="hub-graph-pane">
       {/* 图层 toggle */}
-      <div className="hub-graph-layers" role="group" aria-label="Graph layers">
+      <div className="hub-graph-layers" role="group" aria-label={getString('hub-graph-layers')}>
         {LAYERS.map(cfg => {
           const active = activeLayers.has(cfg.key);
           const disabled = active && activeLayers.size === 1;
@@ -206,11 +216,15 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
         {!loading && (
           <UnifiedGraphCanvas
             data={data}
-            onNodeClick={n => setSelectedNodeId(n.id)}
+            onNodeClick={n => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
           />
         )}
         {isEmpty && (
-          <div className="hub-graph-empty">{getString('hub-graph-empty')}</div>
+          <div className="hub-graph-empty">
+            {activeLayers.has('cross') && !domainId
+              ? getString('hub-graph-empty-select-domain')
+              : getString('hub-graph-empty')}
+          </div>
         )}
       </div>
 
@@ -221,7 +235,7 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
             <div className="hub-graph-detail-header">
               <span className="hub-graph-detail-label">{selectedNode.label}</span>
               <span className="hub-graph-detail-layer">
-                {getString(`hub-graph-layer-${selectedNode.layer}` as 'hub-graph-layer-concept')}
+                {getString('hub-graph-layer-' + selectedNode.layer)}
               </span>
             </div>
             <div className="hub-graph-detail-meta">
@@ -234,9 +248,17 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
               <button
                 type="button"
                 className="hub-flow-btn"
-                onClick={() => { void navigator.clipboard.writeText(selectedNode.label); }}
+                onClick={() => {
+                  void navigator.clipboard.writeText(selectedNode.label).then(() => {
+                    setCopiedNodeId(selectedNode.id);
+                    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                    copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
+                  }).catch(() => {
+                    setCopiedNodeId(null);
+                  });
+                }}
               >
-                {getString('hub-flow-copy')}
+                {copiedNodeId === selectedNode.id ? getString('research-copy-success') : getString('hub-flow-copy')}
               </button>
               {/* 查看相关论文/跨域实体：仅 concept 节点有「展开到其他图层」语义。 */}
               {selectedNode.layer === 'concept' && (
@@ -268,11 +290,14 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
                 type="button"
                 className="hub-flow-btn"
                 onClick={() => {
+                  setFlowFeedback(null);
                   void hubRequest('discovery.createDomain', {
                     name: selectedNode.label,
                     seedKeywords: [selectedNode.label],
                     scope: selectedNode.layer,
-                  }).catch(() => {});
+                  })
+                    .then(() => setFlowFeedback({ type: 'success', key: 'hub-flow-add-tracking-done' }))
+                    .catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
                 }}
               >
                 {getString('hub-flow-add-tracking')}
@@ -280,11 +305,19 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
               <button
                 type="button"
                 className="hub-flow-btn"
-                onClick={() => { void hubRequest('chat.open').catch(() => {}); }}
+                onClick={() => {
+                  setFlowFeedback(null);
+                  void hubRequest('chat.open').catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
+                }}
               >
                 {getString('hub-flow-start-chat')}
               </button>
             </div>
+            {flowFeedback && (
+              <div className={`hub-flow-feedback hub-flow-feedback-${flowFeedback.type}`}>
+                {getString(flowFeedback.key)}
+              </div>
+            )}
           </>
         ) : (
           <p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>

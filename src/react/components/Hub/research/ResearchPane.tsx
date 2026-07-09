@@ -17,6 +17,7 @@ import { ActiveResearchView } from '../../Research/ActiveResearchView';
 import { CompletedResearchView } from '../../Research/CompletedResearchView';
 import { EmptyResearchState } from '../../Research/EmptyResearchState';
 import { MethodSelector } from './MethodSelector';
+import { getString } from '../../../utils/locale';
 
 export function ResearchPane(): React.ReactElement {
   const {
@@ -48,6 +49,7 @@ export function ResearchPane(): React.ReactElement {
             type="button"
             className="hub-research-notification-close"
             onClick={dismissNotification}
+            aria-label={getString('research-dash-notification-close')}
           >
             {'✕'}
           </button>

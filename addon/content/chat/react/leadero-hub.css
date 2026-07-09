@@ -100,14 +100,6 @@
   border-bottom-color: var(--leadero-brand);
 }
 
-.leadero-root .hub-functab-sep {
-  flex: 1;
-}
-
-.leadero-root .hub-functab.settings {
-  color: var(--fill-tertiary);
-}
-
 /* ==================== Body + Sidebar ==================== */
 .leadero-root .hub-body {
   flex: 1;
@@ -540,6 +532,23 @@
   outline-offset: 2px;
 }
 
+/* 流转操作反馈（createDomain 成功 / chat.open 失败）：复用 notification 的 accent token。 */
+.leadero-root .hub-flow-feedback {
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-on-accent);
+  font-size: var(--text-xs);
+}
+
+.leadero-root .hub-flow-feedback-success {
+  background: var(--accent-green);
+}
+
+.leadero-root .hub-flow-feedback-error {
+  background: var(--accent-red);
+}
+
 /* ==================== Research Pane（ResearchPane / MethodSelector / ResearchTaskList） ==================== */
 /* 主区容器：在 hub-content 内，column 布局承载 notification 横幅 + 内容视图。
    注意：TaskCard / EmptyResearchView / ActiveResearchView 等子组件自带
@@ -812,6 +821,14 @@
 .leadero-root .hub-tracking-pane .tracking-dashboard {
   flex: 1;
   min-width: 0;
+}
+
+/* 隐藏 TrackingDashboard 页面级标题区（tracking-header：tracking-title）。
+   与 hub-stats-pane 隐藏 usage-content-header 同理：Hub 已用 breadcrumb 标识功能区，
+   dashboard 自带标题在 Hub 里重复。header 内仅标题文案无操作按钮，隐藏安全。
+   Hub-scoped，不影响独立 Tracking 窗口。 */
+.leadero-root .hub-tracking-pane .tracking-header {
+  display: none;
 }
 
 /* ==================== Search Pane（P4c：Semantic/Literature 模式 toggle） ==================== */

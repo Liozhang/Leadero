@@ -26,7 +26,7 @@ import type {
 } from 'd3-force';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../../graphConstants';
 import { useForceGraphInteraction } from '../../../hooks/useForceGraphInteraction';
-import { getString } from '../../../utils/locale';
+import { FluentMessageId, getString } from '../../../utils/locale';
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
@@ -165,9 +165,9 @@ export default function UnifiedGraphCanvas({ data, onNodeClick }: Props): React.
       onMouseLeave={handleMouseUp}
     >
       <div className="hub-graph-zoom">
-        <button className="hub-graph-zoom-btn" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>+</button>
-        <button className="hub-graph-zoom-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
-        <button className="hub-graph-zoom-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} onClick={() => zoomBy(1.2)}>+</button>
+        <button className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
+        <button className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
       </div>
 
       <svg
@@ -262,7 +262,7 @@ export default function UnifiedGraphCanvas({ data, onNodeClick }: Props): React.
         >
           <div className="hub-graph-tooltip-title">{hoveredNode.data.label}</div>
           <div className="hub-graph-tooltip-meta">
-            {getString(`hub-graph-layer-${hoveredNode.data.layer}` as any)}
+            {getString(`hub-graph-layer-${hoveredNode.data.layer}` as FluentMessageId)}
             {tooltipSubtitle(hoveredNode.data) && <> &middot; {tooltipSubtitle(hoveredNode.data)}</>}
           </div>
         </div>
