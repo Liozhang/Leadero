@@ -20,6 +20,7 @@ import type {
   Simulation,
   SimulationNodeDatum,
   SimulationLinkDatum,
+  ForceCenter,
 } from 'd3-force';
 
 interface Transform {
@@ -63,11 +64,16 @@ export interface UseForceGraphReturn<TId extends string | number, TNode> {
   hovered: TId | null;
   setHovered: React.Dispatch<React.SetStateAction<TId | null>>;
   dragging: TId | null;
-  handleBgDown: (e: React.MouseEvent) => void;
-  handleNodeDown: (e: React.MouseEvent, id: TId) => void;
-  handleMouseMove: (e: React.MouseEvent) => void;
+  // Element-agnostic mouse handlers: these are bound to <svg>/<g>/<div> across
+  // multiple graphs. They read only clientX/clientY/stopDefault — never
+  // currentTarget/target. `any` element type lets one handler satisfy the
+  // different per-element onMouseDown signatures (React.MouseEvent<T> is
+  // invariant in T under strictFunctionTypes).
+  handleBgDown: (e: React.MouseEvent<any>) => void;
+  handleNodeDown: (e: React.MouseEvent<any>, id: TId) => void;
+  handleMouseMove: (e: React.MouseEvent<any>) => void;
   handleMouseUp: () => void;
-  handleNodeClick: (e: React.MouseEvent, id: TId) => void;
+  handleNodeClick: (e: React.MouseEvent<any>, id: TId) => void;
   handleNodeDoubleClick: (id: TId) => void;
   zoomBy: (factor: number) => void;
   /** Schedule a re-render via RAF (skip-if-pending). Bind to sim.on('tick', scheduleRender). */
@@ -146,8 +152,10 @@ export function useForceGraphInteraction<
       // center force anchors to (0,0), nodes cluster top-left, and the sim
       // re-layouts when shown again (the P6 keep-alive "flicker on switch").
       if (sim && s.w > 0 && s.h > 0) {
-        const cf = sim.force('center');
-        if (cf) { cf.x = s.w / 2; cf.y = s.h / 2; }
+        // d3-force center force exposes x()/y() as setter functions (not number
+        // fields). Use the generic force<F> cast + method call form.
+        const cf = sim.force<ForceCenter<SimulationNodeDatum>>('center');
+        if (cf) { cf.x(s.w / 2); cf.y(s.h / 2); }
         sim.alpha(0.3).restart();
       }
     });
@@ -175,12 +183,12 @@ export function useForceGraphInteraction<
   }, [minZoom, maxZoom]);
 
   // ── Mouse: background pan + node drag (pin fx/fy) ──
-  const handleBgDown = useCallback((e: React.MouseEvent) => {
+  const handleBgDown = useCallback((e: React.MouseEvent<any>) => {
     isPanning.current = true;
     lastPos.current = { x: e.clientX, y: e.clientY };
   }, []);
 
-  const handleNodeDown = useCallback((e: React.MouseEvent, id: TId) => {
+  const handleNodeDown = useCallback((e: React.MouseEvent<any>, id: TId) => {
     e.stopPropagation();
     isDragging.current = true;
     dragId.current = id;
@@ -192,7 +200,7 @@ export function useForceGraphInteraction<
     setDragging(id);
   }, [nodesRef, simRef]);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+  const handleMouseMove = useCallback((e: React.MouseEvent<any>) => {
     const dx = e.clientX - lastPos.current.x;
     const dy = e.clientY - lastPos.current.y;
     lastPos.current = { x: e.clientX, y: e.clientY };
@@ -222,7 +230,7 @@ export function useForceGraphInteraction<
   }, [nodesRef, simRef]);
 
   // ── Click / double-click (drag-suppression + delayed click) ──
-  const handleNodeClick = useCallback((e: React.MouseEvent, id: TId) => {
+  const handleNodeClick = useCallback((e: React.MouseEvent<any>, id: TId) => {
     if (!onNodeClickRef.current) return;
     // Ignore if the cursor moved > 5px — that was a drag, not a click.
     const dx = e.clientX - mouseDownPos.current.x;
