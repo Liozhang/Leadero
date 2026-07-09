@@ -185,7 +185,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
     (attachments.activeCollection ? 1 : 0);
   const hasAttachments = totalAttachments > 0;
   const canSend =
-    (text.trim() || attachments.quotes.length > 0) &&
+    !!(text.trim() || attachments.quotes.length > 0) &&
     !attachments.imagesLoading &&
     !attachments.itemsLoading;
 
@@ -315,7 +315,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
               ? e.target.value.slice(0, MAX_INPUT_LENGTH)
               : e.target.value;
             setText(value);
-            slashMenu.handleChange(value, e.target.selectionStart);
+            slashMenu.handleChange(value, e.target.selectionStart ?? 0);
             if (value && !hasSeenSlashHint) dismissSlashHint();
           }}
           onKeyDown={handleKeyDown}

@@ -10,7 +10,7 @@ import {
 import { pendingQuotesAtom } from '../../atoms/reader';
 import { runningInIframe } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
-import { useDragDrop } from '../../hooks/useDragDrop';
+import { useDragDrop, type DragType } from '../../hooks/useDragDrop';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { QuoteData } from '../../hooks/useReaderTextSelection';
 
@@ -48,7 +48,7 @@ export interface UseInputAttachmentsResult {
   handlePaste: (e: React.ClipboardEvent) => void;
   drag: {
     isDragging: boolean;
-    dragType: string | null;
+    dragType: DragType;
     dragItemCount: number;
     handlers: ReturnType<typeof useDragDrop>['handlers'];
   };

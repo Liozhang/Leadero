@@ -179,11 +179,13 @@ export interface ChatHistoryStats {
 export interface SendOptions {
   /** Attachments to include */
   attachments?: Array<{
-    type: "file" | "image" | "zotero-item" | "pdf" | "text-file" | "quote" | "file-path";
+    type: "file" | "image" | "zotero-item" | "pdf" | "text" | "text-file" | "other" | "quote" | "file-path" | "zotero-collection";
     content: string;
     name?: string;
     /** File size in bytes (used by file-path attachments) */
     size?: number;
+    /** Item count (zotero-collection attachments) */
+    itemCount?: number;
   }>;
 
   /** Stream response if available */
