@@ -4,6 +4,7 @@ import { HUB_FUNCS } from './hubTypes';
 import { HubPlaceholder } from './HubPlaceholder';
 import { GraphPane } from './GraphPane';
 import { ResearchPane } from './research/ResearchPane';
+import { UsageDashboard } from '../Usage/UsageDashboard';
 
 export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
   const cfg = HUB_FUNCS[func];
@@ -23,6 +24,10 @@ export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
           <GraphPane domainId="" />
         ) : func === 'research' ? (
           <ResearchPane />
+        ) : func === 'stats' ? (
+          <div className="hub-stats-pane">
+            <UsageDashboard />
+          </div>
         ) : (
           <HubPlaceholder func={func} />
         )}
