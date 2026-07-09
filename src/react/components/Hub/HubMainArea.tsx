@@ -25,7 +25,9 @@ export function HubMainArea({ func }: { func: HubFunc }): React.ReactElement {
         ) : func === 'research' ? (
           <ResearchPane />
         ) : func === 'stats' ? (
-          <UsageDashboard />
+          <div className="hub-stats-pane">
+            <UsageDashboard />
+          </div>
         ) : (
           <HubPlaceholder func={func} />
         )}

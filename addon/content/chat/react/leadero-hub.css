@@ -656,6 +656,24 @@
   font-weight: 500;
 }
 
+/* ==================== Stats Pane（P4a：整体复用 UsageDashboard） ==================== */
+/* hub-content 内的 pane 容器：覆盖 usage-dashboard 的 height:100vh（为独立 Usage iframe
+   设计），改用 flex:1 撑满 hub-content。否则 100vh 会超出 Hub 窗口被 overflow:hidden
+   裁剪底部，导致热力图/表格尾部永久不可见。模式同 hub-graph-pane / hub-research-pane。 */
+.leadero-root .hub-stats-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.leadero-root .hub-stats-pane .usage-dashboard {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+
 /* ==================== Responsive ==================== */
 @media (max-width: 1024px) {
   .leadero-root .hub-sidebar {
