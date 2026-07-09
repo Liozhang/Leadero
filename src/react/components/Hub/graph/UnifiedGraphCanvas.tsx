@@ -85,9 +85,11 @@ function tooltipSubtitle(node: UnifiedGraphNode): string {
 
 interface Props {
   data: UnifiedGraphData;
+  /** 节点点击回调（drag-vs-click 由 useForceGraphInteraction 消歧，250ms 延迟）。 */
+  onNodeClick?: (node: UnifiedGraphNode) => void;
 }
 
-export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement {
+export default function UnifiedGraphCanvas({ data, onNodeClick }: Props): React.ReactElement {
   const { nodes, edges } = data;
 
   const simRef = useRef<Simulation<UnifiedSimNode, UnifiedSimEdge> | null>(null);
@@ -102,6 +104,7 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
     transform, setTransform, size,
     hovered, setHovered, dragging,
     handleBgDown, handleNodeDown, handleMouseMove, handleMouseUp,
+    handleNodeClick,
     zoomBy, scheduleRender,
     neighborIds, hoveredNode, tooltipPos,
   } = useForceGraphInteraction<UnifiedSimNode, UnifiedSimEdge, string>({
@@ -109,6 +112,12 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
     minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
     onSimulationTick: () => setTick(t => t + 1),
     onDragTick: () => setTick(t => t + 1),
+    // 仅当上层提供回调时启用点击（hook 内部 drag-vs-click 消歧 + 250ms 延迟）。
+    // 把 id 映射回 UnifiedGraphNode，让上层直接拿节点数据。
+    onNodeClick: onNodeClick ? (id) => {
+      const sn = nodesRef.current.find(n => n.id === id);
+      if (sn) onNodeClick(sn.data);
+    } : undefined,
   });
 
   // ── Simulation ──
@@ -202,6 +211,7 @@ export default function UnifiedGraphCanvas({ data }: Props): React.ReactElement 
             return (
               <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
                 onMouseDown={e => handleNodeDown(e, node.id)}
+                onClick={e => handleNodeClick(e, node.id)}
                 onMouseEnter={() => setHovered(node.id)}
                 onMouseLeave={() => setHovered(null)}
                 style={{ cursor: dragging === node.id ? 'grabbing' : 'grab' }}

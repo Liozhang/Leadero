@@ -472,6 +472,74 @@
   line-height: var(--leading-normal);
 }
 
+/* ── 选中节点详情（header / meta / actions） ── */
+.leadero-root .hub-graph-detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .hub-graph-detail-label {
+  color: var(--fill-primary);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: var(--leading-normal);
+  /* 长标签换行不溢出 */
+  word-break: break-word;
+}
+
+.leadero-root .hub-graph-detail-layer {
+  color: var(--fill-secondary);
+  font-size: var(--text-sm);
+}
+
+.leadero-root .hub-graph-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+}
+
+/* 流转操作按钮组 */
+.leadero-root .hub-graph-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 流转按钮：复用 subtle 按钮 token，outline 风格，禁渐变/毛玻璃 */
+.leadero-root .hub-flow-btn {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--btn-subtle-bg);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-sm);
+  color: var(--fill-primary);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.leadero-root .hub-flow-btn:hover {
+  background: var(--btn-subtle-hover-bg);
+  border-color: var(--accent-blue);
+}
+
+.leadero-root .hub-flow-btn:active {
+  background: var(--fill-tertiary);
+}
+
+.leadero-root .hub-flow-btn:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
 /* ==================== Research Pane（ResearchPane / MethodSelector / ResearchTaskList） ==================== */
 /* 主区容器：在 hub-content 内，column 布局承载 notification 横幅 + 内容视图。
    注意：TaskCard / EmptyResearchView / ActiveResearchView 等子组件自带
