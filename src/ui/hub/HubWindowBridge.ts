@@ -13,6 +13,12 @@ import {
   toResearchSessionSummary,
 } from '../../core/pipeline/sessionAdapters';
 import type { TrackedItem } from '../../core/tracking/types';
+import { getString } from '../../utils/locale';
+import type { FluentMessageId } from '../../../typings/i10n';
+import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
+import type { ImportResult } from '../../types/literatureSearch';
+
+const { callSearchAPI, deduplicateArticles, importArticle: doImportArticle } = academicSearch;
 
 interface EnrichedTrackedItem {
   itemId: number;
@@ -101,16 +107,21 @@ export class HubWindowBridge extends BaseWindowBridge {
   private activeResearchSessionId: string | null = null;
   private usageStore: any = null;
   private _profileAbortController: { aborted: boolean } | null = null;
+  private buildGeneration = 0;
+  private cancelGeneration = -1;
+  private _searchAbortSignal: { aborted: boolean } | null = null;
 
   initialize(win: Window): void {
     super.initialize(win, 'hubBridge');  // 暴露 win.__hubBridge
   }
 
-  /** Override: throttle non-phase research.progress events at 200ms（同 ResearchWindowBridge） */
+  /** Override: throttle non-phase research.progress + semantic build/scan progress at 200ms */
   override sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
-    const isThrottleable = event === 'research.progress'
-      && payload?.type !== 'phase';
+    const isThrottleable =
+      (event === 'research.progress' && payload?.type !== 'phase') ||
+      event === 'semantic.buildProgress' ||
+      event === 'semantic.scanProgress';
     this.throttleNotify(event, payload, isThrottleable);
   }
 
@@ -119,6 +130,11 @@ export class HubWindowBridge extends BaseWindowBridge {
       this._profileAbortController.aborted = true;
       this._profileAbortController = null;
     }
+    if (this._searchAbortSignal) {
+      this._searchAbortSignal.aborted = true;
+      this._searchAbortSignal = null;
+    }
+    this.cancelGeneration = this.buildGeneration;
     this.destroyThrottle();
     super.destroy();
   }
@@ -636,6 +652,415 @@ export class HubWindowBridge extends BaseWindowBridge {
 
           return; // Skip unified sendResponse
         }
+
+        // === 搜索（P4c：聚合 SemanticWindowBridge + LiteratureSearchWindowBridge） ===
+        case 'semantic.search': {
+          if (!payload?.query) { error = 'semantic.search: missing query'; break; }
+          const { default: SemanticSearch } = await import('../../core/search/SemanticSearch');
+          const threshold = payload.threshold ?? 0.75;
+          const limit = payload.limit ?? 10;
+          const useFullText = payload.fulltext ?? false;
+
+          if (useFullText) {
+            result = await SemanticSearch.searchFullText(payload.query, {
+              threshold,
+              limit,
+              sectionCategory: payload.sectionCategory,
+            });
+          } else {
+            result = await SemanticSearch.searchByQuery(payload.query, { threshold, limit });
+          }
+          break;
+        }
+
+        case 'semantic.findSimilar': {
+          // Auto-detect selected item from Zotero pane if itemID not provided
+          let itemID = payload?.itemID;
+          if (!itemID) {
+            // In a standalone XUL window getActiveZoteroPane() can legitimately
+            // return null (no main pane attached). Surface a translated message
+            // rather than the raw i10n key so the user sees a real sentence.
+            const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+            if (!zoteroPane) {
+              error = getString('semantic-no-active-pane' as FluentMessageId);
+              break;
+            }
+            const selected = zoteroPane.getSelectedItems?.() ?? [];
+            if (selected.length === 0) {
+              error = getString('common-no-selection' as FluentMessageId);
+              break;
+            }
+            itemID = selected[0].id;
+          }
+          const { default: SS } = await import('../../core/search/SemanticSearch');
+          result = await SS.findSimilarItems(itemID, {
+            threshold: payload.threshold ?? 0.80,
+            limit: payload.limit ?? 10,
+          });
+          break;
+        }
+
+        case 'semantic.scanDuplicates': {
+          const { default: SS2 } = await import('../../core/search/SemanticSearch');
+          // Respond immediately, fire-and-forget with progress notifications
+          result = { started: true };
+          this.sendResponse(id, result, null, source);
+
+          (async () => {
+            try {
+              const duplicates = await SS2.scanLibraryForDuplicates(
+                payload?.threshold ?? 0.90,
+                (current: number, total: number) => {
+                  this.sendNotifyToIframe('semantic.scanProgress', { current, total });
+                },
+              );
+              // Map DuplicateResult.reason → DuplicateGroup.title so the React
+              // DuplicatesTab can render the group heading. SemanticSearch fills
+              // `reason` with the item's display name (see scanLibraryForDuplicates),
+              // which is exactly what the UI wants in `title`.
+              const mapped = duplicates.map((d: { itemID: number; duplicateIDs: number[]; confidence: number; reason: string }) => ({
+                itemID: d.itemID,
+                duplicateIDs: d.duplicateIDs,
+                confidence: d.confidence,
+                title: d.reason,
+              }));
+              this.sendNotifyToIframe('semantic.scanComplete', { results: mapped });
+            } catch (e: any) {
+              this.sendNotifyToIframe('semantic.scanError', {
+                error: e.message ?? String(e),
+              });
+            }
+          })();
+
+          return; // Skip unified sendResponse
+        }
+
+        // === Full-Text Index ===
+        case 'semantic.buildIndex': {
+          const PdfChunkIndexer = await import('../../core/search/PdfChunkIndexer');
+          // Respond immediately — progress via notify
+          result = { started: true };
+          this.sendResponse(id, result, null, source);
+
+          // Starting a new build supersedes any prior in-flight build: bumping
+          // buildGeneration makes the older build's shouldCancel closure evaluate
+          // true (its captured gen is now less than cancelGeneration).
+          const myGen = ++this.buildGeneration;
+          this.cancelGeneration = myGen - 1;
+
+          (async () => {
+            try {
+              const buildResult = await PdfChunkIndexer.default.buildFullLibraryIndex(
+                (p: { current: number; total: number }) => {
+                  this.sendNotifyToIframe('semantic.buildProgress', {
+                    current: p.current,
+                    total: p.total,
+                  });
+                },
+                () => this.cancelGeneration >= myGen || this.destroyed,
+              );
+
+              const failedDetails = (buildResult.skippedDetails ?? []).filter(
+                (d: { reason: string }) => d.reason.startsWith('error:'),
+              );
+              const failedList =
+                failedDetails.length > 0
+                  ? failedDetails
+                      .slice(0, 5)
+                      .map((d: { itemId: number; reason: string }) =>
+                        `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`,
+                      )
+                      .join('\n') +
+                    (failedDetails.length > 5
+                      ? `\n  • … and ${failedDetails.length - 5} more`
+                      : '')
+                  : '';
+
+              this.sendNotifyToIframe('semantic.buildComplete', {
+                processed: buildResult.processed,
+                skipped: buildResult.skipped,
+                errors: buildResult.errors,
+                failedList,
+              });
+            } catch (e: any) {
+              this.sendNotifyToIframe('semantic.buildError', {
+                error: e.message ?? String(e),
+              });
+            }
+          })();
+
+          return; // Skip unified sendResponse
+        }
+
+        case 'semantic.cancelBuild': {
+          // Cancel any active build by bumping the cancel marker past the
+          // current generation. Builds started after this point get a fresh,
+          // higher generation and are unaffected.
+          this.cancelGeneration = this.buildGeneration;
+          result = { cancelled: true };
+          break;
+        }
+
+        case 'semantic.rebuildIndex': {
+          const { default: EM } = await import('../../core/ai/EmbeddingsManager');
+          const PdfChunkStore = await import('../../core/search/PdfChunkStore');
+          const PdfChunkIndexer2 = await import('../../core/search/PdfChunkIndexer');
+          const model = EM.getModelInfo().name;
+
+          try {
+            const rows = await Zotero.DB.queryAsync(
+              `SELECT DISTINCT model FROM leadero_pdf_chunks WHERE model != ?`,
+              [model],
+            );
+            for (const r of rows || []) {
+              await PdfChunkStore.default.deleteChunksByModel(r.model);
+            }
+          } catch {
+            /* cleanup failed — non-fatal */
+          }
+
+          // Respond immediately, progress via notify
+          result = { started: true };
+          this.sendResponse(id, result, null, source);
+
+          // Same supersede semantics as buildIndex.
+          const myGen = ++this.buildGeneration;
+          this.cancelGeneration = myGen - 1;
+
+          (async () => {
+            try {
+              const buildResult = await PdfChunkIndexer2.default.buildFullLibraryIndex(
+                (p: { current: number; total: number }) => {
+                  this.sendNotifyToIframe('semantic.buildProgress', {
+                    current: p.current,
+                    total: p.total,
+                  });
+                },
+                () => this.cancelGeneration >= myGen || this.destroyed,
+              );
+
+              const failedDetails = (buildResult.skippedDetails ?? []).filter(
+                (d: { reason: string }) => d.reason.startsWith('error:'),
+              );
+              const failedList =
+                failedDetails.length > 0
+                  ? failedDetails
+                      .slice(0, 5)
+                      .map((d: { itemId: number; reason: string }) =>
+                        `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`,
+                      )
+                      .join('\n') +
+                    (failedDetails.length > 5
+                      ? `\n  • … and ${failedDetails.length - 5} more`
+                      : '')
+                  : '';
+
+              this.sendNotifyToIframe('semantic.buildComplete', {
+                processed: buildResult.processed,
+                skipped: buildResult.skipped,
+                errors: buildResult.errors,
+                failedList,
+              });
+            } catch (e: any) {
+              this.sendNotifyToIframe('semantic.buildError', {
+                error: e.message ?? String(e),
+              });
+            }
+          })();
+
+          return; // Skip unified sendResponse
+        }
+
+        // === Model Info ===
+        case 'semantic.getModelInfo': {
+          const { default: EM2 } = await import('../../core/ai/EmbeddingsManager');
+          const PdfChunkStore2 = await import('../../core/search/PdfChunkStore');
+          const info = EM2.getModelInfo();
+          const hasStale = await PdfChunkStore2.default.hasStaleChunks(info.name);
+          result = { ...info, hasStaleChunks: hasStale };
+          break;
+        }
+
+        // === Index Status ===
+        // Returns { metadataCount, chunkCount } so the Dashboard can show an
+        // onboarding card when no index exists yet. Without this the UI cannot
+        // tell "no index" apart from "no results" and silently shows an empty
+        // state with no guidance.
+        case 'semantic.getIndexStatus': {
+          const { default: EM3 } = await import('../../core/ai/EmbeddingsManager');
+          const PdfChunkStore3 = await import('../../core/search/PdfChunkStore');
+          const EmbeddingStore3 = await import('../../core/search/EmbeddingStore');
+          const modelName = EM3.getModelInfo().name;
+          const [metadataCount, chunkCount] = await Promise.all([
+            EmbeddingStore3.default.getEmbeddingCount(modelName),
+            PdfChunkStore3.default.countChunks(modelName),
+          ]);
+          result = { metadataCount, chunkCount };
+          break;
+        }
+
+        // === Open Item in Zotero ===
+        case 'semantic.openItem': {
+          if (!payload?.itemID) { error = 'semantic.openItem: missing itemID'; break; }
+          const item = Zotero.Items.get(payload.itemID);
+          if (!item) { error = 'Item not found'; break; }
+          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+          if (zoteroPane) {
+            zoteroPane.selectItems([payload.itemID]);
+          }
+          result = { opened: true };
+          break;
+        }
+
+        // === Literature Search ===
+        case 'literature.search': {
+          if (!payload?.query) { error = 'literature.search: missing query'; break; }
+
+          const maxResults = payload.maxResults ?? 20;
+
+          // Search each requested source (or all if none specified)
+          const sources = payload.sources || [
+            'openalex', 'semantic-scholar', 'crossref', 'arxiv',
+            'biorxiv', 'core', 'europe-pmc', 'pubmed'
+          ];
+
+          // Per-request abort signal so literature.searchCancel can break
+          // the source loop early. Captured into `signal` so a cancel
+          // handler setting this._searchAbortSignal.aborted = true is
+          // observed even if a new search overwrites the field.
+          this._searchAbortSignal = { aborted: false };
+          const signal = this._searchAbortSignal;
+
+          const allArticles: any[] = [];
+          for (const src of sources) {
+            if (signal.aborted) break;
+            try {
+              const resp = await callSearchAPI(src, payload.query, payload.year, maxResults, {
+                author: payload.author,
+                journal: payload.journal,
+                sort: payload.sort || 'relevance',
+              });
+              if (resp?.articles) {
+                allArticles.push(...resp.articles);
+              }
+            } catch { /* skip failed source */ }
+          }
+
+          this._searchAbortSignal = null;
+
+          if (signal.aborted) {
+            result = { aborted: true };
+            break;
+          }
+
+          // Deduplicate by DOI, then title
+          const deduped = deduplicateArticles(allArticles);
+
+          // Map to UI-friendly format
+          result = deduped.slice(0, maxResults).map((a: any) => ({
+            title: a.title || '',
+            authors: a.authors || '',
+            journal: a.journal || '',
+            year: a.year || '',
+            doi: a.doi || '',
+            citationCount: a.citationCount ?? a.citations ?? 0,
+            pdfUrl: a.pdfUrl || a.pdf_url || '',
+            isOpenAccess: a.isOpenAccess || a.openAccess || false,
+            abstract: a.abstract || '',
+            source: a.source || '',
+          }));
+          break;
+        }
+        case 'literature.searchCancel': {
+          if (this._searchAbortSignal) {
+            this._searchAbortSignal.aborted = true;
+            this._searchAbortSignal = null;
+          }
+          result = { cancelled: true };
+          break;
+        }
+
+        case 'literature.import': {
+          if (!payload?.identifiers || !Array.isArray(payload.identifiers) || payload.identifiers.length === 0) {
+            error = 'literature.import: missing identifiers array'; break;
+          }
+
+          // Single batched call: doImportArticle already iterates identifiers
+          // internally and returns { total, succeeded, failed, results } in
+          // the same order as the input. The previous per-identifier loop
+          // caused N redundant round-trips. We map results back to
+          // ImportResult[] to preserve the UI's positional mapping contract.
+          //
+          // Note: do NOT filter empty identifiers here — that would shorten
+          // the input array, misalign result indices, and cause the UI to
+          // map ImportResults to the wrong articles. doImportArticle already
+          // emits a per-identifier failure entry for empty ids.
+          const identifiers: string[] = payload.identifiers.map((id: unknown) => String(id));
+          const importResults: ImportResult[] = [];
+
+          // Resolve the user's currently selected collection so imported
+          // items land there instead of My Library root. Zotero pane may be
+          // null (window not active, startup); fall back to root in that case.
+          let collectionId: number | undefined;
+          try {
+            const pane = Zotero.getActiveZoteroPane?.();
+            const selected = pane?.getSelectedCollectionID?.();
+            if (typeof selected === 'number' && selected > 0) {
+              collectionId = selected;
+            }
+          } catch { /* pane not ready — fall back to My Library root */ }
+
+          try {
+            const r = await doImportArticle({
+              identifiers,
+              type: payload.type,
+              collectionId,
+            });
+            for (const itemResult of r.results ?? []) {
+              importResults.push({
+                success: itemResult?.success || false,
+                itemId: itemResult?.itemId,
+                title: itemResult?.title || itemResult?.identifier || '',
+                error: itemResult?.error,
+                imported: itemResult?.imported || false,
+              });
+            }
+          } catch (e: any) {
+            // Whole-batch failure: mark each identifier as failed so the UI's
+            // positional forEach still gets one ImportResult per identifier.
+            for (const id of identifiers) {
+              importResults.push({
+                success: false,
+                title: id,
+                error: e.message || String(e),
+                imported: false,
+              });
+            }
+          }
+          result = importResults;
+          break;
+        }
+
+        case 'literature.translate': {
+          // Reuse LeaderoAPI.translate.translateText (same instance used for
+          // locale.getString). Provider routing, maxChars, model config inherited.
+          if (!payload?.text || typeof payload.text !== 'string') {
+            error = 'literature.translate: missing text';
+            break;
+          }
+          try {
+            const api = buildLeaderoAPI();
+            result = await api.translate.translateText({
+              text: payload.text,
+              targetLanguage: payload.targetLanguage || Zotero.locale || 'zh-CN',
+              sourceLanguage: payload.sourceLanguage,
+            });
+          } catch (e: any) {
+            result = { success: false, error: e.message || String(e) };
+          }
+          break;
+        }
+
         default:
           error = `Unknown hub method: ${method}`;
       }
