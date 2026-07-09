@@ -18,7 +18,6 @@ import {
 /** Extraction control panel: pick scope, start/cancel, observe progress. */
 export function ExtractionPanel({
   stats,
-  _onRefresh,
   status,
   progress,
   result,

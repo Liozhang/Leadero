@@ -119,7 +119,7 @@ export function useResearchHub() {
         setSessions(result);
       }
     } catch (e: any) {
-      notify('error', e?.message || 'Failed to load sessions');
+      notify('error', e?.message || getString('research-load-failed'));
     }
     setLoading(false);
   }, [notify]);
@@ -173,7 +173,7 @@ export function useResearchHub() {
       if (cancelled) return;
       // I2 UI side: surface pause visibly. Previously only refreshed sessions
       // silently — user saw spinner and thought pipeline was still running.
-      notify('success', 'Research paused — review results and click Resume to continue');
+      notify('success', getString('research-paused'));
       if (payload?.sessionId) {
         setSelectedId(payload.sessionId);
         setView('active');
@@ -185,7 +185,7 @@ export function useResearchHub() {
       if (cancelled) return;
       // C1: surface error visibly to user. Previously only switched view silently —
       // user saw empty completed page with no indication of failure.
-      notify('error', payload?.error || 'Research failed');
+      notify('error', payload?.error || getString('research-failed'));
       if (payload?.sessionId) {
         setSelectedId(payload.sessionId);
         setView('completed');
@@ -242,7 +242,7 @@ export function useResearchHub() {
         await loadSessions();
       }
     } catch (e: any) {
-      notify('error', e?.message || 'Failed to start research');
+      notify('error', e?.message || getString('research-start-failed'));
     }
   };
 
@@ -251,7 +251,7 @@ export function useResearchHub() {
     try {
       await researchRequest('research.cancel', { sessionId: selectedId });
     } catch (e: any) {
-      notify('error', e?.message || 'Failed to cancel research');
+      notify('error', e?.message || getString('research-cancel-failed'));
     }
   };
 
@@ -260,7 +260,7 @@ export function useResearchHub() {
     try {
       await researchRequest('research.resume', { sessionId: selectedId });
     } catch (e: any) {
-      notify('error', e?.message || 'Failed to resume research');
+      notify('error', e?.message || getString('research-resume-failed'));
     }
   };
 
@@ -274,7 +274,7 @@ export function useResearchHub() {
       }
       notify('success', getString('research-delete-success'));
     } catch (e: any) {
-      notify('error', e?.message || 'Failed to delete research');
+      notify('error', e?.message || getString('research-delete-failed'));
     }
   };
 
@@ -293,7 +293,7 @@ export function useResearchHub() {
       setView('active');
       await loadSessions();
     } catch (e: any) {
-      notify('error', e?.message || 'Failed to retry research');
+      notify('error', e?.message || getString('research-retry-failed'));
     }
   };
 

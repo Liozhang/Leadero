@@ -34,7 +34,7 @@ export function DomainSidebar({ selectedDomainId, onSelect }: Props): React.Reac
     <>
       <div className="sb-head">
         <h3>{getString('hub-sidebar-topic')}</h3>
-        <button className="sb-refresh" title={getString('btn-refresh')} onClick={fetchDomains}>↻</button>
+        <button className="sb-refresh" aria-label={getString('btn-refresh')} title={getString('btn-refresh')} onClick={fetchDomains}>↻</button>
       </div>
       <div className="sb-list hub-domain-list">
         {loading ? (
@@ -51,7 +51,7 @@ export function DomainSidebar({ selectedDomainId, onSelect }: Props): React.Reac
               onClick={() => onSelect(d.id)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d.id); } }}
             >
-              <span className="hub-domain-name">{d.name || '(unnamed)'}</span>
+              <span className="hub-domain-name">{d.name || getString('common-untitled')}</span>
               {d.entityCount != null && <span className="hub-domain-count">{d.entityCount}</span>}
             </div>
           ))

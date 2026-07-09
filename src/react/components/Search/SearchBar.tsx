@@ -17,7 +17,7 @@ export interface SearchBarProps {
   onClose?: () => void;
 }
 
-export function SearchBar({ onSearch, _onNavigate, onClose }: SearchBarProps) {
+export function SearchBar({ onSearch, onClose }: SearchBarProps) {
   const query = useAtomValue(searchQueryAtom);
   const setQuery = useSetAtom(searchQueryAtom);
   const _results = useAtomValue(searchResultsAtom);

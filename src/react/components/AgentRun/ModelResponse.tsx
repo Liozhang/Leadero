@@ -80,7 +80,7 @@ interface ModelResponseViewProps {
   searchQuery?: string;
 }
 
-export function ModelResponseView({ message, sessionId, _onAction, searchQuery }: ModelResponseViewProps) {
+export function ModelResponseView({ message, sessionId, searchQuery }: ModelResponseViewProps) {
   const showSourceId = useAtomValue(showSourceMessageIdAtom);
   const showSource = showSourceId === message.id;
 

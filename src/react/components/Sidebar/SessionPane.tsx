@@ -35,7 +35,7 @@ export interface SessionPaneProps {
   onSelectSession?: (id: string) => void;
 }
 
-export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
+export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const sessions = useAtomValue(sessionsAtom);
   const groupBy = useAtomValue(groupByAtom);
   const filterQuery = useAtomValue(sidebarFilterAtom);
@@ -52,7 +52,7 @@ export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
   const addToast = useSetAtom(addToastAtom);
   const api = useLeaderoAPI();
 
-  const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string }>>(new Map());
+  const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string; description?: string }>>(new Map());
   const soulMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const s of souls) map.set(s.id, getSoulName(s.id, s.name));
@@ -97,8 +97,8 @@ export function SessionPane({ _location, onSelectSession }: SessionPaneProps) {
 
   // Build agent name map (soulId -> agent name for display)
   useEffect(() => {
-    const map = new Map<string, { name: string; soulId: string }>();
-    for (const a of agents) map.set(a.soulId, { name: getSoulName(a.soulId || a.id, a.name), soulId: a.soulId });
+    const map = new Map<string, { name: string; soulId: string; description?: string }>();
+    for (const a of agents) map.set(a.soulId, { name: getSoulName(a.soulId || a.id, a.name), soulId: a.soulId, description: a.description });
     setAgentMap(map);
   }, [agents]);
 

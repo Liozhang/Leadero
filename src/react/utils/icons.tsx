@@ -7,7 +7,10 @@
 import React from 'react';
 
 /** Common SVG props for all Lucide-style icons */
-type SvgProps = React.SVGProps<SVGSVGElement>;
+type SvgProps = React.SVGProps<SVGSVGElement> & {
+  /** Icon pixel size (sets width/height). Default 16. */
+  size?: number;
+};
 
 /** Base SVG wrapper with Lucide defaults */
 const Svg: React.FC<SvgProps> = ({ size = 16, color, className, style, ...rest }) => (
