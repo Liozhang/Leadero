@@ -656,6 +656,71 @@
   font-weight: 500;
 }
 
+/* ==================== Domain Sidebar（P5：图谱左栏 Discovery 主题列表） ==================== */
+/* DomainSidebar 项：单行 name + entityCount，active 用 Graph 功能区 accent-blue
+   （与 .hub-ctx-pill / 节点高亮同色系，保持 Graph 功能区内视觉统一）。
+   ResearchTaskList 复用 TaskCard（accent-caramel），DomainSidebar 是 Graph 功能区
+   组件故走 blue；两功能区各用各的强调色，左栏风格由 sb-head/sb-list + list item
+   结构统一而非强调色统一。 */
+.leadero-root .hub-domain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+.leadero-root .hub-domain-item {
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  transition: background var(--transition-fast), color var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.leadero-root .hub-domain-item:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+
+.leadero-root .hub-domain-item.active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.leadero-root .hub-domain-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .hub-domain-count {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+
+/* sb-head 刷新按钮（DomainSidebar 共用 sb-head 右侧图标按钮） */
+.leadero-root .sb-refresh {
+  background: transparent;
+  border: none;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  font-size: var(--text-base);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-xs);
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.leadero-root .sb-refresh:hover {
+  color: var(--fill-primary);
+  background: var(--fill-quinary);
+}
+
 /* ==================== Stats Pane（P4a：整体复用 UsageDashboard） ==================== */
 /* hub-content 内的 pane 容器：覆盖 usage-dashboard 的 height:100vh（为独立 Usage iframe
    设计），改用 flex:1 撑满 hub-content。否则 100vh 会超出 Hub 窗口被 overflow:hidden

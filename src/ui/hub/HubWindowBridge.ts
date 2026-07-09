@@ -1061,6 +1061,24 @@ export class HubWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        // === Discovery（P5：聚合 DiscoveryWindowBridge） ===
+        case 'discovery.listDomains': {
+          const { default: store } = await import('../../core/discovery/DomainEntityStore');
+          try {
+            result = await Promise.race([
+              store.listDomains(),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('DB query timed out')), 5000),
+              ),
+            ]);
+          } catch (dbErr: any) {
+            // DB query failed or timed out — surface the error to the UI
+            // rather than silently returning an empty list.
+            error = dbErr?.message || 'Failed to load domains';
+          }
+          break;
+        }
+
         default:
           error = `Unknown hub method: ${method}`;
       }

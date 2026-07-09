@@ -9,6 +9,7 @@ import { ResearchHubProvider } from './research/ResearchHubContext';
 
 export function HubRoot(): React.ReactElement {
   const [func, setFunc] = useState<HubFunc>('graph');
+  const [selectedDomainId, setSelectedDomainId] = useState<string | null>(null);
   const cfg = HUB_FUNCS[func];
 
   // ResearchHubProvider wraps the whole window so the research store stays
@@ -23,8 +24,12 @@ export function HubRoot(): React.ReactElement {
         </div>
         <HubTopTabs active={func} onChange={setFunc} />
         <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
-          <HubSidebar pane={cfg.sidebar} />
-          <HubMainArea func={func} />
+          <HubSidebar
+            pane={cfg.sidebar}
+            selectedDomainId={selectedDomainId}
+            onSelectDomain={setSelectedDomainId}
+          />
+          <HubMainArea func={func} selectedDomainId={selectedDomainId} />
         </div>
       </div>
     </ResearchHubProvider>
