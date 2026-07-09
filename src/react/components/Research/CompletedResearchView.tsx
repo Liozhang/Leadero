@@ -63,10 +63,16 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
       setAddToFollowingState('success');
     } catch (e: any) {
       setAddToFollowingState('idle');
-      // Dispatch error toast for user feedback
-      window.dispatchEvent(new CustomEvent('leadero:toast', {
-        detail: { message: e?.message || String(e), severity: 'error', duration: 4000 },
-      }));
+      // Surface error via Zotero.ProgressWindow (iframe-safe; leadero:toast has no listener here)
+      try {
+        const pw = new Zotero.ProgressWindow({ closeOnClick: true });
+        pw.changeHeadline(getString('research-add-to-following-failed'));
+        pw.addDescription(e?.message || String(e));
+        pw.show();
+        pw.startCloseTimer(4000);
+      } catch {
+        // ProgressWindow unavailable — fail silently (error already in console via React)
+      }
     }
   };
 
