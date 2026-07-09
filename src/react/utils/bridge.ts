@@ -16,7 +16,13 @@ interface BridgeLike {
 
 /** Detect and return the active bridge (PostMessageBridge or BridgeTransport) */
 function getBridge(): BridgeLike | null {
-  // Iframe mode: PostMessageBridge set by index.tsx
+  // Hub iframe mode: HubWindowBridge sets window.__hubBridge
+  const hubBridge = (window as any).__hubBridge;
+  if (hubBridge && typeof hubBridge.request === 'function') {
+    return hubBridge;
+  }
+
+  // Standalone iframe mode: PostMessageBridge set by index.tsx
   const pmBridge = (window as any).__bridge as PostMessageBridge | undefined;
   if (pmBridge && typeof pmBridge.request === 'function') {
     return pmBridge;
