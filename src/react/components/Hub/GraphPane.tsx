@@ -5,7 +5,8 @@
  * - 图层 toggle（concept/paper/cross），至少保留 1 层
  * - 按 activeLayers 拉取 3 套数据 → adapters 转换 → mergeLayers 合并
  * - 把合并后的 UnifiedGraphData 传给 UnifiedGraphCanvas
- * - 详情面板占位（P2b 接入选中节点详情）
+ * - 选中节点详情面板（onNodeClick → selectedNodeId）：label/layer/confidence/year
+ *   + 流转操作（复制 / 展开 concept 到 paper/cross 图层 / 切到 research 功能区）
  * - loading/empty 状态
  *
  * 数据引用稳定性：data 是 useState（fetchData 里 setData），不在 render 期间内联
@@ -28,6 +29,7 @@ import type {
   GraphLayer,
   UnifiedGraphData,
 } from './graph/unifiedGraphTypes';
+import type { HubFunc } from './hubTypes';
 
 // ── Layer config ───────────────────────────────────────────────────
 
@@ -75,12 +77,16 @@ const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
 interface Props {
   /** 当前 domain id；cross 层用它拉 discovery 实体图。 */
   domainId: string;
+  /** 切换 Hub 功能区（「在研究中打开」用）。 */
+  onSwitchFunc?: (func: HubFunc) => void;
 }
 
-export function GraphPane({ domainId }: Props): React.ReactElement {
+export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement {
   const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(() => new Set<GraphLayer>(['concept']));
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
+  // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
@@ -146,6 +152,16 @@ export function GraphPane({ domainId }: Props): React.ReactElement {
     void fetchData();
   }, [fetchData]);
 
+  // 节点列表变化后清空选中：旧 id 可能不在新图里，避免详情面板悬空。
+  // 以 nodes 引用为依赖（fetchData 保证新拓扑产生新数组引用）。
+  useEffect(() => {
+    setSelectedNodeId(prev => (prev && data.nodes.some(n => n.id === prev) ? prev : null));
+  }, [data.nodes]);
+
+  const selectedNode = selectedNodeId
+    ? data.nodes.find(n => n.id === selectedNodeId) ?? null
+    : null;
+
   const toggleLayer = useCallback((layer: GraphLayer) => {
     setActiveLayers(prev => {
       // 至少保留 1 层：该层是激活态且是唯一激活层时，不允许关。
@@ -188,16 +204,71 @@ export function GraphPane({ domainId }: Props): React.ReactElement {
           <div className="hub-graph-loading">{getString('hub-graph-loading')}</div>
         )}
         {!loading && (
-          <UnifiedGraphCanvas data={data} />
+          <UnifiedGraphCanvas
+            data={data}
+            onNodeClick={n => setSelectedNodeId(n.id)}
+          />
         )}
         {isEmpty && (
           <div className="hub-graph-empty">{getString('hub-graph-empty')}</div>
         )}
       </div>
 
-      {/* 详情面板占位（P2b 接入选中节点详情） */}
+      {/* 详情面板：选中节点信息 + 流转操作 */}
       <div className="hub-graph-detail">
-        <p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>
+        {selectedNode ? (
+          <>
+            <div className="hub-graph-detail-header">
+              <span className="hub-graph-detail-label">{selectedNode.label}</span>
+              <span className="hub-graph-detail-layer">
+                {getString(`hub-graph-layer-${selectedNode.layer}` as 'hub-graph-layer-concept')}
+              </span>
+            </div>
+            <div className="hub-graph-detail-meta">
+              {selectedNode.confidence != null && (
+                <span>{getString('hub-graph-detail-confidence')}: {Math.round(selectedNode.confidence * 100)}%</span>
+              )}
+              {selectedNode.year != null && <span>{selectedNode.year}</span>}
+            </div>
+            <div className="hub-graph-detail-actions">
+              <button
+                type="button"
+                className="hub-flow-btn"
+                onClick={() => { void navigator.clipboard.writeText(selectedNode.label); }}
+              >
+                {getString('hub-flow-copy')}
+              </button>
+              {/* 查看相关论文/跨域实体：仅 concept 节点有「展开到其他图层」语义。 */}
+              {selectedNode.layer === 'concept' && (
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
+                >
+                  {getString('hub-flow-related-papers')}
+                </button>
+              )}
+              {selectedNode.layer === 'concept' && (
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => setActiveLayers(prev => new Set(prev).add('cross'))}
+                >
+                  {getString('hub-flow-cross-entities')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="hub-flow-btn"
+                onClick={() => onSwitchFunc?.('research')}
+              >
+                {getString('hub-flow-open-in-research')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>
+        )}
       </div>
     </div>
   );

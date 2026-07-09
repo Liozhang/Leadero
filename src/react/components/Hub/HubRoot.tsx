@@ -29,7 +29,7 @@ export function HubRoot(): React.ReactElement {
             selectedDomainId={selectedDomainId}
             onSelectDomain={setSelectedDomainId}
           />
-          <HubMainArea func={func} selectedDomainId={selectedDomainId} />
+          <HubMainArea func={func} selectedDomainId={selectedDomainId} onSwitchFunc={setFunc} />
         </div>
       </div>
     </ResearchHubProvider>
