@@ -29,7 +29,7 @@ export function LensAggregatesBar({
       open: number;
       crossDomain: number;
     }>('lens.getAggregateCounts', { inquiryId }).then(
-      setCounts,
+      (r) => { if (r) setCounts(r); },
       (e: unknown) => {
         // CLAUDE.md: 用户操作必须有反馈 — 不允许静默吞错显示假 0
         setLoadError(e instanceof Error ? e.message : String(e));

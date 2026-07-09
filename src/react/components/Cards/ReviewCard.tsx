@@ -101,7 +101,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
               className="review-checkbox"
               role="checkbox"
               tabIndex={0}
-              aria-checked={String(selected.has(index))}
+              aria-checked={selected.has(index)}
               onClick={(e) => {
                 e.stopPropagation();
                 toggleSelect(index);
