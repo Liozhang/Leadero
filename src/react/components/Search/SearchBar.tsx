@@ -3,7 +3,7 @@
  */
 
 import React, { useState, useRef } from 'react';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';

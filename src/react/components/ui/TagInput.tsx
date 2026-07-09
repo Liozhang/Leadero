@@ -8,6 +8,7 @@
  */
 
 import React, { useState, useCallback, useRef } from 'react';
+import { getString } from '../../utils/locale';
 
 interface TagInputProps {
   /** Current tag values */
