@@ -516,6 +516,15 @@
     --leadero-brand-bg: rgba(217, 112, 120, 0.18);
     --leadero-brand-light: rgba(217, 112, 120, 0.22);
 
+    /* ── 图谱边/节点暗色（P7）：light #hex 在深背景不可见，提亮（参照 accent 暗色）── */
+    --edge-related: #cbd5e1;
+    --edge-extends: #5cc4f0;
+    --edge-contradicts: #f87171;
+    --edge-uses: #4ade80;
+    --edge-alternative: #fbbf24;
+    --edge-prerequisite: #a78bfa;
+    --graph-node-default: #cbd5e1;
+
     /* ── Discovery entity bg 暗色:提亮到 0.20(参照 accent 暗色)── */
     --discovery-researcher-bg: rgba(59, 130, 246, 0.20);
     --discovery-journal-bg: rgba(139, 92, 246, 0.20);
