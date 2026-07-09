@@ -13,6 +13,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
+import { accumulateProgress } from '../../hooks/useProgressAccumulator';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS, PROJECT_PHASE_ORDER, PROJECT_PHASE_LABELS } from '../Research/SubtaskList';
@@ -121,41 +122,7 @@ export const TaskOverviewView: React.FC<Props> = ({ domainId, sessionId, onCance
       }
 
       // Accumulate phase events from individual ResearchProgressEvent objects
-      setProgress(prev => {
-        const next = {
-          version: prev.version + 1,
-          phaseEvents: [...prev.phaseEvents],
-          latestDetail: prev.latestDetail,
-          stage: payload.stage || prev.stage,
-          dimensions: [...prev.dimensions],
-          sections: [...prev.sections],
-          toolCallCount: payload.toolCallCount ?? prev.toolCallCount,
-        };
-
-        if (payload.type === 'phase' && payload.phase) {
-          const existIdx = next.phaseEvents.findIndex(
-            (e) => e.phase.name === payload.phase.name,
-          );
-          if (existIdx >= 0) {
-            next.phaseEvents[existIdx] = { phase: payload.phase, detail: payload.detail };
-          } else {
-            next.phaseEvents.push({ phase: payload.phase, detail: payload.detail });
-          }
-          next.latestDetail = ''; // phase events carry structured label
-        }
-
-        if (payload.dimensions?.length > 0) {
-          next.dimensions = payload.dimensions;
-        }
-        if (payload.sections?.length > 0) {
-          next.sections = payload.sections;
-        }
-        if (payload.detail && payload.type !== 'phase') {
-          next.latestDetail = payload.detail;
-        }
-
-        return next;
-      });
+      setProgress(prev => accumulateProgress(prev, payload));
     });
     return () => { unsub(); };
   }, [sessionId, fetchSession]);

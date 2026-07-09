@@ -24,11 +24,17 @@ import { ActiveResearchView } from './ActiveResearchView';
 import { CompletedResearchView } from './CompletedResearchView';
 
 import { researchRequest } from './researchRequest';
+import { getBridge } from '../../utils/bridge';
+import { accumulateProgress } from '../../hooks/useProgressAccumulator';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBoundary from '../ui/ErrorBoundary';
 
-const bridge = (): any => (window as any).__bridge;
+const getActiveBridge = (): any => {
+  const b = getBridge();
+  if (!b) throw new Error('Bridge not available');
+  return b;
+};
 
 /* ── Filter tab definitions ── */
 const FILTER_TABS: { id: ResearchDashFilter; labelKey: string }[] = [
@@ -153,53 +159,19 @@ export function ResearchDashboard(): React.ReactElement {
 
     const mergeProgress = (info: any) => {
       if (cancelled) return;
-      // First progress event for a session implies the backend has finished
-      // saveSession (PipelineEngine emits 'Starting pipeline...' right after).
-      // Refresh once so the new session shows up in the task list and the
-      // active view's selectedSession resolves, ending the bare-spinner state.
       const sid = info?.sessionId;
       if (sid && typeof sid === 'string' && !sessionFirstLoadDoneRef.current.has(sid)) {
         sessionFirstLoadDoneRef.current.add(sid);
         loadSessions();
       }
 
-      setProgress(prev => {
-        const next = { ...prev, version: prev.version + 1 };
-
-        // Phase event: backend sends { type: 'phase', phase: { name, index, total, subIndex?, subTotal? }, detail }
-        if (info?.type === 'phase' && info?.phase) {
-          const existing = [...next.phaseEvents];
-          const idx = existing.findIndex(e => e.phase.name === info.phase.name);
-          const entry = { phase: info.phase, detail: info.detail };
-          if (idx >= 0) {
-            existing[idx] = entry;
-          } else {
-            existing.push(entry);
-          }
-          next.phaseEvents = existing;
-        }
-
-        if (info?.dimensions) next.dimensions = info.dimensions;
-        if (info?.sections) next.sections = info.sections;
-        if (info?.toolCallCount != null) next.toolCallCount = info.toolCallCount;
-        if (info?.detail) next.latestDetail = info.detail;
-        if (info?.stage) next.stage = info.stage;
-        if (info?.warnings?.length) {
-          next.warnings = [...new Set([...next.warnings, ...info.warnings])];
-        }
-        // Semantic progress snapshot (P2-11) — overwrite with latest from engine
-        if (info?.semanticProgress) next.semanticProgress = info.semanticProgress;
-        if (info?.directionHint) next.directionHint = info.directionHint;
-        if (info?.directionDescription != null) next.directionDescription = info.directionDescription;
-
-        return next;
-      });
+      setProgress(prev => accumulateProgress(prev, info));
     };
 
     // Dedicated channel from ResearchWindowBridge (standalone research window)
-    const unsubDedicated = bridge().on('research.progress', mergeProgress);
+    const unsubDedicated = getActiveBridge().on('research.progress', mergeProgress);
     // Generic progress channel from ChatWindowBridge (chat-initiated research)
-    const unsubGeneric = bridge().on('progress', (event: any) => {
+    const unsubGeneric = getActiveBridge().on('progress', (event: any) => {
       if (cancelled) return;
       if (event?.type === 'research_progress' && event?.info) {
         mergeProgress(event.info);
@@ -210,7 +182,7 @@ export function ResearchDashboard(): React.ReactElement {
       }
     });
 
-    const unsubCompleted = bridge().on('research.completed', async (payload: any) => {
+    const unsubCompleted = getActiveBridge().on('research.completed', async (payload: any) => {
       // Refresh sessions list, switch selected session to completed view
       await loadSessions();
       if (cancelled) return;
@@ -220,7 +192,7 @@ export function ResearchDashboard(): React.ReactElement {
       }
     });
 
-    const unsubPaused = bridge().on('research.paused', async (payload: any) => {
+    const unsubPaused = getActiveBridge().on('research.paused', async (payload: any) => {
       await loadSessions();
       if (cancelled) return;
       // I2 UI side: surface pause visibly. Previously only refreshed sessions
@@ -232,7 +204,7 @@ export function ResearchDashboard(): React.ReactElement {
       }
     });
 
-    const unsubError = bridge().on('research.error', async (payload: any) => {
+    const unsubError = getActiveBridge().on('research.error', async (payload: any) => {
       await loadSessions();
       if (cancelled) return;
       // C1: surface error visibly to user. Previously only switched view silently —
