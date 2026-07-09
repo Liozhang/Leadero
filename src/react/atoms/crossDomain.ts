@@ -3,6 +3,7 @@
  */
 
 import { atom } from 'jotai';
+import type { CrossDomainReport } from '../../types/crossdomain';
 
 export const cdSessionsAtom = atom<Array<{
   id: string; title: string; status: string;
@@ -16,7 +17,7 @@ export const cdMessagesAtom = atom<Array<{
   messageType: string; metadata?: Record<string, unknown>; createdAt: number;
 }>>([]);
 
-export const cdReportAtom = atom<Record<string, unknown> | null>(null);
+export const cdReportAtom = atom<CrossDomainReport | null>(null);
 
 export const cdAnalysisPhaseAtom = atom<'input' | 'analyzing' | 'report' | 'discussion'>('input');
 

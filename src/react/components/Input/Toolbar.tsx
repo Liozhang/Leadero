@@ -124,8 +124,9 @@ export function Toolbar(_props: ToolbarProps) {
   function closeAndRefocus() {
     setDropdownOpen(false);
     // Return focus to textarea after toolbar interaction
-    const textarea = dropdownRef.current?.closest('.leadero-root')?.querySelector<HTMLTextAreaElement>('.chat-input')
-      || document.querySelector<HTMLTextAreaElement>('.chat-input');
+    const root = dropdownRef.current?.closest('.leadero-root');
+    const textarea = (root?.querySelector('.chat-input') as HTMLTextAreaElement | null)
+      || (document.querySelector('.chat-input') as HTMLTextAreaElement | null);
     textarea?.focus();
   }
 

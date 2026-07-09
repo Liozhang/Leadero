@@ -31,6 +31,7 @@ import {
 import { resetMessageUIStateAtom } from '../atoms/messageUIState';
 import { readerItemAtom } from '../atoms/reader';
 import { useLeaderoAPI } from './useLeaderoAPI';
+import type { LeaderoAPI } from '../../bridge/types';
 import { useClipboard } from './useClipboard';
 import { sendToBackend, onBackendEvent } from '../utils/bridge';
 import { createSession } from '../utils/sessionHelpers';
@@ -434,7 +435,12 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         await Promise.all(
           uniqueIds.map(async (id) => {
             try {
-              const info = await api.graph.getItemInfo(id);
+              // FIXME: api.graph.getItemInfo is not in LeaderoAPI type — backend
+              // method missing; this branch is effectively dead (throws → caught
+              // below, marker left unresolved). Typed via local cast until API added.
+              const info = await (api as LeaderoAPI & {
+                graph?: { getItemInfo(id: number): Promise<{ date?: string; firstCreator?: string; title?: string } | null> };
+              }).graph?.getItemInfo(id);
               if (info) {
                 const year = (info.date || "").match(/\d{4}/)?.[0] || "";
                 const author = info.firstCreator || info.title?.slice(0, 30) || `Item ${id}`;
@@ -555,8 +561,19 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
 
   const handleSearch = async (query: string) => {
     try {
-      const results = await api.chat.searchMessages(activeSession, query) || [];
-      setSearchResults(Array.isArray(results) ? results : []);
+      const messages = await api.chat.searchMessages(activeSession, query) || [];
+      // Map ChatMessage[] → SearchResult[] (the atom/ResultList shape).
+      const sessionTitle = sessions.find((s) => s.id === activeSession)?.title || '';
+      const results = (Array.isArray(messages) ? messages : []).map((m) => ({
+        sessionId: m.sessionId,
+        sessionTitle,
+        messageId: m.id,
+        matchSnippet: m.content.slice(0, 120),
+        matchRole: m.role,
+        matchTimestamp: m.timestamp,
+        score: 1,
+      }));
+      setSearchResults(results);
       setMatchIndex(results.length > 0 ? 0 : -1);
     } catch {
       setSearchResults([]);

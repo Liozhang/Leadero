@@ -26,7 +26,8 @@ import type {
 } from 'd3-force';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../../graphConstants';
 import { useForceGraphInteraction } from '../../../hooks/useForceGraphInteraction';
-import { FluentMessageId, getString } from '../../../utils/locale';
+import { getString } from '../../../utils/locale';
+import type { FluentMessageId } from '../../../../../typings/i10n';
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
