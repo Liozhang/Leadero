@@ -1944,6 +1944,12 @@ discovery-error-close = 關閉
 discovery-entity-menu = 實體操作
 discovery-entity-card-menu = 實體操作
 
+# ── Entity Tracking ──
+entity-check-updates = 檢查更新
+entity-new-papers = 發現 { $count } 篇新論文
+entity-no-new-papers = 無新論文
+entity-check-error = 檢查更新失敗
+
 # ── Toolbar Tooltips ──
 toolbar-agent-trigger-desc = AI Agent 選擇器 — { $name }
 
@@ -2138,6 +2144,19 @@ discovery-field-deadline = 截止日期
 discovery-field-amount = 資助金額
 discovery-field-program-code = 項目編號
 
+# Discovery entity tracking fields
+discovery-field-orcid = ORCID iD
+discovery-field-orcid-placeholder = 0000-0001-XXXX-XXXX
+discovery-field-orcid-validating = 驗證中...
+discovery-field-orcid-not-found = ORCID 未找到
+discovery-field-orcid-invalid = ORCID 格式無效
+discovery-field-openalex-author = OpenAlex 作者 ID
+discovery-field-openalex-author-placeholder = A5023888390
+discovery-field-openalex-institution = OpenAlex 機構 ID
+discovery-field-openalex-institution-placeholder = I40233095
+discovery-field-openalex-not-found = OpenAlex ID 未找到
+discovery-entity-tracking = 外部數據源標識
+
 # Discovery activity types
 discovery-activity-discovery = 發現
 discovery-activity-milestone = 里程碑
@@ -2145,6 +2164,7 @@ discovery-activity-relation = 關係
 discovery-activity-insight = 洞察
 discovery-activity-update = 更新
 discovery-activity-error = 錯誤
+discovery-activity-new-publication = 新發表
 
 # Discovery relation types
 discovery-relation-works_at = 任職於

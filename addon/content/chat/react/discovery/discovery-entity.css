@@ -502,3 +502,30 @@
   color: var(--accent-red);
   margin-left: var(--space-2);
 }
+
+/* ── Entity tracking status ── */
+.leadero-root .entity-tracking-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--fill-quinary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.leadero-root .tracking-source {
+  text-transform: capitalize;
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+.leadero-root .tracking-last-seen {
+  color: var(--text-secondary);
+}
+
+.leadero-root .tracking-error {
+  color: var(--accent-red);
+  font-weight: bold;
+}

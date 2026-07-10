@@ -352,7 +352,7 @@ class DomainEntityStore {
 
       const rows = await queryPlain(
         `SELECT * FROM leadero_domain_entities WHERE domain_id = ? AND entity_type = ? AND name = ? ORDER BY id DESC LIMIT 1`,
-        [payload.domainId, payload.entityType, payload.name],
+        [payload.domainId, entityType, payload.name],
       );
       return rows[0];
     });

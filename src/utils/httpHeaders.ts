@@ -5,6 +5,6 @@
 
 export const LEADERO_HTTP_HEADERS: Record<string, string> = {
   "X-Plugin-Name": "leadero",
-  "X-Leadero-Version": __buildVersion__,
+  "X-Leadero-Version": typeof __buildVersion__ !== 'undefined' ? __buildVersion__ : '',
   "X-Addon-ID": "leadero@leadero.dev",
 };

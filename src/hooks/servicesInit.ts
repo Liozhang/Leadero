@@ -34,6 +34,7 @@ import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import ProtocolStore from "../core/protocol/ProtocolStore";
 import PipelineStore from "../core/protocol/PipelineStore";
 import { getPref, getPrefDynamic } from "../utils/prefs";
+import { entityTracker } from "../core/entityTracking";
 
 export async function servicesInit(): Promise<void> {
 
@@ -66,6 +67,7 @@ export async function servicesInit(): Promise<void> {
     "BeallsListSchema",
     "ProtocolSchema",
     "AuditSchema",
+    "EntityTracker",
   ];
 
   // F1: Recover stale 'mining' domains left from a previous unclean shutdown.

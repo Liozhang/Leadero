@@ -371,6 +371,13 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        // === Entity Tracking ===
+        case 'entityTracker.check': {
+          const { entityTracker } = await import('../../core/entityTracking');
+          result = await entityTracker.check(payload?.entityId);
+          break;
+        }
+
         // === URL / URI opening (runs in XUL context) ===
         case 'discovery.openUrl': {
           if (payload?.url) {
@@ -383,6 +390,22 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           if (payload?.uri) {
             Zotero.launchURL(payload.uri);
             result = true;
+          }
+          break;
+        }
+        case 'discovery.importArticle': {
+          const { article } = payload;
+          if (!article) { error = 'article is required'; break; }
+          try {
+            const item = new (Zotero as any).Item('journalArticle');
+            if (article.title) item.setField('title', article.title);
+            if (article.doi) item.setField('DOI', article.doi);
+            if (article.abstract) item.setField('abstractNote', article.abstract);
+            if (article.url) item.setField('url', article.url);
+            await item.saveTx();
+            result = { imported: true, itemId: item.id };
+          } catch (e: any) {
+            error = e.message || String(e);
           }
           break;
         }

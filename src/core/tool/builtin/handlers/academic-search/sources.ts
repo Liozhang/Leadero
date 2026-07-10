@@ -140,6 +140,47 @@ export async function searchCrossRef(
 
 // ─── OpenAlex ───────────────────────────────────────────────────────
 
+function mapOpenAlexWork(work: any): any {
+  const authors = (work.authorships || [])
+    .map((a: any) => a.author?.display_name || a.author?.name || "")
+    .filter(Boolean)
+    .join(", ");
+
+  let abstract = "";
+  if (work.abstract_inverted_index) {
+    const words: { word: string; pos: number }[] = [];
+    for (const [word, positions] of Object.entries(work.abstract_inverted_index) as [string, number[]][]) {
+      for (const pos of positions) words.push({ word, pos });
+    }
+    words.sort((a, b) => a.pos - b.pos);
+    abstract = words.map(w => w.word).join(" ");
+  }
+
+  return {
+    title: work.title || "",
+    authors,
+    year: work.publication_year || "",
+    abstract,
+    doi: work.doi || "",
+    url: work.id ? `https://openalex.org/works/${work.id.replace("https://openalex.org/", "")}` : "",
+    oaUrl: work.open_access?.oa_url || "",
+    pdfUrl: work.open_access?.oa_url || "",
+    citationCount: work.cited_by_count ?? 0,
+    source: "openalex" as const,
+    containerTitle: work.primary_location?.source?.display_name || undefined,
+    journalName: work.primary_location?.source?.display_name || undefined,
+    issn: (work.primary_location?.source?.issn || [])[0] || undefined,
+    volume: work.biblio?.volume || undefined,
+    issue: work.biblio?.issue || undefined,
+    pages: work.biblio?.first_page
+      ? (work.biblio?.last_page
+          ? `${work.biblio.first_page}-${work.biblio.last_page}`
+          : work.biblio.first_page)
+      : undefined,
+    publicationType: work.type || undefined,
+  };
+}
+
 export async function searchOpenAlex(args: {
   query: string;
   year?: string;
@@ -197,46 +238,7 @@ export async function searchOpenAlex(args: {
     const data = JSON.parse(result.body);
     const results = data.results || [];
 
-    const articles = results.map((work: any) => {
-      const authors = (work.authorships || [])
-        .map((a: any) => a.author?.display_name || a.author?.name || "")
-        .filter(Boolean)
-        .join(", ");
-
-      let abstract = "";
-      if (work.abstract_inverted_index) {
-        const words: { word: string; pos: number }[] = [];
-        for (const [word, positions] of Object.entries(work.abstract_inverted_index) as [string, number[]][]) {
-          for (const pos of positions) words.push({ word, pos });
-        }
-        words.sort((a, b) => a.pos - b.pos);
-        abstract = words.map(w => w.word).join(" ");
-      }
-
-      return {
-        title: work.title || "",
-        authors,
-        year: work.publication_year || "",
-        abstract,
-        doi: work.doi || "",
-        url: work.id ? `https://openalex.org/works/${work.id.replace("https://openalex.org/", "")}` : "",
-        oaUrl: work.open_access?.oa_url || "",
-        pdfUrl: work.open_access?.oa_url || "",
-        citationCount: work.cited_by_count ?? 0,
-        source: "openalex" as const,
-        containerTitle: work.primary_location?.source?.display_name || undefined,
-        journalName: work.primary_location?.source?.display_name || undefined,
-        issn: (work.primary_location?.source?.issn || [])[0] || undefined,
-        volume: work.biblio?.volume || undefined,
-        issue: work.biblio?.issue || undefined,
-        pages: work.biblio?.first_page
-          ? (work.biblio?.last_page
-              ? `${work.biblio.first_page}-${work.biblio.last_page}`
-              : work.biblio.first_page)
-          : undefined,
-        publicationType: work.type || undefined,
-      };
-    });
+    const articles = results.map((work: any) => mapOpenAlexWork(work));
 
     return {
       total: data.meta?.count || results.length,
@@ -246,6 +248,95 @@ export async function searchOpenAlex(args: {
     };
   } catch (e: any) {
     return { error: `OpenAlex search failed: ${e.message}`, total: 0, articles: [], source: "openalex" };
+  }
+}
+
+// ─── OpenAlex: Author Works (by ID) ─────────────────────────────────
+
+export async function searchOpenAlexByAuthor(args: {
+  authorId: string;
+  since?: Date;
+  maxResults?: number;
+}): Promise<{ articles: any[]; total: number; source: string }> {
+  const maxResults = Math.min(args.maxResults ?? 25, 25);
+  try {
+    const filterParts: string[] = [`author.id:${args.authorId}`];
+    if (args.since) {
+      filterParts.push(`from_publication_date:${args.since.toISOString().slice(0, 10)}`);
+    }
+
+    let url = `https://api.openalex.org/works?filter=${filterParts.join(',')}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type`;
+
+    const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+    if (openalexKey) url += `&mailto=${encodeURIComponent(openalexKey)}`;
+
+    const result = await httpJsonGet(url);
+    if (!result.ok) {
+      return { articles: [], total: 0, source: "openalex" };
+    }
+
+    const data = JSON.parse(result.body);
+    const results = data.results || [];
+
+    const articles = results.map((work: any) => mapOpenAlexWork(work));
+    return { articles, total: data.meta?.count || results.length, source: "openalex" };
+  } catch (e: any) {
+    return { articles: [], total: 0, source: "openalex" };
+  }
+}
+
+// ─── OpenAlex: Institution Works (by ID) ─────────────────────────────
+
+export async function searchOpenAlexWorksByInstitution(args: {
+  institutionId: string;
+  since?: Date;
+  maxResults?: number;
+}): Promise<{ articles: any[]; total: number; source: string }> {
+  const maxResults = Math.min(args.maxResults ?? 25, 25);
+  try {
+    const filterParts: string[] = [`author_institutions.id:${args.institutionId}`];
+    if (args.since) {
+      filterParts.push(`from_publication_date:${args.since.toISOString().slice(0, 10)}`);
+    }
+
+    let url = `https://api.openalex.org/works?filter=${filterParts.join(',')}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type`;
+
+    const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+    if (openalexKey) url += `&mailto=${encodeURIComponent(openalexKey)}`;
+
+    const result = await httpJsonGet(url);
+    if (!result.ok) {
+      return { articles: [], total: 0, source: "openalex" };
+    }
+
+    const data = JSON.parse(result.body);
+    const results = data.results || [];
+
+    const articles = results.map((work: any) => mapOpenAlexWork(work));
+    return { articles, total: data.meta?.count || results.length, source: "openalex" };
+  } catch (e: any) {
+    return { articles: [], total: 0, source: "openalex" };
+  }
+}
+
+// ─── OpenAlex: Single Work by DOI ─────────────────────────────────────
+
+export async function searchOpenAlexByDoi(args: {
+  doi: string;
+}): Promise<any | null> {
+  try {
+    let url = `https://api.openalex.org/works/doi:${encodeURIComponent(args.doi)}?select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type`;
+
+    const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+    if (openalexKey) url += `&mailto=${encodeURIComponent(openalexKey)}`;
+
+    const result = await httpJsonGet(url);
+    if (!result.ok) return null;
+
+    const data = JSON.parse(result.body);
+    return mapOpenAlexWork(data);
+  } catch {
+    return null;
   }
 }
 
