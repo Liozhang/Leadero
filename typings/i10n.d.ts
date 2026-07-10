@@ -819,6 +819,7 @@ export type FluentMessageId =
   | 'hub-search-mode-semantic'
   | 'hub-sidebar-task'
   | 'hub-sidebar-topic'
+  | 'hub-tab-brain'
   | 'hub-tab-graph'
   | 'hub-tab-research'
   | 'hub-tab-search'

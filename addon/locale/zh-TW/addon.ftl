@@ -2485,6 +2485,7 @@ hub-tab-search = 搜尋
 hub-tab-research = 研究
 hub-tab-tracking = 追蹤
 hub-tab-stats = 統計
+hub-tab-brain = 學術腦
 hub-search-mode-semantic = 語意檢索
 hub-search-mode-literature = 文獻搜尋
 hub-placeholder-pending = { $name } — 待後續階段接入

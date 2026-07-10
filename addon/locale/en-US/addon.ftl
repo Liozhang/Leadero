@@ -2554,6 +2554,7 @@ hub-tab-search = Search
 hub-tab-research = Research
 hub-tab-tracking = Tracking
 hub-tab-stats = Stats
+hub-tab-brain = Academic Brain
 hub-search-mode-semantic = Semantic Search
 hub-search-mode-literature = Literature
 hub-placeholder-pending = { $name } — to be integrated in later phases
