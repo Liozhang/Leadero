@@ -195,6 +195,41 @@ class CASSStore {
   }
 
   /**
+   * Batch lookup full CASS records by ISSN/eISSN. Each DB record is keyed by
+   * BOTH its normalized issn and eissn. Returns Map<normalizedIssn, CASSRecord>.
+   * Used by literature search enrichment.
+   */
+  async batchLookupByIssn(
+    issns: string[],
+    year?: number
+  ): Promise<Map<string, CASSRecord>> {
+    const result = new Map<string, CASSRecord>();
+    if (!issns || issns.length === 0) return result;
+
+    const targetYear = year ?? await this.getLatestYear();
+    if (!targetYear) return result;
+
+    const normalized = [...new Set(issns.map(s => normalizeISSN(s)).filter(Boolean))];
+    if (normalized.length === 0) return result;
+
+    for (let i = 0; i < normalized.length; i += BATCH_SIZE) {
+      const batch = normalized.slice(i, i + BATCH_SIZE);
+      const placeholders = batch.map(() => '?').join(',');
+      const rows = await queryPlain(
+        `SELECT * FROM leadero_cass_quartiles
+         WHERE cass_year = ? AND (issn IN (${placeholders}) OR eissn IN (${placeholders}))`,
+        [targetYear, ...batch, ...batch],
+      );
+      for (const row of rows) {
+        const rec = this.toRecord(row);
+        if (rec.issn) result.set(normalizeISSN(rec.issn), rec);
+        if (rec.eissn) result.set(normalizeISSN(rec.eissn), rec);
+      }
+    }
+    return result;
+  }
+
+  /**
    * Get the total number of CASS records for a given year.
    */
   async getCount(year?: number): Promise<number> {

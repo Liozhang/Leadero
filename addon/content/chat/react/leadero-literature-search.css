@@ -50,8 +50,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--fill-secondary);
+  background: var(--material-sidepane);
   border-radius: var(--radius-md);
+  border: 1px solid var(--fill-quarternary);
 }
 
 .leadero-root .lit-filter-group {
@@ -131,7 +132,7 @@
 
 .leadero-root .lit-toast {
   padding: var(--space-2-5) var(--space-4);
-  background: var(--fill-secondary);
+  background: var(--fill-quarternary);
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
@@ -241,6 +242,64 @@
 
 .leadero-root .lit-result-citations {
   color: var(--accent-yellow-text);
+}
+
+.leadero-root .lit-result-if {
+  font-weight: 500;
+}
+
+.leadero-root .lit-result-if strong {
+  color: var(--fill-primary);
+  font-weight: 600;
+}
+
+.leadero-root .lit-result-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-bottom: var(--space-1);
+}
+
+/* JCR/CAS 分区徽章 —— 蓝色 alpha 阶梯，Q1/一区最深 → Q4/四区最浅 */
+.leadero-root .lit-tag-jcr.lit-tag-q1,
+.leadero-root .lit-tag-cass.cass-1 {
+  background: var(--accent-blue);
+  color: var(--text-on-accent);
+}
+
+.leadero-root .lit-tag-jcr.lit-tag-q2,
+.leadero-root .lit-tag-cass.cass-2 {
+  background: var(--accent-blue-strong);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-jcr.lit-tag-q3,
+.leadero-root .lit-tag-cass.cass-3 {
+  background: var(--accent-blue-medium);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-jcr.lit-tag-q4,
+.leadero-root .lit-tag-cass.cass-4 {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-top {
+  background: var(--accent-orange-bg);
+  color: var(--accent-orange);
+}
+
+.leadero-root .lit-tag-warning {
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+}
+
+.leadero-root .lit-result-category {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  opacity: var(--opacity-secondary);
 }
 
 .leadero-root .lit-result-doi {

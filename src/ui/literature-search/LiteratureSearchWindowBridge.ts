@@ -15,6 +15,66 @@ import type { ImportResult } from '../../types/literatureSearch';
 import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
 const { callSearchAPI, deduplicateArticles, importArticle: doImportArticle } = academicSearch;
 
+/**
+ * Enrich articles with journal quality metrics (JCR/CASS/Warning) from the
+ * builtin DB. Mutates each article in place, attaching jif / jcrQuartile /
+ * cassQuartile / cassCategory / cassIsTop / warningLevel when matched.
+ *
+ * Lookup key: ISSN (normalized) for JCR/CASS, journal name (normalized) for
+ * Warning (warning table has no ISSN). Articles without issn are skipped for
+ * JCR/CASS (accepted miss rate, see spec §2.2).
+ *
+ * Failure is silent: metrics are an enhancement and must never break the main
+ * search. All store errors are swallowed.
+ *
+ * Exported + exposed via testAccess for integration testing.
+ */
+export async function enrichJournalMetrics(articles: any[]): Promise<void> {
+  try {
+    const { default: JCRStore } = await import('../../core/data/JCRStore');
+    const { default: CASSStore } = await import('../../core/data/CASSStore');
+    const { default: WarningListStore } = await import('../../core/data/WarningListStore');
+
+    const normIssn = (s: string) => s.replace(/[-\s]/g, '').toUpperCase();
+    const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toUpperCase();
+
+    const issns = articles.map(a => a?.issn).filter(Boolean);
+    const names = articles
+      .map(a => (a?.journalName || a?.containerTitle || '').trim())
+      .filter(Boolean);
+    if (issns.length === 0 && names.length === 0) return;
+
+    const [jcrMap, cassMap, warningMap] = await Promise.all([
+      issns.length ? JCRStore.batchLookupByIssn(issns) : Promise.resolve(new Map()),
+      issns.length ? CASSStore.batchLookupByIssn(issns) : Promise.resolve(new Map()),
+      names.length ? WarningListStore.batchLookupWarnings(names) : Promise.resolve(new Map()),
+    ]);
+
+    for (const a of articles) {
+      if (!a) continue;
+      const issnKey = a.issn ? normIssn(a.issn) : '';
+      const nameKey = normName(a.journalName || a.containerTitle || '');
+
+      const jcr = issnKey ? jcrMap.get(issnKey) : undefined;
+      const cass = issnKey ? cassMap.get(issnKey) : undefined;
+      const warn = nameKey ? warningMap.get(nameKey) : undefined;
+
+      if (jcr) {
+        a.jif = jcr.jif ?? undefined;
+        a.jcrQuartile = jcr.jif_quartile ?? undefined;
+      }
+      if (cass) {
+        a.cassQuartile = cass.major_quartile ?? undefined;
+        a.cassCategory = cass.major_category ?? undefined;
+        a.cassIsTop = cass.is_top === true;
+      }
+      if (warn) a.warningLevel = warn.warning_level ?? undefined;
+    }
+  } catch {
+    // metrics are enhancement; never fail the search
+  }
+}
+
 export class LiteratureSearchWindowBridge extends BaseWindowBridge {
   // Simple abort signal (AbortController may not exist in XUL context).
   // Mirrors UsageWindowBridge._profileAbortController pattern.
@@ -78,18 +138,28 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
           // Deduplicate by DOI, then title
           const deduped = deduplicateArticles(allArticles);
 
+          // Enrich with journal metrics (JCR/CASS/Warning)
+          await enrichJournalMetrics(deduped);
+
           // Map to UI-friendly format
           result = deduped.slice(0, maxResults).map((a: any) => ({
             title: a.title || '',
             authors: a.authors || '',
-            journal: a.journal || '',
+            journal: a.journalName || a.containerTitle || '',
             year: a.year || '',
             doi: a.doi || '',
+            issn: a.issn || '',
             citationCount: a.citationCount ?? a.citations ?? 0,
             pdfUrl: a.pdfUrl || a.pdf_url || '',
             isOpenAccess: a.isOpenAccess || a.openAccess || false,
             abstract: a.abstract || '',
             source: a.source || '',
+            jif: a.jif,
+            jcrQuartile: a.jcrQuartile,
+            cassQuartile: a.cassQuartile,
+            cassCategory: a.cassCategory,
+            cassIsTop: a.cassIsTop,
+            warningLevel: a.warningLevel,
           }));
           break;
         }

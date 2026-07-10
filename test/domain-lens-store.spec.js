@@ -140,6 +140,7 @@ describe('DomainLensStore: contradictions + annotations', function () {
     await Zotero.DB.queryAsync(`DELETE FROM leadero_external_sources`);
     await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
 
+
     ({ default: store } = await import(
       '../src/core/brain/domainLens/DomainLensStore.js'
     ));

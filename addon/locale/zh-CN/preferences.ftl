@@ -705,3 +705,27 @@ pref-api-key-wiley-placeholder =
 # ========== 子 agent 并发上限 ==========
 pref-agent-subagent-max-concurrent-label = 最大并发子 agent
 pref-agent-subagent-max-concurrent-desc = 同时运行子 agent 的数量上限（1-10），同时限制 AI 请求并发。默认：3。
+
+# ========== PDF 下载 ==========
+pref-pdf-download-title = PDF 下载
+pref-pdf-download-publishers-status = 出版商直链：已配置 { $count } 个
+pref-pdf-download-batch-workers-label = 批量下载并发数
+pref-pdf-download-institutional = 机构访问
+pref-institutional-webvpn-title = WebVPN
+pref-institutional-webvpn-school-label = 学校
+pref-institutional-webvpn-login = 登录
+pref-institutional-webvpn-logout = 登出
+pref-institutional-carsi-title = CARSI
+pref-institutional-carsi-idp-label = 机构
+pref-institutional-carsi-login = 登录
+pref-institutional-carsi-logout = 登出
+pref-institutional-ezproxy-title = EZproxy
+pref-institutional-ezproxy-url-label = URL
+pref-institutional-ezproxy-login = 登录
+pref-institutional-ezproxy-logout = 登出
+pref-institutional-login-success = { $type } 登录成功
+pref-institutional-login-failed = { $type } 登录失败：{ $reason }
+pref-institutional-login-timeout = { $type } 登录超时
+pref-institutional-login-cancelled = { $type } 登录已取消
+pref-institutional-logout-confirm = 清除 { $type } 会话？缓存的 PDF 将被清除。
+pref-institutional-logout-success = { $type } 已登出

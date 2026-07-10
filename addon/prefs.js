@@ -227,3 +227,11 @@ pref("search.qualityMemory", "{}");
 pref("search.qualityMemory.high", "{}");
 pref("chat.search.history", "[]");
 pref("chat.input.history", "[]");
+
+// P0-B PDF 下载扩展
+pref("pdfDownload.batchWorkers", 5);
+pref("pdfDownload.autoFetch", false);
+pref("pdfDownload.publisherRateLimitMs", 2000);
+pref("institutional.webvpn.school", "");
+pref("institutional.carsi.idp", "");
+pref("institutional.ezproxy.url", "");

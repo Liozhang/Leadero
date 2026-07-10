@@ -705,3 +705,27 @@ pref-api-key-wiley-placeholder =
 # ========== Sub-agent Concurrency ==========
 pref-agent-subagent-max-concurrent-label = Max Concurrent Sub-agents
 pref-agent-subagent-max-concurrent-desc = Maximum number of sub-agents running in parallel (1-10). Also limits concurrent AI requests. Default: 3.
+
+# ========== PDF Download ==========
+pref-pdf-download-title = PDF Download
+pref-pdf-download-publishers-status = Publisher direct links: { $count } configured
+pref-pdf-download-batch-workers-label = Batch download concurrency
+pref-pdf-download-institutional = Institutional Access
+pref-institutional-webvpn-title = WebVPN
+pref-institutional-webvpn-school-label = School
+pref-institutional-webvpn-login = Login
+pref-institutional-webvpn-logout = Logout
+pref-institutional-carsi-title = CARSI
+pref-institutional-carsi-idp-label = Institution
+pref-institutional-carsi-login = Login
+pref-institutional-carsi-logout = Logout
+pref-institutional-ezproxy-title = EZproxy
+pref-institutional-ezproxy-url-label = URL
+pref-institutional-ezproxy-login = Login
+pref-institutional-ezproxy-logout = Logout
+pref-institutional-login-success = { $type } login successful
+pref-institutional-login-failed = { $type } login failed: { $reason }
+pref-institutional-login-timeout = { $type } login timed out
+pref-institutional-login-cancelled = { $type } login cancelled
+pref-institutional-logout-confirm = Clear { $type } session? Cached PDFs will be cleared.
+pref-institutional-logout-success = { $type } logged out

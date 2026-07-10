@@ -8,6 +8,9 @@
 import { getPrefDynamic } from "../../utils/prefs";
 import pdfCache from "./PDFCache";
 import { queryPubMedCentral } from "./PubMedCentralClient";
+import { queryCore, queryEuropePMC } from "./PDFFinderAdditionalSources";
+import { tryPublisherDirect } from "./PDFFinderPublishers";
+import { institutionalManager } from "./PDFFinderInstitutional";
 import { queryCrossref } from "./CrossrefClient";
 import { queryElsevierTDM } from "./ElsevierTDMClient";
 import { queryWileyTDM } from "./WileyTDMClient";
@@ -32,19 +35,29 @@ export interface FindPDFOptions {
  * Verify a URL actually serves a PDF.
  * Exported as standalone function for reuse by other modules (e.g., PubMedCentralClient).
  */
-export async function verifyPdfUrl(url: string): Promise<boolean> {
+export async function verifyPdfUrl(
+  url: string,
+  userContextId?: number,
+): Promise<boolean> {
   const headers: Record<string, string> = {
     "User-Agent": "Mozilla/5.0 (compatible; Zotero/7)",
     Range: "bytes=0-4",
     ...LEADERO_HTTP_HEADERS,
   };
 
+  const httpOptions = (extra: Record<string, unknown>) => {
+    const o: Record<string, unknown> = { ...extra };
+    if (userContextId !== undefined) o.userContextId = userContextId;
+    return o;
+  };
+
   // Phase 1: HEAD check — validate Content-Type header
   try {
-    const resp = await Zotero.HTTP.request("HEAD", url, {
-      timeout: 10000,
-      headers,
-    } as any);
+    const resp = await Zotero.HTTP.request(
+      "HEAD",
+      url,
+      httpOptions({ timeout: 10000, headers }) as any,
+    );
     const ct = resp.getResponseHeader?.("content-type") || "";
     if (resp.status === 200 || resp.status === 206) {
       if (ct.includes("application/pdf")) return true;
@@ -59,11 +72,11 @@ export async function verifyPdfUrl(url: string): Promise<boolean> {
 
   // Phase 2: GET with Range — validate magic number %PDF-
   try {
-    const resp = await Zotero.HTTP.request("GET", url, {
-      timeout: 15000,
-      headers,
-      responseType: "arraybuffer",
-    } as any);
+    const resp = await Zotero.HTTP.request(
+      "GET",
+      url,
+      httpOptions({ timeout: 15000, headers, responseType: "arraybuffer" }) as any,
+    );
     const ct = resp.getResponseHeader?.("content-type") || "";
 
     if (resp.status === 200 || resp.status === 206) {
@@ -457,6 +470,12 @@ class PDFFinder {
       parallelTasks.push(queryPubMedCentral(doi).catch((): null => null));
     }
 
+    // CORE + EuropePMC (open-access aggregators, free)
+    if (doi) {
+      parallelTasks.push(queryCore(doi).catch((): null => null));
+      parallelTasks.push(queryEuropePMC(doi).catch((): null => null));
+    }
+
     if (parallelTasks.length > 0) {
       const results = await Promise.all(parallelTasks);
       const firstSuccess = results.find(r => r !== null);
@@ -475,6 +494,20 @@ class PDFFinder {
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
         return result;
+      }
+    }
+
+    // Phase 3: Publisher Direct Links（cookie 注入桥 —— P0-B InstitutionalLoginManager）
+    // 已登录机构账号时 getCookieContextId() 返回 userContextId，cookie jar 自动共享到
+    // tryPublisherDirect → verifyPdfUrl → HTTP.request（http.js:299-302 setOriginAttributes）。
+    // 未登录返回 undefined = 匿名（仅 oa_only 出版商 + OA 子集有效）。
+    if (doi) {
+      const publisherResult = await tryPublisherDirect(doi, {
+        userContextId: institutionalManager.getCookieContextId(),
+      }).catch((): null => null);
+      if (publisherResult) {
+        if (cacheKey) pdfCache.set(cacheKey, publisherResult);
+        return publisherResult;
       }
     }
 

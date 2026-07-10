@@ -1,4 +1,11 @@
 import { scanDuplicatePdfsInItem, executeDedupePlan } from "../core/zotero/attachmentDedupe";
+import {
+  institutionalManager,
+  persistCookies,
+  loadPersistedCookies,
+  detectLoginSuccess,
+  buildLoginUrl,
+} from "../core/metadata/PDFFinderInstitutional";
 import appStateManager from "../core/state/AppStateManager";
 import MemoryManager from "../core/memory/MemoryManager";
 import chatHistoryStore from "../core/memory/ChatHistoryStore";
@@ -184,6 +191,7 @@ export async function servicesInit(): Promise<void> {
       const filePickerMod = await import("../utils/filePicker");
       const planStoreMod = await import("../core/data/utils/planStore");
       const sessionMod = await import("../core/agent/DatasourceManagerSession");
+      const litSearchBridgeMod = await import("../ui/literature-search/LiteratureSearchWindowBridge");
       // Lazy imports for Plan 3 Task 13 integration tests. Loaded here (not at
       // module top) to keep servicesInit's static import surface unchanged and
       // because these modules are only needed by the test accessors below.
@@ -247,6 +255,7 @@ export async function servicesInit(): Promise<void> {
           listAuditLog: auditToolsMod.listAuditLog,
           restoreSnapshot: auditToolsMod.restoreSnapshot,
         }),
+        getEnrichJournalMetrics: () => litSearchBridgeMod.enrichJournalMetrics,
       };
     })(),
   ]);
@@ -565,6 +574,43 @@ export async function servicesInit(): Promise<void> {
     scanDuplicatePdfsInItem,
     executeDedupePlan,
   };
+
+  // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)
+  // 实例方法（startLogin/logout/restoreFromKeychain/isLoggedIn/getCookieContextId）在原型上；
+  // 独立函数（persistCookies/loadPersistedCookies/detectLoginSuccess/buildLoginUrl）挂为 own 属性。
+  (_globalThis as any).addon.institutionalLogin = Object.assign(institutionalManager, {
+    persistCookies,
+    loadPersistedCookies,
+    detectLoginSuccess,
+    buildLoginUrl,
+  });
+
+  // P0-B: 启动时异步恢复已存机构登录（无感续登，不阻塞启动）
+  // userContextId 是运行时数字、重启重置，需 restoreFromKeychain 重建容器 + 重塞 cookie。
+  // 一次只激活一种（break on first success）。
+  (async () => {
+    try {
+      const types = ["webvpn", "carsi", "ezproxy"] as const;
+      for (const type of types) {
+        const config = {
+          school: getPrefDynamic("institutional.webvpn.school") as string,
+          idp: getPrefDynamic("institutional.carsi.idp") as string,
+          url: getPrefDynamic("institutional.ezproxy.url") as string,
+        };
+        // 只恢复有配置的类型
+        if (type === "webvpn" && !config.school) continue;
+        if (type === "carsi" && !config.idp) continue;
+        if (type === "ezproxy" && !config.url) continue;
+        const ok = await institutionalManager.restoreFromKeychain(type, config);
+        if (ok) {
+          Zotero.debug(`[Leadero] Restored ${type} session from keychain`);
+          break; // 一次激活一种
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] Session restore failed: ${e}`);
+    }
+  })();
 
   registerItemDeleteObserver();
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
