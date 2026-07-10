@@ -47,22 +47,38 @@ export interface CollectionGraphData {
 
 // ── Year color interpolator (export for UI use) ────────────────────
 
+/** 年份渐变色阶（旧→蓝、中→绿、新→红）；调用方可注入 CSS 变量值以跟随主题。 */
+export interface YearColorScale {
+  old: string;
+  mid: string;
+  new: string;
+}
+
+/** 默认色阶（亮色 token 字面值）；core 层保持纯净不依赖 DOM，调用方按需注入暗色值。 */
+const DEFAULT_YEAR_COLORS: YearColorScale = {
+  old: '#2ea8e5',
+  mid: '#16a34a',
+  new: '#dc2626',
+};
+
 /**
  * Map a publication year to a color on a gradient.
- * Older → blue (#2ea8e5), middle → green (#16a34a), newer → red (#dc2626).
+ * Older → blue, middle → green, newer → red. 色阶可由调用方注入（默认亮色）。
  */
-export function yearToColor(year: number, minYear: number, maxYear: number): string {
-  if (maxYear <= minYear) return "#2ea8e5";
+export function yearToColor(
+  year: number,
+  minYear: number,
+  maxYear: number,
+  colors: YearColorScale = DEFAULT_YEAR_COLORS,
+): string {
+  if (maxYear <= minYear) return colors.old;
   const t = Math.max(0, Math.min(1, (year - minYear) / (maxYear - minYear)));
 
-  // Two-segment gradient: blue → green → red
+  // Two-segment gradient: old → mid → new
   if (t < 0.5) {
-    const s = t * 2;
-    return interpolateColor("#2ea8e5", "#16a34a", s);
-  } else {
-    const s = (t - 0.5) * 2;
-    return interpolateColor("#16a34a", "#dc2626", s);
+    return interpolateColor(colors.old, colors.mid, t * 2);
   }
+  return interpolateColor(colors.mid, colors.new, (t - 0.5) * 2);
 }
 
 function interpolateColor(a: string, b: string, t: number): string {
@@ -204,6 +220,47 @@ class CitationGraphBuilder {
     const edges = Array.from(edgeMap.values());
 
     return { nodes, edges, seedIds: seedItemIds };
+  }
+
+  /**
+   * 最近 N 天导入文库的论文图：Zotero.Search 按 dateAdded isAfter 取 item id，
+   * 复用 buildCollectionGraph 的 BFS + 共被引逻辑构建关系。
+   * 最近入库论文彼此引用稀疏，关系可能很少（数据本质，非 bug）。
+   */
+  async buildRecentGraph(days: number, maxNodes: number): Promise<PaperGraphData> {
+    const sinceMs = Date.now() - days * 86_400_000;
+    // Zotero.Search 的 dateAdded isAfter 表达式不稳定（feedTools 亦 try/catch 容忍其失败），
+    // 改为只按 itemType 搜全部 journalArticle，再用 item.dateAdded 显式过滤
+    // （item.dateAdded 是 SQL datetime 字符串，用 sqlToDate 转毫秒，同 concept 层）
+    const search = new Zotero.Search();
+    search.addCondition('itemType', 'is', 'journalArticle');
+    let allIds: number[] = [];
+    try {
+      allIds = (await search.search()) as number[];
+    } catch {
+      return { nodes: [], edges: [], seedId: 0 };
+    }
+    if (allIds.length === 0) return { nodes: [], edges: [], seedId: 0 };
+
+    const items = (await Zotero.Items.getAsync(allIds)) as any[];
+    const valid = (Array.isArray(items) ? items : items ? [items] : [])
+      .map((it) => {
+        if (!it || !it.dateAdded) return null;
+        const d = (Zotero as any).Date.sqlToDate(it.dateAdded, true);
+        return d ? { id: it.id, ts: d.getTime() } : null;
+      })
+      .filter((x): x is { id: number; ts: number } => x !== null && x.ts >= sinceMs)
+      .sort((a, b) => b.ts - a.ts);
+    const capped = valid.slice(0, maxNodes).map((v) => v.id);
+    if (capped.length === 0) return { nodes: [], edges: [], seedId: 0 };
+
+    // depth=1：最近论文引用稀疏，只取直接关系避免图爆炸
+    const graph = await this.buildCollectionGraph(capped, 1);
+    return {
+      nodes: graph.nodes,
+      edges: graph.edges,
+      seedId: capped[0] ?? 0,
+    };
   }
 
   /**

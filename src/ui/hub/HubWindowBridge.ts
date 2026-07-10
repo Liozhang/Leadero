@@ -186,7 +186,11 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
         case 'citation.buildGraph': {
           const { default: builder } = await import('../../core/citation/CitationGraphBuilder');
-          result = await builder.buildGraph(payload?.itemId, payload?.depth ?? 2);
+          if (payload?.sinceDays != null) {
+            result = await builder.buildRecentGraph(payload.sinceDays, payload?.maxNodes ?? 50);
+          } else {
+            result = await builder.buildGraph(payload?.itemId, payload?.depth ?? 2);
+          }
           break;
         }
         case 'discovery.getEntityGraph': {
