@@ -15,10 +15,12 @@
  * @module react/components/Hub/GraphPane
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { hubRequest } from '../../utils/hubBridge';
 import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
+import { GraphFilterDialog } from './graph/GraphFilterDialog';
+import { applyGraphFilter, DEFAULT_FILTER, isDefaultFilter, type GraphFilterState } from './graph/graphFilter';
 import {
   brainToUnified,
   paperToUnified,
@@ -76,16 +78,17 @@ const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
 // ── Component ──────────────────────────────────────────────────────
 
 interface Props {
-  /** 当前 domain id；cross 层用它拉 discovery 实体图。 */
-  domainId: string;
   /** 切换 Hub 功能区（「在研究中打开」用）。 */
   onSwitchFunc?: (func: HubFunc) => void;
 }
 
-export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement {
+export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
   const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(() => new Set<GraphLayer>(['concept']));
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
+  // 图谱过滤（漏斗弹窗触发；切换图层时重置）
+  const [filter, setFilter] = useState<GraphFilterState>(DEFAULT_FILTER);
+  const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [copiedNodeId, setCopiedNodeId] = useState<string | null>(null);
@@ -95,6 +98,8 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
   const reqIdRef = useRef(0);
+  // 时间窗口：最近 N 天建立的节点（concept=来源文章 dateAdded / paper=入库 dateAdded / cross=created_at）
+  const RECENT_DAYS = 30;
 
   const fetchData = useCallback(async () => {
     const myId = ++reqIdRef.current;
@@ -106,8 +111,7 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
       if (activeLayers.has('concept')) {
         tasks.push(
           hubRequest<BrainNetworkGraph>('brain.getNetwork', {
-            seedConcepts: [],
-            depth: 2,
+            sinceDays: RECENT_DAYS,
             maxNodes: 30,
           })
             .then(r => r ? brainToUnified(r.nodes ?? [], r.edges ?? []) : null)
@@ -116,11 +120,10 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
       }
 
       if (activeLayers.has('paper')) {
-        // P2b 从 domain 取 seedItem；P2 用 null 占位（builder 返回空图）。
         tasks.push(
           hubRequest<PaperGraph>('citation.buildGraph', {
-            itemId: null,
-            depth: 2,
+            sinceDays: RECENT_DAYS,
+            maxNodes: 50,
           })
             .then(r => r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null)
             .catch(() => null)
@@ -130,7 +133,8 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
       if (activeLayers.has('cross')) {
         tasks.push(
           hubRequest<EntityGraph>('discovery.getEntityGraph', {
-            domainId,
+            sinceDays: RECENT_DAYS,
+            maxNodes: 50,
           })
             .then(r => r ? domainToUnified(r.nodes ?? [], r.edges ?? []) : null)
             .catch(() => null)
@@ -150,7 +154,7 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
       // 只最新的请求清 loading，避免旧请求 finally 清掉新请求的 loading。
       if (myId === reqIdRef.current) setLoading(false);
     }
-  }, [activeLayers, domainId]);
+  }, [activeLayers]);
 
   useEffect(() => {
     void fetchData();
@@ -168,6 +172,12 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
+
+  // 过滤结果：被 dim 的节点 id / 边索引，传给 UnifiedGraphCanvas 控制透明度
+  const { dimmedNodeIds, dimmedEdgeIndices } = useMemo(
+    () => applyGraphFilter(data, filter),
+    [data, filter],
+  );
 
   const selectedNode = selectedNodeId
     ? data.nodes.find(n => n.id === selectedNodeId) ?? null
@@ -193,6 +203,8 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
       else next.add(layer);
       return next;
     });
+    // 切换图层时重置过滤（旧条件可能不适用于新图层的数据）
+    setFilter({ ...DEFAULT_FILTER });
   }, []);
 
   const isEmpty = !loading && data.nodes.length === 0;
@@ -218,6 +230,17 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
             </button>
           );
         })}
+        <button
+          type="button"
+          className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? ' has-filter' : ''}`}
+          aria-label={getString('hub-graph-filter-title')}
+          aria-pressed={filterDialogOpen}
+          onClick={() => setFilterDialogOpen(true)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+        </button>
       </div>
 
       {/* 三栏：左（节点信息+关联）| 中（Canvas）| 右（详情+操作） */}
@@ -271,13 +294,13 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
             <UnifiedGraphCanvas
               data={data}
               onNodeClick={n => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
+              dimmedNodeIds={dimmedNodeIds}
+              dimmedEdgeIndices={dimmedEdgeIndices}
             />
           )}
           {isEmpty && (
             <div className="hub-graph-empty">
-              {activeLayers.has('cross') && !domainId
-                ? getString('hub-graph-empty-select-domain')
-                : getString('hub-graph-empty')}
+              {getString('hub-graph-empty')}
             </div>
           )}
         </div>
@@ -377,6 +400,15 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
           )}
         </div>
       </div>
+
+      <GraphFilterDialog
+        open={filterDialogOpen}
+        data={data}
+        activeLayers={activeLayers}
+        filter={filter}
+        onFilterChange={setFilter}
+        onClose={() => setFilterDialogOpen(false)}
+      />
     </div>
   );
 }

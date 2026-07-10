@@ -21,7 +21,7 @@ export function HubMainArea({ func, selectedDomainId, onSwitchFunc }: { func: Hu
   return (
     <main className="hub-main">
       <div className="hub-content">
-        {mounted.has('graph') && slot(func === 'graph', <GraphPane domainId={selectedDomainId ?? ''} onSwitchFunc={onSwitchFunc} />)}
+        {mounted.has('graph') && slot(func === 'graph', <GraphPane onSwitchFunc={onSwitchFunc} />)}
         {mounted.has('search') && slot(func === 'search', <SearchPane />)}
         {mounted.has('research') && slot(func === 'research', <ResearchPane />)}
         {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard /></div>)}

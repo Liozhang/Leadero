@@ -17,7 +17,7 @@ export interface FuncConfig {
 }
 
 export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
-  graph:    { sidebar: 'topic'  },
+  graph:    { sidebar: null     },
   research: { sidebar: 'task'   },
   following: { sidebar: null     },
   search:   { sidebar: null     },
