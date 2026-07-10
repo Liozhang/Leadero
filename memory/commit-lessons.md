@@ -5,7 +5,7 @@
 
 ---
 
-## 一、反复踩坑模式（Top 19 教训）
+## 一、反复踩坑模式（Top 20 教训）
 
 ### 1. i18n 三层同步 —— 全程反复出现（30+ 次 fix）
 每次新增 UI 组件都漏一层：FTL 文件、i10n.d.ts 类型声明、Bridge LOCALE_KEYS 预取数组。
@@ -109,6 +109,18 @@ Skill→Tool/Workflow 概念重命名涉及 10+ 层级（目录、类型、i18n�
 **典型 commit**: `refactor(ui): unify 7 windows — ErrorBoundary, Bridge dedup`、`fix(usage): lift useMemo out of JSX props`、`refactor(usage): extract shared Heatmap component`
 **根因**：共享组件被 N 个窗口使用，但开发时只在一个窗口测试。
 **解决**：共享组件的 i18n key 必须 grep 所有 Bridge；CSS token 变更影响所有引用窗口。
+
+### 20. 长期分支合并的死代码清理盲区 —— merge 文件删除 vs 跨文件引用（2026-07-10）
+合并 feature/lit-search-metrics 时，master 的 `5f8191a0`（"移除未启用的 ORCID 功能"）删除了 `ORCIDClient.ts`，但并行 lens 分支引入的 `EntityTracker.ts` 正是该模块的 runtime consumer（`case 'orcid'` + `ORCIDClient.fetchWorks`，且 servicesInit/DiscoveryWindowBridge/EntityCard 多处调用）。git 3-way merge 自动采用 master 的删除（master 删、lens 未改该文件本身 → 删除是唯一状态改变，未改方不阻止，**无冲突提示**），导致 lens 的 EntityTracker/index.ts 跨文件引用悬空，2 个 tsc 错误阻断 build。
+**典型 commit**: `5f8191a0`（基于"无 runtime import"误判而删）、`3d525dee`（合并时从 lens `175a11f6` 取回 ORCIDClient.ts + spec，加回 prefApiKeys orcid pref + discovery.ts orcid 字段）
+**根因**（两层叠加）：
+1. **git 3-way merge 盲区**：只能识别"双方改了同一文件"的冲突，**无法识别"一方删文件 + 另一方代码跨文件引用该文件"的语义冲突**。删除是唯一的状态改变，未改的一方不阻止 → 自动采用删除，git 不会警告。
+2. **分支隔离视线下的死代码误判**：`5f8191a0` 判定 entityTracking"从未启用"在 master 视角下正确（那时 EntityTracker 还在 lens 分支没合并），但并行 lens 分支正写启用代码。判定"零引用/未启用"时**未考虑未合并的并行分支**。
+**解决**：
+1. 合并长期分叉分支后**必须跑完整 build 验证**——auto-merge 无冲突 ≠ 语义正确，跨文件引用断裂只有类型检查/构建能发现（本次正是 tsc 暴露了 git merge 漏掉的语义冲突）。**关键：主 `npx tsc --noEmit` 不检查 `src/react/`，react 文件由 `tsc -p tsconfig.react.json` 单独检查且是 build 链阻断点；合并验证至少跑这两步，或直接 `npm run build`**（2026-07-10 lit-search 合并后只跑主 tsc 漏了 react tsc，`ManualEntityForm.tsx` 的 `Record<EntityType,...>` 缺 7 个新维度 key 未被发现，直到 `npm run rebuild` 才暴露）。
+2. 清理"死代码"前若存在长期未合并的功能分支，先 grep 该分支的引用（或先合并分支再清理），避免清理动作被并行开发打脸。
+3. 合并暴露此类语义冲突时，**从对应分支 commit 取回被误删文件**（`git checkout <commit> -- <file>`），而非猜测重写——忠实恢复保证与原设计一致。
+4. 反向教训：`git log --all -- <path>` 能查到文件被删/被加的历史（`5f8191a0` 删、`ebac308a` 加），是定位"文件为何消失"的关键命令。
 
 ---
 

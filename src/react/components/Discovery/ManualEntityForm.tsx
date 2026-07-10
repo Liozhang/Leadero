@@ -52,6 +52,14 @@ const TRACKING_LABEL_KEYS: Record<EntityType, { orcid?: string; openalex_author?
   standard:      {},
   regulation:    {},
   grant:         {},
+  // New 7 base dimensions (no orcid/openalex tracking fields)
+  person:        {},
+  organization:  {},
+  venue:         {},
+  work:          {},
+  method:        {},
+  funding:       {},
+  policy:        {},
 };
 
 export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, onCancel }) => {
