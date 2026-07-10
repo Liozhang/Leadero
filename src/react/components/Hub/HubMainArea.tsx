@@ -4,7 +4,7 @@ import { GraphPane } from './GraphPane';
 import { SearchPane } from './SearchPane';
 import { ResearchPane } from './research/ResearchPane';
 import { UsageDashboard } from '../Usage/UsageDashboard';
-import { TrackingDashboard } from '../Tracking/TrackingDashboard';
+import { FollowingPane } from './FollowingPane';
 import { BrainPane } from './BrainPane';
 
 export function HubMainArea({ func, selectedDomainId, onSwitchFunc }: { func: HubFunc; selectedDomainId: string | null; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
@@ -25,7 +25,7 @@ export function HubMainArea({ func, selectedDomainId, onSwitchFunc }: { func: Hu
         {mounted.has('search') && slot(func === 'search', <SearchPane />)}
         {mounted.has('research') && slot(func === 'research', <ResearchPane />)}
         {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard /></div>)}
-        {mounted.has('tracking') && slot(func === 'tracking', <div className="hub-tracking-pane"><TrackingDashboard /></div>)}
+        {mounted.has('following') && slot(func === 'following', <FollowingPane />)}
         {mounted.has('brain') && slot(func === 'brain', <BrainPane />)}
       </div>
     </main>

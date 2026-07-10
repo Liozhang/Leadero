@@ -987,6 +987,21 @@ export class HubWindowBridge extends BaseWindowBridge {
           result = await store.createDomain(configPayload);
           break;
         }
+        case 'discovery.enableTracking': {
+          const { default: DiscoveryCronManager } = await import('../../core/discovery/DiscoveryCronManager');
+          const job = await DiscoveryCronManager.enableTracking(
+            payload?.domainId,
+            payload?.cronExpr,
+          );
+          result = job;
+          break;
+        }
+        case 'discovery.disableTracking': {
+          const { default: DiscoveryCronManager } = await import('../../core/discovery/DiscoveryCronManager');
+          await DiscoveryCronManager.disableTracking(payload?.domainId);
+          result = true;
+          break;
+        }
 
         case 'chat.open': {
           const chatWindowManager = (await import('../chat/ChatWindowManager')).default;

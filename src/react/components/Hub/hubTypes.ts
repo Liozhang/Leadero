@@ -6,10 +6,10 @@
  */
 
 export type HubFunc =
-  | 'graph' | 'search' | 'research' | 'tracking' | 'stats' | 'brain';
+  | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain';
 
 /** 左栏 pane 类型；null = 该功能区无左栏（搜索/统计），主窗全宽 */
-export type SidebarPane = 'topic' | 'task' | 'track' | null;
+export type SidebarPane = 'topic' | 'task' | null;
 
 export interface FuncConfig {
   /** 左栏 pane；null = 无左栏 */
@@ -19,11 +19,11 @@ export interface FuncConfig {
 export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
   graph:    { sidebar: 'topic'  },
   research: { sidebar: 'task'   },
-  tracking: { sidebar: null     },
+  following: { sidebar: null     },
   search:   { sidebar: null     },
   stats:    { sidebar: null     },
   brain:    { sidebar: null     },
 };
 
-/** 顶部 tab 顺序（6 个：图谱/搜索/研究/追踪/统计/学术脑） */
-export const HUB_TAB_ORDER: HubFunc[] = ['graph', 'search', 'research', 'tracking', 'stats', 'brain'];
+/** 顶部 tab 顺序（6 个：图谱/搜索/研究/关注/统计/学术脑） */
+export const HUB_TAB_ORDER: HubFunc[] = ['graph', 'search', 'research', 'following', 'stats', 'brain'];

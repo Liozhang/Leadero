@@ -70,13 +70,14 @@ export function BrainPane(): React.ReactElement {
               aria-selected={view === item.id}
               onClick={() => setView(item.id)}
             >
+              <item.icon />
               {getString(item.labelKey)}
             </button>
           ))}
           <div className="hub-brain-tabs-spacer" />
           {stats && (
             <span className="hub-brain-tabs-stats">
-              {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')}
+              {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
             </span>
           )}
           {extractionStatus === 'running' && (

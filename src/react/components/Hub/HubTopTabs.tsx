@@ -4,7 +4,7 @@ import type { HubFunc } from './hubTypes';
 
 const TAB_LABELS: Record<HubFunc, string> = {
   graph: 'hub-tab-graph', search: 'hub-tab-search', research: 'hub-tab-research',
-  tracking: 'hub-tab-tracking', stats: 'hub-tab-stats', brain: 'hub-tab-brain',
+  following: 'hub-tab-following', stats: 'hub-tab-stats', brain: 'hub-tab-brain',
 };
 
 export function HubTopTabs({

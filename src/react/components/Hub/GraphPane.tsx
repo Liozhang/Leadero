@@ -28,6 +28,7 @@ import {
 import type {
   GraphLayer,
   UnifiedGraphData,
+  UnifiedGraphNode,
 } from './graph/unifiedGraphTypes';
 import type { HubFunc } from './hubTypes';
 
@@ -172,6 +173,17 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
     ? data.nodes.find(n => n.id === selectedNodeId) ?? null
     : null;
 
+  // 关联节点：选中节点的邻居（去重，排除自身）
+  const relatedNodes = selectedNodeId
+    ? [...new Set(
+        data.edges
+          .filter(e => e.source === selectedNodeId || e.target === selectedNodeId)
+          .flatMap(e => (e.source === selectedNodeId ? [e.target] : [e.source]))
+      )]
+      .map(id => data.nodes.find(n => n.id === id))
+      .filter((n): n is UnifiedGraphNode => !!n)
+    : [];
+
   const toggleLayer = useCallback((layer: GraphLayer) => {
     setActiveLayers(prev => {
       // 至少保留 1 层：该层是激活态且是唯一激活层时，不允许关。
@@ -208,120 +220,162 @@ export function GraphPane({ domainId, onSwitchFunc }: Props): React.ReactElement
         })}
       </div>
 
-      {/* Canvas 区 */}
-      <div className="hub-graph-canvas-wrap">
-        {loading && (
-          <div className="hub-graph-loading">{getString('hub-graph-loading')}</div>
-        )}
-        {!loading && (
-          <UnifiedGraphCanvas
-            data={data}
-            onNodeClick={n => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
-          />
-        )}
-        {isEmpty && (
-          <div className="hub-graph-empty">
-            {activeLayers.has('cross') && !domainId
-              ? getString('hub-graph-empty-select-domain')
-              : getString('hub-graph-empty')}
-          </div>
-        )}
-      </div>
-
-      {/* 详情面板：选中节点信息 + 流转操作 */}
-      <div className="hub-graph-detail">
-        {selectedNode ? (
-          <>
-            <div className="hub-graph-detail-header">
-              <span className="hub-graph-detail-label">{selectedNode.label}</span>
-              <span className="hub-graph-detail-layer">
-                {getString('hub-graph-layer-' + selectedNode.layer)}
-              </span>
-            </div>
-            <div className="hub-graph-detail-meta">
-              {selectedNode.confidence != null && (
-                <span>{getString('hub-graph-detail-confidence')}: {Math.round(selectedNode.confidence * 100)}%</span>
-              )}
-              {selectedNode.year != null && <span>{selectedNode.year}</span>}
-            </div>
-            <div className="hub-graph-detail-actions">
-              <button
-                type="button"
-                className="hub-flow-btn"
-                onClick={() => {
-                  void navigator.clipboard.writeText(selectedNode.label).then(() => {
-                    setCopiedNodeId(selectedNode.id);
-                    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                    copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
-                  }).catch(() => {
-                    setCopiedNodeId(null);
-                  });
-                }}
-              >
-                {copiedNodeId === selectedNode.id ? getString('research-copy-success') : getString('hub-flow-copy')}
-              </button>
-              {/* 查看相关论文/跨域实体：仅 concept 节点有「展开到其他图层」语义。 */}
-              {selectedNode.layer === 'concept' && (
+      {/* 三栏：左（节点信息+关联）| 中（Canvas）| 右（详情+操作） */}
+      <div className="hub-graph-body">
+        {/* 左侧：节点信息面板（默认隐藏，选中节点后滑入） */}
+        <div className={`hub-graph-node-info${selectedNodeId ? ' visible' : ''}`}>
+          {selectedNode && (
+            <>
+              <div className="hub-graph-info-header">
+                <span className="hub-graph-info-label">{selectedNode.label}</span>
                 <button
                   type="button"
-                  className="hub-flow-btn"
-                  onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
-                >
-                  {getString('hub-flow-related-papers')}
-                </button>
-              )}
-              {selectedNode.layer === 'concept' && (
-                <button
-                  type="button"
-                  className="hub-flow-btn"
-                  onClick={() => setActiveLayers(prev => new Set(prev).add('cross'))}
-                >
-                  {getString('hub-flow-cross-entities')}
-                </button>
-              )}
-              <button
-                type="button"
-                className="hub-flow-btn"
-                onClick={() => onSwitchFunc?.('research')}
-              >
-                {getString('hub-flow-open-in-research')}
-              </button>
-              <button
-                type="button"
-                className="hub-flow-btn"
-                onClick={() => {
-                  setFlowFeedback(null);
-                  void hubRequest('discovery.createDomain', {
-                    name: selectedNode.label,
-                    seedKeywords: [selectedNode.label],
-                    scope: selectedNode.layer,
-                  })
-                    .then(() => setFlowFeedback({ type: 'success', key: 'hub-flow-add-tracking-done' }))
-                    .catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
-                }}
-              >
-                {getString('hub-flow-add-tracking')}
-              </button>
-              <button
-                type="button"
-                className="hub-flow-btn"
-                onClick={() => {
-                  setFlowFeedback(null);
-                  void hubRequest('chat.open').catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
-                }}
-              >
-                {getString('hub-flow-start-chat')}
-              </button>
-            </div>
-            {flowFeedback && (
-              <div className={`hub-flow-feedback hub-flow-feedback-${flowFeedback.type}`}>
-                {getString(flowFeedback.key)}
+                  className="hub-graph-info-close"
+                  onClick={() => setSelectedNodeId(null)}
+                  aria-label={getString('hub-graph-info-close')}
+                >×</button>
               </div>
-            )}
-          </>
-        ) : (
-          <p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>
-        )}
+              <div className="hub-graph-info-meta">
+                <span>{getString('hub-graph-layer-' + selectedNode.layer)}</span>
+                {selectedNode.confidence != null && (
+                  <span>{Math.round(selectedNode.confidence * 100)}%</span>
+                )}
+                {selectedNode.year != null && <span>{selectedNode.year}</span>}
+              </div>
+              {relatedNodes.length > 0 && (
+                <div className="hub-graph-info-related">
+                  <h4>{getString('hub-graph-info-related-nodes')}</h4>
+                  <div className="hub-graph-info-related-list">
+                    {relatedNodes.map(n => (
+                      <div
+                        key={n.id}
+                        className={`hub-graph-info-related-item${n.id === selectedNodeId ? ' active' : ''}`}
+                        onClick={() => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
+                      >
+                        {n.label}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* 中间：Canvas 区 */}
+        <div className="hub-graph-canvas-wrap">
+          {loading && (
+            <div className="hub-graph-loading">{getString('hub-graph-loading')}</div>
+          )}
+          {!loading && (
+            <UnifiedGraphCanvas
+              data={data}
+              onNodeClick={n => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
+            />
+          )}
+          {isEmpty && (
+            <div className="hub-graph-empty">
+              {activeLayers.has('cross') && !domainId
+                ? getString('hub-graph-empty-select-domain')
+                : getString('hub-graph-empty')}
+            </div>
+          )}
+        </div>
+
+        {/* 右侧：详情面板（选中节点信息 + 流转操作） */}
+        <div className="hub-graph-detail">
+          {selectedNode ? (
+            <>
+              <div className="hub-graph-detail-header">
+                <span className="hub-graph-detail-label">{selectedNode.label}</span>
+                <span className="hub-graph-detail-layer">
+                  {getString('hub-graph-layer-' + selectedNode.layer)}
+                </span>
+              </div>
+              <div className="hub-graph-detail-meta">
+                {selectedNode.confidence != null && (
+                  <span>{getString('hub-graph-detail-confidence')}: {Math.round(selectedNode.confidence * 100)}%</span>
+                )}
+                {selectedNode.year != null && <span>{selectedNode.year}</span>}
+              </div>
+              <div className="hub-graph-detail-actions">
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(selectedNode.label).then(() => {
+                      setCopiedNodeId(selectedNode.id);
+                      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                      copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
+                    }).catch(() => {
+                      setCopiedNodeId(null);
+                    });
+                  }}
+                >
+                  {copiedNodeId === selectedNode.id ? getString('research-copy-success') : getString('hub-flow-copy')}
+                </button>
+                {selectedNode.layer === 'concept' && (
+                  <button
+                    type="button"
+                    className="hub-flow-btn"
+                    onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
+                  >
+                    {getString('hub-flow-related-papers')}
+                  </button>
+                )}
+                {selectedNode.layer === 'concept' && (
+                  <button
+                    type="button"
+                    className="hub-flow-btn"
+                    onClick={() => setActiveLayers(prev => new Set(prev).add('cross'))}
+                  >
+                    {getString('hub-flow-cross-entities')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => onSwitchFunc?.('research')}
+                >
+                  {getString('hub-flow-open-in-research')}
+                </button>
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => {
+                    setFlowFeedback(null);
+                    void hubRequest('discovery.createDomain', {
+                      name: selectedNode.label,
+                      seedKeywords: [selectedNode.label],
+                      scope: selectedNode.layer,
+                    })
+                      .then(() => setFlowFeedback({ type: 'success', key: 'hub-flow-add-tracking-done' }))
+                      .catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
+                  }}
+                >
+                  {getString('hub-flow-add-tracking')}
+                </button>
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => {
+                    setFlowFeedback(null);
+                    void hubRequest('chat.open').catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
+                  }}
+                >
+                  {getString('hub-flow-start-chat')}
+                </button>
+              </div>
+              {flowFeedback && (
+                <div className={`hub-flow-feedback hub-flow-feedback-${flowFeedback.type}`}>
+                  {getString(flowFeedback.key)}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>
+          )}
+        </div>
       </div>
     </div>
   );
