@@ -6,7 +6,7 @@
  * 模式参考：src/ui/tracking/TrackingWindowBridge.ts
  */
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+import { runFullLibraryBuild } from '../../core/search/runFullLibraryBuild';
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import {
   extractSessionReport,
@@ -17,6 +17,7 @@ import { getString } from '../../utils/locale';
 import type { FluentMessageId } from '../../../typings/i10n';
 import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
 import type { ImportResult } from '../../types/literatureSearch';
+import { handleBrainMethod } from '../brain/brainHandlers';
 
 const { callSearchAPI, deduplicateArticles, importArticle: doImportArticle } = academicSearch;
 
@@ -109,7 +110,8 @@ export class HubWindowBridge extends BaseWindowBridge {
   private _profileAbortController: { aborted: boolean } | null = null;
   private buildGeneration = 0;
   private cancelGeneration = -1;
-  private _searchAbortSignal: { aborted: boolean } | null = null;
+  private _searchAbortSignal: Map<number, { aborted: boolean }> | null = null;
+  private _searchIdCounter = 0;
 
   initialize(win: Window): void {
     super.initialize(win, 'hubBridge');  // 暴露 win.__hubBridge
@@ -131,11 +133,13 @@ export class HubWindowBridge extends BaseWindowBridge {
       this._profileAbortController = null;
     }
     if (this._searchAbortSignal) {
-      this._searchAbortSignal.aborted = true;
+      for (const s of this._searchAbortSignal.values()) {
+        s.aborted = true;
+      }
+      this._searchAbortSignal.clear();
       this._searchAbortSignal = null;
     }
     this.cancelGeneration = this.buildGeneration;
-    this.destroyThrottle();
     super.destroy();
   }
 
@@ -149,13 +153,22 @@ export class HubWindowBridge extends BaseWindowBridge {
     let error: string | null = null;
 
     try {
-      switch (method) {
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
-          break;
-        }
+      // === Brain / Lens 委托（前缀匹配） ===
+      // brain.getNetwork 已在下方有专门 case（Graph concept 层），跳过委托让它走原有逻辑
+      if ((method.startsWith('brain.') || method.startsWith('lens.')) && method !== 'brain.getNetwork') {
+        const handled = await handleBrainMethod(
+          method, payload,
+          (evt: string, p: any) => this.sendNotifyToIframe(evt, p),
+          (reqId: string | number, res: any, err: string | null) =>
+            this.sendResponse(reqId, res, err, source),
+          id,
+        );
+        if (handled.result?._earlyResponse) return;
+        this.sendResponse(id, handled.result, handled.error, source);
+        return;
+      }
 
-        // === 图谱（P2：聚合 Brain/PaperGraph/Discovery） ===
+      switch (method) {
         case 'brain.getNetwork': {
           const { default: relationBuilder } = await import('../../core/brain/RelationBuilder');
           result = await relationBuilder.expandNetwork(
@@ -181,14 +194,6 @@ export class HubWindowBridge extends BaseWindowBridge {
           const engine = await getEngine();
           const sessions = await engine.listSessions('research-task');
           result = (sessions as any[]).map(toResearchSessionSummary);
-          break;
-        }
-        case 'research.getSession': {
-          const sid = payload?.sessionId;
-          if (!sid) { error = 'sessionId is required'; break; }
-          const engine = await getEngine();
-          const session = await engine.getSession(sid);
-          result = session ? toResearchSessionSummary(session) : null;
           break;
         }
         case 'research.start': {
@@ -226,7 +231,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             if (pipelineResult?.rejected || pipelineResult?.data?.error) {
               this.sendNotifyToIframe('research.error', {
                 sessionId: pipelineResult?.sessionId || sessionId,
-                error: pipelineResult?.data?.error || 'Pipeline failed (no error detail)',
+                error: pipelineResult?.data?.error || getString('research-pipeline-failed'),
               });
               return;
             }
@@ -246,7 +251,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { sessionId, error: e.message || String(e) });
+            this.sendNotifyToIframe('research.error', { sessionId, error: e.message || getString('research-pipeline-failed') });
           });
 
           return; // Skip unified sendResponse
@@ -318,28 +323,6 @@ export class HubWindowBridge extends BaseWindowBridge {
           result = { success: true };
           break;
         }
-        case 'research.reconnect': {
-          const engine = await getEngine();
-          if (engine.isRunning()) {
-            const sessions = await engine.listSessions('research-task');
-            const active = sessions.find((s: any) => s.status === 'executing');
-            if (active) {
-              this.activeResearchSessionId = active.sessionId;
-              result = { reconnected: true, sessionId: active.sessionId };
-              break;
-            }
-          }
-          result = { reconnected: false };
-          break;
-        }
-        case 'research.getReport': {
-          const sid = payload?.sessionId;
-          if (!sid) { error = 'sessionId is required'; break; }
-          const engine = await getEngine();
-          const session = await engine.getSession(sid);
-          result = extractSessionReport(session);
-          break;
-        }
         case 'research.getCollections': {
           const cols = await (Zotero as any).Collections.getByLibrary(
             (Zotero as any).Libraries.userLibraryID,
@@ -349,18 +332,6 @@ export class HubWindowBridge extends BaseWindowBridge {
             name: c.name,
             itemCount: c.getChildItems?.()?.length ?? 0,
             parentId: c.parentID ?? null,
-          }));
-          break;
-        }
-        case 'research.getSelectedItems': {
-          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-          if (!zoteroPane) { result = []; break; }
-          const items = zoteroPane.getSelectedItems();
-          if (!items) { result = []; break; }
-          result = items.map((item: any) => ({
-            id: item.id,
-            title: item.getField('title') || `#${item.id}`,
-            creators: item.getField('creators') || '',
           }));
           break;
         }
@@ -443,11 +414,6 @@ export class HubWindowBridge extends BaseWindowBridge {
           } catch (err: any) {
             error = err?.message || String(err);
           }
-          break;
-        }
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
           break;
         }
 
@@ -596,7 +562,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             listEvents({ itemId, limit: pageSize, offset }),
             countEvents(itemId),
           ]);
-          result = { items: list, events: list, total };
+          result = { items: list, total };
           break;
         }
         case 'tracking.getAllEvents': {
@@ -612,7 +578,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             }),
             countEvents(),
           ]);
-          result = { items: list, events: list, total };
+          result = { items: list, total };
           break;
         }
         case 'tracking.markEventRead': {
@@ -620,12 +586,6 @@ export class HubWindowBridge extends BaseWindowBridge {
           const { markEventRead } = await import('../../core/tracking/TrackingStore');
           await markEventRead(payload.eventId);
           result = { updated: true };
-          break;
-        }
-        case 'tracking.getUnreadCount': {
-          const itemId = Number(payload?.trackId ?? payload?.itemId);
-          const { countUnreadEvents } = await import('../../core/tracking/TrackingStore');
-          result = await countUnreadEvents(itemId || undefined);
           break;
         }
         case 'tracking.checkNow': {
@@ -748,46 +708,11 @@ export class HubWindowBridge extends BaseWindowBridge {
           const myGen = ++this.buildGeneration;
           this.cancelGeneration = myGen - 1;
 
-          (async () => {
-            try {
-              const buildResult = await PdfChunkIndexer.default.buildFullLibraryIndex(
-                (p: { current: number; total: number }) => {
-                  this.sendNotifyToIframe('semantic.buildProgress', {
-                    current: p.current,
-                    total: p.total,
-                  });
-                },
-                () => this.cancelGeneration >= myGen || this.destroyed,
-              );
-
-              const failedDetails = (buildResult.skippedDetails ?? []).filter(
-                (d: { reason: string }) => d.reason.startsWith('error:'),
-              );
-              const failedList =
-                failedDetails.length > 0
-                  ? failedDetails
-                      .slice(0, 5)
-                      .map((d: { itemId: number; reason: string }) =>
-                        `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`,
-                      )
-                      .join('\n') +
-                    (failedDetails.length > 5
-                      ? `\n  • … and ${failedDetails.length - 5} more`
-                      : '')
-                  : '';
-
-              this.sendNotifyToIframe('semantic.buildComplete', {
-                processed: buildResult.processed,
-                skipped: buildResult.skipped,
-                errors: buildResult.errors,
-                failedList,
-              });
-            } catch (e: any) {
-              this.sendNotifyToIframe('semantic.buildError', {
-                error: e.message ?? String(e),
-              });
-            }
-          })();
+          void runFullLibraryBuild(
+            PdfChunkIndexer.default,
+            (event, payload) => this.sendNotifyToIframe(event, payload),
+            () => this.cancelGeneration >= myGen || this.destroyed,
+          );
 
           return; // Skip unified sendResponse
         }
@@ -827,46 +752,11 @@ export class HubWindowBridge extends BaseWindowBridge {
           const myGen = ++this.buildGeneration;
           this.cancelGeneration = myGen - 1;
 
-          (async () => {
-            try {
-              const buildResult = await PdfChunkIndexer2.default.buildFullLibraryIndex(
-                (p: { current: number; total: number }) => {
-                  this.sendNotifyToIframe('semantic.buildProgress', {
-                    current: p.current,
-                    total: p.total,
-                  });
-                },
-                () => this.cancelGeneration >= myGen || this.destroyed,
-              );
-
-              const failedDetails = (buildResult.skippedDetails ?? []).filter(
-                (d: { reason: string }) => d.reason.startsWith('error:'),
-              );
-              const failedList =
-                failedDetails.length > 0
-                  ? failedDetails
-                      .slice(0, 5)
-                      .map((d: { itemId: number; reason: string }) =>
-                        `  • Item ${d.itemId}: ${d.reason.slice(0, 80)}`,
-                      )
-                      .join('\n') +
-                    (failedDetails.length > 5
-                      ? `\n  • … and ${failedDetails.length - 5} more`
-                      : '')
-                  : '';
-
-              this.sendNotifyToIframe('semantic.buildComplete', {
-                processed: buildResult.processed,
-                skipped: buildResult.skipped,
-                errors: buildResult.errors,
-                failedList,
-              });
-            } catch (e: any) {
-              this.sendNotifyToIframe('semantic.buildError', {
-                error: e.message ?? String(e),
-              });
-            }
-          })();
+          void runFullLibraryBuild(
+            PdfChunkIndexer2.default,
+            (event, payload) => this.sendNotifyToIframe(event, payload),
+            () => this.cancelGeneration >= myGen || this.destroyed,
+          );
 
           return; // Skip unified sendResponse
         }
@@ -924,12 +814,14 @@ export class HubWindowBridge extends BaseWindowBridge {
             'biorxiv', 'core', 'europe-pmc', 'pubmed'
           ];
 
-          // Per-request abort signal so literature.searchCancel can break
-          // the source loop early. Captured into `signal` so a cancel
-          // handler setting this._searchAbortSignal.aborted = true is
-          // observed even if a new search overwrites the field.
-          this._searchAbortSignal = { aborted: false };
-          const signal = this._searchAbortSignal;
+          // Per-request abort signals (Map) so literature.searchCancel can
+          // cancel any in-flight search even after a newer search overwrites
+          // the counter. Each search gets a unique id; the loop checks its
+          // own signal so concurrent searches don't interfere.
+          this._searchAbortSignal ??= new Map();
+          const searchId = ++this._searchIdCounter;
+          const signal: { aborted: boolean } = { aborted: false };
+          this._searchAbortSignal.set(searchId, signal);
 
           const allArticles: any[] = [];
           for (const src of sources) {
@@ -946,7 +838,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             } catch { /* skip failed source */ }
           }
 
-          this._searchAbortSignal = null;
+          this._searchAbortSignal.delete(searchId);
 
           if (signal.aborted) {
             result = { aborted: true };
@@ -961,7 +853,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             title: a.title || '',
             authors: a.authors || '',
             journal: a.journal || '',
-            year: a.year || '',
+            year: a.year ?? '',
             doi: a.doi || '',
             citationCount: a.citationCount ?? a.citations ?? 0,
             pdfUrl: a.pdfUrl || a.pdf_url || '',
@@ -973,8 +865,10 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
         case 'literature.searchCancel': {
           if (this._searchAbortSignal) {
-            this._searchAbortSignal.aborted = true;
-            this._searchAbortSignal = null;
+            for (const s of this._searchAbortSignal.values()) {
+              s.aborted = true;
+            }
+            this._searchAbortSignal.clear();
           }
           result = { cancelled: true };
           break;
