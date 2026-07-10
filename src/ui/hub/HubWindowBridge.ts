@@ -191,7 +191,12 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
         case 'discovery.getEntityGraph': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');
-          result = await store.getEntityGraph(payload?.domainId, payload?.entityType);
+          if (payload?.sinceDays != null) {
+            const sinceMs = Date.now() - payload.sinceDays * 86_400_000;
+            result = await store.getRecentEntityGraph(sinceMs, payload?.maxNodes ?? 50);
+          } else {
+            result = await store.getEntityGraph(payload?.domainId, payload?.entityType);
+          }
           break;
         }
 

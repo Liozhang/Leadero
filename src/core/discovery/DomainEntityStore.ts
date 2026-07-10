@@ -508,6 +508,70 @@ class DomainEntityStore {
     return { nodes, edges };
   }
 
+  /**
+   * 全库最近 N 天建立的实体图（跨域）。实体「建立时间」= created_at。
+   * leadero_entity_relations 强绑 domain_id，跨域实体间无关系记录 →
+   * 先按 domain_id 分组，再每组内按 name IN 查同域关系（同 getEntityGraph 模式）。
+   */
+  async getRecentEntityGraph(
+    sinceMs: number,
+    maxNodes: number,
+  ): Promise<EntityGraph> {
+    const entityRows = (await queryPlain(
+      `SELECT id, entity_type, name, confidence, domain_id
+       FROM leadero_domain_entities
+       WHERE created_at >= ?
+       ORDER BY created_at DESC
+       LIMIT ?`,
+      [sinceMs, maxNodes],
+    )) as any[];
+
+    const nodes = entityRows.map((r: any) => ({
+      id: `entity_${r.id}`,
+      type: r.entity_type as EntityType,
+      name: r.name,
+      confidence: r.confidence,
+    }));
+    if (nodes.length === 0) return { nodes: [], edges: [] };
+
+    // 按 domain 分组（关系按 domain_id 分区，只能组内查）
+    const byDomain = new Map<string, Array<{ id: string; name: string; type: string }>>();
+    for (let i = 0; i < entityRows.length; i++) {
+      const r = entityRows[i] as any;
+      const arr = byDomain.get(r.domain_id) ?? [];
+      arr.push({ id: nodes[i].id, name: nodes[i].name, type: nodes[i].type });
+      byDomain.set(r.domain_id, arr);
+    }
+
+    const edges: EntityGraph['edges'] = [];
+    for (const [domainId, group] of byDomain) {
+      const names = group.map((n) => n.name);
+      for (let i = 0; i < names.length; i += Math.floor(BATCH_SIZE / 2)) {
+        const batch = names.slice(i, i + Math.floor(BATCH_SIZE / 2));
+        const placeholders = batch.map(() => '?').join(',');
+        const relRows = (await queryPlain(
+          `SELECT * FROM leadero_entity_relations
+           WHERE domain_id = ? AND source_name IN (${placeholders}) AND target_name IN (${placeholders})`,
+          [domainId, ...batch, ...batch],
+        )) as any[];
+        for (const r of relRows) {
+          const sourceNode = group.find((n) => n.name === r.source_name && n.type === r.source_type);
+          const targetNode = group.find((n) => n.name === r.target_name && n.type === r.target_type);
+          if (sourceNode && targetNode) {
+            edges.push({
+              source: sourceNode.id,
+              target: targetNode.id,
+              relation_type: r.relation_type,
+              strength: r.strength,
+            });
+          }
+        }
+      }
+    }
+
+    return { nodes, edges };
+  }
+
   // ═══════════════════════════════════════════════════════════════
   // Activities
   // ═══════════════════════════════════════════════════════════════
