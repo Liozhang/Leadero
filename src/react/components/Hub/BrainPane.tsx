@@ -1,0 +1,119 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { getString } from '../../utils/locale';
+import { bridgeRequest } from '../../utils/bridge';
+import {
+  NAV_ITEMS,
+  bridge,
+  type ViewType,
+  type BrainStats,
+  type ExtractionProgress,
+  type ExtractionResult,
+  type ExtractionStatus,
+} from '../Brain/shared';
+import { BrainOverview } from '../Brain/tabs/BrainOverview';
+import { BrainConceptsTab } from '../Brain/tabs/BrainConceptsTab';
+import { BrainInsightsTab } from '../Brain/tabs/BrainInsightsTab';
+import { BrainLensTab } from '../Brain/tabs/BrainLensTab';
+import EmptyState from '../ui/EmptyState';
+import ErrorBoundary from '../ui/ErrorBoundary';
+
+/** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
+ *
+ * Lifts the same state as BrainDashboard (stats + extraction lifecycle) and reuses the
+ * same 4 tab components. Uses bridge() from ../Brain/shared for event subscription. */
+export function BrainPane(): React.ReactElement {
+  const [view, setView] = useState<ViewType>('overview');
+  const [stats, setStats] = useState<BrainStats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Lifted extraction state — survives tab switches
+  const [extractionStatus, setExtractionStatus] = useState<ExtractionStatus>('idle');
+  const [extractionProgress, setExtractionProgress] = useState<ExtractionProgress>({ done: 0, total: 0 });
+  const [extractionResult, setExtractionResult] = useState<ExtractionResult | null>(null);
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const result = await bridgeRequest<BrainStats>('brain.getStats');
+      if (result) setStats(result);
+    } catch { /* bridge error */ }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchStats(); }, [fetchStats]);
+
+  // Subscribe to extraction progress at pane level (survives tab switches)
+  useEffect(() => {
+    const br = bridge();
+    if (!br) return;
+
+    const unsubProgress = br.on('brain.extractionProgress', (payload: any) => {
+      setExtractionProgress({ done: payload.done, total: payload.total });
+    });
+    const unsubComplete = br.on('brain.extractionComplete', (payload: any) => {
+      setExtractionStatus('complete');
+      setExtractionResult(payload);
+      fetchStats();
+    });
+
+    return () => { unsubProgress(); unsubComplete(); };
+  }, [fetchStats]);
+
+  return (
+    <ErrorBoundary>
+      <div className="hub-brain-pane">
+        <div className="hub-brain-tabs" role="tablist">
+          {NAV_ITEMS.map(item => (
+            <button
+              key={item.id}
+              className={`hub-brain-tab${view === item.id ? ' active' : ''}`}
+              role="tab"
+              aria-selected={view === item.id}
+              onClick={() => setView(item.id)}
+            >
+              {getString(item.labelKey)}
+            </button>
+          ))}
+          <div className="hub-brain-tabs-spacer" />
+          {stats && (
+            <span className="hub-brain-tabs-stats">
+              {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')}
+            </span>
+          )}
+          {extractionStatus === 'running' && (
+            <span className="hub-brain-tabs-extraction-badge">
+              <div className="leadero-spinner leadero-spinner-sm" />
+              {extractionProgress.done}/{extractionProgress.total}
+            </span>
+          )}
+        </div>
+
+        <div className="hub-brain-content">
+          {loading ? (
+            <EmptyState icon={<div className="leadero-spinner" />}>
+              <div>{getString('common-loading')}</div>
+            </EmptyState>
+          ) : (
+            <>
+              {view === 'overview' && (
+                <BrainOverview
+                  stats={stats}
+                  onNavigate={setView}
+                  onRefresh={fetchStats}
+                  extractionStatus={extractionStatus}
+                  extractionProgress={extractionProgress}
+                  extractionResult={extractionResult}
+                  onSetExtractionStatus={setExtractionStatus}
+                  onSetExtractionProgress={setExtractionProgress}
+                  onSetExtractionResult={setExtractionResult}
+                />
+              )}
+              {view === 'concepts' && <BrainConceptsTab />}
+              {view === 'insights' && <BrainInsightsTab />}
+              {view === 'lens' && <BrainLensTab />}
+            </>
+          )}
+        </div>
+      </div>
+    </ErrorBoundary>
+  );
+}
