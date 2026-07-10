@@ -240,7 +240,7 @@
 
 /* P1 阶段工具栏无内容，用占位条占位；P2-P5 替换为真实工具按钮 */
 .leadero-root .hub-toolbar-placeholder {
-  flex: 1;
+  /* 无 flex — 继承 .hub-toolbar 的 height:44px; flex-shrink:0 */
 }
 
 /* ==================== Content Container ==================== */
