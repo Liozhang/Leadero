@@ -465,6 +465,93 @@ class AcademicBrainStore {
     return { nodes, edges };
   }
 
+  /**
+   * 最近 N 天建立的 concept 子图。概念「建立时间」= 其来源文章里最新的 dateAdded
+   * （source_item_ids 记录概念来自哪些 Zotero item）。source_item_ids 是 JSON 数组，
+   * 不能用 SQL LIKE 匹配（数字子串误匹配），必须应用层 JSON.parse 后按文章 dateAdded
+   * 过滤——同 cleanupForItems 的模式。
+   */
+  async getRecentConceptGraph(
+    sinceMs: number,
+    maxNodes: number,
+  ): Promise<BrainNetworkGraph> {
+    const rows = (await Zotero.DB.queryAsync(
+      `SELECT id, source_item_ids FROM leadero_academic_knowledge
+       WHERE status = 'active' AND is_hidden = 0 AND source_item_ids IS NOT NULL`,
+    )) as any[];
+
+    // 应用层：解析 source_item_ids，聚合 max(item.dateAdded) 为概念「最近建立时间」
+    const candidates: Array<{ id: number; createdAt: number }> = [];
+    for (const row of rows) {
+      let ids: number[] = [];
+      try {
+        ids = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
+      } catch {
+        continue; // 单条损坏不拖垮全部
+      }
+      if (ids.length === 0) continue;
+      const items = (await Zotero.Items.getAsync(ids)) as any[];
+      const valid = Array.isArray(items) ? items : items ? [items] : [];
+      let maxDate = 0;
+      for (const it of valid) {
+        if (!it || !it.dateAdded) continue;
+        // item.dateAdded 是 SQL datetime 字符串，转毫秒时间戳
+        // （同 Zotero 源码 itemTest.js:321 的 sqlToDate(item.dateAdded, true) 用法）
+        const d = (Zotero as any).Date.sqlToDate(it.dateAdded, true);
+        const ts = d ? d.getTime() : 0;
+        if (ts > maxDate) maxDate = ts;
+      }
+      if (maxDate >= sinceMs) candidates.push({ id: row.id, createdAt: maxDate });
+    }
+
+    candidates.sort((a, b) => b.createdAt - a.createdAt);
+    const topIds = candidates.slice(0, maxNodes).map((c) => c.id);
+
+    // 复用 getKnowledgeBatch 组装节点（类型干净，DRY）
+    const knowledgeMap = await this.getKnowledgeBatch(topIds);
+    const nodes: BrainNetworkNode[] = [];
+    for (const id of topIds) {
+      const k = knowledgeMap.get(id);
+      if (k) {
+        nodes.push({
+          id: k.id,
+          label: k.concept,
+          level: k.level,
+          knowledgeType: k.knowledgeType,
+          domain: k.domain,
+          confidence: k.confidence,
+        });
+      }
+    }
+
+    // 取这些节点间的关系（分批 + 双端 IN 去重）
+    const idSet = new Set(topIds);
+    const edges: BrainNetworkEdge[] = [];
+    const seenEdge = new Set<string>();
+    for (const batch of this.chunkArray(topIds, BATCH_SIZE)) {
+      const placeholders = batch.map(() => '?').join(',');
+      const relRows = (await Zotero.DB.queryAsync(
+        `SELECT * FROM leadero_knowledge_relations
+         WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
+        [...batch, ...batch],
+      )) as any[];
+      for (const r of relRows || []) {
+        const key = `${r.source_id}:${r.target_id}:${r.relation_type}`;
+        if (idSet.has(r.source_id) && idSet.has(r.target_id) && !seenEdge.has(key)) {
+          seenEdge.add(key);
+          edges.push({
+            source: r.source_id,
+            target: r.target_id,
+            type: r.relation_type,
+            strength: r.strength,
+          });
+        }
+      }
+    }
+
+    return { nodes, edges };
+  }
+
   // ─── Processing Log ──────────────────────────────────────────────
 
   async logProcessing(

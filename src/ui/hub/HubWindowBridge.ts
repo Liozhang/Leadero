@@ -170,12 +170,18 @@ export class HubWindowBridge extends BaseWindowBridge {
 
       switch (method) {
         case 'brain.getNetwork': {
-          const { default: relationBuilder } = await import('../../core/brain/RelationBuilder');
-          result = await relationBuilder.expandNetwork(
-            payload?.seedConcepts || [],
-            payload?.depth ?? 2,
-            payload?.maxNodes ?? 30,
-          );
+          if (payload?.sinceDays != null) {
+            const { default: store } = await import('../../core/brain/AcademicBrainStore');
+            const sinceMs = Date.now() - payload.sinceDays * 86_400_000;
+            result = await store.getRecentConceptGraph(sinceMs, payload?.maxNodes ?? 30);
+          } else {
+            const { default: relationBuilder } = await import('../../core/brain/RelationBuilder');
+            result = await relationBuilder.expandNetwork(
+              payload?.seedConcepts || [],
+              payload?.depth ?? 2,
+              payload?.maxNodes ?? 30,
+            );
+          }
           break;
         }
         case 'citation.buildGraph': {
