@@ -8,7 +8,7 @@
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+
 import type { ImportResult } from '../../types/literatureSearch';
 
 // Academic search functions — imported as default export, then destructured
@@ -250,16 +250,6 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
           } catch (e: any) {
             result = { success: false, error: e.message || String(e) };
           }
-          break;
-        }
-
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
           break;
         }
 
