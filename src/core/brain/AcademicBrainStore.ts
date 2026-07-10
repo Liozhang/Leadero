@@ -480,8 +480,9 @@ class AcademicBrainStore {
        WHERE status = 'active' AND is_hidden = 0 AND source_item_ids IS NOT NULL`,
     )) as any[];
 
-    // 应用层：解析 source_item_ids，聚合 max(item.dateAdded) 为概念「最近建立时间」
-    const candidates: Array<{ id: number; createdAt: number }> = [];
+    // 应用层：解析所有概念的 source_item_ids，单次批量取 item dateAdded（避免 N+1 查询）
+    const conceptItems = new Map<number, number[]>(); // concept row id -> source item ids
+    const allItemIds = new Set<number>();
     for (const row of rows) {
       let ids: number[] = [];
       try {
@@ -490,18 +491,30 @@ class AcademicBrainStore {
         continue; // 单条损坏不拖垮全部
       }
       if (ids.length === 0) continue;
-      const items = (await Zotero.Items.getAsync(ids)) as any[];
-      const valid = Array.isArray(items) ? items : items ? [items] : [];
+      conceptItems.set(row.id, ids);
+      for (const id of ids) allItemIds.add(id);
+    }
+
+    // 单次 getAsync 批量取所有来源 item 的 dateAdded
+    const items = (await Zotero.Items.getAsync(Array.from(allItemIds))) as any[];
+    const valid = Array.isArray(items) ? items : items ? [items] : [];
+    const dateMap = new Map<number, number>(); // itemId -> 毫秒时间戳
+    for (const it of valid) {
+      if (!it || !it.dateAdded) continue;
+      // item.dateAdded 是 SQL datetime 字符串，转毫秒（同 Zotero itemTest.js:321 用法）
+      const d = (Zotero as any).Date.sqlToDate(it.dateAdded, true);
+      if (d) dateMap.set(it.id, d.getTime());
+    }
+
+    // 聚合每个概念的 max(来源文章 dateAdded) 作为「最近建立时间」
+    const candidates: Array<{ id: number; createdAt: number }> = [];
+    for (const [conceptId, ids] of conceptItems) {
       let maxDate = 0;
-      for (const it of valid) {
-        if (!it || !it.dateAdded) continue;
-        // item.dateAdded 是 SQL datetime 字符串，转毫秒时间戳
-        // （同 Zotero 源码 itemTest.js:321 的 sqlToDate(item.dateAdded, true) 用法）
-        const d = (Zotero as any).Date.sqlToDate(it.dateAdded, true);
-        const ts = d ? d.getTime() : 0;
-        if (ts > maxDate) maxDate = ts;
+      for (const id of ids) {
+        const ts = dateMap.get(id);
+        if (ts && ts > maxDate) maxDate = ts;
       }
-      if (maxDate >= sinceMs) candidates.push({ id: row.id, createdAt: maxDate });
+      if (maxDate >= sinceMs) candidates.push({ id: conceptId, createdAt: maxDate });
     }
 
     candidates.sort((a, b) => b.createdAt - a.createdAt);
