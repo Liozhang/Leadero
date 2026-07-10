@@ -82,7 +82,7 @@ const Button: React.FC<ButtonProps> = ({
       type={type}
       style={style}
       role={role}
-      {...('aria-selected' in ariaProps ? { 'aria-selected': ariaProps['aria-selected'] } : {})}
+      {...ariaProps}
       {...(tooltip ? { 'data-tooltip': tooltip } : {})}
     >
       {icon && renderIcon(icon)}

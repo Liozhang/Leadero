@@ -26,7 +26,7 @@ export function useDomainData(
   const [loading, setLoading] = useState(true);
   const [totalEntities, setTotalEntities] = useState(0);
   const [entityError, setEntityError] = useState<string | null>(null);
-  const [activeTaskSession, setActiveTaskSession] = useState<any>(null);
+  const [activeTaskSession, setActiveTaskSession] = useState<{ sessionId: string; domainId: string } | null>(null);
   const [miningError, setMiningError] = useState<string | null>(null);
 
   const fetchDomain = useCallback(async () => {
@@ -102,7 +102,7 @@ export function useDomainData(
     if (!b) return;
     const unsub = b.on('discovery.taskProgress', (payload: any) => {
       if (payload?.domainId === domainId && payload?.sessionId) {
-        setActiveTaskSession((prev: any) => {
+        setActiveTaskSession((prev) => {
           if (prev?.sessionId === payload.sessionId) return prev;
           return { sessionId: payload.sessionId, domainId };
         });
