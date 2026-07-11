@@ -150,11 +150,14 @@ export interface MiningProgress {
   startedAt: number;
 }
 
+/** Domain 自动跟踪频率。manual = 不自动（手动触发）。 */
+export type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
+
 export interface DomainConfig {
   cronEnabled: boolean;
   cronSchedule: string;
   miningMode?: 'quick-scan' | 'deep-mining';
-  followFrequency?: 'daily' | 'weekly' | 'biweekly' | 'manual';
+  followFrequency?: FollowFrequency;
 }
 
 /** Evidence types for entity provenance */

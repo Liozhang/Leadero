@@ -9,12 +9,10 @@
  */
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import { getString } from "../../utils/locale";
-import { NULL_WIN, showFeedback } from "./prefUtils";
+import { PREFIX, NULL_WIN, showFeedback } from "./prefUtils";
 import { institutionalManager } from "../../core/metadata/PDFFinderInstitutional";
 import { PUBLISHER_PROFILES } from "../../core/metadata/PDFFinderPublishers";
 import type { LoginType, InstitutionalConfig } from "../../core/metadata/PDFFinderInstitutional";
-
-const PREFIX = "zotero-prefpane-leadero";
 
 /** 各类型对应的配置字段名（pref key 段 + DOM id 段）。 */
 const TYPE_FIELD: Record<LoginType, keyof InstitutionalConfig> = {

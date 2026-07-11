@@ -124,7 +124,7 @@ export async function handleResumeResearch(ctx: BridgeContext, payload: any): Pr
       return;
     }
 
-    if (result?.cancelled) {
+    if (result?.paused || result?.cancelled) {
       ctx.setState({ activeResearchSessionId: null });
       ctx.notify('progress', { type: 'research_paused', sessionId, info: { sessionId: researchSessionId } });
       return;

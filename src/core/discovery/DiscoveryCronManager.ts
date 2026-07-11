@@ -89,9 +89,18 @@ export class DiscoveryCronManager {
         deleteAfterRun: false,
       });
 
-      // Update domain config
+      // Update domain config — 若失败须回滚已创建的 job，避免 cron 已注册但
+      // config.cronEnabled 未翻转（否则 UI 显示"未关注"实际在挖矿）
       const { default: domainManager } = await import('./DomainManager');
-      await domainManager.setCronConfig(domainId, true, cronExpr);
+      try {
+        await domainManager.setCronConfig(domainId, true, cronExpr);
+      } catch (cfgErr) {
+        try {
+          const created = await DiscoveryCronManager.findDomainJob(domainId);
+          if (created) await scheduler.removeJob(created.id);
+        } catch { /* 回滚 best-effort */ }
+        return null;
+      }
 
       // Start our tick loop if not running
       DiscoveryCronManager.ensureTickLoop();
@@ -107,16 +116,16 @@ export class DiscoveryCronManager {
    * Removes the associated cron job.
    */
   static async disableTracking(domainId: string): Promise<void> {
-    try {
-      const existingJob = await DiscoveryCronManager.findDomainJob(domainId);
-      if (existingJob) {
-        const scheduler = await getScheduler();
-        await scheduler.updateJob(existingJob.id, { enabled: false });
-      }
+    // 不吞异常：让调用方（HubWindowBridge/DiscoveryWindowBridge 外层 catch）能感知
+    // 失败并反馈用户，否则 disable 失败时 UI 无任何提示（job 未删 / config 未翻转）。
+    const existingJob = await DiscoveryCronManager.findDomainJob(domainId);
+    if (existingJob) {
+      const scheduler = await getScheduler();
+      await scheduler.updateJob(existingJob.id, { enabled: false });
+    }
 
-      const { default: domainManager } = await import('./DomainManager');
-      await domainManager.setCronConfig(domainId, false);
-    } catch { /* ignore */ }
+    const { default: domainManager } = await import('./DomainManager');
+    await domainManager.setCronConfig(domainId, false);
   }
 
   /**
