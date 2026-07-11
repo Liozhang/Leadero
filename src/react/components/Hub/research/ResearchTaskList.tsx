@@ -17,18 +17,9 @@ import { TaskCard } from '../../Research/TaskCard';
 import EmptyState from '../../ui/EmptyState';
 import Button from '../../ui/Button';
 
-const FILTER_TABS = [
-  { id: 'all', labelKey: 'common-all' },
-  { id: 'running', labelKey: 'research-filter-running' },
-  { id: 'paused', labelKey: 'status-paused' },
-  { id: 'completed', labelKey: 'status-completed' },
-] as const;
-
 export function ResearchTaskList(): React.ReactElement {
   const {
-    filteredSessions,
-    filter,
-    setFilter,
+    sessions,
     selectedId,
     handleTaskClick,
     handleDelete,
@@ -44,24 +35,13 @@ export function ResearchTaskList(): React.ReactElement {
           +
         </Button>
       </div>
-      <div className="hub-research-filters">
-        {FILTER_TABS.map(tab => (
-          <button
-            key={tab.id}
-            className={`hub-research-filter${filter === tab.id ? ' active' : ''}`}
-            onClick={() => setFilter(tab.id)}
-          >
-            {getString(tab.labelKey)}
-          </button>
-        ))}
-      </div>
       <div className="sb-list hub-research-tasks">
         {loading ? (
           <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
-        ) : filteredSessions.length === 0 ? (
+        ) : sessions.length === 0 ? (
           <EmptyState desc={getString('research-no-sessions')} />
         ) : (
-          filteredSessions.map(s => (
+          sessions.map(s => (
             <TaskCard
               key={s.sessionId}
               session={s}

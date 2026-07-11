@@ -104,7 +104,7 @@ export function getNodeRadius(node: UnifiedGraphNode): number {
   }
 }
 
-/** 边颜色 CSS 变量——concept layer 按 type 分色，paper/cross 走 default */
+/** 边颜色 CSS 变量——concept 按 type 分色，paper 按引文方向分色，cross 走 default */
 export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
   if (edge.layer === 'concept') {
     switch (edge.type) {
@@ -115,7 +115,15 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
       default:             return 'var(--edge-related)';
     }
   }
-  // paper (cites/cited-by/similar) + cross (relation_type) → default
+  if (edge.layer === 'paper') {
+    // 引文方向编码：cites(主动引用)→蓝，cited-by(被引)→红，similar→灰（虚线 isEdgeDashed 处理）
+    switch (edge.type) {
+      case 'cites':    return 'var(--accent-blue)';
+      case 'cited-by': return 'var(--accent-red)';
+      default:         return 'var(--edge-related)';
+    }
+  }
+  // cross (relation_type) → default
   return 'var(--edge-related)';
 }
 

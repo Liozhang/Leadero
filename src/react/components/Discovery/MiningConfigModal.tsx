@@ -11,17 +11,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { discRequest } from '../../utils/discoveryBridge';
+import { FREQ_TO_CRON } from '../../../core/discovery/frequencyConfig';
+import type { FollowFrequency } from '../../../types/discovery';
 import Button from '../ui/Button';
 
-type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
 type MiningMode = 'quick-scan' | 'deep-mining';
-
-const FREQ_TO_CRON: Record<string, string> = {
-  daily: '0 9 * * *',
-  '7days': '0 9 */7 * *',
-  monthly: '0 9 1 * *',
-  '3months': '0 9 1 1,4,7,10 *',
-};
 
 function parseDomainConfig(configStr: string | null | undefined): {
   cronEnabled: boolean; cronSchedule: string;
@@ -75,7 +69,7 @@ export const MiningConfigModal: React.FC<Props> = ({
           updated.cronSchedule = '';
           await discRequest('discovery.disableTracking', { domainId });
         } else {
-          const cronExpr = FREQ_TO_CRON[value];
+          const cronExpr = FREQ_TO_CRON[value as keyof typeof FREQ_TO_CRON];
           updated.cronEnabled = true;
           updated.cronSchedule = cronExpr;
           await discRequest('discovery.enableTracking', { domainId, cronExpr });

@@ -13,6 +13,7 @@ import { RelatedPanel } from './RelatedPanel';
 import { DetailPanel } from './DetailPanel';
 import type { PaperGraphData } from '../../../core/citation/CitationGraphBuilder';
 import { bridgeRequest } from '../../utils/bridge';
+import { getString } from '../../utils/locale';
 
 type Status = 'idle' | 'building' | 'done' | 'error';
 
@@ -92,7 +93,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
         <div className="leadero-pg-left-panel" />
         <div className="leadero-pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ color: 'var(--fill-tertiary)', fontSize: 'var(--text-base)' }}>
-            正在构建引用图谱...
+            {getString('pg-building')}
           </div>
         </div>
         <div className="leadero-pg-right-panel leadero-scroll" />
@@ -109,7 +110,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
           <div style={{ color: 'var(--accent-red)' }}>{error}</div>
           <button className="leadero-pg-detail-btn leadero-pg-detail-btn-primary"
             onClick={() => seedItemId && buildGraph(seedItemId)}>
-            重试
+            {getString('btn-retry')}
           </button>
         </div>
         <div className="leadero-pg-right-panel leadero-scroll" />
@@ -124,12 +125,12 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
         <div className="leadero-pg-left-panel" />
         <div className="leadero-pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ color: 'var(--fill-tertiary)', fontSize: 'var(--text-base)' }}>
-            未找到引用关系
+            {getString('paper-graph-no-relations')}
           </div>
         </div>
         <div className="leadero-pg-right-panel leadero-scroll">
           <div className="leadero-pg-detail-empty">
-            未找到该论文的引用关系
+            {getString('paper-graph-no-relations')}
           </div>
         </div>
       </div>

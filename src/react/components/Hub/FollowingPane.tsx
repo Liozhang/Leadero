@@ -11,6 +11,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { hubRequest } from '../../utils/hubBridge';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
+import ErrorBanner from '../ui/ErrorBanner';
+import { freqToCronOrDefault } from '../../../core/discovery/frequencyConfig';
 import type { ResearchDomain, DomainConfig } from '../../../types/discovery';
 
 // ── Helpers ─────────────────────────────────────────────────────
@@ -30,15 +32,19 @@ function formatTime(ms: number): string {
 function DomainFollowingSection(): React.ReactElement {
   const [domains, setDomains] = useState<ResearchDomain[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const fetchDomains = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const list = await hubRequest<ResearchDomain[]>('discovery.listDomains', undefined, 8000);
+      const list = await hubRequest<ResearchDomain[]>('discovery.listDomains', undefined, 6000);
       setDomains(Array.isArray(list) ? list : []);
-    } catch {
+    } catch (e: any) {
+      // 加载失败：保留 error 供 UI 反馈，而非静默伪装成"暂无关注"
       setDomains([]);
+      setError(e?.message || getString('hub-following-load-error'));
     }
     setLoading(false);
   }, []);
@@ -48,16 +54,23 @@ function DomainFollowingSection(): React.ReactElement {
   const toggleFollowing = useCallback(async (domain: ResearchDomain) => {
     const cfg = parseConfig(domain.config);
     setTogglingId(domain.id);
+    setError(null);
     try {
       if (cfg.cronEnabled) {
         await hubRequest('discovery.disableTracking', { domainId: domain.id });
       } else {
-        const cronExpr = domain.id ? `0 0 * * ${domain.id.length % 7}` : '0 0 * * 0';
-        await hubRequest('discovery.enableTracking', { domainId: domain.id, cronExpr });
+        // 用 followFrequency 映射 cron（manual/缺失回退 daily），不再用 id 长度取模
+        const cronExpr = freqToCronOrDefault(cfg.followFrequency);
+        const job = await hubRequest('discovery.enableTracking', { domainId: domain.id, cronExpr });
+        // enableTracking 内部失败时返回 null 且不抛异常，必须显式检测才能给用户反馈
+        if (!job) {
+          setError(getString('hub-following-toggle-error'));
+          return;
+        }
       }
       await fetchDomains();
-    } catch {
-      // 静默失败，fetchDomains 会刷新状态
+    } catch (e: any) {
+      setError(e?.message || getString('hub-following-toggle-error'));
     } finally {
       setTogglingId(null);
     }
@@ -69,6 +82,9 @@ function DomainFollowingSection(): React.ReactElement {
         <h3>{getString('hub-following-domains')}</h3>
         <button className="sb-refresh" aria-label={getString('btn-refresh')} title={getString('btn-refresh')} onClick={fetchDomains}>↻</button>
       </div>
+      {error && (
+        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      )}
       <div className="hub-following-domain-content">
         {loading ? (
           <div className="leadero-spinner" />
@@ -92,7 +108,7 @@ function DomainFollowingSection(): React.ReactElement {
                   </div>
                   <div className="hub-following-card-meta">
                     {cfg.followFrequency && (
-                      <span>{getString('hub-following-frequency-' + cfg.followFrequency)}</span>
+                      <span>{getString('discovery-follow-' + cfg.followFrequency)}</span>
                     )}
                     {d.last_mining_at && (
                       <span>{getString('hub-following-last-mined')}: {formatTime(d.last_mining_at)}</span>
@@ -131,7 +147,6 @@ export function FollowingPane(): React.ReactElement {
   return (
     <div className="hub-following-pane">
       <DomainFollowingSection />
-      <div className="hub-following-divider" />
       <div className="hub-following-tracking-section">
         <TrackingDashboard />
       </div>

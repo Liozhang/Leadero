@@ -13,10 +13,10 @@ import { getString } from '../../utils/locale';
 import { FormInput } from '../ui/FormInput';
 import { StepIndicator } from '../ui/StepIndicator';
 import * as discoveryTypes from '../../../types/discovery';
+import type { FollowFrequency } from '../../../types/discovery';
 import Button from '../ui/Button';
 
 type MiningMode = 'quick-scan' | 'deep-mining';
-type FollowFrequency = 'manual' | 'daily' | '7days' | 'monthly' | '3months';
 
 interface Props {
   onCreate: (payload: {

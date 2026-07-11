@@ -68,6 +68,10 @@ const MAX_ZOOM = 3;
 /** paper 矩形高度系数（宽=2r，高=1.4r） */
 const RECT_HEIGHT_FACTOR = 1.4;
 
+/** 共享空 Set：dimmed* props 缺省时复用，has() 恒为 false（无过滤），零分配 */
+const EMPTY_STR_SET: Set<string> = new Set();
+const EMPTY_NUM_SET: Set<number> = new Set();
+
 // ── Helpers ────────────────────────────────────────────────────────
 
 /** Tooltip 副信息：按 layer 选一个有代表性的属性展示 */
@@ -88,10 +92,17 @@ interface Props {
   data: UnifiedGraphData;
   /** 节点点击回调（drag-vs-click 由 useForceGraphInteraction 消歧，250ms 延迟）。 */
   onNodeClick?: (node: UnifiedGraphNode) => void;
+  /** 被过滤的节点 id（降低不透明度，不从布局移除）；不传 = 无过滤 */
+  dimmedNodeIds?: Set<string>;
+  /** 被过滤的边索引（与 data.edges 同序）；不传 = 无过滤 */
+  dimmedEdgeIndices?: Set<number>;
 }
 
-export default function UnifiedGraphCanvas({ data, onNodeClick }: Props): React.ReactElement {
+export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, dimmedEdgeIndices }: Props): React.ReactElement {
   const { nodes, edges } = data;
+  // 缺省复用空 Set，has() 恒为 false（无过滤）
+  const nodeDimIds = dimmedNodeIds ?? EMPTY_STR_SET;
+  const edgeDimIdx = dimmedEdgeIndices ?? EMPTY_NUM_SET;
 
   const simRef = useRef<Simulation<UnifiedSimNode, UnifiedSimEdge> | null>(null);
   const nodesRef = useRef<UnifiedSimNode[]>([]);
@@ -178,23 +189,49 @@ export default function UnifiedGraphCanvas({ data, onNodeClick }: Props): React.
         height={size.h}
         onMouseDown={handleBgDown}
       >
+        {/* 有向边箭头（paper cites/cited-by）：fill 用 var()，Gecko 解析（同 GlobeSpinner）。
+            id 加 hub- 前缀，避免与 Brain pane 内 ForceGraph 的 arrow-* 同文档冲突。 */}
+        <defs>
+          <marker id="hub-arrow-cites" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+          </marker>
+          <marker id="hub-arrow-cited-by" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+          </marker>
+        </defs>
         <g transform={`translate(${tx},${ty}) scale(${k})`}>
           {/* Edges */}
           {sl.map((link, i) => {
             const s = link.source as UnifiedSimNode;
             const t = link.target as UnifiedSimNode;
-            if (s.x == null || t.x == null) return null;
+            if (s.x == null || s.y == null || t.x == null || t.y == null) return null;
             const color = getEdgeColorVar(link.data);
             const dashed = isEdgeDashed(link.data);
             const lit = hovered !== null && (s.id === hovered || t.id === hovered);
-            const dim = hovered !== null && !lit;
+            const hoverDim = hovered !== null && !lit;
+            const filterDim = edgeDimIdx.has(i);
+            const directed = link.data.directed === true;
+            // directed 边端点缩短到节点边缘：让箭头露出不被节点遮挡。
+            // undirected 边保持贯穿（端点在节点中心，无箭头不影响视觉）。
+            let x1 = s.x, y1 = s.y, x2 = t.x, y2 = t.y;
+            if (directed) {
+              const r1 = getNodeRadius(s.data);
+              const r2 = getNodeRadius(t.data);
+              const dx = t.x - s.x, dy = t.y - s.y;
+              const dist = Math.hypot(dx, dy) || 1;
+              x1 = s.x + (dx / dist) * r1;
+              y1 = s.y + (dy / dist) * r1;
+              x2 = t.x - (dx / dist) * r2;
+              y2 = t.y - (dy / dist) * r2;
+            }
             return (
               <line key={`e${i}`}
-                x1={s.x} y1={s.y} x2={t.x} y2={t.y}
+                x1={x1} y1={y1} x2={x2} y2={y2}
                 stroke={color}
                 strokeWidth={lit ? 2.5 : 1.5}
                 strokeDasharray={dashed ? '6,3' : undefined}
-                strokeOpacity={dim ? 0.15 : 0.8}
+                strokeOpacity={filterDim ? 0.08 : hoverDim ? 0.15 : 0.8}
+                markerEnd={directed ? `url(#hub-arrow-${link.data.type})` : undefined}
               />
             );
           })}
@@ -207,8 +244,11 @@ export default function UnifiedGraphCanvas({ data, onNodeClick }: Props): React.
             const color = getNodeColorVar(node.data);
             const isHov = hovered === node.id;
             const isNb = neighborIds.has(node.id);
-            const dim = hovered !== null && !isHov && !isNb;
-            const fillOpacity = dim ? 0.25 : 1;
+            const hoverDim = hovered !== null && !isHov && !isNb;
+            const filterDim = nodeDimIds.has(node.id);
+            // 三档：filterDim(0.08) > hoverDim(0.25) > 正常(1)；过滤优先级最高，
+            // 被过滤节点即使被 hover 也保持淡（hover ring 仍显示以供定位点击）。
+            const fillOpacity = filterDim ? 0.08 : hoverDim ? 0.25 : 1;
             return (
               <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
                 onMouseDown={e => handleNodeDown(e, node.id)}

@@ -1,0 +1,334 @@
+/**
+ * useSemanticSearchState — shared state + handlers for semantic search features.
+ *
+ * Extracted from SemanticDashboard so both Hub SearchPane (4 flat tabs) and
+ * the standalone semantic search window (3 tabs) can share the same logic
+ * without duplicating state management, bridge listeners, or watchdog timers.
+ *
+ * Does NOT own `activeTab` — consumers manage their own tab state since the
+ * tab sets differ (Hub: 4 tabs incl. literature; standalone: 3 semantic only).
+ *
+ * @module react/components/Semantic/useSemanticSearchState
+ */
+
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { semanticRequest } from '../../utils/semanticBridge';
+import {
+  SearchResult,
+  DuplicateGroup,
+  ModelInfo,
+} from './types';
+
+export interface SemanticSearchState {
+  // --- Search form ---
+  searchQuery: string;
+  setSearchQuery: (v: string) => void;
+  limit: number;
+  setLimit: (v: number) => void;
+  useFullText: boolean;
+  setUseFullText: (v: boolean) => void;
+  sectionCategory: string | undefined;
+  setSectionCategory: (v: string | undefined) => void;
+
+  // --- Search results ---
+  isSearching: boolean;
+  searchResults: SearchResult[];
+  resultsHeader: string;
+
+  // --- Find similar ---
+  isFindingSimilar: boolean;
+  similarResults: SearchResult[];
+
+  // --- Error ---
+  error: string | null;
+  setError: (v: string | null) => void;
+
+  // --- Build index ---
+  isBuilding: boolean;
+  buildProgress: { current: number; total: number } | null;
+  buildResult: string | null;
+
+  // --- Scan duplicates ---
+  isScanning: boolean;
+  scanProgress: { current: number; total: number } | null;
+  duplicateResults: DuplicateGroup[];
+  hasScanned: boolean;
+
+  // --- Info ---
+  modelInfo: ModelInfo | null;
+  indexStatus: { metadataCount: number; chunkCount: number } | null;
+
+  // --- Handlers ---
+  handleSearch: () => Promise<void>;
+  handleClear: () => void;
+  handleFindSimilar: () => Promise<void>;
+  handleScanDuplicates: () => Promise<void>;
+  handleBuildIndex: () => Promise<void>;
+  handleCancelBuild: () => Promise<void>;
+  handleRebuildIndex: () => Promise<void>;
+  handleOpenItem: (itemID: number) => void;
+}
+
+export function useSemanticSearchState(): SemanticSearchState {
+  // Search form state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [limit, setLimit] = useState(10);
+  const [useFullText, setUseFullText] = useState(false);
+  const [sectionCategory, setSectionCategory] = useState<string | undefined>(undefined);
+
+  const [isSearching, setIsSearching] = useState(false);
+  const [isFindingSimilar, setIsFindingSimilar] = useState(false);
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [similarResults, setSimilarResults] = useState<SearchResult[]>([]);
+  const [resultsHeader, setResultsHeader] = useState('');
+
+  const [error, setError] = useState<string | null>(null);
+
+  // Build index state
+  const [isBuilding, setIsBuilding] = useState(false);
+  const [buildProgress, setBuildProgress] = useState<{ current: number; total: number } | null>(null);
+  const [buildResult, setBuildResult] = useState<string | null>(null);
+
+  // Scan duplicates state
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState<{ current: number; total: number } | null>(null);
+  const [duplicateResults, setDuplicateResults] = useState<DuplicateGroup[]>([]);
+  const [hasScanned, setHasScanned] = useState(false);
+
+  // Model info
+  const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
+
+  // Index status — distinguishes "library not indexed" (show onboarding card)
+  // from "indexed but no matches" (show normal empty hint). null = not loaded yet.
+  const [indexStatus, setIndexStatus] = useState<{ metadataCount: number; chunkCount: number } | null>(null);
+
+  // Race-condition guards for search / findSimilar
+  const searchRequestId = useRef(0);
+  const similarRequestId = useRef(0);
+
+  // Progress watchdog timestamps
+  const buildProgressAt = useRef<number>(Date.now());
+  const scanProgressAt = useRef<number>(Date.now());
+
+  // Refresh model info callback
+  const refreshModelInfo = useCallback(() => {
+    semanticRequest<ModelInfo>('semantic.getModelInfo')
+      .then(info => { if (info) setModelInfo(info); })
+      .catch(() => {});
+  }, []);
+
+  // Refresh index status
+  const refreshIndexStatus = useCallback(() => {
+    semanticRequest<{ metadataCount: number; chunkCount: number }>('semantic.getIndexStatus')
+      .then(status => { if (status) setIndexStatus(status); })
+      .catch(() => {});
+  }, []);
+
+  // Listen for fire-and-forget notifications
+  useEffect(() => {
+    const bridge = (window as any).__bridge;
+    if (!bridge) return;
+
+    const unsubProgress = bridge.on('semantic.buildProgress', (p: { current: number; total: number }) => {
+      setBuildProgress(p);
+      buildProgressAt.current = Date.now();
+    });
+    const unsubComplete = bridge.on('semantic.buildComplete', (r: {
+      processed: number; skipped: number; errors: number; failedList?: string;
+    }) => {
+      setIsBuilding(false);
+      setBuildProgress(null);
+      setBuildResult(getString('semantic-build-done', {
+        args: { processed: r.processed, skipped: r.skipped, errors: r.errors },
+      }) + (r.failedList ? `\n\nFailed items:\n${r.failedList}` : ''));
+      refreshModelInfo();
+      refreshIndexStatus();
+    });
+    const unsubBuildError = bridge.on('semantic.buildError', (r: { error: string }) => {
+      setIsBuilding(false);
+      setBuildProgress(null);
+      setBuildResult(getString('semantic-build-failed', { args: { error: r.error.slice(0, 200) } }));
+    });
+
+    const unsubScanProgress = bridge.on('semantic.scanProgress', (p: { current: number; total: number }) => {
+      setScanProgress(p);
+      scanProgressAt.current = Date.now();
+    });
+    const unsubScanComplete = bridge.on('semantic.scanComplete', (r: { results: DuplicateGroup[] }) => {
+      setIsScanning(false);
+      setScanProgress(null);
+      setDuplicateResults(r.results);
+      setHasScanned(true);
+    });
+    const unsubScanError = bridge.on('semantic.scanError', (r: { error: string }) => {
+      setIsScanning(false);
+      setScanProgress(null);
+      setError(getString('semantic-scan-failed', { args: { error: r.error } }));
+    });
+
+    return () => {
+      unsubProgress();
+      unsubComplete();
+      unsubBuildError();
+      unsubScanProgress();
+      unsubScanComplete();
+      unsubScanError();
+    };
+  }, [refreshModelInfo, refreshIndexStatus]);
+
+  // Watchdog — if build/scan stalls for >5 min, force-clear loading flags
+  useEffect(() => {
+    const WATCHDOG_INTERVAL_MS = 30_000;
+    const STALE_THRESHOLD_MS = 5 * 60_000;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      if (isBuilding && now - buildProgressAt.current > STALE_THRESHOLD_MS) {
+        setIsBuilding(false);
+        setBuildProgress(null);
+        setError(getString('semantic-build-failed', { args: { error: 'watchdog timeout' } }));
+      }
+      if (isScanning && now - scanProgressAt.current > STALE_THRESHOLD_MS) {
+        setIsScanning(false);
+        setScanProgress(null);
+        setError(getString('semantic-scan-failed', { args: { error: 'watchdog timeout' } }));
+      }
+    }, WATCHDOG_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [isBuilding, isScanning]);
+
+  // Load model info + index status on mount
+  useEffect(() => {
+    refreshModelInfo();
+    refreshIndexStatus();
+  }, [refreshModelInfo, refreshIndexStatus]);
+
+  const handleSearch = useCallback(async () => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
+    const myId = ++searchRequestId.current;
+
+    setIsSearching(true);
+    setError(null);
+    setSearchResults([]);
+    try {
+      const results = await semanticRequest<SearchResult[]>('semantic.search', {
+        query: trimmed,
+        limit,
+        fulltext: useFullText,
+        sectionCategory: useFullText ? sectionCategory : undefined,
+      }, 30000);
+      if (myId !== searchRequestId.current) return;
+      if (results) {
+        setSearchResults(results);
+        setResultsHeader(getString('semantic-results-count', { args: { count: results.length } }));
+      }
+    } catch (e: unknown) {
+      if (myId !== searchRequestId.current) return;
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+    } finally {
+      if (myId === searchRequestId.current) setIsSearching(false);
+    }
+  }, [searchQuery, limit, useFullText, sectionCategory]);
+
+  const handleClear = useCallback(() => {
+    searchRequestId.current++;
+    setIsSearching(false);
+    setSearchQuery('');
+    setSearchResults([]);
+    setResultsHeader('');
+    setError(null);
+  }, []);
+
+  const handleFindSimilar = useCallback(async () => {
+    const myId = ++similarRequestId.current;
+
+    setError(null);
+    setSimilarResults([]);
+    setIsFindingSimilar(true);
+    try {
+      const results = await semanticRequest<SearchResult[]>('semantic.findSimilar', {
+        threshold: 0.80,
+        limit: 10,
+      }, 30000);
+      if (myId !== similarRequestId.current) return;
+      if (results) setSimilarResults(results);
+    } catch (e: unknown) {
+      if (myId !== similarRequestId.current) return;
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+    } finally {
+      if (myId === similarRequestId.current) setIsFindingSimilar(false);
+    }
+  }, []);
+
+  const handleScanDuplicates = useCallback(async () => {
+    setIsScanning(true);
+    setError(null);
+    setDuplicateResults([]);
+    setScanProgress(null);
+    setHasScanned(false);
+    scanProgressAt.current = Date.now();
+
+    try {
+      await semanticRequest('semantic.scanDuplicates', { threshold: 0.90 });
+    } catch (e: unknown) {
+      setIsScanning(false);
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+    }
+  }, []);
+
+  const handleBuildIndex = useCallback(async () => {
+    setIsBuilding(true);
+    setBuildProgress(null);
+    setBuildResult(null);
+    setError(null);
+    buildProgressAt.current = Date.now();
+
+    try {
+      await semanticRequest('semantic.buildIndex');
+    } catch (e: unknown) {
+      setIsBuilding(false);
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+    }
+  }, []);
+
+  const handleCancelBuild = useCallback(async () => {
+    await semanticRequest('semantic.cancelBuild');
+  }, []);
+
+  const handleRebuildIndex = useCallback(async () => {
+    setIsBuilding(true);
+    setBuildProgress(null);
+    setBuildResult(null);
+    setError(null);
+    buildProgressAt.current = Date.now();
+
+    try {
+      await semanticRequest('semantic.rebuildIndex');
+    } catch (e: unknown) {
+      setIsBuilding(false);
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+    }
+  }, []);
+
+  const handleOpenItem = useCallback((itemID: number) => {
+    semanticRequest('semantic.openItem', { itemID }).catch(() => {});
+  }, []);
+
+  return {
+    searchQuery, setSearchQuery,
+    limit, setLimit,
+    useFullText, setUseFullText,
+    sectionCategory, setSectionCategory,
+    isSearching, searchResults, resultsHeader,
+    isFindingSimilar, similarResults,
+    error, setError,
+    isBuilding, buildProgress, buildResult,
+    isScanning, scanProgress, duplicateResults, hasScanned,
+    modelInfo, indexStatus,
+    handleSearch, handleClear, handleFindSimilar,
+    handleScanDuplicates, handleBuildIndex, handleCancelBuild,
+    handleRebuildIndex, handleOpenItem,
+  };
+}

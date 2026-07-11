@@ -8,7 +8,7 @@ import {
 } from 'd3-force';
 import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-force';
 import { yearToColor } from '../../../core/citation/CitationGraphBuilder';
-import type { PaperNode, PaperEdge } from '../../../core/citation/CitationGraphBuilder';
+import type { PaperNode, PaperEdge, YearColorScale } from '../../../core/citation/CitationGraphBuilder';
 import { getString } from '../../utils/locale';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
 import { useForceGraphInteraction } from '../../hooks/useForceGraphInteraction';
@@ -51,6 +51,7 @@ function cssVar(varName: string): string {
 
 const accentBlue = () => cssVar('--accent-blue');
 const accentRed  = () => cssVar('--accent-red');
+const accentGreen = () => cssVar('--accent-green');
 const edgeGray   = () => cssVar('--fill-quarternary');
 
 function getEdgeStyle(type: string): { color: string; dash: string; directed: boolean } {
@@ -168,13 +169,21 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
   const sl = linksRef.current;
   const { x: tx, y: ty, k } = transform;
 
+  // 年份渐变色阶：读 CSS 变量，暗色 override 自动跟随（render 时读最新值；
+  // core 层 yearToColor 保持纯净不依赖 DOM，由调用方注入主题色）。
+  const yearColors: YearColorScale = {
+    old: accentBlue(),
+    mid: accentGreen(),
+    new: accentRed(),
+  };
+
   // Year gradient legend stops (skip in compact)
   const yearStops = compact ? [] : (() => {
     const stops: Array<{ year: number; color: string }> = [];
     const range = maxYear - minYear || 1;
     for (let i = 0; i <= 10; i++) {
       const y = minYear + Math.round((range * i) / 10);
-      stops.push({ year: y, color: yearToColor(y, minYear, maxYear) });
+      stops.push({ year: y, color: yearToColor(y, minYear, maxYear, yearColors) });
     }
     return stops;
   })();
@@ -266,7 +275,7 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
           {/* Nodes */}
           {sn.map(node => {
             if (node.x == null) return null;
-            const color = yearToColor(node.year || minYear, minYear, maxYear);
+            const color = yearToColor(node.year || minYear, minYear, maxYear, yearColors);
             const r = nodeRadius(node.citationCount, maxCitations, nodeR, nodeRMax);
             const isHov = hovered === node.id;
             const isNb = neighborIds.has(node.id);

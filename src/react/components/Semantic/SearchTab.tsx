@@ -23,8 +23,6 @@ interface SearchTabProps {
   onSearchQueryChange: (value: string) => void;
   onSearchSubmit: () => void;
   onClear: () => void;
-  threshold: number;
-  onThresholdChange: (value: number) => void;
   limit: number;
   onLimitChange: (value: number) => void;
   useFullText: boolean;
@@ -58,8 +56,6 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
     onSearchQueryChange,
     onSearchSubmit,
     onClear,
-    threshold,
-    onThresholdChange,
     limit,
     onLimitChange,
     useFullText,
@@ -78,8 +74,6 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
     modelInfo,
     onOpenItem,
   } = props;
-
-  const thresholdDisplay = (threshold / 100).toFixed(2);
 
   const [sortBy, setSortBy] = useState<'relevance' | 'date' | 'title'>('relevance');
   const sortedResults = useMemo(() => {
@@ -125,17 +119,6 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
       </div>
 
       <div className="semantic-options-row">
-        <span className="leadero-form-label">{getString('semantic-threshold-label')}</span>
-        <input
-          type="range"
-          min="50"
-          max="95"
-          value={threshold}
-          onChange={e => onThresholdChange(Number(e.target.value))}
-          className="semantic-threshold-slider"
-        />
-        <span className="semantic-threshold-value">{thresholdDisplay}</span>
-
         <span className="leadero-form-label semantic-options-spacer">{getString('semantic-limit-label')}</span>
         <input
           className="leadero-form-input semantic-limit-input"

@@ -6,6 +6,7 @@
 
 import React, { useMemo } from 'react';
 import type { PaperNode } from '../../../core/citation/CitationGraphBuilder';
+import { getString } from '../../utils/locale';
 
 interface Props {
   node: PaperNode | null;
@@ -24,7 +25,7 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
     return (
       <div className="leadero-pg-right-panel leadero-scroll">
         <div className="leadero-pg-detail-empty">
-          点击图节点或左侧条目<br/>查看文献详情
+          {getString('pg-detail-empty-hint')}
         </div>
       </div>
     );
@@ -47,26 +48,26 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
         <div className="leadero-pg-detail-meta">
           {authors && (
             <div className="leadero-pg-detail-meta-row">
-              <span className="leadero-pg-detail-meta-label">作者</span>
+              <span className="leadero-pg-detail-meta-label">{getString('pg-detail-authors')}</span>
               <span className="leadero-pg-detail-meta-value">{authors}</span>
             </div>
           )}
           {year && (
             <div className="leadero-pg-detail-meta-row">
-              <span className="leadero-pg-detail-meta-label">年份</span>
+              <span className="leadero-pg-detail-meta-label">{getString('pg-detail-year')}</span>
               <span className="leadero-pg-detail-meta-value">{year}</span>
             </div>
           )}
           {journal && (
             <div className="leadero-pg-detail-meta-row">
-              <span className="leadero-pg-detail-meta-label">期刊</span>
+              <span className="leadero-pg-detail-meta-label">{getString('pg-detail-journal')}</span>
               <span className="leadero-pg-detail-meta-value">{journal}</span>
             </div>
           )}
           {node.citationCount > 0 && (
             <div className="leadero-pg-detail-meta-row">
-              <span className="leadero-pg-detail-meta-label">引用</span>
-              <span className="leadero-pg-detail-meta-value">{node.citationCount} 次</span>
+              <span className="leadero-pg-detail-meta-label">{getString('pg-detail-citations-label')}</span>
+              <span className="leadero-pg-detail-meta-value">{getString('pg-detail-citations-value', { count: node.citationCount })}</span>
             </div>
           )}
         </div>
@@ -77,7 +78,7 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
 
         <div className="leadero-pg-detail-actions">
           <button className="leadero-pg-detail-btn leadero-pg-detail-btn-primary" onClick={() => onOpenItem(node.id)}>
-            在 Zotero 中打开
+            {getString('pg-detail-open-in-zotero')}
           </button>
           {doi && (
             <a className="leadero-pg-detail-btn leadero-pg-detail-btn-secondary"
@@ -94,7 +95,7 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
               target="_blank"
               rel="noopener"
               onClick={(e) => e.stopPropagation()}>
-              链接
+              {getString('pg-detail-link')}
             </a>
           )}
         </div>

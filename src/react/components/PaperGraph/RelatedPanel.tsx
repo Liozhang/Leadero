@@ -7,6 +7,7 @@
 
 import React, { useMemo } from 'react';
 import type { PaperGraphData, PaperNode, PaperEdge } from '../../../core/citation/CitationGraphBuilder';
+import { getString } from '../../utils/locale';
 
 interface Props {
   graphData: PaperGraphData;
@@ -21,12 +22,6 @@ interface RelatedItem {
   edgeType: EdgeType;
   edgeStrength: number;
 }
-
-const EDGE_LABEL: Record<EdgeType, string> = {
-  cites: '引用',
-  'cited-by': '被引用',
-  similar: '相似',
-};
 
 export function RelatedPanel({ graphData, selectedNodeId, onSelect }: Props): React.ReactElement {
   const relatedItems: RelatedItem[] = useMemo(() => {
@@ -56,20 +51,27 @@ export function RelatedPanel({ graphData, selectedNodeId, onSelect }: Props): Re
     [graphData, selectedNodeId],
   );
 
+  // 边类型标签：组件内 useMemo（CLAUDE.md 禁止模块顶层 getString——iframe locale 缓存异步加载，模块加载时为空）
+  const edgeLabel: Record<EdgeType, string> = useMemo(() => ({
+    cites: getString('pg-edge-cites'),
+    'cited-by': getString('pg-edge-cited-by'),
+    similar: getString('pg-edge-similar'),
+  }), []);
+
   return (
     <div className="leadero-pg-left-panel">
       <div className="leadero-pg-left-header">
-        <div className="leadero-pg-left-title">关联文献</div>
+        <div className="leadero-pg-left-title">{getString('pg-related-title')}</div>
         <div className="leadero-pg-left-count">
           {selectedNode
-            ? `${selectedNode.title} — ${relatedItems.length} 条关联`
-            : `${graphData.nodes.length} 篇论文 · ${graphData.edges.length} 条关系`}
+            ? getString('pg-related-count-selected', { title: selectedNode.title, count: relatedItems.length })
+            : getString('pg-related-count-overview', { papers: graphData.nodes.length, relations: graphData.edges.length })}
         </div>
       </div>
       <div className="leadero-pg-related-list leadero-scroll">
         {relatedItems.length === 0 && selectedNodeId !== null && (
           <div style={{ padding: 'var(--space-4)', color: 'var(--fill-tertiary)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
-            该节点无直接关联
+            {getString('pg-related-no-direct')}
           </div>
         )}
         {relatedItems.map((item) => (
@@ -80,10 +82,10 @@ export function RelatedPanel({ graphData, selectedNodeId, onSelect }: Props): Re
           >
             <div className="leadero-pg-related-title">{item.node.title}</div>
             <div className="leadero-pg-related-meta">
-              {item.node.year || '?'} · {item.node.citationCount} 次引用
+              {getString('pg-related-item-meta', { year: item.node.year || '?', count: item.node.citationCount })}
             </div>
             <span className={`leadero-pg-related-badge ${item.edgeType}`}>
-              {EDGE_LABEL[item.edgeType]}
+              {edgeLabel[item.edgeType]}
             </span>
           </div>
         ))}
