@@ -12,7 +12,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: var(--space-4) var(--space-6) var(--space-6);
+  padding: var(--space-4) var(--page-content-padding) var(--page-content-padding);
   background: var(--material-sidepane);
   color: var(--fill-primary);
   font-family: var(--font-sans);

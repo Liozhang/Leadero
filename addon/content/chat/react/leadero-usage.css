@@ -17,7 +17,7 @@
   color: var(--fill-primary);
   background: var(--material-sidepane);
   overflow-y: auto;
-  padding: var(--space-6);
+  padding: var(--page-content-padding);
   gap: var(--space-6);
 }
 
@@ -94,7 +94,7 @@
 
 /* ── Heatmap ── */
 .leadero-root .usage-heatmap-section {
-  background: var(--fill-quinary);
+  background: var(--fill-senary);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
 }
@@ -156,7 +156,7 @@
   width: 13px;
   height: 13px;
   border-radius: var(--radius-xs);
-  background: var(--fill-quinary);
+  background: var(--fill-senary);
   position: relative;
   transition: transform var(--transition-fast);
 }

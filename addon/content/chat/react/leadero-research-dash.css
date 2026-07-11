@@ -194,7 +194,7 @@
 .leadero-root .research-dash-content {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-6);
+  padding: var(--page-content-padding);
 }
 
 /* ── New Research Form ── */

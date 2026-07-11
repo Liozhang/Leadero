@@ -401,6 +401,7 @@
   --card-border: var(--fill-quinary);
   --card-radius: var(--radius-md);
   --card-padding: var(--space-4);
+  --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */
   --card-hover-border: var(--fill-tertiary);
   --card-hover-shadow: var(--shadow-md);
 

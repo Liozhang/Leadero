@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--page-content-padding);
   overflow-y: auto;
   height: 100%;
 }
@@ -46,18 +46,6 @@
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
-}
-
-.leadero-root .semantic-threshold-slider {
-  flex: 1;
-  min-width: 100px;
-  max-width: 250px;
-}
-
-.leadero-root .semantic-threshold-value {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  min-width: 32px;
 }
 
 .leadero-root .semantic-options-spacer {
