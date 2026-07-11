@@ -1,11 +1,27 @@
 # Zotero Plugin — Detailed Memory
 
 ## Build & Deploy
-- **永远用 `npm run rebuild`** — 包含完整 build + deploy + 重启
-- `npm run build` = clean + zotero-plugin build + build:react + fix-console
+
+**何时用哪个命令**（按改动范围选，避免每次全量 rebuild）：
+
+| 命令 | 做什么 | 何时用 |
+|---|---|---|
+| `npm run update` | build:react:dev（dev webpack）+ restart | 只改 React 组件/TSX，**最快**；跳过 tsc/addon/mermaid/katex |
+| `npm run update:xul` | addon build + gen-locale + fix-console + build:react:dev + mermaid + restart | 改了 XUL / locale(FTL) / CSS / addon scripts |
+| `npm run rebuild` | 全量 10 步 build + restart | 改了类型 / 新增文件 / 最终验证；最慢 |
+
+**rebuild 为什么慢**（全量 + 全串行，约 1–3 min）：
+- tsc 跑两次全量类型检查（主 + tsconfig.react，项目大）—— 最大头，数十秒 ×2
+- webpack production minify（713 modules）、zotero-plugin build（esbuild，~6s）
+- mermaid bundle（3.3 MB）/ katex（361 KB）重建
+- deploy restart Zotero（stop → start，Zotero 启动要加载全部插件，30s+）
+- 10 步 `&&` 串行，无并行
+
+**Zotero 进程**：rebuild 的 deploy 会自动 stop → start Zotero，**无需手动关**（2026-07-10 实测 Zotero 运行中 rebuild 成功：build 写 `.scaffold/build` 不锁，deploy 先 stop Zotero 再 copy 到 profile）。仅当 deploy 报 profile 锁定时才需手动关。
+
+- `npm run build` = 全量 build 链（不 restart）：check-css-scope + continents + zotero-plugin build + gen-locale + tsc×2 + katex + build:react + fix-console + mermaid
 - `npm run build:react` = 仅 webpack 打包 React，**不复制静态资源**（chatWindow.js, CSS 等）
-- Zotero 运行时锁定 build 目录 → 必须先关 Zotero
-- 部署后缓存清理：`addonStartup.json.lz4`, `startupCache`
+- 部署后缓存清理：`addonStartup.json.lz4`, `startupCache`（deploy 自动做）
 
 ## React UI — iframe 架构 (2026-04-30 迁移)
 
