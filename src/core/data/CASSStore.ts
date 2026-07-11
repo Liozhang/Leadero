@@ -86,6 +86,7 @@ function parseMinorCategories(json: string | null): CASSMinorCategory[] {
 
 class CASSStore {
   private initialized = false;
+  private _latestYear: number | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -94,16 +95,24 @@ class CASSStore {
 
   /**
    * Get the latest CASS year available in the database.
+   * Result is cached per-instance; invalidate via resetLatestYear().
    */
   async getLatestYear(): Promise<number | null> {
+    if (this._latestYear !== null) return this._latestYear;
     try {
       const rows = await queryPlain(
         `SELECT MAX(cass_year) AS max_year FROM leadero_cass_quartiles`
       );
-      return rows?.[0]?.max_year ?? null;
+      this._latestYear = rows?.[0]?.max_year ?? null;
+      return this._latestYear;
     } catch {
       return null;
     }
+  }
+
+  /** Invalidate cached year (e.g. after data reimport). */
+  resetLatestYear(): void {
+    this._latestYear = null;
   }
 
   /**
@@ -268,6 +277,7 @@ class CASSStore {
       keyColumns: ['cass_year', 'journal_name'],
       yearColumn: 'cass_year',
     });
+    this.resetLatestYear();
     return result;
   }
 
@@ -276,27 +286,33 @@ class CASSStore {
     key: { cass_year: number; journal_name: string },
     changes: Partial<CASSRecord>,
   ): Promise<UpdateResult> {
-    return updateRecord({
+    const result = await updateRecord({
       tableName: 'leadero_cass_quartiles',
       keyColumns: ['cass_year', 'journal_name'],
       keyValues: [key.cass_year, key.journal_name],
       changes,
       yearColumn: 'cass_year',
     });
+    this.resetLatestYear();
+    return result;
   }
 
   /** Delete by composite key. */
   async deleteByKey(key: { cass_year: number; journal_name: string }): Promise<DeleteResult> {
-    return deleteRecord({
+    const result = await deleteRecord({
       tableName: 'leadero_cass_quartiles',
       keyColumns: ['cass_year', 'journal_name'],
       keyValues: [key.cass_year, key.journal_name],
     });
+    this.resetLatestYear();
+    return result;
   }
 
   /** Clear rows. Pass whereClause to scope; omit to clear entire table. */
   async clear(whereClause?: string): Promise<{ deleted: number }> {
-    return clearTable('leadero_cass_quartiles', whereClause);
+    const result = await clearTable('leadero_cass_quartiles', whereClause);
+    this.resetLatestYear();
+    return result;
   }
 
   /** Export current data. Returns JSON or CSV string. */
@@ -332,7 +348,7 @@ class CASSStore {
   async importRows(
     rows: Array<Partial<CASSRecord>>,
   ): Promise<{ inserted: number; updated: number; skipped: number }> {
-    return importRowsUtil({
+    const result = await importRowsUtil({
       tableName: 'leadero_cass_quartiles',
       columns: [
         'cass_year', 'journal_name', 'issn', 'eissn', 'is_review', 'is_oa',
@@ -342,6 +358,8 @@ class CASSStore {
       rows: rows as Array<Record<string, unknown>>,
       mode: 'insert-or-ignore',
     });
+    this.resetLatestYear();
+    return result;
   }
 
   /** Convert a raw DB row to a typed CASSRecord */

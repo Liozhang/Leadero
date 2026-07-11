@@ -42,12 +42,6 @@ export interface ConflictReport {
 
 // --- Helpers ---
 
-function buildWhereClause(keyColumns: string[]): { clause: string; params: unknown[] } {
-  // Caller passes values separately; this builds the placeholder string only.
-  const clause = keyColumns.map((c) => `${c} = ?`).join(' AND ');
-  return { clause, params: [] };
-}
-
 async function queryByKey(
   tableName: string,
   keyColumns: string[],

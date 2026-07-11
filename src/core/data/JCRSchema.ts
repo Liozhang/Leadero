@@ -3,26 +3,25 @@
  *
  * Creates one table: leadero_impact_factors.
  * Supports multi-year data via UNIQUE(jcr_year, issn/journal_name).
- *
- * @module core/data/JCRSchema
  */
+
+import { createSchema } from "./schemaBase";
+import { tableExists } from "./utils/schema";
 
 const SCHEMA_VERSION = 1;
 const PREF_KEY = "jcr.schemaVersion";
 
-class JCRSchema {
-  private initialized = false;
-
-  async initialize(): Promise<void> {
-    if (this.initialized) return;
-
-    const currentVersion =
-      (Zotero.Prefs.get(PREF_KEY, true) as number) ?? 0;
-
-    try {
-      await Zotero.DB.executeTransaction(async () => {
-        // === leadero_impact_factors ===
-        await Zotero.DB.queryAsync(`
+export default createSchema({
+  version: SCHEMA_VERSION,
+  prefKey: PREF_KEY,
+  // Self-heal: if pref claims migrated but table is missing, force re-creation.
+  // This protects against DB reset / manual DROP / profile pref/DB desync.
+  selfHeal: async () => !(await tableExists("leadero_impact_factors")),
+  up: (from, to) => {
+    const steps: (() => Promise<unknown>)[] = [];
+    if (from < 1) {
+      steps.push(
+        () => Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_impact_factors (
             id                  INTEGER PRIMARY KEY AUTOINCREMENT,
             jcr_year            INTEGER NOT NULL,
@@ -45,35 +44,25 @@ class JCRSchema {
             UNIQUE(jcr_year, issn),
             UNIQUE(jcr_year, journal_name)
           )
-        `);
-
-        await Zotero.DB.queryAsync(`
+        `),
+        () => Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_impact_factors_issn
           ON leadero_impact_factors(issn)
-        `);
-
-        await Zotero.DB.queryAsync(`
+        `),
+        () => Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_impact_factors_eissn
           ON leadero_impact_factors(eissn)
-        `);
-
-        await Zotero.DB.queryAsync(`
+        `),
+        () => Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_impact_factors_name
           ON leadero_impact_factors(journal_name)
-        `);
-
-        await Zotero.DB.queryAsync(`
+        `),
+        () => Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_impact_factors_year
           ON leadero_impact_factors(jcr_year)
-        `);
-      });
-
-      Zotero.Prefs.set(PREF_KEY, SCHEMA_VERSION, true);
-      this.initialized = true;
-    } catch (e) {
-      Zotero.debug("[Leadero] JCRSchema initialize error: " + e);
+        `),
+      );
     }
-  }
-}
-
-export default new JCRSchema();
+    return steps;
+  },
+});
