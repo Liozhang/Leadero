@@ -7,7 +7,7 @@ import { UsageDashboard } from '../Usage/UsageDashboard';
 import { FollowingPane } from './FollowingPane';
 import { BrainPane } from './BrainPane';
 
-export function HubMainArea({ func, selectedDomainId, onSwitchFunc }: { func: HubFunc; selectedDomainId: string | null; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
+export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
   // keep-alive：lazy mount（首次访问才挂载，避免 5 pane 同时 init）+ display 切换
   const [mounted, setMounted] = useState<Set<HubFunc>>(() => new Set([func]));
   useEffect(() => {

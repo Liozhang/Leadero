@@ -9,7 +9,7 @@ export type HubFunc =
   | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain';
 
 /** 左栏 pane 类型；null = 该功能区无左栏（搜索/统计），主窗全宽 */
-export type SidebarPane = 'topic' | 'task' | null;
+export type SidebarPane = 'task' | null;
 
 export interface FuncConfig {
   /** 左栏 pane；null = 无左栏 */
