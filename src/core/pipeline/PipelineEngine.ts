@@ -271,11 +271,12 @@ class PipelineEngine {
         sessionId,
       });
 
-      // C2: signal failure via rejected flag + error in data so bridge can detect
+      // C2: signal status so bridge can route the correct notification
       return {
         sessionId,
         pipelineType: preset.definition.type,
         rejected: !isCancelled,
+        paused: isCancelled,
         data: isCancelled ? {} : { error: errorMsg, status: "failed" },
         completedAt: Date.now(),
       };
@@ -434,16 +435,19 @@ class PipelineEngine {
       return result;
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
+      const isCancelled = errorMsg === "cancelled";
       await saveSession(sessionId, {
-        status: "paused",
-        error: errorMsg,
+        status: isCancelled ? "paused" : "failed",
+        error: isCancelled ? undefined : errorMsg,
         updatedAt: Date.now(),
       });
-      if (queueId) failQueue(queueId, "Resumed pipeline failed");
+      if (queueId) failQueue(queueId, isCancelled ? "Paused — resumable" : "Resumed pipeline failed");
       return {
         sessionId,
         pipelineType: "",
-        data: {},
+        rejected: !isCancelled,
+        paused: isCancelled,
+        data: isCancelled ? {} : { error: errorMsg, status: "failed" },
         completedAt: Date.now(),
       };
     } finally {

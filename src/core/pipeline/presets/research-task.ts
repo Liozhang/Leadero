@@ -264,15 +264,22 @@ const writingHooks: PhaseHooks = {
       } catch { /* skip */ }
     }
 
-    // CitationNetwork metadata relations
+    // CitationNetwork metadata relations — check each successfully imported item
+    // against existing library items for author/journal/co-citation relationships.
     if (toolName === 'import-article') {
       try {
         const parsed = JSON.parse(text);
-        const itemId = parsed?.itemId || parsed?.item_id;
-        if (itemId && state.config.selectedItems?.length) {
-          const allIds = [itemId, ...state.config.selectedItems];
+        const importedIds: number[] = (parsed?.results || [])
+          .filter((r: any) => r.success && r.itemId)
+          .map((r: any) => r.itemId as number);
+        if (importedIds.length > 0 && state.config.selectedItems?.length) {
+          const allIds = [...importedIds, ...state.config.selectedItems];
           const relations = citationNetwork.findMetadataRelations(allIds);
-          const strong = relations.filter(r => r.score >= 0.3 && r.relatedItemId === itemId);
+          // Bidirectional match: findMetadataRelations returns pairs where
+          // relatedItemId is the larger-index endpoint, so check both ends.
+          const strong = relations.filter(r =>
+            r.score >= 0.3 && (importedIds.includes(r.itemId) || importedIds.includes(r.relatedItemId)),
+          );
           if (strong.length > 0) {
             const relText = strong.slice(0, 3).map(r => {
               const item = Zotero.Items.get(r.itemId);
@@ -289,12 +296,14 @@ const writingHooks: PhaseHooks = {
       } catch { /* skip */ }
     }
 
-    // BrainTriggers
+    // BrainTriggers — process each successfully imported item for auto-learning
     if (toolName === 'import-article') {
       try {
         const parsed = JSON.parse(text);
-        const itemId = parsed?.itemId || parsed?.item_id;
-        if (itemId) {
+        const importedIds: number[] = (parsed?.results || [])
+          .filter((r: any) => r.success && r.itemId)
+          .map((r: any) => r.itemId as number);
+        for (const itemId of importedIds) {
           import('../../brain/BrainTriggers').then(({ default: bt }) => {
             bt.processItemAuto(itemId).catch(() => {});
           }).catch(() => {});

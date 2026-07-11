@@ -10,9 +10,8 @@
  * @module ui/research/ResearchWindowBridge
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
+import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import {
   extractSessionReport,
   toResearchSessionSummary,
@@ -120,6 +119,16 @@ export class ResearchWindowBridge extends BaseWindowBridge {
               return;
             }
 
+            // Explicit paused check (cancel / truncation) — must come before
+            // report extraction so truncation-with-partialReport isn't misreported
+            // as completed.
+            if (pipelineResult?.paused) {
+              this.sendNotifyToIframe('research.paused', {
+                sessionId: pipelineResult?.sessionId || sessionId,
+              });
+              return;
+            }
+
             const report = extractReport(pipelineResult);
             if (report?.fullContent) {
               this.sendNotifyToIframe('research.completed', {
@@ -127,8 +136,8 @@ export class ResearchWindowBridge extends BaseWindowBridge {
                 report,
               });
             } else {
-              // I2: no report + no error = pauseAfter triggered (phase with pauseAfter
-              // returned early) or empty result. Emit paused so UI doesn't show empty completed.
+              // no report + no error = pauseAfter triggered (phase with pauseAfter
+              // returned early). Emit paused so UI doesn't show empty completed.
               this.sendNotifyToIframe('research.paused', {
                 sessionId: pipelineResult?.sessionId || sessionId,
               });
@@ -182,6 +191,12 @@ export class ResearchWindowBridge extends BaseWindowBridge {
               return;
             }
 
+            // Explicit paused check — see startPipeline .then() for rationale
+            if (pipelineResult?.paused) {
+              this.sendNotifyToIframe('research.paused', { sessionId: sid });
+              return;
+            }
+
             const report = extractReport(pipelineResult);
             if (report?.fullContent) {
               this.sendNotifyToIframe('research.completed', {
@@ -189,7 +204,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
                 report,
               });
             } else {
-              // I2: no report = pauseAfter triggered again or empty
+              // no report = pauseAfter triggered again or empty
               this.sendNotifyToIframe('research.paused', { sessionId: sid });
             }
           }).catch((e: any) => {
@@ -298,15 +313,6 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           } catch (err: any) {
             error = err?.message || String(err);
           }
-          break;
-        }
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
           break;
         }
         default:

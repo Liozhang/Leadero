@@ -452,5 +452,7 @@ export interface PipelineResult {
   warnings?: string[];
   /** True when pipeline was rejected at start (e.g. another session already running) */
   rejected?: boolean;
+  /** True when pipeline was paused (user cancel or context truncation) */
+  paused?: boolean;
   completedAt: number;
 }
