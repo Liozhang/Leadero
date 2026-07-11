@@ -106,7 +106,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       start: async (config: any, onProgress?: any) => {
         const engine = PipelineEngine.getInstance();
         if (engine.isRunning()) {
-          return { sessionId: '', report: null, critique: null, paused: false, cancelled: false };
+          return { sessionId: '', report: null, critique: null, paused: false, rejected: 'already_running' };
         }
         try {
           const { researchTaskPreset } = await import('../core/pipeline/presets/research-task');
@@ -115,11 +115,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
             sessionId: result.sessionId,
             report: result.data?.report || null,
             critique: null,
-            paused: false,
-            cancelled: false,
+            paused: result.paused ?? false,
+            rejected: result.rejected ? 'rejected' : undefined,
           };
         } catch (e) {
-          return { sessionId: '', report: null, critique: null, paused: false, cancelled: false };
+          return { sessionId: '', report: null, critique: null, paused: false, rejected: 'error' };
         }
       },
       cancel: (sessionId?: string) => {
@@ -131,8 +131,8 @@ export function buildLeaderoAPI(): LeaderoAPI {
           sessionId: result.sessionId,
           report: result.data?.report || null,
           critique: null,
-          paused: false,
-          cancelled: false,
+          paused: result.paused ?? false,
+          rejected: result.rejected ? 'rejected' : undefined,
         };
       },
       listPausedSessions: async () => {

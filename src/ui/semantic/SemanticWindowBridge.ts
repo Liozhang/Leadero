@@ -10,10 +10,8 @@
  * @module ui/semantic/SemanticWindowBridge
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { runFullLibraryBuild } from '../../core/search/runFullLibraryBuild';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { getString } from '../../utils/locale';
 import type { FluentMessageId } from '../../../typings/i10n';
 
@@ -237,18 +235,6 @@ export class SemanticWindowBridge extends BaseWindowBridge {
           result = { opened: true };
           break;
         }
-
-        // === i18n ===
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
-          break;
-        }
-
         default:
           error = `Unknown semantic method: ${method}`;
       }

@@ -11,9 +11,7 @@
  * @module ui/cross-domain/CrossDomainWindowBridge
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { CrossDomainEngine } from '../../core/crossdomain/CrossDomainEngine';
 import { CrossDomainStore } from '../../core/crossdomain/CrossDomainStore';
 import { generateId } from '../../core/utils/id';
@@ -117,15 +115,6 @@ export class CrossDomainWindowBridge extends BaseWindowBridge {
           // Notify frontend to mark candidate as saved (useCrossDomain subscribes to this event)
           this.sendNotifyToIframe('cross-domain-entity-saved', { entityId, candidateId });
           result = { entityId };
-          break;
-        }
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
           break;
         }
         default:

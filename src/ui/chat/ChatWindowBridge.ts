@@ -15,6 +15,7 @@
  */
 
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
+import { handleLocaleRequest } from '../../bridge/localeHelpers';
 import AgentEngine from '../../core/agent/AgentEngine';
 import PermissionManager from '../../core/security/PermissionManager';
 import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
@@ -25,7 +26,6 @@ import { subscribeTaskRegistryToBridge } from '../../bridge/handlers/tasks';
 import taskRegistry from '../../core/agent/TaskRegistry';
 import { getDefaultOrchestrator } from '../../core/agent/AgentOrchestrator';
 import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
 
 export class ChatWindowBridge {
@@ -159,14 +159,18 @@ export class ChatWindowBridge {
    */
   handleIframeMessage(data: any, source: Window): void {
     if (data.type === 'leadero-req' && data.method) {
-      // Restore undefined sentinels back to actual undefined before dispatching.
-      // The iframe's PostMessageBridge replaces undefined with sentinel objects
-      // (since structured clone drops undefined), so we must reverse that here.
       const payload = restoreUndefined(data.payload);
-      // Dispatch via setTimeout(0) to decouple from the message event handler.
-      // This prevents unhandled rejections from handleRequest() (an async method)
-      // from silently swallowing the response — the .catch() ensures an error
-      // response is always sent back to the iframe, avoiding request timeouts.
+      const method = data.method;
+
+      // Shared locale routing (same pattern as BaseWindowBridge)
+      if (method.startsWith('locale.')) {
+        const result = handleLocaleRequest(method, payload);
+        if (result !== undefined) {
+          this.sendResponse(data.id, { success: true, data: result }, source);
+          return;
+        }
+      }
+
       setTimeout(() => {
         this.handleRequest(data.id, data.method, payload, source).catch((err: any) => {
           // Ensure error responses are sent
@@ -402,13 +406,6 @@ export class ChatWindowBridge {
           result = await buildContextInfo(sid, this.soulId);
           break;
         }
-        // locale.*
-        case 'locale.getString':
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        case 'locale.formatRelativeTime':
-          result = api.locale.formatRelativeTime(payload?.ts);
-          break;
         // image.*
         case 'image.saveToFile':
           result = await api.image.saveToFile(payload?.content, payload?.filename);
@@ -445,13 +442,7 @@ export class ChatWindowBridge {
         case 'translate.translateText':
           result = await api.translate.translateText(payload);
           break;
-        // locale.*
-        case 'locale.getAll': {
-          // Batch-resolve all locale strings via single Fluent formatMessagesSync call.
-          result = resolveAllLocaleKeys();
-          break;
-        }
-        // tasks.*
+        // translate.*
         case 'tasks.list':
           result = await api.tasks.list();
           break;

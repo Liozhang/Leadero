@@ -12,9 +12,7 @@
  * @module ui/tracking/TrackingWindowBridge
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import type { TrackedItem } from '../../core/tracking/types';
 
 interface EnrichedTrackedItem {
@@ -193,18 +191,6 @@ export class TrackingWindowBridge extends BaseWindowBridge {
 
           return; // Skip unified sendResponse
         }
-
-        // === i18n ===
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
-          break;
-        }
-
         default:
           error = `Unknown tracking method: ${method}`;
       }

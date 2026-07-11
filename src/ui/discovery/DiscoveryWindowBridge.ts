@@ -10,9 +10,7 @@
  * @module ui/discovery/DiscoveryWindowBridge
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 import { toDiscoveryTaskSession } from '../../core/pipeline/sessionAdapters';
 
 export class DiscoveryWindowBridge extends BaseWindowBridge {
@@ -501,18 +499,6 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           result = { success: true };
           break;
         }
-
-        // === i18n ===
-        case 'locale.getString': {
-          const api = buildLeaderoAPI();
-          result = api.locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
-          break;
-        }
-
         default:
           error = `Unknown discovery method: ${method}`;
       }

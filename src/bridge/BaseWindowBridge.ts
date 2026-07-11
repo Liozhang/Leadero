@@ -13,6 +13,7 @@
  */
 
 import { replaceUndefined, restoreUndefined } from './PostMessageBridge';
+import { handleLocaleRequest } from './localeHelpers';
 // Re-export for subclass convenience (avoids double import from PostMessageBridge)
 export { restoreUndefined } from './PostMessageBridge';
 
@@ -48,8 +49,24 @@ export abstract class BaseWindowBridge {
     const type = data.type || '';
     if (type === 'leadero-req' && data.id != null) {
       const payload = restoreUndefined(data.payload);
+      const method = data.method as string | undefined;
+
+      // Shared locale routing (all Bridges handle locale.* the same way)
+      if (method?.startsWith('locale.')) {
+        const result = handleLocaleRequest(method, payload);
+        if (result !== undefined) {
+          this.sendResponse(data.id, result, null, source);
+          return;
+        }
+      }
+
+      if (!method) {
+        this.sendResponse(data.id, null, 'method is required', source);
+        return;
+      }
+
       setTimeout(() => {
-        this.handleRequest(data.method, payload, data.id, source).catch((e: any) => {
+        this.handleRequest(method, payload, data.id, source).catch((e: any) => {
           this.sendResponse(data.id, null, e.message || String(e), source);
         });
       }, 0);
@@ -159,8 +176,11 @@ export abstract class BaseWindowBridge {
     this.pendingProgressEvent = null;
   }
 
-  /** Destroy the bridge. Override to add cleanup; call destroyThrottle() before super.destroy(). */
+  /** Destroy the bridge. Subclasses may override; BaseWindowBridge handles
+   *  throttle cleanup automatically — subclasses only need to add their own
+   *  cleanup (abort controllers, pending operations, etc.). */
   destroy(): void {
+    this.destroyThrottle();
     this.destroyed = true;
     this.iframeWindow = null;
   }

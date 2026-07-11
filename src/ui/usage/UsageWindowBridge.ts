@@ -8,17 +8,7 @@
  * @module ui/usage/UsageWindowBridge
  */
 
-import { config } from '../../../package.json';
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
-
-/** Resolve a single locale key via Fluent. */
-function resolveLocaleKey(key: string, args?: Record<string, unknown>): string {
-  const loc = addon.data.locale?.current;
-  if (!loc) return key;
-  const [msg] = loc.formatMessagesSync([{ id: `${config.addonRef}-${key}`, args }]);
-  return msg?.value || key;
-}
 
 export class UsageWindowBridge extends BaseWindowBridge {
   private store: any = null;
@@ -92,14 +82,6 @@ export class UsageWindowBridge extends BaseWindowBridge {
         case 'usage.getReadingHeatmap': {
           const { default: readingTimeStore } = await import('../../core/reading/ReadingTimeStore');
           result = await readingTimeStore.getHeatmapData();
-          break;
-        }
-        case 'locale.getString': {
-          result = resolveLocaleKey(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
           break;
         }
         case 'profile.getModel': {

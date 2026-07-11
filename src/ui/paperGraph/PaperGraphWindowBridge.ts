@@ -6,7 +6,6 @@
  */
 
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
-import { resolveAllLocaleKeys } from '../../bridge/localeBatch';
 
 export class PaperGraphWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
@@ -32,15 +31,6 @@ export class PaperGraphWindowBridge extends BaseWindowBridge {
         case 'citation.buildCollectionGraph': {
           const { default: builder } = await import('../../core/citation/CitationGraphBuilder');
           result = await builder.buildCollectionGraph(payload?.itemIds, payload?.depth ?? 2);
-          break;
-        }
-        case 'locale.getString': {
-          const { buildLeaderoAPI } = await import('../../bridge/LeaderoAPI');
-          result = buildLeaderoAPI().locale.getString(payload?.key, payload?.args);
-          break;
-        }
-        case 'locale.getAll': {
-          result = resolveAllLocaleKeys();
           break;
         }
         default:
