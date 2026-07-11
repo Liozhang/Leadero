@@ -466,10 +466,10 @@ class AcademicBrainStore {
   }
 
   /**
-   * 最近 N 天建立的 concept 子图。概念「建立时间」= 其来源文章里最新的 dateAdded
-   * （source_item_ids 记录概念来自哪些 Zotero item）。source_item_ids 是 JSON 数组，
-   * 不能用 SQL LIKE 匹配（数字子串误匹配），必须应用层 JSON.parse 后按文章 dateAdded
-   * 过滤——同 cleanupForItems 的模式。
+   * 最近 N 天建立的 concept 子图。概念「建立时间」= 其来源文章里最早的 dateAdded
+   * （= 概念首次被建立的时间；source_item_ids 记录概念来自哪些 Zotero item）。
+   * source_item_ids 是 JSON 数组，不能用 SQL LIKE 匹配（数字子串误匹配），
+   * 必须应用层 JSON.parse 后按文章 dateAdded 过滤——同 cleanupForItems 的模式。
    */
   async getRecentConceptGraph(
     sinceMs: number,
@@ -506,15 +506,16 @@ class AcademicBrainStore {
       if (d) dateMap.set(it.id, d.getTime());
     }
 
-    // 聚合每个概念的 max(来源文章 dateAdded) 作为「最近建立时间」
+    // 聚合每个概念的 min(来源文章 dateAdded) 作为「首次建立时间」
+    // （min=概念最早被哪篇文章建立；落在近 N 天 → 近 N 天首次建立的新概念）
     const candidates: Array<{ id: number; createdAt: number }> = [];
     for (const [conceptId, ids] of conceptItems) {
-      let maxDate = 0;
+      let minDate = Infinity;
       for (const id of ids) {
         const ts = dateMap.get(id);
-        if (ts && ts > maxDate) maxDate = ts;
+        if (ts && ts < minDate) minDate = ts;
       }
-      if (maxDate >= sinceMs) candidates.push({ id: conceptId, createdAt: maxDate });
+      if (minDate !== Infinity && minDate >= sinceMs) candidates.push({ id: conceptId, createdAt: minDate });
     }
 
     candidates.sort((a, b) => b.createdAt - a.createdAt);
