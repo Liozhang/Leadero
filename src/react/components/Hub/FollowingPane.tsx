@@ -147,6 +147,9 @@ export function FollowingPane(): React.ReactElement {
   return (
     <div className="hub-following-pane">
       <DomainFollowingSection />
+      <div className="hub-following-divider">
+        <span className="hub-following-divider-text">{getString('hub-following-section-relation')}</span>
+      </div>
       <div className="hub-following-tracking-section">
         <TrackingDashboard />
       </div>

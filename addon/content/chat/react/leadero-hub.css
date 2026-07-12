@@ -42,6 +42,12 @@
   align-items: stretch;
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--fill-quinary);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.leadero-root .hub-functabs::-webkit-scrollbar {
+  display: none;
 }
 
 .leadero-root .hub-functab {
@@ -453,8 +459,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--fill-tertiary);
-  font-size: var(--text-md);
   pointer-events: none;
 }
 
@@ -527,6 +531,9 @@
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -950,6 +957,19 @@
   overflow: hidden;
 }
 
+/* 关注功能区：Domain 与 Tracking 之间的分隔说明 */
+.leadero-root .hub-following-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--page-content-padding);
+  border-top: 1px solid var(--fill-quinary);
+}
+.leadero-root .hub-following-divider-text {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
 /* ==================== Search Pane（4 平级 tab：语义搜索/文献搜索/查找相似/重复检测） ==================== */
 .leadero-root .hub-search-pane {
   flex: 1;
@@ -960,7 +980,6 @@
   gap: var(--space-3);
   padding: var(--page-content-padding);
   overflow-y: auto;
-  height: 100%;
 }
 
 /* ==================== Brain Pane ==================== */
@@ -975,9 +994,9 @@
 
 .leadero-root .hub-brain-tabs {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   padding: 0 var(--space-4);
-  height: 38px;
+  height: 40px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--fill-quinary);
   gap: var(--space-1);

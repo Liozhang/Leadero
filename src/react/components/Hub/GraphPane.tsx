@@ -18,9 +18,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { hubRequest } from '../../utils/hubBridge';
+import { Icon } from '../../utils/icons';
 import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
 import { GraphFilterDialog } from './graph/GraphFilterDialog';
 import { applyGraphFilter, DEFAULT_FILTER, isDefaultFilter, type GraphFilterState } from './graph/graphFilter';
+import EmptyState from '../ui/EmptyState';
 import {
   brainToUnified,
   paperToUnified,
@@ -300,7 +302,11 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
           )}
           {isEmpty && (
             <div className="hub-graph-empty">
-              {getString('hub-graph-empty')}
+              <EmptyState
+                icon={<Icon name="shareNetwork" size={24} />}
+                title={getString('hub-graph-empty')}
+                desc={getString('hub-graph-empty-desc')}
+              />
             </div>
           )}
         </div>
@@ -335,6 +341,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                     });
                   }}
                 >
+                  <Icon name="copy" size={14} />
                   {copiedNodeId === selectedNode.id ? getString('research-copy-success') : getString('hub-flow-copy')}
                 </button>
                 {selectedNode.layer === 'concept' && (
@@ -343,6 +350,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                     className="hub-flow-btn"
                     onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
                   >
+                    <Icon name="fileText" size={14} />
                     {getString('hub-flow-related-papers')}
                   </button>
                 )}
@@ -352,6 +360,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                     className="hub-flow-btn"
                     onClick={() => setActiveLayers(prev => new Set(prev).add('cross'))}
                   >
+                    <Icon name="shareNetwork" size={14} />
                     {getString('hub-flow-cross-entities')}
                   </button>
                 )}
@@ -360,6 +369,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                   className="hub-flow-btn"
                   onClick={() => onSwitchFunc?.('research')}
                 >
+                  <Icon name="flask" size={14} />
                   {getString('hub-flow-open-in-research')}
                 </button>
                 <button
@@ -376,6 +386,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                       .catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
                   }}
                 >
+                  <Icon name="rss" size={14} />
                   {getString('hub-flow-add-tracking')}
                 </button>
                 <button
@@ -386,6 +397,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                     void hubRequest('chat.open').catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
                   }}
                 >
+                  <Icon name="chatBubble" size={14} />
                   {getString('hub-flow-start-chat')}
                 </button>
               </div>

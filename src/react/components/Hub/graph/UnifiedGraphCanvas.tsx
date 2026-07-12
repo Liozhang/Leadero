@@ -68,6 +68,18 @@ const MAX_ZOOM = 3;
 /** paper 矩形高度系数（宽=2r，高=1.4r） */
 const RECT_HEIGHT_FACTOR = 1.4;
 
+// ── SVG Visual Constants ──────────────────────────────
+const HOVER_RING_STROKE_WIDTH = 2;
+const HOVER_RING_STROKE_OPACITY = 0.35;
+const NODE_HOVER_STROKE_WIDTH = 2.5;
+const EDGE_STROKE_NORMAL = 1.5;
+const EDGE_STROKE_LIT = 2.5;
+const EDGE_OPACITY_FILTER_DIM = 0.08;
+const EDGE_OPACITY_HOVER_DIM = 0.15;
+const EDGE_OPACITY_NORMAL = 0.8;
+const NODE_FILL_FILTER_DIM = 0.08;
+const NODE_FILL_HOVER_DIM = 0.25;
+
 /** 共享空 Set：dimmed* props 缺省时复用，has() 恒为 false（无过滤），零分配 */
 const EMPTY_STR_SET: Set<string> = new Set();
 const EMPTY_NUM_SET: Set<number> = new Set();
@@ -228,9 +240,9 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
               <line key={`e${i}`}
                 x1={x1} y1={y1} x2={x2} y2={y2}
                 stroke={color}
-                strokeWidth={lit ? 2.5 : 1.5}
+                strokeWidth={lit ? EDGE_STROKE_LIT : EDGE_STROKE_NORMAL}
                 strokeDasharray={dashed ? '6,3' : undefined}
-                strokeOpacity={filterDim ? 0.08 : hoverDim ? 0.15 : 0.8}
+                strokeOpacity={filterDim ? EDGE_OPACITY_FILTER_DIM : hoverDim ? EDGE_OPACITY_HOVER_DIM : EDGE_OPACITY_NORMAL}
                 markerEnd={directed ? `url(#hub-arrow-${link.data.type})` : undefined}
               />
             );
@@ -248,26 +260,37 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
             const filterDim = nodeDimIds.has(node.id);
             // 三档：filterDim(0.08) > hoverDim(0.25) > 正常(1)；过滤优先级最高，
             // 被过滤节点即使被 hover 也保持淡（hover ring 仍显示以供定位点击）。
-            const fillOpacity = filterDim ? 0.08 : hoverDim ? 0.25 : 1;
+            const fillOpacity = filterDim ? NODE_FILL_FILTER_DIM : hoverDim ? NODE_FILL_HOVER_DIM : 1;
             return (
               <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
+                tabIndex={0}
+                role="button"
+                aria-label={node.data.label}
                 onMouseDown={e => handleNodeDown(e, node.id)}
                 onClick={e => handleNodeClick(e, node.id)}
                 onMouseEnter={() => setHovered(node.id)}
                 onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(node.id)}
+                onBlur={() => setHovered(null)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleNodeClick(null as unknown as React.MouseEvent, node.id);
+                  }
+                }}
                 style={{ cursor: dragging === node.id ? 'grabbing' : 'grab' }}
               >
                 {/* Hover ring */}
                 {isHov && (
                   <circle r={r + HOVER_RING_GAP} fill="none"
-                    style={{ stroke: color, strokeWidth: 2, strokeOpacity: 0.35 }} />
+                    style={{ stroke: color, strokeWidth: HOVER_RING_STROKE_WIDTH, strokeOpacity: HOVER_RING_STROKE_OPACITY }} />
                 )}
                 {/* Node body — 按 layer 选形状 */}
                 {shape === 'circle' && (
                   <circle r={r}
                     fill={color}
                     fillOpacity={fillOpacity}
-                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: 2.5 } : undefined}
+                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
                   />
                 )}
                 {shape === 'rect' && (
@@ -277,7 +300,7 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
                     rx={4} ry={4}
                     fill={color}
                     fillOpacity={fillOpacity}
-                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: 2.5 } : undefined}
+                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
                   />
                 )}
                 {shape === 'diamond' && (
@@ -287,7 +310,7 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
                     transform="rotate(45)"
                     fill={color}
                     fillOpacity={fillOpacity}
-                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: 2.5 } : undefined}
+                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
                   />
                 )}
               </g>
@@ -299,7 +322,10 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
       {/* Tooltip */}
       {hoveredNode && (
         <div className="hub-graph-tooltip"
-          style={{ left: tooltipPos.x + TOOLTIP_OFFSET_X, top: tooltipPos.y + TOOLTIP_OFFSET_Y }}
+          style={{
+            left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
+            top: Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
+          }}
         >
           <div className="hub-graph-tooltip-title">{hoveredNode.data.label}</div>
           <div className="hub-graph-tooltip-meta">
