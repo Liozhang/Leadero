@@ -16,11 +16,27 @@ function injectThemeVars(iframeDoc) {
   try {
     var cs = window.getComputedStyle(document.documentElement);
     var vars = [
+      // Core Zotero fill scale (auto-adapts to light/dark theme)
       '--fill-primary', '--fill-secondary', '--fill-tertiary',
       '--fill-quarternary', '--fill-quinary', '--fill-senary',
+      // Surface tokens
       '--material-sidepane', '--material-mix-quarternary', '--material-mix-quinary',
+      // Accent colors (injected values override @media overrides in leadero-tokens.css)
       '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
-      '--color-accent', '--zotero-font-size'
+      '--accent-orange', '--accent-teal', '--accent-purple',
+      '--accent-caramel',
+      // Accent alpha variants (used by literature search badges, similarity colors)
+      '--accent-blue-bg', '--accent-blue-faint', '--accent-blue-subtle',
+      '--accent-blue-light', '--accent-blue-medium', '--accent-blue-soft',
+      '--accent-blue-strong', '--accent-blue-ring',
+      '--accent-blue-dark',
+      '--accent-green-bg', '--accent-red-bg', '--accent-yellow-bg',
+      '--accent-yellow-text',
+      '--accent-caramel-bg', '--accent-caramel-light', '--accent-caramel-ring',
+      // Brand
+      '--color-accent', '--leadero-brand', '--leadero-brand-bg',
+      // Typography
+      '--zotero-font-size', '--font-size-base',
     ];
     var lines = [];
     for (var i = 0; i < vars.length; i++) {

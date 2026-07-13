@@ -458,7 +458,16 @@
 
 /* ==================== Dark mode adapter overrides ==================== */
 /* Adapter brand colors need lightening for dark backgrounds. Other tokens auto-adapt
-   via Zotero vars or color-mix(); only adapter colors need explicit dark variants. */
+   via Zotero vars or color-mix(); only adapter colors need explicit dark variants.
+
+   NOTE: accent-* variables (blue, green, red, yellow, caramel, brand + all alpha
+   variants) are intentionally NOT overridden here. The Hub's injectThemeVars()
+   reads the correct values from Zotero's current theme and injects them into the
+   iframe's :root, which overrides these media-query rules. If the system prefers
+   dark-mode but Zotero runs in light-mode, the media query would incorrectly force
+   dark accent values on a light background, creating mismatched UI.
+   Only shadows and discovery-bg alphas remain, since they don't conflict with
+   injected variables. */
 @media (prefers-color-scheme: dark) {
   .leadero-root {
     --adapter-openai-color: #66bb6a;
@@ -471,54 +480,7 @@
     --adapter-google-bg: rgba(100, 181, 246, 0.15);
     --adapter-google-border: rgba(100, 181, 246, 0.4);
 
-    /* ── Accent 变体：暗色背景上需提亮 bg、降低 text 饱和度 ── */
-    --accent-blue-bg:   rgba(46, 168, 229, 0.18);
-    --accent-blue:      #5cc4f0;
-    --accent-green-bg:  rgba(34, 197, 94, 0.18);
-    --accent-green:     #4ade80;
-    --accent-red-bg:    rgba(220, 38, 38, 0.20);
-    --accent-red:       #f87171;
-    --accent-yellow-bg: rgba(245, 158, 11, 0.18);
-    --accent-yellow:    #fbbf24;
-
-    /* ── Literature Search 补全：暗色下 ring 提亮、yellow-text 可见 ── */
-    --accent-blue-ring:   rgba(92, 196, 240, 0.25);
-    --accent-yellow-text: #d4a574;
-
-    /* ── 边界消融补全：tint token 暗色 override（原无 override，暗背景上偏淡）── */
-    --accent-blue-faint:  rgba(92, 196, 240, 0.08);
-    --accent-blue-subtle: rgba(92, 196, 240, 0.12);
-    --accent-blue-light:  rgba(92, 196, 240, 0.18);
-    --accent-blue-medium: rgba(92, 196, 240, 0.28);
-    --accent-purple-bg:   rgba(167, 139, 250, 0.18);
-    --type-method-bg:     rgba(96, 165, 250, 0.18);
-    --type-theory-bg:     rgba(167, 139, 250, 0.18);
-    --type-fact-bg:       rgba(74, 222, 128, 0.18);
-    --type-metric-bg:     rgba(251, 146, 60, 0.20);
-    --type-problem-bg:    rgba(248, 113, 113, 0.20);
-    --type-tool-bg:       rgba(34, 211, 238, 0.18);
-    /* accent-blue alpha 补全（Brain 等级标识暗色可见）*/
-    --accent-blue-soft:    rgba(92, 196, 240, 0.28);
-    --accent-blue-strong:  rgba(92, 196, 240, 0.55);
-    --accent-blue-intense: rgba(92, 196, 240, 0.70);
-    --accent-blue-vivid:   rgba(92, 196, 240, 0.80);
-    --accent-blue-dark:    #4fc3f7;
-
-    /* ── Caramel 暗色(交互主色):参照 accent-blue 暗色策略提亮 ── */
-    --accent-caramel:        #d97706;
-    --accent-caramel-hover:  #b45309;
-    --accent-caramel-active: #96420a;
-    --accent-caramel-bg:     rgba(217, 119, 6, 0.18);
-    --accent-caramel-light:  rgba(217, 119, 6, 0.22);
-    --accent-caramel-ring:   rgba(217, 119, 6, 0.30);
-    --accent-caramel-faint:  rgba(217, 119, 6, 0.08);
-
-    /* ── Brand 暗色:提亮主色、加深 alpha 占比(参照 accent 暗色策略)── */
-    --leadero-brand: #d97078;
-    --leadero-brand-bg: rgba(217, 112, 120, 0.18);
-    --leadero-brand-light: rgba(217, 112, 120, 0.22);
-
-    /* ── 图谱边/节点暗色（P7）：light #hex 在深背景不可见，提亮（参照 accent 暗色）── */
+    /* ── 图谱边/节点暗色（light #hex 在深背景不可见，提亮）── */
     --edge-related: #cbd5e1;
     --edge-extends: #5cc4f0;
     --edge-contradicts: #f87171;
@@ -527,7 +489,7 @@
     --edge-prerequisite: #a78bfa;
     --graph-node-default: #cbd5e1;
 
-    /* ── Discovery entity bg 暗色:提亮到 0.20(参照 accent 暗色)── */
+    /* ── Discovery entity bg 暗色:提亮到 0.20（alpha 在深背景上需要更高不透明度）── */
     --discovery-researcher-bg: rgba(59, 130, 246, 0.20);
     --discovery-journal-bg: rgba(139, 92, 246, 0.20);
     --discovery-technology-bg: rgba(16, 185, 129, 0.20);
@@ -544,7 +506,7 @@
     --discovery-regulation-bg: rgba(168, 162, 158, 0.20);
     --discovery-grant-bg: rgba(234, 88, 12, 0.20);
 
-    /* dark mode shadow（从 utilities.css 归并）*/
+    /* dark mode shadow */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
