@@ -31,6 +31,17 @@ export function accumulateProgress(prev: any, info: any): any {
   if (info?.warnings?.length) {
     next.warnings = [...new Set([...next.warnings, ...info.warnings])];
   }
+  // Per-subtask durations (mirrors useProgressEvents pattern)
+  if (info?.dimensionsDurations) next.dimensionsDurations = info.dimensionsDurations;
+  if (info?.sectionsDurations) next.sectionsDurations = info.sectionsDurations;
+  // Per-phase duration accumulated from 'phase-complete' events.
+  // Keyed by phase display NAME (canonical id used by PHASE_ORDER/StageWall).
+  if (info?.type === 'phase-complete' && info.phase?.name != null && info.phase?.duration != null) {
+    next.phaseDurations = {
+      ...(next.phaseDurations ?? {}),
+      [info.phase.name]: info.phase.duration,
+    };
+  }
   // Semantic progress snapshot (P2-11) — overwrite with latest from engine
   if (info?.semanticProgress) next.semanticProgress = info.semanticProgress;
   if (info?.directionHint) next.directionHint = info.directionHint;

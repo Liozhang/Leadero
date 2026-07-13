@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from './SubtaskList';
+import { FlowCard, StageWall, ConfigCard, DetailPanel } from './active';
 import Button from '../ui/Button';
 
 interface PhaseEventData {
@@ -26,6 +26,11 @@ interface ActiveResearchViewProps {
     dimensions: string[];
     sections: string[];
     toolCallCount: number;
+    /** Per-subtask durations (ms), parallel to dimensions/sections */
+    dimensionsDurations?: (number | undefined)[];
+    sectionsDurations?: (number | undefined)[];
+    /** Per-phase durations (ms), keyed by phase display name (e.g. 'deep-dive') */
+    phaseDurations?: Record<string, number>;
     semanticProgress?: {
       evidenceCount: number;
       dimensionsDiscovered: number;
@@ -72,48 +77,36 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
     return { latestPhase, completedNames };
   }, [progress.phaseEvents]);
 
-  const phaseSegments = PHASE_ORDER.map((name) => {
-    const isCompleted = phaseState.completedNames.has(name);
-    const isActive = phaseState.latestPhase?.name === name;
-    return { name, isCompleted, isActive };
-  });
-
+  // subIndex is forwarded to StageWall → StageCard → SubtaskList (active subtask marker).
+  // activePhaseName was previously used for the inline deep-dive/writing SubtaskList blocks;
+  // StageWall derives it from phaseState.latestPhase?.name internally now.
   const subIndex = phaseState.latestPhase?.subIndex;
-  const activePhaseName = phaseState.latestPhase?.name;
 
   return (
     <div className="research-dash-active">
-      <div className="research-dash-active-question">{session.topicName || session.question}</div>
-      {session.topicName && session.question !== session.topicName && (
-        <div className="research-dash-active-subtitle">{session.question}</div>
-      )}
-      <div className="research-dash-elapsed" role="timer">
-        <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
-      </div>
+      <div className="research-dash-active-main">
+        {/* 现有：question / subtitle / elapsed */}
+        <div className="research-dash-active-question">{session.topicName || session.question}</div>
+        {session.topicName && session.question !== session.topicName && (
+          <div className="research-dash-active-subtitle">{session.question}</div>
+        )}
+        <div className="research-dash-elapsed" role="timer">
+          <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
+        </div>
 
-      {/* 5-phase progress bar */}
-      <div className="research-phase-bar">
-        {phaseSegments.map((seg, i) => (
-          <React.Fragment key={seg.name}>
-            {i > 0 && (
-              <div className={`research-phase-connector${seg.isCompleted ? ' completed' : ''}`} />
-            )}
-            <div
-              className={`research-phase-step${seg.isCompleted ? ' completed' : ''}${seg.isActive ? ' active' : ''}`}
-              title={getString(PHASE_LABELS[seg.name] || seg.name)}
-            >
-              <span className="research-phase-dot">
-                {seg.isCompleted ? (
-                  <span className="research-phase-check">{'\u2713'}</span>
-                ) : seg.isActive ? (
-                  <span className="research-phase-spinner" />
-                ) : null}
-              </span>
-              <span className="research-phase-label">{getString(PHASE_LABELS[seg.name] || seg.name)}</span>
-            </div>
-          </React.Fragment>
-        ))}
-      </div>
+        <FlowCard completedNames={phaseState.completedNames} activeName={phaseState.latestPhase?.name} />
+
+      <StageWall
+        completedNames={phaseState.completedNames}
+        activeName={phaseState.latestPhase?.name}
+        phaseDurations={progress.phaseDurations}
+        semantic={progress.semanticProgress}
+        dimensions={progress.dimensions}
+        sections={progress.sections}
+        dimensionsDurations={progress.dimensionsDurations}
+        sectionsDurations={progress.sectionsDurations}
+        subIndex={subIndex}
+      />
 
       {/* Pause banner — shown when pipeline is waiting for user confirmation.
           Explains *why* the pipeline stopped so users don't read it as "stuck". */}
@@ -162,23 +155,8 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
         </div>
       )}
 
-      {/* Dimension progress list (Phase 2) */}
-      {activePhaseName === 'deep-dive' && progress.dimensions.length > 0 && (
-        <SubtaskList
-          title={getString('research-dimensions-title')}
-          items={progress.dimensions}
-          subIndex={subIndex}
-        />
-      )}
-
-      {/* Section progress list (Phase 4) */}
-      {activePhaseName === 'writing' && progress.sections.length > 0 && (
-        <SubtaskList
-          title={getString('research-sections-title')}
-          items={progress.sections}
-          subIndex={subIndex}
-        />
-      )}
+      {/* Dimension / Section subtask lists are now rendered inside StageWall's
+          StageCard for deep-dive and writing phases respectively (Task 6). */}
 
       {/* Actions */}
       <div className="research-dash-active-actions">
@@ -209,6 +187,12 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
       <div className="research-dash-close-hint">
         {getString('research-close-hint')}
       </div>
+      </div>
+
+      <aside className="research-dash-active-aside">
+        <DetailPanel session={session} elapsedLabel={formatElapsed(elapsedMs)} />
+        <ConfigCard session={session} />
+      </aside>
     </div>
   );
 }

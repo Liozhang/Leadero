@@ -72,6 +72,12 @@ export function useResearchHub() {
     sections: string[];
     toolCallCount: number;
     warnings: string[];
+    /** Per-subtask durations (ms), parallel to dimensions/sections arrays */
+    dimensionsDurations?: (number | undefined)[];
+    sectionsDurations?: (number | undefined)[];
+    /** Per-phase durations (ms), keyed by phase display name (e.g. 'deep-dive').
+     *  Accumulated from 'phase-complete' events in accumulateProgress. */
+    phaseDurations?: Record<string, number>;
     semanticProgress?: {
       evidenceCount: number;
       dimensionsDiscovered: number;
@@ -223,6 +229,9 @@ export function useResearchHub() {
       version: 0, phaseEvents: [], latestDetail: '', stage: '',
       dimensions: [], sections: [], toolCallCount: 0,
       warnings: [],
+      dimensionsDurations: undefined,
+      sectionsDurations: undefined,
+      phaseDurations: undefined,
       semanticProgress: undefined,
       directionHint: undefined,
       directionDescription: undefined,
@@ -285,6 +294,9 @@ export function useResearchHub() {
     setProgress({
       version: 0, phaseEvents: [], latestDetail: '', stage: '',
       dimensions: [], sections: [], toolCallCount: 0, warnings: [],
+      dimensionsDurations: undefined,
+      sectionsDurations: undefined,
+      phaseDurations: undefined,
       semanticProgress: undefined,
       directionHint: undefined,
       directionDescription: undefined,
