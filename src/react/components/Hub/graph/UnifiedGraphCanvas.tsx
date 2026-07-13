@@ -37,8 +37,10 @@ import {
   getNodeShape,
   getNodeColorVar,
   getNodeRadius,
+  getNodeCollideRadius,
   getEdgeColorVar,
   isEdgeDashed,
+  getEdgeStrokeWidth,
 } from './nodeRender';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -58,8 +60,6 @@ interface UnifiedSimEdge extends SimulationLinkDatum<UnifiedSimNode> {
 
 const LINK_DIST = 130;
 const CHARGE = -280;
-/** 节点 collide 半径 padding（取各 layer 最大半径 + 此值作为 collide radius） */
-const COLLIDE_PADDING = 8;
 /** hover ring 相对节点半径的额外间距 */
 const HOVER_RING_GAP = 5;
 const MIN_ZOOM = 0.3;
@@ -86,15 +86,28 @@ const EMPTY_NUM_SET: Set<number> = new Set();
 
 // ── Helpers ────────────────────────────────────────────────────────
 
-/** Tooltip 副信息：按 layer 选一个有代表性的属性展示 */
+/** Tooltip 副信息：按 layer 选有代表性的属性展示 */
 function tooltipSubtitle(node: UnifiedGraphNode): string {
   switch (node.layer) {
-    case 'concept':
-      return node.knowledgeType ?? node.level ?? node.domain ?? '';
-    case 'paper':
-      return node.year != null ? String(node.year) : '';
-    case 'cross':
-      return node.entityType ?? '';
+    case 'concept': {
+      const parts: string[] = [];
+      if (node.knowledgeType) parts.push(node.knowledgeType);
+      if (node.level) parts.push(`L${node.level}`);
+      if (node.confidence != null) parts.push(`${Math.round(node.confidence * 100)}%`);
+      return parts.join(' · ');
+    }
+    case 'paper': {
+      const parts: string[] = [];
+      if (node.year) parts.push(String(node.year));
+      if (node.citationCount != null) parts.push(`cited ${node.citationCount}`);
+      return parts.join(' · ');
+    }
+    case 'cross': {
+      const parts: string[] = [];
+      if (node.entityType) parts.push(node.entityType);
+      if (node.confidence != null) parts.push(`${Math.round(node.confidence * 100)}%`);
+      return parts.join(' · ');
+    }
   }
 }
 
@@ -157,14 +170,12 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
     nodesRef.current = sn;
     linksRef.current = sl;
 
-    // collide radius：取所有节点最大半径 + padding，避免形状碰撞重叠
-    const maxR = sn.reduce((m, n) => Math.max(m, getNodeRadius(n.data)), 0);
-
+    // collide radius：每节点独立半径 + padding，避免大小不一的节点碰撞
     const sim = forceSimulation<UnifiedSimNode>(sn)
       .force('link', forceLink<UnifiedSimNode, UnifiedSimEdge>(sl).id(d => d.id).distance(LINK_DIST))
       .force('charge', forceManyBody().strength(CHARGE))
       .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
-      .force('collide', forceCollide<UnifiedSimNode>().radius(maxR + COLLIDE_PADDING))
+      .force('collide', forceCollide<UnifiedSimNode>().radius(d => getNodeCollideRadius(d.data)))
       .alphaDecay(0.02)
       .on('tick', scheduleRender);
 
@@ -219,6 +230,7 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
             if (s.x == null || s.y == null || t.x == null || t.y == null) return null;
             const color = getEdgeColorVar(link.data);
             const dashed = isEdgeDashed(link.data);
+            const edgeWidth = getEdgeStrokeWidth(link.data);
             const lit = hovered !== null && (s.id === hovered || t.id === hovered);
             const hoverDim = hovered !== null && !lit;
             const filterDim = edgeDimIdx.has(i);
@@ -240,7 +252,7 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
               <line key={`e${i}`}
                 x1={x1} y1={y1} x2={x2} y2={y2}
                 stroke={color}
-                strokeWidth={lit ? EDGE_STROKE_LIT : EDGE_STROKE_NORMAL}
+                strokeWidth={lit ? edgeWidth * 1.7 : edgeWidth}
                 strokeDasharray={dashed ? '6,3' : undefined}
                 strokeOpacity={filterDim ? EDGE_OPACITY_FILTER_DIM : hoverDim ? EDGE_OPACITY_HOVER_DIM : EDGE_OPACITY_NORMAL}
                 markerEnd={directed ? `url(#hub-arrow-${link.data.type})` : undefined}

@@ -1,18 +1,42 @@
 /**
- * 节点/边渲染策略——按 GraphLayer 选形状/颜色/大小 + 边颜色/虚线。
+ * 节点/边渲染策略——按 GraphLayer 选形状/颜色 + 动态大小 + 边粗细。
  *
- * 从现有 3 图谱组件提取的颜色策略：
- * - concept (ForceGraph)：knowledgeType→--type-*；无 kt 时 level→--level-L*
- * - paper (PaperGraph)：年份梯度（P2b 再做）；P2 简化为单一 paper 色
- * - cross (DomainMap)：entityType→--discovery-*（kebab-case）
+ * 数据→视觉编码（编码通道分配原则：各通道属不同视觉维度，不互相干扰）：
  *
- * 颜色全用 leadero token（leadero-tokens.css），暗色自动跟随。
- * token 名以 tokens.css 实际定义为准；无 fallback 写法。
+ *   节点大小（size）
+ *     • concept  → confidence 线性映射 [R_MIN, R_MAX]px
+ *     • paper    → citationCount 对数映射 [R_MIN, R_MAX]px（log10）
+ *     • cross    → confidence 线性映射 [R_MIN, R_MAX]px
  *
- * @module react/components/Hub/graph/nodeRender
+ *   边粗细（strokeWidth）
+ *     • strength [0, 1] 线性映射 [EDGE_STROKE_MIN, EDGE_STROKE_MAX]px
+ *
+ * 碰撞半径 = clamp(节点半径 × 1.25, COLLIDE_R_MIN, COLLIDE_R_MAX)
+ *   • 按节点比例给 padding（25%），保证不同大小节点间视觉间距一致
+ *   • 全局上下界防止极端数据导致布局崩坏
+ *
+ * 所有颜色/尺寸用 leadero token（leadero-tokens.css），暗色自动跟随。
  */
 
 import type { GraphLayer, UnifiedGraphNode, UnifiedGraphEdge } from './unifiedGraphTypes';
+
+// ── 节点大小（半径 px）────────────────────────────────────────────
+
+/** 节点半径硬边界——防止异常数据导致节点过大/过小 */
+const R_MIN = 8;
+const R_MAX = 24;
+
+/** concept 半径范围 [R_MIN, R_MAX]，confidence [0,1] 线性映射 */
+const CONCEPT_R_MIN = R_MIN;  // 12 在范围内，以 R_MIN 为兜底
+const CONCEPT_R_MAX = R_MAX;  // 20 在范围内，以 R_MAX 为兜底
+
+/** paper 半径范围 [R_MIN, R_MAX]，citationCount 对数映射 */
+const PAPER_R_MIN = R_MIN;
+const PAPER_R_MAX = R_MAX;
+
+/** cross 半径范围 [R_MIN, R_MAX]，confidence [0,1] 线性映射 */
+const CROSS_R_MIN = R_MIN;
+const CROSS_R_MAX = R_MAX;
 
 /** 节点形状：concept=circle，paper=rect，cross=diamond */
 export type NodeShape = 'circle' | 'rect' | 'diamond';
@@ -25,6 +49,34 @@ export function getNodeShape(layer: GraphLayer): NodeShape {
     case 'cross':   return 'diamond';
   }
 }
+
+/**
+ * 动态节点半径——按 layer + 数据属性映射。
+ *
+ *   concept  confidence [0,1] → [12, 20]px
+ *   paper    citationCount     → log10 映射 [12, 18]px
+ *   cross    confidence [0,1] → [10, 18]px
+ */
+export function getNodeRadius(node: UnifiedGraphNode): number {
+  switch (node.layer) {
+    case 'concept': {
+      const c = node.confidence ?? 0;
+      return CONCEPT_R_MIN + c * (CONCEPT_R_MAX - CONCEPT_R_MIN);
+    }
+    case 'paper': {
+      const cc = node.citationCount ?? 0;
+      // log10(cc+1) 映射到 [0, 1]，再缩放到半径范围
+      const t = Math.min(Math.log10(Math.max(cc, 0) + 1) / 3, 1); // 3 ≈ log10(1000)
+      return PAPER_R_MIN + t * (PAPER_R_MAX - PAPER_R_MIN);
+    }
+    case 'cross': {
+      const c = node.confidence ?? 0;
+      return CROSS_R_MIN + c * (CROSS_R_MAX - CROSS_R_MIN);
+    }
+  }
+}
+
+// ── 节点颜色 ──────────────────────────────────────────────────────
 
 /** 按 layer + 节点属性选颜色 CSS 变量 */
 export function getNodeColorVar(node: UnifiedGraphNode): string {
@@ -95,16 +147,33 @@ function entityTypeColorVar(et?: string): string {
   }
 }
 
-/** 节点半径（P2 简化固定值；citation/confidence 缩放 P2b 再做） */
-export function getNodeRadius(node: UnifiedGraphNode): number {
-  switch (node.layer) {
-    case 'concept': return 16;
-    case 'paper':   return 14;
-    case 'cross':   return 13;
-  }
+// ── 碰撞半径 ──────────────────────────────────────────────────────
+
+/** 碰撞半径 = 节点半径 × 比例因子，clamp 到安全区间 */
+const COLLIDE_SCALE = 1.25;
+const COLLIDE_R_MIN = 12;
+const COLLIDE_R_MAX = 30;
+
+/**
+ * 节点碰撞半径——用于 forceCollide。
+ *
+ *   算法：clamp(nodeRadius × 1.25, COLLIDE_R_MIN, COLLIDE_R_MAX)
+ *   • 比例因子 1.25 保证不同大小节点间视觉间距一致（大节点间距更大，小节点更紧凑）
+ *   • clamp 防止极端数据（异常 citationCount / confidence）导致布局崩坏
+ *   • 固定上下界保证力模拟有稳定的碰撞参数范围
+ */
+export function getNodeCollideRadius(node: UnifiedGraphNode): number {
+  const r = getNodeRadius(node);
+  return Math.max(COLLIDE_R_MIN, Math.min(COLLIDE_R_MAX, r * COLLIDE_SCALE));
 }
 
-/** 边颜色 CSS 变量——concept 按 type 分色，paper 按引文方向分色，cross 走 default */
+/** 边粗细范围 [MIN, MAX]，strength [0,1] 线性映射 */
+const EDGE_STROKE_MIN = 0.8;
+const EDGE_STROKE_MAX = 3.0;
+
+/**
+ * 边颜色 CSS 变量——concept 按 type 分色，paper 按引文方向分色，cross 走 default
+ */
 export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
   if (edge.layer === 'concept') {
     switch (edge.type) {
@@ -127,7 +196,18 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
   return 'var(--edge-related)';
 }
 
-/** 边是否虚线：prerequisite（concept）+ similar（paper） */
+/**
+ * 边是否虚线：prerequisite（concept）+ similar（paper）
+ */
 export function isEdgeDashed(edge: UnifiedGraphEdge): boolean {
   return edge.type === 'prerequisite' || edge.type === 'similar';
+}
+
+/**
+ * 动态边线宽——strength [0,1] 线性映射到 [EDGE_STROKE_MIN, EDGE_STROKE_MAX]。
+ * 强关系（高 strength）更粗，弱关系更细，用户一眼可辨关系强度。
+ */
+export function getEdgeStrokeWidth(edge: UnifiedGraphEdge): number {
+  const s = edge.strength ?? 0.5;
+  return EDGE_STROKE_MIN + s * (EDGE_STROKE_MAX - EDGE_STROKE_MIN);
 }

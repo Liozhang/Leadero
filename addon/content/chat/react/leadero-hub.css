@@ -462,6 +462,14 @@
   pointer-events: none;
 }
 
+/* 图层加载失败提示：工具栏下方，可堆叠多个 ErrorBanner */
+.leadero-root .hub-graph-layer-errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+}
+
 /* 详情面板（aside）：固定宽，左栏式 */
 .leadero-root .hub-graph-detail {
   width: var(--pg-right-width);
