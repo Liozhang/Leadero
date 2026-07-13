@@ -964,14 +964,18 @@ export const researchTaskPreset: PipelinePreset = {
     } catch { /* non-blocking */ }
 
     // ── P2-#8: HypothesisTree summary ──
-    // Append the tree summary to warnings so users see if forks were explored.
-    // Tree state is best-effort: a missing/empty tree adds nothing.
+    // Append the tree summary to warnings only when forks were explored.
+    // A tree with only the root node (0 forks) is the normal basic-version state
+    // and does not need to be surfaced as a warning to the user.
     const hypothesisWarnings: string[] = [];
     try {
       const tree = state.mutable._hypothesisTree as any;
       if (tree && typeof tree.getSummary === 'function') {
         const treeSummary = tree.getSummary();
-        if (treeSummary) hypothesisWarnings.push(treeSummary);
+        // Only include summary if there are forks (nodes > 1)
+        if (treeSummary && tree.size?.() > 1) {
+          hypothesisWarnings.push(treeSummary);
+        }
       }
     } catch { /* non-blocking */ }
 
