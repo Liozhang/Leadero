@@ -28,16 +28,14 @@ export function MethodSelector(): React.ReactElement {
   return (
     <div className="hub-research-method-selector">
       <div className="hub-research-method-grid">
-        {METHODS.map(m => (
+        {METHODS.filter(m => m.enabled).map(m => (
           <button
             key={m.id}
-            disabled={!m.enabled}
-            className={`hub-research-method-card${method === m.id ? ' active' : ''}${m.enabled ? '' : ' p3b'}`}
-            onClick={() => m.enabled && setMethod(m.id)}
+            className={`hub-research-method-card${method === m.id ? ' active' : ''}`}
+            onClick={() => setMethod(m.id)}
           >
             <span className="hub-research-method-name">{getString(m.labelKey)}</span>
             <span className="hub-research-method-desc">{getString(m.descKey)}</span>
-            {!m.enabled && <span className="hub-research-method-p3b">{getString('hub-research-method-p3b')}</span>}
           </button>
         ))}
       </div>

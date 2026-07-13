@@ -263,8 +263,17 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
             <ErrorBanner
               key={layer}
               message={getString('hub-graph-layer-load-failed', { args: { layer: getString('hub-graph-layer-' + layer) } })}
+              onDismiss={() => setLayerErrors(prev => prev.filter(l => l !== layer))}
             />
           ))}
+          <button
+            type="button"
+            className="hub-flow-btn"
+            onClick={() => void fetchData()}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            {getString('btn-retry')}
+          </button>
         </div>
       )}
 
@@ -313,7 +322,10 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
         {/* 中间：Canvas 区 */}
         <div className="hub-graph-canvas-wrap">
           {loading && (
-            <div className="hub-graph-loading">{getString('hub-graph-loading')}</div>
+            <div className="hub-graph-loading">
+              <div className="leadero-spinner" />
+              {getString('hub-graph-loading')}
+            </div>
           )}
           {!loading && (
             <UnifiedGraphCanvas
@@ -329,13 +341,22 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                 icon={<Icon name="shareNetwork" size={24} />}
                 title={getString('hub-graph-empty')}
                 desc={getString('hub-graph-empty-desc')}
-              />
+              >
+                <button
+                  type="button"
+                  className="hub-flow-btn"
+                  onClick={() => onSwitchFunc?.('brain')}
+                  style={{ marginTop: 'var(--space-3)' }}
+                >
+                  {getString('hub-graph-empty-cta')}
+                </button>
+              </EmptyState>
             </div>
           )}
         </div>
 
-        {/* 右侧：详情面板（选中节点信息 + 流转操作） */}
-        <div className="hub-graph-detail">
+        {/* 右侧：详情面板（选中节点信息 + 流转操作），未选中时折叠不占空间 */}
+        <div className={`hub-graph-detail${selectedNode ? ' has-selection' : ''}`}>
           {selectedNode ? (
             <>
               <div className="hub-graph-detail-header">
@@ -361,6 +382,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                       copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
                     }).catch(() => {
                       setCopiedNodeId(null);
+                      setFlowFeedback({ type: 'error', key: 'hub-flow-failed' });
                     });
                   }}
                 >

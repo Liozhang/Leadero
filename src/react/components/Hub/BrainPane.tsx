@@ -89,7 +89,9 @@ export function BrainPane(): React.ReactElement {
           {extractionStatus === 'running' && (
             <span className="hub-brain-tabs-extraction-badge">
               <div className="leadero-spinner leadero-spinner-sm" />
-              {extractionProgress.done}/{extractionProgress.total}
+              {extractionProgress.total > 0
+                ? `${extractionProgress.done}/${extractionProgress.total}`
+                : getString('common-loading')}
             </span>
           )}
         </div>

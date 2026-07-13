@@ -79,6 +79,13 @@ export function GraphFilterDialog({
   const filterRef = useRef(filter);
   filterRef.current = filter;
 
+  // 快照：弹窗打开时保存当前 filter，Cancel 按钮还原到该快照
+  const snapshotRef = useRef<GraphFilterState>(filter);
+  useEffect(() => {
+    if (open) snapshotRef.current = { ...filter };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   // 外部 filter.keyword 变化（如 Reset）同步到本地输入
   useEffect(() => {
     setKeywordInput(filter.keyword);
@@ -302,14 +309,23 @@ export function GraphFilterDialog({
 
         {/* Footer */}
         <div className="hub-graph-filter-footer">
-          <button
-            type="button"
-            className="hub-graph-filter-reset"
-            disabled={isDefaultFilter(filter)}
-            onClick={() => onFilterChange({ ...DEFAULT_FILTER })}
-          >
-            {getString('hub-graph-filter-reset')}
-          </button>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+            <button
+              type="button"
+              className="hub-graph-filter-reset"
+              onClick={() => { onFilterChange({ ...snapshotRef.current }); onClose(); }}
+            >
+              {getString('btn-cancel')}
+            </button>
+            <button
+              type="button"
+              className="hub-graph-filter-reset"
+              disabled={isDefaultFilter(filter)}
+              onClick={() => onFilterChange({ ...DEFAULT_FILTER })}
+            >
+              {getString('hub-graph-filter-reset')}
+            </button>
+          </div>
           <span className="hub-graph-filter-count">
             {getString('hub-graph-filter-count', {
               shown: shownCount,

@@ -6,7 +6,6 @@
  */
 import { useState } from 'react';
 import { getString } from '../../utils/locale';
-import Button from '../ui/Button';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import { SearchTab } from '../Semantic/SearchTab';
@@ -33,20 +32,19 @@ export function SearchPane(): React.ReactElement {
   return (
     <ErrorBoundary>
       <div className="hub-search-pane">
-        {/* Flat 4-tab bar */}
-        <div className="semantic-tabs" role="tablist" aria-label={getString('semantic-tab-search')}>
+        {/* Flat 4-tab bar — Hub 风格，与顶部 tab / Brain sub-tab 视觉一致 */}
+        <div className="hub-search-tabs" role="tablist" aria-label={getString('semantic-tab-search')}>
           {SEARCH_PANE_TABS.map(t => (
-            <Button
+            <button
               key={t.id}
-              variant="outline"
-              size="md"
-              className={`semantic-tab ${activeTab === t.id ? 'active' : ''}`}
+              type="button"
+              className={`hub-search-tab${activeTab === t.id ? ' active' : ''}`}
               onClick={() => setActiveTab(t.id)}
               role="tab"
               aria-selected={activeTab === t.id}
             >
               {getString(t.labelKey)}
-            </Button>
+            </button>
           ))}
         </div>
 

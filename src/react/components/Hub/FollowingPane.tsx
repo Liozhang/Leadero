@@ -123,10 +123,11 @@ function DomainFollowingSection(): React.ReactElement {
                       type="button"
                       className="hub-flow-btn"
                       disabled={togglingId === d.id}
+                      aria-busy={togglingId === d.id}
                       onClick={() => toggleFollowing(d)}
                     >
                       {togglingId === d.id
-                        ? '…'
+                        ? <span className="leadero-spinner leadero-spinner-sm" />
                         : isFollowing
                           ? getString('hub-following-toggle-off')
                           : getString('hub-following-toggle-on')}

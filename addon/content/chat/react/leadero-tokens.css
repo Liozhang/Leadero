@@ -60,6 +60,9 @@
   --radius-lg: 10px;
   --radius-input: 16px;
   --radius-xl: 20px;
+  /* Radius: semantic aliases for Hub cards/chips (aligns with design-preview) */
+  --radius-card: var(--radius-lg);   /* Hub 卡片圆角，10px，与 design-preview 对齐 */
+  --radius-chip: var(--radius-md);   /* Hub chip/badge 圆角，6px */
 
   /* ── Spacing: 4px grid (Apple HIG compatible) ── */
   --space-px: 1px;     /* sub-grid: optical alignment corrections */
@@ -399,6 +402,8 @@
   /* Card */
   --card-bg: var(--fill-senary);
   --card-border: var(--fill-quinary);
+  --hub-tab-height: 42px;            /* Hub 顶部 + sub-tab 统一高度 */
+  --hub-tab-underline-width: 2px;    /* Hub tab active 下划线粗细 */
   --card-radius: var(--radius-md);
   --card-padding: var(--space-4);
   --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */
