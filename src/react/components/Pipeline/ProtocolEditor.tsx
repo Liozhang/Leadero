@@ -8,7 +8,8 @@
 import React, { useState, useEffect } from "react";
 import { useSetAtom } from "jotai";
 import { bridgeRequest } from "../../utils/bridge";
-import { getString, friendlyErrorMessage } from "../../utils/locale";
+import { handleUiError } from "../../utils/errorHandler";
+import { getString } from "../../utils/locale";
 import { addToastAtom } from "../../atoms/chat";
 import { formatCategory } from "./categories";
 import type { Protocol, ProtocolStep } from "../../../core/protocol/types";
@@ -48,12 +49,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       .catch((e) => {
         if (cancelled) return;
         setLoadState("error");
-        addToast({
-          message: e?.message
-            ? friendlyErrorMessage(e.message)
-            : getString("pipeline-load-failed-protocol"),
-          severity: "error",
-        });
+        handleUiError(e, { toast: e?.message ? undefined : getString("pipeline-load-failed-protocol") });
       });
     return () => {
       cancelled = true;
@@ -204,12 +200,7 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       );
       onSave({ name: snapshot.name, updatedAt: newUpdatedAt });
     } catch (e: any) {
-      addToast({
-        message: e?.message
-          ? friendlyErrorMessage(e.message)
-          : getString("pipeline-save-failed-protocol"),
-        severity: "error",
-      });
+      handleUiError(e, { toast: e?.message ? undefined : getString("pipeline-save-failed-protocol") });
     } finally {
       setSaving(false);
     }

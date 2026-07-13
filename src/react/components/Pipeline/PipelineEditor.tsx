@@ -8,7 +8,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSetAtom } from "jotai";
 import { bridgeRequest } from "../../utils/bridge";
-import { getString, friendlyErrorMessage } from "../../utils/locale";
+import { handleUiError } from "../../utils/errorHandler";
+import { getString } from "../../utils/locale";
 import { addToastAtom } from "../../atoms/chat";
 import { formatCategory } from "./categories";
 import type { Pipeline } from "../../../core/protocol/types";
@@ -61,12 +62,7 @@ export default function PipelineEditor({ pipelineId, protocolNameById, onSave }:
       .catch((e) => {
         if (cancelled) return;
         setLoadState("error");
-        addToast({
-          message: e?.message
-            ? friendlyErrorMessage(e.message)
-            : getString("pipeline-load-failed-pipeline"),
-          severity: "error",
-        });
+        handleUiError(e, { toast: e?.message ? undefined : getString("pipeline-load-failed-pipeline") });
       });
     return () => {
       cancelled = true;
@@ -131,12 +127,7 @@ export default function PipelineEditor({ pipelineId, protocolNameById, onSave }:
       );
       onSave({ updatedAt: newUpdatedAt });
     } catch (e: any) {
-      addToast({
-        message: e?.message
-          ? friendlyErrorMessage(e.message)
-          : getString("pipeline-save-failed-pipeline"),
-        severity: "error",
-      });
+      handleUiError(e, { toast: e?.message ? undefined : getString("pipeline-save-failed-pipeline") });
     } finally {
       setSaving(false);
     }
