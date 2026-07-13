@@ -346,6 +346,7 @@ export function useProgressEvents(sessionId: string) {
             sections: [...prev.sections],
             dimensionsDurations: info?.dimensionsDurations ?? prev.dimensionsDurations,
             sectionsDurations: info?.sectionsDurations ?? prev.sectionsDurations,
+            phaseDurations: prev.phaseDurations ? { ...prev.phaseDurations } : undefined,
             stage: info?.stage || prev.stage,
             toolCallCount: info?.toolCallCount ?? prev.toolCallCount,
           };
@@ -364,6 +365,15 @@ export function useProgressEvents(sessionId: string) {
             // already carries the structured label; stale report() detail text
             // (e.g. "Phase 1/5: Initial research") would be appended by buildDetailText.
             next.latestDetail = '';
+          }
+
+          // Accumulate per-phase duration from 'phase-complete' events.
+          // Last write wins — a re-run phase overwrites the prior duration.
+          if (info?.type === 'phase-complete' && info.phase?.id != null && info.phase.duration != null) {
+            next.phaseDurations = {
+              ...(next.phaseDurations ?? {}),
+              [info.phase.id]: info.phase.duration,
+            };
           }
 
           // Extract structured metadata (dimensions/sections) when available

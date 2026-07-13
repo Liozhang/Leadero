@@ -388,7 +388,7 @@ export interface PipelineProgressEvent {
   sessionId?: string;
   pipelineType: string;
   stage: 'executing' | 'done' | 'error' | 'waiting_user' | 'paused';
-  type: 'detail' | 'phase' | 'subtask' | 'iteration';
+  type: 'detail' | 'phase' | 'phase-complete' | 'subtask' | 'iteration';
   detail: string;
   /** i18n status code for UI layer */
   statusCode?: string;
@@ -400,6 +400,11 @@ export interface PipelineProgressEvent {
     total: number;
     subIndex?: number;
     subTotal?: number;
+    /** Wall-clock start time (ms since epoch) when this phase began running.
+     *  Present on 'phase' events so the UI can show "running for X". */
+    phaseStartTime?: number;
+    /** Phase wall-clock duration (ms). Present on 'phase-complete' events. */
+    duration?: number;
   };
   subTasks?: string[];
   iteration?: number;

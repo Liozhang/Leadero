@@ -31,6 +31,10 @@ export interface ResearchProgressSummary {
   /** Per-subtask durations (ms) — undefined if not yet completed */
   dimensionsDurations?: (number | undefined)[];
   sectionsDurations?: (number | undefined)[];
+  /** Per-phase durations (ms), keyed by phase id — accumulated from
+   *  'phase-complete' events. Used by phase cards to show "this phase
+   *  took X". Last write wins (a re-run phase overwrites the prior value). */
+  phaseDurations?: Record<string, number>;
   /** Approximate tool call count for current phase */
   toolCallCount: number;
 }

@@ -546,6 +546,11 @@ class PipelineEngine {
         continue;
       }
 
+      // Record per-phase start time (mirrors _iterationSummaries for subtasks).
+      // Used to compute phase duration on 'phase-complete' emission below.
+      (state.mutable as any)._phaseStartTimes ??= {};
+      (state.mutable as any)._phaseStartTimes[phase.id] = Date.now();
+
       this.emitPhase(state, phase, i, definition.phases.length);
       state.report(
         `Phase ${i + 1}/${definition.phases.length}: ${phase.label}`,
@@ -768,6 +773,29 @@ class PipelineEngine {
 
         // ── Phase complete callback ──
         await phaseHooks.onPhaseComplete?.(phaseResult.output, state);
+
+        // ── Emit per-phase duration (mirrors dimensionsDurations pattern) ──
+        // _phaseStartTimes[phase.id] is set just before the main emitPhase
+        // call at phase start. On resume it's reset at the same point, so the
+        // duration reflects only this run's wall-clock time for the phase.
+        const phaseStart = (state.mutable as any)?._phaseStartTimes?.[phase.id];
+        if (phaseStart != null) {
+          state.onProgress?.({
+            pipelineType: definition.type,
+            stage: "executing",
+            type: "phase-complete",
+            detail: "",
+            phase: {
+              id: phase.id,
+              name: PHASE_DISPLAY_NAMES[phase.id] || phase.id,
+              label: phase.label,
+              index: i + 1,
+              total: definition.phases.length,
+              duration: Date.now() - phaseStart,
+            },
+            sessionId: state.sessionId,
+          });
+        }
 
         // P2-A: Quality gate (soft — collect warnings only)
         if (phase.qualityGate) {
@@ -1483,6 +1511,8 @@ class PipelineEngine {
         total,
         subIndex,
         subTotal,
+        phaseStartTime:
+          (state.mutable as any)?._phaseStartTimes?.[phase.id] ?? Date.now(),
       },
       sessionId: state.sessionId,
     });
