@@ -83,16 +83,19 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
 
   return (
     <div className="research-dash-active">
-      <div className="research-dash-active-question">{session.topicName || session.question}</div>
-      {session.topicName && session.question !== session.topicName && (
-        <div className="research-dash-active-subtitle">{session.question}</div>
-      )}
-      <div className="research-dash-elapsed" role="timer">
-        <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
-      </div>
+      <div className="research-dash-active-main">
+        {/* 现有：question / subtitle / elapsed */}
+        <div className="research-dash-active-question">{session.topicName || session.question}</div>
+        {session.topicName && session.question !== session.topicName && (
+          <div className="research-dash-active-subtitle">{session.question}</div>
+        )}
+        <div className="research-dash-elapsed" role="timer">
+          <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
+        </div>
 
-      {/* 5-phase progress bar */}
-      <div className="research-phase-bar">
+        {/* Task 5 将替换此 phase-bar 为 <FlowCard /> */}
+        {/* 现有 phase-bar 暂留，Task 5 删除并替换 */}
+        <div className="research-phase-bar">
         {phaseSegments.map((seg, i) => (
           <React.Fragment key={seg.name}>
             {i > 0 && (
@@ -114,6 +117,8 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           </React.Fragment>
         ))}
       </div>
+
+      {/* Task 6 将在此插入 <StageWall /> */}
 
       {/* Pause banner — shown when pipeline is waiting for user confirmation.
           Explains *why* the pipeline stopped so users don't read it as "stuck". */}
@@ -209,6 +214,12 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
       <div className="research-dash-close-hint">
         {getString('research-close-hint')}
       </div>
+      </div>
+
+      <aside className="research-dash-active-aside">
+        {/* Task 9 将插入 <DetailPanel /> */}
+        {/* Task 8 将插入 <ConfigCard /> */}
+      </aside>
     </div>
   );
 }
