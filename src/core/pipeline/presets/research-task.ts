@@ -4,6 +4,12 @@
  * Migrated from ResearchOrchestrator.ts. Uses PipelineEngine as executor.
  * Phases: exploration → investigation(dim×N) → outline → writing(sec×N) → review
  *
+ * Hook implementations are split across sibling files in this directory:
+ *   shared-helpers.ts      — pure helpers (findBestDimensionMatch, buildCitationUniverse, etc.)
+ *   writing-hooks.ts       — section-writing phase hooks (buildMessage, onToolResult, etc.)
+ *   review-hooks.ts        — review phase hooks (buildMessage, parseOutput, onToolResult)
+ *   citation-verification.ts — verifyCitations + quality gates (CoverageCheck, CitationBalance)
+ *
  * Key differences from Orchestrator:
  *   - Declarative preset format (PhaseHooks instead of monolithic class)
  *   - EvidenceAdapter abstraction (TaskEvidenceAdapter wraps EvidenceStore)
@@ -19,10 +25,7 @@ import {
   FALLBACK_REVIEW_PROMPT,
 } from '../../research/prompts';
 import researchGraphTracker from '../../research/ResearchGraphTracker';
-import citationNetwork from '../../research/CitationNetwork';
 import { EvidenceChain } from '../../research/EvidenceChain';
-import { parseClaimEvidenceLinks } from '../../research/ClaimEvidenceLinkParser';
-import { hashClaim } from '../../research/claimIdHash';
 import { toolsForPhase } from '../ToolRegistry';
 import { TaskEvidenceAdapter } from '../EvidenceAdapter';
 import { DEFAULT_AI_WEIGHT } from '../../../utils/constants';
@@ -34,10 +37,6 @@ import {
   loadContexts,
   parseSections,
   MAX_SECTIONS,
-  smartTruncate,
-  SEARCH_TOOLS_FOR_LEARNINGS,
-  appendStructuredLearning,
-  recordEvidenceError,
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
 import { build as buildCognitiveResume } from '../CognitiveResumeBuilder';
@@ -48,401 +47,22 @@ import { toErrorMessage } from '../../../utils/error';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { truncate } from '../../../utils/truncate';
 
-// ── Constants ──
-
-const MAX_DIMENSIONS = 10;
-// MAX_SECTIONS imported from shared-hooks (M-6: single source of truth)
-
-// ── Phase-Specific Hooks ──
-
-/**
- * Find the dimension index whose label best matches a section title via keyword overlap.
- * Mirrors ResearchOrchestrator's keyword-overlap heuristic so writing phase injects
- * the most relevant investigation summary rather than always picking summaries[0].
- *
- * Returns -1 if no dimension clears the minimum overlap threshold (0.1).
- */
-function findBestDimensionMatch(sectionTitle: string, dimensions: string[]): number {
-  if (!sectionTitle || !dimensions || dimensions.length === 0) return -1;
-  const sectionWords = new Set(
-    sectionTitle.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2),
-  );
-  if (sectionWords.size === 0) return -1;
-  let bestIdx = -1;
-  let bestScore = 0.1; // minimum threshold
-  for (let i = 0; i < dimensions.length; i++) {
-    const dimWords = new Set(
-      (dimensions[i] || '').toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2),
-    );
-    let overlap = 0;
-    for (const w of sectionWords) {
-      if (dimWords.has(w)) overlap++;
-    }
-    const score = overlap / sectionWords.size;
-    if (score > bestScore) {
-      bestScore = score;
-      bestIdx = i;
-    }
-  }
-  return bestIdx;
-}
-
-/**
- * Build the closed citation universe prompt fragment.
- * Constrains the writer/reviewer to only cite itemIds present in the evidence store.
- * Reads from ctx.mutable._evidence (TaskEvidenceAdapter) since buildMessage only receives PhaseContext.
- */
-function buildCitationUniverse(ctx: PhaseContext): string {
-  const adapter = ctx.mutable._evidence as any;
-  const entries = adapter?.getEntries?.() || [];
-  const validItemIds = entries
-    .filter((e: any) => e.parentItemId && e.parentItemId > 0)
-    .map((e: any) => e.parentItemId!);
-  if (validItemIds.length > 0) {
-    return `\n## Allowed Citation IDs\nOnly these itemIds may be cited (use [[itemId:N]] format): ${validItemIds.join(', ')}\nCiting any other itemId will be flagged as invalid.`;
-  }
-  return '';
-}
-
-/**
- * P1.5: Lazy-init _evidenceChain on first access. Avoids needing a
- * pipeline init hook. Stored on state.mutable (Record<string, any>).
- */
-function ensureEvidenceChain(state: RunState): EvidenceChain {
-  let chain = state.mutable._evidenceChain as EvidenceChain | undefined;
-  if (!chain) {
-    chain = new EvidenceChain();
-    state.mutable._evidenceChain = chain;
-  }
-  return chain;
-}
-
-/**
- * P1.5: Wire claim-evidence links from a sub-task's LLM output into
- * the pipeline's EvidenceChain instance. Called from each phase's
- * onSubTaskComplete hook (exploration/investigation/section-writing).
- *
- * Robust: if _evidenceChain missing or parser fails, silently returns
- * (pipeline must not break on linking failure).
- */
-function linkClaimsToEvidence(output: string, state: RunState): void {
-  try {
-    const chain = ensureEvidenceChain(state);
-    const links = parseClaimEvidenceLinks(output);
-    for (const link of links) {
-      const claimId = hashClaim(link.claim);
-      chain.linkClaimToEvidence(
-        claimId,
-        String(link.evidenceItemId),
-        link.relation,
-      );
-    }
-  } catch (e) {
-    Zotero.debug(
-      `[Leadero] linkClaimsToEvidence failed (non-blocking): ${toErrorMessage(e)}`,
-    );
-  }
-}
-
-const writingHooks: PhaseHooks = {
-  buildMessage: (ctx: PhaseContext, subTask?: SubTaskDef): string => {
-    const { config, phaseOutputs, subTaskOutputs, evidenceManifest, mutable } = ctx;
-    const section = subTask?.payload?.section as { title: string; content: string } | undefined;
-    const outline = phaseOutputs['outline'] || '';
-    const phase2SubTasks = subTaskOutputs['investigation'] || subTaskOutputs['deep-dive'] || {};
-    const summaries = Object.values(phase2SubTasks);
-    const dimensionLabels = Object.keys(phase2SubTasks);
-
-    const parts: string[] = [
-      `Research Question: ${config.question}`,
-      `\n## Your Assigned Section: ${section?.title || 'Main Content'}`,
-      section?.content ? `\nSection Description: ${section.content}` : '',
-      `\n## Full Outline\n${outline.slice(0, 4000)}`,
-    ];
-
-    // Best-matching dimension summary (keyword overlap) instead of always picking summaries[0].
-    // Falls back to summaries[0] if no dimension clears the threshold so we still inject context.
-    if (summaries.length > 0) {
-      const sectionTitle = subTask?.label || section?.title || '';
-      let bestIdx = findBestDimensionMatch(sectionTitle, dimensionLabels);
-      if (bestIdx < 0 || bestIdx >= summaries.length) bestIdx = 0;
-      const bestSummary = smartTruncate(String(summaries[bestIdx] || ''), 3000);
-      if (bestSummary) {
-        parts.push(`\n## Relevant Investigation Context\n${bestSummary}`);
-      }
-    }
-
-    // Previous section ending for continuity
-    if (mutable.prevDraftEnding) {
-      parts.push(`\n## Previous Section Ending\n${mutable.prevDraftEnding}`);
-    }
-
-    // Evidence manifest
-    if (evidenceManifest) {
-      parts.push(`\n## Available Evidence\n${evidenceManifest.slice(0, 4000)}`);
-    }
-
-    // Closed citation universe — only allow citing items we have evidence for
-    const citationUniverse = buildCitationUniverse(ctx);
-    if (citationUniverse) parts.push(citationUniverse);
-
-    parts.push(
-      '\nWrite this section based on the outline and evidence above.',
-      'Use inline citations: `[[itemId:N]]` to reference Zotero items.',
-      'Write in academic style with clear structure.',
-    );
-
-    return parts.join('\n\n');
-  },
-
-  parseOutput: (content: string, _ctx: PhaseContext) => {
-    // prevDraftEnding is updated in PipelineEngine.runSubTasks (both main loop
-    // and subtask loop), not here. This parseOutput may be overridden by the
-    // section-writing hooks in research-task.ts hooks map.
-    return { output: content };
-  },
-
-  onToolResult: (toolName, _args, result, success, state) => {
-    if (!success) return;
-
-    // Structured learnings (search tools only, Orchestrator parity).
-    // Phase 4 (writing) typically doesn't run searches, but keep the format
-    // consistent with Phase 1-2 in case the agent calls a search mid-writing.
-    if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
-      try {
-        const argsObj = typeof _args === 'string' ? JSON.parse(_args || '{}') : (_args || {});
-        const resultObj = typeof result === 'string' ? JSON.parse(result || '{}') : (result || {});
-        const query = argsObj?.query || '';
-        const items = resultObj?.items || resultObj?.articles || resultObj?.data || [];
-        const finding = (items as unknown[])
-          .slice(0, 3)
-          .map((it: any) => it.title || it.name || '')
-          .filter(Boolean)
-          .join('; ');
-        if (query && finding) {
-          appendStructuredLearning(state, {
-            query,
-            source: toolName,
-            finding: finding.slice(0, 300),
-            dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
-          });
-        }
-      } catch { /* skip malformed tool results */ }
-    }
-    const text = typeof result === 'string' ? result : JSON.stringify(result);
-
-    // GraphTracker
-    researchGraphTracker.update(toolName, _args, result, success, 0);
-
-    // Evidence archival
-    const adapter = state.mutable._evidence as any;
-    if (adapter?.archive) {
-      try { adapter.archive(toolName, _args, result, success); }
-      catch (e) {
-        recordEvidenceError(state, toolName, e);
-      }
-    }
-
-    // Auto-add imported items to research output collection
-    if (toolName === 'import-article') {
-      try {
-        const parsed = JSON.parse(text);
-        const itemIds: number[] = (parsed?.results || [])
-          .filter((r: any) => r.success && r.itemId)
-          .map((r: any) => r.itemId);
-        const outputColId = state.mutable._adapterConfig?.outputCollectionId;
-        if (outputColId && itemIds.length > 0) {
-          try {
-            const col = Zotero.Collections.get(outputColId);
-            if (col) {
-              // Fire-and-forget; addItems calls saveTx internally.
-              Promise.resolve(col.addItems(itemIds)).catch(() => {});
-            }
-          } catch { /* best effort */ }
-        }
-      } catch { /* skip */ }
-    }
-
-    // CitationNetwork metadata relations — check each successfully imported item
-    // against existing library items for author/journal/co-citation relationships.
-    if (toolName === 'import-article') {
-      try {
-        const parsed = JSON.parse(text);
-        const importedIds: number[] = (parsed?.results || [])
-          .filter((r: any) => r.success && r.itemId)
-          .map((r: any) => r.itemId as number);
-        if (importedIds.length > 0 && state.config.selectedItems?.length) {
-          const allIds = [...importedIds, ...state.config.selectedItems];
-          const relations = citationNetwork.findMetadataRelations(allIds);
-          // Bidirectional match: findMetadataRelations returns pairs where
-          // relatedItemId is the larger-index endpoint, so check both ends.
-          const strong = relations.filter(r =>
-            r.score >= 0.3 && (importedIds.includes(r.itemId) || importedIds.includes(r.relatedItemId)),
-          );
-          if (strong.length > 0) {
-            const relText = strong.slice(0, 3).map(r => {
-              const item = Zotero.Items.get(r.itemId);
-              return `${item?.getField('title') || 'Item ' + r.itemId} (${r.relationType}, ${Math.round(r.score * 100)}%)`;
-            }).join('; ');
-            appendStructuredLearning(state, {
-              query: 'metadata-relation',
-              source: 'metadata-relation',
-              finding: `Related to library: ${relText}`,
-              dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
-            });
-          }
-        }
-      } catch { /* skip */ }
-    }
-
-    // BrainTriggers — process each successfully imported item for auto-learning
-    if (toolName === 'import-article') {
-      try {
-        const parsed = JSON.parse(text);
-        const importedIds: number[] = (parsed?.results || [])
-          .filter((r: any) => r.success && r.itemId)
-          .map((r: any) => r.itemId as number);
-        for (const itemId of importedIds) {
-          import('../../brain/BrainTriggers').then(({ default: bt }) => {
-            bt.processItemAuto(itemId).catch(() => {});
-          }).catch(() => {});
-        }
-      } catch { /* best effort */ }
-    }
-
-    // Track readNoteIds for citation verification
-    if (toolName === 'get-item-notes' && success) {
-      try {
-        const parsed = JSON.parse(text);
-        if (Array.isArray(parsed)) {
-          if (!state.mutable._readNoteIds) state.mutable._readNoteIds = [];
-          for (const note of parsed) {
-            if (note.id && typeof note.id === 'number') {
-              (state.mutable._readNoteIds as number[]).push(note.id);
-            }
-          }
-        }
-      } catch { /* skip */ }
-    }
-  },
-
-  onSubTaskComplete: async (subIndex: number, subTask: SubTaskDef, output: string, state: RunState) => {
-    const title = subTask.label || `Section ${subIndex + 1}`;
-    // If a note already exists (loop rewrite scenario), update content instead of creating new
-    const existingNoteId = state.mutable._sectionDraftNoteIds?.[subIndex];
-    if (existingNoteId && existingNoteId > 0) {
-      try {
-        const note = Zotero.Items.get(existingNoteId);
-        if (note?.isNote()) {
-          note.setNote(noteMarkdownToHtml(output || ''));
-          await note.saveTx();
-          await state.evidenceStore.flush();
-          // P1.5 NEW: wire claim-evidence links
-          linkClaimsToEvidence(output, state);
-          return;
-        }
-      } catch { /* fallback to create new below */ }
-    }
-    // First write — create new note
-    const noteId = await state.evidenceStore.archiveSectionDraft(
-      subIndex, title, output || '', noteMarkdownToHtml(output || ''),
-    );
-    // Only overwrite stored noteId on successful creation; preserve valid noteId on failure
-    if (noteId && noteId > 0) {
-      if (!state.mutable._sectionDraftNoteIds) state.mutable._sectionDraftNoteIds = [];
-      state.mutable._sectionDraftNoteIds[subIndex] = noteId;
-    }
-    await state.evidenceStore.flush();
-    // P1.5 NEW: wire claim-evidence links
-    linkClaimsToEvidence(output, state);
-  },
-
-  buildSubTaskLoopMessage: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => {
-    const { config, phaseOutputs, evidenceManifest } = ctx;
-    const section = subTask?.payload?.section as { title: string; content: string } | undefined;
-    const outline = phaseOutputs['outline'] || '';
-
-    const parts: string[] = [
-      `Research Question: ${config.question}`,
-      `\n## Your Assigned Section: ${section?.title || 'Main Content'}`,
-      section?.content ? `\nSection Description: ${section.content}` : '',
-      `\n## Full Outline\n${outline.slice(0, 3000)}`,
-      `\n## Your Previous Draft\n${previousDraft.slice(0, 5000)}`,
-    ];
-
-    if (evidenceManifest) {
-      parts.push(`\n## Available Evidence\n${evidenceManifest.slice(0, 3000)}`);
-    }
-
-    const citationUniverse = buildCitationUniverse(ctx);
-    if (citationUniverse) parts.push(citationUniverse);
-
-    parts.push(
-      '\n## Self-Review Protocol',
-      'Before rewriting, analyze your previous draft:',
-      '',
-      '### Step 1: Identify Issues',
-      'Read the draft carefully and list specific problems:',
-      '- **Thin paragraphs**: which paragraphs lack evidence, examples, or depth?',
-      '- **Missing citations**: which factual claims lack `[[itemId:N]]` references?',
-      '- **Weak logic**: where are transitions abrupt or arguments unsupported?',
-      '- **Claim strength**: are any claims stronger than their evidence warrants? (e.g. "demonstrates" with only one source)',
-      '',
-      '### Step 2: Prioritize',
-      'Select the **top 3 most impactful issues** to fix. Be specific about which claim or paragraph needs work.',
-      '',
-      '### Step 3: Produce Improved Version',
-      'Rewrite the section addressing these 3 issues. Use tools to find additional evidence if needed.',
-      '',
-      'Output the complete improved section. Do NOT output a partial section.',
-      'At the very end, append exactly one of: `<!-- self-review: pass -->` or `<!-- self-review: fail -->`.',
-    );
-
-    return parts.join('\n\n');
-  },
-};
-
-const reviewHooks: PhaseHooks = {
-  // Phase 5 reviewer also uses tool result handler — tracks readNoteIds for P1 verification.
-  onToolResult: writingHooks.onToolResult,
-  buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
-    const { config, phaseOutputs, subTaskOutputs, evidenceManifest, mutable } = ctx;
-    const outline = phaseOutputs['outline'] || '';
-    const writingOutputs = subTaskOutputs['section-writing'] || {};
-    const draftNoteIds = (mutable._sectionDraftNoteIds || []) as number[];
-
-    const parts: string[] = [
-      `Research Question: ${config.question}`,
-      `\n## Report Outline\n${outline.slice(0, 3000)}`,
-    ];
-
-    // Draft noteIds for deep review
-    if (draftNoteIds.length > 0) {
-      parts.push('\n## Section Drafts (read via get-item-notes)');
-      for (let i = 0; i < draftNoteIds.length; i++) {
-        if (draftNoteIds[i] > 0) parts.push(`- Section ${i + 1}: noteId ${draftNoteIds[i]}`);
-      }
-    }
-
-    if (evidenceManifest) {
-      parts.push(`\n## Available Evidence\n${evidenceManifest.slice(0, 3000)}`);
-    }
-
-    // Closed citation universe — reviewer must not introduce new citations
-    const citationUniverse = buildCitationUniverse(ctx);
-    if (citationUniverse) parts.push(citationUniverse);
-
-    parts.push(
-      '\nReview all section drafts for global consistency, transition quality, citation accuracy, and duplicate content.',
-      'Read full section drafts using get-item-notes on the noteIds above before merging.',
-      'Produce the complete final report with all sections merged.',
-    );
-
-    return parts.join('\n\n');
-  },
-
-  parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
-};
+// Sub-file imports
+import { writingHooks } from './research-task/writing-hooks';
+import { reviewHooks } from './research-task/review-hooks';
+import {
+  findBestDimensionMatch,
+  buildCitationUniverse,
+  linkClaimsToEvidence,
+  MAX_DIMENSIONS,
+} from './research-task/shared-helpers';
+import {
+  verifyCitations,
+  calculateConfidence,
+  getEvidenceEntries,
+  checkDimensionCoverage,
+  checkCitationBalance,
+} from './research-task/citation-verification';
 
 // ── Preset Definition ──
 
@@ -823,8 +443,7 @@ export const researchTaskPreset: PipelinePreset = {
 
           // CorrectionLoop (P2 #9): when reviewer says "revise" or "reject",
           // generate a structured revision plan from the stored ReviewResult
-          // and append revision instructions to the review phase output. The
-          // review phase agent incorporates these into the final merged report.
+          // and append revision instructions to the review phase output.
           // Basic version: no AI call, no phase rollback.
           try {
             const { generateRevisionPlan, buildRevisionPrompt } = await import('../../../core/validation/CorrectionLoop');
@@ -944,10 +563,6 @@ export const researchTaskPreset: PipelinePreset = {
     // (async) and stores the resolved object in mutable._validationStandards
     // so the sync section-writing qualityGate can read it without making the
     // PhaseDefinition.qualityGate signature async.
-    //
-    // Domain id mirrors research-project.ts convention: config.params?.domainId.
-    // When absent, registry returns defaults — backward compatible with
-    // pre-P3 runs and one-shot task pipelines that don't track a domain id.
     try {
       const { default: dimRegistry } = await import('../DimensionRegistry');
       const domainId = state.config.params?.domainId as string | undefined;
@@ -1139,8 +754,6 @@ export const researchTaskPreset: PipelinePreset = {
     // ── P2-#8: HypothesisTree restore ──
     // Tree was serialized as JSON at checkpoint time (HypothesisTree instances
     // are not directly JSON-serializable). Rebuild from the serialized blob.
-    // The serialized blob is consumed by PipelineEngine.buildPhaseState on the
-    // next checkpoint save, so we re-derive it here for consistency.
     try {
       const treeSerialized = state.mutable._hypothesisTreeSerialized as string | undefined;
       if (treeSerialized) {
@@ -1173,8 +786,6 @@ export const researchTaskPreset: PipelinePreset = {
     // buildPhaseState now serializes the chain via chain.serialize() into
     // _evidenceChainSerialized. Restore the instance here so BeliefRevisor /
     // ContradictionSync can read detectContradictions() after resume.
-    // Without this, any pause/resume loses all claim-evidence links collected
-    // in pre-pause phases, and BeliefRevisor operates on empty data.
     try {
       const chainSerialized = state.mutable._evidenceChainSerialized as string | undefined;
       if (chainSerialized && !state.mutable._evidenceChain) {
@@ -1185,7 +796,6 @@ export const researchTaskPreset: PipelinePreset = {
         if (chain.deserialize(chainSerialized)) {
           state.mutable._evidenceChain = chain;
           // I-2: clear the stale serialized blob — live instance is now authoritative.
-          // Future schema changes won't accidentally read stale data.
           delete state.mutable._evidenceChainSerialized;
           Zotero.debug('[Leadero] onResume: EvidenceChain restored from serialized state');
         }
@@ -1454,362 +1064,3 @@ export const researchTaskPreset: PipelinePreset = {
     };
   },
 };
-
-// ── Citation Verification (3-tier, from ResearchOrchestrator) ──
-
-interface VerifyResult {
-  content: string;
-  invalidCount: number;
-  unverifiedCount: number;
-  lowSimCount: number;
-}
-
-function verifyCitations(content: string, state: RunState): VerifyResult {
-  let checkedContent = content;
-
-  // C-B: Strip pipeline-internal emission blocks before any citation processing.
-  // P1.5 prompts instruct the LLM to append a <!-- claim-evidence-links --> JSON
-  // block at the end of analysis. Without stripping, this internal data leaks
-  // into the user-visible report and Zotero note. Also strip self-review tags
-  // (<!-- self-review: pass -->) which serve the same internal-only purpose.
-  // This runs FIRST so subsequent regex passes see clean markdown.
-  checkedContent = checkedContent
-    .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
-    .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
-
-  const evidenceEntries = getEvidenceEntries(state);
-  const readNoteIds = new Set(state.mutable._readNoteIds || []);
-
-  // R9: Remove invalid citations (itemId not in evidence store)
-  const validItemIds = new Set(
-    evidenceEntries.filter(e => e.parentItemId && e.parentItemId > 0).map(e => e.parentItemId!),
-  );
-  const flaggedItemIds = new Set<number>();
-  let invalidCount = 0;
-
-  checkedContent = checkedContent.replace(
-    /\[\[itemId:(\d+)\]\]/g,
-    (fullMatch, idStr) => {
-      const itemId = parseInt(idStr, 10);
-      if (!validItemIds.has(itemId)) { flaggedItemIds.add(itemId); invalidCount++; return ''; }
-      return fullMatch;
-    },
-  );
-
-  // P1: Remove unread citations (agent cited without reading evidence)
-  const itemIdToNoteId = new Map<number, number>();
-  for (const e of evidenceEntries) {
-    if (e.parentItemId && e.noteId > 0) itemIdToNoteId.set(e.parentItemId, e.noteId);
-  }
-  let unverifiedCount = 0;
-
-  if (readNoteIds.size > 0) {
-    checkedContent = checkedContent.replace(
-      /\[\[itemId:(\d+)\]\]/g,
-      (fullMatch, idStr) => {
-        const itemId = parseInt(idStr, 10);
-        if (flaggedItemIds.has(itemId)) return '';
-        const noteId = itemIdToNoteId.get(itemId);
-        if (noteId && validItemIds.has(itemId) && !readNoteIds.has(noteId)) {
-          flaggedItemIds.add(itemId); unverifiedCount++; return '';
-        }
-        return fullMatch;
-      },
-    );
-  }
-
-  // R10: Remove low-similarity citations
-  const itemIdToExcerpt = new Map<number, string>();
-  for (const e of evidenceEntries) {
-    if (e.parentItemId && e.excerpt) itemIdToExcerpt.set(e.parentItemId, e.excerpt);
-  }
-  let lowSimCount = 0;
-
-  if (itemIdToExcerpt.size > 0) {
-    checkedContent = checkedContent.replace(
-      /\[\[itemId:(\d+)\]\]/g,
-      (fullMatch, idStr, offset) => {
-        const itemId = parseInt(idStr, 10);
-        if (flaggedItemIds.has(itemId)) return '';
-        const excerpt = itemIdToExcerpt.get(itemId);
-        if (!excerpt) return fullMatch;
-
-        const ctxStart = Math.max(0, offset - 50);
-        const ctxEnd = Math.min(checkedContent.length, offset + fullMatch.length + 50);
-        // I-E: strip OTHER [[itemId:N]] markers from claimText before similarity.
-        // Without this, densely-cited passages overlap neighbors' markers,
-        // distorting the jaccard score and potentially misclassifying valid citations.
-        const claimText = checkedContent
-          .slice(ctxStart, ctxEnd)
-          .replace(/\[\[itemId:\d+\]\]/g, ' ');
-
-        if (jaccardSimilarity(claimText, excerpt) < 0.1) {
-          flaggedItemIds.add(itemId); lowSimCount++; return '';
-        }
-        return fullMatch;
-      },
-    );
-  }
-
-  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount };
-}
-
-/**
- * Confidence = fraction of citations with no issues.
- * Uses original (pre-removal) citation count as denominator, matching
- * ResearchOrchestrator.buildReport semantics.
- */
-function calculateConfidence(
-  originalContent: string,
-  invalidCount: number,
-  unverifiedCount: number,
-  lowSimCount: number,
-): number | null {
-  const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
-  // I-F: return null when there are no citations — distinguishable from
-  // "0% of citations valid" (which is a real confidence: 0). null tells the
-  // UI to render "N/A" rather than a misleading 0% bar.
-  if (totalCitations === 0) return null;
-  const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
-  return Math.max(0, (totalCitations - flaggedCount) / totalCitations);
-}
-
-function getEvidenceEntries(state: RunState): any[] {
-  try {
-    const adapter = state.mutable._evidence as any;
-    return adapter?.getEntries?.() || [];
-  } catch { return []; }
-}
-
-function jaccardSimilarity(textA: string, textB: string): number {
-  const tokenize = (text: string): Set<string> => {
-    return new Set(text.toLowerCase().split(/[^a-zA-Z0-9\u4e00-\u9fff]+/).filter(w => w.length >= 2));
-  };
-  const setA = tokenize(textA);
-  const setB = tokenize(textB);
-  if (setA.size === 0 && setB.size === 0) return 1;
-  if (setA.size === 0 || setB.size === 0) return 0;
-  let intersection = 0;
-  for (const word of setA) { if (setB.has(word)) intersection++; }
-  return intersection / (setA.size + setB.size - intersection);
-}
-
-// ── Quality Gates: CoverageCheck & CitationBalanceCheck ──
-
-/**
- * CoverageCheck — flag when cited items cover < threshold of discovered dimensions.
- *
- * EvidenceEntry has no dimension field, so we map itemId → dimension via
- * title keyword overlap (same heuristic as findBestDimensionMatch). A dimension
- * is "covered" if at least one cited item's title clears the 0.1 overlap bar.
- *
- * `coverageThreshold` (0-1) is the minimum fraction of dimensions that must be
- * covered to avoid a warning. Defaults to 0.5 (backward compatible with P2).
- * Per-domain thresholds are resolved in afterInit via
- * DimensionRegistry.getValidationStandards (P3-#17) and stored in
- * mutable._validationStandards.
- *
- * Only invoked when total citations >= 50 (gate enforced by caller).
- */
-function checkDimensionCoverage(
-  state: RunState,
-  sections: [string, unknown][],
-  coverageThreshold: number = 0.5,
-): string[] {
-  // Guard against invalid thresholds — fall back to 0.5 to preserve old behavior.
-  const threshold = (typeof coverageThreshold === 'number'
-    && coverageThreshold > 0 && coverageThreshold <= 1)
-    ? coverageThreshold
-    : 0.5;
-
-  const dims = state.mutable._discoveredDimensions as string[] | undefined;
-  if (!dims || dims.length === 0) return [];
-
-  // Collect unique cited itemIds across all sections.
-  const citedItemIds = new Set<number>();
-  for (const [, content] of sections) {
-    const text = typeof content === 'string' ? content : '';
-    for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
-      const id = parseInt(m[1], 10);
-      if (id > 0) citedItemIds.add(id);
-    }
-  }
-  if (citedItemIds.size === 0) return [];
-
-  // Map itemId → title via evidence entries (preferred) or Zotero.Items.get fallback.
-  const entries = getEvidenceEntries(state);
-  const itemIdToTitle = new Map<number, string>();
-  for (const e of entries) {
-    if (e.parentItemId && e.parentItemId > 0 && e.title) {
-      itemIdToTitle.set(e.parentItemId, e.title);
-    }
-  }
-  // Fill any gaps with Zotero.Items.get (try/catch per item — not all ids may be loaded).
-  for (const id of citedItemIds) {
-    if (!itemIdToTitle.has(id)) {
-      try {
-        const item = Zotero.Items.get(id);
-        const title = item?.getField?.('title');
-        if (title) itemIdToTitle.set(id, title);
-      } catch { /* skip inaccessible item */ }
-    }
-  }
-
-  // Count coverage: a dimension is covered if >=1 cited item title matches it.
-  const tokenize = (text: string): Set<string> =>
-    new Set(text.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
-
-  let covered = 0;
-  for (const dim of dims) {
-    const dimWords = tokenize(dim);
-    if (dimWords.size === 0) { covered++; continue; }
-    let isCovered = false;
-    for (const id of citedItemIds) {
-      const title = itemIdToTitle.get(id);
-      if (!title) continue;
-      const titleWords = tokenize(title);
-      let overlap = 0;
-      for (const w of dimWords) { if (titleWords.has(w)) overlap++; }
-      if (overlap / dimWords.size >= 0.1) { isCovered = true; break; }
-    }
-    if (isCovered) covered++;
-  }
-
-  const ratio = covered / dims.length;
-  if (ratio < threshold) {
-    return [
-      `[Coverage] Citations cover only ${covered}/${dims.length} discovered dimensions (${Math.round(ratio * 100)}%, threshold ${Math.round(threshold * 100)}%) — sections may be ignoring major aspects of the question`,
-    ];
-  }
-  return [];
-}
-
-/**
- * CitationBalanceCheck — detect citation over-concentration.
- *
- * Three signals (each emits a separate warning so the report can rank severity):
- *   1. Single itemId cited >40% of the time (source over-reliance)
- *      In strict mode (P3-#17), threshold drops to 25% — clinical / systematic
- *      review domains expect broader sourcing than literature surveys.
- *   2. Single creator (author) accounts for >50% of cited items
- *      In strict mode, threshold drops to 35%.
- *   3. Single publication year accounts for >50% of cited items
- *      In strict mode, threshold drops to 40%.
- *
- * Zotero API access is wrapped in try/catch — checks degrade silently
- * (return no warning) if items cannot be loaded. Only invoked when
- * total citations >= 50 (gate enforced by caller).
- */
-function checkCitationBalance(
-  state: RunState,
-  sections: [string, unknown][],
-  strict: boolean = false,
-): string[] {
-  const warnings: string[] = [];
-
-  // Per-domain thresholds — strict mode tightens the bars (P3-#17).
-  const sourceThreshold = strict ? 0.25 : 0.4;
-  const creatorThreshold = strict ? 0.35 : 0.5;
-  const yearThreshold = strict ? 0.4 : 0.5;
-
-  // Tally itemId frequencies across all sections.
-  const itemIdCounts = new Map<number, number>();
-  let totalCitations = 0;
-  for (const [, content] of sections) {
-    const text = typeof content === 'string' ? content : '';
-    for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
-      const id = parseInt(m[1], 10);
-      if (id > 0) {
-        itemIdCounts.set(id, (itemIdCounts.get(id) ?? 0) + 1);
-        totalCitations++;
-      }
-    }
-  }
-  if (totalCitations === 0) return warnings;
-
-  // Signal 1: single source over threshold
-  let maxItemId = -1;
-  let maxItemCount = 0;
-  for (const [id, count] of itemIdCounts) {
-    if (count > maxItemCount) { maxItemCount = count; maxItemId = id; }
-  }
-  if (maxItemId > 0 && maxItemCount / totalCitations > sourceThreshold) {
-    warnings.push(
-      `[CitationBalance] Single source itemId:${maxItemId} accounts for ${maxItemCount}/${totalCitations} citations (${Math.round(maxItemCount / totalCitations * 100)}%, threshold ${Math.round(sourceThreshold * 100)}%) — over-reliance detected`,
-    );
-  }
-
-  // Signals 2 & 3 require Zotero item metadata. Resolve unique itemIds in bulk.
-  const uniqueIds = [...itemIdCounts.keys()];
-  const itemsById = new Map<number, any>();
-  try {
-    // Zotero.Items.get accepts an array and returns loaded items only.
-    const items = Zotero.Items.get(uniqueIds) || [];
-    for (const item of items) {
-      if (item?.id) itemsById.set(item.id, item);
-    }
-  } catch { /* best-effort — skip author/year checks if bulk fetch fails */ }
-
-  if (itemsById.size === 0) return warnings;
-
-  // Signal 2: single creator >50% of cited items (weighted by citation count)
-  const creatorCounts = new Map<string, number>();
-  let creatorTotal = 0;
-  for (const [id, citeCount] of itemIdCounts) {
-    const item = itemsById.get(id);
-    if (!item) continue;
-    try {
-      const creators = item.getCreators?.() || [];
-      if (creators.length === 0) continue;
-      // Use first author's lastName as the representative key.
-      const first = creators[0];
-      const key = first?.lastName || first?.name || 'Unknown';
-      creatorCounts.set(key, (creatorCounts.get(key) ?? 0) + citeCount);
-      creatorTotal += citeCount;
-    } catch { /* skip item */ }
-  }
-  if (creatorTotal > 0) {
-    let topCreator = '';
-    let topCreatorCount = 0;
-    for (const [name, count] of creatorCounts) {
-      if (count > topCreatorCount) { topCreatorCount = count; topCreator = name; }
-    }
-    if (topCreator && topCreatorCount / creatorTotal > creatorThreshold) {
-      warnings.push(
-        `[CitationBalance] Author "${topCreator}" accounts for ${topCreatorCount}/${creatorTotal} cited items (${Math.round(topCreatorCount / creatorTotal * 100)}%, threshold ${Math.round(creatorThreshold * 100)}%) — consider diversifying sources`,
-      );
-    }
-  }
-
-  // Signal 3: single year >50% of cited items (weighted)
-  const yearCounts = new Map<string, number>();
-  let yearTotal = 0;
-  for (const [id, citeCount] of itemIdCounts) {
-    const item = itemsById.get(id);
-    if (!item) continue;
-    try {
-      const date = item.getField?.('date');
-      if (!date) continue;
-      // Extract 4-digit year from Zotero date strings (e.g. "2024-05" or "May 5, 2024").
-      const yearMatch = String(date).match(/\d{4}/);
-      if (!yearMatch) continue;
-      const year = yearMatch[0];
-      yearCounts.set(year, (yearCounts.get(year) ?? 0) + citeCount);
-      yearTotal += citeCount;
-    } catch { /* skip item */ }
-  }
-  if (yearTotal > 0) {
-    let topYear = '';
-    let topYearCount = 0;
-    for (const [year, count] of yearCounts) {
-      if (count > topYearCount) { topYearCount = count; topYear = year; }
-    }
-    if (topYear && topYearCount / yearTotal > yearThreshold) {
-      warnings.push(
-        `[CitationBalance] Year ${topYear} accounts for ${topYearCount}/${yearTotal} cited items (${Math.round(topYearCount / yearTotal * 100)}%, threshold ${Math.round(yearThreshold * 100)}%) — recentism bias detected`,
-      );
-    }
-  }
-
-  return warnings;
-}

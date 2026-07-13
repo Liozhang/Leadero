@@ -1,0 +1,367 @@
+/**
+ * Citation verification for research-task preset.
+ *
+ * 3-tier citation verification (R9 invalid / P1 unread / R10 low-similarity),
+ * confidence calculation, and quality gates (CoverageCheck & CitationBalanceCheck).
+ */
+
+import type { RunState } from "../../types";
+import { truncate } from "../../../../utils/truncate";
+
+// ── Types ──
+
+interface VerifyResult {
+  content: string;
+  invalidCount: number;
+  unverifiedCount: number;
+  lowSimCount: number;
+}
+
+// ── Entry Helpers ──
+
+export function getEvidenceEntries(state: RunState): any[] {
+  try {
+    const adapter = (state.mutable as any)._evidence as
+      | { getEntries?: () => any[] }
+      | undefined;
+    return adapter?.getEntries?.() || [];
+  } catch {
+    return [];
+  }
+}
+
+// ── Similarity ──
+
+function jaccardSimilarity(textA: string, textB: string): number {
+  const tokenize = (text: string): Set<string> => {
+    return new Set(
+      text
+        .toLowerCase()
+        .split(/[^a-zA-Z0-9一-鿿]+/)
+        .filter(w => w.length >= 2),
+    );
+  };
+  const setA = tokenize(textA);
+  const setB = tokenize(textB);
+  if (setA.size === 0 && setB.size === 0) return 1;
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let intersection = 0;
+  for (const word of setA) {
+    if (setB.has(word)) intersection++;
+  }
+  return intersection / (setA.size + setB.size - intersection);
+}
+
+// ── Citation Verification (3-tier) ──
+
+export function verifyCitations(content: string, state: RunState): VerifyResult {
+  let checkedContent = content;
+
+  // Strip pipeline-internal emission blocks before any citation processing.
+  checkedContent = checkedContent
+    .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, "")
+    .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, "");
+
+  const evidenceEntries = getEvidenceEntries(state);
+  const readNoteIds = new Set(state.mutable._readNoteIds || []);
+
+  // R9: Remove invalid citations (itemId not in evidence store)
+  const validItemIds = new Set(
+    evidenceEntries
+      .filter(e => e.parentItemId && e.parentItemId > 0)
+      .map(e => e.parentItemId!),
+  );
+  const flaggedItemIds = new Set<number>();
+  let invalidCount = 0;
+
+  checkedContent = checkedContent.replace(
+    /\[\[itemId:(\d+)\]\]/g,
+    (fullMatch, idStr) => {
+      const itemId = parseInt(idStr, 10);
+      if (!validItemIds.has(itemId)) {
+        flaggedItemIds.add(itemId);
+        invalidCount++;
+        return "";
+      }
+      return fullMatch;
+    },
+  );
+
+  // P1: Remove unread citations (agent cited without reading evidence)
+  const itemIdToNoteId = new Map<number, number>();
+  for (const e of evidenceEntries) {
+    if (e.parentItemId && e.noteId > 0) itemIdToNoteId.set(e.parentItemId, e.noteId);
+  }
+  let unverifiedCount = 0;
+
+  if (readNoteIds.size > 0) {
+    checkedContent = checkedContent.replace(
+      /\[\[itemId:(\d+)\]\]/g,
+      (fullMatch, idStr) => {
+        const itemId = parseInt(idStr, 10);
+        if (flaggedItemIds.has(itemId)) return "";
+        const noteId = itemIdToNoteId.get(itemId);
+        if (noteId && validItemIds.has(itemId) && !readNoteIds.has(noteId)) {
+          flaggedItemIds.add(itemId);
+          unverifiedCount++;
+          return "";
+        }
+        return fullMatch;
+      },
+    );
+  }
+
+  // R10: Remove low-similarity citations
+  const itemIdToExcerpt = new Map<number, string>();
+  for (const e of evidenceEntries) {
+    if (e.parentItemId && e.excerpt) itemIdToExcerpt.set(e.parentItemId, e.excerpt);
+  }
+  let lowSimCount = 0;
+
+  if (itemIdToExcerpt.size > 0) {
+    checkedContent = checkedContent.replace(
+      /\[\[itemId:(\d+)\]\]/g,
+      (fullMatch, idStr, offset) => {
+        const itemId = parseInt(idStr, 10);
+        if (flaggedItemIds.has(itemId)) return "";
+        const excerpt = itemIdToExcerpt.get(itemId);
+        if (!excerpt) return fullMatch;
+
+        const ctxStart = Math.max(0, offset - 50);
+        const ctxEnd = Math.min(checkedContent.length, offset + fullMatch.length + 50);
+        // Strip other [[itemId:N]] markers from claimText before similarity.
+        const claimText = checkedContent
+          .slice(ctxStart, ctxEnd)
+          .replace(/\[\[itemId:\d+\]\]/g, " ");
+
+        if (jaccardSimilarity(claimText, excerpt) < 0.1) {
+          flaggedItemIds.add(itemId);
+          lowSimCount++;
+          return "";
+        }
+        return fullMatch;
+      },
+    );
+  }
+
+  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount };
+}
+
+// ── Confidence ──
+
+export function calculateConfidence(
+  originalContent: string,
+  invalidCount: number,
+  unverifiedCount: number,
+  lowSimCount: number,
+): number | null {
+  const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
+  if (totalCitations === 0) return null;
+  const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
+  return Math.max(0, (totalCitations - flaggedCount) / totalCitations);
+}
+
+// ── Quality Gates ──
+
+/**
+ * CoverageCheck — flag when cited items cover < threshold of discovered dimensions.
+ */
+export function checkDimensionCoverage(
+  state: RunState,
+  sections: [string, unknown][],
+  coverageThreshold: number = 0.5,
+): string[] {
+  // Guard against invalid thresholds.
+  const threshold =
+    typeof coverageThreshold === "number" && coverageThreshold > 0 && coverageThreshold <= 1
+      ? coverageThreshold
+      : 0.5;
+
+  const dims = state.mutable._discoveredDimensions as string[] | undefined;
+  if (!dims || dims.length === 0) return [];
+
+  // Collect unique cited itemIds across all sections.
+  const citedItemIds = new Set<number>();
+  for (const [, content] of sections) {
+    const text = typeof content === "string" ? content : "";
+    for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
+      const id = parseInt(m[1], 10);
+      if (id > 0) citedItemIds.add(id);
+    }
+  }
+  if (citedItemIds.size === 0) return [];
+
+  // Map itemId → title via evidence entries (preferred) or Zotero.Items.get fallback.
+  const entries = getEvidenceEntries(state);
+  const itemIdToTitle = new Map<number, string>();
+  for (const e of entries) {
+    if (e.parentItemId && e.parentItemId > 0 && e.title) {
+      itemIdToTitle.set(e.parentItemId, e.title);
+    }
+  }
+  // Fill any gaps with Zotero.Items.get.
+  for (const id of citedItemIds) {
+    if (!itemIdToTitle.has(id)) {
+      try {
+        const item = Zotero.Items.get(id);
+        const title = item?.getField?.("title");
+        if (title) itemIdToTitle.set(id, title);
+      } catch {
+        // skip inaccessible item
+      }
+    }
+  }
+
+  // Count coverage: a dimension is covered if >=1 cited item title matches it.
+  const tokenize = (text: string): Set<string> =>
+    new Set(text.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
+
+  let covered = 0;
+  for (const dim of dims) {
+    const dimWords = tokenize(dim);
+    if (dimWords.size === 0) { covered++; continue; }
+    let isCovered = false;
+    for (const id of citedItemIds) {
+      const title = itemIdToTitle.get(id);
+      if (!title) continue;
+      const titleWords = tokenize(title);
+      let overlap = 0;
+      for (const w of dimWords) { if (titleWords.has(w)) overlap++; }
+      if (overlap / dimWords.size >= 0.1) { isCovered = true; break; }
+    }
+    if (isCovered) covered++;
+  }
+
+  const ratio = covered / dims.length;
+  if (ratio < threshold) {
+    return [
+      `[Coverage] Citations cover only ${covered}/${dims.length} discovered dimensions (${Math.round(ratio * 100)}%, threshold ${Math.round(threshold * 100)}%) — sections may be ignoring major aspects of the question`,
+    ];
+  }
+  return [];
+}
+
+/**
+ * CitationBalanceCheck — detect citation over-concentration.
+ *
+ * Three signals (each emits a separate warning):
+ *   1. Single itemId cited >40% of the time
+ *   2. Single creator accounts for >50% of cited items
+ *   3. Single publication year accounts for >50% of cited items
+ */
+export function checkCitationBalance(
+  state: RunState,
+  sections: [string, unknown][],
+  strict: boolean = false,
+): string[] {
+  const warnings: string[] = [];
+
+  // Per-domain thresholds — strict mode tightens the bars.
+  const sourceThreshold = strict ? 0.25 : 0.4;
+  const creatorThreshold = strict ? 0.35 : 0.5;
+  const yearThreshold = strict ? 0.4 : 0.5;
+
+  // Tally itemId frequencies across all sections.
+  const itemIdCounts = new Map<number, number>();
+  let totalCitations = 0;
+  for (const [, content] of sections) {
+    const text = typeof content === "string" ? content : "";
+    for (const m of text.matchAll(/\[\[itemId:(\d+)\]\]/g)) {
+      const id = parseInt(m[1], 10);
+      if (id > 0) {
+        itemIdCounts.set(id, (itemIdCounts.get(id) ?? 0) + 1);
+        totalCitations++;
+      }
+    }
+  }
+  if (totalCitations === 0) return warnings;
+
+  // Signal 1: single source over threshold
+  let maxItemId = -1;
+  let maxItemCount = 0;
+  for (const [id, count] of itemIdCounts) {
+    if (count > maxItemCount) { maxItemCount = count; maxItemId = id; }
+  }
+  if (maxItemId > 0 && maxItemCount / totalCitations > sourceThreshold) {
+    warnings.push(
+      `[CitationBalance] Single source itemId:${maxItemId} accounts for ${maxItemCount}/${totalCitations} citations (${Math.round(maxItemCount / totalCitations * 100)}%, threshold ${Math.round(sourceThreshold * 100)}%) — over-reliance detected`,
+    );
+  }
+
+  // Signals 2 & 3 require Zotero item metadata. Resolve unique itemIds in bulk.
+  const uniqueIds = [...itemIdCounts.keys()];
+  const itemsById = new Map<number, any>();
+  try {
+    const items = Zotero.Items.get(uniqueIds) || [];
+    for (const item of items) {
+      if (item?.id) itemsById.set(item.id, item);
+    }
+  } catch {
+    // best-effort
+  }
+
+  if (itemsById.size === 0) return warnings;
+
+  // Signal 2: single creator >50% of cited items (weighted by citation count)
+  const creatorCounts = new Map<string, number>();
+  let creatorTotal = 0;
+  for (const [id, citeCount] of itemIdCounts) {
+    const item = itemsById.get(id);
+    if (!item) continue;
+    try {
+      const creators = item.getCreators?.() || [];
+      if (creators.length === 0) continue;
+      const first = creators[0];
+      const key = first?.lastName || first?.name || "Unknown";
+      creatorCounts.set(key, (creatorCounts.get(key) ?? 0) + citeCount);
+      creatorTotal += citeCount;
+    } catch {
+      // skip item
+    }
+  }
+  if (creatorTotal > 0) {
+    let topCreator = "";
+    let topCreatorCount = 0;
+    for (const [name, count] of creatorCounts) {
+      if (count > topCreatorCount) { topCreatorCount = count; topCreator = name; }
+    }
+    if (topCreator && topCreatorCount / creatorTotal > creatorThreshold) {
+      warnings.push(
+        `[CitationBalance] Author "${topCreator}" accounts for ${topCreatorCount}/${creatorTotal} cited items (${Math.round(topCreatorCount / creatorTotal * 100)}%, threshold ${Math.round(creatorThreshold * 100)}%) — consider diversifying sources`,
+      );
+    }
+  }
+
+  // Signal 3: single year >50% of cited items (weighted)
+  const yearCounts = new Map<string, number>();
+  let yearTotal = 0;
+  for (const [id, citeCount] of itemIdCounts) {
+    const item = itemsById.get(id);
+    if (!item) continue;
+    try {
+      const date = item.getField?.("date");
+      if (!date) continue;
+      const yearMatch = String(date).match(/\d{4}/);
+      if (!yearMatch) continue;
+      const year = yearMatch[0];
+      yearCounts.set(year, (yearCounts.get(year) ?? 0) + citeCount);
+      yearTotal += citeCount;
+    } catch {
+      // skip item
+    }
+  }
+  if (yearTotal > 0) {
+    let topYear = "";
+    let topYearCount = 0;
+    for (const [year, count] of yearCounts) {
+      if (count > topYearCount) { topYearCount = count; topYear = year; }
+    }
+    if (topYear && topYearCount / yearTotal > yearThreshold) {
+      warnings.push(
+        `[CitationBalance] Year ${topYear} accounts for ${topYearCount}/${yearTotal} cited items (${Math.round(topYearCount / yearTotal * 100)}%, threshold ${Math.round(yearThreshold * 100)}%) — recentism bias detected`,
+      );
+    }
+  }
+
+  return warnings;
+}
