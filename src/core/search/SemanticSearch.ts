@@ -104,16 +104,25 @@ export class SemanticSearch {
         limit
       );
 
-      // Enrich results with item metadata
+      // Enrich results with item metadata — batch load all items at once
+      // (was: per-id await in loop — N+1 anti-pattern, slow for large result sets)
+      const itemIds = similarItems.map(i => i.itemID);
+      const itemArray = await Zotero.Items.getAsync(itemIds);
+      const itemMap = new Map<number, Zotero.Item>(
+        itemArray.filter(Boolean).map((it: Zotero.Item) => [it.id, it]),
+      );
+
       const results: SemanticSearchResult[] = [];
       for (const item of similarItems) {
-        const zoteroItem = await Zotero.Items.getAsync(item.itemID);
+        const zoteroItem = itemMap.get(item.itemID);
         results.push({
           itemID: item.itemID,
           similarity: item.similarity,
-          title: zoteroItem.getDisplayName(),
-          type: Zotero.ItemTypes.getName(zoteroItem.itemTypeID),
-          dateAdded: String(zoteroItem.dateAdded),
+          title: zoteroItem?.getDisplayName(),
+          type: zoteroItem
+            ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
+            : undefined,
+          dateAdded: zoteroItem ? String(zoteroItem.dateAdded) : undefined,
         });
       }
 
@@ -286,18 +295,27 @@ export class SemanticSearch {
         searchText,
         candidateIDs,
         threshold,
-        limit
+        limit,
+      );
+
+      // Batch-load all matched items at once (was: per-id await in loop — N+1)
+      const matchedIds = similarItems.map(i => i.itemID);
+      const matchedItems = await Zotero.Items.getAsync(matchedIds);
+      const matchedMap = new Map<number, Zotero.Item>(
+        matchedItems.filter(Boolean).map((it: Zotero.Item) => [it.id, it]),
       );
 
       const results: SemanticSearchResult[] = [];
       for (const item of similarItems) {
-        const zoteroItem = await Zotero.Items.getAsync(item.itemID);
+        const zoteroItem = matchedMap.get(item.itemID);
         results.push({
           itemID: item.itemID,
           similarity: item.similarity,
-          title: zoteroItem.getDisplayName(),
-          type: Zotero.ItemTypes.getName(zoteroItem.itemTypeID),
-          dateAdded: String(zoteroItem.dateAdded),
+          title: zoteroItem?.getDisplayName(),
+          type: zoteroItem
+            ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
+            : undefined,
+          dateAdded: zoteroItem ? String(zoteroItem.dateAdded) : undefined,
         });
       }
 
@@ -402,6 +420,13 @@ export class SemanticSearch {
         return null;
       }
 
+      // Batch-load all candidate items at once (was: per-id await in loop — N+1)
+      const candidateIds = similarItems.map(s => s.itemID);
+      const candidateItems = await Zotero.Items.getAsync(candidateIds);
+      const candidateMap = new Map<number, Zotero.Item>(
+        candidateItems.filter(Boolean).map((it: Zotero.Item) => [it.id, it]),
+      );
+
       // Determine reason for potential duplicate
       const reasons: string[] = [];
       const refTitle = refItem.getDisplayName();
@@ -409,7 +434,8 @@ export class SemanticSearch {
       const refISBN = refItem.getField('ISBN') || '';
 
       for (const similar of similarItems) {
-        const item = await Zotero.Items.getAsync(similar.itemID);
+        const item = candidateMap.get(similar.itemID);
+        if (!item) continue;
         const itemTitle = item.getDisplayName();
         const itemDOI = item.getField('DOI') || '';
         const itemISBN = item.getField('ISBN') || '';
