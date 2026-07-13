@@ -37,6 +37,7 @@ import { Toolbar } from '../Input/Toolbar';
 import { ModelQuickSwitch } from '../Input/ModelQuickSwitch';
 import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
 import { TaskListPanel } from '../Agent/TaskListPanel';
+import { AgentStatusBar } from '../Agent/AgentStatusBar';
 
 export interface ChatPaneProps {
   sessionId: string;
@@ -139,6 +140,9 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
 
             {/* Sub-agent task list — auto-hides when empty (hideWhenEmpty) */}
             <TaskListPanel hideWhenEmpty maxTasks={10} />
+
+            {/* Status bar — model/token/cost info + execution state */}
+            <AgentStatusBar errorMessage={sm.errorMessage} compact={!isWindow} />
 
             {/* Unified input area (toolbar + input) */}
             <div className="leadero-input-area">

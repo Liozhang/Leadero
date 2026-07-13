@@ -437,7 +437,7 @@ checkbox {
 /* ========== Action Links ========== */
 .pref-action-desc {
   font-size: var(--text-base);
-  color: var(--pref-secondary-text);
+  color: var(--fill-secondary);
 }
 
 /* XUL <button> auto-inherits Zotero global button styles (28px height, gradient border, hover/active/focus ring).
@@ -567,7 +567,7 @@ checkbox {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 10000;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -784,7 +784,7 @@ checkbox {
 }
 
 .pref-api-group-header:hover {
-  background: var(--fill-quinary);
+  background: var(--fill-quarternary);
 }
 
 .pref-api-group-title {
@@ -814,6 +814,8 @@ checkbox {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   margin-top: var(--space-1);
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
 }
 .pref-about-header {
   margin-bottom: var(--space-2-5);
