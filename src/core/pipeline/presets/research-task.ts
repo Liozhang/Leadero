@@ -44,6 +44,7 @@ import { build as buildCognitiveResume } from '../CognitiveResumeBuilder';
 import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, SubTaskDef, PhaseContext } from '../types';
 import { noteMarkdownToHtml } from '../../../utils/markdown';
 import { getString } from '../../../utils/locale';
+import { toErrorMessage } from '../../../utils/error';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { truncate } from '../../../utils/truncate';
 
@@ -816,7 +817,12 @@ export const researchTaskPreset: PipelinePreset = {
               state.mutable._qualityWarnings.push(...crossWarnings);
             }
           } catch (e) {
-            Zotero.debug(`[Leadero] research-task: cross-soul review failed (non-blocking): ${e}`);
+            const errMsg = toErrorMessage(e);
+            Zotero.debug(`[Leadero] research-task: cross-soul review failed (non-blocking): ${errMsg}`);
+            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+            state.mutable._qualityWarnings.push(
+              getString('research-warning-cross-soul-skipped', { args: { detail: errMsg } }),
+            );
           }
 
           // CorrectionLoop (P2 #9): when reviewer says "revise" or "reject",
@@ -839,7 +845,12 @@ export const researchTaskPreset: PipelinePreset = {
               }
             }
           } catch (e) {
-            Zotero.debug(`[Leadero] research-task: correction loop failed (non-blocking): ${e}`);
+            const errMsg = toErrorMessage(e);
+            Zotero.debug(`[Leadero] research-task: correction loop failed (non-blocking): ${errMsg}`);
+            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+            state.mutable._qualityWarnings.push(
+              getString('research-warning-correction-skipped', { args: { detail: errMsg } }),
+            );
           }
         },
       };
@@ -1184,7 +1195,12 @@ export const researchTaskPreset: PipelinePreset = {
         }
       }
     } catch (e) {
-      Zotero.debug(`[Leadero] onResume: EvidenceChain restore failed (non-blocking): ${e}`);
+      const errMsg = toErrorMessage(e);
+      Zotero.debug(`[Leadero] onResume: EvidenceChain restore failed (non-blocking): ${errMsg}`);
+      if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+      state.mutable._evidenceErrors.push(
+        getString('research-warning-evidence-restore-failed', { args: { detail: errMsg } }),
+      );
     }
   },
 
@@ -1313,7 +1329,14 @@ export const researchTaskPreset: PipelinePreset = {
         const collection = Zotero.Collections.get(targetCollectionId);
         if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(note.id); });
       }
-    } catch { /* best effort */ }
+    } catch (e) {
+      const errMsg = toErrorMessage(e);
+      Zotero.debug(`[Leadero] report note save failed: ${errMsg}`);
+      if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+      state.mutable._evidenceErrors.push(
+        getString('research-warning-report-note-save-failed', { args: { detail: errMsg } }),
+      );
+    }
 
     // Archive collected search keywords as a unified note (Orchestrator Phase 5 parity)
     try {

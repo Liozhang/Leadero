@@ -71,15 +71,10 @@ export async function handleResearchStart(ctx: BridgeContext, payload: any): Pro
       }
       return;
     }
-    if (ctx.getState().activeResearchSessionId) {
-      ctx.notify('progress', {
-        type: 'research_paused',
-        sessionId,
-        info: { sessionId: ctx.getState().activeResearchSessionId },
-      });
-    } else {
-      ctx.notify('progress', { type: 'error', sessionId, error: err.message });
-    }
+    // 真实错误必须透出给用户（CLAUDE.md: 失败必须有可见反馈）。
+    // 之前因 activeResearchSessionId 存在就把失败伪装成 research_paused，
+    // 导致 response.headers / provider 错误等被显示为"暂停"，用户毫无感知。
+    ctx.notify('progress', { type: 'error', sessionId, error: err.message });
     ctx.setState({ activeResearchSessionId: null });
   }
 }

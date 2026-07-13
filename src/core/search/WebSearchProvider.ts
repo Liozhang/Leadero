@@ -9,6 +9,7 @@
 import { getPrefDynamic } from "../../utils/prefs";
 import providerHealthChecker from "./ProviderHealthChecker";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { getString } from "../../utils/locale";
 
 export interface WebSearchResult {
   title: string;
@@ -26,10 +27,17 @@ export interface WebSearchOptions {
 class WebSearchProvider {
   private getDefaultProvider(): string {
     const configured = (getPrefDynamic("search.web.defaultProvider") as string);
-    if (configured) return configured;
+    // 跳过运行时检测失效的 configured provider —— 不能硬用已知的失效 provider
+    // (例如 serper credits 耗尽被 healthCheck 标 unreachable)。
+    if (configured && providerHealthChecker.getStatus(configured) !== "unreachable") {
+      return configured;
+    }
     // Auto-select first available provider if user hasn't explicitly chosen one
+    // (or the chosen one is unreachable)
     const available = providerHealthChecker.getAvailableWebProviders();
     if (available.length > 0) return available[0];
+    // duckduckgo 不在 PROVIDER_TESTS (无 key 免费 scrape)，getStatus 返 "untested"，
+    // 不会被 search() 的 unreachable 拦截挡住 —— 作为最终兜底。
     return "duckduckgo";
   }
 
@@ -248,7 +256,21 @@ class WebSearchProvider {
     } as any);
 
     if (resp.status >= 400) {
-      return { error: `Serper.dev error: ${resp.status}`, returned: 0, source: "serper", results: [] as WebSearchResult[] };
+      // 解析 body，让 credits/quota 耗尽这类可操作错误明确告诉用户
+      // (之前只返 "error: 400"，用户不知道是 credits 还是网络)。
+      let detail = "";
+      try {
+        const parsed = JSON.parse(resp.responseText || "");
+        detail = parsed?.message || parsed?.error || "";
+      } catch { /* non-JSON error body */ }
+      const isQuota = /credit|quota|limit|exceed|insufficient/i.test(detail);
+      const hint = isQuota ? ` — ${getString('search-error-serper-quota')}` : "";
+      return {
+        error: `Serper.dev error ${resp.status}${hint}${detail ? `: ${detail}` : ""}`,
+        returned: 0,
+        source: "serper",
+        results: [] as WebSearchResult[],
+      };
     }
 
     const data = JSON.parse(resp.responseText ?? "");

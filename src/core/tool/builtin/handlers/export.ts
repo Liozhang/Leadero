@@ -82,27 +82,27 @@ const handlers = {
     }
   },
 
-  async formatCitation(args: { itemId: number; style?: string }): Promise<{ success: boolean; citation?: string }> {
+  async formatCitation(args: { itemId: number; style?: string }): Promise<{ success: boolean; citation?: string; error?: string }> {
     try {
       const CiteManager = (await import("../../../citation/CiteManager")).default;
       const citation = await CiteManager.makeCitation(args.itemId, args.style || "apa");
       return { success: !!citation, citation };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Citation generation failed" };
     }
   },
 
-  async generateBibliography(args: { itemIds: number[] | string; style?: string }): Promise<{ success: boolean; bibliography?: string }> {
+  async generateBibliography(args: { itemIds: number[] | string; style?: string }): Promise<{ success: boolean; bibliography?: string; error?: string }> {
     try {
       const CiteManager = (await import("../../../citation/CiteManager")).default;
       const ids: number[] = typeof args.itemIds === "string"
         ? args.itemIds.split(",").map(s => parseInt(s.trim())).filter((n): n is number => !isNaN(n))
         : args.itemIds;
-      if (ids.length === 0) return { success: false };
+      if (ids.length === 0) return { success: false, error: "No valid item IDs" };
       const bibliography = await CiteManager.makeBibliography(ids, args.style || "apa");
       return { success: !!bibliography, bibliography };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: e.message || "Bibliography generation failed" };
     }
   },
 

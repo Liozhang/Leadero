@@ -451,6 +451,7 @@ export async function servicesInit(): Promise<void> {
   // consumers handle untested state gracefully.
   providerHealthChecker.runAllTests().catch((e) => {
     Zotero.debug("[Leadero] Provider health check failed: " + e);
+    appStateManager.setServiceStatus("ProviderHealthChecker", "failed");
   });
 
   // 4.0.2 Run AI provider health checks (static config validation, no API calls)

@@ -128,7 +128,20 @@ class ZoteroFetch {
               callback(value, key);
             }
           },
-        } as Headers,
+          // Vercel AI SDK iterates headers (for..of / spread / .entries()).
+          // The plain mock above only had get/has/forEach → "response.headers
+          // is not iterable" on non-streaming requests (e.g. deep research).
+          // Provide the full Headers iteration surface.
+          entries: () => Object.entries(responseHeaders)[Symbol.iterator](),
+          keys: () => Object.keys(responseHeaders)[Symbol.iterator](),
+          values: () => Object.values(responseHeaders)[Symbol.iterator](),
+          getSetCookie: () => [],
+          [Symbol.iterator]: function* () {
+            for (const [key, value] of Object.entries(responseHeaders)) {
+              yield [key, value];
+            }
+          },
+        } as unknown as Headers,
         async text() {
           return response.response as string || '';
         },

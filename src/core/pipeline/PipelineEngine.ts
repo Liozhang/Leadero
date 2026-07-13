@@ -24,6 +24,7 @@ import {
   failQueue,
 } from "../../utils/progressQueue";
 import { getString } from "../../utils/locale";
+import { toErrorMessage } from "../../utils/error";
 import { truncate } from "../../utils/truncate";
 import MemoryStore from "../memory/MemoryStore";
 import {
@@ -851,8 +852,12 @@ class PipelineEngine {
                 });
               }
             }
-          } catch {
-            /* quality gate must be non-blocking */
+          } catch (e) {
+            const errMsg = toErrorMessage(e);
+            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+            state.mutable._qualityWarnings.push(
+              getString('pipeline-warning-quality-gate-failed', { args: { detail: errMsg } }),
+            );
           }
         }
 

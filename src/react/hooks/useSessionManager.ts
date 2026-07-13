@@ -222,6 +222,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         if (!modelForChat) setNoChatModel(true);
       } catch (e) {
         Zotero.debug('[Leadero] useSessionManager: check chat model config failed: ' + e);
+        setNoChatModel(true);
       }
     };
     check();
@@ -255,8 +256,8 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   // Status bar error from progress events + compact feedback
   useEffect(() => {
     const unsub = onBackendEvent('progress', (detail: any) => {
-      if (detail.type === 'error' && detail.info?.message) {
-        setErrorMessage(friendlyErrorMessage(detail.info.message));
+      if (detail.type === 'error' && detail.error) {
+        setErrorMessage(friendlyErrorMessage(detail.error));
       } else if (detail.type === 'compact_too_short') {
         handleSystemMessage(getString('chat-compact-too-short'));
       } else if (detail.type === 'compact_done' && detail.count) {

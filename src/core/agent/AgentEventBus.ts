@@ -33,7 +33,7 @@ class AgentEventBus {
       for (const handler of handlers) {
         try {
           handler(event, data);
-        } catch (e) {
+        } catch {
           // Swallow errors in event handlers
         }
       }

@@ -13,6 +13,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { getStore } from '../../store';
+import { addToastAtom } from '../../atoms/chat';
 import { semanticRequest } from '../../utils/semanticBridge';
 import {
   SearchResult,
@@ -313,7 +315,12 @@ export function useSemanticSearchState(): SemanticSearchState {
   }, []);
 
   const handleOpenItem = useCallback((itemID: number) => {
-    semanticRequest('semantic.openItem', { itemID }).catch(() => {});
+    semanticRequest('semantic.openItem', { itemID }).catch((e: unknown) => {
+      getStore().set(addToastAtom, {
+        message: getString('chat-error-with-detail', { error: e instanceof Error ? e.message : String(e) }),
+        severity: 'error',
+      });
+    });
   }, []);
 
   return {

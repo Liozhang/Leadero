@@ -1074,7 +1074,9 @@ class AgentEngine {
       MetadataVerifier.verify(verified);
       return verified;
     } catch {
-      return content;
+      // Append a visible warning so the user knows the output was not verified.
+      // Verification covers: citation accuracy, claim-source matching, metadata integrity.
+      return `${content}\n\n---\n> ⚠️ **${getString('chat-verification-failed')}**\n> ${getString('chat-verification-failed-detail')}`;
     }
   }
 }

@@ -1,14 +1,16 @@
 /** memory tool handlers — user profile, facts, rules, session summaries. */
 
+import { toErrorMessage } from '../../../../utils/error';
+
 const handlers = {
 
   async updateUserProfile(args: {
     dimension: string;
     observation: string;
-  }): Promise<{ success: boolean }> {
+  }): Promise<{ success: boolean; error?: string }> {
     const validDimensions = ["research_domain", "reading_style", "interaction_style", "output_preference", "tool_preference", "language_style"];
     if (!validDimensions.includes(args.dimension)) {
-      return { success: false };
+      return { success: false, error: `Invalid dimension: ${args.dimension}` };
     }
     try {
       const { addObservation } = await import("../atomic/profile-observer");
@@ -17,8 +19,8 @@ const handlers = {
         args.observation,
       );
       return { success: true };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -41,7 +43,7 @@ const handlers = {
         sessionCount: result.sessionCount,
       };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -50,8 +52,8 @@ const handlers = {
     content: string;
     ttl?: string;
     category?: string;
-  }): Promise<{ success: boolean; id?: string; rejected?: string; autoRenamed?: boolean; newKey?: string }> {
-    if (!args.key || !args.content) return { success: false };
+  }): Promise<{ success: boolean; id?: string; rejected?: string; autoRenamed?: boolean; newKey?: string; error?: string }> {
+    if (!args.key || !args.content) return { success: false, error: "Key and content required" };
     try {
       const { rememberFact } = await import("../atomic/memory-observer");
       const result = await rememberFact(args.key, args.content, args.ttl, args.category);
@@ -59,8 +61,8 @@ const handlers = {
         return { success: false, rejected: result.rejected };
       }
       return { success: true, id: result.id, autoRenamed: result.autoRenamed, newKey: result.newKey };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -98,13 +100,13 @@ const handlers = {
 
   async forgetUserFact(args: {
     factId: string;
-  }): Promise<{ success: boolean }> {
-    if (!args.factId) return { success: false };
+  }): Promise<{ success: boolean; error?: string }> {
+    if (!args.factId) return { success: false, error: "factId required" };
     try {
       const { forgetFact } = await import("../atomic/memory-observer");
       return { success: await forgetFact(args.factId) };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -114,28 +116,28 @@ const handlers = {
       await ProfileManager.clearProfile();
       return { success: true };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
-  async setUserRule(args: { content: string }): Promise<{ success: boolean; id?: string; warning?: string }> {
-    if (!args.content || args.content.trim().length === 0) return { success: false };
+  async setUserRule(args: { content: string }): Promise<{ success: boolean; id?: string; warning?: string; error?: string }> {
+    if (!args.content || args.content.trim().length === 0) return { success: false, error: "Content required" };
     try {
       const MemoryManager = (await import("../../../memory/MemoryManager")).default;
       return await MemoryManager.addRule(args.content.trim());
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
-  async removeUserRule(args: { ruleId: string }): Promise<{ success: boolean }> {
-    if (!args.ruleId) return { success: false };
+  async removeUserRule(args: { ruleId: string }): Promise<{ success: boolean; error?: string }> {
+    if (!args.ruleId) return { success: false, error: "ruleId required" };
     try {
       const MemoryManager = (await import("../../../memory/MemoryManager")).default;
       await MemoryManager.removeRule(args.ruleId);
       return { success: true };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -163,7 +165,7 @@ const handlers = {
     description: string;
     related?: string[];
     sources?: string[];
-  }): Promise<{ success: boolean; key?: string }> {
+  }): Promise<{ success: boolean; key?: string; error?: string }> {
     try {
       const MemoryManager = (await import("../../../memory/MemoryManager")).default;
       await MemoryManager.initialize();
@@ -174,8 +176,8 @@ const handlers = {
         args.sources || [],
       );
       return { success: true, key: entry.key };
-    } catch {
-      return { success: false };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 

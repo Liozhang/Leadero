@@ -976,6 +976,12 @@ research-phase-4-detail = 阶段 4/5: 分节撰写 ({ $count } 个章节)
 research-complete = 研究完成
 research-paused-iteration = 研究已暂停（达到迭代上限，可稍后继续）
 research-academic-search = 学术搜索: { $source }
+research-warning-cross-soul-skipped = 同行审查未执行（{ $detail }），报告未经 peer review，结论可靠性可能受影响
+research-warning-correction-skipped = 修正计划生成失败（{ $detail }），审查者提出的修正步骤未执行
+research-warning-evidence-restore-failed = 证据链恢复失败（{ $detail }），信念修正（BeliefRevisor）可能不完整
+research-warning-report-note-save-failed = 报告 Note 保存失败（{ $detail }），报告内容已显示在下方
+search-error-serper-quota = Serper credits/quota 耗尽，请在设置中切换 web search provider（如 duckduckgo/bing-html 免费 scrape）
+pipeline-warning-quality-gate-failed = 质量检查未完成（{ $detail }），部分质量指标未评估
 
 # Approval Card
 approval-card-block = 阻止
@@ -1740,8 +1746,10 @@ chat-error-unavailable = AI 服务暂时不可用，请稍后重试。
 chat-error-token-limit = 请求过长，请尝试缩短消息或开始新对话。
 chat-error-network = 网络错误，请检查网络连接。
 chat-error-cancelled = 请求已取消。
+chat-verification-failed = 内容验证失败
 chat-execution-cancelled = 执行已取消，生成的内容未保存。
 chat-error-with-detail = 错误：{ $error }
+chat-verification-failed-detail = 此段输出未经过引用准确性、声明来源和元数据完整性验证。请仔细审查其中的关键声明和引用。
 chat-export-success = 聊天已复制到剪贴板
 chat-export-clipboard-failed = 导出失败：剪贴板不可用
 action-save-note-success = 已保存为 Zotero 笔记

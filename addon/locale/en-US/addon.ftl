@@ -980,6 +980,12 @@ research-phase-4-detail = Phase 4/5: Section Writing ({ $count } sections)
 research-complete = Research complete
 research-paused-iteration = Research paused (iteration limit reached — resume later)
 research-academic-search = Academic search: { $source }
+research-warning-cross-soul-skipped = Peer review skipped ({ $detail }): report is unverified, conclusions may be less reliable
+research-warning-correction-skipped = Revision plan generation failed ({ $detail }): reviewer corrections were not applied
+research-warning-evidence-restore-failed = Evidence chain restore failed ({ $detail }): belief revision may be incomplete
+research-warning-report-note-save-failed = Report note save failed ({ $detail }): report content is shown below
+search-error-serper-quota = Serper credits/quota exhausted; switch the web search provider in settings (e.g. duckduckgo/bing-html free scrape)
+pipeline-warning-quality-gate-failed = Quality gate evaluation incomplete ({ $detail }): some quality metrics were not assessed
 
 # Approval Card
 approval-card-block = Block
@@ -1764,8 +1770,10 @@ chat-error-unavailable = AI service is temporarily unavailable. Please try again
 chat-error-token-limit = Request too long. Try shortening your message or starting a new conversation.
 chat-error-network = Network error. Please check your internet connection.
 chat-error-cancelled = Request was cancelled.
+chat-verification-failed = Content verification failed
 chat-execution-cancelled = Execution cancelled. Any generated content has not been saved.
 chat-error-with-detail = Error: { $error }
+chat-verification-failed-detail = This output was not verified for citation accuracy, claim-source matching, or metadata integrity. Please review key claims and references carefully.
 chat-export-success = Chat exported to clipboard
 chat-export-clipboard-failed = Export failed: clipboard unavailable
 action-save-note-success = Saved as Zotero note

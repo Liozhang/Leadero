@@ -7,6 +7,7 @@
 import undoStore from '../../core/agent/UndoStore';
 import noteVersionStore from '../../core/notes/NoteVersionStore';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import type { BridgeContext } from './BridgeContext';
 
 /** Handle switchSoul action */
@@ -61,6 +62,7 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
 
   try {
     let imported = 0;
+    let failed = 0;
     for (const article of articles) {
       try {
         const item = new (Zotero as any).Item('journalArticle');
@@ -87,10 +89,14 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
         imported++;
       } catch {
         // Skip individual failures, continue with next
+        failed++;
       }
     }
     if (imported > 0) {
       await ctx.addSystemMessage(`Imported ${imported} article(s) to Zotero.`);
+    }
+    if (failed > 0) {
+      await ctx.addSystemMessage(`${failed} article(s) failed to import.`);
     }
   } catch (err: any) {
     ctx.notify('progress', {
@@ -110,7 +116,7 @@ export function handleCancelReview(ctx: BridgeContext): void {
 }
 
 /** Handle navigateToPdf action — open a PDF and optionally jump to a page */
-export async function handleNavigateToPdf(_ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Promise<void> {
   const { itemId, pageLabel, pageIndex, annotationKey } = payload || {};
   if (!itemId) return;
 
@@ -164,7 +170,13 @@ export async function handleNavigateToPdf(_ctx: BridgeContext, payload: any): Pr
     } else {
       await (Zotero.Reader as any).open(pdfAttId);
     }
-  } catch { /* silent fail, consistent with existing openPDF pattern */ }
+  } catch (e: any) {
+    ctx.notify('progress', {
+      type: 'error',
+      sessionId: ctx.getState().sessionId,
+      error: `Failed to open PDF: ${toErrorMessage(e)}`,
+    });
+  }
 }
 
 /** Handle navigateToChat action — load a historical session and scroll to a message */
@@ -177,7 +189,13 @@ export async function handleNavigateToChat(ctx: BridgeContext, payload: any): Pr
     const PermissionManager = (await import('../../core/security/PermissionManager')).default;
     PermissionManager.clearSessionCache(sessionId);
     ctx.notify('progress', { type: 'session_changed', sessionId, scrollToTimestamp: timestamp });
-  } catch { /* silent fail */ }
+  } catch (e: any) {
+    ctx.notify('progress', {
+      type: 'error',
+      sessionId: ctx.getState().sessionId,
+      error: `Failed to load session: ${toErrorMessage(e)}`,
+    });
+  }
 }
 
 /** Handle executeUndo action */
