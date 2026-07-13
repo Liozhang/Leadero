@@ -41,6 +41,10 @@ export interface AgentConfig {
   createdAt?: number;
   /** Last update timestamp */
   updatedAt?: number;
+  /** Methodology fragment ids injected into this agent's system prompt stable block.
+   * Bound fragments are resolved by MethodologyManager and injected by ContextBuilder.
+   * Omit or empty array → no methodology segment (agent behaves as before). */
+  methodologyIds?: string[];
 }
 
 /**

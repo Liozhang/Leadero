@@ -1,4 +1,5 @@
 import SoulManager from "../soul/SoulManager";
+import MethodologyManager from "../methodology/MethodologyManager";
 import MemoryManager from "../memory/MemoryManager";
 import ProfileManager from "../memory/ProfileManager";
 import { sanitizeForXml } from "../memory/MemoryManager";
@@ -144,6 +145,7 @@ class ContextBuilder {
     const rulesContext = await MemoryManager.buildRulesContext();
     const { summary: toolSummary, toolIds } = this.buildToolSummary();
     const skillContext = toolManager.toWorkflowContext();
+    const methodologyContext = MethodologyManager.resolveForAgent(agentConfig);
 
     // Only include security constraint when code execution tools are available
     const shouldIncludeSecurity = toolIds.has("execute-code");
@@ -182,6 +184,7 @@ INCORRECT: [[itemId:456]] (guessing an ID that never appeared in any tool result
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
       soulPrompt,
+      methodologyContext ? `## Methodology\n${methodologyContext}` : "",
       `## Adaptive Response\n${ADAPTIVE_RESPONSE}`,
       `## Memory Tools\n${MEMORY_TOOLS_REMINDER}`,
       OUTPUT_EFFICIENCY,

@@ -16,6 +16,7 @@ import EmbeddingStore from "../core/search/EmbeddingStore";
 import noteTemplate from "../modules/noteTemplate";
 import ToolManager from "../core/tool/ToolManager";
 import promptTemplateManager from "../core/prompt/PromptTemplateManager";
+import MethodologyManager from "../core/methodology/MethodologyManager";
 import hookManager from "../core/hooks/HookManager";
 import AgentSessionManager from "../core/agent/AgentSessionManager";
 import providerHealthChecker from "../core/search/ProviderHealthChecker";
@@ -49,7 +50,7 @@ export async function servicesInit(): Promise<void> {
   const allServices = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
     "AICache", "EmbeddingStore", "NoteTemplate",
-    "ToolManager", "PromptTemplateManager", "HookManager", "AgentSessionManager",
+    "ToolManager", "PromptTemplateManager", "MethodologyManager", "HookManager", "AgentSessionManager",
     "ProviderHealthChecker", "MCPClient", "PipelineEngine",
     "AIEnhancements",
     "AgentRouter", "CronScheduler", "RemoteExecutor",
@@ -433,10 +434,11 @@ export async function servicesInit(): Promise<void> {
   }
 
   // === Phase 2: Systems that depend on Phase 1 ===
-  const phase2Names = ["ToolManager", "PromptTemplateManager"];
+  const phase2Names = ["ToolManager", "PromptTemplateManager", "MethodologyManager"];
   const phase2Results = await Promise.allSettled([
     ToolManager.initialize(),
     promptTemplateManager.initialize(),
+    MethodologyManager.initialize(),
   ]);
   for (const [i, result] of phase2Results.entries()) {
     if (result.status === "rejected") {

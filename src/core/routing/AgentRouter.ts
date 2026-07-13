@@ -32,6 +32,15 @@ function patentTools(): string[] {
   return hasKey ? ["search-patents", "get-patent-details"] : [];
 }
 
+/**
+ * Methodology fragment ids bound to each preset agent. Centralized so both
+ * seedDefaults (new installs) and patchPresetMethodologyIds (existing installs)
+ * read the same source of truth. Agents not listed here get no methodology.
+ */
+const PRESET_METHODOLOGY_MAP: Record<string, string[]> = {
+  "writing-coach": ["polishing-core", "overclaim-checklist", "terminology-ledger"],
+};
+
 class AgentRouter {
   private agents: Map<string, AgentConfig> = new Map();
   private bindings: RouteBinding[] = [];
@@ -50,6 +59,7 @@ class AgentRouter {
     }
 
     await this.reload();
+    await this.patchPresetMethodologyIds();
     this.initialized = true;
   }
 
@@ -68,6 +78,25 @@ class AgentRouter {
     // Fallback: first agent becomes default if none marked
     if (!this.defaultAgent && this.agents.size > 0) {
       this.defaultAgent = this.agents.values().next().value!;
+    }
+  }
+
+  /**
+   * Minimal migration: backfill methodologyIds onto preset agents from an install
+   * that pre-dates this field. Does NOT bump AgentStore.SCHEMA_VERSION (which would
+   * DELETE all agents/routes and lose user customizations). Only adds the field
+   * where missing; preserves every other field the user may have edited. Idempotent.
+   */
+  private async patchPresetMethodologyIds(): Promise<void> {
+    for (const [id, agent] of this.agents) {
+      if (agent.level !== "preset") continue;
+      if (agent.methodologyIds !== undefined) continue;
+      const ids = PRESET_METHODOLOGY_MAP[id];
+      if (!ids || ids.length === 0) continue;
+      await this.updateAgent(id, { methodologyIds: ids });
+      Zotero.debug(
+        `[Leadero] methodology patched onto preset agent "${id}": ${ids.join(", ")}`,
+      );
     }
   }
 
@@ -515,6 +544,7 @@ class AgentRouter {
         soul,
         tools: [...def.tools],
         permissions: def.permissions,
+        methodologyIds: PRESET_METHODOLOGY_MAP[def.id],
         createdAt: now,
         updatedAt: now,
       });
