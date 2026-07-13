@@ -27,6 +27,7 @@ import { getString } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { truncate } from "../../utils/truncate";
 import MemoryStore from "../memory/MemoryStore";
+import ConfigManager from "../../utils/config/ConfigManager";
 import {
   buildRunState,
   buildRunStateFromCheckpoint,
@@ -133,9 +134,16 @@ class PipelineEngine {
     // running is set above via runningSessions.set()
 
     try {
+      // ── Snapshot AI model used for this session ──
+      // Captured once at start so the UI can show "this research used model X"
+      // even after the user later changes the configured model. 'agent' is the
+      // same feature key AgentEngine uses (see AgentEngine.execute ~:228).
+      const modelId = ConfigManager.getModelForFeature("agent");
+      const configWithModel = modelId ? { ...config, modelId } : config;
+
       // ── Pre-pipeline setup (preset-specific) ──
       const setupResult: BeforePipelineResult = await (preset.beforePipeline?.(
-        config,
+        configWithModel,
         sessionId,
       ) ?? Promise.resolve({}));
 
@@ -143,11 +151,11 @@ class PipelineEngine {
       await saveSession(sessionId, {
         sessionId,
         pipelineType: preset.definition.type,
-        question: config.question,
+        question: configWithModel.question,
         status: "executing",
         createdAt: Date.now(),
         updatedAt: Date.now(),
-        config,
+        config: configWithModel,
         outputCollectionId: setupResult.outputCollectionId,
         subCollectionId: setupResult.subCollectionId,
       });
@@ -183,7 +191,7 @@ class PipelineEngine {
       // ── Build RunState ──
       state = buildRunState(
         preset,
-        config,
+        configWithModel,
         sessionId,
         evidenceStore,
         report,

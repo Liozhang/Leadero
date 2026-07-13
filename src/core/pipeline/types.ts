@@ -204,6 +204,8 @@ export interface PipelineConfig {
   parentDomainId?: string;
   parentDomainName?: string;
   addedToDomainId?: string;
+  /** Snapshot of AI model used for this session (captured at start) */
+  modelId?: string;
   /** Pipeline-specific parameters */
   params?: Record<string, any>;
 }

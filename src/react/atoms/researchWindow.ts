@@ -41,4 +41,6 @@ export interface ResearchSessionSummary {
   scope?: string;
   /** Collection ID from original config */
   collectionId?: number;
+  /** AI model snapshot used for this session */
+  modelId?: string;
 }

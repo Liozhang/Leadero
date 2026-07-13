@@ -27,6 +27,7 @@ export function toResearchSessionSummary(session: PipelineSession) {
     field: session.config?.field,
     scope: session.config?.scope,
     collectionId: session.config?.collectionId,
+    modelId: session.config?.modelId,
     parentDomainId: session.config?.parentDomainId,
     parentDomainName: session.config?.parentDomainName,
     addedToDomainId: session.config?.addedToDomainId,
