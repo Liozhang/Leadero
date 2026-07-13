@@ -2542,6 +2542,7 @@ hub-graph-zoom-reset = 重置縮放
 hub-graph-loading = 載入中…
 hub-graph-empty = 暫無圖譜資料
 hub-graph-empty-desc = 分析文獻後，概念和引用關係將自動出現在圖譜中
+hub-graph-empty-cta = 前往知識庫提取概念
 hub-graph-detail-pending = 選取節點查看詳情
 hub-graph-detail-confidence = 置信度
 hub-graph-filter-title = 過濾圖譜

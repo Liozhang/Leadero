@@ -811,6 +811,7 @@ export type FluentMessageId =
   | 'hub-graph-detail-confidence'
   | 'hub-graph-detail-pending'
   | 'hub-graph-empty'
+  | 'hub-graph-empty-cta'
   | 'hub-graph-empty-desc'
   | 'hub-graph-filter-count'
   | 'hub-graph-filter-edge-type'

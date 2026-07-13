@@ -2593,6 +2593,7 @@ hub-graph-zoom-reset = 重置缩放
 hub-graph-loading = 加载中…
 hub-graph-empty = 暂无图谱数据
 hub-graph-empty-desc = 分析文献后，概念和引用关系将自动出现在图谱中
+hub-graph-empty-cta = 前往知识库提取概念
 hub-graph-detail-pending = 选中节点查看详情
 hub-graph-detail-confidence = 置信度
 hub-graph-filter-title = 过滤图谱

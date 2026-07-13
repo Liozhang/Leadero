@@ -2611,6 +2611,7 @@ hub-graph-zoom-reset = Reset zoom
 hub-graph-loading = Loading graph...
 hub-graph-empty = No graph data
 hub-graph-empty-desc = Concepts and citation links will appear here automatically after analyzing papers
+hub-graph-empty-cta = Go to Brain to extract knowledge
 hub-graph-detail-pending = Select a node to view details
 hub-graph-detail-confidence = Confidence
 hub-graph-filter-title = Filter Graph
