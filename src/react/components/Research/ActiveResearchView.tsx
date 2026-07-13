@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-import { FlowCard, StageWall, ConfigCard } from './active';
+import { FlowCard, StageWall, ConfigCard, DetailPanel } from './active';
 import Button from '../ui/Button';
 
 interface PhaseEventData {
@@ -190,7 +190,7 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
       </div>
 
       <aside className="research-dash-active-aside">
-        {/* Task 9 将插入 <DetailPanel /> */}
+        <DetailPanel session={session} elapsedLabel={formatElapsed(elapsedMs)} />
         <ConfigCard session={session} />
       </aside>
     </div>

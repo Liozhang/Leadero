@@ -376,7 +376,9 @@
 .leadero-root .research-detail-field { margin-bottom: var(--space-2-5); }
 .leadero-root .research-detail-label { font-size: var(--text-2xs); color: var(--fill-tertiary); margin-bottom: 1px; }
 .leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
-.leadero-root .research-detail-card { padding: var(--space-3); }
+.leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.leadero-root .research-detail-card-body { padding: var(--space-3); }
+.leadero-root .research-detail-card-body .research-detail-field:last-child { margin-bottom: 0; }
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
