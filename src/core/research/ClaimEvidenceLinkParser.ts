@@ -17,6 +17,8 @@
  * for the marker-delimited JSON block format.
  */
 
+import { toErrorMessage } from '../../utils/error';
+
 const START_MARKER = '<!-- claim-evidence-links -->';
 const END_MARKER = '<!-- /claim-evidence-links -->';
 const VALID_RELATIONS = new Set(['supports', 'contradicts', 'qualifies']);
@@ -46,9 +48,7 @@ export function parseClaimEvidenceLinks(markdown: string): ParsedLink[] {
     parsed = JSON.parse(jsonString);
   } catch (e) {
     Zotero.debug(
-      `[Leadero] ClaimEvidenceLinkParser: malformed JSON in claim-evidence block: ${
-        e instanceof Error ? e.message : String(e)
-      }`,
+      `[Leadero] ClaimEvidenceLinkParser: malformed JSON in claim-evidence block: ${toErrorMessage(e)}`,
     );
     return [];
   }

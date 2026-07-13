@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult, ProfileExtractResult } from '../../../types/memory';
 import Button from '../ui/Button';
@@ -36,7 +37,7 @@ export function ProfileDashboard(): React.ReactElement {
       if (m) { setModel(m); setPhase('idle'); }
       else { setPhase('idle'); }
     }).catch((e: unknown) => {
-      setErrorMsg(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setErrorMsg(friendlyErrorMessage(toErrorMessage(e)));
       setPhase('error');
     });
   }, []);
@@ -73,7 +74,7 @@ export function ProfileDashboard(): React.ReactElement {
       }
       setPhase('idle');
     } catch (e: unknown) {
-      setErrorMsg(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setErrorMsg(friendlyErrorMessage(toErrorMessage(e)));
       setPhase('error');
     } finally {
       extractingRef.current = false;
@@ -98,7 +99,7 @@ export function ProfileDashboard(): React.ReactElement {
       setFeedback(getString('profile-cleared'));
       setTimeout(() => setFeedback(''), 3000);
     } catch (e: unknown) {
-      setErrorMsg(getString('profile-clear-failed', { args: { error: e instanceof Error ? e.message : String(e) } }));
+      setErrorMsg(getString('profile-clear-failed', { args: { error: toErrorMessage(e) } }));
       setPhase('error');
     }
   }, []);

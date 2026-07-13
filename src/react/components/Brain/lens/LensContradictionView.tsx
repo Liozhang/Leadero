@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 
 interface Contradiction {
@@ -48,7 +49,7 @@ export function LensContradictionView({
       },
       (e: unknown) => {
         // CLAUDE.md: 用户操作必须有反馈 — 不允许静默吞错显示假空列表
-        setLoadError(e instanceof Error ? e.message : String(e));
+        setLoadError(toErrorMessage(e));
         setLoading(false);
       },
     );

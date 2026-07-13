@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { bridgeRequest } from '../../utils/bridge';
 import {
   NAV_ITEMS,
@@ -16,6 +17,7 @@ import { BrainInsightsTab } from '../Brain/tabs/BrainInsightsTab';
 import { BrainLensTab } from '../Brain/tabs/BrainLensTab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBoundary from '../ui/ErrorBoundary';
+import ErrorBanner from '../ui/ErrorBanner';
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -30,12 +32,16 @@ export function BrainPane(): React.ReactElement {
   const [extractionStatus, setExtractionStatus] = useState<ExtractionStatus>('idle');
   const [extractionProgress, setExtractionProgress] = useState<ExtractionProgress>({ done: 0, total: 0 });
   const [extractionResult, setExtractionResult] = useState<ExtractionResult | null>(null);
+  const [statsError, setStatsError] = useState<string | null>(null);
 
   const fetchStats = useCallback(async () => {
+    setStatsError(null);
     try {
       const result = await bridgeRequest<BrainStats>('brain.getStats');
       if (result) setStats(result);
-    } catch { /* bridge error */ }
+    } catch (e: any) {
+      setStatsError(toErrorMessage(e) || getString('brain-stats-load-failed'));
+    }
     setLoading(false);
   }, []);
 
@@ -87,6 +93,10 @@ export function BrainPane(): React.ReactElement {
             </span>
           )}
         </div>
+
+        {statsError && (
+          <ErrorBanner message={statsError} onDismiss={() => setStatsError(null)} />
+        )}
 
         <div className="hub-brain-content">
           {loading ? (

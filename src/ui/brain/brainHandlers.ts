@@ -6,6 +6,7 @@
  */
 
 import { getPref } from '../../utils/prefs';
+import { toErrorMessage } from '../../utils/error';
 
 export interface HandlerResult {
   result: any;
@@ -349,7 +350,7 @@ export async function handleBrainMethod(
         error = `Unknown brain method: ${method}`;
     }
   } catch (e: any) {
-    error = e.message || String(e);
+    error = toErrorMessage(e);
   }
 
   return { result, error };

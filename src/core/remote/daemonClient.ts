@@ -1,4 +1,5 @@
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { toErrorMessage } from "../../utils/error";
 
 export interface DaemonHealth {
   status: "ok" | "error";
@@ -81,7 +82,7 @@ class DaemonClient {
     try {
       return await this.request<DaemonHealth>("GET", "/ping");
     } catch (e: any) {
-      return { status: "error", error: e.message || "Daemon not reachable" };
+      return { status: "error", error: toErrorMessage(e, "Daemon not reachable") };
     }
   }
 
@@ -100,7 +101,7 @@ class DaemonClient {
         timedOut: false,
         machineId: request.machineId,
         machineName: "",
-        error: e.message || "Daemon request failed",
+        error: toErrorMessage(e, "Daemon request failed"),
       };
     }
   }
@@ -120,7 +121,7 @@ class DaemonClient {
         }, 15000,
       );
     } catch (e: any) {
-      return { success: false, error: e.message || "Connection test failed" };
+      return { success: false, error: toErrorMessage(e, "Connection test failed") };
     }
   }
 

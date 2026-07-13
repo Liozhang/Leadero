@@ -1,5 +1,7 @@
 /** export tool handlers. */
 
+import { toErrorMessage } from "../../../../utils/error";
+
 const handlers = {
 
   async exportDocx(args: { content: string; filename?: string }): Promise<any> {
@@ -18,7 +20,7 @@ const handlers = {
       }
       return { success: true, filePath };
     } catch (e: any) {
-      return { success: false, error: e.message || "Failed to generate DOCX" };
+      return { success: false, error: toErrorMessage(e, "Failed to generate DOCX") };
     }
   },
 
@@ -45,7 +47,7 @@ const handlers = {
         formatSpec: args.formatSpec || "default",
       };
     } catch (e: any) {
-      return { success: false, error: e.message || "Failed to generate formatted DOCX" };
+      return { success: false, error: toErrorMessage(e, "Failed to generate formatted DOCX") };
     }
   },
 
@@ -88,7 +90,7 @@ const handlers = {
       const citation = await CiteManager.makeCitation(args.itemId, args.style || "apa");
       return { success: !!citation, citation };
     } catch (e: any) {
-      return { success: false, error: e.message || "Citation generation failed" };
+      return { success: false, error: toErrorMessage(e, "Citation generation failed") };
     }
   },
 
@@ -102,7 +104,7 @@ const handlers = {
       const bibliography = await CiteManager.makeBibliography(ids, args.style || "apa");
       return { success: !!bibliography, bibliography };
     } catch (e: any) {
-      return { success: false, error: e.message || "Bibliography generation failed" };
+      return { success: false, error: toErrorMessage(e, "Bibliography generation failed") };
     }
   },
 
@@ -114,7 +116,7 @@ const handlers = {
       if (!citations) return { success: false, error: "Export produced empty result" };
       return { success: true, citations, format: args.format || "text" };
     } catch (e: any) {
-      return { success: false, error: e.message || "Citation export failed" };
+      return { success: false, error: toErrorMessage(e, "Citation export failed") };
     }
   },
 
@@ -186,7 +188,7 @@ const handlers = {
 
       return { success: true, bibtex: entries.join("\n\n") };
     } catch (e: any) {
-      return { success: false, error: e.message || "BibTeX export failed" };
+      return { success: false, error: toErrorMessage(e, "BibTeX export failed") };
     }
   },
 

@@ -1,3 +1,5 @@
+import { toErrorMessage } from '../../../../utils/error';
+
 /** Automated tool diagnostic handlers. */
 
 /** Per-tool timeout (ms) — prevents any single handler from blocking the diagnostic loop. */
@@ -195,7 +197,7 @@ const handlers = {
         }
       } catch (e: any) {
         const duration = Date.now() - t0;
-        const msg = (e.message || String(e)).substring(0, 120);
+        const msg = toErrorMessage(e).substring(0, 120);
         results.push({
           id: skill.id, handler: skill.handler,
           status: "runtime-error",

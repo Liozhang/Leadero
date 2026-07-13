@@ -221,7 +221,7 @@ class PipelineEngine {
 
       return result;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorMsg = toErrorMessage(error);
 
       if (state) {
         try {
@@ -250,9 +250,7 @@ class PipelineEngine {
         });
       } catch (sessionErr) {
         Zotero.debug(
-          `[Leadero] PipelineEngine: saveSession failed during error handling: ${
-            sessionErr instanceof Error ? sessionErr.message : String(sessionErr)
-          }`,
+          `[Leadero] PipelineEngine: saveSession failed during error handling: ${toErrorMessage(sessionErr)}`,
         );
       }
 
@@ -435,7 +433,7 @@ class PipelineEngine {
 
       return result;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : String(error);
+      const errorMsg = toErrorMessage(error);
       const isCancelled = errorMsg === "cancelled";
       await saveSession(sessionId, {
         status: isCancelled ? "paused" : "failed",

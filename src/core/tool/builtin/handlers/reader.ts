@@ -1,6 +1,7 @@
 /** reader tool handlers. */
 
 import itemsHandlers from "./items";
+import { toErrorMessage } from "../../../../utils/error";
 
 const handlers = {
   async explainText(args: { text: string; itemId: number; pageLabel?: string }): Promise<any> {
@@ -189,7 +190,7 @@ const handlers = {
               : "default",
       };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 };

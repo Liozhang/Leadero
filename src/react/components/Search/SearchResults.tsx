@@ -4,10 +4,11 @@
 
 import React from 'react';
 import { useAtomValue } from 'jotai';
-import { searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
+import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../../atoms/search';
 import { formatRelativeTime } from '../../utils/locale';
 import { CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import ErrorBanner from '../ui/ErrorBanner';
 
 export interface SearchResultsProps {
   onNavigate: (messageId: string) => void;
@@ -17,6 +18,15 @@ export interface SearchResultsProps {
 export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
   const results = useAtomValue(searchResultsAtom);
   const matchIndex = useAtomValue(searchMatchIndexAtom);
+  const searchError = useAtomValue(searchErrorAtom);
+
+  if (searchError) {
+    return (
+      <div className="search-results">
+        <ErrorBanner message={searchError} onDismiss={onClose} />
+      </div>
+    );
+  }
 
   if (results.length === 0) return null;
 

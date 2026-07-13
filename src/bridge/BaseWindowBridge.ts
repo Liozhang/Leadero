@@ -13,6 +13,7 @@
  */
 
 import { replaceUndefined, restoreUndefined } from './PostMessageBridge';
+import { toErrorMessage } from '../utils/error';
 import { handleLocaleRequest } from './localeHelpers';
 // Re-export for subclass convenience (avoids double import from PostMessageBridge)
 export { restoreUndefined } from './PostMessageBridge';
@@ -67,7 +68,7 @@ export abstract class BaseWindowBridge {
 
       setTimeout(() => {
         this.handleRequest(method, payload, data.id, source).catch((e: any) => {
-          this.sendResponse(data.id, null, e.message || String(e), source);
+          this.sendResponse(data.id, null, toErrorMessage(e), source);
         });
       }, 0);
     } else if (type === 'leadero-notify') {

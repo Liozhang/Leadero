@@ -9,6 +9,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { hubRequest } from '../../utils/hubBridge';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
 import ErrorBanner from '../ui/ErrorBanner';
@@ -44,7 +45,7 @@ function DomainFollowingSection(): React.ReactElement {
     } catch (e: any) {
       // 加载失败：保留 error 供 UI 反馈，而非静默伪装成"暂无关注"
       setDomains([]);
-      setError(e?.message || getString('hub-following-load-error'));
+      setError(toErrorMessage(e) || getString('hub-following-load-error'));
     }
     setLoading(false);
   }, []);
@@ -70,7 +71,7 @@ function DomainFollowingSection(): React.ReactElement {
       }
       await fetchDomains();
     } catch (e: any) {
-      setError(e?.message || getString('hub-following-toggle-error'));
+      setError(toErrorMessage(e) || getString('hub-following-toggle-error'));
     } finally {
       setTogglingId(null);
     }

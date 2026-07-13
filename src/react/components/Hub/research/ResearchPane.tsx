@@ -22,6 +22,7 @@ import { getString } from '../../../utils/locale';
 export function ResearchPane(): React.ReactElement {
   const {
     view,
+    selectedId,
     selectedSession,
     progress,
     loading,
@@ -70,6 +71,14 @@ export function ResearchPane(): React.ReactElement {
           onCancel={handleCancel}
           onResume={handleResume}
         />
+      ) : view === 'active' && selectedId ? (
+        // 刚 start，session 尚未持久化（research.start 是 fire-and-forget，
+        // 首个 progress 事件要等 afterInit 的 pre-search 完成）。
+        // 不能兜底到 EmptyResearchState —— 否则用户以为没启动。
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-4)' }}>
+          <div className="leadero-spinner" />
+          <span style={{ opacity: 0.65 }}>{getString('research-starting')}</span>
+        </div>
       ) : view === 'completed' && selectedSession ? (
         <CompletedResearchView
           session={selectedSession}

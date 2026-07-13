@@ -12,6 +12,7 @@
 
 import { getPref, getPrefDynamic } from '../../utils/prefs';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import type { BrainSourceType, ExtractedConcept, ExtractedRelation } from '../../types/brain';
 
 class BrainTriggers {
@@ -314,7 +315,7 @@ class BrainTriggers {
 
       return { concepts: result.concepts.length, success: true };
     } catch (e) {
-      const errMsg = e instanceof Error ? e.message : String(e);
+      const errMsg = toErrorMessage(e);
       try {
         const { default: brainStore } = await import('./AcademicBrainStore');
         await brainStore.logProcessing(

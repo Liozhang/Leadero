@@ -19,6 +19,7 @@
  */
 
 import { getPref } from "../../utils/prefs";
+import { toErrorMessage } from "../../utils/error";
 import type {
   ExtractResult,
   ExtractedConcept,
@@ -609,7 +610,7 @@ class ConceptExtractor {
       };
     } catch (e) {
       Zotero.debug(`[Leadero] ConceptExtractor.extract failed: ${e}`);
-      emptyResult._diagnostic = `AI call failed: ${e instanceof Error ? e.message : String(e)}`;
+      emptyResult._diagnostic = `AI call failed: ${toErrorMessage(e)}`;
       return emptyResult;
     }
   }

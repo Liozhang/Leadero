@@ -12,6 +12,7 @@
 
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { toDiscoveryTaskSession } from '../../core/pipeline/sessionAdapters';
+import { toErrorMessage } from '../../utils/error';
 
 export class DiscoveryWindowBridge extends BaseWindowBridge {
   /**
@@ -403,7 +404,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
             await item.saveTx();
             result = { imported: true, itemId: item.id };
           } catch (e: any) {
-            error = e.message || String(e);
+            error = toErrorMessage(e);
           }
           break;
         }
@@ -445,7 +446,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
             }, sessionId).then((pipelineResult: any) => {
               this.notifyDeepResearchTerminalState(sessionId, domainId, pipelineResult);
             }).catch((e: any) => {
-              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId, domainId, error: e.message || String(e) });
+              this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId, domainId, error: toErrorMessage(e) });
             });
           })();
 
@@ -478,7 +479,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           }).then((pipelineResult: any) => {
             this.notifyDeepResearchTerminalState(sid, domainId, pipelineResult);
           }).catch((e: any) => {
-            this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId: sid, domainId, error: e.message || String(e) });
+            this.sendNotifyToIframe('discovery.taskProgress', { stage: 'error', sessionId: sid, domainId, error: toErrorMessage(e) });
           });
           result = { started: true, sessionId: sid };
           break;
@@ -503,7 +504,7 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
           error = `Unknown discovery method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

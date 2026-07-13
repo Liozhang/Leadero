@@ -16,6 +16,7 @@ import {
   CrossDomainReport, PipelineProgress, AnalysisError,
 } from '../../types/crossdomain';
 import { generateId } from '../../core/utils/id';
+import { toErrorMessage } from '../../utils/error';
 
 export function useCrossDomain() {
   const [sessions, setSessions] = useAtom(cdSessionsAtom);
@@ -147,7 +148,7 @@ export function useCrossDomain() {
       setPhase('input');
       return session;
     } catch (e) {
-      setError({ phase: 'create', message: e instanceof Error ? e.message : String(e) });
+      setError({ phase: 'create', message: toErrorMessage(e) });
       throw e;
     }
   }, [setSessions, setCurrentSessionId, setMessages, setReport, setPhase, setError]);
@@ -172,7 +173,7 @@ export function useCrossDomain() {
         { id: generateId('msg'), sessionId: currentSessionId, role: 'assistant', content: response.content, messageType: 'discussion', createdAt: Date.now() },
       ]);
     } catch (e) {
-      setError({ phase: 'discussion', message: e instanceof Error ? e.message : String(e) });
+      setError({ phase: 'discussion', message: toErrorMessage(e) });
     }
   }, [currentSessionId, setMessages, setError]);
 
@@ -181,7 +182,7 @@ export function useCrossDomain() {
       await bridgeRequest('crossDomain.deleteSession', { sessionId });
       // The actual removal is handled by the cross-domain-deleted event
     } catch (e) {
-      setError({ phase: 'delete', message: e instanceof Error ? e.message : String(e) });
+      setError({ phase: 'delete', message: toErrorMessage(e) });
     }
   }, [setError]);
 
@@ -191,7 +192,7 @@ export function useCrossDomain() {
       const result = await bridgeRequest('crossDomain.saveEntity', { sessionId: currentSessionId, candidateId });
       return result.entityId;
     } catch (e) {
-      setError({ phase: 'save', message: e instanceof Error ? e.message : String(e) });
+      setError({ phase: 'save', message: toErrorMessage(e) });
       return null;
     }
   }, [currentSessionId, setError]);

@@ -3,6 +3,7 @@
 import type { EntityType } from "../../../../types/discovery";
 import type { EntityEvidence } from "../../../../types/discovery";
 import { DEFAULT_AI_WEIGHT } from "../../../../utils/constants";
+import { toErrorMessage } from "../../../../utils/error";
 
 function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
@@ -137,7 +138,7 @@ const handlers = {
 
       return { success: true, entity };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -167,7 +168,7 @@ const handlers = {
       });
       return { success: true, relation };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -214,7 +215,7 @@ const handlers = {
         recentActivities: activities.items,
       };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -262,7 +263,7 @@ const handlers = {
       await store.updateEntity(args.entityId, patch);
       return { success: true };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -301,7 +302,7 @@ const handlers = {
 
       return { success: true, evidence };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -316,7 +317,7 @@ const handlers = {
       const candidates = await suggestMerges(args.domainId, args.minSimilarity || 0.6);
       return { success: true, candidates };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -342,7 +343,7 @@ const handlers = {
       });
       return { success: true, activity };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -374,7 +375,7 @@ const handlers = {
       }
       return { success: true, dimension: proposal };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 };

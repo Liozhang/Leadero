@@ -10,6 +10,7 @@ import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
 
 import type { ImportResult } from '../../types/literatureSearch';
+import { toErrorMessage } from '../../utils/error';
 
 // Academic search functions — imported as default export, then destructured
 import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
@@ -224,7 +225,7 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
               importResults.push({
                 success: false,
                 title: id,
-                error: e.message || String(e),
+                error: toErrorMessage(e),
                 imported: false,
               });
             }
@@ -248,7 +249,7 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
               sourceLanguage: payload.sourceLanguage,
             });
           } catch (e: any) {
-            result = { success: false, error: e.message || String(e) };
+            result = { success: false, error: toErrorMessage(e) };
           }
           break;
         }
@@ -257,7 +258,7 @@ export class LiteratureSearchWindowBridge extends BaseWindowBridge {
           error = `Unknown literature method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

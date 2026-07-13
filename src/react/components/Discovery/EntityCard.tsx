@@ -13,6 +13,7 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { useSetAtom } from 'jotai';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { getEntityTypeLabel, getEntityIcon } from './constants';
 import { TintedIcon } from '../ui/TintedIcon';
 import { ContextMenu } from '../ui/ContextMenu';
@@ -89,7 +90,7 @@ export const EntityCard: React.FC<Props> = ({ entity, onEdit, onDelete, onViewDe
           }
         } catch (e: any) {
           addToast({
-            message: (e?.message || getString('entity-check-error')) || '检查更新失败',
+            message: (toErrorMessage(e) || getString('entity-check-error')) || '检查更新失败',
             severity: 'error',
           });
         } finally {

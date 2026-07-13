@@ -1,6 +1,7 @@
 /** brain skill handlers — academic knowledge extraction, search, and management. */
 
 import { getPrefDynamic } from "../../../../utils/prefs";
+import { toErrorMessage } from "../../../../utils/error";
 
 /**
  * Check if the Academic Brain feature is enabled via preferences.
@@ -45,7 +46,7 @@ const handlers = {
         const childIds = collection.getChildItems().map((item: any) => item.id || item);
         itemIds = [...itemIds, ...childIds];
       } catch (e: any) {
-        return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [`Failed to load collection: ${e.message || String(e)}`] };
+        return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [`Failed to load collection: ${toErrorMessage(e)}`] };
       }
     }
 
@@ -124,9 +125,9 @@ const handlers = {
           processedItems++;
           totalTokensUsed += result.tokensUsed;
         } catch (e: any) {
-          errors.push(`Item ${itemId}: ${e.message || String(e)}`);
+          errors.push(`Item ${itemId}: ${toErrorMessage(e)}`);
           try {
-            await academicBrainStore.logProcessing(itemId, 'paper', 0, 0, 0, 'failed', e.message || String(e));
+            await academicBrainStore.logProcessing(itemId, 'paper', 0, 0, 0, 'failed', toErrorMessage(e));
           } catch {
             // Logging failure should not interrupt the loop
           }
@@ -152,7 +153,7 @@ const handlers = {
         errors: errors.length > 0 ? errors : undefined,
       };
     } catch (e: any) {
-      return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [e.message || String(e)] };
+      return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: [toErrorMessage(e)] };
     }
   },
 
@@ -230,7 +231,7 @@ const handlers = {
         },
       };
     } catch (e: any) {
-      return { success: false, results: { items: [], total: 0, page: 1, pageSize: 20 }, error: e.message || String(e) };
+      return { success: false, results: { items: [], total: 0, page: 1, pageSize: 20 }, error: toErrorMessage(e) };
     }
   },
 
@@ -280,7 +281,7 @@ const handlers = {
         })),
       };
     } catch (e: any) {
-      return { success: false, nodes: [], edges: [], error: e.message || String(e) };
+      return { success: false, nodes: [], edges: [], error: toErrorMessage(e) };
     }
   },
 
@@ -364,7 +365,7 @@ const handlers = {
         tokensUsed: result.tokensUsed,
       };
     } catch (e: any) {
-      return { success: false, concepts: [], relations: [], tokensUsed: 0, error: e.message || String(e) };
+      return { success: false, concepts: [], relations: [], tokensUsed: 0, error: toErrorMessage(e) };
     }
   },
 
@@ -448,7 +449,7 @@ const handlers = {
 
       return result;
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 
@@ -519,7 +520,7 @@ const handlers = {
 
       return { success: true, deletedCount: uniqueIds.length };
     } catch (e: any) {
-      return { success: false, deletedCount: 0, error: e.message || String(e) };
+      return { success: false, deletedCount: 0, error: toErrorMessage(e) };
     }
   },
 
@@ -619,7 +620,7 @@ const handlers = {
         },
       };
     } catch (e: any) {
-      return { success: false, gaps: [], error: e.message || String(e) };
+      return { success: false, gaps: [], error: toErrorMessage(e) };
     }
   },
 
@@ -674,7 +675,7 @@ const handlers = {
           results.push({ scope: 'orphans', success: true, detail: `Removed ${removed} orphan concepts` });
         }
       } catch (e: any) {
-        results.push({ scope: s, success: false, detail: e.message || String(e) });
+        results.push({ scope: s, success: false, detail: toErrorMessage(e) });
       }
     }
 
@@ -828,7 +829,7 @@ const handlers = {
         pageSize,
       };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e), type: args?.type || 'weekly' };
+      return { success: false, error: toErrorMessage(e), type: args?.type || 'weekly' };
     }
   },
 

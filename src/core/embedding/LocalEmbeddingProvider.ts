@@ -23,6 +23,7 @@ import type { EmbeddingProvider } from "./EmbeddingProvider";
 import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from "./EmbeddingProvider";
 import type { Pipeline } from "@xenova/transformers";
 import { getPrefDynamic } from "../../utils/prefs";
+import { toErrorMessage } from "../../utils/error";
 import ModelDownloadManager from "./ModelDownloadManager";
 
 class LocalEmbeddingProvider implements EmbeddingProvider {
@@ -66,7 +67,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
       throw new Error(
         "LocalEmbeddingProvider requires @xenova/transformers. " +
           "Run `npm install @xenova/transformers` in the plugin source, rebuild, " +
-          "then restart Zotero. Original error: " + (e?.message || String(e)),
+          "then restart Zotero. Original error: " + (toErrorMessage(e)),
         { cause: e },
       );
     }
@@ -98,7 +99,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
         throw new Error(
           "Failed to load local embedding model '" + modelName + "'. " +
             "Ensure the model is downloaded (Settings -> Semantic & Vision -> Download Model). " +
-            "Original error: " + (e?.message || String(e)),
+            "Original error: " + (toErrorMessage(e)),
           { cause: e },
         );
       }
@@ -115,7 +116,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
     } catch (e: any) {
       throw new Error(
         "Local embedding inference failed for model '" + modelName + "': " +
-          (e?.message || String(e)),
+          (toErrorMessage(e)),
         { cause: e },
       );
     }

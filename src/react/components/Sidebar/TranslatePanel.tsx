@@ -8,6 +8,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CopyIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
@@ -90,7 +91,7 @@ export function TranslatePanel(_props: TranslatePanelProps) {
       }
     } catch (e: any) {
       if (controller.signal.aborted) return;
-      setError(e?.message || String(e));
+      setError(toErrorMessage(e));
       setStatus('error');
     }
   }, [api, targetLang]);

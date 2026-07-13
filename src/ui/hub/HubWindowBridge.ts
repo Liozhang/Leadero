@@ -16,6 +16,7 @@ import type { TrackedItem } from '../../core/tracking/types';
 import { getString } from '../../utils/locale';
 import type { FluentMessageId } from '../../../typings/i10n';
 import academicSearch from '../../core/tool/builtin/handlers/academic-search/index';
+import { toErrorMessage } from '../../utils/error';
 import type { ImportResult } from '../../types/literatureSearch';
 import { handleBrainMethod } from '../brain/brainHandlers';
 
@@ -266,7 +267,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { sessionId, error: e.message || getString('research-pipeline-failed') });
+            this.sendNotifyToIframe('research.error', { sessionId, error: toErrorMessage(e) || getString('research-pipeline-failed') });
           });
 
           return; // Skip unified sendResponse
@@ -325,7 +326,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { sessionId: sid, error: e.message || String(e) });
+            this.sendNotifyToIframe('research.error', { sessionId: sid, error: toErrorMessage(e) });
           });
 
           return;
@@ -620,7 +621,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             } catch (e: any) {
               this.sendNotifyToIframe('tracking.checkError', {
                 itemId,
-                error: e?.message ?? String(e),
+                error: toErrorMessage(e),
               });
             }
           })();
@@ -702,7 +703,7 @@ export class HubWindowBridge extends BaseWindowBridge {
               this.sendNotifyToIframe('semantic.scanComplete', { results: mapped });
             } catch (e: any) {
               this.sendNotifyToIframe('semantic.scanError', {
-                error: e.message ?? String(e),
+                error: toErrorMessage(e),
               });
             }
           })();
@@ -941,7 +942,7 @@ export class HubWindowBridge extends BaseWindowBridge {
               importResults.push({
                 success: false,
                 title: id,
-                error: e.message || String(e),
+                error: toErrorMessage(e),
                 imported: false,
               });
             }
@@ -965,7 +966,7 @@ export class HubWindowBridge extends BaseWindowBridge {
               sourceLanguage: payload.sourceLanguage,
             });
           } catch (e: any) {
-            result = { success: false, error: e.message || String(e) };
+            result = { success: false, error: toErrorMessage(e) };
           }
           break;
         }
@@ -1029,7 +1030,7 @@ export class HubWindowBridge extends BaseWindowBridge {
           error = `Unknown hub method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

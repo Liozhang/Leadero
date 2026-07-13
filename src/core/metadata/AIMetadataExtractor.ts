@@ -22,6 +22,7 @@ import {
 } from './ZoteroMetadataSchema';
 
 import { getPref } from '../../utils/prefs';
+import { toErrorMessage } from '../../utils/error';
 
 export interface AIMetadataExtractionResult {
   success: boolean;
@@ -132,7 +133,7 @@ export class AIMetadataExtractor {
     } catch (error: any) {
       return {
         success: false,
-        error: error.message || 'Unknown error',
+        error: toErrorMessage(error, 'Unknown error'),
       };
     }
   }
@@ -186,7 +187,7 @@ export class AIMetadataExtractor {
     } catch (error: any) {
       return {
         success: false,
-        error: error.message || 'Unknown error',
+        error: toErrorMessage(error, 'Unknown error'),
       };
     }
   }

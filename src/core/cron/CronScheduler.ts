@@ -10,6 +10,7 @@ import * as CronStore from "./CronStore";
 import { getNextRun } from "./CronParser";
 import { getPref } from "../../utils/prefs";
 import { logError } from "../../utils/logger";
+import { toErrorMessage } from "../../utils/error";
 
 class CronScheduler {
   private timer: number | null = null;
@@ -182,7 +183,7 @@ class CronScheduler {
       };
     } catch (e: any) {
       const durationMs = Date.now() - startTime;
-      const errorMsg = e?.message || String(e);
+      const errorMsg = toErrorMessage(e);
       const consecutiveErrors = (job.state.consecutiveErrors ?? 0) + 1;
 
       await this.finalizeJob(job, startTime, {

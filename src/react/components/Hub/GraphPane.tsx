@@ -23,6 +23,7 @@ import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
 import { GraphFilterDialog } from './graph/GraphFilterDialog';
 import { applyGraphFilter, DEFAULT_FILTER, isDefaultFilter, type GraphFilterState } from './graph/graphFilter';
 import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
 import {
   brainToUnified,
   paperToUnified,
@@ -95,6 +96,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [copiedNodeId, setCopiedNodeId] = useState<string | null>(null);
   const [flowFeedback, setFlowFeedback] = useState<{ type: 'success' | 'error'; key: string } | null>(null);
+  const [layerErrors, setLayerErrors] = useState<string[]>([]);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
@@ -105,6 +107,7 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
 
   const fetchData = useCallback(async () => {
     const myId = ++reqIdRef.current;
+    setLayerErrors([]);
     setLoading(true);
     try {
       // 三层并发拉取；单层失败返回 null 不拖垮其他层（per-call catch）。
@@ -117,7 +120,10 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
             maxNodes: 30,
           })
             .then(r => r ? brainToUnified(r.nodes ?? [], r.edges ?? []) : null)
-            .catch(() => null)
+            .catch((e: any) => {
+              setLayerErrors(prev => [...prev, 'concept']);
+              return null;
+            })
         );
       }
 
@@ -128,7 +134,10 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
             maxNodes: 50,
           })
             .then(r => r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null)
-            .catch(() => null)
+            .catch((e: any) => {
+              setLayerErrors(prev => [...prev, 'paper']);
+              return null;
+            })
         );
       }
 
@@ -139,7 +148,10 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
             maxNodes: 50,
           })
             .then(r => r ? domainToUnified(r.nodes ?? [], r.edges ?? []) : null)
-            .catch(() => null)
+            .catch((e: any) => {
+              setLayerErrors(prev => [...prev, 'cross']);
+              return null;
+            })
         );
       }
 
@@ -244,6 +256,17 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
           </svg>
         </button>
       </div>
+
+      {layerErrors.length > 0 && (
+        <div className="hub-graph-layer-errors">
+          {layerErrors.map(layer => (
+            <ErrorBanner
+              key={layer}
+              message={getString('hub-graph-layer-load-failed', { args: { layer: getString('hub-graph-layer-' + layer) } })}
+            />
+          ))}
+        </div>
+      )}
 
       {/* 三栏：左（节点信息+关联）| 中（Canvas）| 右（详情+操作） */}
       <div className="hub-graph-body">

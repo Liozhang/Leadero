@@ -43,6 +43,7 @@ export interface MetadataExtractionResult {
 }
 
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { toErrorMessage } from "../../utils/error";
 import { getPrefDynamic } from "../../utils/prefs";
 import { looksLikePatentNumber, parsePatentNumber } from "../patent/PatentNumberNormalizer";
 
@@ -138,7 +139,7 @@ class MetadataExtractor {
     });
 
     translate.setHandler("error", (trans: any, error: any) => {
-      throw new Error(typeof error === "string" ? error : error.message || String(error));
+      throw new Error(toErrorMessage(error));
     });
 
     const newItems: any[] = await translate.translate({

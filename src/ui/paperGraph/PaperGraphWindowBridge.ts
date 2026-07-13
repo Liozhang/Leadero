@@ -6,6 +6,7 @@
  */
 
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
+import { toErrorMessage } from '../../utils/error';
 
 export class PaperGraphWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
@@ -37,7 +38,7 @@ export class PaperGraphWindowBridge extends BaseWindowBridge {
           error = `Unknown paper-graph method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

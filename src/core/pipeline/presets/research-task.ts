@@ -139,9 +139,7 @@ function linkClaimsToEvidence(output: string, state: RunState): void {
     }
   } catch (e) {
     Zotero.debug(
-      `[Leadero] linkClaimsToEvidence failed (non-blocking): ${
-        e instanceof Error ? e.message : String(e)
-      }`,
+      `[Leadero] linkClaimsToEvidence failed (non-blocking): ${toErrorMessage(e)}`,
     );
   }
 }
@@ -470,7 +468,6 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_DIMENSIONS,
-        pauseAfter: true,
       },
       {
         id: 'investigation',
@@ -508,7 +505,6 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: false,
         maxSubTasks: MAX_SECTIONS,
-        pauseAfter: true,
         qualityGate: (state: RunState) => {
           const output = state.phaseOutputs['outline'] || '';
           const sections = parseSections(output);

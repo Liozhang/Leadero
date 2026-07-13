@@ -8,6 +8,8 @@
  * @module core/zotero/attachmentDedupe
  */
 
+import { toErrorMessage } from '../../utils/error';
+
 // ────────────────────────────────────────────────────────────
 // 纯函数(不依赖 Zotero global,可单测)
 // ────────────────────────────────────────────────────────────
@@ -290,7 +292,7 @@ export async function executeDedupePlan(
         await set.remove.save();
       });
     } catch (e: unknown) {
-      const msg = `Item ${plan.itemID} set failed: ${e instanceof Error ? e.message : String(e)}`;
+      const msg = `Item ${plan.itemID} set failed: ${toErrorMessage(e)}`;
       set.error = msg;
       errors.push(msg);
       Z.debug(`[Leadero] attachmentDedupe: ${msg}`);

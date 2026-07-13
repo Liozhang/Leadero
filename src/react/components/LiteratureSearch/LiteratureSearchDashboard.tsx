@@ -8,6 +8,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { Icon } from '../../utils/icons';
 import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
@@ -100,7 +101,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       }
     } catch (e: unknown) {
       if (myId !== requestId.current) return;
-      setSearchError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setSearchError(friendlyErrorMessage(toErrorMessage(e)));
     } finally {
       if (myId === requestId.current) setIsSearching(false);
     }
@@ -216,7 +217,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
         const next = new Map(prev);
         next.set(key, {
           status: 'error',
-          error: friendlyErrorMessage(e instanceof Error ? e.message : String(e)),
+          error: friendlyErrorMessage(toErrorMessage(e)),
         });
         return next;
       });
@@ -264,7 +265,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       }
     } catch (e: unknown) {
       setImportResults(prev => new Map(prev).set(key, {
-        success: false, title: article.title, error: friendlyErrorMessage(e instanceof Error ? e.message : String(e)), imported: false,
+        success: false, title: article.title, error: friendlyErrorMessage(toErrorMessage(e)), imported: false,
       }));
     } finally {
       setImportingIds(prev => {
@@ -312,7 +313,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       const successCount = data?.filter((r: ImportResult) => r.imported).length ?? 0;
       showToast(getString('lit-batch-import-done', { args: { count: successCount, total: dois.length } }));
     } catch (e: unknown) {
-      showToast(getString('lit-batch-import-error', { args: { error: friendlyErrorMessage(e instanceof Error ? e.message : String(e)) } }));
+      showToast(getString('lit-batch-import-error', { args: { error: friendlyErrorMessage(toErrorMessage(e)) } }));
     } finally {
       setImportingIds(new Set());
     }

@@ -13,6 +13,7 @@
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
 import { runFullLibraryBuild } from '../../core/search/runFullLibraryBuild';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import type { FluentMessageId } from '../../../typings/i10n';
 
 export class SemanticWindowBridge extends BaseWindowBridge {
@@ -121,7 +122,7 @@ export class SemanticWindowBridge extends BaseWindowBridge {
               this.sendNotifyToIframe('semantic.scanComplete', { results: mapped });
             } catch (e: any) {
               this.sendNotifyToIframe('semantic.scanError', {
-                error: e.message ?? String(e),
+                error: toErrorMessage(e),
               });
             }
           })();
@@ -239,7 +240,7 @@ export class SemanticWindowBridge extends BaseWindowBridge {
           error = `Unknown semantic method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

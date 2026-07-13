@@ -8,6 +8,7 @@
  */
 
 import { getPrefDynamic } from '../../utils/prefs';
+import { toErrorMessage } from '../../utils/error';
 import domainEntityStore from '../discovery/DomainEntityStore';
 import { ORCIDClient } from './ORCIDClient';
 import { OpenAlexAuthorClient } from './OpenAlexAuthorClient';
@@ -115,7 +116,7 @@ export class EntityTracker {
           error = `unknown tracking source: ${tracking.source}`;
       }
     } catch (e: any) {
-      error = e?.message || String(e);
+      error = toErrorMessage(e);
     }
 
     // Update entity state

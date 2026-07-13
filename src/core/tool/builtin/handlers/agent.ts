@@ -20,6 +20,7 @@ import taskRegistry from '../../../agent/TaskRegistry';
 import agentRouter from '../../../routing/AgentRouter';
 import type { AgentConfig } from '../../../routing/types';
 import type { ToolExecutionResult } from '../../../../types/tool';
+import { toErrorMessage } from '../../../../utils/error';
 
 export interface AgentToolArgs {
   description: string;
@@ -80,7 +81,7 @@ export async function executeAgentTool(
     return {
       success: false,
       data: '',
-      error: `[invalid_arguments] ${e instanceof Error ? e.message : String(e)}`,
+      error: `[invalid_arguments] ${toErrorMessage(e)}`,
       _errorType: 'invalid_arguments',
     };
   }
@@ -98,7 +99,7 @@ export async function executeAgentTool(
       feature: context.feature,
     });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
+        const msg = toErrorMessage(e);
     return {
       success: false,
       data: '',

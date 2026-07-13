@@ -7,6 +7,7 @@
 
 import { resolveTextRectsFromReader } from "../../../pdf/ReaderTextRectResolver";
 import { getFirstPdfAttachment } from "../../../pdf/PdfTextProvider";
+import { toErrorMessage } from "../../../../utils/error";
 
 const handlers = {
 
@@ -164,7 +165,7 @@ const handlers = {
         pageIndex: resolvedPage,
       };
     } catch (e: any) {
-      return { success: false, error: e.message || String(e) };
+      return { success: false, error: toErrorMessage(e) };
     }
   },
 

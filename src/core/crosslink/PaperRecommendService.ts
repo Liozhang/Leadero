@@ -13,6 +13,7 @@
  */
 
 import type { SemanticSearchResult } from '../search/SemanticSearch';
+import { toErrorMessage } from '../../utils/error';
 import { getPrefDynamic } from '../../utils/prefs';
 import { LEADERO_HTTP_HEADERS } from '../../utils/httpHeaders';
 
@@ -347,7 +348,7 @@ export const PaperRecommendService = {
         confidence: r.similarity,
       }));
     } catch (e: any) {
-      cat.error = e.message || String(e);
+      cat.error = toErrorMessage(e);
     } finally {
       cat.loading = false;
     }
@@ -381,7 +382,7 @@ export const PaperRecommendService = {
           confidence: r.similarity,
         }));
     } catch (e: any) {
-      cat.error = e.message || String(e);
+      cat.error = toErrorMessage(e);
     } finally {
       cat.loading = false;
     }
@@ -429,7 +430,7 @@ export const PaperRecommendService = {
         cat.papers = [];
       }
     } catch (e: any) {
-      cat.error = e.message || String(e);
+      cat.error = toErrorMessage(e);
     } finally {
       cat.loading = false;
     }
@@ -492,7 +493,7 @@ export const PaperRecommendService = {
           .slice(0, 10),
       ];
     } catch (e: any) {
-      cat.error = e.message || String(e);
+      cat.error = toErrorMessage(e);
     } finally {
       cat.loading = false;
     }

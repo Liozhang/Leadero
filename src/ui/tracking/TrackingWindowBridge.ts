@@ -13,6 +13,7 @@
  */
 
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
+import { toErrorMessage } from '../../utils/error';
 import type { TrackedItem } from '../../core/tracking/types';
 
 interface EnrichedTrackedItem {
@@ -184,7 +185,7 @@ export class TrackingWindowBridge extends BaseWindowBridge {
             } catch (e: any) {
               this.sendNotifyToIframe('tracking.checkError', {
                 itemId,
-                error: e?.message ?? String(e),
+                error: toErrorMessage(e),
               });
             }
           })();
@@ -195,7 +196,7 @@ export class TrackingWindowBridge extends BaseWindowBridge {
           error = `Unknown tracking method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

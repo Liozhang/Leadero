@@ -15,6 +15,7 @@
  */
 
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { toErrorMessage } from "../../utils/error";
 
 export interface ModelFile {
   /** Relative path within model directory (e.g., "onnx/model_quantized.onnx") */
@@ -261,7 +262,7 @@ class ModelDownloadManager {
           downloaded = true;
           break;
         } catch (e: any) {
-          lastError = `${mirror.name}: ${e.message || String(e)}`;
+          lastError = `${mirror.name}: ${toErrorMessage(e)}`;
           // Notify UI about mirror failure before trying the next one
           if (onProgress) {
             onProgress({

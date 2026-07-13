@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 
 interface Inquiry {
@@ -49,7 +50,7 @@ export function LensInquirySelector({
       // CLAUDE.md: 用户操作必须有反馈（成功/失败都需可见反馈，不允许静默无响应）
       window.alert(
         `${getString('lens-inquiry-create')} failed: ${
-          e instanceof Error ? e.message : String(e)
+          toErrorMessage(e)
         }`,
       );
     }

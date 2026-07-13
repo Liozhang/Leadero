@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../../utils/locale';
+import { toErrorMessage } from '../../../utils/error';
 import { getBridge } from '../../../utils/bridge';
 import { researchRequest } from '../../Research/researchRequest';
 import { accumulateProgress } from '../../../hooks/useProgressAccumulator';
@@ -119,7 +120,7 @@ export function useResearchHub() {
         setSessions(result);
       }
     } catch (e: any) {
-      notify('error', e?.message || getString('research-load-failed'));
+      notify('error', toErrorMessage(e) || getString('research-load-failed'));
     }
     setLoading(false);
   }, [notify]);
@@ -242,7 +243,7 @@ export function useResearchHub() {
         await loadSessions();
       }
     } catch (e: any) {
-      notify('error', e?.message || getString('research-start-failed'));
+      notify('error', toErrorMessage(e) || getString('research-start-failed'));
     }
   };
 
@@ -251,7 +252,7 @@ export function useResearchHub() {
     try {
       await researchRequest('research.cancel', { sessionId: selectedId });
     } catch (e: any) {
-      notify('error', e?.message || getString('research-cancel-failed'));
+      notify('error', toErrorMessage(e) || getString('research-cancel-failed'));
     }
   };
 
@@ -260,7 +261,7 @@ export function useResearchHub() {
     try {
       await researchRequest('research.resume', { sessionId: selectedId });
     } catch (e: any) {
-      notify('error', e?.message || getString('research-resume-failed'));
+      notify('error', toErrorMessage(e) || getString('research-resume-failed'));
     }
   };
 
@@ -274,7 +275,7 @@ export function useResearchHub() {
       }
       notify('success', getString('research-delete-success'));
     } catch (e: any) {
-      notify('error', e?.message || getString('research-delete-failed'));
+      notify('error', toErrorMessage(e) || getString('research-delete-failed'));
     }
   };
 
@@ -293,7 +294,7 @@ export function useResearchHub() {
       setView('active');
       await loadSessions();
     } catch (e: any) {
-      notify('error', e?.message || getString('research-retry-failed'));
+      notify('error', toErrorMessage(e) || getString('research-retry-failed'));
     }
   };
 

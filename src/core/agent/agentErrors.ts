@@ -5,6 +5,7 @@
  */
 
 import { truncate } from '../../utils/truncate';
+import { toErrorMessage } from '../../utils/error';
 
 /**
  * Build a structured HTTP error with status code and optional response metadata.
@@ -100,7 +101,7 @@ export function isContextOverflowError(e: any): boolean {
  * which often have the real info in cause/responseBody instead of message.
  */
 export function extractErrorMessage(e: any): string {
-  const base = e.message || String(e);
+  const base = toErrorMessage(e);
   // Vercel AI SDK APICallError: responseBody contains the raw server response
   const responseBody = (e as any).responseBody;
   if (responseBody && typeof responseBody === "string") {

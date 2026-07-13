@@ -2,6 +2,7 @@ import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { AuthMode } from "../../types/provider";
 import { PRESET_PROVIDERS } from "../../types/provider";
+import { toErrorMessage } from "../../utils/error";
 import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
 import { NULL_WIN } from "./prefUtils";
@@ -129,7 +130,7 @@ async function handleOAuthLogin(doc: Document, cfg: OAuthLoginConfig) {
     // Update UI
     updateAuthSectionVisibility(doc, cfg.authMode);
   } catch (e: any) {
-    const msg = e.message || String(e);
+    const msg = toErrorMessage(e);
     if (statusEl) statusEl.textContent = msg;
     Services.prompt.alert(NULL_WIN, cfg.windowTitle,
       getString(`pref-${p}-login-failed`, { args: { error: msg } }));

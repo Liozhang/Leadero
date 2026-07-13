@@ -16,6 +16,7 @@ import type { ConvertOptions } from "@pdf2md/core";
 
 import { readAttachmentAsArrayBuffer } from "./PdfJsEngine";
 import { PREF_PREFIX } from "../../utils/constants";
+import { toErrorMessage } from "../../utils/error";
 
 export interface PdfMarkdownResult {
   success: boolean;
@@ -91,7 +92,7 @@ export async function convertPdfToMarkdown(
     return {
       success: false,
       source: "native",
-      error: e.message || "Unknown conversion error",
+      error: toErrorMessage(e, "Unknown conversion error"),
     };
   }
 }

@@ -12,6 +12,7 @@
 
 import type { BridgeTransport } from '../BridgeTransport';
 import type { BridgeContext } from './BridgeContext';
+import { toErrorMessage } from '../../utils/error';
 
 import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } from './sendMessage';
 import { handleResearchStart, handleResearchCancel, handleResumeResearch, handleDeleteResearchSession } from './research';
@@ -88,7 +89,7 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
   } catch (e: any) {
     ctx.notify('progress', {
       type: 'recommendations_error',
-      data: { error: e.message || String(e) },
+      data: { error: toErrorMessage(e) },
     });
   }
 }

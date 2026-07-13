@@ -21,6 +21,7 @@
 
 import modelRouter from "../../../ai/ModelRouter";
 import { truncate } from "../../../../utils/truncate";
+import { toErrorMessage } from "../../../../utils/error";
 
 const handlers = {
   async extractPaperImages(args: { itemId: number; maxImages?: number }): Promise<any> {
@@ -93,7 +94,7 @@ const handlers = {
       return {
         success: false,
         error: "deep-analysis-failed",
-        message: e?.message || "Deep image analysis failed",
+        message: toErrorMessage(e, "Deep image analysis failed"),
       };
     }
   },
@@ -146,7 +147,7 @@ const handlers = {
     } catch (e: any) {
       return {
         success: false,
-        error: e?.message || "Vision provider not available",
+        error: toErrorMessage(e, "Vision provider not available"),
         itemId: args.itemId,
         images: imageResult.images.length,
       };

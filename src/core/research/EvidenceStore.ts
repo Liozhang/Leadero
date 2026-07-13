@@ -16,6 +16,7 @@
 
 import type { EvidenceEntry } from './types';
 import { escapeHtml } from '../../utils/escapeHtml';
+import { toErrorMessage } from '../../utils/error';
 
 
 /** A collected search query from any search tool during research. */
@@ -834,11 +835,11 @@ export class EvidenceStore {
             title: pageTitle,
           });
         } catch (e) {
-          Zotero.debug(`[Leadero] EvidenceStore: snapshot attachment failed (${url}): ${e instanceof Error ? e.message : String(e)}`);
+          Zotero.debug(`[Leadero] EvidenceStore: snapshot attachment failed (${url}): ${toErrorMessage(e)}`);
         }
         return await this.saveNote(html, webItem.id);
       } catch (e) {
-        Zotero.debug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${e instanceof Error ? e.message : String(e)}`);
+        Zotero.debug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${toErrorMessage(e)}`);
         // Fallback: save note without parent item
         return await this.saveNote(html);
       }
@@ -897,7 +898,7 @@ export class EvidenceStore {
         if (note) {
           note.setNote(note.getNote() + sectionHtml);
           const appendPromise = note.saveTx().catch((e) => {
-            Zotero.debug(`[Leadero] EvidenceStore: append to academic search note failed: ${e instanceof Error ? e.message : String(e)}`);
+            Zotero.debug(`[Leadero] EvidenceStore: append to academic search note failed: ${toErrorMessage(e)}`);
           });
           // Auto-cleanup from pendingSaves on completion (same pattern as trackSave)
           const cleanup = () => {
@@ -907,7 +908,7 @@ export class EvidenceStore {
           const tracked: Promise<void> = appendPromise.then(cleanup, cleanup);
           this.pendingSaves.push(tracked);
         }
-      } catch (e) { Zotero.debug(`[Leadero] EvidenceStore: archiveAcademicSearch append failed: ${e instanceof Error ? e.message : String(e)}`); }
+      } catch (e) { Zotero.debug(`[Leadero] EvidenceStore: archiveAcademicSearch append failed: ${toErrorMessage(e)}`); }
       // Update entry metadata
       const entry = this.entries.find(e => e.type === "academic-search");
       if (entry) {
@@ -1010,7 +1011,7 @@ export class EvidenceStore {
       }
       return note.id;
     } catch (e) {
-      Zotero.debug(`[Leadero] EvidenceStore: saveNote failed: ${e instanceof Error ? e.message : String(e)}`);
+      Zotero.debug(`[Leadero] EvidenceStore: saveNote failed: ${toErrorMessage(e)}`);
       return null;
     }
   }
@@ -1020,7 +1021,7 @@ export class EvidenceStore {
       const collection = Zotero.Collections.get(collectionId ?? this.collectionId!);
       if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(noteId); });
     } catch (e) {
-      Zotero.debug(`[Leadero] EvidenceStore: addToCollection(${noteId}) failed: ${e instanceof Error ? e.message : String(e)}`);
+      Zotero.debug(`[Leadero] EvidenceStore: addToCollection(${noteId}) failed: ${toErrorMessage(e)}`);
     }
   }
 

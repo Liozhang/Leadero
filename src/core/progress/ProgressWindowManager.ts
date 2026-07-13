@@ -5,6 +5,7 @@
  */
 
 import { getString } from "../../utils/locale";
+import { toErrorMessage } from "../../utils/error";
 
 export interface ProgressLine {
   text: string;
@@ -200,7 +201,7 @@ class ProgressWindowManager {
       this.showSuccess(windowID, getString("status-completed"));
     } catch (e) {
       this.showError(windowID, getString("progress-error-prefix", {
-        args: { message: (e as Error).message ?? String(e) },
+        args: { message: toErrorMessage(e) },
       }));
     } finally {
       // Auto-close after 3 seconds

@@ -16,6 +16,7 @@ import {
   extractSessionReport,
   toResearchSessionSummary,
 } from '../../core/pipeline/sessionAdapters';
+import { toErrorMessage } from '../../utils/error';
 
 /** Lazy-loaded PipelineEngine singleton */
 function getEngine(): Promise<any> {
@@ -144,7 +145,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { sessionId, error: e.message || String(e) });
+            this.sendNotifyToIframe('research.error', { sessionId, error: toErrorMessage(e) });
           });
 
           return; // Skip unified sendResponse
@@ -209,7 +210,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { sessionId: sid, error: e.message || String(e) });
+            this.sendNotifyToIframe('research.error', { sessionId: sid, error: toErrorMessage(e) });
           });
 
           return;
@@ -319,7 +320,7 @@ export class ResearchWindowBridge extends BaseWindowBridge {
           error = `Unknown research method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

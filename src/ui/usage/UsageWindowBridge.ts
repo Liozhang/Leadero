@@ -9,6 +9,7 @@
  */
 
 import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridge';
+import { toErrorMessage } from '../../utils/error';
 
 export class UsageWindowBridge extends BaseWindowBridge {
   private store: any = null;
@@ -131,7 +132,7 @@ export class UsageWindowBridge extends BaseWindowBridge {
           error = `Unknown usage method: ${method}`;
       }
     } catch (e: any) {
-      error = e.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

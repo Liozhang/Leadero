@@ -3,6 +3,7 @@
 import modelRouter from "../../../../ai/ModelRouter";
 import { getPdfFullText } from "../../../../pdf/PdfTextProvider";
 import { getPdfAttachmentIds } from "../annotationsShared";
+import { toErrorMessage } from "../../../../../utils/error";
 
 const pdf = {
 
@@ -179,7 +180,7 @@ const pdf = {
 
       return { error: result.error || "Native conversion failed" };
     } catch (e: any) {
-      return { error: e.message || "PDF to Markdown conversion failed" };
+      return { error: toErrorMessage(e, "PDF to Markdown conversion failed") };
     }
   },
 

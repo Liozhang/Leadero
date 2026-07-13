@@ -18,6 +18,7 @@ import PipelineStore from '../../core/protocol/PipelineStore';
 import ProtocolVersionStore from '../../core/protocol/ProtocolVersionStore';
 import PipelineVersionStore from '../../core/protocol/PipelineVersionStore';
 import { parseMarkdown, serializeStepsToMarkdown, validateMarkdown } from '../../core/protocol/MarkdownPipelineParser';
+import { toErrorMessage } from '../../utils/error';
 
 export class PipelineWindowBridge extends BaseWindowBridge {
   initialize(win: Window): void {
@@ -97,7 +98,7 @@ export class PipelineWindowBridge extends BaseWindowBridge {
           error = `Unknown pipeline method: ${method}`;
       }
     } catch (e: any) {
-      error = e instanceof Error ? e.message : String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

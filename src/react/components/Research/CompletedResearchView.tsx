@@ -10,6 +10,7 @@
 import React, { useState } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
@@ -67,7 +68,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
       try {
         const pw = new Zotero.ProgressWindow({ closeOnClick: true });
         pw.changeHeadline(getString('research-add-to-following-failed'));
-        pw.addDescription(e?.message || String(e));
+        pw.addDescription(toErrorMessage(e));
         pw.show();
         pw.startCloseTimer(4000);
       } catch {

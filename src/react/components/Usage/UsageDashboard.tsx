@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { ReadingTimeDashboard } from './ReadingTimeDashboard';
 import { ProfileDashboard } from './ProfileDashboard';
 import Button from '../ui/Button';
@@ -127,7 +128,7 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
       if (s) setStats(s);
       if (h) setHeatmap(h);
     } catch (e: unknown) {
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     }
     setLoading(false);
   }, [range]);

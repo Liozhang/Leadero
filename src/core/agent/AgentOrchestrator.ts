@@ -21,6 +21,7 @@ import { ConcurrencyQueue } from './ConcurrencyQueue';
 import { MAX_TASK_RESULT_CHARS } from './TaskState';
 import type { SubAgentTaskState } from './TaskState';
 import { emitTaskProgress, emitTaskCompleted, emitTaskFailed } from './taskEvents';
+import { toErrorMessage } from '../../utils/error';
 import { SUB_AGENT_DISALLOWED_TOOLS } from './subAgentConstants';
 // Re-export for convenience（外部使用 orchestrator 时不需要单独 import 常量）
 export { SUB_AGENT_DISALLOWED_TOOLS };
@@ -76,7 +77,7 @@ export class AgentOrchestrator {
     try {
       return await this.queue.enqueue(taskId, () => this.runSubAgent(taskId, childSessionId, input));
     } catch (e: unknown) {
-      const errorMsg = e instanceof Error ? e.message : String(e);
+      const errorMsg = toErrorMessage(e);
       this.registry.update(taskId, { status: 'failed', error: errorMsg });
       emitTaskFailed(taskId, input.parentSessionId, errorMsg);
       return { taskId, status: 'failed', content: '', iterations: 0, error: errorMsg };
@@ -149,7 +150,7 @@ export class AgentOrchestrator {
       });
     } catch (e: unknown) {
       // engine.execute 抛出（非 AgentEngine 内部捕获的错误）
-      const errorMsg = e instanceof Error ? e.message : String(e);
+      const errorMsg = toErrorMessage(e);
       this.registry.update(taskId, { status: 'failed', error: errorMsg });
       emitTaskFailed(taskId, input.parentSessionId, errorMsg);
       agentEngineFactory.destroy(childSessionId);

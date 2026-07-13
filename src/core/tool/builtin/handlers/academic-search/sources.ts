@@ -2,6 +2,7 @@
 
 import { getPrefDynamic } from "../../../../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
+import { toErrorMessage } from "../../../../../utils/error";
 import { httpJsonGet } from "../_shared/http";
 import { stripJatsXml, type SearchFilters } from "./utils";
 
@@ -882,6 +883,6 @@ export async function searchGithub(query: string, year?: string, limit?: number)
       articles,
     };
   } catch (e: any) {
-    return { error: e.message || "GitHub search failed", total: 0, source: "github", articles: [] };
+    return { error: toErrorMessage(e, "GitHub search failed"), total: 0, source: "github", articles: [] };
   }
 }

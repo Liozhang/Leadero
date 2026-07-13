@@ -10,6 +10,7 @@
 
 import { getPref } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+import { toErrorMessage } from "../../utils/error";
 
 // ─── Types ───────────────────────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ export async function checkHealth(serverUrl?: string): Promise<HealthResult> {
       version: data?.version,
     };
   } catch (e: any) {
-    return { healthy: false, error: e.message || "Connection failed" };
+    return { healthy: false, error: toErrorMessage(e, "Connection failed") };
   }
 }
 

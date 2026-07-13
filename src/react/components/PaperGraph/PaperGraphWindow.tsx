@@ -14,6 +14,7 @@ import { DetailPanel } from './DetailPanel';
 import type { PaperGraphData } from '../../../core/citation/CitationGraphBuilder';
 import { bridgeRequest } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 
 type Status = 'idle' | 'building' | 'done' | 'error';
 
@@ -43,7 +44,7 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
         // Stale request — a newer one replaced it
       }
     } catch (e: any) {
-      setError(e?.message || String(e));
+      setError(toErrorMessage(e));
       setStatus('error');
     }
   }, []);

@@ -7,6 +7,7 @@
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import PaperGraph from '../Brain/PaperGraph';
 import Spinner from '../ui/Spinner';
@@ -37,7 +38,7 @@ export function PaperGraphSection({ itemId }: Props) {
       setStatus('done');
     } catch (e: any) {
       if (versionRef.current !== version) return;
-      setError(e?.message || String(e));
+      setError(toErrorMessage(e));
       setStatus('error');
     }
   }, [api]);

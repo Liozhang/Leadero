@@ -13,6 +13,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { getStore } from '../../store';
 import { addToastAtom } from '../../atoms/chat';
 import { semanticRequest } from '../../utils/semanticBridge';
@@ -228,7 +229,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       }
     } catch (e: unknown) {
       if (myId !== searchRequestId.current) return;
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     } finally {
       if (myId === searchRequestId.current) setIsSearching(false);
     }
@@ -258,7 +259,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       if (results) setSimilarResults(results);
     } catch (e: unknown) {
       if (myId !== similarRequestId.current) return;
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     } finally {
       if (myId === similarRequestId.current) setIsFindingSimilar(false);
     }
@@ -276,7 +277,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       await semanticRequest('semantic.scanDuplicates', { threshold: 0.90 });
     } catch (e: unknown) {
       setIsScanning(false);
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     }
   }, []);
 
@@ -291,7 +292,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       await semanticRequest('semantic.buildIndex');
     } catch (e: unknown) {
       setIsBuilding(false);
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     }
   }, []);
 
@@ -310,14 +311,14 @@ export function useSemanticSearchState(): SemanticSearchState {
       await semanticRequest('semantic.rebuildIndex');
     } catch (e: unknown) {
       setIsBuilding(false);
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     }
   }, []);
 
   const handleOpenItem = useCallback((itemID: number) => {
     semanticRequest('semantic.openItem', { itemID }).catch((e: unknown) => {
       getStore().set(addToastAtom, {
-        message: getString('chat-error-with-detail', { error: e instanceof Error ? e.message : String(e) }),
+        message: getString('chat-error-with-detail', { error: toErrorMessage(e) }),
         severity: 'error',
       });
     });

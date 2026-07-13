@@ -15,6 +15,7 @@ import { BaseWindowBridge, restoreUndefined } from '../../bridge/BaseWindowBridg
 import { CrossDomainEngine } from '../../core/crossdomain/CrossDomainEngine';
 import { CrossDomainStore } from '../../core/crossdomain/CrossDomainStore';
 import { generateId } from '../../core/utils/id';
+import { toErrorMessage } from '../../utils/error';
 
 const cdEngine = CrossDomainEngine.getInstance();
 const cdStore = CrossDomainStore.getInstance();
@@ -121,7 +122,7 @@ export class CrossDomainWindowBridge extends BaseWindowBridge {
           error = `Unknown crossDomain method: ${method}`;
       }
     } catch (e: any) {
-      error = e?.message || String(e);
+      error = toErrorMessage(e);
     }
 
     this.sendResponse(id, result, error, source);

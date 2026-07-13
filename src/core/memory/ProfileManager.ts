@@ -17,6 +17,7 @@ import { PROFILE_DIMENSIONS } from "../../types/memory";
 import type { ProfileDimension, DimensionData, UserModelResult } from "../../types/memory";
 import { z } from "zod";
 import { GLOBAL_SOUL_ID } from "../../utils/constants";
+import { toErrorMessage } from "../../utils/error";
 
 const MAX_SESSIONS = 50;          // Cap to avoid excessive LLM context loading
 const MAX_CHUNKS = 10;            // Hard cap per chunk-split to stay within context window
@@ -192,7 +193,7 @@ class ProfileManager {
         previousSummary = dimSummaries + "\nFacts: " + (result.facts || []).map((f: { key: string; value: string }) => `${f.key}=${f.value}`).join(", ");
         chunkResults.push(JSON.stringify(result));
       } catch (e: any) {
-        chunkErrors.push(`chunk ${i}: ${e.message || String(e)}`);
+        chunkErrors.push(`chunk ${i}: ${toErrorMessage(e)}`);
       }
     }
 

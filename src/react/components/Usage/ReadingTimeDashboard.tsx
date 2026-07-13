@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS } from './chartConstants';
@@ -101,7 +102,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
       if (s) setStats(s);
       if (h) setHeatmap(h);
     } catch (e: unknown) {
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : String(e)));
+      setError(friendlyErrorMessage(toErrorMessage(e)));
     }
     setLoading(false);
   }, [range]);

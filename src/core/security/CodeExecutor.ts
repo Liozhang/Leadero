@@ -1,7 +1,7 @@
+import { toErrorMessage } from '../../utils/error';
+
 /**
  * Code execution engine for Leadero.
- *
- * Supports multiple languages via nsIProcess (SpiderMonkey XPCOM).
  * JavaScript execution strategy:
  *   1. Prefer Node.js subprocess — can be killed on timeout.
  *      Note: fallback sandbox cannot interrupt synchronous infinite loops.
@@ -370,7 +370,7 @@ Promise.resolve(__result__).then(function(v) {
         language: "javascript",
       };
     } catch (e: any) {
-      const msg = e?.message || String(e);
+      const msg = toErrorMessage(e);
       const isTimeout = msg.includes("timeout");
       return {
         success: false,
@@ -607,7 +607,7 @@ Promise.resolve(__result__).then(function(v) {
               resolve({
                 success: false,
                 stdout: "",
-                stderr: (e instanceof Error ? e.message : String(e)),
+                stderr: toErrorMessage(e),
                 exitCode: -1,
                 timedOut: false,
                 language,
@@ -649,7 +649,7 @@ Promise.resolve(__result__).then(function(v) {
                   resolve({
                     success: false,
                     stdout: "",
-                    stderr: (e instanceof Error ? e.message : String(e)),
+                    stderr: toErrorMessage(e),
                     exitCode: -1,
                     timedOut: false,
                     language,

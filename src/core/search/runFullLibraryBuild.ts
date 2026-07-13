@@ -10,6 +10,7 @@
  * 捕获 myGen（这样本函数无需感知 buildGeneration）。
  */
 import type { BuildResult } from './PdfChunkIndexer';
+import { toErrorMessage } from '../../utils/error';
 
 interface IndexerLike {
   buildFullLibraryIndex(
@@ -57,7 +58,7 @@ export async function runFullLibraryBuild(
     });
   } catch (e: any) {
     notify('semantic.buildError', {
-      error: e.message ?? String(e),
+            error: toErrorMessage(e),
     });
   }
 }

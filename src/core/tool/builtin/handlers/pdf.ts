@@ -3,6 +3,7 @@
 import pdfFinder from "../../../metadata/PDFFinder";
 import fileManager from "../../../files/FileManager";
 import { LEADERO_HTTP_HEADERS } from "../../../../utils/httpHeaders";
+import { toErrorMessage } from "../../../../utils/error";
 
 const handlers = {
   async findAndAttachPDF(args: {
@@ -278,7 +279,7 @@ async function downloadWithHeaders(
  * Translate Zotero BrowserRequest captcha-related errors into user-friendly messages.
  */
 function translateCaptchaError(e: any): string {
-  const msg = e?.message || "";
+  const msg = toErrorMessage(e, "");
   if (msg.includes("User closed the viewer")) {
     return "Download cancelled: verification was not completed";
   }

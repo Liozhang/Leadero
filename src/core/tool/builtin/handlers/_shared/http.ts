@@ -21,6 +21,7 @@
  */
 
 import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
+import { toErrorMessage } from "../../../../../utils/error";
 
 export type HttpGetResult =
   | { ok: true; status: number; body: string }
@@ -62,6 +63,6 @@ export async function httpJsonGet(
     // Zotero.HTTP.request rejects on network failure, timeout, or non-2xx if not caught above.
     // Preserve any status info attached by Zotero; fall back to the thrown message.
     const status = (e as any)?.status ?? 0;
-    return { ok: false, status, error: e?.message || "Network request failed" };
+    return { ok: false, status, error: toErrorMessage(e, "Network request failed") };
   }
 }

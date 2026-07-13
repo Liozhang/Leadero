@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { discRequest } from '../../utils/discoveryBridge';
 import { FREQ_TO_CRON } from '../../../core/discovery/frequencyConfig';
 import type { FollowFrequency } from '../../../types/discovery';
@@ -174,7 +175,7 @@ export const MiningConfigModal: React.FC<Props> = ({
                   await discRequest('discovery.startMining', { domainId, miningMode: cfg.miningMode });
                   onConfigChanged();
                 } catch (e: any) {
-                  setConfigError(e?.message || String(e));
+                  setConfigError(toErrorMessage(e));
                 } finally {
                   setManualMining(false);
                 }

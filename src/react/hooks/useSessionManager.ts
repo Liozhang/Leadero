@@ -17,7 +17,7 @@ import {
 } from '../atoms/chat';
 import { executionStateAtom, statusBarAtom } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
-import { searchResultsAtom, searchMatchIndexAtom } from '../atoms/search';
+import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../atoms/search';
 import {
   sessionsAtom,
   sidebarVisibleAtom,
@@ -37,6 +37,7 @@ import { sendToBackend, onBackendEvent } from '../utils/bridge';
 import { createSession } from '../utils/sessionHelpers';
 import { getStore } from '../store';
 import { getString, friendlyErrorMessage } from '../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { truncate } from '../../utils/truncate';
 
 import type { ChatMessage, SendOptions } from '../../types/chat';
@@ -123,6 +124,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
   const setSearchResults = useSetAtom(searchResultsAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
+  const setSearchError = useSetAtom(searchErrorAtom);
 
   // Local state
   const [noChatModel, setNoChatModel] = useState(false);
@@ -321,6 +323,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     setShowSearch(false);
     setSearchResults([]);
     setMatchIndex(-1);
+    setSearchError(null);
   };
 
   const handleSend = async (content: string, options?: SendOptions) => {
@@ -576,8 +579,11 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       }));
       setSearchResults(results);
       setMatchIndex(results.length > 0 ? 0 : -1);
-    } catch {
+      setSearchError(null);
+    } catch (e: any) {
       setSearchResults([]);
+      setMatchIndex(-1);
+      setSearchError(toErrorMessage(e) || getString('chat-error-generic'));
     }
   };
 

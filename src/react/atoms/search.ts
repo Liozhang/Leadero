@@ -35,6 +35,9 @@ export const searchResultsAtom = atom<SearchResult[]>([]);
 /** Current match index for next/prev navigation (-1 = none) */
 export const searchMatchIndexAtom = atom<number>(-1);
 
+/** Search error message (null = no error) */
+export const searchErrorAtom = atom<string | null>(null);
+
 /** Search history entries */
 export interface SearchHistoryEntry {
   query: string;

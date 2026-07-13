@@ -8,6 +8,8 @@
  * @module core/reading/ReadingTimeStore
  */
 
+import { toErrorMessage } from '../../utils/error';
+
 const SCHEMA_VERSION = 2;
 
 /** Flush every N records */
@@ -204,7 +206,7 @@ class ReadingTimeStore {
       });
       this._flushFailCount = 0;
     } catch (e) {
-      const errMsg = e instanceof Error ? e.message : String(e);
+      const errMsg = toErrorMessage(e);
       // Fall back to per-row INSERT so one bad record does not lose the entire batch
       let recovered = 0;
       try {

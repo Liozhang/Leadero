@@ -6,6 +6,7 @@
  */
 
 import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
+import { toErrorMessage } from "../../../../../utils/error";
 import MetadataExtractor from "../../../../metadata/MetadataExtractor";
 import {
   detectIdentifierType,
@@ -123,7 +124,7 @@ async function searchWeb(args: { query: string; provider?: string; maxResults?: 
     const webSearch = (await import("../../../../search/WebSearchProvider")).default;
     return webSearch.search(args);
   } catch (e: any) {
-    return { error: e.message || "Web search failed", returned: 0, source: args.provider || "unknown", results: [] };
+    return { error: toErrorMessage(e, "Web search failed"), returned: 0, source: args.provider || "unknown", results: [] };
   }
 }
 
@@ -268,7 +269,7 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
       ...(args.goal ? { goal: args.goal } : {}),
     };
   } catch (e: any) {
-    return { url: args.url, error: e.message || "Failed to fetch page", title: "", text: "", wordCount: 0, sections: [], pdfLinks: [] };
+    return { url: args.url, error: toErrorMessage(e, "Failed to fetch page"), title: "", text: "", wordCount: 0, sections: [], pdfLinks: [] };
   }
 }
 

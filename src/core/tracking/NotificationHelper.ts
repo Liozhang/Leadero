@@ -6,6 +6,7 @@
  */
 
 import progressWindowManager from '../progress/ProgressWindowManager';
+import { toErrorMessage } from '../../utils/error';
 
 /**
  * Show a native desktop notification via nsIAlertsService.
@@ -63,7 +64,7 @@ export function showProgressNotification(
     try {
       Zotero.debug(
         "[Leadero] showProgressNotification failed: " +
-          ((e as Error)?.message ?? String(e)),
+          toErrorMessage(e),
       );
     } catch (_) {
       // Zotero.debug itself unavailable — nothing more we can do.

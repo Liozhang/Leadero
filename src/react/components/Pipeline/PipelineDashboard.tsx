@@ -10,6 +10,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSetAtom } from "jotai";
 import { bridgeRequest } from "../../utils/bridge";
 import { getString, friendlyErrorMessage } from "../../utils/locale";
+import { toErrorMessage } from "../../utils/error";
 import { addToastAtom } from "../../atoms/chat";
 import { ToastContainer } from "../Toast/ToastContainer";
 
@@ -131,9 +132,7 @@ export default function PipelineDashboard(): React.ReactElement {
         }
       } catch (e: any) {
         addToast({
-          message: friendlyErrorMessage(
-            e instanceof Error ? e.message : String(e),
-          ),
+          message: friendlyErrorMessage(toErrorMessage(e)),
           severity: "error",
         });
       }

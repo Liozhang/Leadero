@@ -1,6 +1,7 @@
 import { ShortcutContext, ShortcutHandler } from "./types";
 import { showBatchResult } from "./helpers";
 import { getString } from "../utils/locale";
+import { toErrorMessage } from "../utils/error";
 
 export const batchShortcuts: Record<string, ShortcutHandler> = {
   batchNormalize: async (ctx: ShortcutContext) => {
@@ -180,7 +181,7 @@ export const batchShortcuts: Record<string, ShortcutHandler> = {
       }
     } catch (e: any) {
       await cw0.addSystemMessage(
-        `**${getString("deduplicate-pdfs-operation-failed", { args: { message: e?.message ?? String(e) } })}**`,
+        `**${getString("deduplicate-pdfs-operation-failed", { args: { message: toErrorMessage(e) } })}**`,
       );
     }
   },

@@ -17,6 +17,7 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
 import { truncate } from "../../utils/truncate";
+import { toErrorMessage } from "../../utils/error";
 import toolResultCache from "../cache/ToolResultCache";
 import providerHealthChecker from "../search/ProviderHealthChecker";
 import {
@@ -764,7 +765,7 @@ export class ToolManager {
         _errorType: "unknown_tool",
       };
     } catch (e: any) {
-      const errMsg = e.message || String(e);
+      const errMsg = toErrorMessage(e);
       const errorType: ToolErrorType = /not found|does not exist/i.test(errMsg)
         ? "not_found"
         : "execution_failed";

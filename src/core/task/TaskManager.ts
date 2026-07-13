@@ -11,6 +11,7 @@ import TaskStore from "./TaskStore";
 import progressTracker from "../progress/ProgressTracker";
 import SoulManager from "../soul/SoulManager";
 import { getString } from "../../utils/locale";
+import { toErrorMessage } from "../../utils/error";
 import type {
   TaskData,
   TaskStatus,
@@ -159,7 +160,7 @@ class TaskManager {
         result.failed++;
         result.errors!.push({
           taskId: "unknown",
-          error: e.message || String(e),
+          error: toErrorMessage(e),
         });
       }
     }
@@ -182,7 +183,7 @@ class TaskManager {
         result.failed++;
         result.errors!.push({
           taskId: id,
-          error: e.message || String(e),
+          error: toErrorMessage(e),
         });
       }
     }
@@ -205,7 +206,7 @@ class TaskManager {
         result.failed++;
         result.errors!.push({
           taskId: id,
-          error: e.message || String(e),
+          error: toErrorMessage(e),
         });
       }
     }
