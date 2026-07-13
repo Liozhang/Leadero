@@ -624,6 +624,8 @@
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--material-background);
+  border: 1px solid var(--fill-quinary);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .lens-contradiction-card.type-direct {
@@ -659,4 +661,29 @@
   padding: var(--space-8);
   text-align: center;
   color: var(--fill-secondary);
+}
+
+/* Lens 矛盾卡片类型标签 + 严重度 + 加载错误（此前未定义，补齐样式） */
+.leadero-root .lens-contradiction-type {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  background: var(--fill-quinary);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .lens-contradiction-severity {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.leadero-root .lens-load-error {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--accent-red);
+  font-size: var(--text-sm);
 }

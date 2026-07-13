@@ -80,12 +80,17 @@
   white-space: nowrap;
 }
 .leadero-root .leadero-brain-concept-type.type-method,
-.leadero-root .cm-type { background: var(--brain-type-method-bg); color: var(--brain-type-method); }
-.leadero-root .leadero-brain-concept-type.type-theory { background: var(--brain-type-theory-bg); color: var(--brain-type-theory); }
-.leadero-root .leadero-brain-concept-type.type-fact { background: var(--brain-type-fact-bg); color: var(--brain-type-fact); }
-.leadero-root .leadero-brain-concept-type.type-metric { background: var(--brain-type-metric-bg); color: var(--brain-type-metric); }
-.leadero-root .leadero-brain-concept-type.type-problem { background: var(--brain-type-problem-bg); color: var(--brain-type-problem); }
-.leadero-root .leadero-brain-concept-type.type-tool { background: var(--brain-type-tool-bg); color: var(--brain-type-tool); }
+.leadero-root .cm-type.type-method { background: var(--brain-type-method-bg); color: var(--brain-type-method); }
+.leadero-root .leadero-brain-concept-type.type-theory,
+.leadero-root .cm-type.type-theory { background: var(--brain-type-theory-bg); color: var(--brain-type-theory); }
+.leadero-root .leadero-brain-concept-type.type-fact,
+.leadero-root .cm-type.type-fact { background: var(--brain-type-fact-bg); color: var(--brain-type-fact); }
+.leadero-root .leadero-brain-concept-type.type-metric,
+.leadero-root .cm-type.type-metric { background: var(--brain-type-metric-bg); color: var(--brain-type-metric); }
+.leadero-root .leadero-brain-concept-type.type-problem,
+.leadero-root .cm-type.type-problem { background: var(--brain-type-problem-bg); color: var(--brain-type-problem); }
+.leadero-root .leadero-brain-concept-type.type-tool,
+.leadero-root .cm-type.type-tool { background: var(--brain-type-tool-bg); color: var(--brain-type-tool); }
 
 .leadero-root .leadero-brain-concept-desc {
   font-size: var(--text-base);

@@ -56,7 +56,12 @@ export function LensContradictionView({
   }, [inquiryId]);
 
   if (loading) {
-    return <div className="lens-loading">Loading…</div>;
+    return (
+      <div className="lens-loading">
+        <div className="leadero-spinner" />
+        <span>{getString('common-loading')}</span>
+      </div>
+    );
   }
   if (loadError) {
     return (

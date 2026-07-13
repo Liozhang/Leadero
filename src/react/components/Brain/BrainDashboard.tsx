@@ -26,6 +26,7 @@ export function BrainDashboard(): React.ReactElement {
   const [view, setView] = useState<ViewType>('overview');
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
 
   // Lifted extraction state — survives tab switches
   const [extractionStatus, setExtractionStatus] = useState<ExtractionStatus>('idle');
@@ -33,10 +34,13 @@ export function BrainDashboard(): React.ReactElement {
   const [extractionResult, setExtractionResult] = useState<ExtractionResult | null>(null);
 
   const fetchStats = useCallback(async () => {
+    setStatsError(null);
     try {
       const result = await brainRequest<BrainStats>('brain.getStats');
       if (result) setStats(result);
-    } catch { /* bridge error */ }
+    } catch (e: any) {
+      setStatsError(e?.message || getString('brain-stats-load-failed'));
+    }
     setLoading(false);
   }, []);
 
@@ -90,6 +94,16 @@ export function BrainDashboard(): React.ReactElement {
           {loading ? (
             <EmptyState icon={<div className="leadero-spinner" />}>
               <div className="leadero-brain-loading-text">{getString('common-loading')}</div>
+            </EmptyState>
+          ) : statsError ? (
+            <EmptyState title={getString('brain-stats-load-failed')} desc={statsError}>
+              <button
+                type="button"
+                className="leadero-brain-retry-btn"
+                onClick={() => { setLoading(true); void fetchStats(); }}
+              >
+                {getString('btn-retry')}
+              </button>
             </EmptyState>
           ) : (
             <>
