@@ -15,6 +15,7 @@ import ConfigManager from '../utils/config/ConfigManager';
 import AgentEngine from '../core/agent/AgentEngine';
 import PipelineEngine from '../core/pipeline/PipelineEngine';
 import { listSessions, deleteSession } from '../core/pipeline/PipelinePersistence';
+import { toErrorMessage } from '../utils/error';
 import { CrossDomainEngine } from '../core/crossdomain/CrossDomainEngine';
 import { MathRenderer } from '../core/utils/MathRenderer';
 import { DiagramRenderer } from '../core/utils/DiagramRenderer';
@@ -227,7 +228,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
           }
           return { success: false, error: 'Unsupported provider adapter' };
         } catch (err: any) {
-          const msg = err?.message || String(err);
+          const msg = toErrorMessage(err);
           // Auth errors indicate the request reached the server (key is wrong)
           // Network errors mean we can't reach the server at all
           if (msg.includes('401') || msg.includes('403')) {

@@ -212,7 +212,6 @@ export class HubWindowBridge extends BaseWindowBridge {
 
         // === 研究（P3：聚合 ResearchWindowBridge） ===
         case 'research.listSessions': {
-          const engine = await getEngine();
           const sessions = await ppListSessions('research-task');
           result = (sessions as any[]).map(toResearchSessionSummary);
           break;
@@ -339,7 +338,6 @@ export class HubWindowBridge extends BaseWindowBridge {
         case 'research.deleteSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const engine = await getEngine();
           await ppDeleteSession(sid);
           result = { success: true };
           break;
@@ -405,7 +403,6 @@ export class HubWindowBridge extends BaseWindowBridge {
               }
             }
             // Persist domainId back to session config so it survives refresh
-            const engine = await getEngine();
             const session = await ppGetSession(sessionId);
             if (session?.config) {
               const { default: MemoryStore } = await import('../../core/memory/MemoryStore');
