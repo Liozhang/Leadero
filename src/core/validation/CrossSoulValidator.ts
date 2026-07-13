@@ -40,7 +40,14 @@ const REVIEWER_TIMEOUT_MS = 5 * 60 * 1000;
  */
 export async function review(state: RunState): Promise<string[]> {
   const reportContent = state.phaseOutputs['review'] || state.phaseOutputs['writing'] || '';
-  if (!reportContent?.trim()) return [];
+  // Skip cross-soul review when the report is too short to produce a meaningful review.
+  // A 500-char floor prevents the reviewer from receiving an empty/thin report that
+  // would cause JSON parse failures and spurious "revise" warnings downstream.
+  if (!reportContent?.trim() || reportContent.trim().length < 500) {
+    return reportContent?.trim().length > 0
+      ? [`[CrossSoul] Skipped — report too short for meaningful review (${reportContent.trim().length} chars, minimum 500)`]
+      : [];
+  }
 
   const outline = state.phaseOutputs['outline'] || '';
   // Evidence manifest from the adapter's summary (mutable._evidenceManifest is never set by pipeline)
@@ -85,6 +92,7 @@ export async function review(state: RunState): Promise<string[]> {
 
     // Parse the structured review result
     const rawContent = result?.content || '';
+    Zotero.debug(`[Leadero] CrossSoulValidator: reviewer rawContent length=${rawContent.length}, soulId=peer-reviewer`);
     const reviewResult = parseReviewResult(rawContent, 'peer-reviewer');
 
     // Convert to warning strings for pipeline integration

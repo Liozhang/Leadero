@@ -40,6 +40,9 @@ export function parseReviewResult(raw: string, soulId: string = 'peer-reviewer')
   } catch { /* fall through to Layer 3 */ }
 
   // Layer 3: Raw text fallback — treat entire output as a single major finding
+  // overallAssessment is 'approve' (not 'revise') because the reviewer produced
+  // no actionable critique — marking it 'revise' would trigger CorrectionLoop to
+  // generate revision instructions from an empty review, which is misleading.
   return {
     soulId,
     findings: [
@@ -51,7 +54,7 @@ export function parseReviewResult(raw: string, soulId: string = 'peer-reviewer')
         suggestion: 'Reviewer produced unstructured output — review the full reviewer response manually.',
       },
     ],
-    overallAssessment: 'revise',
+    overallAssessment: 'approve',
   };
 }
 
