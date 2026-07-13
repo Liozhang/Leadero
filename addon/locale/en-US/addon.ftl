@@ -1578,6 +1578,11 @@ research-phase-deep-dive = Deep Dive
 research-phase-outline = Outline
 research-phase-writing = Writing
 research-phase-review = Review
+research-phase-exploration-desc = Broad survey to identify key dimensions worth investigating
+research-phase-deep-dive-desc = Investigate each dimension in depth with cross-verified evidence
+research-phase-outline-desc = Synthesize findings into a structured report outline
+research-phase-writing-desc = Write section by section with evidence-backed citations
+research-phase-review-desc = Critical review of logic, evidence strength, and terminology
 # Research Project (Domain Discovery mining) — 4-phase pipeline
 research-project-phase-exploration = Scoping
 research-project-phase-investigation = Investigation
