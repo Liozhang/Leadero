@@ -1554,6 +1554,7 @@ research-phase-deep-dive-desc = 逐維度深挖，閱讀全文並交叉驗證證
 research-phase-outline-desc = 彙整發現，產生結構化報告大綱
 research-phase-writing-desc = 按大綱分節撰寫，引用證據支持論點
 research-phase-review-desc = 批判性審校，檢查邏輯、證據與術語一致性
+research-flow-title = 執行流程
 # Research Project (Domain Discovery mining) — 4-phase pipeline
 research-project-phase-exploration = 範圍界定
 research-project-phase-investigation = 深度調查

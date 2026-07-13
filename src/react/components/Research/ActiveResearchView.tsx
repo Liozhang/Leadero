@@ -7,7 +7,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from './SubtaskList';
+import { SubtaskList } from './SubtaskList';
+import { FlowCard } from './active';
 import Button from '../ui/Button';
 
 interface PhaseEventData {
@@ -72,12 +73,6 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
     return { latestPhase, completedNames };
   }, [progress.phaseEvents]);
 
-  const phaseSegments = PHASE_ORDER.map((name) => {
-    const isCompleted = phaseState.completedNames.has(name);
-    const isActive = phaseState.latestPhase?.name === name;
-    return { name, isCompleted, isActive };
-  });
-
   const subIndex = phaseState.latestPhase?.subIndex;
   const activePhaseName = phaseState.latestPhase?.name;
 
@@ -93,30 +88,7 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
           <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
         </div>
 
-        {/* Task 5 将替换此 phase-bar 为 <FlowCard /> */}
-        {/* 现有 phase-bar 暂留，Task 5 删除并替换 */}
-        <div className="research-phase-bar">
-        {phaseSegments.map((seg, i) => (
-          <React.Fragment key={seg.name}>
-            {i > 0 && (
-              <div className={`research-phase-connector${seg.isCompleted ? ' completed' : ''}`} />
-            )}
-            <div
-              className={`research-phase-step${seg.isCompleted ? ' completed' : ''}${seg.isActive ? ' active' : ''}`}
-              title={getString(PHASE_LABELS[seg.name] || seg.name)}
-            >
-              <span className="research-phase-dot">
-                {seg.isCompleted ? (
-                  <span className="research-phase-check">{'\u2713'}</span>
-                ) : seg.isActive ? (
-                  <span className="research-phase-spinner" />
-                ) : null}
-              </span>
-              <span className="research-phase-label">{getString(PHASE_LABELS[seg.name] || seg.name)}</span>
-            </div>
-          </React.Fragment>
-        ))}
-      </div>
+        <FlowCard completedNames={phaseState.completedNames} activeName={phaseState.latestPhase?.name} />
 
       {/* Task 6 将在此插入 <StageWall /> */}
 

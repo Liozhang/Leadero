@@ -1992,6 +1992,7 @@ export type FluentMessageId =
   | 'research-failed'
   | 'research-fallback-note'
   | 'research-filter-running'
+  | 'research-flow-title'
   | 'research-following-open-hint'
   | 'research-form-collection'
   | 'research-form-collection-all'
