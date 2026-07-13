@@ -14,6 +14,7 @@ import { formatRelativeTime } from '../utils/locale';
 import ConfigManager from '../utils/config/ConfigManager';
 import AgentEngine from '../core/agent/AgentEngine';
 import PipelineEngine from '../core/pipeline/PipelineEngine';
+import { listSessions, deleteSession } from '../core/pipeline/PipelinePersistence';
 import { CrossDomainEngine } from '../core/crossdomain/CrossDomainEngine';
 import { MathRenderer } from '../core/utils/MathRenderer';
 import { DiagramRenderer } from '../core/utils/DiagramRenderer';
@@ -136,11 +137,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
         };
       },
       listPausedSessions: async () => {
-        const sessions = await PipelineEngine.getInstance().listSessions('research-task');
+        const sessions = await listSessions('research-task');
         return sessions.filter((s: any) => s.status === 'paused' || s.status === 'executing');
       },
       deleteSession: async (sessionId: string) => {
-        return PipelineEngine.getInstance().deleteSession(sessionId);
+        return deleteSession(sessionId);
       },
     },
     soul: {

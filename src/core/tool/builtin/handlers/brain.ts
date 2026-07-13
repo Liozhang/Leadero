@@ -665,8 +665,8 @@ const handlers = {
           await tokenStore.clearAll();
           results.push({ scope: 'token', success: true, detail: 'Cleared all token usage records' });
         } else if (s === 'research') {
-          const engine = (await import("../../../pipeline/PipelineEngine")).default.getInstance();
-          const count = await engine.clearAllSessions();
+          const { clearAllSessions } = await import("../../../pipeline/PipelinePersistence");
+          const count = await clearAllSessions('research-task');
           results.push({ scope: 'research', success: true, detail: `Cleared ${count} research sessions` });
         } else if (s === 'orphans') {
           const { default: store } = await import("../../../brain/AcademicBrainStore");

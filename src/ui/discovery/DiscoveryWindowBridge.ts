@@ -457,8 +457,8 @@ export class DiscoveryWindowBridge extends BaseWindowBridge {
         case 'discovery.getTaskSession': {
           const sid = payload?.sessionId;
           if (!sid) { error = 'sessionId is required'; break; }
-          const { default: engine } = await import('../../core/pipeline/PipelineEngine');
-          const session = await engine.getInstance().getSession(sid);
+          const { getSession } = await import('../../core/pipeline/PipelinePersistence');
+          const session = await getSession(sid);
           if (!session) { error = `Session ${sid} not found`; break; }
           result = toDiscoveryTaskSession(session);
           break;

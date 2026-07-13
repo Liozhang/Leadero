@@ -37,9 +37,9 @@ import {
   savePhaseState,
   loadPhaseState,
   deletePhaseState,
-  querySessions,
   getSession,
   deleteSession,
+  listSessions,
 } from "./PipelinePersistence";
 
 /** Map backend phase IDs to frontend display names (matches PHASE_ORDER in SubtaskList.tsx) */
@@ -493,29 +493,9 @@ class PipelineEngine {
     }
   }
 
-  /** List pipeline sessions, optionally filtered by type. */
-  async listSessions(pipelineType?: string): Promise<PipelineSession[]> {
-    const sessions = await querySessions();
-    if (pipelineType) {
-      return sessions.filter((s) => s.pipelineType === pipelineType);
-    }
-    return sessions;
-  }
-
-  /** Get a single session by ID. */
-  async getSession(sessionId: string): Promise<PipelineSession | null> {
-    return getSession(sessionId);
-  }
-
-  /** Delete a session and its phase state. */
-  async deleteSession(sessionId: string): Promise<void> {
-    await deleteSession(sessionId);
-  }
-
-  /** Recover ghost sessions on startup. */
   async initialize(): Promise<void> {
     try {
-      const sessions = await this.listSessions();
+      const sessions = await listSessions();
       const ghosts = sessions.filter((s) => s.status === "executing");
       for (const session of ghosts) {
         await saveSession(session.sessionId, {
@@ -531,25 +511,6 @@ class PipelineEngine {
     } catch (e) {
       Zotero.debug(`[Leadero] Pipeline: ghost recovery failed: ${e}`);
     }
-  }
-
-  /** List paused or executing sessions (resumable candidates). */
-  async listPausedSessions(): Promise<PipelineSession[]> {
-    const sessions = await this.listSessions();
-    return sessions.filter(
-      (s) => s.status === "paused" || s.status === "executing",
-    );
-  }
-
-  /** Delete all sessions; returns the number of sessions removed. */
-  async clearAllSessions(): Promise<number> {
-    const sessions = await this.listSessions();
-    let count = 0;
-    for (const session of sessions) {
-      await deleteSession(session.sessionId);
-      count++;
-    }
-    return count;
   }
 
   // ────────────────────────────────────────────

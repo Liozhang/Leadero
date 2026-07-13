@@ -143,3 +143,45 @@ export async function deleteSession(sessionId: string): Promise<void> {
     `pipeline-${sessionId}-state`,
   ]);
 }
+
+/**
+ * Query all pipeline sessions, optionally filtered by pipelineType.
+ */
+export async function listSessions(pipelineType?: string): Promise<PipelineSession[]> {
+  const sessions = await querySessions();
+  if (pipelineType) {
+    return sessions.filter((s) => s.pipelineType === pipelineType);
+  }
+  return sessions;
+}
+
+/**
+ * List paused or executing sessions (resumable candidates), optionally filtered by pipelineType.
+ */
+export async function listPausedSessions(pipelineType?: string): Promise<PipelineSession[]> {
+  const sessions = await querySessions();
+  let filtered = sessions.filter(
+    (s) => s.status === "paused" || s.status === "executing",
+  );
+  if (pipelineType) {
+    filtered = filtered.filter((s) => s.pipelineType === pipelineType);
+  }
+  return filtered;
+}
+
+/**
+ * Delete all sessions (optionally filtered by pipelineType).
+ * Returns the number of sessions removed.
+ */
+export async function clearAllSessions(pipelineType?: string): Promise<number> {
+  const sessions = await querySessions();
+  const targets = pipelineType
+    ? sessions.filter((s) => s.pipelineType === pipelineType)
+    : sessions;
+  let count = 0;
+  for (const session of targets) {
+    await deleteSession(session.sessionId);
+    count++;
+  }
+  return count;
+}
