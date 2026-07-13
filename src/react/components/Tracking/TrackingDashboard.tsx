@@ -128,7 +128,7 @@ export const TrackingDashboard: React.FC = () => {
 
   return (
     <ErrorBoundary>
-      <>
+      <div className="tracking-dashboard">
         {successMessage && (
           <div className="tracking-success-banner" role="status">
             {successMessage}
@@ -179,7 +179,7 @@ export const TrackingDashboard: React.FC = () => {
             onDeleteTarget={(id) => handleDeleteItem(Number(id))}
           />
         )}
-      </>
+      </div>
     </ErrorBoundary>
   );
 };

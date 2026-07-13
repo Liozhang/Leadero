@@ -8,19 +8,22 @@
 .leadero-root .discovery-domain-card {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--material-sidepane);
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: background var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .leadero-root .discovery-domain-card:hover {
-  background: var(--fill-quinary);
+  border-color: var(--accent-blue);
+  box-shadow: var(--shadow-md);
 }
 
 .leadero-root .discovery-domain-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
 }
 
 .leadero-root .discovery-domain-card-header {

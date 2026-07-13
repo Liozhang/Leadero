@@ -80,7 +80,7 @@
 .leadero-root .lit-source-chip {
   padding: var(--space-1) var(--space-2-5);
   border-radius: var(--radius-sm);
-  background: var(--fill-primary);
+  background: var(--fill-quinary);
   color: var(--fill-secondary);
   font-size: var(--text-xs);
   cursor: pointer;
@@ -159,12 +159,14 @@
 
 .leadero-root .lit-result-card {
   box-sizing: border-box;
-  background: var(--fill-primary);
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
   border-left: 3px solid transparent;
+  box-shadow: var(--shadow-sm);
   /* Academia 签名:arch-top 拱顶(顶部 radius-xl 区别于其他 dashboard 卡片的全 radius-md)*/
   border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
   padding: var(--space-3) var(--space-4);
-  transition: background 0.15s, border-left-color 0.15s;
+  transition: background 0.15s, border-left-color 0.15s, box-shadow 0.15s;
 }
 
 .leadero-root .lit-result-card:hover {

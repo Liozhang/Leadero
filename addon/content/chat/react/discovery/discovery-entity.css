@@ -8,13 +8,16 @@
 .leadero-root .discovery-entity-card {
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--material-sidepane);
+  background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
+  box-shadow: var(--shadow-sm);
   margin-bottom: var(--space-2);
-  transition: background var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .leadero-root .discovery-entity-card:hover {
-  background: var(--fill-quinary);
+  border-color: var(--fill-quarternary);
+  box-shadow: var(--shadow-md);
 }
 
 /* Entity card layout helpers */
@@ -522,7 +525,7 @@
 }
 
 .leadero-root .tracking-last-seen {
-  color: var(--text-secondary);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .tracking-error {
