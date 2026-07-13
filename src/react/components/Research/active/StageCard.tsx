@@ -52,8 +52,25 @@ function formatDuration(ms?: number): string {
   return `${m}m ${s}s`;
 }
 
+/**
+ * For the writing phase: how many sections are already done.
+ * subIndex is the 1-based index of the section currently being written,
+ * so completed = subIndex - 1. Clamped to [0, total].
+ */
+function writingDoneCount(subIndex: number | undefined, total: number): number {
+  if (subIndex == null) return 0;
+  if (subIndex > total) return total;
+  return Math.max(0, subIndex - 1);
+}
+
 export function StageCard(p: StageCardProps): React.ReactElement {
   const hasBody = (p.tags && p.tags.length > 0) || (p.subtaskItems && p.subtaskItems.length > 0);
+
+  // Writing-phase section progress (only meaningful when subtaskItems = sections).
+  const isWriting = p.phaseName === 'writing';
+  const sectionTotal = p.subtaskItems?.length ?? 0;
+  const writingDone = isWriting ? writingDoneCount(p.subIndex, sectionTotal) : 0;
+  const writingPercent = sectionTotal > 0 ? Math.round((writingDone / sectionTotal) * 100) : 0;
 
   return (
     <div className="research-stage-card">
@@ -87,12 +104,31 @@ export function StageCard(p: StageCardProps): React.ReactElement {
             </div>
           )}
           {p.subtaskItems && p.subtaskItems.length > 0 && (
-            <SubtaskList
-              title={p.subtaskTitle!}
-              items={p.subtaskItems}
-              subIndex={p.subIndex}
-              durations={p.subtaskDurations}
-            />
+            <>
+              {/* Writing phase: progress bar + text above the section list. */}
+              {isWriting && (
+                <>
+                  <div className="research-stage-progress">
+                    <div className="research-stage-progress-fill" style={{ width: `${writingPercent}%` }} />
+                  </div>
+                  <div className="research-stage-progress-text">
+                    {getString('research-writing-progress', { done: writingDone, total: sectionTotal })}
+                  </div>
+                </>
+              )}
+              <SubtaskList
+                title={p.subtaskTitle!}
+                items={p.subtaskItems}
+                subIndex={p.subIndex}
+                durations={p.subtaskDurations}
+              />
+              {/* Writing phase: completed-sections trail below the list. */}
+              {isWriting && writingDone > 0 && (
+                <div className="research-stage-trail">
+                  {p.subtaskItems!.slice(0, writingDone).join(' → ')}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

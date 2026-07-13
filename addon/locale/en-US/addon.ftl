@@ -1583,6 +1583,7 @@ research-phase-deep-dive-desc = Investigate each dimension in depth with cross-v
 research-phase-outline-desc = Synthesize findings into a structured report outline
 research-phase-writing-desc = Write section by section with evidence-backed citations
 research-phase-review-desc = Critical review of logic, evidence strength, and terminology
+research-writing-progress = Writing section { $done }/{ $total }
 research-flow-title = Execution Flow
 # Research Project (Domain Discovery mining) — 4-phase pipeline
 research-project-phase-exploration = Scoping

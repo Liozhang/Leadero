@@ -2089,6 +2089,7 @@ export type FluentMessageId =
   | 'research-warning-evidence-restore-failed'
   | 'research-warning-report-note-save-failed'
   | 'research-warnings-title'
+  | 'research-writing-progress'
   | 'review-card-deselect-all'
   | 'review-card-import'
   | 'review-card-import-failed'
