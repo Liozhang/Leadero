@@ -7,8 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-import { SubtaskList } from './SubtaskList';
-import { FlowCard } from './active';
+import { FlowCard, StageWall } from './active';
 import Button from '../ui/Button';
 
 interface PhaseEventData {
@@ -27,6 +26,11 @@ interface ActiveResearchViewProps {
     dimensions: string[];
     sections: string[];
     toolCallCount: number;
+    /** Per-subtask durations (ms), parallel to dimensions/sections */
+    dimensionsDurations?: (number | undefined)[];
+    sectionsDurations?: (number | undefined)[];
+    /** Per-phase durations (ms), keyed by phase display name (e.g. 'deep-dive') */
+    phaseDurations?: Record<string, number>;
     semanticProgress?: {
       evidenceCount: number;
       dimensionsDiscovered: number;
@@ -73,8 +77,10 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
     return { latestPhase, completedNames };
   }, [progress.phaseEvents]);
 
+  // subIndex is forwarded to StageWall → StageCard → SubtaskList (active subtask marker).
+  // activePhaseName was previously used for the inline deep-dive/writing SubtaskList blocks;
+  // StageWall derives it from phaseState.latestPhase?.name internally now.
   const subIndex = phaseState.latestPhase?.subIndex;
-  const activePhaseName = phaseState.latestPhase?.name;
 
   return (
     <div className="research-dash-active">
@@ -90,7 +96,17 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
 
         <FlowCard completedNames={phaseState.completedNames} activeName={phaseState.latestPhase?.name} />
 
-      {/* Task 6 将在此插入 <StageWall /> */}
+      <StageWall
+        completedNames={phaseState.completedNames}
+        activeName={phaseState.latestPhase?.name}
+        phaseDurations={progress.phaseDurations}
+        semantic={progress.semanticProgress}
+        dimensions={progress.dimensions}
+        sections={progress.sections}
+        dimensionsDurations={progress.dimensionsDurations}
+        sectionsDurations={progress.sectionsDurations}
+        subIndex={subIndex}
+      />
 
       {/* Pause banner — shown when pipeline is waiting for user confirmation.
           Explains *why* the pipeline stopped so users don't read it as "stuck". */}
@@ -139,23 +155,8 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
         </div>
       )}
 
-      {/* Dimension progress list (Phase 2) */}
-      {activePhaseName === 'deep-dive' && progress.dimensions.length > 0 && (
-        <SubtaskList
-          title={getString('research-dimensions-title')}
-          items={progress.dimensions}
-          subIndex={subIndex}
-        />
-      )}
-
-      {/* Section progress list (Phase 4) */}
-      {activePhaseName === 'writing' && progress.sections.length > 0 && (
-        <SubtaskList
-          title={getString('research-sections-title')}
-          items={progress.sections}
-          subIndex={subIndex}
-        />
-      )}
+      {/* Dimension / Section subtask lists are now rendered inside StageWall's
+          StageCard for deep-dive and writing phases respectively (Task 6). */}
 
       {/* Actions */}
       <div className="research-dash-active-actions">

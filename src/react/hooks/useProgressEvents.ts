@@ -368,11 +368,16 @@ export function useProgressEvents(sessionId: string) {
           }
 
           // Accumulate per-phase duration from 'phase-complete' events.
+          // Keyed by phase display NAME (e.g. 'deep-dive'/'writing'), which is the
+          // canonical identifier used by PHASE_ORDER/PHASE_LABELS/completedNames
+          // throughout the research UI. We intentionally use .name (mapped via
+          // PHASE_DISPLAY_NAMES on emit) rather than the raw preset .id (e.g.
+          // 'investigation'/'section-writing'), so StageWall lookups match.
           // Last write wins — a re-run phase overwrites the prior duration.
-          if (info?.type === 'phase-complete' && info.phase?.id != null && info.phase.duration != null) {
+          if (info?.type === 'phase-complete' && info.phase?.name != null && info.phase.duration != null) {
             next.phaseDurations = {
               ...(next.phaseDurations ?? {}),
-              [info.phase.id]: info.phase.duration,
+              [info.phase.name]: info.phase.duration,
             };
           }
 
