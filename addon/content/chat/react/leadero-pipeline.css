@@ -18,8 +18,8 @@
 }
 
 .leadero-root .pipeline-dash-sidebar {
-  width: 240px;
-  min-width: 240px;
+  width: var(--dash-nav-width, 220px);
+  min-width: var(--dash-nav-min-width, 220px);
   background: var(--fill-senary);
   display: flex;
   flex-direction: column;
@@ -36,8 +36,8 @@
 }
 
 .leadero-root .pipeline-dash-detail {
-  width: 280px;
-  min-width: 280px;
+  width: var(--dash-nav-width, 280px);
+  min-width: var(--dash-nav-min-width, 240px);
   padding: var(--space-4);
   margin-left: var(--space-1);
   overflow: auto;
@@ -57,12 +57,18 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .pipeline-tab:hover {
+  background: var(--fill-quinary);
   color: var(--fill-primary);
-  transition: background var(--transition-fast);
 }
 
 .leadero-root .pipeline-tab.active {
-  background: var(--fill-secondary);
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .pipeline-action-row {
@@ -76,8 +82,15 @@
   font-size: var(--text-2xs);
   padding: var(--space-1) var(--space-2);
   background: transparent;
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  color: var(--fill-secondary);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .pipeline-action-btn:hover {
+  background: var(--fill-quinary);
   color: var(--fill-primary);
 }
 
@@ -118,8 +131,8 @@
 }
 
 .leadero-root .pipeline-list-item.selected {
-  background: var(--fill-secondary);
-  color: var(--fill-primary);
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
 }
 
 /* ==================== Form controls ==================== */
@@ -182,6 +195,8 @@
   border-radius: var(--radius-sm);
   padding: var(--space-2);
   background: var(--fill-senary);
+  border: 1px solid var(--fill-quinary);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .pipeline-param-row {
@@ -226,8 +241,15 @@
   font-size: var(--text-2xs);
   padding: var(--space-1) var(--space-2);
   background: transparent;
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  color: var(--fill-secondary);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .pipeline-add-btn:hover {
+  background: var(--fill-quinary);
   color: var(--fill-primary);
 }
 
@@ -248,10 +270,16 @@
 .leadero-root .pipeline-save-btn {
   padding: var(--space-1-5) var(--space-4);
   cursor: pointer;
+  border: none;
   border-radius: var(--radius-sm);
-  background: var(--fill-secondary);
-  color: var(--fill-primary);
+  background: var(--accent-caramel);
+  color: var(--text-on-accent);
   font-size: var(--text-xs);
+  transition: background var(--transition-fast);
+}
+
+.leadero-root .pipeline-save-btn:hover {
+  background: var(--accent-caramel-hover);
 }
 
 .leadero-root .pipeline-save-btn:disabled {
@@ -262,10 +290,17 @@
 .leadero-root .pipeline-retry-btn {
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
-  background: var(--fill-secondary);
-  color: var(--fill-primary);
+  background: transparent;
+  color: var(--fill-secondary);
   font-size: var(--text-xs);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .pipeline-retry-btn:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
 }
 
 /* ==================== Messages ==================== */
@@ -286,15 +321,26 @@
 
 .leadero-root .pipeline-warning-block {
   padding: var(--space-1-5) var(--space-2);
-  background: var(--fill-secondary);
+  background: var(--accent-caramel-bg);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
+  color: var(--accent-caramel);
 }
 
 .leadero-root .pipeline-loading,
 .leadero-root .pipeline-empty {
   color: var(--fill-secondary);
   font-size: var(--text-xs);
+}
+
+.leadero-root .pipeline-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  height: 100%;
 }
 
 .leadero-root .pipeline-error-row {

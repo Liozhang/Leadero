@@ -105,7 +105,10 @@ export default function DetailPanel({
         </div>
       )}
       {loadState === "loading" && (
-        <div className="common-loading">{getString("common-loading")}</div>
+        <div className="pipeline-loading">
+          <div className="leadero-spinner" />
+          <span>{getString("common-loading")}</span>
+        </div>
       )}
       {loadState === "not-found" && (
         <div className="pipeline-error">{getString("pipeline-detail-not-found")}</div>

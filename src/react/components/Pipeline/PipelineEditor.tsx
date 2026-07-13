@@ -134,7 +134,12 @@ export default function PipelineEditor({ pipelineId, protocolNameById, onSave }:
   };
 
   if (loadState === "loading") {
-    return <div className="common-loading">{getString("common-loading")}</div>;
+    return (
+      <div className="pipeline-loading">
+        <div className="leadero-spinner" />
+        <span>{getString("common-loading")}</span>
+      </div>
+    );
   }
   if (loadState === "error") {
     return (
