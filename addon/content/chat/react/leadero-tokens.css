@@ -1,25 +1,21 @@
 /*
  * leadero-tokens.css
- * Design tokens: CSS variables, typography scale, spacing, colors, shadows. Must be loaded first.
- */
-
-/**
- * Leadero React UI — Design System
+ * Design tokens: Layered from raw primitives → semantic aliases → component tokens.
+ * Must be loaded first (before any component CSS).
  *
- * Uses Zotero native CSS variables for automatic theme adaptation.
- * All selectors scoped under .leadero-root to prevent XUL conflicts.
+ * Architecture:
+ *   Layer 1 — Primitives:    raw values, never referenced directly
+ *   Layer 2 — Semantic:      design-meaningful aliases composed from primitives
+ *   Layer 3 — Component:     composed tokens ready for component CSS
  */
 
-/* ==================== Window Sizing ==================== */
-/* Aligned with Zotero native font size for visual consistency. */
-#leadero-chat-window {
-  font-size: var(--zotero-font-size) !important;
-}
-
-/* ==================== Token Layer ==================== */
-/* Scoped to .leadero-root to prevent leaking CSS vars to Zotero UI and other plugins */
 .leadero-root {
-  /* ── Layer 1: Primitive（原始值；只被 Semantic 引用）── */
+  /* ═══════════════════════════════════════════════════════════════
+     LAYER 1: PRIMITIVES — Raw source values
+     Never referenced directly by component code. Only Layer 2 uses these.
+     ═══════════════════════════════════════════════════════════════ */
+
+  /* ── Colors ── */
   --color-blue-500: #2ea8e5;
   --color-red-600:  #dc2626;
   --color-green-500:#22c55e;
@@ -44,6 +40,7 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
   --font-display: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+  --font-body: var(--font-sans);  /* alias: body text font (used by semantic sort select) */
   --text-3xs: 9px;    /* micro badges */
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
@@ -60,6 +57,7 @@
   --radius-lg: 10px;
   --radius-input: 16px;
   --radius-xl: 20px;
+  --radius-pill: 999px;              /* pill 形状：chip/badge/进度轨胶囊 */
   /* Radius: semantic aliases for cards/chips */
   --radius-chip: var(--radius-md);   /* chip/badge 圆角，6px */
 
@@ -102,23 +100,35 @@
   --shadow-panel: -4px 0 32px rgba(0, 0, 0, 0.08);
   --shadow-vignette: inset 0 0 80px 0 var(--fill-senary); /* academia edge-fade on force-graph canvases */
 
-  /* ── Accent colors ── */
-  --accent-blue: var(--color-blue-500);
-  --accent-yellow: var(--color-amber-500);
+  /* ── Easing curves ── */
+  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);   /* entrance: fast start, soft landing */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);           /* interaction: Material-style decel */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);    /* micro: slight overshoot */
 
-  /* ── Overlay / tooltip / floating UI ── */
-  --overlay-bg: rgba(0, 0, 0, 0.4);
-  --tooltip-bg-solid: rgba(30, 30, 30, 0.95);
-  --toolbar-float-bg: rgba(30, 30, 30, 0.92);
-  --accent-gold-bg: rgba(255, 215, 0, 0.15);
+  /* ── Transitions ── */
+  --transition-instant: 0.05s var(--ease-standard);
+  --transition-fast: 0.12s var(--ease-decelerate);
+  --transition-normal: 0.2s var(--ease-decelerate);
+  --transition-spring: 0.35s var(--ease-spring);
 
-  /* ── Line-height ── */
-  --leading-none: 1;          /* icons, numerals, single-line alignment */
-  --leading-tight: 1.4;       /* tooltips, badges, dense rows */
-  --leading-normal: 1.5;      /* body text, input, user bubble */
-  --leading-comfortable: 1.6; /* assistant long-form prose */
-  --leading-loose: 1.75;      /* bibliography, long reading passages */
-  --leading-code: 1.45;       /* code blocks */
+  /* ── Z-index scale (intentional gaps for future layers) ── */
+  --z-base: 1;
+  --z-toolbar: 2;
+  --z-force-toolbar: 3;
+  --z-input: 10;
+  --z-layout: 20;
+  --z-search: 30;
+  --z-search-dropdown: 40;
+  --z-setup: 50;
+  --z-overlay: 99;        /* backdrop, visually behind dropdown */
+  --z-dropdown: 100;      /* menus, popovers */
+  --z-modal: 1000;        /* dialog overlays */
+  --z-tooltip: 9999;      /* always on top */
+
+  /* ── Status / decorative dots ── */
+  --dot-sm: 6px;              /* inline confidence dots, status indicators */
+  --dot-md: 8px;              /* nav dots, activity dots */
+  --dot-lg: 10px;             /* timeline markers */
 
   /* ── Font-weight ── */
   --font-weight-regular: 400;
@@ -132,15 +142,23 @@
   --tracking-wide: 0.5px;     /* uppercase labels, section headers */
   --tracking-wider: 0.04em;   /* all-caps eyebrows */
 
-  /* ── Status / decorative dots ── */
-  --dot-sm: 6px;              /* inline confidence dots, status indicators */
-  --dot-md: 8px;              /* nav dots, activity dots */
-  --dot-lg: 10px;             /* timeline markers */
+  /* ── Line-height ── */
+  --leading-none: 1;          /* icons, numerals, single-line alignment */
+  --leading-tight: 1.4;       /* tooltips, badges, dense rows */
+  --leading-normal: 1.5;      /* body text, input, user bubble */
+  --leading-comfortable: 1.6; /* assistant long-form prose */
+  --leading-loose: 1.75;      /* bibliography, long reading passages */
+  --leading-code: 1.45;       /* code blocks */
 
-  /* ── Alias: legacy name → current token ── */
-  --color-error: var(--accent-red);
 
-  /* ── Accent alpha variants (ordered by opacity) ── */
+  /* ═══════════════════════════════════════════════════════════════
+     LAYER 2: SEMANTIC — Design-meaningful aliases
+     Composed from primitives. Components SHOULD reference these,
+     never raw primitives.
+     ═══════════════════════════════════════════════════════════════ */
+
+  /* ── Accent blue + alpha variants (ordered by opacity) ── */
+  --accent-blue: var(--color-blue-500);
   /* Ultra-light: backgrounds for large areas */
   --accent-blue-faint:    rgba(46, 168, 229, 0.03);  /* 3% — subtlest tint */
   --accent-blue-subtle:   rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
@@ -162,21 +180,50 @@
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
   --accent-red-subtle: rgba(220, 38, 38, 0.08);
   --accent-red: var(--color-red-600);
+
+  /* ── Accent green ── */
   --accent-green: var(--color-green-500);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
+
+  /* ── Accent yellow ── */
+  --accent-yellow: var(--color-amber-500);
   --accent-yellow-bg: rgba(245, 158, 11, 0.10);
+  /* NOTE: --accent-yellow-text is amber/brown warning text (#92400e), NOT yellow text.
+     Used for pending status, warning labels, and semantic search model warnings. */
   --accent-yellow-text: #92400e;
 
-  /* ── Adapter brand colors (AI provider badges) ── */
-  --adapter-openai-color: #4caf50;
-  --adapter-openai-bg: rgba(76, 175, 80, 0.1);
-  --adapter-openai-border: rgba(76, 175, 80, 0.3);
-  --adapter-anthropic-color: #ff9800;
-  --adapter-anthropic-bg: rgba(255, 152, 0, 0.1);
-  --adapter-anthropic-border: rgba(255, 152, 0, 0.3);
-  --adapter-google-color: #42a5f5;
-  --adapter-google-bg: rgba(66, 165, 245, 0.1);
-  --adapter-google-border: rgba(66, 165, 245, 0.3);
+  /* ── Accent caramel (交互主色;主操作按钮/running 态) ── */
+  --accent-caramel: var(--color-caramel);
+  --accent-caramel-hover: #96420a;
+  --accent-caramel-active: #7d3810;
+  --accent-caramel-bg: rgba(180, 83, 9, 0.08);
+  --accent-caramel-light: rgba(180, 83, 9, 0.12);
+  --accent-caramel-ring: rgba(180, 83, 9, 0.20);
+  --accent-caramel-faint: rgba(180, 83, 9, 0.03);
+
+  /* ── Accent: orange / teal / purple ── */
+  --accent-orange: #d29922;
+  --accent-orange-bg: rgba(210, 153, 34, 0.10);
+  --accent-teal: #59adc4;
+  --accent-purple: #8b5cf6;
+  --accent-purple-bg: rgba(139, 92, 246, 0.06);
+
+  /* ── Leadero brand (学术识别色) ── */
+  --leadero-brand: var(--color-brand);
+  --leadero-brand-bg: rgba(181, 52, 58, 0.08);
+  --leadero-brand-light: rgba(181, 52, 58, 0.12);
+
+  /* ── Legacy aliases ── */
+  --color-error: var(--accent-red);
+
+  /* ── Interaction state colors ── */
+  --accent-blue-hover: #2596d4;
+  --accent-blue-active: #1f87c0;
+
+  /* ── Fill-quaternary alias ── */
+  /* NOTE: Zotero native variable is spelled --fill-quarternary (with 'r').
+     --fill-quaternary uses correct English spelling. Both resolve to the same value. */
+  --fill-quaternary: var(--fill-quarternary);
 
   /* ── Knowledge type colors (Brain + ForceGraph) ── */
   --type-method: #3b82f6;       --type-method-bg: rgba(59, 130, 246, 0.08);
@@ -192,6 +239,25 @@
   --edge-contradicts: #dc2626;  --edge-uses: #16a34a;
   --edge-alternative: #f59e0b;  --edge-prerequisite: #7c3aed;
   --graph-node-default: #94a3b8;
+
+  /* ── Brain-specific semantic aliases ── */
+  --brain-dot-L1: var(--accent-blue-medium);
+  --brain-dot-L2: var(--accent-blue-strong);
+  --brain-dot-L3: var(--accent-blue-vivid);
+  --brain-level-L1-bg: var(--accent-blue-faint);     --brain-level-L1-text: var(--accent-blue-intense);
+  --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
+  --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
+  --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
+  --brain-hover-border: var(--accent-blue-medium);
+  --brain-select-border: var(--accent-blue-ring);
+  --brain-extract-border: var(--accent-blue-medium);
+  --brain-extract-count-bg: var(--accent-blue-light);
+  --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
+  --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
+  --brain-type-fact: var(--type-fact);         --brain-type-fact-bg: var(--type-fact-bg);
+  --brain-type-metric: var(--type-metric);     --brain-type-metric-bg: var(--type-metric-bg);
+  --brain-type-problem: var(--type-problem);   --brain-type-problem-bg: var(--type-problem-bg);
+  --brain-type-tool: var(--type-tool);         --brain-type-tool-bg: var(--type-tool-bg);
 
   /* ── Discovery entity type colors ── */
   --discovery-researcher: #3b82f6;
@@ -213,7 +279,7 @@
   --discovery-edge-highlight: #3b82f6;
   --discovery-node-default: #94a3b8;
 
-  /* ── Discovery entity type bg (alpha 0.10,for TintedIcon 卡片/列表) ── */
+  /* ── Discovery entity type bg (alpha 0.10, for TintedIcon 卡片/列表) ── */
   --discovery-researcher-bg: rgba(59, 130, 246, 0.10);
   --discovery-journal-bg: rgba(139, 92, 246, 0.10);
   --discovery-technology-bg: rgba(16, 185, 129, 0.10);
@@ -230,151 +296,35 @@
   --discovery-regulation-bg: rgba(168, 162, 158, 0.10);
   --discovery-grant-bg: rgba(234, 88, 12, 0.10);
 
-  /* ── Stroke / Border tokens ── */
-  --stroke-secondary: var(--fill-quarternary);
-
-  /* ── Focus rings ── */
-  --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
-  --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
-
-  /* ── Message bubbles ── */
-  /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */
-  --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
-  --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
-  /* User bubble: accent tint（替代实心 accent 色块，保持角色归属感）*/
-  --user-bubble-bg: var(--accent-blue-light);
-  --user-bubble-hover: var(--accent-blue-soft);
-  --user-bubble-text: var(--fill-primary);
-
-  /* ── Text on accent/solid backgrounds ── */
-  --text-on-accent: #ffffff;
-  --text-on-accent-faint: rgba(255, 255, 255, 0.15);
-  --text-on-accent-medium: rgba(255, 255, 255, 0.7);
-  --text-on-accent-high: rgba(255, 255, 255, 0.9);
-
-  /* ── Transitions ── */
-  --transition-instant: 0.05s var(--ease-standard);
-  --transition-fast: 0.12s var(--ease-decelerate);
-  --transition-normal: 0.2s var(--ease-decelerate);
-  --transition-spring: 0.35s var(--ease-spring);
-
-  /* ── Easing curves ── */
-  --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);   /* entrance: fast start, soft landing */
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);           /* interaction: Material-style decel */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);    /* micro: slight overshoot */
-
-  /* ── Tooltip ── */
-  --tooltip-bg: rgba(0, 0, 0, 0.75);
-
-  /* ── Bubble / conversational layout ── */
-  --bubble-max-width: 85%;
-  --timestamp-color: var(--fill-tertiary);
-  --timestamp-font-size: var(--text-2xs);
-
-  /* ── Inline timeline / tool calls ── */
-  --timeline-tool-bg: var(--fill-senary);
-  --timeline-tool-border: var(--fill-quinary);
-
-  /* ── Document feel ── */
-  --doc-citation-border: var(--accent-blue);
-  --doc-citation-bg: rgba(46, 168, 229, 0.04);
-  --doc-table-header-bg: var(--fill-senary);
-  --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
-
-  /* ── Dashboard nav (Brain / Research / Discovery) ── */
-  --dash-nav-width: 220px;
-  --dash-nav-min-width: 220px;
-  --nav-item-height: 32px;           /* standard clickable nav row height */
-  /* Detail panel (Pipeline right column, etc.) — wider than nav */
-  --dash-detail-width: 280px;
-  --dash-detail-min-width: 240px;
-
   /* ── Usage palette (bar segments & legend) ── */
   --usage-segment-input: #1a5276;
   --usage-segment-output: #85c1e9;
   --usage-segment-cache: #aab7b8;
   --usage-reading-bar: #2e6b5b;
 
-  /* ── Z-index scale (intentional gaps for future layers) ── */
-  --z-base: 1;
-  --z-toolbar: 2;
-  --z-force-toolbar: 3;
-  --z-input: 10;
-  --z-layout: 20;
-  --z-search: 30;
-  --z-search-dropdown: 40;
-  --z-setup: 50;
-  --z-overlay: 99;        /* backdrop, visually behind dropdown */
-  --z-dropdown: 100;      /* menus, popovers */
-  --z-modal: 1000;        /* dialog overlays */
-  --z-tooltip: 9999;      /* always on top */
+  /* ── Usage heatmap (GitHub-style contribution graph) ── */
+  --usage-heatmap-color: #1a5276;  /* heatmap cell base; opacity 0.25-1.0 encodes usage intensity */
 
-  /* ── Button padding combos ── */
-  --padding-btn-compact: var(--space-0-5) var(--space-1-5);
+  /* ── Adapter brand colors (AI provider badges) ── */
+  --adapter-openai-color: #4caf50;
+  --adapter-openai-bg: rgba(76, 175, 80, 0.1);
+  --adapter-openai-border: rgba(76, 175, 80, 0.3);
+  --adapter-anthropic-color: #ff9800;
+  --adapter-anthropic-bg: rgba(255, 152, 0, 0.1);
+  --adapter-anthropic-border: rgba(255, 152, 0, 0.3);
+  --adapter-google-color: #42a5f5;
+  --adapter-google-bg: rgba(66, 165, 245, 0.1);
+  --adapter-google-border: rgba(66, 165, 245, 0.3);
 
-  /* ── Component layout tokens ── */
-  --input-float-reserve: 92px;   /* chat-input 右侧浮动按钮区预留 */
-  --indent-tool-icon: 28px;      /* tool call body 缩进，对齐图标 */
+  /* ── Stroke / Border tokens ── */
+  --stroke-secondary: var(--fill-quaternary);
 
-  /* Nested sub-agent timeline (子 agent 工具时间线嵌套) */
-  --nested-timeline-indent: var(--indent-tool-icon);
-  --nested-timeline-border: var(--stroke-secondary);
-  --nested-timeline-padding-block: var(--space-1);
-  --nested-timeline-max-height: 300px;
 
-  /* ── Interaction state colors ── */
-  --accent-blue-hover: #2596d4;
-  --accent-blue-active: #1f87c0;
-  --accent-orange: #d29922;
-  --accent-orange-bg: rgba(210, 153, 34, 0.10);
-  --accent-teal: #59adc4;
-  --accent-purple: #8b5cf6;
-  --accent-purple-bg: rgba(139, 92, 246, 0.06);
+  /* ═══════════════════════════════════════════════════════════════
+     LAYER 3: COMPONENT — Composed, ready for component CSS
+     ═══════════════════════════════════════════════════════════════ */
 
-  /* ── Leadero brand (学术识别色,用于标题/品牌/nav active/徽章;对齐设计稿 brand-primary) ── */
-  --leadero-brand: var(--color-brand);
-  --leadero-brand-bg: rgba(181, 52, 58, 0.08);
-  --leadero-brand-light: rgba(181, 52, 58, 0.12);
-
-  /* ── Accent caramel (交互主色;主操作按钮/running 态;对齐设计稿 interactive-primary #b45309) ── */
-  --accent-caramel: var(--color-caramel);
-  --accent-caramel-hover: #96420a;
-  --accent-caramel-active: #7d3810;
-  --accent-caramel-bg: rgba(180, 83, 9, 0.08);
-  --accent-caramel-light: rgba(180, 83, 9, 0.12);
-  --accent-caramel-ring: rgba(180, 83, 9, 0.20);
-  --accent-caramel-faint: rgba(180, 83, 9, 0.03);
-
-  /* ── Container sizes ── */
-  --graph-force-height: 500px;
-  --graph-force-compact-height: 280px;
-
-  /* ── Paper Graph Window ── */
-  --pg-left-width: 280px;
-  --pg-right-width: 320px;
-  --pg-item-hover: var(--fill-quinary);
-  --pg-item-selected: var(--accent-blue-bg);
-  --pg-item-selected-border: var(--accent-blue);
-  --pg-detail-divider: var(--fill-quarternary);
-  --form-dialog-width: 440px;
-  --leadero-spinner-size: var(--spinner-size);
-  --bar-height-sm: 6px;
-  --tooltip-max-width: 260px;
-  --tooltip-max-width-lg: 360px;
-  --toast-max-width: 340px;
-  --dropdown-min-width: 200px;
-  --dropdown-max-height: 240px;
-  --heatmap-cell-size: 13px;
-  --cm-domain-col-width: 80px;
-  --cm-level-col-width: 60px;
-  --list-max-height-sm: 200px;
-  --dialog-detail-max-width: 520px;
-  --info-max-width: 350px;
-  --context-menu-min-width: 140px;
-  --toolbar-btn-min-width: 26px;
-
-  /* ── Layer 3: Component（T1：按钮/badge/表单/card）── */
-  /* Button shared */
+  /* ── Buttons ── */
   --btn-radius: var(--radius-md);
   --btn-font-size: var(--text-base);
   --btn-gap: var(--space-1-5);
@@ -406,7 +356,8 @@
   /* Button: ghost */
   --btn-ghost-fg: var(--fill-secondary);
   --btn-ghost-hover-bg: var(--fill-senary);
-  /* Badge */
+
+  /* ── Badges ── */
   --badge-padding: var(--space-0-5) var(--space-1-5);
   --badge-radius: var(--radius-sm);
   --badge-font-size: var(--text-2xs);
@@ -423,7 +374,8 @@
   --badge-brand-fg: var(--leadero-brand);
   --badge-neutral-bg: var(--fill-quinary);
   --badge-neutral-fg: var(--fill-secondary);
-  /* Form input */
+
+  /* ── Form inputs ── */
   --input-bg: var(--material-sidepane);
   --input-border: var(--fill-quinary);
   --input-fg: var(--fill-primary);
@@ -432,82 +384,176 @@
   --input-focus-ring: var(--focus-ring);
   --input-radius: var(--radius-md);
   --input-padding: var(--space-2) var(--space-2-5);
-  /* Card */
+
+  /* ── Cards ── */
   --card-bg: var(--fill-senary);
   --card-border: var(--fill-quinary);
-  --hub-tab-height: 42px;            /* Hub 顶部 + sub-tab 统一高度 */
-  --hub-tab-underline-width: 2px;    /* Hub tab active 下划线粗细 */
   --card-radius: var(--radius-md);
   --card-padding: var(--space-4);
-  --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */
   --card-hover-border: var(--fill-tertiary);
   --card-hover-shadow: var(--shadow-md);
 
-  /* ── Layer 3: Component（T2：scrollbar/spinner/dialog）── */
-  /* Scrollbar */
+  /* ── Hub tabs ── */
+  --hub-tab-height: 42px;
+  --hub-tab-underline-width: 2px;
+
+  /* ── Spinner ── */
+  --spinner-size-sm: 12px;
+  --spinner-size: var(--icon-md);
+  --spinner-size-lg: 32px;
+  --spinner-border: var(--fill-quinary);
+  --spinner-top: var(--accent-blue);
+
+  /* ── Scrollbar ── */
   --scrollbar-width: 6px;
   --scrollbar-thumb: var(--fill-quinary);
   --scrollbar-thumb-hover: var(--fill-quarternary);
   --scrollbar-radius: 3px;
-  /* Spinner */
-  --spinner-size-sm: 12px;              /* inline, in buttons/badges */
-  --spinner-size: var(--icon-md);       /* standard (16px) */
-  --spinner-size-lg: 32px;              /* full-area loading state */
-  --spinner-border: var(--fill-quinary);
-  --spinner-top: var(--accent-blue);
-  /* Dialog */
+
+  /* ── Dialog ── */
   --dialog-overlay-bg: var(--overlay-bg);
   --dialog-bg: var(--material-sidepane);
   --dialog-radius: var(--radius-xl);
   --dialog-padding: var(--space-6);
 
-  /* ── Layer 3: Component（T3：empty/pagination/taginput/combo/menu/section-title/icon-btn）── */
-  /* Empty state */
+  /* ── Empty state ── */
   --empty-padding: var(--space-8) var(--space-4);
   --empty-icon-size: var(--icon-2xl);
   --empty-title-size: var(--text-lg);
   --empty-fg: var(--fill-tertiary);
-  /* Pagination */
+
+  /* ── Pagination ── */
   --pagination-gap: var(--space-2);
   --pagination-btn-padding: var(--space-1-5) var(--space-3);
   --pagination-active-bg: var(--accent-caramel-bg);
   --pagination-active-fg: var(--accent-caramel);
-  /* Tag input */
+
+  /* ── Tag input ── */
   --taginput-border: var(--fill-quinary);
   --taginput-radius: var(--radius-md);
   --taginput-chip-bg: var(--accent-blue-bg);
   --taginput-chip-fg: var(--accent-blue);
-  /* Searchable select */
+
+  /* ── Searchable select (combo) ── */
   --combo-radius: var(--radius-lg);
   --combo-border: var(--fill-quinary);
   --combo-option-hover-bg: var(--accent-blue-bg);
-  /* Context menu */
+
+  /* ── Context menu ── */
   --menu-bg: var(--material-sidepane);
   --menu-border: var(--fill-quinary);
   --menu-radius: var(--radius-md);
   --menu-item-hover-bg: var(--fill-senary);
   --menu-item-danger-fg: var(--accent-red);
   --menu-item-danger-hover-bg: var(--accent-red-bg);
-  /* Section title */
+
+  /* ── Section title ── */
   --section-title-size: var(--text-lg);
-  /* Icon button */
+
+  /* ── Icon button ── */
   --icon-btn-radius: var(--radius-sm);
   --icon-btn-fg: var(--fill-secondary);
   --icon-btn-hover-bg: var(--fill-quinary);
+
+  /* ── Focus rings ── */
+  --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
+  --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
+
+  /* ── Message bubbles ── */
+  --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
+  --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
+  --user-bubble-bg: var(--accent-blue-light);
+  --user-bubble-hover: var(--accent-blue-soft);
+  --user-bubble-text: var(--fill-primary);
+
+  /* ── Text on accent/solid backgrounds ── */
+  --text-on-accent: #ffffff;
+  --text-on-accent-faint: rgba(255, 255, 255, 0.15);
+  --text-on-accent-medium: rgba(255, 255, 255, 0.7);
+  --text-on-accent-high: rgba(255, 255, 255, 0.9);
+
+  /* ── Tooltip ── */
+  --tooltip-bg: rgba(0, 0, 0, 0.75);
+
+  /* ── Bubble / conversational layout ── */
+  --bubble-max-width: 85%;
+  --timestamp-color: var(--fill-tertiary);
+  --timestamp-font-size: var(--text-2xs);
+
+  /* ── Inline timeline / tool calls ── */
+  --timeline-tool-bg: var(--fill-senary);
+  --timeline-tool-border: var(--fill-quinary);
+
+  /* ── Document feel ── */
+  --doc-citation-border: var(--accent-blue);
+  --doc-citation-bg: rgba(46, 168, 229, 0.04);
+  --doc-table-header-bg: var(--fill-senary);
+  --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
+
+  /* ── Paper Graph Window ── */
+  --pg-left-width: 280px;
+  --pg-right-width: 320px;
+  --pg-item-hover: var(--fill-quinary);
+  --pg-item-selected: var(--accent-blue-bg);
+  --pg-item-selected-border: var(--accent-blue);
+  --pg-detail-divider: var(--fill-quarternary);
+  --bar-height-sm: 6px;
+
+  /* ── Container sizes ── */
+  --graph-force-height: 500px;
+  --graph-force-compact-height: 280px;
+  --form-dialog-width: 440px;
+  --tooltip-max-width: 260px;
+  --tooltip-max-width-lg: 360px;
+  --toast-max-width: 340px;
+  --dropdown-min-width: 200px;
+  --dropdown-max-height: 240px;
+  --heatmap-cell-size: 13px;
+  --cm-domain-col-width: 80px;
+  --cm-level-col-width: 60px;
+  --list-max-height-sm: 200px;
+  --dialog-detail-max-width: 520px;
+  --info-max-width: 350px;
+  --context-menu-min-width: 140px;
+  --toolbar-btn-min-width: 26px;
+  --leadero-spinner-size: var(--spinner-size);
+
+  /* ── Page content padding ── */
+  --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */
+
+  /* ── Dashboard nav (Brain / Research / Discovery) ── */
+  --dash-nav-width: 220px;
+  --dash-nav-min-width: 220px;
+  --nav-item-height: 32px;
+  --dash-detail-width: 280px;
+  --dash-detail-min-width: 240px;
+
+  /* ── Component layout helpers ── */
+  --padding-btn-compact: var(--space-0-5) var(--space-1-5);
+  --input-float-reserve: 92px;
+  --indent-tool-icon: 28px;
+  --nested-timeline-indent: var(--indent-tool-icon);
+  --nested-timeline-border: var(--stroke-secondary);
+  --nested-timeline-padding-block: var(--space-1);
+  --nested-timeline-max-height: 300px;
+
+  /* ── Overlay / tooltip / floating UI ── */
+  --overlay-bg: rgba(0, 0, 0, 0.4);
+  --tooltip-bg-solid: rgba(30, 30, 30, 0.95);
+  --toolbar-float-bg: rgba(30, 30, 30, 0.92);
+  --accent-gold-bg: rgba(255, 215, 0, 0.15);
+}
+
+/* ==================== Window Sizing ==================== */
+/* Aligned with Zotero native font size for visual consistency. */
+#leadero-chat-window {
+  font-size: var(--zotero-font-size) !important;
 }
 
 /* ==================== Dark mode adapter overrides ==================== */
-/* Adapter brand colors need lightening for dark backgrounds. Other tokens auto-adapt
-   via Zotero vars or color-mix(); only adapter colors need explicit dark variants.
-
-   NOTE: accent-* variables (blue, green, red, yellow, caramel, brand + all alpha
-   variants) are intentionally NOT overridden here. The Hub's injectThemeVars()
-   reads the correct values from Zotero's current theme and injects them into the
-   iframe's :root, which overrides these media-query rules. If the system prefers
-   dark-mode but Zotero runs in light-mode, the media query would incorrectly force
-   dark accent values on a light background, creating mismatched UI.
-   Only shadows and discovery-bg alphas remain, since they don't conflict with
-   injected variables. */
+/* Only tokens that DON'T conflict with Hub's injectThemeVars() are overridden here.
+   Accent tokens are intentionally NOT overridden — Hub reads them from Zotero's
+   current theme and injects them as :root variables. */
 @media (prefers-color-scheme: dark) {
   .leadero-root {
     --adapter-openai-color: #66bb6a;
@@ -520,7 +566,6 @@
     --adapter-google-bg: rgba(100, 181, 246, 0.15);
     --adapter-google-border: rgba(100, 181, 246, 0.4);
 
-    /* ── 图谱边/节点暗色（light #hex 在深背景不可见，提亮）── */
     --edge-related: #cbd5e1;
     --edge-extends: #5cc4f0;
     --edge-contradicts: #f87171;
@@ -529,7 +574,6 @@
     --edge-prerequisite: #a78bfa;
     --graph-node-default: #cbd5e1;
 
-    /* ── Discovery entity bg 暗色:提亮到 0.20（alpha 在深背景上需要更高不透明度）── */
     --discovery-researcher-bg: rgba(59, 130, 246, 0.20);
     --discovery-journal-bg: rgba(139, 92, 246, 0.20);
     --discovery-technology-bg: rgba(16, 185, 129, 0.20);
@@ -546,7 +590,6 @@
     --discovery-regulation-bg: rgba(168, 162, 158, 0.20);
     --discovery-grant-bg: rgba(234, 88, 12, 0.20);
 
-    /* dark mode shadow */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);

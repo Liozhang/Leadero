@@ -78,10 +78,7 @@
 .leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary); }
 
 /* ==================== SessionItem ==================== */
-@keyframes leadero-session-slide-in {
-  from { opacity: 0; transform: translateX(-10px); }
-  to { opacity: 1; transform: translateX(0); }
-}
+
 .leadero-root .session-item {
   display: flex; align-items: center; padding: var(--space-2) var(--space-3); cursor: pointer;
   border-radius: var(--radius-md); margin: var(--space-px) var(--space-1); transition: background-color var(--transition-fast);

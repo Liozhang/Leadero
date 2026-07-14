@@ -38,7 +38,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  line-height: 1.6;
+  line-height: var(--leading-comfortable);
   text-align: center;
   transition: background var(--transition-fast);
 }

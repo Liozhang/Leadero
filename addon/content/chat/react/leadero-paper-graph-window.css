@@ -7,7 +7,7 @@
 .leadero-root .leadero-pg-layout {
   display: flex;
   flex-direction: row;
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -268,5 +268,26 @@
 .leadero-root .leadero-pg-graph-info {
   margin-left: var(--space-2);
   white-space: nowrap;
+}
+
+/* ==================== Responsive ==================== */
+/* 窄屏：缩窄左右面板，优先保证 graph 区可用空间 */
+@media (max-width: 1024px) {
+  .leadero-root .leadero-pg-left-panel,
+  .leadero-root .leadero-pg-right-panel {
+    width: 220px;
+    min-width: 220px;
+  }
+}
+
+/* 极窄屏：隐藏左面板（种子文献列表），graph + 右侧详情占主区 */
+@media (max-width: 768px) {
+  .leadero-root .leadero-pg-left-panel {
+    display: none;
+  }
+  .leadero-root .leadero-pg-right-panel {
+    width: 200px;
+    min-width: 200px;
+  }
 }
 

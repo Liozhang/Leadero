@@ -62,7 +62,7 @@
 .leadero-root .discovery-timeline-text {
   font-size: var(--text-base);
   color: var(--fill-primary);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 
 .leadero-root .discovery-timeline-title {
@@ -87,7 +87,7 @@
 .leadero-root .discovery-timeline-desc {
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   margin-top: var(--space-0-5);
 }
 

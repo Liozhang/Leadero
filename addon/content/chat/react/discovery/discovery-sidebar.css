@@ -169,3 +169,20 @@
     min-width: 200px;
   }
 }
+
+/* 窄屏：侧栏改为顶部水平条（不再独占左列），detail-layout 退化为单列堆叠 */
+@media (max-width: 768px) {
+  .leadero-root .discovery-detail-layout {
+    flex-direction: column;
+  }
+  .leadero-root .discovery-detail-nav {
+    width: 100%;
+    min-width: 0;
+    max-height: 120px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-direction: row;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--fill-quinary);
+  }
+}

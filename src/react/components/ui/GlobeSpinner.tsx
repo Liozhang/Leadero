@@ -168,8 +168,8 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
 
   // Orbit rings — multi-segment circles in the page plane
   const orbitConfigs = [
-    { r: r * 1.2, segDeg: 75, gapDeg: 45, speed: 6, opacity: 0.25, sw: 1.2, anim: 'leadero-orbit-spin' },
-    { r: r * 1.1, segDeg: 50, gapDeg: 40, speed: 9, opacity: 0.15, sw: 0.8, anim: 'leadero-orbit-spin-reverse' },
+    { r: r * 1.2, segDeg: 75, gapDeg: 45, speed: 6, opacity: 0.25, sw: 1.2, anim: 'spin-orbit' },
+    { r: r * 1.1, segDeg: 50, gapDeg: 40, speed: 9, opacity: 0.15, sw: 0.8, anim: 'spin-orbit-reverse' },
   ].map(o => {
     const C = 2 * Math.PI * o.r;
     const segLen = C * o.segDeg / 360;
@@ -240,7 +240,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           transformOrigin: `${cx}px ${cy}px`,
         }}>
           <g style={{
-            animation: 'leadero-breathe 4s ease-in-out infinite',
+            animation: 'le-breathe 4s ease-in-out infinite',
             transformOrigin: `${cx}px ${cy}px`,
             animationPlayState: animState,
           }}>

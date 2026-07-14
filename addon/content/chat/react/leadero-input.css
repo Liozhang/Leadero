@@ -21,10 +21,7 @@
   background-color: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
   box-shadow: var(--shadow-md); animation: leadero-toast-in var(--transition-spring);
 }
-@keyframes leadero-toast-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+
 .leadero-root .toast-visible { /* class kept for component API compat */ }
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary); }
 .leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: var(--font-weight-medium); white-space: nowrap; }
@@ -138,10 +135,7 @@
   padding: var(--space-0-5) var(--space-3); font-size: var(--text-2xs); font-weight: var(--font-weight-medium);
   color: var(--fill-tertiary); letter-spacing: 0.3px;
 }
-@keyframes leadero-accordion-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+
 .leadero-root .toolbar-option {
   padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); color: var(--fill-primary);
   cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
@@ -241,10 +235,7 @@
 .leadero-root .custom-instructions-input:focus { border-color: var(--accent-blue); }
 .leadero-root .custom-instructions-input::placeholder { color: var(--fill-tertiary); }
 
-@keyframes leadero-chip-in {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
-}
+
 
 /* ==================== ChatInput (unified with toolbar) ==================== */
 /* Outer container — single card (border + shadow + radius), toolbar 浮动在内 */
@@ -312,7 +303,7 @@
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary); }
 .leadero-root .attachment-btn.disabled { opacity: var(--opacity-disabled); pointer-events: none; }
 .leadero-root .undo-badge {
-  position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
+  position: absolute; top: -3px; right: -3px; min-width: var(--icon-base); height: var(--icon-base);
   padding: 0 3px; border-radius: 7px; background: var(--accent-caramel);
   color: var(--text-on-accent); font-size: var(--text-2xs); line-height: 14px; text-align: center;
   font-weight: var(--font-weight-semibold); pointer-events: none;
@@ -340,16 +331,10 @@
 .leadero-root .send-btn.steer { background-color: var(--accent-orange); opacity: var(--opacity-loading); }
 .leadero-root .send-btn.steer.ready { opacity: 1; animation: leadero-send-glow-steer 2s ease-in-out infinite; }
 .leadero-root .send-btn.steer.disabled { opacity: var(--opacity-extreme-disabled); pointer-events: none; }
-@keyframes leadero-send-glow-steer {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-orange-bg); }
-  50% { box-shadow: 0 0 0 4px transparent; }
-}
+
 
 /* Send button ready glow pulse */
-@keyframes leadero-send-glow {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-caramel-ring); }
-  50% { box-shadow: 0 0 0 4px transparent; }
-}
+
 .leadero-root .send-btn.ready {
   animation: leadero-send-glow 2s ease-in-out infinite;
 }
@@ -369,7 +354,7 @@
 }
 .leadero-root .attachment-chip.image-chip:hover .attachment-thumb { transform: scale(1.08); }
 .leadero-root .attachment-remove {
-  display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center; width: var(--icon-md); height: var(--icon-md);
   border-radius: 50%; background-color: var(--overlay-bg); color: var(--material-sidepane); cursor: pointer; flex-shrink: 0;
   opacity: 0; transition: opacity var(--transition-fast);
 }
@@ -410,17 +395,10 @@
 }
 .leadero-root .prompt-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-primary); }
 
-@keyframes leadero-attachment-in {
-  from { opacity: 0; transform: scale(0.85); }
-  to { opacity: 1; transform: scale(1); }
-}
+
 
 /* Pulse glow when a quote auto-arrives from PDF selection */
-@keyframes leadero-quote-pulse {
-  0% { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
-  50% { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
+
 .leadero-root .attachment-chip.quote-chip.quote-arrived {
   animation: leadero-attachment-in 0.2s var(--ease-spring), leadero-quote-pulse 0.8s ease-out 0.2s;
 }
@@ -466,10 +444,7 @@
   font-size: var(--text-xs);
 }
 
-@keyframes leadero-cmd-suggest-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+
 
 /* ==================== First-use Slash Hint ==================== */
 .leadero-root .cmd-slash-hint {
@@ -507,10 +482,7 @@
   padding: var(--space-1);
   animation: leadero-menu-in 0.12s var(--ease-decelerate);
 }
-@keyframes leadero-menu-in {
-  from { opacity: 0; transform: translateY(4px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+
 
 .leadero-root .slash-menu-group-label {
   padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
@@ -606,10 +578,7 @@
   font-weight: var(--font-weight-medium);
 }
 
-@keyframes leadero-drag-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.03); opacity: 1; }
-}
+
 
 /* ── Migrated from utilities.css ── */
 /* ==================== File Chip (AttachmentPreview) ==================== */

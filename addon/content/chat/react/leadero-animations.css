@@ -1,0 +1,266 @@
+/*
+ * leadero-animations.css — All @keyframes definitions in one place.
+ *
+ * A component uses an animation by referencing the name in `animation:` / `@keyframes`.
+ * This file only defines keyframes — the animation properties (duration, easing,
+ * iteration-count) live in the consuming component CSS.
+ *
+ * Convention:
+ *   Prefix  Scope
+ *   ──────  ────────────────────────────────────────────
+ *   le-     Leadero-wide utilities (search, slide)
+ *   spin    Spinner variants
+ *   lf-     Layout/flow animations
+ *   lv-     Live/progress indicators
+ *   msg-    Chat message animations
+ *   ui-     UI element animations (tooltip, toast, dialog)
+ *   lt-     Loader/task animations
+ *   pg-     Paper Graph animations
+ */
+
+/* ═══════════════════════════════════════════════════════════════════
+   SPINNER — Continuous rotation
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes le-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spin-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spin-orbit-reverse {
+  to { transform: rotate(-360deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   LAYOUT — Slide, fade, zoom
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Utility: search highlight pulse fade (used by search overlay) */
+@keyframes le-search-highlight {
+  0%   { background-color: var(--accent-blue-medium); }
+  100% { background-color: transparent; }
+}
+
+/* Utility: panel slide-in from right edge (used by settings/thread/search overlays) */
+@keyframes le-slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Layout: session/sub-pane slide-in (used by session history view) */
+@keyframes le-session-slide-in {
+  from { transform: translateX(20px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Layout: graph detail panel slide-in on narrow screens */
+@keyframes le-graph-detail-slide {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+/* Layout: dialog fade-in (used by dialog backdrop) */
+@keyframes le-dialog-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   LOADERS / PROGRESS — Breathing, pulsing, orbiting
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Loader: breathing scale (used by GlobeSpinner) */
+@keyframes le-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(0.92); opacity: 0.75; }
+}
+
+/* Progress: live pulse on progress bar (used by running agent indicator) */
+@keyframes le-live-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+/* Progress: task card pulse (used by pipeline task cards) */
+@keyframes le-task-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+
+/* Loader: shimmer sweep (used by skeleton/content-placeholder) */
+@keyframes le-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CHAT — Message animations
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes msg-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Input: typing cursor blink */
+@keyframes le-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   UI — Tooltip, toast, dropdown
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes le-tooltip-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes le-toast-in {
+  from { opacity: 0; transform: translateY(-12px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESEARCH — Phase indicator
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes le-research-phase-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-ring); }
+  50%      { box-shadow: 0 0 0 4px transparent; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   LITERATURE SEARCH — Fade in
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes le-lit-fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PROFILE — Radar pulse
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes le-profile-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.05); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PAPER GRAPH — Node highlight ring
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes pg-node-highlight-ring {
+  0%   { stroke-opacity: 0; stroke-width: 0; }
+  50%  { stroke-opacity: 0.6; stroke-width: 3; }
+  100% { stroke-opacity: 0; stroke-width: 6; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ORIGINAL-NAME ALIASES — kept for backward compatibility with
+   CSS files that reference these names in `animation:` properties.
+   Each has identical behavior to its le- prefixed counterpart above
+   (or is a unique animation with no le- equivalent).
+   ═══════════════════════════════════════════════════════════════════ */
+
+@keyframes leadero-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-message-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-shimmer {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+
+@keyframes leadero-live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.6; transform: scale(0.85); }
+}
+
+@keyframes leadero-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+
+@keyframes leadero-tooltip-in {
+  from { opacity: 0; transform: translateY(0.3125rem); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-accordion-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-chip-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes leadero-send-glow-steer {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-orange-bg); }
+  50%      { box-shadow: 0 0 0 4px transparent; }
+}
+
+@keyframes leadero-send-glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-caramel-ring); }
+  50%      { box-shadow: 0 0 0 4px transparent; }
+}
+
+@keyframes leadero-attachment-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes leadero-quote-pulse {
+  0%   { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
+  50%  { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes leadero-cmd-suggest-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes leadero-drag-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50%      { transform: scale(1.03); opacity: 1; }
+}
+
+@keyframes research-phase-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-caramel) 25%, transparent); }
+  50%      { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent-caramel) 5%, transparent); }
+}
+
+@keyframes leadero-session-slide-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes discovery-mining-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.6; }
+}

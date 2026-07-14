@@ -4,7 +4,7 @@
  * Aligned with Leadero design system: token-driven, accent-blue single-hue,
  * surface + shadow hierarchy, --transition-fast interactions.
  *
- * This file holds the dashboard shell: semantic tokens, layout, left nav,
+ * This file holds the dashboard shell: layout, left nav,
  * content area, stats cards, progress bar, activity list, search/filter bar,
  * searchable select, CTA, section labels, view toggle, graph dashboard
  * shell (header/statusbar/body), error/retry, and generic inline style
@@ -13,34 +13,6 @@
  * Concept-related styles live in leadero-brain-concept.css.
  * Force/PaperGraph styles live in leadero-brain-graph.css.
  */
-
-/* ── Brain semantic color tokens ── */
-.leadero-root {
-  /* Activity dot depth */
-  --brain-dot-L1: var(--accent-blue-medium);
-  --brain-dot-L2: var(--accent-blue-strong);
-  --brain-dot-L3: var(--accent-blue-vivid);
-
-  /* Concept level badges */
-  --brain-level-L1-bg: var(--accent-blue-faint);     --brain-level-L1-text: var(--accent-blue-intense);
-  --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
-  --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
-  --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
-
-  /* Interaction states */
-  --brain-hover-border: var(--accent-blue-medium);
-  --brain-select-border: var(--accent-blue-ring);
-  --brain-extract-border: var(--accent-blue-medium);
-  --brain-extract-count-bg: var(--accent-blue-light);
-
-  /* Knowledge type semantic aliases */
-  --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
-  --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
-  --brain-type-fact: var(--type-fact);         --brain-type-fact-bg: var(--type-fact-bg);
-  --brain-type-metric: var(--type-metric);     --brain-type-metric-bg: var(--type-metric-bg);
-  --brain-type-problem: var(--type-problem);   --brain-type-problem-bg: var(--type-problem-bg);
-  --brain-type-tool: var(--type-tool);         --brain-type-tool-bg: var(--type-tool-bg);
-}
 
 /* ── Dashboard Layout ── */
 .leadero-root .leadero-brain-dashboard {
@@ -189,7 +161,7 @@
   height: 100%;
   border-radius: var(--radius-sm);
   background: var(--accent-caramel);
-  transition: width 0.3s ease;
+  transition: width var(--transition-normal);
 }
 
 /* ── Activity List ── */

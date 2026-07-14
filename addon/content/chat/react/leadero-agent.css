@@ -246,7 +246,7 @@
   border: 2px solid var(--fill-quinary);
   border-top-color: var(--accent-blue);
   border-radius: 50%;
-  animation: leadero-spin 0.8s linear infinite;
+  animation: le-spin 0.8s linear infinite;
   flex-shrink: 0;
 }
 

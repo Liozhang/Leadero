@@ -61,11 +61,6 @@
   opacity: 1;
 }
 
-/* Message fade-in animation */
-@keyframes leadero-message-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 .leadero-root .leadero-user-request,
 .leadero-root .leadero-model-response,
 .leadero-root .leadero-system-message {
@@ -312,10 +307,7 @@
   background-color: transparent;
 }
 
-@keyframes leadero-shimmer {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
+
 
 /* ==================== Scroll Down Button ==================== */
 .leadero-root .leadero-scroll-down-badge {
@@ -366,15 +358,9 @@
   flex-shrink: 0;
 }
 
-@keyframes leadero-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
-@keyframes leadero-live-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(0.85); }
-}
+
+
 
 /* Smooth scroll for virtual list viewport */
 .leadero-root .virtual-list-viewport {
@@ -416,10 +402,7 @@
   }
 }
 
-@keyframes leadero-cursor-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
+
 
 /* ── Migrated from utilities.css ── */
 /* ==================== TokenUsageDisplay (inline) ==================== */

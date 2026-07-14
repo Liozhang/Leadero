@@ -241,7 +241,7 @@
   border: 2px solid var(--fill-quarternary);
   border-top-color: var(--accent-blue);
   border-radius: 50%;
-  animation: leadero-spin 1s linear infinite;
+  animation: le-spin 1s linear infinite;
 }
 
 .leadero-root.leadero-cd-pane .leadero-cd-progress-log {

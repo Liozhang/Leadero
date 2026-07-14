@@ -214,53 +214,21 @@
 .leadero-root .btn-size-base { padding: var(--btn-padding-base); font-size: var(--text-base); }
 
 /* ==================== Button Sub-rules ==================== */
+/* :is() 合并 10 个 variant 的子规则（loading/spinner/svg），避免 40 条选择器重复。
+ * Gecko 78+ 支持 :is()，Zotero 7 基于 Fx 115 ESR，安全。
+ * 注意：每个规则必须单行书写——check-css-scope.cjs 逐行扫描，多行 :is() 会让
+ * 续行的 .variant-* 误判为缺 .leadero-root 前缀。 */
 /* Loading state */
-.leadero-root .variant-solid.loading,
-.leadero-root .variant-solid-red.loading,
-.leadero-root .variant-solid-green.loading,
-.leadero-root .variant-surface.loading,
-.leadero-root .variant-outline.loading,
-.leadero-root .variant-ghost.loading,
-.leadero-root .variant-ghost-secondary.loading,
-.leadero-root .variant-ghost-tertiary.loading,
-.leadero-root .variant-error.loading,
-.leadero-root .variant-subtle.loading { position: relative; }
+.leadero-root :is(.variant-solid,.variant-solid-red,.variant-solid-green,.variant-surface,.variant-outline,.variant-ghost,.variant-ghost-secondary,.variant-ghost-tertiary,.variant-error,.variant-subtle).loading { position: relative; }
 
 /* Spinner inside buttons */
-.leadero-root .variant-solid .spinner,
-.leadero-root .variant-solid-red .spinner,
-.leadero-root .variant-solid-green .spinner,
-.leadero-root .variant-surface .spinner,
-.leadero-root .variant-outline .spinner,
-.leadero-root .variant-ghost .spinner,
-.leadero-root .variant-ghost-secondary .spinner,
-.leadero-root .variant-ghost-tertiary .spinner,
-.leadero-root .variant-error .spinner,
-.leadero-root .variant-subtle .spinner { color: currentColor; }
+.leadero-root :is(.variant-solid,.variant-solid-red,.variant-solid-green,.variant-surface,.variant-outline,.variant-ghost,.variant-ghost-secondary,.variant-ghost-tertiary,.variant-error,.variant-subtle) .spinner { color: currentColor; }
 
 /* Loading text with spinner */
-.leadero-root .variant-solid.has-loading-text .spinner,
-.leadero-root .variant-solid-red.has-loading-text .spinner,
-.leadero-root .variant-solid-green.has-loading-text .spinner,
-.leadero-root .variant-surface.has-loading-text .spinner,
-.leadero-root .variant-outline.has-loading-text .spinner,
-.leadero-root .variant-ghost.has-loading-text .spinner,
-.leadero-root .variant-ghost-secondary.has-loading-text .spinner,
-.leadero-root .variant-ghost-tertiary.has-loading-text .spinner,
-.leadero-root .variant-error.has-loading-text .spinner,
-.leadero-root .variant-subtle.has-loading-text .spinner { margin-left: var(--space-2); }
+.leadero-root :is(.variant-solid,.variant-solid-red,.variant-solid-green,.variant-surface,.variant-outline,.variant-ghost,.variant-ghost-secondary,.variant-ghost-tertiary,.variant-error,.variant-subtle).has-loading-text .spinner { margin-left: var(--space-2); }
 
 /* SVG inside buttons */
-.leadero-root .variant-solid svg,
-.leadero-root .variant-solid-red svg,
-.leadero-root .variant-solid-green svg,
-.leadero-root .variant-surface svg,
-.leadero-root .variant-outline svg,
-.leadero-root .variant-ghost svg,
-.leadero-root .variant-ghost-secondary svg,
-.leadero-root .variant-ghost-tertiary svg,
-.leadero-root .variant-error svg,
-.leadero-root .variant-subtle svg { width: 1em; height: 1em; flex-shrink: 0; }
+.leadero-root :is(.variant-solid,.variant-solid-red,.variant-solid-green,.variant-surface,.variant-outline,.variant-ghost,.variant-ghost-secondary,.variant-ghost-tertiary,.variant-error,.variant-subtle) svg { width: 1em; height: 1em; flex-shrink: 0; }
 
 /* Disabled but styled */
 .leadero-root .disabled-but-styled { cursor: not-allowed; pointer-events: none; }
@@ -328,10 +296,7 @@
   filter: none;
 }
 
-/* ── Spinner keyframes（唯一定义；agent.css/literature-search.css 副本由 T7 删）── */
-@keyframes leadero-spin { to { transform: rotate(360deg); } }
-
-/* ── Loading Spinner ── */
+/* ── Loading Spinner（keyframes → leadero-animations.css）── */
 .leadero-root .leadero-spinner {
   display: inline-block;
   width: var(--spinner-size);
@@ -339,7 +304,7 @@
   border: 2px solid var(--spinner-border);
   border-top-color: var(--spinner-top);
   border-radius: 50%;
-  animation: leadero-spin 0.6s linear infinite;
+  animation: le-spin 0.6s linear infinite;
 }
 
 .leadero-root .leadero-spinner-sm {
@@ -348,19 +313,7 @@
   border-width: 2px;
 }
 
-/* ── Globe Spinner keyframes ── */
-@keyframes leadero-orbit-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-@keyframes leadero-orbit-spin-reverse {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
-}
-@keyframes leadero-breathe {
-  0%, 100% { transform: scale(0.995); }
-  50% { transform: scale(1.005); }
-}
+/* ── Globe Spinner（keyframes → leadero-animations.css）── */
 
 /* ── Spinner component (dynamic size) ── */
 .leadero-root .leadero-spinner-wrap {
@@ -376,7 +329,7 @@
   border: 2px solid var(--spinner-border);
   border-top-color: var(--spinner-top);
   border-radius: 50%;
-  animation: leadero-spin 0.8s linear infinite;
+  animation: le-spin 0.8s linear infinite;
   box-sizing: border-box;
 }
 
@@ -555,7 +508,7 @@
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal);
-  animation: leadero-dialog-fade-in 0.12s var(--ease-decelerate);
+  animation: le-dialog-fade-in 0.12s var(--ease-decelerate);
 }
 
 .leadero-root .leadero-dialog {
@@ -565,6 +518,11 @@
   max-width: 420px;
   width: 90%;
   box-shadow: var(--shadow-lg);
+  /* 内容多时弹窗自身限高 + 内部滚动，避免关联众多的概念/长表单撑出视口、
+   * 关闭按钮够不着。flex 列布局让 body 区独立滚动、header/footer 钉住。 */
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .leadero-root .leadero-dialog h3 {
@@ -585,11 +543,6 @@
   display: flex;
   gap: var(--space-2);
   justify-content: flex-end;
-}
-
-@keyframes leadero-dialog-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 /* ── Form Controls ── */
@@ -875,7 +828,7 @@
   border-radius: var(--combo-radius);
   box-shadow: var(--shadow-lg);
   padding: var(--space-1);
-  animation: leadero-fade-in 0.12s var(--ease-decelerate);
+  animation: le-dialog-fade-in 0.12s var(--ease-decelerate);
 }
 
 .leadero-root .searchable-select-option {

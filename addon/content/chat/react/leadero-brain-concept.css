@@ -67,7 +67,7 @@
 /* Unified accent-blue depth for level badges */
 .leadero-root .leadero-brain-concept-level.L1 { background: var(--brain-level-L1-bg); color: var(--brain-level-L1-text); }
 .leadero-root .leadero-brain-concept-level.L2 { background: var(--brain-level-L2-bg); color: var(--brain-level-L2-text); }
-.leadero-root .leadero-brain-concept-level.L3 { background: var(--accent-blue-bg); color: var(--accent-blue); }
+.leadero-root .leadero-brain-concept-level.L3 { background: var(--brain-level-L3-bg); color: var(--brain-level-L3-text); }
 .leadero-root .leadero-brain-concept-level.L4 { background: var(--brain-level-L4-bg); color: var(--brain-level-L4-text); }
 
 /* Knowledge type badges — warm palette for secondary dimension */
@@ -141,7 +141,7 @@
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2-5);
   background: var(--fill-senary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   cursor: pointer;
@@ -396,7 +396,7 @@
   color: var(--fill-tertiary);
   background: var(--fill-quinary);
   padding: var(--space-px) var(--space-1-5);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .leadero-root .leadero-brain-extraction-mode.active .leadero-brain-extraction-count {
@@ -474,15 +474,15 @@
 .leadero-root .leadero-brain-extraction-progress-bar {
   height: var(--bar-height-sm);
   background: var(--fill-quinary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .leadero-root .leadero-brain-extraction-progress-fill {
   height: 100%;
   background: var(--accent-caramel);
-  border-radius: 999px;
-  transition: width 0.3s ease;
+  border-radius: var(--radius-pill);
+  transition: width var(--transition-normal);
 }
 
 .leadero-root .leadero-brain-extraction-progress-text {
@@ -500,6 +500,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+  /* 概念关联可能很多——让列表独立滚动，弹窗 max-height 约束后关闭按钮仍可达 */
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .leadero-root .leadero-brain-relation-item {

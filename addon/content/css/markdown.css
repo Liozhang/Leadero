@@ -40,7 +40,7 @@
 .leadero-markdown .mermaid-container {
   border-radius: var(--radius-md);
   overflow: hidden;
-  margin: 12px 0;
+  margin: var(--space-3) 0;
   background: var(--material-sidepane);
 }
 
@@ -61,7 +61,7 @@
   color: var(--fill-secondary);
   font-size: 12px;
   cursor: pointer;
-  line-height: 1.6;
+  line-height: var(--leading-comfortable);
   white-space: nowrap;
   transition: background 0.12s, color 0.12s;
 }
@@ -109,7 +109,7 @@
   white-space: pre-wrap;
   word-break: break-all;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   background: var(--fill-quinary);
   max-height: 400px;
   overflow: auto;

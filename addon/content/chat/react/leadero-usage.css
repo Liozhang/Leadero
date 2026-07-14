@@ -201,8 +201,8 @@
   align-items: center;
 }
 .leadero-root .usage-color-dot {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-md);
+  height: var(--icon-md);
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid transparent;
@@ -629,12 +629,12 @@
 .leadero-root .profile-phase-label {
   font-size: var(--text-lg);
   color: var(--fill-secondary);
-  animation: profile-pulse 1.5s ease-in-out infinite;
+  animation: le-profile-pulse 1.5s ease-in-out infinite;
 }
 .leadero-root .profile-phase-label-inline {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
-  animation: profile-pulse 1.5s ease-in-out infinite;
+  animation: le-profile-pulse 1.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -642,10 +642,6 @@
   .leadero-root .profile-phase-label-inline {
     animation: none;
   }
-}
-@keyframes profile-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 
 /* Error card */

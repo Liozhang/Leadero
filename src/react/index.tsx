@@ -28,6 +28,7 @@ import { loadKatexStyles } from './utils/loadKatexStyles';
    Inject as <style> tags at runtime — works in chrome:// iframes
    where <link rel="stylesheet"> fails to load. */
 import leaderoTokensCss from '../../addon/content/chat/react/leadero-tokens.css';
+import leaderoAnimationsCss from '../../addon/content/chat/react/leadero-animations.css';
 import leaderoLayoutCss from '../../addon/content/chat/react/leadero-layout.css';
 import leaderoHeaderCss from '../../addon/content/chat/react/leadero-header.css';
 import leaderoHomepageCss from '../../addon/content/chat/react/leadero-homepage.css';
@@ -40,6 +41,9 @@ import leaderoInputCss from '../../addon/content/chat/react/leadero-input.css';
 import leaderoSidebarCss from '../../addon/content/chat/react/leadero-sidebar.css';
 import leaderoCardsCss from '../../addon/content/chat/react/leadero-cards.css';
 import leaderoUtilitiesCss from '../../addon/content/chat/react/leadero-utilities.css';
+import leaderoMarkdownCss from '../../addon/content/chat/react/leadero-markdown.css';
+import leaderoMdCodeBlockCss from '../../addon/content/chat/react/leadero-md-code-block.css';
+import leaderoThemeFallbackCss from '../../addon/content/chat/react/leadero-theme-fallback.css';
 import leaderoSharedCss from '../../addon/content/chat/react/leadero-shared.css';
 import leaderoBrainCss from '../../addon/content/chat/react/leadero-brain.css';
 import leaderoBrainConceptCss from '../../addon/content/chat/react/leadero-brain-concept.css';
@@ -82,11 +86,12 @@ function injectStyles(...sheets: string[]) {
 }
 try {
   injectStyles(
-    leaderoTokensCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
+    leaderoTokensCss, leaderoAnimationsCss, leaderoLayoutCss, leaderoHeaderCss, leaderoHomepageCss,
     leaderoThreadCss, leaderoAgentCss, leaderoTimelineCss,
     leaderoToolDisplayCss, leaderoInputCss, leaderoSidebarCss,
     leaderoSharedCss, leaderoCardsCss,
-    leaderoUtilitiesCss, leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
+    leaderoUtilitiesCss, leaderoMarkdownCss, leaderoMdCodeBlockCss, leaderoThemeFallbackCss,
+    leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
     leaderoUsageCss, leaderoResearchDashCss, leaderoPipelineCss,
     discoveryTokensCss, discoveryDashboardCss, discoveryDomainCardCss,
     discoverySidebarCss, discoveryEntityCss, discoveryTimelineCss,

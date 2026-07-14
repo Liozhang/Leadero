@@ -423,7 +423,7 @@ checkbox {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   white-space: normal;
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 .feature-row-disabled {
   opacity: 0.5;
@@ -640,7 +640,7 @@ checkbox {
   cursor: pointer;
   border-radius: var(--radius-sm);
   font-size: var(--leadero-pref-font-size-2xl);
-  line-height: 1;
+  line-height: var(--leading-none);
   color: var(--fill-secondary);
   flex-shrink: 0;
   user-select: none;
@@ -747,7 +747,7 @@ checkbox {
 .pref-prompts-view-content {
   font-size: var(--text-base);
   color: var(--fill-primary);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -846,7 +846,7 @@ checkbox {
 .pref-about-desc {
   font-size: var(--text-base);
   color: var(--fill-primary);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   margin: 0 0 10px;
 }
 .pref-about-features {
@@ -861,7 +861,7 @@ checkbox {
   gap: var(--space-1-5);
   font-size: var(--text-xs);
   color: var(--fill-secondary);
-  line-height: 1.6;
+  line-height: var(--leading-comfortable);
 }
 .pref-about-feature-dot {
   width: var(--space-1);

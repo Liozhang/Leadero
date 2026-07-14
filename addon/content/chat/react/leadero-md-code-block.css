@@ -1,0 +1,76 @@
+/* ================================================================
+   leadero-md-code-block.css — react-markdown 代码块组件
+   拆分自 leadero-utilities.css。独立于 .leadero-markdown 排版，
+   针对 .md-code-block* 选择器族（header/lang/actions/btn/pre/fade）。
+   ================================================================ */
+
+.leadero-root .md-code-block {
+  position: relative;
+  margin: var(--space-4) 0;
+}
+.leadero-root .md-code-block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  background: var(--fill-quinary);
+  border: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.leadero-root .md-code-block-lang {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.leadero-root .md-code-block-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+.leadero-root .md-code-block-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-75);
+  padding: var(--space-0-5) var(--space-1-5);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-tertiary);
+  font-size: var(--text-2xs);
+  cursor: pointer;
+  font-family: inherit;
+  line-height: var(--leading-tight);
+  transition: color var(--transition-fast);
+}
+.leadero-root .md-code-block-btn:hover {
+  color: var(--fill-primary);
+}
+.leadero-root .md-code-block-pre {
+  margin: 0;
+  padding: var(--space-4);
+  overflow-x: auto;
+  max-width: 100%;
+  font-size: var(--text-xs);
+  line-height: var(--leading-code);
+  font-family: var(--font-mono);
+  background-color: var(--fill-senary) !important;
+  border: none !important;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  position: relative;
+}
+.leadero-root .md-code-block-pre code {
+  background: none !important;
+  border: none !important;
+  padding: 0;
+  font-size: inherit;
+}
+.leadero-root .md-code-block-fade {
+  display: block;
+  height: 2em;
+  margin-top: -2em;
+  position: relative;
+  background: var(--fill-senary);
+  opacity: 0.7;
+  pointer-events: none;
+}

@@ -50,7 +50,7 @@
   padding: var(--space-0-5) var(--space-1);
   font-size: var(--text-base);
   color: var(--fill-primary);
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .leadero-root .entity-card-meta {
@@ -109,7 +109,7 @@
 .leadero-root .discovery-entity-desc {
   font-size: var(--text-base);
   color: var(--fill-secondary);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   margin-top: var(--space-1);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -178,7 +178,7 @@
   display: inline-block;
   width: 48px; height: 4px;
   border-radius: 2px;
-  background: var(--fill-quaternary);
+  background: var(--fill-quarternary);
   overflow: hidden;
   vertical-align: middle;
   margin-right: var(--space-1);
@@ -270,7 +270,7 @@
 
 .leadero-root .discovery-entity-detail-desc {
   font-size: var(--text-base);
-  line-height: 1.6;
+  line-height: var(--leading-comfortable);
   color: var(--fill-secondary);
 }
 
@@ -458,7 +458,7 @@
 .leadero-root .discovery-evidence-excerpt {
   font-size: var(--text-base);
   color: var(--fill-secondary);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   cursor: pointer;
   overflow: hidden;
 }

@@ -33,6 +33,36 @@
   position: relative;
 }
 
+/* ==================== Tab Component (shared base) ==================== */
+/* hub-functab / hub-search-tab / hub-brain-tab 统一基础样式。
+   各变体通过父级 .hub-functabs / .hub-search-tabs / .hub-brain-tabs 的
+   padding 和自身 padding 微调区分。 */
+.leadero-root .hub-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  border-bottom: 2px solid transparent;
+  transition: color var(--transition-fast), border-color var(--transition-fast),
+              background var(--transition-fast);
+  white-space: nowrap;
+}
+.leadero-root .hub-tab:hover {
+  color: var(--fill-primary);
+  background: var(--fill-senary);
+}
+.leadero-root .hub-tab.active {
+  color: var(--leadero-brand);
+  font-weight: var(--font-weight-semibold);
+  border-bottom-color: var(--leadero-brand);
+  background: var(--leadero-brand-bg);
+}
+
 /* ==================== Functional Tabs ==================== */
 .leadero-root .hub-functabs {
   height: var(--hub-tab-height);
@@ -43,41 +73,12 @@
   padding: 0 var(--space-6);
   border-bottom: 1px solid var(--fill-quinary);
   overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.leadero-root .hub-functabs::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 
 .leadero-root .hub-functab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
   padding: 0 var(--space-4);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-normal);
-  border-bottom: 2px solid transparent;
-  transition: color var(--transition-fast), border-color var(--transition-fast),
-              background var(--transition-fast);
-  white-space: nowrap;
-}
-
-.leadero-root .hub-functab:hover {
-  color: var(--fill-primary);
-  background: var(--fill-senary);
-}
-
-.leadero-root .hub-functab.active {
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
-  border-bottom-color: var(--leadero-brand);
-  background: var(--leadero-brand-bg);
 }
 
 /* ==================== Body + Sidebar ==================== */
@@ -93,7 +94,7 @@
 }
 
 .leadero-root .hub-sidebar {
-  width: 256px;
+  width: var(--dash-nav-width);
   flex-shrink: 0;
   background: var(--fill-senary);
   border-right: 1px solid var(--fill-quinary);
@@ -162,11 +163,7 @@
   border-bottom: 1px solid var(--fill-quinary);
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;
-}
-
-.leadero-root .hub-toolbar::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 
 /* ==================== Content Container ==================== */
@@ -329,11 +326,18 @@
 }
 
 .leadero-root .hub-graph-info-related-item {
+  display: block;
+  width: 100%;
   padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-xs);
   color: var(--fill-secondary);
   font-size: var(--text-2xs);
+  font-family: inherit;
+  text-align: start;
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
@@ -433,6 +437,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-on-accent-high);
   line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
 }
 
 .leadero-root .hub-graph-tooltip-meta {
@@ -488,6 +493,11 @@
   width: var(--pg-right-width);
   border-left: 1px solid var(--fill-quinary);
   padding: var(--space-3);
+}
+
+/* 详情面板关闭按钮：仅窄屏浮层模式下显示（宽屏布局下隐藏） */
+.leadero-root .hub-graph-detail-close {
+  display: none;
 }
 
 /* 详情占位文案：选中节点前显示 */
@@ -600,6 +610,20 @@
   background: var(--material-sidepane);
 }
 
+/* Hub 内研究报告：让 report 参与 flex 高度传播，content 区独立滚动，
+ * 底部操作按钮始终可达。独立 ResearchDashboard 窗口不受影响（其父级已有 overflow-y:auto）。 */
+.leadero-root .hub-research-pane .research-dash-report {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.leadero-root .hub-research-pane .research-dash-report-content {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
 /* 通知横幅：absolute 浮层覆盖，不挤压下方内容（与 research-dash-notification 一致）。 */
 .leadero-root .hub-research-notification {
   position: absolute;
@@ -615,6 +639,12 @@
   color: var(--text-on-accent);
   font-size: var(--text-base);
   box-shadow: var(--shadow-md);
+}
+
+/* 消息 span 允许收缩换行，长错误文案不挤掉关闭按钮 */
+.leadero-root .hub-research-notification > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .leadero-root .hub-research-notification-success {
@@ -1018,34 +1048,19 @@
 }
 
 .leadero-root .hub-search-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
   padding: 0 var(--space-3);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  border-bottom: 2px solid transparent;
-  transition: color var(--transition-fast), border-color var(--transition-fast),
-    background var(--transition-fast);
-  white-space: nowrap;
-}
-
-.leadero-root .hub-search-tab:hover {
-  color: var(--fill-primary);
-  background: var(--fill-senary);
-}
-
-.leadero-root .hub-search-tab.active {
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
-  border-bottom-color: var(--leadero-brand);
 }
 
 /* ==================== Brain Pane ==================== */
+/* 覆盖 leadero-brain-dashboard 的 height:100vh（为独立 Brain iframe 设计）。
+   在 Hub 嵌入模式下，100vh 会撑破 hub-brain-pane 容器，导致底部内容被裁剪。
+   同 hub-stats-pane 的 usage-dashboard 覆盖模式。 */
+.leadero-root .hub-brain-pane .leadero-brain-dashboard {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+
 .leadero-root .hub-brain-pane {
   flex: 1;
   min-width: 0;
@@ -1065,22 +1080,6 @@
   gap: var(--space-1);
 }
 
-.leadero-root .hub-brain-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: 0 var(--space-3);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  border-bottom: 2px solid transparent;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
-  white-space: nowrap;
-}
-
 /* 导航图标（与 BrainDashboard 侧栏一致渲染 NAV_ITEMS.icon）：tab 紧凑，用 icon-base 对齐字号 */
 .leadero-root .hub-brain-tab svg {
   width: var(--icon-base);
@@ -1088,15 +1087,8 @@
   flex-shrink: 0;
 }
 
-.leadero-root .hub-brain-tab:hover {
-  color: var(--fill-primary);
-  background: var(--fill-senary);
-}
-
-.leadero-root .hub-brain-tab.active {
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
-  border-bottom-color: var(--leadero-brand);
+.leadero-root .hub-brain-tab {
+  padding: 0 var(--space-3);
 }
 
 .leadero-root .hub-brain-content {
@@ -1126,10 +1118,8 @@
 
 /* ==================== Responsive ==================== */
 @media (max-width: 1024px) {
-  .leadero-root .hub-sidebar {
-    width: 200px;
-  }
-  /* 窄屏：右侧详情面板改为浮层抽屉，覆盖在 canvas 上方而非截断功能 */
+  /* 窄屏：右侧详情面板改为浮层抽屉，覆盖在 canvas 上方而非截断功能。
+   * transition transform/opacity：选中节点时浮层从右侧滑入（has-selection 控制）。 */
   .leadero-root .hub-graph-detail {
     position: absolute;
     right: 0;
@@ -1137,6 +1127,33 @@
     bottom: 0;
     z-index: var(--z-toolbar);
     box-shadow: var(--shadow-panel);
+    transform: translateX(100%);
+    opacity: 0;
+    transition: transform var(--transition-normal), opacity var(--transition-normal);
+  }
+  .leadero-root .hub-graph-detail.has-selection {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  /* 浮层关闭按钮：触摸目标 ≥44px，绝对定位到浮层右上角 */
+  .leadero-root .hub-graph-detail-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--fill-secondary);
+    font-size: var(--text-xl);
+    cursor: pointer;
+    z-index: 1;
+  }
+  .leadero-root .hub-graph-detail-close:hover {
+    color: var(--fill-primary);
   }
   .leadero-root .hub-graph-node-info.visible {
     width: 180px;
@@ -1144,9 +1161,6 @@
 }
 
 @media (max-width: 768px) {
-  .leadero-root .hub-sidebar {
-    width: 200px;
-  }
   .leadero-root .hub-graph-node-info.visible {
     width: 0;
     padding: 0;

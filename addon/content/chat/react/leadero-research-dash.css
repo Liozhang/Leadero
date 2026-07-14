@@ -225,31 +225,16 @@
 }
 
 /* ── Active Research View ── */
-.leadero-root .research-dash-active {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
+/* Flat single-column layout (aside removed). This element is the root of
+ * ActiveResearchView and fills .research-dash-content (flex:1 there gives it
+ * the full remaining width beside .research-dash-nav). */
 .leadero-root .research-dash-active-main {
   flex: 1;
+  min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-.leadero-root .research-dash-active-aside {
-  flex: 0 0 240px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  position: sticky;
-  top: 0;
-}
-@media (max-width: 900px) {
-  .leadero-root .research-dash-active { flex-direction: column; }
-  .leadero-root .research-dash-active-aside { flex-basis: auto; position: static; }
 }
 
 .leadero-root .research-dash-active-question {
@@ -296,11 +281,9 @@
   text-align: center;
 }
 
-/* ── Active: Card shells (flow / stage / config / detail) ── */
+/* ── Active: Card shells (flow / stage) ── */
 .leadero-root .research-flow-card,
-.leadero-root .research-stage-card,
-.leadero-root .research-config-card,
-.leadero-root .research-detail-card {
+.leadero-root .research-stage-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--card-radius);
@@ -337,10 +320,7 @@
   animation: research-phase-pulse 2s ease-in-out infinite;
 }
 .leadero-root .research-phase-circle.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
-@keyframes research-phase-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-caramel) 25%, transparent); }
-  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent-caramel) 5%, transparent); }
-}
+
 .leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: 64px; line-height: var(--leading-tight); }
 .leadero-root .research-phase-connector { width: 32px; height: 2px; margin-bottom: var(--space-5); border-radius: 1px; flex-shrink: 0; }
 .leadero-root .research-phase-connector.completed { background: var(--accent-green); }
@@ -369,17 +349,6 @@
 .leadero-root .research-stage-progress-fill { height: 100%; background: var(--accent-caramel); }
 .leadero-root .research-stage-progress-text { font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-stage-trail { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-secondary); padding: var(--space-1) var(--space-2); background: var(--fill-quinary); border-radius: var(--radius-sm); }
-
-/* ── Active: config / detail card interiors ── */
-.leadero-root .research-config-grid { padding: var(--space-4); display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.leadero-root .research-config-label { font-size: var(--text-2xs); color: var(--fill-tertiary); margin-bottom: var(--space-1); }
-.leadero-root .research-config-value { font-size: var(--text-sm); color: var(--fill-primary); font-weight: var(--font-weight-medium); }
-.leadero-root .research-detail-field { margin-bottom: var(--space-2-5); }
-.leadero-root .research-detail-label { font-size: var(--text-2xs); color: var(--fill-tertiary); margin-bottom: 1px; }
-.leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
-.leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
-.leadero-root .research-detail-card-body { padding: var(--space-3); }
-.leadero-root .research-detail-card-body .research-detail-field:last-child { margin-bottom: 0; }
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
@@ -584,6 +553,12 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   flex-shrink: 0;
+}
+.leadero-root .research-dash-bib-excerpt {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-loose);
 }
 
 /* ── Tool Meta ── */

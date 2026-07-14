@@ -1,0 +1,96 @@
+/* ================================================================
+   leadero-theme-fallback.css — CSS 变量 fallback + 暗色模式组件色修复
+   拆分自 leadero-utilities.css。
+
+   职责：
+   1. standalone / 非 Zotero 上下文（.theme-injected 缺失）的 light fallback 变量
+   2. 暗色模式下同组 fallback 变量
+   3. 暗色模式下硬编码色修复（attachment/brain/discovery 等组件——其主样式
+      在各自 CSS 文件，这里仅做暗色 override，引用 tokens.css 定义的
+      --overlay-bg / --tooltip-bg-solid / --toolbar-float-bg）
+
+   所有被引用的变量均定义在 leadero-tokens.css，与本文件注入同一 document
+   即可解析，注入顺序无关。
+   ================================================================ */
+
+/* In Zotero 8, CSS variables auto-adapt via :root. These blocks handle
+ * standalone windows or when the .theme-injected class is absent (no Zotero theme applied). */
+
+/* Light mode fallback — always applied when Zotero vars are missing */
+.leadero-root:not(.theme-injected) {
+  --fill-primary: #1a1a1a;
+  --fill-secondary: #666666;
+  --fill-tertiary: #999999;
+  --fill-quarternary: #d5d0c8;
+  --fill-quinary: #e8e4dd;
+  --fill-senary: #f7f5f0;
+  --material-sidepane: #ffffff;
+  --material-mix-quarternary: rgba(0, 0, 0, 0.06);
+  --accent-blue: #2ea8e5;
+  --accent-green: #22c55e;
+  --accent-yellow: #f59e0b;
+  --color-accent: #2ea8e5;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Dark mode override when Zotero CSS variables are not available */
+  .leadero-root:not(.theme-injected) {
+    --fill-primary: #ebe7e1;
+    --fill-secondary: #b0b0b0;
+    --fill-tertiary: #808080;
+    --fill-quarternary: #524d46;
+    --fill-quinary: #3a3530;
+    --fill-senary: #2c2824;
+    --material-sidepane: #211e1a;
+    --material-mix-quarternary: rgba(255, 255, 255, 0.06);
+    --accent-blue: #5cc4f0;
+    --accent-green: #4ade80;
+    --accent-yellow: #f59e0b;
+    --color-accent: #5cc4f0;
+  }
+
+  /* Fix hardcoded colors that don't auto-adapt */
+  .leadero-root .attachment-remove {
+    background-color: var(--overlay-bg);
+    color: var(--material-sidepane);
+  }
+  .leadero-root .leadero-brain-force-tooltip {
+    background: var(--tooltip-bg-solid);
+  }
+  .leadero-root .leadero-brain-force-toolbar {
+    background: var(--toolbar-float-bg);
+  }
+  .leadero-root .leadero-brain-concept-level.L4 { color: var(--accent-blue); }
+  .leadero-root .leadero-brain-concept-level.L5 { color: var(--accent-blue); }
+  /* ForceGraph SVG text fill — override inline style fallback in dark mode */
+  .leadero-root .leadero-brain-force-svg text {
+    fill: var(--fill-primary);
+  }
+  /* ForceGraph node stroke — brighter outline in dark mode */
+  .leadero-root .leadero-brain-force-node {
+    stroke: var(--fill-quinary);
+  }
+  .leadero-root .leadero-brain-force-node.hov {
+    stroke: var(--material-sidepane);
+  }
+  /* ForceGraph container background */
+  .leadero-root .leadero-brain-force-container {
+    background: var(--material-sidepane);
+  }
+  /* Discovery force graph — dark mode overrides */
+  .leadero-root .discovery-force-tooltip {
+    background: var(--tooltip-bg-solid);
+  }
+  .leadero-root .discovery-force-toolbar {
+    background: var(--toolbar-float-bg);
+  }
+  .leadero-root .discovery-force-svg text {
+    fill: var(--fill-primary);
+  }
+  .leadero-root .discovery-force-node {
+    stroke: var(--fill-quinary);
+  }
+  .leadero-root .discovery-force-node.hov {
+    stroke: var(--material-sidepane);
+  }
+}

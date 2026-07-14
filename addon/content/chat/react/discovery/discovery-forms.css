@@ -43,7 +43,7 @@
   font-size: var(--text-xl);
   color: var(--fill-secondary);
   padding: var(--space-0-5) var(--space-1-5);
-  line-height: 1;
+  line-height: var(--leading-none);
   transition: color var(--transition-fast);
 }
 
@@ -223,7 +223,7 @@
 .leadero-root .discovery-wizard-info-desc {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 /* ── Wizard keyword chips ── */
@@ -245,7 +245,7 @@
   padding: 0 var(--space-0-5);
   font-size: var(--text-base);
   color: var(--fill-tertiary);
-  line-height: 1;
+  line-height: var(--leading-none);
   transition: color var(--transition-fast);
 }
 
@@ -333,7 +333,7 @@
 .leadero-root .discovery-wizard-summary-scope {
   font-size: var(--text-base);
   color: var(--fill-secondary);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -388,7 +388,7 @@
 .leadero-root .discovery-wizard-config-hint {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 
 /* ── Tracking fields in entity form ── */

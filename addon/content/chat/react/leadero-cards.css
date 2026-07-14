@@ -109,7 +109,7 @@
 .leadero-root .research-phase-step.completed .research-phase-label { color: var(--fill-secondary); }
 .leadero-root .research-phase-connector { width: var(--space-5); height: var(--space-0-5); background: var(--fill-quarternary); margin-bottom: var(--space-4-5); }
 .leadero-root .research-phase-connector.completed { background: var(--accent-green); }
-.leadero-root .research-phase-spinner { width: var(--icon-sm); height: var(--icon-sm); border: 2px solid var(--fill-quinary); border-top-color: var(--accent-caramel); border-radius: 50%; animation: leadero-spin 0.8s linear infinite; }
+.leadero-root .research-phase-spinner { width: var(--icon-sm); height: var(--icon-sm); border: 2px solid var(--fill-quinary); border-top-color: var(--accent-caramel); border-radius: 50%; animation: le-spin 0.8s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .research-phase-spinner {

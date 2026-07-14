@@ -106,7 +106,7 @@
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   margin-top: var(--space-1);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 .leadero-root .tool-result-search-doi {
   font-size: var(--text-2xs);
@@ -168,7 +168,7 @@
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   margin-top: var(--space-1);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   white-space: pre-wrap;
 }
 
@@ -176,7 +176,7 @@
 
 .leadero-root .diff-display {
   font-size: var(--text-2xs);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   padding: var(--space-1-5) 0;
 }
 
@@ -365,7 +365,7 @@
   max-height: 150px;
   overflow-y: auto;
   margin: 0;
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 .leadero-root .tool-result-code.error .tool-result-code-output {
   background: var(--accent-red-bg);

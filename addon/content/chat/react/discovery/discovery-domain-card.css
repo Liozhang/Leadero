@@ -84,7 +84,7 @@
   font-size: var(--text-lg);
   cursor: pointer;
   padding: 0 var(--space-1);
-  line-height: 1;
+  line-height: var(--leading-none);
   opacity: 0;
   transition: color var(--transition-fast), opacity var(--transition-fast);
 }
@@ -104,7 +104,7 @@
   font-size: var(--text-sm);
   cursor: pointer;
   padding: 0 var(--space-1);
-  line-height: 1;
+  line-height: var(--leading-none);
   opacity: 0;
   transition: color var(--transition-fast), opacity var(--transition-fast);
 }
@@ -128,7 +128,7 @@
   border-radius: var(--radius-lg);
   white-space: nowrap;
   font-weight: var(--font-weight-medium);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 
 .leadero-root .discovery-status-badge.active {
@@ -163,7 +163,4 @@
   color: var(--discovery-archived-text);
 }
 
-@keyframes discovery-mining-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
+
