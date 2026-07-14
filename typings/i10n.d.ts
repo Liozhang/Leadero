@@ -2476,6 +2476,7 @@ export type FluentMessageId =
   | 'tool-label-sort-relevance'
   | 'tool-label-structure'
   | 'tool-label-subscribe-rss'
+  | 'tool-label-subtask'
   | 'tool-label-suggest-tags'
   | 'tool-label-summarize'
   | 'tool-label-summarize-section'

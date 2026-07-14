@@ -62,6 +62,8 @@ export interface ToolExecutionResult {
   _errorType?: ToolErrorType;
   /** Pre-execution state snapshot for diff display (not sent to AI context) */
   _preState?: any;
+  /** Sub-agent tool call timeline for nested display (not sent to AI context) */
+  _subTimeline?: any;
 }
 
 /**

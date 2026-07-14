@@ -137,8 +137,8 @@
 }
 .leadero-root .inline-tool-call-header {
   display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
+  flex-direction: column;
+  gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
   cursor: pointer;
   user-select: none;
@@ -146,6 +146,30 @@
 }
 .leadero-root .inline-tool-call-header:hover {
   background-color: var(--fill-quinary);
+}
+.leadero-root .inline-tool-call-header-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+}
+.leadero-root .inline-tool-call-desc {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  padding-left: var(--indent-tool-icon);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.leadero-root .lpv2-tool-desc {
+  display: block;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: var(--space-0-5);
 }
 .leadero-root .inline-tool-call-name {
   font-weight: var(--font-weight-medium);
@@ -176,6 +200,25 @@
   margin-top: var(--space-1);
   max-height: 250px;
   overflow-y: auto;
+}
+.leadero-root .inline-tool-call-subtimeline {
+  margin: var(--space-1) 0;
+  padding-left: var(--nested-timeline-indent);
+  padding-block: var(--nested-timeline-padding-block);
+  border-left: 2px solid var(--nested-timeline-border);
+  max-height: var(--nested-timeline-max-height);
+  overflow-y: auto;
+}
+.leadero-root .inline-tool-call-subtimeline .live-progress-v2 {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.leadero-root .inline-tool-call-subtimeline-more {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  padding: var(--space-0-5) 0;
+  text-align: center;
 }
 
 /* ==================== LiveProgress v2 (Phase 5) ==================== */

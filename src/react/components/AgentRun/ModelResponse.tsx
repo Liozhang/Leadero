@@ -45,6 +45,7 @@ function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep
       result: t.result,
       success: t.success,
       status: t.success ? 'done' : 'error',
+      subTimeline: t._subTimeline,
     }));
   }
 

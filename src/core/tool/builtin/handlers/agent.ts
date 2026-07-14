@@ -114,7 +114,7 @@ export async function executeAgentTool(
       : '';
 
   if (result.status === 'completed') {
-    return { success: true, data: queueNotice + result.content };
+    return { success: true, data: queueNotice + result.content, _subTimeline: result.subTimeline };
   }
 
   if (result.status === 'cancelled') {
@@ -123,6 +123,7 @@ export async function executeAgentTool(
       data: '',
       error: '[sub_agent_cancelled] task was cancelled',
       _errorType: 'execution_failed',
+      _subTimeline: result.subTimeline,
     };
   }
 
@@ -131,6 +132,7 @@ export async function executeAgentTool(
     data: '',
     error: `[sub_agent_failed] ${result.error ?? 'unknown error'}`,
     _errorType: 'execution_failed',
+    _subTimeline: result.subTimeline,
   };
 }
 

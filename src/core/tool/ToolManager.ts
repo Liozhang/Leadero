@@ -718,6 +718,8 @@ export class ToolManager {
                 data: null as any,
                 error: tagError(errMsg, errorType),
                 _errorType: errorType,
+                // Sub-agent timeline (consumed by AgentEngine for nested UI, not sent to AI)
+                _subTimeline: (result as any)?._subTimeline,
               };
             })()
             : {
@@ -725,6 +727,8 @@ export class ToolManager {
               data: result,
               // Attach preState for diff display (consumed by AgentEngine, not sent to AI)
               _preState: isWrite && preState ? this.sanitizePreState(toolName, preState) : undefined,
+              // Sub-agent timeline (consumed by AgentEngine for nested UI, not sent to AI)
+              _subTimeline: (result as any)?._subTimeline,
             };
 
           // Record undo entry for successful write operations

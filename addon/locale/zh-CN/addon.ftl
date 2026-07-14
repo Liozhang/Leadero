@@ -1496,6 +1496,7 @@ tool-label-rss-update = 更新 RSS
 tool-label-rss-items = RSS 条目
 tool-label-rss-discover = 发现 RSS
 tool-label-rss-read = 阅读 RSS 文章
+tool-label-subtask = 子任务
 
 # Agent Status
 status-tokens = { $count } tokens

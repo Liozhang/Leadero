@@ -51,6 +51,8 @@ export interface LiveProgressProps {
   streamingText?: string;
   isStreaming?: boolean;
   showHeader?: boolean;
+  /** 子时间线嵌套渲染时禁用 autoExpand(子工具卡片默认收起)。 */
+  defaultAutoExpand?: boolean;
 }
 
 /** Parse JSON string args into an object; fall back gracefully. */
@@ -61,6 +63,12 @@ function parseArgs(args: string | undefined): Record<string, any> {
   catch { return { input: args }; }
 }
 
+/** 从已解析的 args 提取 description(agent 工具的目的)。 */
+function extractDescription(args: Record<string, any>): string | undefined {
+  const desc = args?.description;
+  return typeof desc === 'string' && desc.trim() ? desc.trim() : undefined;
+}
+
 /**
  * LiveToolCard — Expandable card for a completed tool step.
  * Mirrors the InlineToolCall component from AgentRunView but uses
@@ -69,20 +77,29 @@ function parseArgs(args: string | undefined): Record<string, any> {
 const LiveToolCard = React.memo(function LiveToolCard({
   step,
   autoExpand,
+  defaultAutoExpand,
 }: {
   step: ProgressStep;
   autoExpand: boolean;
+  defaultAutoExpand?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
 
-  // Auto-expand when becoming the latest completed tool
   useEffect(() => {
-    if (autoExpand) setExpanded(true);
-  }, [autoExpand]);
+    if (autoExpand && defaultAutoExpand !== false) setExpanded(true);
+  }, [autoExpand, defaultAutoExpand]);
 
   const { icon: ToolIcon, label } = getToolInfo(step.name || '');
   const failed = step.success === false;
   const args = useMemo(() => parseArgs(step.args), [step.args]);
+  const description = extractDescription(args);
+  const subTimeline = Array.isArray(step.subTimeline) ? step.subTimeline : undefined;
+  const cappedSub = subTimeline
+    ? subTimeline.length > 50
+      ? subTimeline.slice(-50)
+      : subTimeline
+    : undefined;
+  const hiddenCount = subTimeline && subTimeline.length > 50 ? subTimeline.length - 50 : 0;
 
   return (
     <div className={`inline-tool-call${failed ? ' failed' : ''}`}>
@@ -92,18 +109,33 @@ const LiveToolCard = React.memo(function LiveToolCard({
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
-        <ToolIcon size={ICON.sm} />
-        <span className="inline-tool-call-name">{label}</span>
-        <span className="inline-tool-call-status">
-          {failed ? <CancelIcon size={ICON.xs} /> : <CheckIcon size={ICON.xs} />}
+        <span className="inline-tool-call-header-row">
+          <ToolIcon size={ICON.sm} />
+          <span className="inline-tool-call-name">{label}</span>
+          <span className="inline-tool-call-status">
+            {failed ? <CancelIcon size={ICON.xs} /> : <CheckIcon size={ICON.xs} />}
+          </span>
+          <ChevronDownIcon
+            size={ICON.xs}
+            className={`chevron-toggle${expanded ? ' expanded' : ''}`}
+          />
         </span>
-        <ChevronDownIcon
-          size={ICON.xs}
-          className={`chevron-toggle${expanded ? ' expanded' : ''}`}
-        />
+        {description && (
+          <span className="inline-tool-call-desc" title={description}>{description}</span>
+        )}
       </button>
       {expanded && (
         <div className="inline-tool-call-body">
+          {cappedSub && (
+            <div className="inline-tool-call-subtimeline">
+              <LiveProgress steps={cappedSub} showHeader={false} defaultAutoExpand={false} />
+              {hiddenCount > 0 && (
+                <div className="inline-tool-call-subtimeline-more">
+                  {getString('arg-badge-more', { count: hiddenCount })}
+                </div>
+              )}
+            </div>
+          )}
           <ArgumentDisplay args={args} />
           {step.result !== undefined && (
             <div className="inline-tool-call-result">
@@ -125,6 +157,7 @@ export function LiveProgress({
   streamingText = '',
   isStreaming = false,
   showHeader = false,
+  defaultAutoExpand,
 }: LiveProgressProps) {
   const hasSteps = steps.length > 0;
   const hasStream = (isStreaming || streamingText) && streamingText.length > 0;
@@ -173,6 +206,7 @@ export function LiveProgress({
             // Pending (running) tool — minimal spinner rendering
             if (step.success === undefined) {
               const { icon: ToolIcon, label } = getToolInfo(step.name || '');
+              const description = extractDescription(parseArgs(step.args));
               return (
                 <div key={i} className="live-progress-v2-step tool">
                   <span className="lpv2-icon">
@@ -180,6 +214,9 @@ export function LiveProgress({
                   </span>
                   <span className="lpv2-text">
                     <span className="lpv2-tool-name">{escapeHtml(label)}</span>
+                    {description && (
+                      <span className="lpv2-tool-desc" title={description}>{escapeHtml(description)}</span>
+                    )}
                     <span className="live-progress-v2-spinner lpv2-inline-spinner" />
                   </span>
                 </div>
@@ -187,11 +224,13 @@ export function LiveProgress({
             }
 
             // Completed tool — expandable card
+            const isAgentTool = step.name === 'agent';
             return (
               <LiveToolCard
                 key={i}
                 step={step}
-                autoExpand={i === latestCompletedToolIndex}
+                autoExpand={isAgentTool ? false : (i === latestCompletedToolIndex)}
+                defaultAutoExpand={defaultAutoExpand}
               />
             );
           }

@@ -13,39 +13,7 @@ import { truncate } from '../../utils/truncate';
 import type { ChatMessage, ProgressStep } from '../../types/chat';
 import type { AIMessage } from '../../types/ai';
 import type { BridgeContext } from './BridgeContext';
-
-/** Build interleaved timeline from actions and thinking steps */
-export function buildTimeline(actions: any[], thinkingSteps: string[]): any[] {
-  const timeline: any[] = [];
-  const actionsByIter = new Map<number, any[]>();
-  for (const a of actions) {
-    const iter = a.iteration ?? 1;
-    if (!actionsByIter.has(iter)) actionsByIter.set(iter, []);
-    actionsByIter.get(iter)!.push(a);
-  }
-  const sortedIters = [...actionsByIter.keys()].sort((a, b) => a - b);
-  for (let i = 0; i < sortedIters.length; i++) {
-    if (i < thinkingSteps.length) {
-      timeline.push({ type: 'thinking', content: thinkingSteps[i] });
-    }
-    for (const a of actionsByIter.get(sortedIters[i])!) {
-      timeline.push({
-        type: 'tool',
-        id: a.toolCallId,
-        name: a.toolName,
-        args: a.arguments,
-        result: a.result,
-        success: a.success,
-        status: a.success ? 'done' : 'error',
-        _preState: a._preState,
-      });
-    }
-  }
-  for (let i = sortedIters.length; i < thinkingSteps.length; i++) {
-    timeline.push({ type: 'thinking', content: thinkingSteps[i] });
-  }
-  return timeline;
-}
+import { buildTimeline } from '../../core/agent/buildTimeline';
 
 /** Resolve agent config for a given agent ID. Used for auto-routing. */
 function resolveAgentConfig(ctx: BridgeContext, agentId: string): {
@@ -436,6 +404,7 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
         result: t.result,
         success: t.success,
         status: t.status,
+        subTimeline: t._subTimeline,
       }));
       await api.chat.addMessage(activeSid, ctx.getState().soulId, 'assistant', saveContent, {
         model: result!.modelId || undefined,
@@ -577,6 +546,7 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
         result: t.result,
         success: t.success,
         status: t.status,
+        subTimeline: t._subTimeline,
       }));
       await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', result.content, {
         model: result.modelId || undefined,

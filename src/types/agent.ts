@@ -110,6 +110,8 @@ export interface AgentAction {
   iteration?: number;
   /** Pre-execution state for diff display (metadata channel, not sent to AI) */
   _preState?: any;
+  /** Sub-agent tool call timeline (metadata channel, not sent to AI) */
+  _subTimeline?: any;
 }
 
 export interface AgentState {

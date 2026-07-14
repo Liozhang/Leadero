@@ -43,11 +43,11 @@ export async function runToolCallsConcurrently(
   engine: AgentEngine,
   toolCalls: Array<{ id: string; name: string; arguments: string }>,
   concurrency: number,
-  execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any }>,
+  execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any; _subTimeline?: any }>,
   onToolComplete?: (completedIndex: number, result: { name: string; success: boolean; result: string; arguments: any }) => void,
   onIdleReset?: () => void,
-): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }>> {
-  const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any }> = [];
+): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any; _subTimeline?: any }>> {
+  const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any; _subTimeline?: any }> = [];
 
   for (let i = 0; i < toolCalls.length; i += concurrency) {
     if (engine.isCancelled()) break;
@@ -170,6 +170,7 @@ export async function runToolCallsConcurrently(
                 ),
             success: result.success,
             _preState: result._preState,
+            _subTimeline: result._subTimeline,
           };
 
           onToolComplete?.(globalIdx, {

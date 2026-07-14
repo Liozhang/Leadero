@@ -23,6 +23,7 @@ import type { SubAgentTaskState } from './TaskState';
 import { emitTaskProgress, emitTaskCompleted, emitTaskFailed } from './taskEvents';
 import { toErrorMessage } from '../../utils/error';
 import { SUB_AGENT_DISALLOWED_TOOLS } from './subAgentConstants';
+import { buildTimeline } from './buildTimeline';
 // Re-export for convenience（外部使用 orchestrator 时不需要单独 import 常量）
 export { SUB_AGENT_DISALLOWED_TOOLS };
 import type { AgentConfig } from '../routing/types';
@@ -43,6 +44,21 @@ export interface DispatchResult {
   content: string;
   iterations: number;
   error?: string;
+  /** 子 agent 内部工具调用时间线(供 UI 嵌套回看,不进 LLM) */
+  subTimeline?: any[];
+}
+
+/**
+ * 从子 agent 执行输出构建 sub timeline(供 UI 嵌套回看)。
+ * output 不可用(执行前抛异常)时返回 undefined。
+ */
+function buildSubTimeline(output: any): any[] | undefined {
+  if (!output) return undefined;
+  const actions = output.actions;
+  const thinkingSteps = output.thinkingSteps;
+  if (!Array.isArray(actions) && !Array.isArray(thinkingSteps)) return undefined;
+  const tl = buildTimeline(actions ?? [], thinkingSteps ?? []);
+  return tl.length > 0 ? tl : undefined;
 }
 
 export class AgentOrchestrator {
@@ -158,20 +174,23 @@ export class AgentOrchestrator {
     }
 
     if (output.cancelled) {
+      const subTimeline = buildSubTimeline(output);
       this.registry.update(taskId, { status: 'cancelled', userCancelled: true, notified: false });
       emitTaskFailed(taskId, input.parentSessionId, 'Task cancelled');
       agentEngineFactory.destroy(childSessionId);
-      return { taskId, status: 'cancelled', content: '', iterations: output.iterations };
+      return { taskId, status: 'cancelled', content: '', iterations: output.iterations, subTimeline };
     }
 
     if (output.error) {
+      const subTimeline = buildSubTimeline(output);
       this.registry.update(taskId, { status: 'failed', error: output.error, notified: false });
       emitTaskFailed(taskId, input.parentSessionId, output.error);
       agentEngineFactory.destroy(childSessionId);
-      return { taskId, status: 'failed', content: '', iterations: output.iterations, error: output.error };
+      return { taskId, status: 'failed', content: '', iterations: output.iterations, error: output.error, subTimeline };
     }
 
     const result = (output.content ?? '').slice(0, MAX_TASK_RESULT_CHARS);
+    const subTimeline = buildSubTimeline(output);
 
     this.registry.update(taskId, {
       status: 'completed',
@@ -188,7 +207,7 @@ export class AgentOrchestrator {
     emitTaskCompleted(taskId, input.parentSessionId, result);
     agentEngineFactory.destroy(childSessionId);
 
-    return { taskId, status: 'completed', content: result, iterations: output.iterations };
+    return { taskId, status: 'completed', content: result, iterations: output.iterations, subTimeline };
   }
 
   /**

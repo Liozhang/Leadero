@@ -675,6 +675,7 @@ class AgentEngine {
             success: r.success,
             iteration: currentIteration,
             _preState: r._preState,
+            _subTimeline: r._subTimeline,
           });
 
           // Register tool result for claim verification

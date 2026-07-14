@@ -316,6 +316,12 @@
   --input-float-reserve: 92px;   /* chat-input 右侧浮动按钮区预留 */
   --indent-tool-icon: 28px;      /* tool call body 缩进，对齐图标 */
 
+  /* Nested sub-agent timeline (子 agent 工具时间线嵌套) */
+  --nested-timeline-indent: var(--indent-tool-icon);
+  --nested-timeline-border: var(--stroke-secondary);
+  --nested-timeline-padding-block: var(--space-1);
+  --nested-timeline-max-height: 300px;
+
   /* ── Interaction state colors ── */
   --accent-blue-hover: #2596d4;
   --accent-blue-active: #1f87c0;

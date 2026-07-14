@@ -27,6 +27,7 @@ const CATEGORY_ICONS: Record<string, React.FC<{ size?: number; className?: strin
   maintenance: TerminalIcon,
   memory: BookIcon,
   task: CheckIcon,
+  agent: BrainIcon,
   feed: RssIcon,
   tool: CodeIcon,
 };
@@ -127,11 +128,14 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'List RSS Feed Items': 'tool-label-rss-items',
   'Discover RSS Feed from URL': 'tool-label-rss-discover',
   'Read RSS Article': 'tool-label-rss-read',
+  // Sub-agent
+  'agent': 'tool-label-subtask',
 };
 
 /** Detect tool category from name */
 function detectCategory(toolName: string): string {
   const lower = toolName.toLowerCase();
+  if (/^agent$/.test(lower)) return 'agent';
   if (/^(search|find|sort|list missing)/.test(lower)) return 'search';
   if (/^(get|read|extract|parse)/.test(lower)) return 'read';
   if (/^(create|append|import|generate|attach|download)/.test(lower)) return 'write';

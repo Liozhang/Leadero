@@ -1520,6 +1520,7 @@ tool-label-rss-update = Update RSS
 tool-label-rss-items = RSS Items
 tool-label-rss-discover = Discover RSS
 tool-label-rss-read = Read RSS Article
+tool-label-subtask = Subtask
 
 # Agent Status
 status-tokens = { $count } tokens

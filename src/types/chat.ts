@@ -8,6 +8,8 @@ export interface ProgressStep {
   args?: string;
   result?: string;
   status?: 'running' | 'done' | 'error';
+  /** Sub-agent internal tool timeline (only present on agent-tool steps) */
+  subTimeline?: any[];
 }
 
 export interface ChatMessageMetadata {
@@ -42,7 +44,7 @@ export interface ChatMessageMetadata {
   /** Interleaved timeline of thinking + tool calls in chronological order */
   timeline?: Array<
     | { type: "thinking"; content: string }
-    | { type: "tool"; id: string; name: string; args: any; result?: any; success?: boolean; status?: 'running' | 'done' | 'error'; _preState?: any }
+    | { type: "tool"; id: string; name: string; args: any; result?: any; success?: boolean; status?: 'running' | 'done' | 'error'; _preState?: any; _subTimeline?: any }
   >;
 
   /** File, Zotero item, or quote attachments */
