@@ -134,16 +134,20 @@ function createHubIframe() {
       var root = _iframe ? _iframe.contentDocument && _iframe.contentDocument.getElementById("root") : null;
       if (root) {
         var detail = _initError ? '<br><br>Error: ' + _initError : '';
-        root.innerHTML = '<div style="padding:40px;color:#dc2626;font-family:sans-serif;text-align:center;">' +
+        // iframe contentDocument：injectThemeVars 可能尚未注入 token，用 var(...,fallback)
+        // 兜底（此分支仅在初始化失败时触发，token 不可用时 fallback 保证可读性）。
+        root.innerHTML = '<div style="padding:40px;color:var(--accent-red, #dc2626);font-family:var(--font-sans, sans-serif);text-align:center;">' +
           '<b>' + failMsg + '</b>' +
           detail +
           '<br><br>' + retryMsg + '</div>';
       } else if (container) {
         var errorDiv = container.ownerDocument.createElementNS(_XHTML, "div");
-        errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;");
-        errorDiv.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;">' +
-          '<b style="font-size:18px;">' + failMsg + '</b>' +
-          '<br><br><span>' + retryMsg + '</span></div>';
+        // host XUL document 有 Zotero 原生 token（--accent-red / --material-sidepane），
+        // 暗色模式下 #fff 白底刺眼，改用 token 背景 + 错误色 token。
+        errorDiv.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--material-sidepane, #f5f5f5);color:var(--accent-red, #dc2626);font:var(--font-size-base, 13px) var(--font-sans, sans-serif);");
+        errorDiv.innerHTML = '<div style="padding:40px;text-align:center;">' +
+          '<b style="font-size:18px;display:block;margin-bottom:8px;">' + failMsg + '</b>' +
+          '<span>' + retryMsg + '</span></div>';
         container.appendChild(errorDiv);
       }
     } catch { /* cross-origin or destroyed */ }
