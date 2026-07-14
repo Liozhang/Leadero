@@ -20,8 +20,7 @@ import {
   isStreamingAtom,
   pendingAssistantAtom,
 } from '../atoms/chat';
-import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, toolProgressAtom, statusBarAtom, undoStateAtom, bypassModeActiveAtom } from '../atoms/agent';
-import type { ToolBadge, StatusBarInfo } from '../atoms/agent';
+import { executionStateAtom, approvalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE, DEFAULT_CONTINUATION_STATE, undoStateAtom, bypassModeActiveAtom } from '../atoms/agent';
 import { prefsGetDynamic } from '../utils/prefsHelpers';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { sessionsAtom, sidebarVisibleAtom } from '../atoms/sidebar';
@@ -112,7 +111,6 @@ export function useProgressEvents(sessionId: string) {
         // consecutive 'executing' events append instead of replacing, causing
         // duplicate tool cards.
         const newSteps: ProgressStep[] = [];
-        const toolBadges = new Map<string, ToolBadge>();
         if (info.thinking) {
           newSteps.push({ type: 'thinking', content: info.thinking });
         } else if (info?.status === 'thinking') {
@@ -131,16 +129,6 @@ export function useProgressEvents(sessionId: string) {
               args: tool.arguments,
               result: tool.result,
             });
-            // Populate tool progress badges for AgentStatusBar
-            const toolName = tool.name || 'tool';
-            const badgeStatus: ToolBadge['status'] =
-              tool.success === true ? 'complete'
-                : tool.success === false ? 'failed'
-                  : 'running';
-            const badgeDetail = tool.result
-              ? (typeof tool.result === 'string' ? tool.result : JSON.stringify(tool.result).slice(0, 80))
-              : '';
-            toolBadges.set(toolName, { status: badgeStatus, detail: badgeDetail });
             // Populate ReviewCard when literature search returns articles
             if (tool.name === 'search-online-papers' && tool.success && tool.result?.articles) {
               store.set(reviewCardStateAtom, {
@@ -163,10 +151,6 @@ export function useProgressEvents(sessionId: string) {
         if (info.compaction) {
           newSteps.push({ type: 'system', content: info.compaction });
         }
-        if ('contextWarning' in info) {
-          store.set(statusBarAtom, (prev: StatusBarInfo) => ({ ...prev, contextWarning: info.contextWarning }));
-        }
-
         // Accumulate steps across iterations:
         // - 'thinking' status starts a new iteration block → append to existing
         // - 'executing' status updates the current iteration block → replace from last thinking step
@@ -201,8 +185,6 @@ export function useProgressEvents(sessionId: string) {
           // For 'responding' or other statuses, don't add steps
           return prev;
         });
-
-        store.set(toolProgressAtom, toolBadges);
         break;
       }
 
@@ -220,9 +202,7 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'idle');
         store.set(progressStepsAtom, []);
-        store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
-        store.set(statusBarAtom, (prev: StatusBarInfo) => ({ ...prev, contextWarning: undefined }));
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
         store.set(bypassModeActiveAtom, false);
@@ -261,7 +241,6 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'error');
         store.set(progressStepsAtom, []);
-        store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
@@ -486,7 +465,6 @@ export function useProgressEvents(sessionId: string) {
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, 'idle');
         store.set(progressStepsAtom, []);
-        store.set(toolProgressAtom, new Map());
         store.set(reviewCardStateAtom, null);
         store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
         store.set(pendingAssistantAtom, null);

@@ -111,7 +111,6 @@ export function BrainDashboard(): React.ReactElement {
                 <BrainOverview
                   stats={stats}
                   onNavigate={setView}
-                  onRefresh={fetchStats}
                   extractionStatus={extractionStatus}
                   extractionProgress={extractionProgress}
                   extractionResult={extractionResult}

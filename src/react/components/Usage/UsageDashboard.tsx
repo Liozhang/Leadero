@@ -74,7 +74,7 @@ function getSegments(row: any, isCostView: boolean): BarSegment[] {
   return segs.filter(s => s.value > 0);
 }
 
-export function UsageDashboard({ initialTab }: { initialTab?: string }): React.ReactElement {
+export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: string; isActive?: boolean }): React.ReactElement {
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>(() => {
     if (initialTab === 'profile') return 'profile';
     if (initialTab === 'reading') return 'reading';
@@ -134,6 +134,9 @@ export function UsageDashboard({ initialTab }: { initialTab?: string }): React.R
   }, [range]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Hub keep-alive：切回统计功能区时刷新（独立窗口挂载时 isActive 缺省 true，effect 仅首次跑）
+  useEffect(() => { if (isActive) fetchData(); }, [isActive]);
 
   const changeColor = (colorId: string) => {
     setHeatmapColor(colorId);

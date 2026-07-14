@@ -4,7 +4,7 @@
  * Tabs: 语义搜索 / 文献搜索 / 查找相似 / 重复检测。
  * 共享状态通过 useSemanticSearchState hook 管理。
  */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
@@ -27,7 +27,17 @@ export function SearchPane(): React.ReactElement {
   const [activeTab, setActiveTab] = useState<SearchPaneTabId>('search');
   const s = useSemanticSearchState();
 
+  // keep-alive：子 tab lazy mount + display 切换，避免切换 tab 丢失状态
+  // （尤其 LiteratureSearchDashboard 的搜索结果/选中项/导入进度等本地 state）
+  const [mounted, setMounted] = useState<Set<SearchPaneTabId>>(() => new Set([activeTab]));
+  useEffect(() => {
+    setMounted(prev => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
+  }, [activeTab]);
+
   const isSemanticTab = activeTab !== 'literature';
+  const slot = (active: boolean, children: React.ReactNode) => (
+    <div style={{ display: active ? 'block' : 'none' }}>{children}</div>
+  );
 
   return (
     <ErrorBoundary>
@@ -70,8 +80,8 @@ export function SearchPane(): React.ReactElement {
           </div>
         )}
 
-        {/* Tab content */}
-        {activeTab === 'search' && (
+        {/* Tab content — keep-alive（lazy mount + display 切换）保留各 tab 状态 */}
+        {mounted.has('search') && slot(activeTab === 'search', (
           <SearchTab
             searchQuery={s.searchQuery}
             onSearchQueryChange={s.setSearchQuery}
@@ -95,17 +105,17 @@ export function SearchPane(): React.ReactElement {
             modelInfo={s.modelInfo}
             onOpenItem={s.handleOpenItem}
           />
-        )}
-        {activeTab === 'literature' && <LiteratureSearchDashboard />}
-        {activeTab === 'similar' && (
+        ))}
+        {mounted.has('literature') && slot(activeTab === 'literature', <LiteratureSearchDashboard />)}
+        {mounted.has('similar') && slot(activeTab === 'similar', (
           <SimilarTab
             results={s.similarResults}
             isSearching={s.isFindingSimilar}
             onFindSimilar={s.handleFindSimilar}
             onOpenItem={s.handleOpenItem}
           />
-        )}
-        {activeTab === 'duplicates' && (
+        ))}
+        {mounted.has('duplicates') && slot(activeTab === 'duplicates', (
           <DuplicatesTab
             duplicateResults={s.duplicateResults}
             isScanning={s.isScanning}
@@ -114,7 +124,7 @@ export function SearchPane(): React.ReactElement {
             onScanStart={s.handleScanDuplicates}
             onOpenItem={s.handleOpenItem}
           />
-        )}
+        ))}
       </div>
     </ErrorBoundary>
   );

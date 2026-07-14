@@ -30,6 +30,7 @@ export function MethodSelector(): React.ReactElement {
       <div className="hub-research-method-grid">
         {METHODS.filter(m => m.enabled).map(m => (
           <button
+            type="button"
             key={m.id}
             className={`hub-research-method-card${method === m.id ? ' active' : ''}`}
             onClick={() => setMethod(m.id)}

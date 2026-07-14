@@ -40,6 +40,10 @@ interface CompletedResearchViewProps {
 export function CompletedResearchView({ session, onCopy, onExport, onDelete, onRetry }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>('report');
   const [addToFollowingState, setAddToFollowingState] = useState<'idle' | 'pending' | 'success'>('idle');
+  // copy/retry 进行中禁用按钮（防重复点击）
+  const [actionLoading, setActionLoading] = useState(false);
+  const handleCopy = () => { if (actionLoading) return; setActionLoading(true); onCopy(); };
+  const handleRetry = () => { if (actionLoading) return; setActionLoading(true); onRetry(); };
   const report = session.report;
 
   const handleOpenCollection = async () => {
@@ -151,7 +155,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
       {/* Actions */}
       <div className="research-dash-report-actions">
-        <Button variant="outline" size="md" onClick={onCopy}>
+        <Button variant="outline" size="md" disabled={actionLoading} onClick={handleCopy}>
           {getString('research-report-copy')}
         </Button>
         <Button variant="outline" size="md" onClick={onExport}>
@@ -181,7 +185,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           </span>
         )}
         {session.status === 'failed' && (
-          <Button variant="solid" size="md" onClick={onRetry}>
+          <Button variant="solid" size="md" disabled={actionLoading} onClick={handleRetry}>
             {getString('research-retry')}
           </Button>
         )}

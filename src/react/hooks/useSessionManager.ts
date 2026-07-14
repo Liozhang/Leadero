@@ -15,7 +15,7 @@ import {
   progressStepsAtom,
   addToastAtom,
 } from '../atoms/chat';
-import { executionStateAtom, statusBarAtom } from '../atoms/agent';
+import { executionStateAtom } from '../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../atoms/search';
 import {
@@ -120,7 +120,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const setActiveSession = useSetAtom(activeSessionIdAtom);
   const setActiveSoul = useSetAtom(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
-  const setStatusBar = useSetAtom(statusBarAtom);
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
   const setSearchResults = useSetAtom(searchResultsAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
@@ -229,31 +228,6 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     };
     check();
   }, [api]);
-
-  // Update status bar on session/messages change
-  useEffect(() => {
-    const update = async () => {
-      try {
-        const [costData, modelList] = await Promise.all([
-          api.cost.getTotal(activeSession),
-          api.model.list(),
-        ]);
-        const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
-        const modelId = lastAssistant?.metadata?.model || '';
-        // Try modelId first (React AITab), then id (legacy XUL prefs)
-        const model = modelList?.find?.((m: any) => m.modelId === modelId)
-          || modelList?.find?.((m: any) => m.id === modelId);
-
-        setStatusBar({
-          modelName: model?.name || modelId,
-          totalTokens: costData?.total || 0,
-        });
-      } catch (e) {
-        Zotero.debug('[Leadero] useSessionManager: update status bar failed: ' + e);
-      }
-    };
-    update();
-  }, [activeSession, messages.length, api, setStatusBar]);
 
   // Status bar error from progress events + compact feedback
   useEffect(() => {

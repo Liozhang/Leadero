@@ -17,6 +17,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Button from './Button';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 export interface ConfirmOptions {
   /** 弹窗标题（可选，无则不渲染 h3） */
@@ -111,6 +112,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps): React.ReactElement | null {
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -122,10 +125,16 @@ export function ConfirmDialog({
   }, [open, onConfirm, onCancel]);
   if (!open) return null;
   return (
-    <div className="leadero-dialog-overlay" onClick={onCancel}>
+    <div
+      className="leadero-dialog-overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
+    >
       <div
+        ref={dialogRef}
         className="leadero-dialog leadero-confirm-dialog"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title || message}
       >
         {title && <h3>{title}</h3>}
         <p>{message}</p>

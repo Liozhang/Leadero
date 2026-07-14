@@ -118,6 +118,11 @@ export class HubWindowBridge extends BaseWindowBridge {
   private cancelGeneration = -1;
   private _searchAbortSignal: Map<number, { aborted: boolean }> | null = null;
   private _searchIdCounter = 0;
+  // 同步守卫：防止 research.start / research.resume 在 engine.isRunning()
+  // 异步检查通过后、startPipeline 真正占用 engine 前的 TOCTOU 窗口内被重复触发
+  // （连点「开始」可能两次都通过 isRunning 检查，导致 activeResearchSessionId 被覆盖、
+  // 两个 pipeline 并发推送 progress）。在 start/resume 入口同步置 true，所有出口清 false。
+  private _researchInProgress = false;
 
   initialize(win: Window): void {
     super.initialize(win, 'hubBridge');  // 暴露 win.__hubBridge
@@ -146,6 +151,8 @@ export class HubWindowBridge extends BaseWindowBridge {
       this._searchAbortSignal = null;
     }
     this.cancelGeneration = this.buildGeneration;
+    this.activeResearchSessionId = null;
+    this._researchInProgress = false;
     super.destroy();
   }
 
@@ -220,59 +227,76 @@ export class HubWindowBridge extends BaseWindowBridge {
           const engine = await getEngine();
           const config = payload || {};
 
-          // Early reject if already running
-          if (engine.isRunning()) {
+          // Early reject if already running — 检查 engine 状态 + 本地同步守卫
+          // 双重判断：isRunning() 是异步 engine 内部状态，两个并发 start 请求可能
+          // 都通过它；_researchInProgress 是同步布尔，在 await 前立即置位，堵住 TOCTOU 窗口。
+          if (this._researchInProgress || engine.isRunning()) {
             this.sendNotifyToIframe('research.error', { sessionId: this.activeResearchSessionId, error: 'already_running' });
             result = { rejected: true };
             break;
           }
+          this._researchInProgress = true;
 
-          // Load preset lazily
-          const { researchTaskPreset } = await import('../../core/pipeline/presets/research-task');
+          // 守卫已置位：startPipeline 之前的任何 await 抛错（import/generateSessionId）
+          // 必须清除守卫，否则研究功能永久死锁（后续 start/resume 全被 already_running 拒绝）。
+          // fire-and-forget 的 .then/.catch 仅覆盖 startPipeline 本身。
+          try {
+            // Load preset lazily
+            const { researchTaskPreset } = await import('../../core/pipeline/presets/research-task');
 
-          // Generate sessionId upfront
-          const sessionId = engine.generateSessionId('research-task');
-          this.activeResearchSessionId = sessionId;
+            // Generate sessionId upfront
+            const sessionId = engine.generateSessionId('research-task');
+            this.activeResearchSessionId = sessionId;
 
-          // Respond immediately — progress and completion pushed via notify
-          this.sendResponse(id, { started: true, sessionId }, null, source);
+            // Respond immediately — progress and completion pushed via notify
+            this.sendResponse(id, { started: true, sessionId }, null, source);
 
-          // Fire-and-forget: run pipeline in background
-          engine.startPipeline(researchTaskPreset, config, (event: any) => {
-            if (event?.sessionId && !this.activeResearchSessionId) {
-              this.activeResearchSessionId = event.sessionId;
-            }
-            this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
-          }, sessionId).then((pipelineResult: any) => {
+            // Fire-and-forget: run pipeline in background
+            engine.startPipeline(researchTaskPreset, config, (event: any) => {
+              if (event?.sessionId && !this.activeResearchSessionId) {
+                this.activeResearchSessionId = event.sessionId;
+              }
+              this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
+            }, sessionId).then((pipelineResult: any) => {
+              this.activeResearchSessionId = null;
+              this._researchInProgress = false;
+
+              // C2: detect pipeline failure — engine catch returns rejected: true
+              // or data.error for runtime errors. Emit research.error (not completed).
+              if (pipelineResult?.rejected || pipelineResult?.data?.error) {
+                this.sendNotifyToIframe('research.error', {
+                  sessionId: pipelineResult?.sessionId || sessionId,
+                  error: pipelineResult?.data?.error || getString('research-pipeline-failed'),
+                });
+                return;
+              }
+
+              const report = extractReport(pipelineResult);
+              if (report?.fullContent) {
+                this.sendNotifyToIframe('research.completed', {
+                  sessionId: pipelineResult.sessionId,
+                  report,
+                });
+              } else {
+                // I2: no report + no error = pauseAfter triggered (phase with pauseAfter
+                // returned early) or empty result. Emit paused so UI doesn't show empty completed.
+                this.sendNotifyToIframe('research.paused', {
+                  sessionId: pipelineResult?.sessionId || sessionId,
+                });
+              }
+            }).catch((e: any) => {
+              this.activeResearchSessionId = null;
+              this._researchInProgress = false;
+              this.sendNotifyToIframe('research.error', { sessionId, error: toErrorMessage(e) || getString('research-pipeline-failed') });
+            });
+          } catch (prepErr: any) {
+            // startPipeline 前 await 失败：清除守卫，避免永久死锁
+            this._researchInProgress = false;
             this.activeResearchSessionId = null;
-
-            // C2: detect pipeline failure — engine catch returns rejected: true
-            // or data.error for runtime errors. Emit research.error (not completed).
-            if (pipelineResult?.rejected || pipelineResult?.data?.error) {
-              this.sendNotifyToIframe('research.error', {
-                sessionId: pipelineResult?.sessionId || sessionId,
-                error: pipelineResult?.data?.error || getString('research-pipeline-failed'),
-              });
-              return;
-            }
-
-            const report = extractReport(pipelineResult);
-            if (report?.fullContent) {
-              this.sendNotifyToIframe('research.completed', {
-                sessionId: pipelineResult.sessionId,
-                report,
-              });
-            } else {
-              // I2: no report + no error = pauseAfter triggered (phase with pauseAfter
-              // returned early) or empty result. Emit paused so UI doesn't show empty completed.
-              this.sendNotifyToIframe('research.paused', {
-                sessionId: pipelineResult?.sessionId || sessionId,
-              });
-            }
-          }).catch((e: any) => {
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe('research.error', { sessionId, error: toErrorMessage(e) || getString('research-pipeline-failed') });
-          });
+            this.sendNotifyToIframe('research.error', { sessionId: null, error: toErrorMessage(prepErr) || getString('research-pipeline-failed') });
+            result = { rejected: true };
+            break;
+          }
 
           return; // Skip unified sendResponse
         }
@@ -280,6 +304,7 @@ export class HubWindowBridge extends BaseWindowBridge {
           const sid = payload?.sessionId ?? this.activeResearchSessionId;
           if (!sid) { error = 'No active research session'; break; }
           this.activeResearchSessionId = null;
+          this._researchInProgress = false;
           const engine = await getEngine();
           await engine.cancel(sid);
           this.sendNotifyToIframe('research.paused', { sessionId: sid });
@@ -292,11 +317,13 @@ export class HubWindowBridge extends BaseWindowBridge {
 
           const engine = await getEngine();
 
-          if (engine.isRunning()) {
+          // 同 start：双重判断堵 TOCTOU（resume 也可能在 isRunning 异步窗口内被并发触发）
+          if (this._researchInProgress || engine.isRunning()) {
             this.sendNotifyToIframe('research.error', { sessionId: this.activeResearchSessionId, error: 'already_running' });
             result = { rejected: true };
             break;
           }
+          this._researchInProgress = true;
 
           this.activeResearchSessionId = sid;
 
@@ -308,6 +335,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             this.sendNotifyToIframe('research.progress', adaptProgressEvent(event));
           }).then((pipelineResult: any) => {
             this.activeResearchSessionId = null;
+            this._researchInProgress = false;
 
             // C2: detect resume failure (same as startPipeline)
             if (pipelineResult?.rejected || pipelineResult?.data?.error) {
@@ -330,6 +358,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             }
           }).catch((e: any) => {
             this.activeResearchSessionId = null;
+            this._researchInProgress = false;
             this.sendNotifyToIframe('research.error', { sessionId: sid, error: toErrorMessage(e) });
           });
 
@@ -842,43 +871,48 @@ export class HubWindowBridge extends BaseWindowBridge {
           this._searchAbortSignal.set(searchId, signal);
 
           const allArticles: any[] = [];
-          for (const src of sources) {
-            if (signal.aborted) break;
-            try {
-              const resp = await callSearchAPI(src, payload.query, payload.year, maxResults, {
-                author: payload.author,
-                journal: payload.journal,
-                sort: payload.sort || 'relevance',
-              });
-              if (resp?.articles) {
-                allArticles.push(...resp.articles);
-              }
-            } catch { /* skip failed source */ }
+          // try/finally 包裹整个搜索+去重+映射：deduplicateArticles / map 抛错时
+          // 也必须从 _searchAbortSignal Map 中删除本 searchId，否则 entry 永久残留
+          // （窗口长开 + 频繁异常时会累积；destroy 虽会 clear，但不依赖它兜底）。
+          try {
+            for (const src of sources) {
+              if (signal.aborted) break;
+              try {
+                const resp = await callSearchAPI(src, payload.query, payload.year, maxResults, {
+                  author: payload.author,
+                  journal: payload.journal,
+                  sort: payload.sort || 'relevance',
+                });
+                if (resp?.articles) {
+                  allArticles.push(...resp.articles);
+                }
+              } catch { /* skip failed source */ }
+            }
+
+            if (signal.aborted) {
+              result = { aborted: true };
+              break;
+            }
+
+            // Deduplicate by DOI, then title
+            const deduped = deduplicateArticles(allArticles);
+
+            // Map to UI-friendly format
+            result = deduped.slice(0, maxResults).map((a: any) => ({
+              title: a.title || '',
+              authors: a.authors || '',
+              journal: a.journal || '',
+              year: a.year ?? '',
+              doi: a.doi || '',
+              citationCount: a.citationCount ?? a.citations ?? 0,
+              pdfUrl: a.pdfUrl || a.pdf_url || '',
+              isOpenAccess: a.isOpenAccess || a.openAccess || false,
+              abstract: a.abstract || '',
+              source: a.source || '',
+            }));
+          } finally {
+            this._searchAbortSignal.delete(searchId);
           }
-
-          this._searchAbortSignal.delete(searchId);
-
-          if (signal.aborted) {
-            result = { aborted: true };
-            break;
-          }
-
-          // Deduplicate by DOI, then title
-          const deduped = deduplicateArticles(allArticles);
-
-          // Map to UI-friendly format
-          result = deduped.slice(0, maxResults).map((a: any) => ({
-            title: a.title || '',
-            authors: a.authors || '',
-            journal: a.journal || '',
-            year: a.year ?? '',
-            doi: a.doi || '',
-            citationCount: a.citationCount ?? a.citations ?? 0,
-            pdfUrl: a.pdfUrl || a.pdf_url || '',
-            isOpenAccess: a.isOpenAccess || a.openAccess || false,
-            abstract: a.abstract || '',
-            source: a.source || '',
-          }));
           break;
         }
         case 'literature.searchCancel': {

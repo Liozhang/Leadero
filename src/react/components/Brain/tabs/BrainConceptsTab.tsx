@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { toErrorMessage } from '../../../utils/error';
+import { useDialogFocus } from '../../../hooks/useDialogFocus';
 import { SearchableSelect } from '../../ui/SearchableSelect';
 import Button from '../../ui/Button';
 import ConfirmButton from '../../ui/ConfirmButton';
@@ -38,9 +40,17 @@ export function BrainConceptsTab(): React.ReactElement {
   const [showHidden, setShowHidden] = useState(false);
   const [detailTarget, setDetailTarget] = useState<any>(null);
   const [detailData, setDetailData] = useState<any>(null);
+  // 详情弹窗焦点管理（移入/Tab 陷阱/还原）
+  const detailDialogRef = useDialogFocus<HTMLDivElement>(!!detailTarget);
   const [detailLoading, setDetailLoading] = useState(false);
+  // 批量操作 loading + 错误反馈（原本静默吞错，用户不知道失败）
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const [loading, setLoading] = useState(false);
 
   const search = useCallback(async (q: string, d: string, p: number, fItemId?: number, fColId?: number, hidden?: boolean) => {
+    setLoading(true);
     try {
       const filters: Record<string, any> = {};
       if (d) filters.domain = d;
@@ -57,7 +67,9 @@ export function BrainConceptsTab(): React.ReactElement {
         setItems(result.items || []);
         setTotal(result.total || 0);
       }
-    } catch { /* silent */ }
+    } catch { /* silent */ } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -122,16 +134,26 @@ export function BrainConceptsTab(): React.ReactElement {
 
   const deleteSelected = async () => {
     if (selected.size === 0) return;
+    if (actionLoading) return;
+    setActionLoading(true);
+    setActionError(null);
     try {
       const res = await brainRequest<{ success: boolean }>('brain.deleteKnowledge', { ids: Array.from(selected) });
       if (res) {
         setSelected(new Set());
         search(query, domain, page, filterItemId, filterCollectionId, showHidden);
       }
-    } catch { /* silent */ }
+    } catch (e: any) {
+      setActionError(toErrorMessage(e) || getString('brain-stats-load-failed'));
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const exportSelected = async () => {
+    if (actionLoading) return;
+    setActionLoading(true);
+    setActionError(null);
     try {
       const ids = selected.size > 0 ? Array.from(selected) : undefined;
       const result = await brainRequest<any>('brain.exportKnowledge', { ids, format: 'json' });
@@ -145,7 +167,11 @@ export function BrainConceptsTab(): React.ReactElement {
         a.click();
         URL.revokeObjectURL(url);
       }
-    } catch { /* silent */ }
+    } catch (e: any) {
+      setActionError(toErrorMessage(e) || getString('brain-stats-load-failed'));
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   return (
@@ -217,6 +243,7 @@ export function BrainConceptsTab(): React.ReactElement {
             variant="outline"
             size="md"
             className="danger"
+            disabled={actionLoading}
             confirmMessage={getString('brain-remove-selected-confirm', { count: selected.size })}
             confirmLabel={getString('brain-remove-selected')}
             cancelLabel={getString('btn-cancel')}
@@ -224,15 +251,23 @@ export function BrainConceptsTab(): React.ReactElement {
           >
             {getString('brain-remove-selected')}
           </ConfirmButton>
-          <Button size="md" variant="outline" onClick={exportSelected}>
+          <Button size="md" variant="outline" disabled={actionLoading} onClick={exportSelected}>
             {getString('brain-export')}
           </Button>
           <span className="leadero-brain-flex-1" />
           <span className="leadero-brain-total-count">{getString('brain-total-count', { count: total })}</span>
         </div>
       )}
+      {actionError && (
+        <div className="leadero-brain-action-error" role="alert">
+          {actionError}
+          <button type="button" className="leadero-brain-action-error-dismiss" onClick={() => setActionError(null)}>×</button>
+        </div>
+      )}
 
-      {items.length === 0 ? (
+      {loading ? (
+        <EmptyState icon={<div className="leadero-spinner" />} />
+      ) : items.length === 0 ? (
         <EmptyState title={getString('brain-no-concepts')} desc={getString('brain-no-concepts-desc')} />
       ) : viewMode === 'card' ? (
         /* ── Card View ── */
@@ -312,8 +347,17 @@ export function BrainConceptsTab(): React.ReactElement {
 
       {/* ── Concept Detail Dialog ── */}
       {detailTarget && (
-        <div className="leadero-dialog-overlay" onClick={() => { setDetailTarget(null); setDetailData(null); }}>
-          <div className="leadero-dialog leadero-brain-detail-dialog" onClick={e => e.stopPropagation()}>
+        <div
+          className="leadero-dialog-overlay"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) { setDetailTarget(null); setDetailData(null); } }}
+        >
+          <div
+            ref={detailDialogRef}
+            className="leadero-dialog leadero-brain-detail-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={detailTarget.concept}
+          >
             <div className="leadero-brain-row-between">
               <h3 className="leadero-brain-flex-1">{detailTarget.concept}</h3>
               <Button variant="outline" className="leadero-brain-insights-tab" onClick={() => { setDetailTarget(null); setDetailData(null); }} title={getString('btn-close')}><XIconSvg size={ICON.sm} /></Button>

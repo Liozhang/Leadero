@@ -33,9 +33,10 @@ export function SimilarTab({
       <Button
         variant="solid"
         size="md"
+        disabled={isSearching}
         onClick={onFindSimilar}
       >
-        {getString('common-search')}
+        {isSearching ? getString('common-searching') : getString('common-search')}
       </Button>
 
       {isSearching ? (

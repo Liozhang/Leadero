@@ -26,7 +26,6 @@ export function ExtractionPanel({
   onSetResult,
 }: {
   stats: BrainStats;
-  onRefresh: () => void;
   status: ExtractionStatus;
   progress: ExtractionProgress;
   result: ExtractionResult | null;

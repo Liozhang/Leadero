@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { toErrorMessage } from '../../../utils/error';
 import Button from '../../ui/Button';
 import {
   brainRequest,
@@ -17,7 +18,6 @@ import EmptyState from '../../ui/EmptyState';
 export function BrainOverview({
   stats,
   onNavigate,
-  onRefresh,
   extractionStatus,
   extractionProgress,
   extractionResult,
@@ -27,7 +27,6 @@ export function BrainOverview({
 }: {
   stats: BrainStats | null;
   onNavigate: (v: ViewType) => void;
-  onRefresh: () => void;
   extractionStatus: ExtractionStatus;
   extractionProgress: ExtractionProgress;
   extractionResult: ExtractionResult | null;
@@ -96,7 +95,6 @@ export function BrainOverview({
 
       <ExtractionPanel
         stats={s}
-        onRefresh={onRefresh}
         status={extractionStatus}
         progress={extractionProgress}
         result={extractionResult}
@@ -117,6 +115,7 @@ export function BrainOverview({
 /** Inline list of the most recently extracted concepts. */
 function BrainRecentActivity(): React.ReactElement {
   const [concepts, setConcepts] = useState<any[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   useEffect(() => {
     (async () => {
       try {
@@ -127,10 +126,16 @@ function BrainRecentActivity(): React.ReactElement {
           pageSize: 8,
         });
         if (result?.items) setConcepts(result.items);
-      } catch { /* silent */ }
+      } catch (e: any) {
+        // 失败时显示错误而非伪装"暂无提取"，让用户知道是加载失败而非知识库为空
+        setLoadError(toErrorMessage(e) || getString('brain-stats-load-failed'));
+      }
     })();
   }, []);
 
+  if (loadError) {
+    return <EmptyState desc={loadError} />;
+  }
   if (concepts.length === 0) {
     return <EmptyState desc={getString('brain-no-extractions')} />;
   }

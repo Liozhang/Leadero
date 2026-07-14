@@ -35,6 +35,8 @@ interface ConfirmButtonProps {
   title?: string;
   /** 触发按钮 icon */
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | React.ReactElement;
+  /** 禁用触发按钮（异步进行中防重复点击） */
+  disabled?: boolean;
 }
 
 export function ConfirmButton({
@@ -49,6 +51,7 @@ export function ConfirmButton({
   size = 'md',
   title,
   icon,
+  disabled = false,
 }: ConfirmButtonProps): React.ReactElement {
   const confirm = useConfirm();
 
@@ -70,6 +73,7 @@ export function ConfirmButton({
       className={className}
       title={title}
       icon={icon}
+      disabled={disabled}
       onClick={handleClick}
     >
       {children}

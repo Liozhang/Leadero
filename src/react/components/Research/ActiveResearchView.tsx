@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-import { FlowCard, StageWall, ConfigCard, DetailPanel } from './active';
+import { FlowCard, StageWall } from './active';
 import Button from '../ui/Button';
 
 interface PhaseEventData {
@@ -51,6 +51,10 @@ interface ActiveResearchViewProps {
 export function ActiveResearchView({ session, isPaused, progress, warnings, onCancel, onResume }: ActiveResearchViewProps): React.ReactElement {
 
   const [warningsExpanded, setWarningsExpanded] = useState(false);
+  // cancel/resume 进行中禁用按钮，防重复点击触发后端竞态
+  const [actionLoading, setActionLoading] = useState(false);
+  const handleCancel = () => { if (actionLoading) return; setActionLoading(true); onCancel(); };
+  const handleResume = () => { if (actionLoading) return; setActionLoading(true); onResume(); };
 
   // 执行已用时间(每秒更新)— session.createdAt 来自 ResearchSessionSummary
   const [elapsedMs, setElapsedMs] = useState(() => Date.now() - session.createdAt);
@@ -83,18 +87,17 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
   const subIndex = phaseState.latestPhase?.subIndex;
 
   return (
-    <div className="research-dash-active">
-      <div className="research-dash-active-main">
-        {/* 现有：question / subtitle / elapsed */}
-        <div className="research-dash-active-question">{session.topicName || session.question}</div>
-        {session.topicName && session.question !== session.topicName && (
-          <div className="research-dash-active-subtitle">{session.question}</div>
-        )}
-        <div className="research-dash-elapsed" role="timer">
-          <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
-        </div>
+    <div className="research-dash-active-main">
+      {/* 现有：question / subtitle / elapsed */}
+      <div className="research-dash-active-question">{session.topicName || session.question}</div>
+      {session.topicName && session.question !== session.topicName && (
+        <div className="research-dash-active-subtitle">{session.question}</div>
+      )}
+      <div className="research-dash-elapsed" role="timer">
+        <span aria-hidden="true">{'⏱'}</span> {formatElapsed(elapsedMs)}
+      </div>
 
-        <FlowCard completedNames={phaseState.completedNames} activeName={phaseState.latestPhase?.name} />
+      <FlowCard completedNames={phaseState.completedNames} activeName={phaseState.latestPhase?.name} />
 
       <StageWall
         completedNames={phaseState.completedNames}
@@ -187,12 +190,6 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
       <div className="research-dash-close-hint">
         {getString('research-close-hint')}
       </div>
-      </div>
-
-      <aside className="research-dash-active-aside">
-        <DetailPanel session={session} elapsedLabel={formatElapsed(elapsedMs)} />
-        <ConfigCard session={session} />
-      </aside>
     </div>
   );
 }

@@ -442,21 +442,31 @@ export const researchTaskPreset: PipelinePreset = {
           }
 
           // CorrectionLoop (P2 #9): when reviewer says "revise" or "reject",
-          // generate a structured revision plan from the stored ReviewResult
-          // and append revision instructions to the review phase output.
-          // Basic version: no AI call, no phase rollback.
+          // generate a structured revision plan from the stored ReviewResult.
+          //
+          // FIX (#1): the revision prompt was previously appended to
+          // phaseOutputs['review'], leaking agent-internal "Revision Instructions"
+          // markdown into the user-facing final report. Since onPhaseComplete
+          // runs AFTER the review agent's final execute() (no further agent step
+          // consumes the instructions), appending them to the report body has no
+          // corrective effect — it only pollutes the output.
+          //
+          // Now the plan is stored in mutable._revisionPlan (debugging) and its
+          // human-readable form is stored in mutable._revisionInstructions,
+          // which buildResult surfaces as a WARNING (visible to the user via the
+          // warnings panel, not embedded in the report text).
           try {
             const { generateRevisionPlan, buildRevisionPrompt } = await import('../../../core/validation/CorrectionLoop');
             const crossReview = (state.mutable as any)._crossSoulReview;
             if (crossReview && (crossReview.overallAssessment === 'revise' || crossReview.overallAssessment === 'reject')) {
               const plan = generateRevisionPlan(crossReview);
               if (plan) {
-                const reviewOutput = state.phaseOutputs['review'];
-                if (typeof reviewOutput === 'string') {
-                  state.phaseOutputs['review'] = reviewOutput + '\n\n' + buildRevisionPrompt(plan);
-                }
                 // Store plan for buildResult / debugging consumption
                 (state.mutable as any)._revisionPlan = plan;
+                // Surface revision guidance as a user-visible warning instead of
+                // polluting the report body. buildResult merges _revisionInstructions
+                // into report.warnings / top-level warnings.
+                (state.mutable as any)._revisionInstructions = buildRevisionPrompt(plan);
               }
             }
           } catch (e) {
@@ -832,7 +842,13 @@ export const researchTaskPreset: PipelinePreset = {
     // Fallback content when review fails (mirrors Orchestrator.buildFallbackContent):
     //   1) section drafts → 2) evidence entries listing → 3) search queries log
     let effectiveContent = checkedContent;
+    // usedFallback tracks whether effectiveContent diverged from the verified
+    // review output. When true, `verify`'s counts (computed against rawContent)
+    // no longer match effectiveContent's citations, so confidence must be
+    // re-derived from effectiveContent (see FIX #3 below).
+    let usedFallback = false;
     if (!effectiveContent?.trim()) {
+      usedFallback = true;
       const draftNoteIds = (state.mutable._sectionDraftNoteIds || []) as number[];
       if (draftNoteIds.length > 0) {
         const drafts = Object.values(state.subTaskOutputs['section-writing'] || {}).filter(Boolean) as string[];
@@ -906,14 +922,50 @@ export const researchTaskPreset: PipelinePreset = {
     });
 
     // Confidence = fraction of citations without issues (Orchestrator parity).
-    // Use effectiveContent (post-verification + fallback) as the citation base —
-    // rawContent may be empty when review fails, making confidence incorrectly 0.
-    const confidence = calculateConfidence(
-      effectiveContent,
-      verify.invalidCount,
-      verify.unverifiedCount,
-      verify.lowSimCount,
-    );
+    //
+    // FIX (#3): previously this always used `verify`'s counts, which were
+    // computed against rawContent (the review output). When review failed and
+    // the fallback path supplied section drafts as effectiveContent, those
+    // counts were all 0 (rawContent was empty), so confidence became
+    // (N citations - 0) / N = 100% — a failing report showed perfect confidence.
+    //
+    // Now, when the fallback path was taken, re-run citation verification on
+    // effectiveContent so the invalid/unverified/lowSim counts match the
+    // content whose citations form the denominator.
+    let confidence: number | null;
+    if (usedFallback) {
+      const fallbackVerify = verifyCitations(effectiveContent, state);
+      // Re-verification strips invalid citations from effectiveContent; adopt
+      // the cleaned content so the saved report and bibliography are consistent
+      // with the confidence value.
+      effectiveContent = fallbackVerify.content;
+      confidence = calculateConfidence(
+        effectiveContent,
+        fallbackVerify.invalidCount,
+        fallbackVerify.unverifiedCount,
+        fallbackVerify.lowSimCount,
+      );
+      // Flag that this report was assembled from fallback content — the review
+      // phase did not produce a final merged report, so confidence reflects
+      // un-reviewed section drafts, not a vetted synthesis.
+      if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+      state.mutable._qualityWarnings.push(
+        getString('research-warning-fallback-report', {
+          args: {
+            invalid: fallbackVerify.invalidCount,
+            unverified: fallbackVerify.unverifiedCount,
+            lowSim: fallbackVerify.lowSimCount,
+          },
+        }),
+      );
+    } else {
+      confidence = calculateConfidence(
+        effectiveContent,
+        verify.invalidCount,
+        verify.unverifiedCount,
+        verify.lowSimCount,
+      );
+    }
 
     // Save report note with structured header (Orchestrator.saveReportNote parity).
     // Prefers subCollectionId (Evidence sub-collection) over the top-level output collection.
@@ -1026,6 +1078,19 @@ export const researchTaskPreset: PipelinePreset = {
       Zotero.debug(`[Leadero] research-task: BeliefRevisor failed (non-blocking): ${e}`);
     }
 
+    // ── Revision guidance from Cross-Soul review (FIX #1) ──
+    // _revisionInstructions was populated in the review phase onPhaseComplete
+    // when the peer-reviewer assessed 'revise' or 'reject'. Previously this
+    // text was appended to the report body (phaseOutputs['review']), leaking
+    // agent-internal "Revision Instructions" into the user-facing report. Now
+    // it is surfaced only as a warning so the user sees the review verdict
+    // without polluting the report content.
+    const revisionWarnings: string[] = [];
+    const revisionInstructions = (state.mutable as any)._revisionInstructions as string | undefined;
+    if (revisionInstructions?.trim()) {
+      revisionWarnings.push(revisionInstructions.trim());
+    }
+
     return {
       sessionId,
       pipelineType: 'research-task',
@@ -1051,6 +1116,7 @@ export const researchTaskPreset: PipelinePreset = {
             ...(state.mutable._evidenceErrors || []),
             ...hypothesisWarnings,
             ...beliefConflictWarnings,
+            ...revisionWarnings,
           ],
         },
       },
@@ -1063,6 +1129,7 @@ export const researchTaskPreset: PipelinePreset = {
         ...(state.mutable._evidenceErrors || []),
         ...hypothesisWarnings,
         ...beliefConflictWarnings,
+        ...revisionWarnings,
       ],
       completedAt: Date.now(),
     };

@@ -192,8 +192,6 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 - You are NOT allowed to output findings based solely on search snippets or your own knowledge.
 - You MUST read at least 1 source in full (via get-pdf-text or visit-webpage) before outputting your summary.
 - If you output findings without reading any source, your output will be REJECTED and discarded.
-5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then download-and-attach-pdf to download open-access PDFs
-6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
 
 ## Output Format
 When you have gathered sufficient evidence, output a structured summary:

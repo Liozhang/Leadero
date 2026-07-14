@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../utils/locale';
+import { formatCount } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
 import { bridgeRequest } from '../../utils/bridge';
 import {
@@ -70,6 +71,7 @@ export function BrainPane(): React.ReactElement {
         <div className="hub-brain-tabs" role="tablist">
           {NAV_ITEMS.map(item => (
             <button
+              type="button"
               key={item.id}
               className={`hub-brain-tab${view === item.id ? ' active' : ''}`}
               role="tab"
@@ -83,7 +85,7 @@ export function BrainPane(): React.ReactElement {
           <div className="hub-brain-tabs-spacer" />
           {stats && (
             <span className="hub-brain-tabs-stats">
-              {stats.totalKnowledge} {getString('brain-stats-concepts')} · {stats.totalRelations} {getString('brain-stats-relations')} · {Object.keys(stats.byDomain).length} {getString('brain-stats-domains')}
+              {formatCount(stats.totalKnowledge)} {getString('brain-stats-concepts')} · {formatCount(stats.totalRelations)} {getString('brain-stats-relations')} · {formatCount(Object.keys(stats.byDomain).length)} {getString('brain-stats-domains')}
             </span>
           )}
           {extractionStatus === 'running' && (
@@ -111,7 +113,6 @@ export function BrainPane(): React.ReactElement {
                 <BrainOverview
                   stats={stats}
                   onNavigate={setView}
-                  onRefresh={fetchStats}
                   extractionStatus={extractionStatus}
                   extractionProgress={extractionProgress}
                   extractionResult={extractionResult}

@@ -96,25 +96,6 @@ export interface ReviewCardState {
 }
 export const reviewCardStateAtom = atom<ReviewCardState | null>(null);
 
-/** Tool progress badges in status bar */
-export interface ToolBadge {
-  status: 'running' | 'complete' | 'failed';
-  detail: string;
-}
-export const toolProgressAtom = atom<Map<string, ToolBadge>>(new Map());
-
-/** Status bar display data */
-export interface StatusBarInfo {
-  modelName: string;
-  totalTokens: number;
-  /** Context usage warning (e.g. "context nearly full, consider /compact") */
-  contextWarning?: string;
-}
-export const statusBarAtom = atom<StatusBarInfo>({
-  modelName: '',
-  totalTokens: 0,
-});
-
 /** Undo stack state — depth and latest description, updated by progress events */
 export interface UndoState {
   depth: number;

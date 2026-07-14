@@ -38,7 +38,14 @@ function patentTools(): string[] {
  * read the same source of truth. Agents not listed here get no methodology.
  */
 const PRESET_METHODOLOGY_MAP: Record<string, string[]> = {
-  "writing-coach": ["polishing-core", "overclaim-checklist", "terminology-ledger"],
+  "writing-coach": [
+    "writing-drafting",
+    "polishing-core",
+    "overclaim-checklist",
+    "terminology-ledger",
+  ],
+  "peer-reviewer": ["review-core"],
+  "rebuttal-strategist": ["response-rebuttal"],
 };
 
 class AgentRouter {

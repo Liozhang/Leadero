@@ -88,6 +88,8 @@ export function useSemanticSearchState(): SemanticSearchState {
 
   // Build index state
   const [isBuilding, setIsBuilding] = useState(false);
+  // 重入守卫：build/rebuild 是重型 embedding 操作，防止按钮重复点击触发并发构建损坏索引
+  const isBuildingRef = useRef(false);
   const [buildProgress, setBuildProgress] = useState<{ current: number; total: number } | null>(null);
   const [buildResult, setBuildResult] = useState<string | null>(null);
 
@@ -139,6 +141,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       processed: number; skipped: number; errors: number; failedList?: string;
     }) => {
       setIsBuilding(false);
+      isBuildingRef.current = false;
       setBuildProgress(null);
       setBuildResult(getString('semantic-build-done', {
         args: { processed: r.processed, skipped: r.skipped, errors: r.errors },
@@ -148,6 +151,7 @@ export function useSemanticSearchState(): SemanticSearchState {
     });
     const unsubBuildError = bridge.on('semantic.buildError', (r: { error: string }) => {
       setIsBuilding(false);
+      isBuildingRef.current = false;
       setBuildProgress(null);
       setBuildResult(getString('semantic-build-failed', { args: { error: r.error.slice(0, 200) } }));
     });
@@ -186,6 +190,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       const now = Date.now();
       if (isBuilding && now - buildProgressAt.current > STALE_THRESHOLD_MS) {
         setIsBuilding(false);
+        isBuildingRef.current = false;
         setBuildProgress(null);
         setError(getString('semantic-build-failed', { args: { error: 'watchdog timeout' } }));
       }
@@ -280,6 +285,8 @@ export function useSemanticSearchState(): SemanticSearchState {
   }, []);
 
   const handleBuildIndex = useCallback(async () => {
+    if (isBuildingRef.current) return;
+    isBuildingRef.current = true;
     setIsBuilding(true);
     setBuildProgress(null);
     setBuildResult(null);
@@ -290,6 +297,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       await semanticRequest('semantic.buildIndex');
     } catch (e: unknown) {
       setIsBuilding(false);
+      isBuildingRef.current = false;
       setError(handleUiError(e, { silent: true }));
     }
   }, []);
@@ -299,6 +307,8 @@ export function useSemanticSearchState(): SemanticSearchState {
   }, []);
 
   const handleRebuildIndex = useCallback(async () => {
+    if (isBuildingRef.current) return;
+    isBuildingRef.current = true;
     setIsBuilding(true);
     setBuildProgress(null);
     setBuildResult(null);
@@ -309,6 +319,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       await semanticRequest('semantic.rebuildIndex');
     } catch (e: unknown) {
       setIsBuilding(false);
+      isBuildingRef.current = false;
       setError(handleUiError(e, { silent: true }));
     }
   }, []);

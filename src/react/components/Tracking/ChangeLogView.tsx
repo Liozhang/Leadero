@@ -11,8 +11,10 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
+import ErrorBanner from '../ui/ErrorBanner';
 import EmptyState from '../ui/EmptyState';
 import type { ItemChangeEvent, EnrichedTrackedItem } from '../../../types/tracking';
 
@@ -29,6 +31,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Mounted guard — prevent setState after unmount.
   const mountedRef = useRef(true);
@@ -54,6 +57,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const result = await trackRequest<{ items: ItemChangeEvent[]; total: number }>(
         'tracking.getAllEvents',
@@ -64,7 +68,9 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
         setEvents((prev) => page === 1 ? result.items : [...prev, ...result.items]);
         setTotal(result.total ?? 0);
       }
-    } catch { /* ignore */ }
+    } catch (e: any) {
+      if (mountedRef.current) setError(toErrorMessage(e) || getString('tracking-load-failed'));
+    }
     if (mountedRef.current) setLoading(false);
   }, [page]);
 
@@ -76,7 +82,10 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
       await trackRequest('tracking.markEventRead', { eventId });
       if (!mountedRef.current) return;
       setEvents((prev) => prev.map((ev) => (ev.id === eventId ? { ...ev, read: true } : ev)));
-    } catch { /* best-effort */ }
+    } catch (e: any) {
+      // 失败：恢复 UI 状态 + 提示（原本静默，用户不知道标记失败）
+      if (mountedRef.current) setError(toErrorMessage(e) || getString('tracking-mark-read-failed'));
+    }
     if (!mountedRef.current) return;
     setMarkingId(null);
   };
@@ -88,6 +97,9 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
       </div>
 
       <div className="tracking-content-area">
+        {error && (
+          <ErrorBanner message={error} onDismiss={() => setError(null)} />
+        )}
         {loading && events.length === 0 ? (
           <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
         ) : events.length === 0 ? (

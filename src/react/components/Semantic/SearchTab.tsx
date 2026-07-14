@@ -159,6 +159,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
         <ConfirmButton
           variant="outline"
           size="md"
+          disabled={isBuilding}
           confirmMessage={getString('semantic-build-confirm')}
           confirmLabel={getString('semantic-build-confirm-label')}
           cancelLabel={getString('btn-cancel')}
@@ -189,6 +190,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           <ConfirmButton
             variant="outline"
             size="md"
+            disabled={isBuilding}
             confirmMessage={getString('semantic-build-confirm')}
             confirmLabel={getString('semantic-rebuild-confirm-label')}
             cancelLabel={getString('btn-cancel')}

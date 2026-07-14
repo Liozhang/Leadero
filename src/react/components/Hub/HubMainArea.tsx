@@ -21,11 +21,11 @@ export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFun
   return (
     <main className="hub-main">
       <div className="hub-content">
-        {mounted.has('graph') && slot(func === 'graph', <GraphPane onSwitchFunc={onSwitchFunc} />)}
+        {mounted.has('graph') && slot(func === 'graph', <GraphPane onSwitchFunc={onSwitchFunc} isActive={func === 'graph'} />)}
         {mounted.has('search') && slot(func === 'search', <SearchPane />)}
         {mounted.has('research') && slot(func === 'research', <ResearchPane />)}
-        {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard /></div>)}
-        {mounted.has('following') && slot(func === 'following', <FollowingPane />)}
+        {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard isActive={func === 'stats'} /></div>)}
+        {mounted.has('following') && slot(func === 'following', <FollowingPane isActive={func === 'following'} />)}
         {mounted.has('brain') && slot(func === 'brain', <BrainPane />)}
       </div>
     </main>

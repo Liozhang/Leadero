@@ -83,9 +83,12 @@ const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
 interface Props {
   /** 切换 Hub 功能区（「在研究中打开」用）。 */
   onSwitchFunc?: (func: HubFunc) => void;
+  /** Hub keep-alive 下当前功能区是否激活（切回时自动刷新数据，避免看到旧图谱）。
+   *  独立窗口挂载时缺省 true。 */
+  isActive?: boolean;
 }
 
-export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
+export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.ReactElement {
   const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(() => new Set<GraphLayer>(['concept']));
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
@@ -174,6 +177,13 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
     void fetchData();
   }, [fetchData]);
 
+  // Hub keep-alive：切回图谱功能区时刷新数据（keep-alive 不卸载组件，
+  // activeLayers 不变则上面的 effect 不会重新触发，需独立信号）。
+  // reqIdRef 守卫保证若用户切走期间数据没变化也不会重复覆盖。
+  useEffect(() => {
+    if (isActive) void fetchData();
+  }, [isActive]);
+
   // 节点列表变化后清空选中：旧 id 可能不在新图里，避免详情面板悬空。
   // 以 nodes 引用为依赖（fetchData 保证新拓扑产生新数组引用）。
   useEffect(() => {
@@ -255,6 +265,15 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
         </button>
+        <button
+          type="button"
+          className="hub-graph-filter-btn"
+          aria-label={getString('btn-refresh')}
+          disabled={loading}
+          onClick={() => void fetchData()}
+        >
+          <Icon name="refresh" size={16} />
+        </button>
       </div>
 
       {layerErrors.length > 0 && (
@@ -304,13 +323,14 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                   <h4>{getString('hub-graph-info-related-nodes')}</h4>
                   <div className="hub-graph-info-related-list">
                     {relatedNodes.map(n => (
-                      <div
+                      <button
+                        type="button"
                         key={n.id}
                         className={`hub-graph-info-related-item${n.id === selectedNodeId ? ' active' : ''}`}
                         onClick={() => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
                       >
                         {n.label}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -364,6 +384,13 @@ export function GraphPane({ onSwitchFunc }: Props): React.ReactElement {
                 <span className="hub-graph-detail-layer">
                   {getString('hub-graph-layer-' + selectedNode.layer)}
                 </span>
+                {/* 窄屏浮层抽屉的关闭按钮（≤1024px 显示），点击清空选中 = 关闭浮层让出 canvas */}
+                <button
+                  type="button"
+                  className="hub-graph-detail-close"
+                  onClick={() => setSelectedNodeId(null)}
+                  aria-label={getString('hub-graph-info-close')}
+                >×</button>
               </div>
               <div className="hub-graph-detail-meta">
                 {selectedNode.confidence != null && (

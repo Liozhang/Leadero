@@ -11,6 +11,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { discRequest } from '../../utils/discoveryBridge';
 import { FREQ_TO_CRON } from '../../../core/discovery/frequencyConfig';
 import type { FollowFrequency } from '../../../types/discovery';
@@ -51,6 +52,8 @@ export const MiningConfigModal: React.FC<Props> = ({
   onConfigChanged,
 }) => {
   const [cfg, setCfg] = useState(() => parseDomainConfig(domainConfig));
+  // 焦点管理（父条件渲染控制显隐，mount 即打开）
+  const dialogRef = useDialogFocus<HTMLDivElement>(true);
   useEffect(() => { setCfg(parseDomainConfig(domainConfig)); }, [domainConfig]);
   const [configSaving, setConfigSaving] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -95,14 +98,23 @@ export const MiningConfigModal: React.FC<Props> = ({
   }, [domainId, domainConfig, onConfigChanged]);
 
   return (
-    <div className="leadero-dialog-overlay" onClick={onClose}>
-      <div className="leadero-dialog discovery-form-dialog" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="leadero-dialog-overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        ref={dialogRef}
+        className="leadero-dialog discovery-form-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={getString('discovery-mining-config-title')}
+      >
         {/* Header */}
         <div className="discovery-form-header">
           <span className="discovery-form-title">
             {getString('discovery-mining-config-title')}
           </span>
-          <button onClick={onClose} className="btn-close" title={getString('btn-close')}>×</button>
+          <button type="button" onClick={onClose} className="btn-close" title={getString('btn-close')}>×</button>
         </div>
 
         {/* Body */}

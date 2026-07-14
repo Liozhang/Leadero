@@ -9,6 +9,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { FormInput } from '../ui/FormInput';
 import { ENTITY_TYPES, ENTITY_EXTRA_FIELDS } from './constants';
 import type { DomainEntity, EntityType } from '../../../types/discovery';
@@ -64,6 +65,8 @@ const TRACKING_LABEL_KEYS: Record<EntityType, { orcid?: string; openalex_author?
 
 export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, onCancel }) => {
   const isEdit = !!entity;
+  // 父组件条件渲染控制显隐——mount 即打开，传 true
+  const dialogRef = useDialogFocus<HTMLDivElement>(true);
   const [entityType, setEntityType] = useState<EntityType>(entity?.entity_type || 'researcher');
   const [name, setName] = useState(entity?.name || '');
   const [description, setDescription] = useState(entity?.description || '');
@@ -290,8 +293,17 @@ export const ManualEntityForm: React.FC<Props> = ({ domainId, entity, onSave, on
   const extraFieldDefs = ENTITY_EXTRA_FIELDS[entityType] || [];
 
   return (
-    <div className="leadero-dialog-overlay">
-      <div className="leadero-dialog discovery-form-dialog" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="leadero-dialog-overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
+    >
+      <div
+        ref={dialogRef}
+        className="leadero-dialog discovery-form-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEdit ? getString('discovery-edit-entity') : getString('discovery-add-entity')}
+      >
         {/* Header */}
         <div className="discovery-form-header">
           <span className="discovery-form-title">

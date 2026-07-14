@@ -74,8 +74,11 @@ export function buildCitationUniverse(ctx: PhaseContext): string {
 /**
  * Lazy-init _evidenceChain on first access. Avoids needing a
  * pipeline init hook. Stored on state.mutable (Record<string, any>).
+ *
+ * Module-private: only linkClaimsToEvidence (below) calls this. Dropped the
+ * `export` since no external module consumes it.
  */
-export function ensureEvidenceChain(state: RunState): EvidenceChain {
+function ensureEvidenceChain(state: RunState): EvidenceChain {
   let chain = state.mutable._evidenceChain as EvidenceChain | undefined;
   if (!chain) {
     chain = new EvidenceChain();

@@ -14,6 +14,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { useDialogFocus } from '../../../hooks/useDialogFocus';
 import { getEntityTypeLabel } from '../../Discovery/constants';
 import type { GraphLayer, UnifiedGraphData } from './unifiedGraphTypes';
 import {
@@ -78,6 +79,9 @@ export function GraphFilterDialog({
   const [keywordInput, setKeywordInput] = useState(filter.keyword);
   const filterRef = useRef(filter);
   filterRef.current = filter;
+
+  // 焦点管理：打开移入、Tab 陷阱、关闭还原（WAI-ARIA modal 模式）
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
 
   // 快照：弹窗打开时保存当前 filter，Cancel 按钮还原到该快照
   const snapshotRef = useRef<GraphFilterState>(filter);
@@ -167,10 +171,16 @@ export function GraphFilterDialog({
   const paperActive = activeLayers.has('paper');
 
   return (
-    <div className="leadero-dialog-overlay" onClick={onClose}>
+    <div
+      className="leadero-dialog-overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div
+        ref={dialogRef}
         className="leadero-dialog discovery-form-dialog hub-graph-filter-dialog"
-        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={getString('hub-graph-filter-title')}
       >
         {/* Header */}
         <div className="discovery-form-header">
@@ -263,7 +273,7 @@ export function GraphFilterDialog({
                     min={fullRange[0]}
                     max={fullRange[1]}
                     value={range[0]}
-                    aria-label="year-min"
+                    aria-label={getString('hub-graph-filter-publication-year') + ' ' + range[0]}
                     onChange={e => setYearLo(Number(e.target.value))}
                   />
                   <input
@@ -271,7 +281,7 @@ export function GraphFilterDialog({
                     min={fullRange[0]}
                     max={fullRange[1]}
                     value={range[1]}
-                    aria-label="year-max"
+                    aria-label={getString('hub-graph-filter-publication-year') + ' ' + range[1]}
                     onChange={e => setYearHi(Number(e.target.value))}
                   />
                 </div>

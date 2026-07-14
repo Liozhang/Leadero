@@ -34,6 +34,7 @@ export function HubTopTabs({
     <div className="hub-functabs" role="tablist" onKeyDown={handleKeyDown}>
       {HUB_TAB_ORDER.map((f) => (
         <button
+          type="button"
           key={f}
           className={`hub-functab${active === f ? ' active' : ''}`}
           role="tab"

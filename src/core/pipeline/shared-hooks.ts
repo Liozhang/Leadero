@@ -295,6 +295,21 @@ export function createInvestigationHooks(options?: {
         parts.push(`Sub-types to look for: ${dimSubTypes}`);
       }
 
+      // Pre-search landscape (injected from afterInit pre-search results).
+      // Without this, the agent has no awareness of papers already discovered.
+      if (mutable.preSearchSummary) {
+        parts.push(
+          `\n## Pre-Search Landscape (auto-discovered)\n${mutable.preSearchSummary}`,
+        );
+      }
+
+      // Available evidence — papers/webpages already archived by pre-search or
+      // earlier phases. The agent can read these via get-pdf-text / get-annotations.
+      const manifest = (ctx.evidenceManifest as string | undefined)?.trim();
+      if (manifest) {
+        parts.push(`\n## Available Evidence\n${manifest.slice(0, 4000)}`);
+      }
+
       // Cross-dimension learnings feedback (structured format, exclude current dimension).
       // Only inject entries from *other* dimensions to avoid redundant hints.
       const currentDimIdx = (mutable._currentDimensionIndex as number) ?? -1;
@@ -344,8 +359,12 @@ export function createInvestigationHooks(options?: {
       } else {
         parts.push(
           "\nConduct a deep investigation into ONLY this dimension.",
-          "Read full papers, extract key findings, methods, and evidence.",
-          "Report your findings in structured markdown.",
+          "## Research Protocol (follow strictly)",
+          "1. FIRST: Use search-online-papers or search-web to find sources for this dimension",
+          "   (do NOT rely on your training data — all findings must come from actual sources)",
+          "2. THEN: Use get-pdf-text or visit-webpage to read the most relevant papers/pages",
+          "3. Extract structured evidence for each claim",
+          "4. Output your findings WITH the claim-evidence JSON block at the end",
         );
       }
 

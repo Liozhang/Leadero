@@ -53,7 +53,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         size="compact"
         className="research-dash-task-delete"
         title={getString('research-delete-session')}
-        confirmMessage={getString('research-delete-confirm')}
+        confirmMessage={getString(isRunning ? 'research-delete-running-confirm' : 'research-delete-confirm')}
         confirmLabel={getString('research-delete-session')}
         cancelLabel={getString('btn-cancel')}
         onConfirm={onDelete}

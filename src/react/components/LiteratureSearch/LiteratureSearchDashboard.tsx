@@ -59,6 +59,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
   const requestId = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
+  // 批量导入重入守卫：位置映射（keys[i]↔data[i]）要求单批顺序响应，并发批会错乱
+  const importingRef = useRef(false);
 
   // Clean up pending toast timer on unmount
   useEffect(() => {
@@ -277,6 +279,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   }, [showToast]);
 
   const handleBatchImport = useCallback(async () => {
+    if (importingRef.current) return;
+    importingRef.current = true;
     // Build key→article pairs for selected articles that have a DOI.
     // Order is preserved so response[i] maps back to keys[i].
     const keyArticlePairs = Array.from(selectedIds)
@@ -316,6 +320,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       showToast(getString('lit-batch-import-error', { args: { error: friendlyErrorMessage(toErrorMessage(e)) } }));
     } finally {
       setImportingIds(new Set());
+      importingRef.current = false;
     }
   }, [selectedIds, results, importResults, showToast]);
 
@@ -461,7 +466,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             <Button
               variant="solid"
               size="md"
-              disabled={selectedCount === 0}
+              disabled={selectedCount === 0 || importingIds.size > 0}
               onClick={handleBatchImport}
             >
               {getString('lit-import-selected', { args: { count: selectedCount } })}

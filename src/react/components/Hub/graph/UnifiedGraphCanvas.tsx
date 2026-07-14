@@ -27,6 +27,7 @@ import type {
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../../graphConstants';
 import { useForceGraphInteraction } from '../../../hooks/useForceGraphInteraction';
 import { getString } from '../../../utils/locale';
+import { formatCount } from '../../../utils/format';
 import type { FluentMessageId } from '../../../../../typings/i10n';
 import type {
   UnifiedGraphData,
@@ -99,7 +100,7 @@ function tooltipSubtitle(node: UnifiedGraphNode): string {
     case 'paper': {
       const parts: string[] = [];
       if (node.year) parts.push(String(node.year));
-      if (node.citationCount != null) parts.push(`cited ${node.citationCount}`);
+      if (node.citationCount != null) parts.push(`${getString('recommend-category-citations')} ${formatCount(node.citationCount)}`);
       return parts.join(' · ');
     }
     case 'cross': {
@@ -200,9 +201,9 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
       onMouseLeave={handleMouseUp}
     >
       <div className="hub-graph-zoom">
-        <button className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} onClick={() => zoomBy(1.2)}>+</button>
-        <button className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
-        <button className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} onClick={() => zoomBy(1.2)}>+</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
       </div>
 
       <svg

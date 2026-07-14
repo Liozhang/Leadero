@@ -9,6 +9,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../utils/locale';
+import { formatCount } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
 import { hubRequest } from '../../utils/hubBridge';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
@@ -30,7 +31,7 @@ function formatTime(ms: number): string {
 
 // ── Domain Following Section ─────────────────────────────────────
 
-function DomainFollowingSection(): React.ReactElement {
+function DomainFollowingSection({ isActive = true }: { isActive?: boolean }): React.ReactElement {
   const [domains, setDomains] = useState<ResearchDomain[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +52,9 @@ function DomainFollowingSection(): React.ReactElement {
   }, []);
 
   useEffect(() => { fetchDomains(); }, [fetchDomains]);
+
+  // Hub keep-alive：切回关注功能区时刷新领域列表
+  useEffect(() => { if (isActive) fetchDomains(); }, [isActive]);
 
   const toggleFollowing = useCallback(async (domain: ResearchDomain) => {
     const cfg = parseConfig(domain.config);
@@ -115,7 +119,7 @@ function DomainFollowingSection(): React.ReactElement {
                       <span>{getString('hub-following-last-mined')}: {formatTime(d.last_mining_at)}</span>
                     )}
                     {d.entityCount != null && (
-                      <span>{d.entityCount} {getString('hub-following-entities')}</span>
+                      <span>{formatCount(d.entityCount)} {getString('hub-following-entities')}</span>
                     )}
                   </div>
                   <div className="hub-following-card-actions">
@@ -145,15 +149,15 @@ function DomainFollowingSection(): React.ReactElement {
 
 // ── Main FollowingPane ──────────────────────────────────────────
 
-export function FollowingPane(): React.ReactElement {
+export function FollowingPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
   return (
     <div className="hub-following-pane">
-      <DomainFollowingSection />
+      <DomainFollowingSection isActive={isActive} />
       <div className="hub-following-divider">
         <span className="hub-following-divider-text">{getString('hub-following-section-relation')}</span>
       </div>
       <div className="hub-following-tracking-section">
-        <TrackingDashboard />
+        <TrackingDashboard isActive={isActive} />
       </div>
     </div>
   );

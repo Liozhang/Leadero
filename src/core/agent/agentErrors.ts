@@ -65,6 +65,10 @@ export function isRecoverableError(e: any): boolean {
   // Network errors — recoverable
   if (msg.includes("timeout") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("fetch failed")) return true;
 
+  // SDK / provider errors that may be transient
+  if (msg.includes("invalid json response")) return true;
+  if (msg.includes("failed to parse")) return true;
+
   // Server errors — 500/502/503 are potentially transient
   if (statusCode === 500 || statusCode === 502 || statusCode === 503) return true;
   if (msg.includes("500") || msg.includes("502") || msg.includes("503")) return true;

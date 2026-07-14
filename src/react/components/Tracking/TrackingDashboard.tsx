@@ -20,7 +20,7 @@ import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 
-export const TrackingDashboard: React.FC = () => {
+export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
   const [view, setView] = useState<'list' | 'changelog' | 'detail'>('list');
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [items, setItems] = useState<EnrichedTrackedItem[]>([]);
@@ -51,6 +51,11 @@ export const TrackingDashboard: React.FC = () => {
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
+
+  // Hub keep-alive：切回追踪功能区时刷新（独立窗口挂载时 isActive 缺省 true）
+  useEffect(() => {
+    if (isActive) fetchItems();
+  }, [isActive]);
 
   const handleSelectItem = useCallback((itemId: number) => {
     setError(null);
