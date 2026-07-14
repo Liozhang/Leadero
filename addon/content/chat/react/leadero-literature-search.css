@@ -111,7 +111,7 @@
 .leadero-root .lit-results-count {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .leadero-root .lit-results-actions {
@@ -210,7 +210,7 @@
 
 .leadero-root .lit-result-title {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   color: var(--accent-blue);
   line-height: 1.4;
@@ -247,12 +247,12 @@
 }
 
 .leadero-root .lit-result-if {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .leadero-root .lit-result-if strong {
   color: var(--fill-primary);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .leadero-root .lit-result-metrics {
@@ -321,7 +321,7 @@
   font-size: var(--text-2xs);
   padding: 1px var(--space-1-5);
   border-radius: var(--radius-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -351,7 +351,7 @@
 .leadero-root .lit-imported-badge {
   font-size: var(--text-sm);
   color: var(--accent-green);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -404,7 +404,7 @@
   color: var(--fill-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-1);
 }
 
@@ -483,8 +483,8 @@
 
 .leadero-root .leadero-spinner-sm {
   display: inline-block;
-  width: 12px;
-  height: 12px;
+  width: var(--spinner-size-sm);
+  height: var(--spinner-size-sm);
   border: 2px solid var(--fill-quarternary);
   border-top-color: var(--accent-caramel);
   border-radius: 50%;

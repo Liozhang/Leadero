@@ -101,7 +101,7 @@
 }
 
 .leadero-root .task-card-agent-name {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
 

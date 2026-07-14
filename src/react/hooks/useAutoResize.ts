@@ -5,7 +5,7 @@
 
 import { useCallback, type RefObject } from 'react';
 
-export function useAutoResize(maxHeight: number = 120) {
+export function useAutoResize(maxHeight: number = 200) {
   const resize = useCallback(
     (textarea: HTMLTextAreaElement | null) => {
       if (!textarea) return;

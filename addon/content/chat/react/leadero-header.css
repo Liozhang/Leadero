@@ -18,8 +18,8 @@
   background-color: var(--material-mix-quarternary);
   color: var(--fill-secondary);
   font-size: var(--text-xs);
-  line-height: 1.4;
-  max-width: 15.38rem;
+  line-height: var(--leading-tight);
+  max-width: var(--tooltip-max-width);
   word-wrap: break-word;
   pointer-events: none;
   border: 1px solid var(--fill-quarternary);

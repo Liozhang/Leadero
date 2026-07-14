@@ -20,8 +20,8 @@
   position: absolute;
   left: calc(-1 * var(--space-5) - 4px);
   top: 2px;
-  width: 8px;
-  height: 8px;
+  width: var(--dot-md);
+  height: var(--dot-md);
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -67,7 +67,7 @@
 
 .leadero-root .discovery-timeline-title {
   font-size: var(--text-base);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
   display: flex;
   align-items: center;
@@ -81,7 +81,7 @@
   background: var(--fill-senary);
   color: var(--fill-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: var(--tracking-wide);
 }
 
 .leadero-root .discovery-timeline-desc {

@@ -16,7 +16,9 @@
 
 .leadero-root .leadero-header-left {
   flex: 1;
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   column-gap: var(--space-4);
   row-gap: var(--space-3);
   align-items: center;
@@ -24,6 +26,8 @@
 
 .leadero-root .leadero-header-right {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   column-gap: var(--space-4);
   row-gap: var(--space-3);
   align-items: center;
@@ -41,6 +45,21 @@
 }
 .leadero-root .header-btn-label {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Narrow window: collapse header button labels to icons-only. Buttons retain
+   their title attributes for tooltip access, so no functionality is lost. */
+@media (max-width: 640px) {
+  .leadero-root .header-btn-label {
+    display: none;
+  }
+  .leadero-root .leadero-header-left,
+  .leadero-root .leadero-header-right {
+    column-gap: var(--space-1);
+  }
 }
 
 /* ==================== HomePage (vertically centered with spacers) ==================== */
@@ -85,7 +104,7 @@
 .leadero-root .leadero-no-model-banner-text {
   font-size: var(--text-xs);
   color: var(--fill-secondary);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
 }
 
 .leadero-root .leadero-no-model-banner-btn {
@@ -94,7 +113,7 @@
   align-items: center;
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
   background-color: var(--fill-senary);
   border: 1px solid var(--fill-quarternary);
@@ -128,7 +147,7 @@
 
 .leadero-root .leadero-greeting {
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-family: var(--font-display);
   text-align: center;
   padding: var(--space-2);
@@ -142,7 +161,7 @@
 }
 .leadero-root .leadero-tagline-text {
   font-size: var(--text-base);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
   letter-spacing: 0.5px;
 }
@@ -193,7 +212,7 @@
 
 .leadero-root .leadero-recent-chats-label {
   font-size: var(--text-2xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -206,7 +225,7 @@
   font-size: var(--text-2xs);
   color: var(--accent-blue);
   cursor: pointer;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .leadero-root .leadero-recent-chats-view-all:hover {

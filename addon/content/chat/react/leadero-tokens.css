@@ -60,9 +60,8 @@
   --radius-lg: 10px;
   --radius-input: 16px;
   --radius-xl: 20px;
-  /* Radius: semantic aliases for Hub cards/chips (aligns with design-preview) */
-  --radius-card: var(--radius-lg);   /* Hub 卡片圆角，10px，与 design-preview 对齐 */
-  --radius-chip: var(--radius-md);   /* Hub chip/badge 圆角，6px */
+  /* Radius: semantic aliases for cards/chips */
+  --radius-chip: var(--radius-md);   /* chip/badge 圆角，6px */
 
   /* ── Spacing: 4px grid (Apple HIG compatible) ── */
   --space-px: 1px;     /* sub-grid: optical alignment corrections */
@@ -101,6 +100,7 @@
   --shadow-md: 0 2px 12px rgba(0,0,0,0.07);
   --shadow-lg: 0 4px 24px rgba(0,0,0,0.09);
   --shadow-panel: -4px 0 32px rgba(0, 0, 0, 0.08);
+  --shadow-vignette: inset 0 0 80px 0 var(--fill-senary); /* academia edge-fade on force-graph canvases */
 
   /* ── Accent colors ── */
   --accent-blue: var(--color-blue-500);
@@ -113,7 +113,29 @@
   --accent-gold-bg: rgba(255, 215, 0, 0.15);
 
   /* ── Line-height ── */
-  --leading-normal: 1.5;
+  --leading-none: 1;          /* icons, numerals, single-line alignment */
+  --leading-tight: 1.4;       /* tooltips, badges, dense rows */
+  --leading-normal: 1.5;      /* body text, input, user bubble */
+  --leading-comfortable: 1.6; /* assistant long-form prose */
+  --leading-loose: 1.75;      /* bibliography, long reading passages */
+  --leading-code: 1.45;       /* code blocks */
+
+  /* ── Font-weight ── */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;  /* emphasis without bold: badges, tool names */
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;    /* headings, greetings */
+
+  /* ── Letter-spacing ── */
+  --tracking-tight: -0.3px;   /* large display headings (optical tightening) */
+  --tracking-normal: 0;
+  --tracking-wide: 0.5px;     /* uppercase labels, section headers */
+  --tracking-wider: 0.04em;   /* all-caps eyebrows */
+
+  /* ── Status / decorative dots ── */
+  --dot-sm: 6px;              /* inline confidence dots, status indicators */
+  --dot-md: 8px;              /* nav dots, activity dots */
+  --dot-lg: 10px;             /* timeline markers */
 
   /* ── Alias: legacy name → current token ── */
   --color-error: var(--accent-red);
@@ -219,8 +241,9 @@
   /* AI bubble (standalone window): derived from Zotero vars for auto dark-mode */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
   --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
-  /* User bubble: 极淡 accent tint（边界消融 #1，替代实心 accent 色块）*/
-  --user-bubble-bg: var(--accent-blue-bg);
+  /* User bubble: accent tint（替代实心 accent 色块，保持角色归属感）*/
+  --user-bubble-bg: var(--accent-blue-light);
+  --user-bubble-hover: var(--accent-blue-soft);
   --user-bubble-text: var(--fill-primary);
 
   /* ── Text on accent/solid backgrounds ── */
@@ -261,6 +284,10 @@
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
   --dash-nav-width: 220px;
   --dash-nav-min-width: 220px;
+  --nav-item-height: 32px;           /* standard clickable nav row height */
+  /* Detail panel (Pipeline right column, etc.) — wider than nav */
+  --dash-detail-width: 280px;
+  --dash-detail-min-width: 240px;
 
   /* ── Usage palette (bar segments & legend) ── */
   --usage-segment-input: #1a5276;
@@ -331,7 +358,7 @@
   --toast-max-width: 340px;
   --dropdown-min-width: 200px;
   --dropdown-max-height: 240px;
-  --heatmap-cell-width: 15px;
+  --heatmap-cell-size: 13px;
   --cm-domain-col-width: 80px;
   --cm-level-col-width: 60px;
   --list-max-height-sm: 200px;
@@ -417,7 +444,9 @@
   --scrollbar-thumb-hover: var(--fill-quarternary);
   --scrollbar-radius: 3px;
   /* Spinner */
-  --spinner-size: var(--icon-md);
+  --spinner-size-sm: 12px;              /* inline, in buttons/badges */
+  --spinner-size: var(--icon-md);       /* standard (16px) */
+  --spinner-size-lg: 32px;              /* full-area loading state */
   --spinner-border: var(--fill-quinary);
   --spinner-top: var(--accent-blue);
   /* Dialog */

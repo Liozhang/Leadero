@@ -17,7 +17,7 @@
 .leadero-root .leadero-brain-concept-card {
   position: relative;
   background: var(--material-sidepane);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
@@ -51,14 +51,14 @@
 
 .leadero-root .leadero-brain-concept-name {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
-  line-height: 1.3;
+  line-height: var(--leading-tight);
 }
 
 .leadero-root .leadero-brain-concept-level {
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   padding: var(--padding-btn-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
@@ -74,7 +74,7 @@
 .leadero-root .leadero-brain-concept-type,
 .leadero-root .cm-type {
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   padding: var(--padding-btn-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
@@ -95,7 +95,7 @@
 .leadero-root .leadero-brain-concept-desc {
   font-size: var(--text-base);
   color: var(--fill-secondary);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -156,7 +156,7 @@
 .leadero-root .leadero-brain-seed-chip.selected {
   background: var(--accent-caramel-light);
   color: var(--accent-caramel);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .leadero-root .leadero-brain-seed-chip.selected svg {
@@ -172,7 +172,7 @@
 .leadero-root .leadero-brain-seed-count {
   font-size: var(--text-xs);
   color: var(--accent-blue);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ── Chip Row (replaces inline flex styles) ── */
@@ -191,30 +191,30 @@
 
 .leadero-root .leadero-brain-digest-content {
   background: var(--material-sidepane);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   padding: var(--space-5);
-  line-height: 1.7;
+  line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h1 {
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   margin: 0 0 var(--space-3) 0;
   color: var(--fill-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h2 {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin: var(--space-4) 0 var(--space-3) 0;
   color: var(--fill-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h3 {
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   margin: var(--space-3) 0 var(--space-1) 0;
   color: var(--fill-primary);
 }
@@ -254,7 +254,7 @@
   gap: var(--space-3);
   padding: var(--space-1-5) var(--space-3);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -305,7 +305,7 @@
 
 .leadero-root .leadero-brain-cm-row .cm-name {
   flex: 1;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -331,7 +331,7 @@
 .leadero-root .leadero-brain-extraction-panel {
   margin-top: var(--space-4);
   background: var(--material-sidepane);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   padding: var(--space-4);
 }
 
@@ -345,7 +345,7 @@
 .leadero-root .leadero-brain-extraction-header h3 {
   margin: 0;
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
 
@@ -530,7 +530,7 @@
 
 .leadero-root .leadero-brain-relation-name {
   flex: 1;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
 }
 
@@ -578,7 +578,7 @@
   background: var(--material-sidepane);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--fill-secondary);
   max-height: 150px;
   overflow-y: auto;
@@ -586,7 +586,7 @@
 
 /* Detail dialog description (line-height: 1.6) */
 .leadero-root .leadero-brain-detail-desc {
-  line-height: 1.6;
+  line-height: var(--leading-comfortable);
 }
 
 /* Detail dialog keywords section */

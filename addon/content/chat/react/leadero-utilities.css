@@ -92,7 +92,7 @@
 .leadero-root .leadero-markdown {
   word-wrap: break-word;
   overflow-wrap: break-word;
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 .leadero-root .leadero-markdown > *:first-child {
   margin-top: 0 !important;
@@ -112,7 +112,7 @@
 .leadero-root .leadero-markdown h2 {
   margin-top: var(--space-6);
   margin-bottom: var(--space-4);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.25;
 }
 .leadero-root .leadero-markdown h3,
@@ -121,7 +121,7 @@
 .leadero-root .leadero-markdown h6 {
   margin-top: var(--space-6);
   margin-bottom: var(--space-4);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.25;
 }
 .leadero-root .leadero-markdown h1 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--fill-quinary); }
@@ -139,7 +139,7 @@
   overflow: auto;
   max-width: 100%;
   font-size: var(--text-xs);
-  line-height: 1.45;
+  line-height: var(--leading-code);
   border-radius: var(--radius-md);
 }
 .leadero-root .leadero-markdown pre code {
@@ -163,7 +163,7 @@
 }
 
 /* ── Bold/Italic/Strike — XUL-safe replacements ── */
-.leadero-root .leadero-markdown .md-bold { font-weight: 600; }
+.leadero-root .leadero-markdown .md-bold { font-weight: var(--font-weight-semibold); }
 .leadero-root .leadero-markdown .md-italic { font-style: italic; }
 .leadero-root .leadero-markdown .md-strike { text-decoration: line-through; }
 
@@ -247,7 +247,7 @@
   margin-bottom: var(--space-4);
 }
 .leadero-root .leadero-markdown table th {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   padding: var(--space-1-5) 13px;
   border: 1px solid var(--fill-quinary) !important;
 }
@@ -326,7 +326,7 @@
   font-size: var(--text-2xs);
   cursor: pointer;
   font-family: inherit;
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   transition: color var(--transition-fast);
 }
 .leadero-root .md-code-block-btn:hover {
@@ -338,11 +338,11 @@
   overflow-x: auto;
   max-width: 100%;
   font-size: 85%;
-  line-height: 1.45;
+  line-height: var(--leading-code);
   font-family: var(--font-mono);
   background-color: var(--fill-senary) !important;
   border: none !important;
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
   position: relative;
 }
 .leadero-root .md-code-block-pre code {

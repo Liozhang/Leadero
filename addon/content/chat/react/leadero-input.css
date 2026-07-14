@@ -27,7 +27,7 @@
 }
 .leadero-root .toast-visible { /* class kept for component API compat */ }
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary); }
-.leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: 500; white-space: nowrap; }
+.leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: var(--font-weight-medium); white-space: nowrap; }
 .leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
 .leadero-root .toast-close:hover { background-color: var(--fill-quinary); }
 .leadero-root .toast-info { background-color: var(--accent-blue-bg); }
@@ -59,15 +59,15 @@
 .leadero-root .tool-badge.tool-running { color: var(--accent-blue); }
 .leadero-root .tool-badge.tool-complete { color: var(--accent-green); }
 .leadero-root .tool-badge.tool-failed { color: var(--accent-red); }
-.leadero-root .tool-overflow { font-family: var(--font-sans); font-weight: 500; }
+.leadero-root .tool-overflow { font-family: var(--font-sans); font-weight: var(--font-weight-medium); }
 .leadero-root .status-meta { display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .status-model { color: var(--fill-secondary); font-weight: 500; }
+.leadero-root .status-model { color: var(--fill-secondary); font-weight: var(--font-weight-medium); }
 .leadero-root .status-tokens, .leadero-root .status-cost { color: var(--fill-tertiary); }
 /* ==================== Unified Input Area ==================== */
 /* Toolbar + ChatInput merged into one visual container */
 .leadero-root .leadero-input-area {
   flex-shrink: 0;
-  margin: var(--space-1-5) var(--space-2) var(--space-2);
+  margin: var(--space-1-5) 0 var(--space-2);
   padding: var(--space-2) var(--space-3) var(--space-3);
   display: flex;
   flex-direction: column;
@@ -102,13 +102,13 @@
   animation: leadero-fade-in 0.12s var(--ease-decelerate);
 }
 .leadero-root .toolbar-option-group {
-  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: 600;
+  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: 0.5px;
 }
 /* ===== Accordion header (clickable section toggle) ===== */
 .leadero-root .toolbar-accordion-header {
   display: flex; align-items: center; gap: var(--space-1);
-  padding: var(--space-1-5) var(--space-2); font-size: var(--text-2xs); font-weight: 600;
+  padding: var(--space-1-5) var(--space-2); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary); text-transform: uppercase; letter-spacing: 0.5px;
   cursor: pointer; border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -135,7 +135,7 @@
 }
 /* Sub-category label inside accordion body */
 .leadero-root .toolbar-option-subgroup {
-  padding: var(--space-0-5) var(--space-3); font-size: var(--text-2xs); font-weight: 500;
+  padding: var(--space-0-5) var(--space-3); font-size: var(--text-2xs); font-weight: var(--font-weight-medium);
   color: var(--fill-tertiary); letter-spacing: 0.3px;
 }
 @keyframes leadero-accordion-in {
@@ -147,7 +147,7 @@
   cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
 }
 .leadero-root .toolbar-option:hover { background-color: var(--fill-senary); }
-.leadero-root .toolbar-option.active { color: var(--accent-caramel); font-weight: 600; }
+.leadero-root .toolbar-option.active { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
 .leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: 0.6; }
 .leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
 .leadero-root .toolbar-option-disabled-tag {
@@ -166,8 +166,8 @@
 
 /* ==================== Toolbar Row (toolbar + model switch) ==================== */
 .leadero-root .leadero-toolbar-row {
-  display: flex; align-items: center; gap: var(--space-1); padding: 0 0 var(--space-1-5);
-  flex-shrink: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: 0 0 var(--space-1-5);
+  flex-shrink: 0; min-width: 0;
 }
 
 /* ==================== ModelQuickSwitch ==================== */
@@ -183,6 +183,7 @@
 .leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-loading); pointer-events: none; }
 .leadero-root .model-quick-switch-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; flex: 1;
 }
 .leadero-root .model-quick-switch-btn .expanded { transform: rotate(180deg); }
 .leadero-root .model-quick-switch-dropdown {
@@ -194,7 +195,7 @@
 }
 .leadero-root .model-quick-switch-group { /* no extra spacing */ }
 .leadero-root .model-quick-switch-group-label {
-  padding: var(--space-1) var(--space-2); font-size: var(--text-2xs); font-weight: 600;
+  padding: var(--space-1) var(--space-2); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: 0.5px;
 }
 .leadero-root .model-quick-switch-item {
@@ -204,7 +205,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .model-quick-switch-item:hover { background-color: var(--fill-senary); }
-.leadero-root .model-quick-switch-item.selected { color: var(--accent-caramel); font-weight: 500; }
+.leadero-root .model-quick-switch-item.selected { color: var(--accent-caramel); font-weight: var(--font-weight-medium); }
 .leadero-root .model-quick-switch-item-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -282,7 +283,7 @@
   outline: none;
   resize: none;
   padding: var(--space-3) var(--input-float-reserve) var(--space-3) var(--space-3);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   min-height: 66px;
   max-height: 200px;
   color: var(--fill-primary);
@@ -305,7 +306,7 @@
   flex-shrink: 0; width: 1.75rem; height: 1.75rem; display: flex; align-items: center;
   justify-content: center; border-radius: var(--radius-sm); color: var(--fill-tertiary);
   cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast);
-  position: relative; font: inherit; line-height: 1; color: inherit;
+  position: relative; font: inherit; line-height: var(--leading-none); color: inherit;
 }
 .leadero-root .attachment-btn:hover { background-color: var(--fill-quinary); color: var(--fill-secondary); }
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary); }
@@ -314,7 +315,7 @@
   position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
   padding: 0 3px; border-radius: 7px; background: var(--accent-caramel);
   color: var(--text-on-accent); font-size: var(--text-2xs); line-height: 14px; text-align: center;
-  font-weight: 600; pointer-events: none;
+  font-weight: var(--font-weight-semibold); pointer-events: none;
 }
 
 
@@ -324,7 +325,7 @@
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
               opacity var(--transition-normal); border: none;
-  font: inherit; line-height: 1; color: inherit;
+  font: inherit; line-height: var(--leading-none); color: inherit;
 }
 .leadero-root .send-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
 .leadero-root .send-btn:active { filter: brightness(0.9); transform: scale(0.95); }
@@ -460,7 +461,7 @@
 /* Overflow counter when >5 attachments */
 .leadero-root .overflow-chip {
   background-color: var(--fill-quinary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   cursor: default;
   font-size: var(--text-xs);
 }
@@ -512,7 +513,7 @@
 }
 
 .leadero-root .slash-menu-group-label {
-  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: 600;
+  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: 0.5px;
 }
 
@@ -543,7 +544,7 @@
   flex-shrink: 0; font-size: var(--text-base);
 }
 .leadero-root .slash-menu-item-label {
-  font-weight: 500; flex: 1;
+  font-weight: var(--font-weight-medium); flex: 1;
 }
 .leadero-root .slash-menu-item-desc {
   font-size: var(--text-2xs);
@@ -602,7 +603,7 @@
 .leadero-root .drag-drop-text {
   font-size: var(--text-xs);
   color: var(--accent-caramel);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 @keyframes leadero-drag-pulse {
@@ -696,7 +697,7 @@
 }
 .leadero-root .item-picker-title {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
 .leadero-root .item-picker-close {
@@ -786,7 +787,7 @@
 }
 .leadero-root .item-picker-item-title {
   font-size: var(--text-base);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -835,4 +836,17 @@
 .leadero-root .item-picker-btn.confirm:disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
+}
+
+/* ==================== Narrow window adjustments ==================== */
+/* At the chat window's min-width (600px), the toolbar row (toolbar + model
+   switch) is tight. Shrink the agent name and model switch caps so both can
+   coexist without the row overflowing. */
+@media (max-width: 640px) {
+  .leadero-root .toolbar-agent-name {
+    max-width: 80px;
+  }
+  .leadero-root .model-quick-switch-btn {
+    max-width: 120px;
+  }
 }

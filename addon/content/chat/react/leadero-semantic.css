@@ -17,7 +17,7 @@
 }
 
 .leadero-root .semantic-tabs .semantic-tab.active {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent-blue);
   background: var(--accent-blue-bg);
 }
@@ -128,7 +128,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   font-size: var(--text-base);
   margin-top: var(--space-1);
@@ -137,7 +137,7 @@
 .leadero-root .semantic-sort-select {
   font-family: var(--font-body);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   padding: var(--space-0-5) var(--space-1-5);
   width: auto;
   height: auto;
@@ -175,7 +175,7 @@
 
 .leadero-root .semantic-result-title {
   flex: 1;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-size: var(--text-base);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -198,7 +198,7 @@
 }
 
 .leadero-root .semantic-result-similarity {
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-family: var(--font-mono);
   font-size: var(--text-base);
   flex-shrink: 0;
@@ -232,7 +232,7 @@
 
 .leadero-root .semantic-onboarding-title {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   color: var(--leadero-brand);
 }
@@ -273,7 +273,7 @@
 }
 
 .leadero-root .semantic-duplicate-count {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-base);
 }
 
@@ -287,7 +287,7 @@
 }
 
 .leadero-root .semantic-duplicate-main {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-base);
   color: var(--accent-red);
 }

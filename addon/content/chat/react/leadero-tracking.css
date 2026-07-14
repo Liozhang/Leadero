@@ -36,7 +36,7 @@
 .leadero-root .tracking-header-title {
   flex: 1 1 auto;
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   letter-spacing: 0.01em;
   color: var(--leadero-brand);
@@ -68,7 +68,7 @@
 
 .leadero-root .tracking-target-card {
   background: var(--fill-quinary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   padding: var(--space-3) var(--space-3-5);
   cursor: pointer;
   transition: background var(--transition-fast);
@@ -87,7 +87,7 @@
 }
 .leadero-root .tracking-target-name {
   flex: 1 1 auto;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-sm);
   color: var(--fill-primary);
   overflow: hidden;
@@ -111,18 +111,18 @@
 .leadero-root .tracking-target-change {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary);
 }
 .leadero-root .tracking-target-weekly {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent-green);
 }
 .leadero-root .tracking-target-unread {
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-on-accent);
   background: var(--leadero-brand);
   padding: 0 var(--space-1);
@@ -166,7 +166,7 @@
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -190,7 +190,7 @@
   border-radius: var(--radius-xs);
   padding: var(--space-0-5) var(--space-2);
   font-size: var(--text-xs);
-  line-height: 1.2;
+  line-height: var(--leading-none);
   color: var(--fill-secondary);
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
@@ -207,7 +207,7 @@
 .leadero-root .tracking-card-delete-btn.confirming {
   color: var(--accent-red);
   background: var(--accent-red-bg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ─── Unread banner ─── */
@@ -222,7 +222,7 @@
 }
 .leadero-root .tracking-unread-text {
   color: var(--fill-primary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 /* ─── Success/error banner (delete + check feedback) ─── */
@@ -285,7 +285,7 @@
   margin: 0;
 }
 .leadero-root .tracking-freq-label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-sm);
   color: var(--fill-primary);
 }
@@ -311,13 +311,13 @@
   margin-bottom: var(--space-6);
   padding: var(--space-3-5) var(--space-4);
   background: var(--fill-quinary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }
 
 .leadero-root .tracking-section-title {
   margin: 0 0 var(--space-2-5);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
 
@@ -328,7 +328,7 @@
   margin: 0;
 }
 .leadero-root .tracking-overview-grid dt {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-xs);
   color: var(--fill-secondary);
 }
@@ -386,13 +386,13 @@
 
 .leadero-root .tracking-timeline-dot {
   flex: 0 0 auto;
-  width: 9px;
-  height: 9px;
+  width: var(--dot-md);
+  height: var(--dot-md);
   margin-top: 5px;
   border-radius: 50%;
   background: var(--fill-secondary);
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
 }
 .leadero-root .tracking-timeline-dot.major { background: var(--accent-red); }
 .leadero-root .tracking-timeline-dot.minor { background: var(--accent-caramel); }
@@ -464,7 +464,7 @@
   background: transparent;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
   cursor: pointer;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
@@ -488,7 +488,7 @@
   padding: 0;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent-blue);
   cursor: pointer;
   text-align: left;

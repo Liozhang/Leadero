@@ -27,7 +27,7 @@
 
 .leadero-root .discovery-header-title {
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   color: var(--leadero-brand);
   margin: 0;
@@ -74,13 +74,13 @@
 .leadero-root .discovery-content-area {
   flex: 1;
   overflow: auto;
-  padding: var(--space-3);
+  padding: var(--space-4);
 }
 
 /* ── Section heading ── */
 .leadero-root .discovery-section-heading {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   color: var(--fill-primary);
   margin-bottom: var(--space-2);

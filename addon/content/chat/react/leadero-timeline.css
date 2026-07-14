@@ -120,7 +120,7 @@
 .leadero-root .leadero-user-request {
   padding: var(--space-3);
   border: none;
-  border-radius: var(--radius-lg) var(--radius-sm) var(--radius-lg) var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
   background: var(--user-bubble-bg);
   color: var(--user-bubble-text);
   user-select: text;
@@ -168,7 +168,7 @@
   resize: vertical;
   font-family: inherit;
   font-size: var(--text-base);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   outline: none;
   box-sizing: border-box;
 }
@@ -179,7 +179,7 @@
 
 .leadero-root .leadero-model-response-content {
   font-size: var(--text-base);
-  line-height: 1.6;
+  line-height: var(--leading-comfortable);
   color: var(--fill-primary);
   user-select: text;
   word-wrap: break-word;
@@ -226,7 +226,7 @@
   transform: translateX(-50%);
   padding: var(--space-0-75) var(--space-2);
   font-size: var(--text-2xs);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   white-space: nowrap;
   color: var(--text-on-accent);
   background: var(--tooltip-bg);
@@ -289,15 +289,27 @@
   opacity: 1;
 }
 
-/* UserRequest content — white text on accent background */
+/* UserRequest content — primary text on light accent tint */
 .leadero-root .leadero-user-request-content {
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   user-select: text;
   overflow-wrap: break-word;
   word-break: break-word;
   min-width: 0;
   color: var(--user-bubble-text);
+}
+
+/* Neutralize GitHub markdown-body opaque backgrounds inside the user bubble so
+   the bubble's tint shows through uniformly (no white/gray patch over the tint).
+   github.css is injected after our stylesheets, but these scoped rules win on
+   specificity. Covers the container plus code blocks, inline code, and table rows. */
+.leadero-root .leadero-user-request-content .markdown-body,
+.leadero-root .leadero-user-request-content .markdown-body pre,
+.leadero-root .leadero-user-request-content .markdown-body code,
+.leadero-root .leadero-user-request-content .markdown-body table tr,
+.leadero-root .leadero-user-request-content .markdown-body table tr:nth-child(2n) {
+  background-color: transparent;
 }
 
 @keyframes leadero-shimmer {
@@ -317,7 +329,7 @@
   background-color: var(--accent-caramel);
   color: var(--text-on-accent);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   display: flex;
   align-items: center;
   justify-content: center;

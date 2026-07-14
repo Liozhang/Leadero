@@ -27,7 +27,7 @@
   gap: var(--space-1);
   padding: var(--space-2);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
   cursor: pointer;
   border: none;
@@ -51,11 +51,11 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1) var(--space-2);
-  min-height: 30px;
+  min-height: var(--nav-item-height);
   border-radius: var(--radius-md);
   cursor: pointer;
   font-size: var(--text-base);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
   border: none;
@@ -70,16 +70,16 @@
 }
 
 .leadero-root .discovery-nav-overview.active {
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-  font-weight: 600;
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ── Group label ── */
 .leadero-root .discovery-nav-group-label {
   font-size: var(--text-2xs);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
   color: var(--fill-tertiary);
   padding: var(--space-2) var(--space-2) var(--space-0-5);
 }
@@ -90,8 +90,8 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1) var(--space-2);
-  min-height: 28px;
-  border-radius: var(--radius-sm);
+  min-height: var(--nav-item-height);
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-size: var(--text-base);
   color: var(--fill-secondary);
@@ -108,15 +108,15 @@
 }
 
 .leadero-root .discovery-nav-item.active {
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-  font-weight: 600;
+  background: var(--accent-caramel-bg);
+  color: var(--accent-caramel);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ── Color dot ── */
 .leadero-root .discovery-nav-dot {
-  width: 8px;
-  height: 8px;
+  width: var(--dot-md);
+  height: var(--dot-md);
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
@@ -160,4 +160,12 @@
   background: var(--material-sidepane);
   z-index: var(--z-overlay);
   overflow-y: auto;
+}
+
+/* ==================== Responsive ==================== */
+@media (max-width: 1024px) {
+  .leadero-root .discovery-detail-nav {
+    width: 200px;
+    min-width: 200px;
+  }
 }

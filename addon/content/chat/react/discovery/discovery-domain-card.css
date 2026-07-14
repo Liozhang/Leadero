@@ -41,7 +41,7 @@
 
 .leadero-root .discovery-domain-name {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +127,7 @@
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-lg);
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.4;
 }
 
