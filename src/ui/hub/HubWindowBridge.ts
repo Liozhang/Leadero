@@ -128,6 +128,30 @@ export class HubWindowBridge extends BaseWindowBridge {
     super.initialize(win, 'hubBridge');  // 暴露 win.__hubBridge
   }
 
+  /**
+   * 通知 Hub iframe 切换激活的功能标签。
+   * 用于从外部（如 preferences 面板）打开 Hub 后直接跳转到指定标签。
+   * Hub iframe 端（HubRoot）监听 'hub.setActiveTab' notify 并调用 setFunc。
+   *
+   * 因 openHub 后 iframe 可能尚未加载完成（iframeWindow 未设置），
+   * 此方法会重试直到 iframe 就绪或超时（~3s）。
+   */
+  setActiveTab(tab: string): void {
+    const send = () => this.sendNotifyToIframe('hub.setActiveTab', { tab });
+    send(); // 立即尝试（覆盖 Hub 已打开的场景）
+    // iframe 刚打开时 iframeWindow 尚未就绪，重试几次确保送达
+    let attempts = 0;
+    const retry = () => {
+      if (this.destroyed || attempts++ >= 10) return;
+      if (!(this as any).iframeWindow) {
+        setTimeout(retry, 300);
+      } else {
+        send();
+      }
+    };
+    setTimeout(retry, 300);
+  }
+
   /** Override: throttle non-phase research.progress + semantic build/scan progress at 200ms */
   override sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
