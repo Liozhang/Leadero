@@ -233,13 +233,14 @@ function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onO
   if (match && match[2].startsWith('zotero://select?itemId=') && entry.itemId) {
     const text = match[1];
     return (
-      <span
+      <button
+        type="button"
         className="research-dash-bib-link"
         onClick={() => onOpenItem(entry.itemId!)}
         title={`itemId: ${entry.itemId}`}
       >
         {text}
-      </span>
+      </button>
     );
   }
 
