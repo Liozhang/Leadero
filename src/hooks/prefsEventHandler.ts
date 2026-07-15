@@ -118,8 +118,10 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
 
     case "openBrainDashboard": {
       try {
-        const { default: brainWindowManager } = await import("../ui/brain/BrainWindowManager");
-        await brainWindowManager.openBrain();
+        // Standalone Brain window removed — redirect to Hub (Brain tab).
+        // TODO(stage-6): add HubWindowBridge.setActiveTab('brain') for direct jump.
+        const { hubWindowManager } = await import("../ui/hub/HubWindowManager");
+        await hubWindowManager.openHub();
       } catch (e) {
         Zotero.debug(`[Leadero] openBrainDashboard failed: ${e}`);
         Services.prompt.alert(NULL_WIN, "Leadero", getString("pref-brain-dashboard-failed", { args: { error: String(e) } }));
@@ -128,8 +130,14 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
     }
 
     case "openTokenUsage": {
-      const { default: usageWindowManager } = await import("../ui/usage/UsageWindowManager");
-      await usageWindowManager.openUsage();
+      try {
+        // Standalone Usage window removed — redirect to Hub (Stats tab).
+        // TODO(stage-6): add HubWindowBridge.setActiveTab('stats') for direct jump.
+        const { hubWindowManager } = await import("../ui/hub/HubWindowManager");
+        await hubWindowManager.openHub();
+      } catch (e) {
+        Zotero.debug(`[Leadero] openTokenUsage failed: ${e}`);
+      }
       break;
     }
 
