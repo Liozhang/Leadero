@@ -22,6 +22,7 @@ import PipelineDashboard from './components/Pipeline/PipelineDashboard';
 import { CrossDomainPane } from './components/CrossDomain/CrossDomainPane';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
+import { ToastProvider } from './components/ui/Toast';
 import { loadKatexStyles } from './utils/loadKatexStyles';
 
 /* Bundle CSS as raw strings via webpack asset/source.
@@ -127,9 +128,11 @@ function mountDashboard(
   const wrapped = (
     <Provider store={store}>
       <ConfirmProvider>
-        <ErrorBoundary fallbackMessage={fallbackMessage}>
-          {element}
-        </ErrorBoundary>
+        <ToastProvider>
+          <ErrorBoundary fallbackMessage={fallbackMessage}>
+            {element}
+          </ErrorBoundary>
+        </ToastProvider>
       </ConfirmProvider>
     </Provider>
   );
@@ -191,7 +194,7 @@ function mountElement(container: HTMLElement, element: React.ReactNode, label: s
   }
 
   const store = getStore();
-  const wrapped = <Provider store={store}><ConfirmProvider>{element}</ConfirmProvider></Provider>;
+  const wrapped = <Provider store={store}><ConfirmProvider><ToastProvider>{element}</ToastProvider></ConfirmProvider></Provider>;
 
   try {
     const root = createRoot(container);
