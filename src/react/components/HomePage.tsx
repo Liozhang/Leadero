@@ -13,6 +13,7 @@ import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from '../utils/icons';
 import { ICON } from '../utils/iconSizes';
 import { getString } from '../utils/locale';
 import { useLeaderoAPI } from '../hooks/useLeaderoAPI';
+import Button from './ui/Button';
 import type { SendOptions } from '../../types/chat';
 
 interface HomePageProps {
@@ -101,13 +102,14 @@ const HomePage: React.FC<HomePageProps> = ({
             <div className="leadero-no-model-banner-text">
               {getString('no-model-banner-desc')}
             </div>
-            <button
-              className="leadero-no-model-banner-btn"
+            <Button
+              variant="outline"
+              size="md"
               type="button"
               onClick={openSettings}
             >
               {getString('no-model-banner-open-settings')}
-            </button>
+            </Button>
           </div>
         )}
 

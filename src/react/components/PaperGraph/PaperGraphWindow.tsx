@@ -15,6 +15,7 @@ import type { PaperGraphData } from '../../../core/citation/CitationGraphBuilder
 import { bridgeRequest } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
+import Button from '../ui/Button';
 
 type Status = 'idle' | 'building' | 'done' | 'error';
 
@@ -109,10 +110,9 @@ export function PaperGraphWindow({ seedItemId }: Props): React.ReactElement {
         <div className="leadero-pg-left-panel" />
         <div className="leadero-pg-graph-area" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div style={{ color: 'var(--accent-red)' }}>{error}</div>
-          <button className="leadero-pg-detail-btn leadero-pg-detail-btn-primary"
-            onClick={() => seedItemId && buildGraph(seedItemId)}>
-            {getString('btn-retry')}
-          </button>
+              <Button variant="outline" size="md" onClick={() => seedItemId && buildGraph(seedItemId)}>
+                {getString('btn-retry')}
+              </Button>
         </div>
         <div className="leadero-pg-right-panel leadero-scroll" />
       </div>

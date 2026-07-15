@@ -16,6 +16,7 @@ import { BrainInsightsTab } from './tabs/BrainInsightsTab';
 import { BrainLensTab } from './tabs/BrainLensTab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBoundary from '../ui/ErrorBoundary';
+import Button from '../ui/Button';
 
 /** Brain Dashboard: navigation shell + view switcher.
  *
@@ -97,13 +98,13 @@ export function BrainDashboard(): React.ReactElement {
             </EmptyState>
           ) : statsError ? (
             <EmptyState title={getString('brain-stats-load-failed')} desc={statsError}>
-              <button
-                type="button"
-                className="leadero-brain-retry-btn"
+              <Button
+                variant="outline"
+                size="md"
                 onClick={() => { setLoading(true); void fetchStats(); }}
               >
                 {getString('btn-retry')}
-              </button>
+              </Button>
             </EmptyState>
           ) : (
             <>

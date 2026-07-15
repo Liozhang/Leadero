@@ -11,6 +11,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { handleUiError } from "../../utils/errorHandler";
 import { getString } from "../../utils/locale";
 import { addToastAtom } from "../../atoms/chat";
+import Button from "../ui/Button";
 import { formatCategory } from "./categories";
 import type { Protocol, ProtocolStep } from "../../../core/protocol/types";
 
@@ -220,12 +221,13 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
         <div className="pipeline-error">
           {getString("pipeline-load-failed")}
         </div>
-        <button
+        <Button
+          variant="outline"
+          size="md"
           onClick={() => setRetryCount((c) => c + 1)}
-          className="pipeline-retry-btn"
         >
           {getString("btn-retry")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -313,9 +315,9 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
               );
             },
           )}
-          <button onClick={handleParamAdd} className="pipeline-add-btn">
+          <Button variant="outline" size="md" onClick={handleParamAdd} style={{ marginTop: 'var(--space-1)' }}>
             {getString("pipeline-add-param")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -353,9 +355,9 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
               </button>
             </div>
           ))}
-          <button onClick={handleStepAdd} className="pipeline-add-btn">
+          <Button variant="outline" size="md" onClick={handleStepAdd} style={{ marginTop: 'var(--space-1)' }}>
             {getString("pipeline-add-step")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -373,15 +375,16 @@ export default function ProtocolEditor({ protocolId, onSave }: Props) {
       </label>
 
       <div>
-        <button
+        <Button
+          variant="solid"
+          size="md"
           onClick={handleSave}
           disabled={saving}
-          className="pipeline-save-btn"
         >
           {saving
             ? getString("pipeline-saving")
             : getString("pipeline-save-with-snapshot")}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -178,6 +178,7 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
       <div className="usage-dashboard-tabs" role="tablist" aria-label={getString('usage-title')}>
         <Button
           variant="outline"
+          size="md"
           className={`usage-dashboard-tab ${dashboardTab === 'tokens' ? 'active' : ''}`}
           onClick={() => setDashboardTab('tokens')}
           role="tab"
@@ -187,6 +188,7 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
         </Button>
         <Button
           variant="outline"
+          size="md"
           className={`usage-dashboard-tab ${dashboardTab === 'reading' ? 'active' : ''}`}
           onClick={() => setDashboardTab('reading')}
           role="tab"
@@ -196,6 +198,7 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
         </Button>
         <Button
           variant="outline"
+          size="md"
           className={`usage-dashboard-tab ${dashboardTab === 'profile' ? 'active' : ''}`}
           onClick={() => setDashboardTab('profile')}
           role="tab"

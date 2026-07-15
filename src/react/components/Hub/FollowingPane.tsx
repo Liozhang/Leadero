@@ -14,6 +14,7 @@ import { toErrorMessage } from '../../utils/error';
 import { hubRequest } from '../../utils/hubBridge';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
 import ErrorBanner from '../ui/ErrorBanner';
+import Button from '../ui/Button';
 import { freqToCronOrDefault } from '../../../core/discovery/frequencyConfig';
 import type { ResearchDomain, DomainConfig } from '../../../types/discovery';
 
@@ -85,7 +86,7 @@ function DomainFollowingSection({ isActive = true }: { isActive?: boolean }): Re
     <section className="hub-following-domain-section">
       <div className="hub-following-section-header">
         <h3>{getString('hub-following-domains')}</h3>
-        <button className="sb-refresh" aria-label={getString('btn-refresh')} title={getString('btn-refresh')} onClick={fetchDomains}>↻</button>
+        <Button variant="ghost" size="compact" aria-label={getString('btn-refresh')} title={getString('btn-refresh')} onClick={fetchDomains}>↻</Button>
       </div>
       {error && (
         <ErrorBanner message={error} onDismiss={() => setError(null)} />
@@ -123,9 +124,10 @@ function DomainFollowingSection({ isActive = true }: { isActive?: boolean }): Re
                     )}
                   </div>
                   <div className="hub-following-card-actions">
-                    <button
+                    <Button
                       type="button"
-                      className="hub-flow-btn"
+                      variant="outline"
+                      size="md"
                       disabled={togglingId === d.id}
                       aria-busy={togglingId === d.id}
                       onClick={() => toggleFollowing(d)}
@@ -135,7 +137,7 @@ function DomainFollowingSection({ isActive = true }: { isActive?: boolean }): Re
                         : isFollowing
                           ? getString('hub-following-toggle-off')
                           : getString('hub-following-toggle-on')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               );

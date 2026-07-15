@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { useCrossDomain } from '../../hooks/useCrossDomain';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 
 export function ProblemInputView() {
   const { createSession, startAnalysis } = useCrossDomain();
@@ -65,13 +66,14 @@ export function ProblemInputView() {
           />
         </div>
       </div>
-      <button
-        className="leadero-cd-submit-btn"
+      <Button
+        variant="solid"
+        size="md"
         onClick={handleSubmit}
         disabled={!problem.trim()}
       >
         {getString('cd-submit-btn')}
-      </button>
+      </Button>
     </div>
   );
 }

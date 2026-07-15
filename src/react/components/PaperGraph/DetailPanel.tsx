@@ -7,6 +7,7 @@
 import React, { useMemo } from 'react';
 import type { PaperNode } from '../../../core/citation/CitationGraphBuilder';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 
 interface Props {
   node: PaperNode | null;
@@ -77,9 +78,9 @@ export function DetailPanel({ node, onOpenItem }: Props): React.ReactElement {
         )}
 
         <div className="leadero-pg-detail-actions">
-          <button className="leadero-pg-detail-btn leadero-pg-detail-btn-primary" onClick={() => onOpenItem(node.id)}>
+          <Button variant="solid" size="md" onClick={() => onOpenItem(node.id)}>
             {getString('pg-detail-open-in-zotero')}
-          </button>
+          </Button>
           {doi && (
             <a className="leadero-pg-detail-btn leadero-pg-detail-btn-secondary"
               href={`https://doi.org/${doi}`}

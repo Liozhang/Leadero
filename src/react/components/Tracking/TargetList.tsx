@@ -163,24 +163,26 @@ export const TargetList: React.FC<Props> = ({
                       <span className={`tracking-status-badge ${statusClass}`}>
                         {getStatusLabel(isActive)}
                       </span>
-                      <button
-                        className="tracking-card-action-btn"
+                      <Button
+                        variant="ghost"
+                        size="compact"
                         title={!isActive ? getString('tracking-resume') : getString('action-pause')}
                         aria-label={!isActive ? getString('tracking-resume') : getString('action-pause')}
                         onClick={(e) => handleToggle(e, t)}
                         disabled={togglingId === String(t.itemId)}
                       >
                         {!isActive ? <Icon name="play" /> : <Icon name="pause" />}
-                      </button>
-                      <button
-                        className="tracking-card-action-btn"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="compact"
                         title={getString('tracking-check-now')}
                         aria-label={getString('tracking-check-now')}
                         onClick={(e) => handleCheckNow(e, t)}
                         disabled={checkingId === String(t.itemId)}
                       >
                         <Icon name="refresh" />
-                      </button>
+                      </Button>
                       {onDeleteTarget && (
                         <ConfirmButton
                           variant="ghost"

@@ -24,6 +24,7 @@ import { GraphFilterDialog } from './graph/GraphFilterDialog';
 import { applyGraphFilter, DEFAULT_FILTER, isDefaultFilter, type GraphFilterState } from './graph/graphFilter';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import Button from '../ui/Button';
 import {
   brainToUnified,
   paperToUnified,
@@ -285,14 +286,14 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
               onDismiss={() => setLayerErrors(prev => prev.filter(l => l !== layer))}
             />
           ))}
-          <button
-            type="button"
-            className="hub-flow-btn"
-            onClick={() => void fetchData()}
-            style={{ alignSelf: 'flex-start' }}
-          >
-            {getString('btn-retry')}
-          </button>
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={() => void fetchData()}
+              >
+                {getString('btn-retry')}
+              </Button>
         </div>
       )}
 
@@ -304,12 +305,13 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
             <>
               <div className="hub-graph-info-header">
                 <span className="hub-graph-info-label">{selectedNode.label}</span>
-                <button
+                <Button
                   type="button"
-                  className="hub-graph-info-close"
+                  variant="ghost"
+                  size="compact"
                   onClick={() => setSelectedNodeId(null)}
                   aria-label={getString('hub-graph-info-close')}
-                >×</button>
+                >×</Button>
               </div>
               <div className="hub-graph-info-meta">
                 <span>{getString('hub-graph-layer-' + selectedNode.layer)}</span>
@@ -362,14 +364,14 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                 title={getString('hub-graph-empty')}
                 desc={getString('hub-graph-empty-desc')}
               >
-                <button
+                <Button
                   type="button"
-                  className="hub-flow-btn"
+                  variant="outline"
+                  size="md"
                   onClick={() => onSwitchFunc?.('brain')}
-                  style={{ marginTop: 'var(--space-3)' }}
                 >
                   {getString('hub-graph-empty-cta')}
-                </button>
+                </Button>
               </EmptyState>
             </div>
           )}
@@ -385,12 +387,14 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   {getString('hub-graph-layer-' + selectedNode.layer)}
                 </span>
                 {/* 窄屏浮层抽屉的关闭按钮（≤1024px 显示），点击清空选中 = 关闭浮层让出 canvas */}
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="compact"
                   className="hub-graph-detail-close"
                   onClick={() => setSelectedNodeId(null)}
                   aria-label={getString('hub-graph-info-close')}
-                >×</button>
+                >×</Button>
               </div>
               <div className="hub-graph-detail-meta">
                 {selectedNode.confidence != null && (

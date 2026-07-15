@@ -5,6 +5,7 @@
 import React from 'react';
 import { CrossDomainCandidate } from '../../../types/crossdomain';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 
 interface Props {
   candidate: CrossDomainCandidate;
@@ -62,9 +63,9 @@ export function CandidateCard({ candidate, onSaveEntity }: Props) {
       )}
 
       {onSaveEntity && !candidate.savedAsEntity && (
-        <button className="leadero-cd-save-entity-btn" onClick={() => onSaveEntity(candidate.id)}>
+        <Button variant="outline" size="md" onClick={() => onSaveEntity(candidate.id)}>
           {getString('cd-save-entity')}
-        </button>
+        </Button>
       )}
       {candidate.savedAsEntity && (
         <span className="leadero-cd-saved-label">{getString('cd-saved')}</span>

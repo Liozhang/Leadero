@@ -386,17 +386,6 @@
   text-decoration: underline;
 }
 
-.leadero-root.leadero-cd-pane .leadero-cd-save-entity-btn {
-  margin-top: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--accent-blue);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--accent-blue);
-  font-size: var(--text-2xs);
-  cursor: pointer;
-}
-
 .leadero-root.leadero-cd-pane .leadero-cd-saved-label {
   margin-top: var(--space-2);
   font-size: var(--text-2xs);

@@ -11,6 +11,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { handleUiError } from "../../utils/errorHandler";
 import { getString } from "../../utils/locale";
 import { addToastAtom } from "../../atoms/chat";
+import Button from "../ui/Button";
 import { formatCategory } from "./categories";
 import type { Pipeline } from "../../../core/protocol/types";
 import type { ParsedPipeline } from "../../../core/protocol/MarkdownPipelineParser";
@@ -147,12 +148,13 @@ export default function PipelineEditor({ pipelineId, protocolNameById, onSave }:
         <div className="pipeline-error">
           {getString("pipeline-load-failed")}
         </div>
-        <button
+        <Button
+          variant="outline"
+          size="md"
           onClick={() => setRetryCount((c) => c + 1)}
-          className="pipeline-retry-btn"
         >
           {getString("btn-retry")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -248,15 +250,16 @@ export default function PipelineEditor({ pipelineId, protocolNameById, onSave }:
       </div>
 
       <div>
-        <button
+        <Button
+          variant="solid"
+          size="md"
           onClick={handleSave}
           disabled={saving}
-          className="pipeline-save-btn"
         >
           {saving
             ? getString("pipeline-saving")
             : getString("pipeline-save-with-snapshot")}
-        </button>
+        </Button>
       </div>
     </div>
   );

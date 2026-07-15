@@ -6,6 +6,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useCrossDomain } from '../../hooks/useCrossDomain';
 import { AnalysisReportView } from './AnalysisReportView';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 
 export function DiscussionView() {
   const { messages, sendMessage, currentSessionId } = useCrossDomain();
@@ -57,9 +58,9 @@ export function DiscussionView() {
             rows={2}
             disabled={isSending}
           />
-          <button onClick={handleSend} disabled={!input.trim() || isSending}>
+          <Button variant="solid" size="md" onClick={handleSend} disabled={!input.trim() || isSending}>
             {getString('cd-discussion-send')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

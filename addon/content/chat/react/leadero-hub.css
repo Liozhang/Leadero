@@ -288,21 +288,6 @@
   line-height: var(--leading-normal);
 }
 
-.leadero-root .hub-graph-info-close {
-  background: transparent;
-  border: none;
-  color: var(--fill-tertiary);
-  cursor: pointer;
-  font-size: var(--text-md);
-  padding: 0;
-  line-height: var(--leading-none);
-  flex-shrink: 0;
-}
-
-.leadero-root .hub-graph-info-close:hover {
-  color: var(--fill-primary);
-}
-
 .leadero-root .hub-graph-info-meta {
   display: flex;
   flex-wrap: wrap;
@@ -800,23 +785,6 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   flex-shrink: 0;
-}
-
-/* sb-head 刷新按钮（DomainSidebar 共用 sb-head 右侧图标按钮） */
-.leadero-root .sb-refresh {
-  background: transparent;
-  border: none;
-  color: var(--fill-tertiary);
-  cursor: pointer;
-  font-size: var(--text-base);
-  padding: var(--space-0-5);
-  border-radius: var(--radius-xs);
-  transition: color var(--transition-fast), background var(--transition-fast);
-}
-
-.leadero-root .sb-refresh:hover {
-  color: var(--fill-primary);
-  background: var(--fill-quinary);
 }
 
 /* ==================== Stats Pane（P4a：整体复用 UsageDashboard） ==================== */

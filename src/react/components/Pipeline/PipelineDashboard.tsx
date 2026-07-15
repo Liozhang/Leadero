@@ -20,6 +20,7 @@ import PipelineEditor from "./PipelineEditor";
 import DetailPanel from "./DetailPanel";
 import EmptyState from "../ui/EmptyState";
 import ErrorBoundary from "../ui/ErrorBoundary";
+import Button from "../ui/Button";
 import { buildReverseRefs } from "./relationTree";
 import type { Protocol, Pipeline } from "../../../core/protocol/types";
 
@@ -157,9 +158,9 @@ export default function PipelineDashboard(): React.ReactElement {
           {error && (
             <div className="pipeline-error-row">
               <div className="pipeline-error">{error}</div>
-              <button onClick={refresh} className="pipeline-retry-btn">
+              <Button variant="outline" size="md" onClick={refresh}>
                 {getString("btn-retry")}
-              </button>
+              </Button>
             </div>
           )}
 
