@@ -42,6 +42,7 @@ export function ProblemInputView() {
           <label>{getString('cd-domain-label')}</label>
           <input
             type="text"
+            className="leadero-form-input"
             value={domain}
             onChange={e => setDomain(e.target.value)}
             placeholder={getString('cd-domain-placeholder')}
@@ -50,6 +51,7 @@ export function ProblemInputView() {
         <div className="leadero-cd-field">
           <label>{getString('cd-constraints-label')}</label>
           <textarea
+            className="leadero-form-textarea"
             value={constraints}
             onChange={e => setConstraints(e.target.value)}
             placeholder={getString('cd-constraints-placeholder')}
@@ -60,6 +62,7 @@ export function ProblemInputView() {
           <label>{getString('cd-goal-label')}</label>
           <input
             type="text"
+            className="leadero-form-input"
             value={goal}
             onChange={e => setGoal(e.target.value)}
             placeholder={getString('cd-goal-placeholder')}

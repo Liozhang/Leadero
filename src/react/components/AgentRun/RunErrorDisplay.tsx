@@ -8,6 +8,7 @@ import { errorExpandedAtom } from '../../atoms/messageUIState';
 import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
+import Button from '../ui/Button';
 
 interface RunErrorDisplayProps {
   messageId: string;
@@ -33,8 +34,9 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
 
   return (
     <div className="run-error-display">
-      <button
-        className="run-error-header variant-ghost-secondary"
+      <Button
+        variant="ghost-secondary"
+        className="run-error-header"
         onClick={toggle}
       >
         <span className="run-error-icon">
@@ -44,19 +46,20 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
         <span className={`run-error-chevron${isExpanded ? ' expanded' : ''}`}>
           <ChevronDownIcon size={ICON.sm} />
         </span>
-      </button>
+      </Button>
 
       {isExpanded && (
         <div className="run-error-content">
           <p className="run-error-message">{friendlyErrorMessage(message)}</p>
           {isLastRun && onRetry && (
             <div className="run-error-actions">
-              <button
-                className="variant-surface has-text"
+              <Button
+                variant="surface"
+                size="md"
                 onClick={onRetry}
               >
                 {getString('btn-retry')}
-              </button>
+              </Button>
             </div>
           )}
         </div>

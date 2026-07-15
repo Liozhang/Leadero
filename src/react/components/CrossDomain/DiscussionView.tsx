@@ -51,6 +51,7 @@ export function DiscussionView() {
         </div>
         <div className="leadero-cd-discussion-input">
           <textarea
+            className="leadero-form-textarea"
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}

@@ -15,6 +15,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { useDialogFocus } from '../../../hooks/useDialogFocus';
+import Button from '../../ui/Button';
 import { getEntityTypeLabel } from '../../Discovery/constants';
 import type { GraphLayer, UnifiedGraphData } from './unifiedGraphTypes';
 import {
@@ -320,21 +321,23 @@ export function GraphFilterDialog({
         {/* Footer */}
         <div className="hub-graph-filter-footer">
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <button
+            <Button
               type="button"
-              className="hub-graph-filter-reset"
+              variant="surface"
+              size="md"
               onClick={() => { onFilterChange({ ...snapshotRef.current }); onClose(); }}
             >
               {getString('btn-cancel')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="hub-graph-filter-reset"
+              variant="outline"
+              size="md"
               disabled={isDefaultFilter(filter)}
               onClick={() => onFilterChange({ ...DEFAULT_FILTER })}
             >
               {getString('hub-graph-filter-reset')}
-            </button>
+            </Button>
           </div>
           <span className="hub-graph-filter-count">
             {getString('hub-graph-filter-count', {

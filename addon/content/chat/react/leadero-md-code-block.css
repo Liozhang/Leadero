@@ -22,7 +22,7 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wider);
 }
 .leadero-root .md-code-block-actions {
   display: flex;

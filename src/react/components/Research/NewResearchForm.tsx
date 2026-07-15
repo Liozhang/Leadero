@@ -141,7 +141,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
         <div className="research-dash-form-group research-dash-form-group-spaced">
           <label className="leadero-form-label research-dash-form-label">{getString('research-form-collection')}</label>
           <select
-            className="leadero-form-input"
+            className="leadero-form-select"
             value={collectionId ?? ''}
             onChange={e => setCollectionId(e.target.value ? Number(e.target.value) : undefined)}
           >

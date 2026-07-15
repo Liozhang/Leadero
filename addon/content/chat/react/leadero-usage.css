@@ -265,7 +265,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
   background: var(--fill-senary);
   border-bottom: 1px solid var(--fill-quinary);
 }
@@ -560,7 +560,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
   margin-bottom: var(--space-2-5);
 }
 

@@ -12,6 +12,7 @@ import type { RecommendationResult } from '../../../core/crosslink/PaperRecommen
 import { RecommendCategory } from './RecommendCategory';
 import { sendToBackend, onBackendEvent } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 
 interface PaperRecommendPanelProps {
   onClose: () => void;
@@ -88,12 +89,13 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
         {error && (
           <div className="recommend-panel-error">
             {error}
-            <button
-              className="recommend-panel-retry"
+            <Button
+              variant="outline"
+              size="compact"
               onClick={() => { setError(null); setLoading(true); sendToBackend('getRecommendations', {}); }}
             >
               {getString('btn-retry')}
-            </button>
+            </Button>
           </div>
         )}
 

@@ -141,7 +141,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
         </label>
         {useFullText && (
           <select
-            className="leadero-form-input semantic-section-select"
+            className="leadero-form-select semantic-section-select"
             value={sectionCategory ?? ''}
             onChange={e => onSectionCategoryChange(e.target.value || undefined)}
           >
@@ -214,7 +214,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           <span>{resultsHeader}</span>
           {searchResults.length > 1 && (
             <select
-              className="leadero-form-input semantic-sort-select"
+              className="leadero-form-select semantic-sort-select"
               value={sortBy}
               onChange={e => setSortBy(e.target.value as 'relevance' | 'date' | 'title')}
               aria-label={getString('semantic-sort-label')}

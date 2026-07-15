@@ -8,6 +8,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { SearchIcon, CloseIcon, CheckIcon, BookIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
+import Button from '../ui/Button';
 import type { ZoteroItemAttachment } from './AttachmentPreview';
 
 interface SearchResult {
@@ -208,16 +209,17 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
             {selected.size > 0 ? getString('item-picker-selected-count', { count: selected.size }) : ''}
           </span>
           <div className="item-picker-actions">
-            <button className="item-picker-btn cancel" onClick={onClose}>
+            <Button variant="surface" size="md" onClick={onClose}>
               {getString('btn-cancel')}
-            </button>
-            <button
-              className="item-picker-btn confirm"
+            </Button>
+            <Button
+              variant="solid"
+              size="md"
               onClick={handleConfirm}
               disabled={selected.size === 0}
             >
               {getString('item-picker-attach', { count: selected.size })}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

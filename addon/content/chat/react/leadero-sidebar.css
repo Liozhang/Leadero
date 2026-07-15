@@ -122,7 +122,7 @@
 .leadero-root .empty-text { font-size: var(--text-base); text-align: center; }
 .leadero-root .session-group-label {
   padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide);
 }
 .leadero-root .group-select { width: 100%; }
 .leadero-root .group-select span { font-size: var(--text-xs); color: var(--fill-secondary); cursor: pointer; }
@@ -289,7 +289,7 @@
 }
 .leadero-root .translate-panel-source-label {
   font-size: var(--text-2xs); font-weight: var(--font-weight-semibold); text-transform: uppercase;
-  letter-spacing: 0.04em; color: var(--fill-tertiary);
+  letter-spacing: var(--tracking-wider); color: var(--fill-tertiary);
 }
 .leadero-root .translate-panel-source-text {
   font-size: var(--text-base); color: var(--fill-secondary);

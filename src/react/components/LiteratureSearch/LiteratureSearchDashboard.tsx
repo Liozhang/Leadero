@@ -406,7 +406,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             <div className="lit-filter-group">
               <label className="leadero-form-label">{getString('lit-sort')}</label>
               <select
-                className="leadero-form-input"
+                className="leadero-form-select"
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value)}
               >

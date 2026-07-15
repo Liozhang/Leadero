@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import EmptyState from "../ui/EmptyState";
+import Button from "../ui/Button";
 import { getString } from "../../utils/locale";
 import {
   buildRelationTree,
@@ -124,22 +125,24 @@ export default function Sidebar(props: SidebarProps): React.ReactElement {
 
       {/* 操作行: 刷新 + 新建（菜单） */}
       <div className="pipeline-action-row">
-        <button
+        <Button
+          variant="outline"
+          size="md"
           onClick={onRefresh}
           disabled={loading}
           aria-label={getString("btn-refresh")}
-          className="pipeline-action-btn"
         >
           {loading ? "…" : getString("btn-refresh")}
-        </button>
+        </Button>
         <div className="pipeline-new-wrap" ref={newMenuRef}>
-          <button
+          <Button
+            variant="outline"
+            size="md"
             onClick={() => setNewMenuOpen((v) => !v)}
             aria-label={getString("pipeline-sidebar-new")}
-            className="pipeline-action-btn"
           >
             {getString("pipeline-sidebar-new")}
-          </button>
+          </Button>
           {newMenuOpen && (
             <div className="pipeline-new-menu" role="menu">
               <button

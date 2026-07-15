@@ -403,7 +403,7 @@
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wider);
   font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-1);
 }

@@ -22,6 +22,7 @@ import { getSoulTags } from '../../utils/soulTags';
 import { PlusIcon, DownloadIcon, ChevronDownIcon, CheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
+import Button from '../ui/Button';
 import { createSession } from '../../utils/sessionHelpers';
 import { addToastAtom } from '../../atoms/chat';
 import { SessionList } from './SessionList';
@@ -169,13 +170,13 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       <div className="sidebar-header">
         <span className="sidebar-title">Leadero</span>
         <div className="sidebar-header-actions">
-          <button className="new-session-btn" onClick={() => setSidebarView('recommend')}>
+          <Button variant="surface" size="compact" onClick={() => setSidebarView('recommend')}>
             {getString('recommend-panel-button')}
-          </button>
-          <button className="new-session-btn" onClick={handleNewSession}>
+          </Button>
+          <Button variant="surface" size="compact" onClick={handleNewSession}>
             <PlusIcon size={ICON.base} />
             {getString('chat-sidebar-new-session')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -287,13 +288,14 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 {getString('session-batch-delete-progress', { current: batchProgress.current, total: batchProgress.total })}
               </span>
             ) : (
-              <button
-                className="batch-action-btn danger"
+              <Button
+                variant="solid-red"
+                size="compact"
                 disabled={selectedIds.size === 0}
                 onClick={batchOps.handleBatchDelete}
               >
                 {getString('session-batch-delete', { count: selectedIds.size })}
-              </button>
+              </Button>
             )}
             <button className="batch-action-btn small" onClick={() => {
               if (batchProgress) {

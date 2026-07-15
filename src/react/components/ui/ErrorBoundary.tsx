@@ -9,6 +9,7 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
+import Button from './Button';
 
 interface Props {
   children: React.ReactNode;
@@ -50,12 +51,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
               {detail}
             </div>
           )}
-          <button
+          <Button
+            variant="outline"
+            size="md"
             onClick={this.handleRetry}
-            className="btn-retry"
           >
             {getString('btn-retry')}
-          </button>
+          </Button>
         </div>
       );
     }

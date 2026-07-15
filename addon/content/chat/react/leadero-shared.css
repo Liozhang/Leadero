@@ -426,7 +426,7 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
   font-weight: var(--font-weight-semibold);
 }
 

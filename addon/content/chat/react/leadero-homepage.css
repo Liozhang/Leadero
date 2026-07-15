@@ -131,7 +131,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
 }
 
 /* Quick Action Cards */
@@ -183,7 +183,7 @@
   font-weight: var(--font-weight-medium);
   color: var(--fill-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
   display: flex;
   align-items: center;
   gap: var(--space-1-5);

@@ -12,6 +12,7 @@ import { discRequest } from '../../utils/discoveryBridge';
 import { getString } from '../../utils/locale';
 import { getEntityTypeLabel, getEntityIcon } from './constants';
 import { Icon } from '../../utils/icons';
+import Button from '../ui/Button';
 import { TintedIcon } from '../ui/TintedIcon';
 import { EvidenceList } from './EvidenceList';
 import { MiningConfigModal } from './MiningConfigModal';
@@ -195,9 +196,10 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
 
       {/* Action Bar */}
       <div className="discovery-entity-detail-actions">
-        <button
-          className="discovery-action-btn deep-research-btn"
-          disabled={researchStatus === 'starting'}
+        <Button
+          variant="solid"
+          size="md"
+          loading={researchStatus === 'starting'}
           onClick={async () => {
             setResearchStarting();
             try {
@@ -228,7 +230,7 @@ export const EntityDetailView: React.FC<Props> = ({ entityId, domainId, onBack, 
           {researchStatus === 'starting'
             ? getString('discovery-entity-deep-research-starting')
             : getString('discovery-entity-deep-research')}
-        </button>
+        </Button>
         {researchStatus === 'error' && (
           <span className="discovery-action-error">{getString('discovery-action-failed')}</span>
         )}

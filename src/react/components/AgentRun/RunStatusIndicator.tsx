@@ -7,6 +7,7 @@
 import React from 'react';
 import { useAtomValue } from 'jotai';
 import Spinner from '../ui/Spinner';
+import Button from '../ui/Button';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { progressStepsAtom, streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
@@ -36,15 +37,16 @@ export const RunStatusIndicator: React.FC = () => {
   return (
     <div className="leadero-assistant-row execution-panel">
       <div className="run-status-indicator">
-        <button
-          className="variant-ghost-secondary disabled-but-styled"
+        <Button
+          variant="ghost-secondary"
+          className="disabled-but-styled"
           disabled
           aria-busy="true"
           aria-live="polite"
         >
           <Spinner size={ICON.lg} />
           <span className="shimmer-text">{getString('chat-status-generating')}</span>
-        </button>
+        </Button>
       </div>
     </div>
   );

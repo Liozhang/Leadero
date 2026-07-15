@@ -122,7 +122,7 @@
 .leadero-root .research-detail-text { line-height: var(--leading-tight); }
 /* Subtask list (dimensions / sections) */
 .leadero-root .research-subtask-list { margin: var(--space-1-5) 0; }
-.leadero-root .research-subtask-header { font-size: var(--text-2xs); font-weight: var(--font-weight-semibold); color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--space-1); }
+.leadero-root .research-subtask-header { font-size: var(--text-2xs); font-weight: var(--font-weight-semibold); color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-1); }
 .leadero-root .research-subtask-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) 0; font-size: var(--text-xs); color: var(--fill-secondary); }
 .leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: 0.7; }
 .leadero-root .research-subtask-item.active .research-subtask-label { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }

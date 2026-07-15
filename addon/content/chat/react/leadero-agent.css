@@ -309,7 +309,7 @@
   max-height: calc(2 * var(--text-xs) * 1.5);
   overflow: hidden;
   position: relative;
-  transition: max-height 0.2s ease;
+  transition: max-height var(--transition-normal);
 }
 .leadero-root .live-progress-v2-step.thinking.expanded .lpv2-thinking-content {
   max-height: none;
@@ -417,7 +417,7 @@
 /* ==================== RunErrorDisplay ==================== */
 .leadero-root .run-error-display {
   border-radius: var(--radius-md);
-  border: 1px solid rgba(255, 0, 0, 0.15);
+  border: 1px solid var(--accent-red-ring);
   overflow: hidden;
   margin-top: var(--space-1);
 }
