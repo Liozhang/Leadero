@@ -25,6 +25,11 @@ import { applyGraphFilter, DEFAULT_FILTER, isDefaultFilter, type GraphFilterStat
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import Button from '../ui/Button';
+import { Chip } from '../ui/Chip';
+import { SidebarPane } from '../ui/SidebarPane';
+import { DetailPanel } from '../ui/DetailPanel';
+import { useToast } from '../ui/Toast';
+import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import {
   brainToUnified,
   paperToUnified,
@@ -90,6 +95,7 @@ interface Props {
 }
 
 export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.ReactElement {
+  const toast = useToast();
   const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(() => new Set<GraphLayer>(['concept']));
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
@@ -99,8 +105,10 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [copiedNodeId, setCopiedNodeId] = useState<string | null>(null);
-  const [flowFeedback, setFlowFeedback] = useState<{ type: 'success' | 'error'; key: string } | null>(null);
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
+  // ContextMenu (for the "more actions" button in the detail panel)
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
@@ -219,6 +227,53 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
       .filter((n): n is UnifiedGraphNode => !!n)
     : [];
 
+  // 最近节点：图内全部节点（未选中时左栏展示）。fetchData 按 sinceDays 拉取，
+  // 数组顺序已隐含时间近度，取 top-30 即可（左栏导航密度上限）。
+  const recentNodes = useMemo(() => data.nodes.slice(0, 30), [data.nodes]);
+
+  // ContextMenu items (4 secondary actions)
+  const menuItems = useMemo<ContextMenuItem[]>(() => {
+    if (!selectedNode) return [];
+    const items: ContextMenuItem[] = [];
+    if (selectedNode.layer === 'concept') {
+      items.push({
+        label: getString('hub-flow-cross-entities'),
+        onClick: () => setActiveLayers(prev => new Set(prev).add('cross')),
+      });
+    }
+    items.push(
+      {
+        label: getString('hub-flow-open-in-research'),
+        onClick: () => onSwitchFunc?.('research'),
+      },
+      {
+        label: getString('hub-flow-add-tracking'),
+        onClick: () => {
+          void hubRequest('discovery.createDomain', {
+            name: selectedNode.label,
+            seedKeywords: [selectedNode.label],
+            scope: selectedNode.layer,
+          })
+            .then(() => toast.success(getString('hub-flow-add-tracking-done')))
+            .catch(() => toast.error(getString('hub-flow-failed')));
+        },
+      },
+      {
+        label: getString('hub-flow-start-chat'),
+        onClick: () => {
+          void hubRequest('chat.open').catch(() => toast.error(getString('hub-flow-failed')));
+        },
+      },
+    );
+    return items;
+  }, [selectedNode, onSwitchFunc, toast]);
+
+  const handleMenuOpen = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setMenuPos({ top: rect.bottom + 4, left: rect.left });
+    setMenuOpen(true);
+  };
+
   const toggleLayer = useCallback((layer: GraphLayer) => {
     setActiveLayers(prev => {
       // 至少保留 1 层：该层是激活态且是唯一激活层时，不允许关。
@@ -236,23 +291,22 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
 
   return (
     <div className="hub-graph-pane">
-      {/* 图层 toggle */}
+      {/* 图层 toggle — Chip 组件（Phase 2e 统一） */}
       <div className="hub-graph-layers" role="group" aria-label={getString('hub-graph-layers')}>
         {LAYERS.map(cfg => {
           const active = activeLayers.has(cfg.key);
           const disabled = active && activeLayers.size === 1;
           return (
-            <button
+            <Chip
               key={cfg.key}
-              type="button"
-              className={`hub-graph-layer-chip${active ? ' active' : ''}`}
-              aria-pressed={active}
+              dotColor={cfg.dotVar}
+              selected={active}
               disabled={disabled}
+              title={disabled ? getString('hub-graph-layer-keep-one') : undefined}
               onClick={() => toggleLayer(cfg.key)}
             >
-              <span className="hub-graph-layer-dot" style={{ '--layer-dot': cfg.dotVar } as React.CSSProperties} />
               {getString(cfg.labelKey)}
-            </button>
+            </Chip>
           );
         })}
         <button
@@ -297,49 +351,32 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
         </div>
       )}
 
-      {/* 三栏：左（节点信息+关联）| 中（Canvas）| 右（详情+操作） */}
+      {/* 三栏：左（SidebarPane 导航）| 中（Canvas）| 右（DetailPanel 详情+操作） */}
       <div className="hub-graph-body">
-        {/* 左侧：节点信息面板（默认隐藏，选中节点后滑入） */}
-        <div className={`hub-graph-node-info${selectedNodeId ? ' visible' : ''}`}>
-          {selectedNode && (
-            <>
-              <div className="hub-graph-info-header">
-                <span className="hub-graph-info-label">{selectedNode.label}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="compact"
-                  onClick={() => setSelectedNodeId(null)}
-                  aria-label={getString('hub-graph-info-close')}
-                >×</Button>
-              </div>
-              <div className="hub-graph-info-meta">
-                <span>{getString('hub-graph-layer-' + selectedNode.layer)}</span>
-                {selectedNode.confidence != null && (
-                  <span>{Math.round(selectedNode.confidence * 100)}%</span>
-                )}
-                {selectedNode.year != null && <span>{selectedNode.year}</span>}
-              </div>
-              {relatedNodes.length > 0 && (
-                <div className="hub-graph-info-related">
-                  <h4>{getString('hub-graph-info-related-nodes')}</h4>
-                  <div className="hub-graph-info-related-list">
-                    {relatedNodes.map(n => (
-                      <button
-                        type="button"
-                        key={n.id}
-                        className={`hub-graph-info-related-item${n.id === selectedNodeId ? ' active' : ''}`}
-                        onClick={() => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
-                      >
-                        {n.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+        {/* 左侧：稳定左栏 — 上下文替换（未选中=最近节点 / 选中=关联节点），纯导航 */}
+        <SidebarPane
+          title={selectedNode ? getString('hub-graph-info-related-nodes') : getString('hub-graph-info-recent-nodes')}
+          className="hub-graph-nav"
+        >
+          <div className="hub-graph-nav-list">
+            {(selectedNode ? relatedNodes : recentNodes).map(n => (
+              <button
+                type="button"
+                key={n.id}
+                className={`hub-graph-nav-item${n.id === selectedNodeId ? ' active' : ''}`}
+                onClick={() => setSelectedNodeId(n.id)}
+                title={n.label}
+              >
+                {n.label}
+              </button>
+            ))}
+            {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
+              <p className="hub-graph-nav-empty">
+                {selectedNode ? getString('hub-graph-info-no-related') : getString('hub-graph-info-no-recent')}
+              </p>
+            )}
+          </div>
+        </SidebarPane>
 
         {/* 中间：Canvas 区 */}
         <div className="hub-graph-canvas-wrap">
@@ -352,7 +389,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           {!loading && (
             <UnifiedGraphCanvas
               data={data}
-              onNodeClick={n => { setSelectedNodeId(n.id); setFlowFeedback(null); }}
+              onNodeClick={n => setSelectedNodeId(n.id)}
               dimmedNodeIds={dimmedNodeIds}
               dimmedEdgeIndices={dimmedEdgeIndices}
             />
@@ -377,24 +414,69 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           )}
         </div>
 
-        {/* 右侧：详情面板（选中节点信息 + 流转操作），未选中时折叠不占空间 */}
-        <div className={`hub-graph-detail${selectedNode ? ' has-selection' : ''}`}>
-          {selectedNode ? (
+        {/* 右侧：DetailPanel — 详情 + 流转操作（主显2 + ⋯ 菜单4） */}
+        <DetailPanel
+          open={!!selectedNode}
+          onClose={() => setSelectedNodeId(null)}
+          className="hub-graph-detail"
+          actions={
+            selectedNode && (
+              <>
+                <Button
+                  variant="subtle"
+                  size="compact"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(selectedNode.label).then(() => {
+                      setCopiedNodeId(selectedNode.id);
+                      toast.success(getString('research-copy-success'));
+                      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                      copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
+                    }).catch(() => {
+                      setCopiedNodeId(null);
+                      toast.error(getString('hub-flow-failed'));
+                    });
+                  }}
+                >
+                  <Icon name="copy" size={14} />
+                  {getString('hub-flow-copy')}
+                </Button>
+                {selectedNode.layer === 'concept' && (
+                  <Button
+                    variant="subtle"
+                    size="compact"
+                    onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
+                  >
+                    <Icon name="fileText" size={14} />
+                    {getString('hub-flow-related-papers')}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="compact"
+                  onClick={handleMenuOpen}
+                  aria-label={getString('hub-flow-more')}
+                >
+                  ⋯
+                </Button>
+                {menuOpen && menuPos && (
+                  <ContextMenu
+                    items={menuItems}
+                    position={menuPos}
+                    onClose={() => setMenuOpen(false)}
+                  />
+                )}
+              </>
+            )
+          }
+          empty={<p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>}
+        >
+          {selectedNode && (
             <>
               <div className="hub-graph-detail-header">
                 <span className="hub-graph-detail-label">{selectedNode.label}</span>
                 <span className="hub-graph-detail-layer">
                   {getString('hub-graph-layer-' + selectedNode.layer)}
                 </span>
-                {/* 窄屏浮层抽屉的关闭按钮（≤1024px 显示），点击清空选中 = 关闭浮层让出 canvas */}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="compact"
-                  className="hub-graph-detail-close"
-                  onClick={() => setSelectedNodeId(null)}
-                  aria-label={getString('hub-graph-info-close')}
-                >×</Button>
               </div>
               <div className="hub-graph-detail-meta">
                 {selectedNode.confidence != null && (
@@ -402,91 +484,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                 )}
                 {selectedNode.year != null && <span>{selectedNode.year}</span>}
               </div>
-              <div className="hub-graph-detail-actions">
-                <button
-                  type="button"
-                  className="hub-flow-btn"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(selectedNode.label).then(() => {
-                      setCopiedNodeId(selectedNode.id);
-                      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                      copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
-                    }).catch(() => {
-                      setCopiedNodeId(null);
-                      setFlowFeedback({ type: 'error', key: 'hub-flow-failed' });
-                    });
-                  }}
-                >
-                  <Icon name="copy" size={14} />
-                  {copiedNodeId === selectedNode.id ? getString('research-copy-success') : getString('hub-flow-copy')}
-                </button>
-                {selectedNode.layer === 'concept' && (
-                  <button
-                    type="button"
-                    className="hub-flow-btn"
-                    onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
-                  >
-                    <Icon name="fileText" size={14} />
-                    {getString('hub-flow-related-papers')}
-                  </button>
-                )}
-                {selectedNode.layer === 'concept' && (
-                  <button
-                    type="button"
-                    className="hub-flow-btn"
-                    onClick={() => setActiveLayers(prev => new Set(prev).add('cross'))}
-                  >
-                    <Icon name="shareNetwork" size={14} />
-                    {getString('hub-flow-cross-entities')}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="hub-flow-btn"
-                  onClick={() => onSwitchFunc?.('research')}
-                >
-                  <Icon name="flask" size={14} />
-                  {getString('hub-flow-open-in-research')}
-                </button>
-                <button
-                  type="button"
-                  className="hub-flow-btn"
-                  onClick={() => {
-                    setFlowFeedback(null);
-                    void hubRequest('discovery.createDomain', {
-                      name: selectedNode.label,
-                      seedKeywords: [selectedNode.label],
-                      scope: selectedNode.layer,
-                    })
-                      .then(() => setFlowFeedback({ type: 'success', key: 'hub-flow-add-tracking-done' }))
-                      .catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
-                  }}
-                >
-                  <Icon name="rss" size={14} />
-                  {getString('hub-flow-add-tracking')}
-                </button>
-                <button
-                  type="button"
-                  className="hub-flow-btn"
-                  onClick={() => {
-                    setFlowFeedback(null);
-                    void hubRequest('chat.open').catch(() => setFlowFeedback({ type: 'error', key: 'hub-flow-failed' }));
-                  }}
-                >
-                  <Icon name="chatBubble" size={14} />
-                  {getString('hub-flow-start-chat')}
-                </button>
-              </div>
-              {flowFeedback && (
-                <div className={`hub-flow-feedback hub-flow-feedback-${flowFeedback.type}`}>
-                  {getString(flowFeedback.key)}
-                </div>
-              )}
             </>
-          ) : (
-            <p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>
           )}
-        </div>
+        </DetailPanel>
       </div>
 
       <GraphFilterDialog
