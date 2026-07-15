@@ -322,7 +322,9 @@
 .leadero-root .research-phase-circle.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
 
 .leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: 64px; line-height: var(--leading-tight); }
-.leadero-root .research-phase-connector { width: 32px; height: 2px; margin-bottom: var(--space-5); border-radius: 1px; flex-shrink: 0; }
+/* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
+ * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
+.leadero-root .research-phase-connector { width: 32px; height: 2px; margin-top: 17px; border-radius: 1px; flex-shrink: 0; align-self: flex-start; }
 .leadero-root .research-phase-connector.completed { background: var(--accent-green); }
 .leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
 .leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }
@@ -404,8 +406,9 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* tab 间无缝衔接（容器 overflow:hidden + radius 已提供圆角分隔） */
 .leadero-root .research-dash-report-tab + .research-dash-report-tab {
-  margin-left: var(--space-0-5);
+  border-left: 1px solid var(--fill-quinary);
 }
 
 /* ── Report Content ── */
@@ -427,16 +430,16 @@
 }
 
 .leadero-root .research-dash-report-content h2 {
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
   margin: var(--space-4) 0 var(--space-2) 0;
   padding-left: var(--space-2);
-  background: var(--accent-blue-bg);
+  background: var(--accent-caramel-bg);
 }
 
 .leadero-root .research-dash-report-content h3 {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   margin: var(--space-3) 0 var(--space-1) 0;
 }
@@ -919,7 +922,7 @@
   color: var(--fill-primary);
   margin: 0 0 var(--space-2) 0;
   padding-left: var(--space-2);
-  background: var(--accent-blue-bg);
+  background: var(--accent-caramel-bg);
   border-radius: var(--radius-sm);
 }
 

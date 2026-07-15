@@ -175,11 +175,11 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
         </div>
         <div className="research-dash-active-actions-right">
           {isPaused ? (
-            <Button variant="solid" size="md" onClick={onResume}>
+            <Button variant="solid" size="md" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleResume}>
               {getString('research-resume')}
             </Button>
           ) : (
-            <Button variant="outline" size="md" className="danger" onClick={onCancel}>
+            <Button variant="outline" size="md" tone="danger" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleCancel}>
               {getString('research-cancel')}
             </Button>
           )}

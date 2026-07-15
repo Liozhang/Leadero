@@ -99,6 +99,11 @@
   flex-direction: column;
   min-height: 0;
 }
+/* 响应式：窄屏隐藏左栏（与 SidebarPane 的 leadero-sidebar-pane 一致），
+ * 让主区全宽可用。≤1024 时也可考虑，但 research/graph 的左栏在中等宽度仍有价值。 */
+@media (max-width: 768px) {
+  .leadero-root .hub-sidebar { display: none; }
+}
 
 /* sidebar-pane-* 仅作语义标记（topic/task/chat/track/settings），
    P1 阶段无独立样式，留给 P2-P5 各功能侧栏填充。 */
@@ -498,11 +503,18 @@
 
 /* Hub 内研究报告：让 report 参与 flex 高度传播，content 区独立滚动，
  * 底部操作按钮始终可达。独立 ResearchDashboard 窗口不受影响（其父级已有 overflow-y:auto）。 */
+/* report 根容器在 Hub 里需自带 padding（独立窗口靠 research-dash-content 提供），
+ * 否则 header/tabs/actions 贴边，与 active/new 视图不一致。 */
 .leadero-root .hub-research-pane .research-dash-report {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  padding: var(--space-4) var(--page-content-padding);
+  /* max-width:800px（research-dash.css:356）保持，居中报告内容 */
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 .leadero-root .hub-research-pane .research-dash-report-content {
   overflow-y: auto;
@@ -584,6 +596,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
 }
 
 /* 方法选择器（MethodSelector）容器：
@@ -595,13 +610,13 @@
   padding: var(--space-4) var(--page-content-padding);
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
-/* 2×2 preset grid */
+/* preset grid：多 method 时 2 列，当前仅 1 个 enabled 时自适应全宽 */
 .leadero-root .hub-research-method-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: var(--space-3);
 }
 
