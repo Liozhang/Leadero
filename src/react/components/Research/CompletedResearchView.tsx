@@ -113,12 +113,13 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           {session.researchCollectionId && (
             <>
               {' · '}
-              <span
+              <button
+                type="button"
                 className="research-dash-collection-link research-dash-collection-link-inline"
                 onClick={handleOpenCollection}
               >
                 {getString('research-open-collection')}
-              </span>
+              </button>
             </>
           )}
         </div>

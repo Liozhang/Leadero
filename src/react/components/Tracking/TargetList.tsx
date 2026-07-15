@@ -103,6 +103,7 @@ export const TargetList: React.FC<Props> = ({
             size="md"
             onClick={onRefresh}
             title={getString('btn-refresh')}
+            ariaLabel={getString('btn-refresh')}
           >
             <Icon name="refresh" />
           </Button>

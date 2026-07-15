@@ -93,7 +93,6 @@ menuitem-suggest-tags = 推薦標籤
 menuitem-find-backlinks = 查找反向引用
 menuitem-research-trends = 研究趨勢
 menuitem-smart-recommend = 智能推薦
-menuitem-build-graph = 建構知識圖譜
 menuitem-extract-references = 提取引用
 menuitem-reset-citation-tracking = 重置被引追蹤
 menuitem-fulltext-qa = 全文問答
@@ -373,7 +372,6 @@ tools-open-prefs = Leadero 偏好設置
 reader-explain = 解釋選中文本
 reader-translate = 翻譯選中文本
 tools-open-cron-manager = Cron 定時訊息
-tools-open-pipeline-manager = 方法庫
 pipeline-category-experiment = 實驗
 pipeline-category-computational = 計算
 pipeline-category-analysis = 分析
@@ -1061,9 +1059,6 @@ note-version-loading = 正在載入版本...
 menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 檢查撤回
 
-tools-open-brain = 學術腦
-tools-open-cross-domain = 跨領域發現
-tools-open-usage = 用量統計
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = 引文圖譜
@@ -1072,11 +1067,7 @@ graph-section-tooltip = 選中文獻的引文圖譜
 # ── Paper Graph Window ──
 leadero-pg-window =
     .title = 引文圖譜
-tools-open-paper-graph = 引文圖譜
 
-tools-open-discovery = 領域追蹤
-tools-open-semantic-search = 語義搜尋
-tools-open-tracking = 頁面監控
 
 discovery-title = 領域追蹤
 discovery-empty-title = 還沒有研究領域
@@ -1293,7 +1284,6 @@ discovery-stats-papers = 文獻
 discovery-stats-entities = 實體
 discovery-stats-relations = 關係
 discovery-detail-title = 領域詳情
-tools-open-research = 深度研究
 
 # ── Token 用量統計 ──
 usage-title = Token 用量統計
@@ -2258,7 +2248,6 @@ leadero-literature-search-window =
     .title = 文獻搜尋
 
 # Tools menu
-tools-open-search-literature = 文獻搜尋
 
 # Search
 lit-search-placeholder = 輸入關鍵詞、DOI 或論文標題...

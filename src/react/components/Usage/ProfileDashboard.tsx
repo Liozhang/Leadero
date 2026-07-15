@@ -131,7 +131,7 @@ export function ProfileDashboard(): React.ReactElement {
                 {getString(hasData ? 'btn-refresh' : 'profile-btn-extract')}
               </Button>
               {hasData && (
-                <Button size="md" variant="outline" className="danger" onClick={handleClear}>
+                <Button size="md" variant="outline" tone="danger" onClick={handleClear}>
                   {getString('profile-btn-clear')}
                 </Button>
               )}

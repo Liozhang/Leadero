@@ -610,10 +610,10 @@ export const defaultShortcuts: ShortcutConfig[] = [
     description: "Open semantic search panel",
     defaultKey: "control,shift,q",
     action: async () => {
-      const addon = (window as any).Zotero.Leadero;
-      if (addon?.hooks?.onShortcuts) {
-        await addon.hooks.onShortcuts("semanticSearch");
-      }
+      // Standalone Semantic window removed — open Hub and switch to Search tab.
+      const { hubWindowManager } = await import("../hub/HubWindowManager");
+      await hubWindowManager.openHub();
+      hubWindowManager.getBridge()?.setActiveTab('search');
     },
     context: "global",
     customizable: true,

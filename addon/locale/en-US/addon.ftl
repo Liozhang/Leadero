@@ -88,7 +88,6 @@ menuitem-suggest-tags = Suggest Tags
 menuitem-find-backlinks = Find Backlinks
 menuitem-research-trends = Research Trends
 menuitem-smart-recommend = Smart Recommend
-menuitem-build-graph = Build Graph
 menuitem-extract-references = Extract References
 menuitem-reset-citation-tracking = Reset Citation Tracking
 menuitem-fulltext-qa = Full-text Q&A
@@ -372,7 +371,6 @@ tools-open-prefs = Leadero Preferences
 reader-explain = Explain selection
 reader-translate = Translate selection
 tools-open-cron-manager = Cron Messages
-tools-open-pipeline-manager = Methods
 pipeline-category-experiment = Experiment
 pipeline-category-computational = Computational
 pipeline-category-analysis = Analysis
@@ -1084,10 +1082,6 @@ note-version-loading = Loading versions...
 menuitem-quick-actions = Quick Actions
 menuitem-check-retraction = Check Retraction
 
-tools-open-brain = Academic Brain
-tools-open-cross-domain = Cross-Domain Discovery
-tools-open-research = Deep Research
-tools-open-usage = Usage Statistics
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = Paper Graph
@@ -1096,11 +1090,7 @@ graph-section-tooltip = Citation graph for selected item
 # ── Paper Graph Window ──
 leadero-pg-window =
     .title = Paper Graph
-tools-open-paper-graph = Paper Graph
 
-tools-open-discovery = Domain Following
-tools-open-semantic-search = Semantic Search
-tools-open-tracking = Page Monitor
 
 discovery-title = Domain Following
 discovery-empty-title = No research domains yet
@@ -2334,7 +2324,6 @@ leadero-literature-search-window =
     .title = Search Literature
 
 # Tools menu
-tools-open-search-literature = Search Literature
 
 # Search
 lit-search-placeholder = Enter keywords, DOI, or paper title...

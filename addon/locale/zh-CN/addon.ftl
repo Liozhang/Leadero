@@ -93,7 +93,6 @@ menuitem-suggest-tags = 推荐标签
 menuitem-find-backlinks = 查找反向引用
 menuitem-research-trends = 研究趋势
 menuitem-smart-recommend = 智能推荐
-menuitem-build-graph = 构建知识图谱
 menuitem-extract-references = 提取引用
 menuitem-reset-citation-tracking = 重置被引跟踪
 menuitem-fulltext-qa = 全文问答
@@ -369,7 +368,6 @@ tools-open-prefs = Leadero 偏好设置
 reader-explain = 解释选中文本
 reader-translate = 翻译选中文本
 tools-open-cron-manager = Cron 定时消息
-tools-open-pipeline-manager = 方法库
 pipeline-category-experiment = 实验
 pipeline-category-computational = 计算
 pipeline-category-analysis = 分析
@@ -1080,10 +1078,6 @@ note-version-loading = 正在加载版本...
 menuitem-quick-actions = 快捷操作
 menuitem-check-retraction = 检查撤稿
 
-tools-open-brain = 学术脑
-tools-open-cross-domain = 跨领域发现
-tools-open-research = 深度研究
-tools-open-usage = 用量统计
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = 引文图谱
@@ -1092,11 +1086,7 @@ graph-section-tooltip = 选中文献的引文图谱
 # ── Paper Graph Window ──
 leadero-pg-window =
     .title = 引文图谱
-tools-open-paper-graph = 引文图谱
 
-tools-open-discovery = 领域跟踪
-tools-open-semantic-search = 语义搜索
-tools-open-tracking = 页面监控
 
 discovery-title = 领域跟踪
 discovery-empty-title = 还没有研究领域
@@ -2315,7 +2305,6 @@ leadero-literature-search-window =
     .title = 文献搜索
 
 # Tools menu
-tools-open-search-literature = 搜索文献
 
 # Search
 lit-search-placeholder = 输入关键词、DOI 或论文标题...

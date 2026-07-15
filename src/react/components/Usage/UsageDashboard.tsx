@@ -219,7 +219,7 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
           title={getString('usage-load-error')}
           desc={error}
         >
-          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('btn-retry')}</Button>
+          <Button size="md" variant="outline" disabled={loading} loading={loading} loadingText={getString('common-loading')} onClick={() => fetchData()}>{getString('btn-retry')}</Button>
         </EmptyState>
       ) : stats != null ? (
         <>

@@ -146,6 +146,7 @@ export function ActiveResearchView({ session, isPaused, isActive = true, progres
       {warnings && warnings.length > 0 && (
         <div className="research-dash-warnings">
           <button
+            type="button"
             className="research-dash-warnings-toggle"
             onClick={() => setWarningsExpanded(e => !e)}
             aria-expanded={warningsExpanded}
@@ -169,12 +170,13 @@ export function ActiveResearchView({ session, isPaused, isActive = true, progres
       <div className="research-dash-active-actions">
         <div className="research-dash-active-actions-left">
           {session.researchCollectionId && (
-            <span
+            <button
+              type="button"
               className="research-dash-collection-link research-dash-collection-link-inline"
               onClick={() => researchRequest('research.openCollection', { collectionId: session.researchCollectionId })}
             >
               {getString('research-open-collection')}
-            </span>
+            </button>
           )}
         </div>
         <div className="research-dash-active-actions-right">

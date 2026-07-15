@@ -126,7 +126,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
           title={getString('reading-load-error')}
           desc={error}
         >
-          <Button size="md" variant="outline" onClick={() => fetchData()}>{getString('btn-retry')}</Button>
+          <Button size="md" variant="outline" disabled={!!error && loading} loading={!!error && loading} loadingText={getString('common-loading')} onClick={() => fetchData()}>{getString('btn-retry')}</Button>
         </EmptyState>
       ) : stats != null ? (
         <>
