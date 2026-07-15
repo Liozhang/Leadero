@@ -5,7 +5,9 @@
 <h1 align="center">Leadero</h1>
 
 <p align="center">
-  <strong>The AI research agent that turns your Zotero library into knowledge.</strong>
+  <strong>10B Tokens to build Leadero.<br />
+  10B Tokens to become an expert.<br />
+  10B Tokens to break through.</strong>
 </p>
 
 <p align="center">

@@ -7,7 +7,9 @@
 <h1 align="center">Leadero</h1>
 
 <p align="center">
-  <strong>Zotero AI 研究助手 —— 读论文、建知识图谱、写综述、理文献库，一个插件搞定。</strong>
+  <strong>10B Tokens 铸就 Leadero。<br />
+  10B Tokens 成就专家。<br />
+  10B Tokens 突破极限。</strong>
 </p>
 
 <p align="center">
