@@ -6,6 +6,7 @@ import { ResearchPane } from './research/ResearchPane';
 import { UsageDashboard } from '../Usage/UsageDashboard';
 import { FollowingPane } from './FollowingPane';
 import { BrainPane } from './BrainPane';
+import ErrorBoundary from '../ui/ErrorBoundary';
 
 export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
   // keep-alive：lazy mount（首次访问才挂载，避免 5 pane 同时 init）+ display 切换
@@ -15,7 +16,9 @@ export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFun
   }, [func]);
 
   const slot = (active: boolean, children: React.ReactNode) => (
-    <div className="hub-pane-slot" style={{ display: active ? 'flex' : 'none' }}>{children}</div>
+    <div className="hub-pane-slot" style={{ display: active ? 'flex' : 'none' }}>
+      <ErrorBoundary>{children}</ErrorBoundary>
+    </div>
   );
 
   return (

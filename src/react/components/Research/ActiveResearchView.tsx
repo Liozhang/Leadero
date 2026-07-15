@@ -18,6 +18,8 @@ interface PhaseEventData {
 interface ActiveResearchViewProps {
   session: ResearchSessionSummary;
   isPaused: boolean;
+  /** Hub keep-alive: false when pane is not visible (stops elapsed timer to save CPU). */
+  isActive?: boolean;
   progress: {
     version: number;
     phaseEvents: PhaseEventData[];

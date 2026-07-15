@@ -19,7 +19,7 @@ import { EmptyResearchState } from '../../Research/EmptyResearchState';
 import { MethodSelector } from './MethodSelector';
 import { getString } from '../../../utils/locale';
 
-export function ResearchPane(): React.ReactElement {
+export function ResearchPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
   const {
     view,
     selectedId,
@@ -66,6 +66,7 @@ export function ResearchPane(): React.ReactElement {
           key={selectedSession.sessionId}
           session={selectedSession}
           isPaused={selectedSession.status === 'paused'}
+          isActive={isActive}
           progress={progress}
           warnings={progress.warnings}
           onCancel={handleCancel}
