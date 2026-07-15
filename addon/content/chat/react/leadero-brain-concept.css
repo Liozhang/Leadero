@@ -92,6 +92,16 @@
 .leadero-root .leadero-brain-concept-type.type-tool,
 .leadero-root .cm-type.type-tool { background: var(--brain-type-tool-bg); color: var(--brain-type-tool); }
 
+/* Dark mode: type chips use same-hue tinted bg + light text.
+   Same-color text on same-hue bg fails AA for theory/fact/problem, so all type
+   chip text switches to a near-white; the -bg tint carries the hue identity. */
+@media (prefers-color-scheme: dark) {
+  .leadero-root .leadero-brain-concept-type,
+  .leadero-root .cm-type {
+    color: #f1f5f9;
+  }
+}
+
 .leadero-root .leadero-brain-concept-desc {
   font-size: var(--text-base);
   color: var(--fill-secondary);

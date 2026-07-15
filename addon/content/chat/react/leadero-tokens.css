@@ -49,6 +49,7 @@
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
+  --text-2xl: 28px;   /* display numbers (StatCard large values) */
 
   /* ── Radius: unified scale ── */
   --radius-xs: 3px;
@@ -374,6 +375,8 @@
   --badge-brand-fg: var(--leadero-brand);
   --badge-neutral-bg: var(--fill-quinary);
   --badge-neutral-fg: var(--fill-secondary);
+  --badge-yellow-bg: var(--accent-yellow-bg);
+  --badge-yellow-fg: var(--accent-yellow);
 
   /* ── Form inputs ── */
   --input-bg: var(--material-sidepane);
@@ -589,6 +592,35 @@
     --discovery-standard-bg: rgba(100, 116, 139, 0.20);
     --discovery-regulation-bg: rgba(168, 162, 158, 0.20);
     --discovery-grant-bg: rgba(234, 88, 12, 0.20);
+
+    /* ── Discovery entity main colors (brightened to -400 tier for AA on dark) ──
+       Only colors that failed WCAG AA (≥4.5:1 vs #252320) are overridden.
+       See docs: dark tokens that pass AA keep their light value. */
+    --discovery-researcher: #60a5fa;     /* blue-400    (was #3b82f6) */
+    --discovery-journal: #a78bfa;        /* violet-400  (was #8b5cf6) */
+    --discovery-institution: #f87171;    /* red-400     (was #ef4444) */
+    --discovery-company: #f472b6;        /* pink-400    (was #ec4899) */
+    --discovery-conference: #2dd4bf;     /* teal-400    (was #0d9488) */
+    --discovery-patent: #c084fc;         /* purple-400  (was #c026d3) */
+    --discovery-standard: #cbd5e1;       /* slate-300   (was #64748b, gray→-300 tier) */
+    --discovery-grant: #fb923c;          /* orange-400  (was #ea580c) */
+    --discovery-edge-highlight: #60a5fa; /* blue-400    (was #3b82f6) */
+    /* Preserved (already ≥4.5:1): technology, lab, funding-agency, dataset,
+       opensource-project, key-paper, regulation, edge-default, node-default */
+
+    /* ── Knowledge type colors (Brain concept types) ──
+       Main colors brightened to -400 tier; -bg alpha 0.08→0.18 for visibility. */
+    --type-method: #60a5fa;  --type-method-bg: rgba(96, 165, 250, 0.18);
+    --type-theory: #a78bfa;  --type-theory-bg: rgba(167, 139, 250, 0.18);
+    --type-fact: #16a34a;    --type-fact-bg: rgba(22, 163, 74, 0.18);
+    --type-metric: #fb923c;  --type-metric-bg: rgba(251, 146, 60, 0.18);
+    --type-problem: #f87171; --type-problem-bg: rgba(248, 113, 113, 0.18);
+    --type-tool: #22d3ee;    --type-tool-bg: rgba(34, 211, 238, 0.18);
+
+    /* ── Graph level colors ── */
+    --color-level-L1: #f87171;   /* red-400    (was #dc2626) */
+    --color-level-L4: #a78bfa;   /* violet-400 (was #7c3aed) */
+    /* Preserved: L2 #f59e0b, L3 #2ea8e5 (already ≥4.5:1) */
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
     --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
