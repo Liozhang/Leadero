@@ -42,7 +42,7 @@
 
 <!-- TODO: Replace with direct .xpi download link when GitHub Releases are available -->
 
-Download the latest `.xpi` file from [Releases](https://github.com/Liozhang/leadero/releases) (or build from source -- see below). Drag it into your Zotero window.
+Download the latest `.xpi` file from [Releases](https://github.com/Liozhang/leadero/releases). Drag it into your Zotero window.
 
 ### 2. Configure AI Provider
 
@@ -53,30 +53,6 @@ See the [Configuration Guide](docs/configuration.md) for details.
 ### 3. Start Using
 
 Open the Leadero sidebar or chat panel. Ask a question, run Deep Research, trigger Domain Discovery, or switch between specialist Agents -- all within Zotero.
-
-<details>
-<summary>Build from Source (for developers)</summary>
-
-**Requirements:** Node.js 18+, npm, Zotero 7.0+
-
-```bash
-git clone https://github.com/Liozhang/leadero.git
-cd leadero
-npm install
-npm run build:prod
-```
-
-The built `.xpi` file will be in `build/leadero.xpi`. Drag it into Zotero to install.
-
-For live development with auto-reload:
-
-```bash
-npm run dev
-```
-
-See [Development](docs/development.md) for the full guide.
-
-</details>
 
 ---
 
@@ -205,6 +181,10 @@ Leadero is built with support from:
 > 🤖 **阶跃星辰 StepPlan**：一站式 AI 开发与运营平台
 >
 > 👉 立即体验：[https://platform.stepfun.com?invite_code=RNJVIZZL](https://platform.stepfun.com?invite_code=RNJVIZZL)
+
+> 🚀 **DeepSeek API**：高性价比的国产大模型，OpenAI 兼容格式，一行配置即可接入 Leadero。
+>
+> 👉 立即体验：[https://platform.deepseek.com](https://platform.deepseek.com)
 
 ---
 

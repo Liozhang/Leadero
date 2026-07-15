@@ -116,22 +116,6 @@
 
 从 [Releases](https://github.com/Liozhang/leadero/releases) 下载最新的 `.xpi` 文件，拖入 Zotero 窗口即可。然后打开 **Zotero → 首选项 → Leadero** 添加 API Key。
 
-<details>
-<summary>从源码构建（开发者）</summary>
-
-**前置要求：** Node.js 18+、npm、Zotero 7.0+
-
-```bash
-git clone https://github.com/Liozhang/leadero.git
-cd leadero
-npm install
-npm run build:prod
-```
-
-构建产物在 `build/leadero.xpi`，拖入 Zotero 安装。开发模式（自动重载）用 `npm run dev`。详见 [开发指南](docs/development.md)。
-
-</details>
-
 ### 配置模型
 
 Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产模型配置示例：
@@ -200,6 +184,10 @@ Leadero 的构建离不开以下 AI 与工具的支持：
   <a href="https://github.com/XiaomiMiMo"><img src="https://img.shields.io/badge/-XiaomiMiMo-181717?style=flat&logo=github" alt="XiaomiMiMo" /></a>
   <a href="https://github.com/MoonshotAI"><img src="https://img.shields.io/badge/-MoonshotAI-181717?style=flat&logo=github" alt="MoonshotAI" /></a>
 </p>
+
+> 🚀 **DeepSeek API**：高性价比的国产大模型，OpenAI 兼容格式，一行配置即可接入 Leadero。
+>
+> 👉 立即体验：[https://platform.deepseek.com](https://platform.deepseek.com)
 
 ---
 
