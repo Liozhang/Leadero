@@ -192,7 +192,7 @@ export async function servicesInit(): Promise<void> {
       const filePickerMod = await import("../utils/filePicker");
       const planStoreMod = await import("../core/data/utils/planStore");
       const sessionMod = await import("../core/agent/DatasourceManagerSession");
-      const litSearchBridgeMod = await import("../ui/literature-search/LiteratureSearchWindowBridge");
+      const litSearchBridgeMod = await import("../core/search/literatureSearchHelpers");
       // Lazy imports for Plan 3 Task 13 integration tests. Loaded here (not at
       // module top) to keep servicesInit's static import surface unchanged and
       // because these modules are only needed by the test accessors below.
