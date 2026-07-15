@@ -775,7 +775,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-2) var(--page-content-padding);
+  padding: var(--space-4) var(--page-content-padding);
 }
 
 .leadero-root .hub-following-domain-list {
@@ -787,8 +787,8 @@
 .leadero-root .hub-following-card {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--card-radius);
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -871,6 +871,9 @@
   border-bottom: 1px solid var(--fill-quinary);
   gap: var(--space-1);
   padding: 0 var(--page-content-padding);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 .leadero-root .hub-search-tab {

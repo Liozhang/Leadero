@@ -218,6 +218,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
         </div>
       </div>
 
+      <div className="tracking-content-area">
       {error && (
         <ErrorBanner message={error} className="tracking-detail-error" />
       )}
@@ -275,6 +276,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
         </h3>
         <ChangeTimeline targetId={String(target.itemId)} />
       </section>
+      </div>
     </div>
   );
 };

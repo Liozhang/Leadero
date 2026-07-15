@@ -225,7 +225,6 @@
   flex-direction: column;
   gap: var(--space-1-5);
   padding: var(--space-4);
-  margin-bottom: var(--space-3);
   background: var(--accent-blue-bg);
   border-radius: var(--radius-md);
 }
