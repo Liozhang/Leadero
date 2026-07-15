@@ -104,12 +104,10 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
   // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [copiedNodeId, setCopiedNodeId] = useState<string | null>(null);
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
   // ContextMenu (for the "more actions" button in the detail panel)
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
@@ -198,13 +196,6 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   useEffect(() => {
     setSelectedNodeId(prev => (prev && data.nodes.some(n => n.id === prev) ? prev : null));
   }, [data.nodes]);
-
-  // 复制反馈定时器清理
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   // 过滤结果：被 dim 的节点 id / 边索引，传给 UnifiedGraphCanvas 控制透明度
   const { dimmedNodeIds, dimmedEdgeIndices } = useMemo(
@@ -427,12 +418,8 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   size="compact"
                   onClick={() => {
                     void navigator.clipboard.writeText(selectedNode.label).then(() => {
-                      setCopiedNodeId(selectedNode.id);
                       toast.success(getString('research-copy-success'));
-                      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                      copyTimerRef.current = setTimeout(() => setCopiedNodeId(null), 1500);
                     }).catch(() => {
-                      setCopiedNodeId(null);
                       toast.error(getString('hub-flow-failed'));
                     });
                   }}

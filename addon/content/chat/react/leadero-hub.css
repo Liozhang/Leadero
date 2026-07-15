@@ -45,6 +45,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
+  box-sizing: border-box;
   border: none;
   background: transparent;
   cursor: pointer;
@@ -199,6 +200,7 @@
   border-radius: var(--radius-md);
   margin: var(--space-2) var(--page-content-padding);
   align-self: flex-start;
+  flex-shrink: 0;
 }
 
 /* 图层 chip：圆点 + 标签，hover/active 态切换 */
@@ -429,6 +431,7 @@
   flex-direction: column;
   gap: var(--space-1-5);
   padding: var(--space-2) var(--space-4);
+  flex-shrink: 0;
 }
 
 /* 详情面板：由 DetailPanel 组件渲染壳（leadero-detail-panel in shared.css）。
@@ -505,6 +508,21 @@
   overflow-y: auto;
   flex: 1;
   min-height: 0;
+}
+
+/* Active research view (deep research)：在 Hub 里没有 research-dash-content 父级
+ * 提供滚动（独立窗口有），active-main 需自己成为滚动容器，否则长内容
+ * (FlowCard + StageWall + detail + actions) 会溢出 hub-research-pane
+ * (overflow:hidden)，底部操作按钮永久不可达。 */
+.leadero-root .hub-research-pane .research-dash-active-main {
+  overflow-y: auto;
+  padding: var(--space-4) var(--page-content-padding);
+}
+
+/* Empty state 在 Hub 里需撑满 hub-research-pane 才能垂直居中
+ *（独立窗口由 research-dash-content 的 flex:1 + EmptyState 的 justify-content:center 处理）。 */
+.leadero-root .hub-research-pane .leadero-empty {
+  flex: 1;
 }
 
 /* 通知横幅：absolute 浮层覆盖，不挤压下方内容（与 research-dash-notification 一致）。 */
@@ -739,6 +757,20 @@
   flex-shrink: 0;
 }
 
+/* Tab content sections：both flex:1 to fill remaining space, display toggled via .hidden */
+.leadero-root .hub-following-domain-section,
+.leadero-root .hub-following-tracking-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.leadero-root .hub-following-domain-section.hidden,
+.leadero-root .hub-following-tracking-section.hidden {
+  display: none;
+}
+
 .leadero-root .hub-following-pane .tracking-dashboard {
   flex: 1;
   min-width: 0;
@@ -802,23 +834,6 @@
   min-width: 0;
 }
 
-.leadero-root .hub-following-status {
-  font-size: var(--text-2xs);
-  padding: var(--space-0-5) var(--space-1-5);
-  border-radius: var(--radius-xs);
-  flex-shrink: 0;
-}
-
-.leadero-root .hub-following-status-active {
-  background: var(--accent-green-bg);
-  color: var(--accent-green);
-}
-
-.leadero-root .hub-following-status-inactive {
-  background: var(--fill-quinary);
-  color: var(--fill-tertiary);
-}
-
 .leadero-root .hub-following-card-meta {
   display: flex;
   flex-wrap: wrap;
@@ -851,15 +866,9 @@
   line-height: var(--leading-normal);
 }
 
-.leadero-root .hub-following-tracking-section {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
 /* ==================== Search Pane（4 平级 tab：语义搜索/文献搜索/查找相似/重复检测） ==================== */
+/* hub-search-pane: non-scrolling flex column shell (Research/Stats pattern).
+ * Each sub-tab slot (hub-search-slot) manages its own scroll + padding. */
 .leadero-root .hub-search-pane {
   flex: 1;
   min-width: 0;
@@ -867,8 +876,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--page-content-padding);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 /* Search sub-tabs：与 hub-brain-tab 视觉一致（第三层降级：下划线式） */
@@ -879,22 +887,42 @@
   flex-shrink: 0;
   border-bottom: 1px solid var(--fill-quinary);
   gap: var(--space-1);
+  padding: 0 var(--page-content-padding);
 }
 
 .leadero-root .hub-search-tab {
   padding: 0 var(--space-3);
 }
 
-/* ==================== Brain Pane ==================== */
-/* 覆盖 leadero-brain-dashboard 的 height:100vh（为独立 Brain iframe 设计）。
-   在 Hub 嵌入模式下，100vh 会撑破 hub-brain-pane 容器，导致底部内容被裁剪。
-   同 hub-stats-pane 的 usage-dashboard 覆盖模式。 */
-.leadero-root .hub-brain-pane .leadero-brain-dashboard {
-  height: auto;
+/* keep-alive slot：flex column 撑满，display:flex + .hidden 切换（FollowingPane 范式）。
+ * default overflow-y:auto + padding for semantic tabs (plain content).
+ * literature tab has its own scroll skeleton → Hub-scoped override below. */
+.leadero-root .hub-search-slot {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: var(--space-4) var(--page-content-padding);
+}
+.leadero-root .hub-search-slot.hidden {
+  display: none;
 }
 
+/* Literature tab：自带完整 scroll 骨架（height:100% + overflow:hidden + lit-results-list overflow-y:auto），
+ * 需清零 slot 的 padding/overflow 让它自己管理，否则 padding 双倍 + height:100% 失效。
+ * slot 加 .is-self-scroll 修饰类标记（Fx 115 ESR 不支持 :has()，用 class 代替）。 */
+.leadero-root .hub-search-pane .literature-search-dashboard {
+  padding: var(--space-4) var(--page-content-padding);
+}
+.leadero-root .hub-search-slot.is-self-scroll {
+  overflow: hidden;
+  padding: 0;
+}
+
+/* ==================== Brain Pane ==================== */
+/* 注：BrainPane 不渲染 leadero-brain-dashboard（它直接渲染 hub-brain-tabs + hub-brain-content），
+   故无需像 stats-pane 那样覆盖 height:100vh。hub-brain-content 是唯一滚动容器。 */
 .leadero-root .hub-brain-pane {
   flex: 1;
   min-width: 0;
@@ -931,6 +959,15 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-4) var(--page-content-padding);
+}
+
+/* BrainLensTab：独立窗口下自带 height:100% + overflow:auto + padding（leadero-brain.css），
+ * 在 Hub 里 hub-brain-content 已提供统一滚动 + padding，需清零避免嵌套双滚动条 + padding 翻倍。
+ * 其他 3 个 brain tab（Overview/Concepts/Insights）返回 Fragment，无此问题。 */
+.leadero-root .hub-brain-content .leadero-brain-lens-tab {
+  height: auto;
+  overflow: visible;
+  padding: 0;
 }
 
 .leadero-root .hub-brain-tabs-spacer {

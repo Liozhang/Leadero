@@ -1169,6 +1169,8 @@ discovery-no-domains = No domains
 discovery-create-first = Create your first domain
 discovery-status-draft = Draft
 discovery-status-mining = Mining
+discovery-status-active = Active
+discovery-status-paused = Paused
 discovery-status-archived = Archived
 
 discovery-create-title = Create Research Domain

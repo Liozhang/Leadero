@@ -46,8 +46,21 @@ export const Chip: React.FC<ChipProps> = ({
   children,
 }) => {
   const Icon = icon;
-  const interactive = !!onClick && !disabled;
-  const Tag = interactive ? 'button' : 'span';
+  // Dev guard: dotColor should be a valid CSS color or var() expression.
+  if (process.env.NODE_ENV !== 'production' && dotColor !== undefined && dotColor !== '') {
+    const trimmed = dotColor.trim();
+    const looksValid = trimmed.startsWith('var(') || trimmed.startsWith('#') ||
+      trimmed.startsWith('rgb') || trimmed.startsWith('hsl') ||
+      /^[a-z]+$/i.test(trimmed); // named colors like "red"
+    if (!looksValid) {
+      console.warn(`[Chip] dotColor "${dotColor}" may not be a valid CSS color.`);
+    }
+  }
+  // If onClick is provided, render a <button> (even when disabled — button's
+  // native disabled gives correct a11y semantics). Only render <span> when
+  // there's no onClick at all (purely decorative chip).
+  const hasClick = !!onClick;
+  const Tag = hasClick ? 'button' : 'span';
 
   const classes = [
     'leadero-chip',
@@ -63,11 +76,11 @@ export const Chip: React.FC<ChipProps> = ({
 
   return (
     <Tag
-      type={interactive ? 'button' : undefined}
+      type={hasClick ? 'button' : undefined}
       className={classes}
-      disabled={interactive ? disabled : undefined}
-      aria-pressed={interactive ? selected : undefined}
-      onClick={interactive ? onClick : undefined}
+      disabled={hasClick ? disabled : undefined}
+      aria-pressed={hasClick ? selected : undefined}
+      onClick={hasClick && !disabled ? onClick : undefined}
       title={title}
       style={dotStyle}
     >

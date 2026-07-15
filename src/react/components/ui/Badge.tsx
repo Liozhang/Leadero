@@ -56,7 +56,7 @@ export const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span className={classes}>
-      {spinner && <Spinner size={12} />}
+      {spinner && <Spinner size={size === 'md' ? 12 : 10} />}
       {children}
     </span>
   );

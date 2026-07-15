@@ -28,6 +28,11 @@ export function BrainPane(): React.ReactElement {
   const [view, setView] = useState<ViewType>('overview');
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [loading, setLoading] = useState(true);
+  // keep-alive：子 tab lazy mount + display 切换，保留 concepts/insights/lens 内部 state
+  const [mounted, setMounted] = useState<Set<ViewType>>(() => new Set<ViewType>([view]));
+  useEffect(() => {
+    setMounted(prev => (prev.has(view) ? prev : new Set(prev).add(view)));
+  }, [view]);
 
   // Lifted extraction state — survives tab switches
   const [extractionStatus, setExtractionStatus] = useState<ExtractionStatus>('idle');
@@ -109,6 +114,7 @@ export function BrainPane(): React.ReactElement {
             </EmptyState>
           ) : (
             <>
+              {/* overview 不 keep-alive（依赖 stats/extraction state，每次切回都需最新） */}
               {view === 'overview' && (
                 <BrainOverview
                   stats={stats}
@@ -121,9 +127,22 @@ export function BrainPane(): React.ReactElement {
                   onSetExtractionResult={setExtractionResult}
                 />
               )}
-              {view === 'concepts' && <BrainConceptsTab />}
-              {view === 'insights' && <BrainInsightsTab />}
-              {view === 'lens' && <BrainLensTab />}
+              {/* concepts/insights/lens：keep-alive（保留搜索/分页/展开等内部 state） */}
+              {mounted.has('concepts') && (
+                <div style={{ display: view === 'concepts' ? 'block' : 'none' }}>
+                  <BrainConceptsTab />
+                </div>
+              )}
+              {mounted.has('insights') && (
+                <div style={{ display: view === 'insights' ? 'block' : 'none' }}>
+                  <BrainInsightsTab />
+                </div>
+              )}
+              {mounted.has('lens') && (
+                <div style={{ display: view === 'lens' ? 'block' : 'none' }}>
+                  <BrainLensTab />
+                </div>
+              )}
             </>
           )}
         </div>

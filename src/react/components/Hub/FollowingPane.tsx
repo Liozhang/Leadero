@@ -129,6 +129,7 @@ function DomainFollowingSection({ isActive }: { isActive: boolean }): React.Reac
                     size="md"
                     disabled={togglingId === d.id}
                     loading={togglingId === d.id}
+                    loadingText={getString('common-loading')}
                     onClick={() => toggleFollowing(d)}
                   >
                     {isFollowing
@@ -171,12 +172,12 @@ export function FollowingPane({ isActive = true }: { isActive?: boolean }): Reac
         className="hub-following-tabs"
       />
       {mounted.has('domain') && (
-        <div style={{ display: activeTab === 'domain' ? 'block' : 'none' }}>
+        <div className={`hub-following-domain-section${activeTab === 'domain' ? '' : ' hidden'}`}>
           <DomainFollowingSection isActive={isActive && activeTab === 'domain'} />
         </div>
       )}
       {mounted.has('item') && (
-        <div style={{ display: activeTab === 'item' ? 'block' : 'none' }} className="hub-following-tracking-section">
+        <div className={`hub-following-tracking-section${activeTab === 'item' ? '' : ' hidden'}`}>
           <TrackingDashboard isActive={isActive && activeTab === 'item'} />
         </div>
       )}

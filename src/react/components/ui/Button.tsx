@@ -2,8 +2,13 @@
  * Button — Multi-variant button.
  *
  * Variants (4): solid / outline / subtle / ghost — an orthogonal intensity scale.
- * Tone (3): default / danger / success — color modifier for solid/outline.
+ * Tone (3): default / danger / success — color modifier (works on all variants).
  * Size (4): icon / compact / md / base.
+ *
+ * Accessibility props (use the most specific one):
+ *   - ariaLabel: explicit accessible name (highest priority). Use for icon-only buttons.
+ *   - title:    native tooltip + fallback accessible name (if ariaLabel absent).
+ *   - tooltip:  custom tooltip via data-tooltip attribute (visual only, not in a11y tree).
  *
  * Legacy variants were consolidated: surface to subtle, ghost-secondary/
  * ghost-tertiary/error to ghost, solid-red/green to solid+tone, error to
@@ -68,6 +73,10 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const hasText = !!children;
   const isIconOnly = !!icon && !children;
+  // Dev guard: size="icon" is for icon-only buttons; text will overflow the fixed 32×32 box.
+  if (process.env.NODE_ENV !== 'production' && size === 'icon' && hasText) {
+    console.warn('[Button] size="icon" with text children will overflow. Use size="compact" for buttons with text.');
+  }
 
   const classes = [
     `variant-${variant}`,
@@ -76,11 +85,17 @@ const Button: React.FC<ButtonProps> = ({
     isIconOnly ? 'icon-only' : '',
     hasText ? 'has-text' : '',
     loading ? 'loading' : '',
+    loading && loadingText ? 'has-loading-text' : '',
     className,
   ].filter(Boolean).join(' ');
 
   const renderIcon = (IconComp: React.ComponentType<React.SVGProps<SVGSVGElement>> | React.ReactElement) => {
-    if (React.isValidElement(IconComp)) return IconComp;
+    if (React.isValidElement(IconComp)) {
+      // Apply iconClassName to the element via cloneElement (previously ignored).
+      const el = IconComp as React.ReactElement<React.SVGProps<SVGSVGElement>>;
+      const existing = el.props?.className as string | undefined;
+      return React.cloneElement(el, { className: iconClassName || existing });
+    }
     const Comp = IconComp as React.ComponentType<React.SVGProps<SVGSVGElement>>;
     return <Comp className={iconClassName} />;
   };
@@ -98,11 +113,10 @@ const Button: React.FC<ButtonProps> = ({
       {...ariaProps}
       {...(tooltip ? { 'data-tooltip': tooltip } : {})}
     >
-      {icon && renderIcon(icon)}
-      {children}
-      {rightIcon && renderIcon(rightIcon)}
-      {loading && <Spinner size={ICON.base} />}
-      {loading && loadingText && <span>{loadingText}</span>}
+      {icon && !loading && renderIcon(icon)}
+      {loading && <Spinner size={ICON.base} className="spinner" />}
+      {loading && loadingText ? <span>{loadingText}</span> : children}
+      {rightIcon && !loading && renderIcon(rightIcon)}
     </button>
   );
 };

@@ -22,10 +22,14 @@ interface StatCardProps {
   label: string;
   /** Value color tone. default=fill-primary, brand=leadero-brand, etc. */
   tone?: StatTone;
-  /** Optional change trend indicator (renders below label). */
+  /** Optional change trend indicator (renders below label).
+   *  By default up=green, down=red. Override with tone for cases where
+   *  down is positive (e.g. "errors reduced" → direction='down' tone='positive'). */
   change?: {
     value: string;
     direction: 'up' | 'down';
+    /** Override the default color: 'positive'=green, 'negative'=red, 'neutral'=gray. */
+    tone?: 'positive' | 'negative' | 'neutral';
   };
   /** If set, the card becomes clickable (cursor pointer + hover). */
   onClick?: () => void;
@@ -65,7 +69,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       <span className="leadero-stat-value">{value}</span>
       <span className="leadero-stat-label">{label}</span>
       {change && (
-        <span className={`leadero-stat-change ${change.direction}`}>
+        <span className={`leadero-stat-change ${change.tone ?? change.direction}`}>
           {change.direction === 'up' ? '↑' : '↓'} {change.value}
         </span>
       )}

@@ -48,19 +48,27 @@
 .leadero-root .variant-outline { background-color: var(--btn-outline-bg); color: var(--btn-outline-fg); border: none; }
 .leadero-root .variant-outline:hover { background-color: var(--btn-outline-hover-bg); }
 .leadero-root .variant-outline:active { background-color: var(--fill-senary); }
-.leadero-root .variant-outline.tone-danger { color: var(--accent-red); }
-.leadero-root .variant-outline.tone-danger:hover { background-color: var(--accent-red-bg); }
+.leadero-root .variant-outline.tone-danger { color: var(--accent-red); border: 1px solid var(--accent-red-ring); }
+.leadero-root .variant-outline.tone-danger:hover { background-color: var(--accent-red-bg); border-color: var(--accent-red); }
 
 /* ── subtle (toolbar/flow) — tonal background, weaker than solid ── */
 .leadero-root .variant-subtle { background-color: var(--btn-subtle-bg); color: var(--btn-subtle-fg); border: none; }
 .leadero-root .variant-subtle:hover { color: var(--fill-primary); background-color: var(--btn-subtle-hover-bg); }
 .leadero-root .variant-subtle:active { background-color: var(--fill-senary); }
+.leadero-root .variant-subtle.tone-danger { color: var(--accent-red); }
+.leadero-root .variant-subtle.tone-danger:hover { background-color: var(--accent-red-bg); }
+.leadero-root .variant-subtle.tone-success { color: var(--accent-green); }
+.leadero-root .variant-subtle.tone-success:hover { background-color: var(--accent-green-bg); }
 
 /* ── ghost (icon-only / weak action) — transparent ── */
 .leadero-root .variant-ghost { background-color: transparent; color: var(--btn-ghost-fg); }
 .leadero-root .variant-ghost:hover { color: var(--fill-primary); background-color: var(--btn-ghost-hover-bg); }
 .leadero-root .variant-ghost:active { background-color: var(--fill-quinary); }
 .leadero-root .variant-ghost:disabled:hover { background-color: transparent; }
+.leadero-root .variant-ghost.tone-danger { color: var(--accent-red); }
+.leadero-root .variant-ghost.tone-danger:hover { background-color: var(--accent-red-bg); color: var(--accent-red); }
+.leadero-root .variant-ghost.tone-success { color: var(--accent-green); }
+.leadero-root .variant-ghost.tone-success:hover { background-color: var(--accent-green-bg); color: var(--accent-green); }
 
 /* ── thread-menu (legacy, kept for ThreadListView) ── */
 .leadero-root .variant-thread-menu { background-color: transparent; justify-content: center; }
@@ -70,7 +78,7 @@
 .leadero-root .btn-size-md { padding: var(--btn-padding-md); font-size: var(--text-xs); }
 .leadero-root .btn-size-base { padding: var(--btn-padding-base); font-size: var(--text-base); }
 /* icon-only: fixed touch target (32×32), no text padding */
-.leadero-root .btn-size-icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
+.leadero-root .btn-size-icon { width: 32px; height: 32px; padding: 0; justify-content: center; overflow: hidden; }
 
 /* ==================== Button Sub-rules ==================== */
 /* Loading state */
@@ -974,6 +982,11 @@
 .leadero-root .leadero-chip-delete:hover { color: var(--fill-primary); }
 
 /* ── StatCard (large number + label + optional change trend) ── */
+/* NOTE: .leadero-stat-card container is shared with BrainOverview's hand-written
+ * stat cards (which use .stat-label/.stat-value/.stat-sub child classes, no
+ * leadero- prefix). The container rules below (gap/padding/bg) apply to both;
+ * child rules use .leadero-stat-* prefix to avoid collision. Container padding
+ * is identical (--space-4) so no visual conflict. */
 .leadero-root .leadero-stat-card {
   display: flex;
   flex-direction: column;
@@ -1009,11 +1022,46 @@
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
   margin-top: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.leadero-root .leadero-stat-change.up { color: var(--accent-green); }
-.leadero-root .leadero-stat-change.down { color: var(--accent-red); }
+/* change tone: default maps (up=green, down=red) + explicit overrides
+ * (positive/negative/neutral) for cases where direction≠sentiment. */
+.leadero-root .leadero-stat-change.up,
+.leadero-root .leadero-stat-change.positive { color: var(--accent-green); }
+.leadero-root .leadero-stat-change.down,
+.leadero-root .leadero-stat-change.negative { color: var(--accent-red); }
+.leadero-root .leadero-stat-change.neutral { color: var(--fill-tertiary); }
 
-/* ── SidebarPane subtitle (sb-head already styled in leadero-hub.css) ── */
+/* ── SidebarPane (self-contained: layout + sb-head + sb-list) ── */
+/* Defined here (not leadero-hub.css) so SidebarPane works in any window. */
+.leadero-root .leadero-sidebar-pane {
+  width: var(--dash-nav-width);
+  flex-shrink: 0;
+  background: var(--fill-senary);
+  border-right: 1px solid var(--fill-quinary);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.leadero-root .sb-head {
+  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fill-quinary);
+  gap: var(--space-2);
+}
+.leadero-root .sb-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+}
 .leadero-root .sb-head-title {
   display: flex;
   flex-direction: column;
@@ -1024,6 +1072,11 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   font-weight: var(--font-weight-medium);
+}
+.leadero-root .sb-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-1-5) var(--space-2);
 }
 
 /* ── SidebarPane responsive: hide on narrow screens (DetailPanel takes over) ── */
@@ -1049,14 +1102,32 @@
   border-left: 1px solid var(--fill-quinary);
   padding: var(--space-3);
 }
+/* close 按钮：宽屏定位右上角小按钮（随时可关闭面板），窄屏为浮层抽屉大按钮 */
 .leadero-root .leadero-detail-panel-close {
-  display: none; /* shown only in narrow-screen drawer mode */
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  min-width: 28px;
+  min-height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--fill-tertiary);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+  z-index: 1;
+  transition: color var(--transition-fast);
 }
+.leadero-root .leadero-detail-panel-close:hover { color: var(--fill-primary); }
 .leadero-root .leadero-detail-panel-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+.leadero-root .leadero-detail-panel-actions > button {
+  flex: 1 1 auto;
+  min-width: fit-content;
 }
 /* Responsive: ≤1024px → floating drawer overlay */
 @media (max-width: 1024px) {
@@ -1068,23 +1139,12 @@
     z-index: 100;
     box-shadow: var(--shadow-panel);
   }
+  /* narrow screen: enlarge close button for touch (44px target) */
   .leadero-root .leadero-detail-panel-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    top: var(--space-1);
-    right: var(--space-1);
-    min-width: 32px;
-    min-height: 32px;
-    border: none;
-    background: transparent;
-    color: var(--fill-secondary);
+    min-width: 44px;
+    min-height: 44px;
     font-size: var(--text-xl);
-    cursor: pointer;
-    z-index: 1;
   }
-  .leadero-root .leadero-detail-panel-close:hover { color: var(--fill-primary); }
 }
 
 /* ── Scrollbar（webkit + firefox；T6 迁移 4 处消费方）── */

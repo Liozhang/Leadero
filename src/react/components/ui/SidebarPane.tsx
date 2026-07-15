@@ -2,8 +2,9 @@
  * SidebarPane — Left sidebar container for object-type panes (organism).
  *
  * Provides the standard "object selection" left rail: title header (with
- * optional subtitle + actions slot) + scrollable list body. Reuses the
- * existing .hub-sidebar / .sb-head / .sb-list CSS classes from leadero-hub.css.
+ * optional subtitle + actions slot) + scrollable list body. Uses the
+ * leadero-sidebar-pane CSS classes from leadero-shared.css (self-contained,
+ * works in any window — not dependent on leadero-hub.css).
  *
  * Responsive: hidden on narrow screens (≤768px) — the DetailPanel takes over
  * via its floating-drawer mode.

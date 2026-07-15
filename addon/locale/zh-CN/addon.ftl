@@ -1165,6 +1165,8 @@ discovery-no-domains = 暂无研究领域
 discovery-create-first = 创建第一个领域
 discovery-status-draft = 草稿
 discovery-status-mining = 挖掘中
+discovery-status-active = 活跃
+discovery-status-paused = 已暂停
 discovery-status-archived = 已归档
 
 discovery-create-title = 创建研究领域

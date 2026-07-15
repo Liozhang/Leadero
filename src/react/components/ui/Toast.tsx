@@ -67,8 +67,15 @@ const TONE_CLASS: Record<ToastTone, string> = {
 export function ToastProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const idRef = useRef(0);
+  // Track pending dismiss timers so we can clear them on unmount or manual dismiss.
+  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismiss = useCallback((id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
@@ -78,9 +85,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
     const duration = opts.duration ?? DEFAULT_DURATION[tone];
     setToasts(prev => [...prev, { id, tone, message: opts.message, duration }]);
     if (duration > 0) {
-      setTimeout(() => dismiss(id), duration);
+      const timer = setTimeout(() => dismiss(id), duration);
+      timersRef.current.set(id, timer);
     }
   }, [dismiss]);
+
+  // Cleanup all pending timers on unmount (prevents setState after unmount).
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach(t => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   const api: ToastApi = React.useMemo(() => ({
     show,
@@ -104,8 +121,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
 
 /** Single toast item with slide-in animation + dismiss button. */
 function ToastItem({ entry, onDismiss }: { entry: ToastEntry; onDismiss: () => void }): React.ReactElement {
-  // Auto-clear the timer when unmounting (entry removed from list)
-  useEffect(() => {}, []);
   return (
     <div className={`leadero-toast ${TONE_CLASS[entry.tone]}`} role="alert">
       <span className="leadero-toast-message">{entry.message}</span>

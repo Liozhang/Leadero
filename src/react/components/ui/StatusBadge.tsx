@@ -5,6 +5,9 @@
  * tones. Uses i18n for default labels. Preserves the existing StatusBadgeProps
  * API so Discovery callers (DomainDetail, DomainList) need no changes.
  *
+ * For non-Discovery usage, pass `i18nPrefix` to use a different locale namespace
+ * (e.g. i18nPrefix="research-status" → research-status-active).
+ *
  * @module react/components/ui/StatusBadge
  */
 
@@ -17,6 +20,8 @@ interface StatusBadgeProps {
   label?: string;
   size?: 'sm' | 'md';
   className?: string;
+  /** i18n key prefix for auto-labels. Default: "discovery-status" (→ discovery-status-active). */
+  i18nPrefix?: string;
 }
 
 /** Domain status → Badge tone mapping. */
@@ -33,12 +38,13 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
   size = 'sm',
   className,
+  i18nPrefix = 'discovery-status',
 }) => {
   const validStatuses = ['draft', 'mining', 'active', 'paused', 'archived'];
   const isValid = validStatuses.includes(status);
   const normalizedStatus = isValid ? status : 'draft';
   const displayLabel = label ?? (isValid
-    ? getString(`discovery-status-${status}`)
+    ? getString(`${i18nPrefix}-${status}`)
     : status || 'Unknown');
 
   return (

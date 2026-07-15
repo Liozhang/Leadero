@@ -1145,6 +1145,8 @@ discovery-no-domains = 暫無研究領域
 discovery-create-first = 建立第一個領域
 discovery-status-draft = 草稿
 discovery-status-mining = 挖掘中
+discovery-status-active = 活躍
+discovery-status-paused = 已暫停
 discovery-status-archived = 已歸檔
 
 discovery-create-title = 建立研究領域

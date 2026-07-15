@@ -42,7 +42,10 @@ export function DetailPanel({
   className = '',
 }: DetailPanelProps): React.ReactElement {
   const style = width ? { width: open ? width : undefined } : undefined;
-  const hasContent = !!children;
+  // Detect "real" content: React.Children.toArray filters out null/undefined/false/true.
+  // This avoids treating empty Fragment or conditional-false children as content.
+  const hasContent = React.Children.count(children) > 0 &&
+    React.Children.toArray(children).length > 0;
 
   return (
     <aside
@@ -60,7 +63,7 @@ export function DetailPanel({
             >✕</button>
           )}
           {hasContent ? children : empty}
-          {actions && <div className="leadero-detail-panel-actions">{actions}</div>}
+          {actions && hasContent && <div className="leadero-detail-panel-actions">{actions}</div>}
         </>
       )}
     </aside>

@@ -35,8 +35,10 @@ export function SearchPane(): React.ReactElement {
   }, [activeTab]);
 
   const isSemanticTab = activeTab !== 'literature';
-  const slot = (active: boolean, children: React.ReactNode) => (
-    <div style={{ display: active ? 'block' : 'none' }}>{children}</div>
+  // slot: keep-alive wrapper. selfScroll=true for sub-tabs that manage their own
+  // scroll skeleton (literature) — clears the default slot padding/overflow.
+  const slot = (active: boolean, children: React.ReactNode, selfScroll = false) => (
+    <div className={`hub-search-slot${selfScroll ? ' is-self-scroll' : ''}${active ? '' : ' hidden'}`}>{children}</div>
   );
 
   return (
@@ -106,7 +108,7 @@ export function SearchPane(): React.ReactElement {
             onOpenItem={s.handleOpenItem}
           />
         ))}
-        {mounted.has('literature') && slot(activeTab === 'literature', <LiteratureSearchDashboard />)}
+        {mounted.has('literature') && slot(activeTab === 'literature', <LiteratureSearchDashboard />, true)}
         {mounted.has('similar') && slot(activeTab === 'similar', (
           <SimilarTab
             results={s.similarResults}
