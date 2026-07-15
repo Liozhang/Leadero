@@ -31,7 +31,6 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "sep-batch", type: "separator" },
   // ── Analysis & Actions ──
   { id: "extract-references", l10n: "menuitem-extract-references", action: "extractReferences", group: "analysis" },
-  { id: "build-graph", l10n: "menuitem-build-graph", action: "openPaperGraph", group: "analysis" },
   { id: "reset-citation-tracking", l10n: "menuitem-reset-citation-tracking", action: "resetCitationTracking", group: "analysis" },
   { id: "sep-analysis", type: "separator" },
   // ── Annotations ──
@@ -133,24 +132,8 @@ export function registerToolsMenu(win: Window): void {
     // ── Chat ──
     { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
     { id: "sep-1", type: "separator" },
-    // ── Knowledge ──
-    { id: "open-brain", l10n: "tools-open-brain", action: "openBrainDashboard" },
-    { id: "open-paper-graph", l10n: "tools-open-paper-graph", action: "openPaperGraph" },
-    { id: "open-cross-domain", l10n: "tools-open-cross-domain", action: "openCrossDomainDiscovery" },
-    { id: "sep-2", type: "separator" },
-    // ── Research & Search ──
-    { id: "open-research", l10n: "tools-open-research", action: "openResearchDashboard" },
-    { id: "open-discovery", l10n: "tools-open-discovery", action: "openDiscoveryDashboard" },
-    { id: "open-tracking", l10n: "tools-open-tracking", action: "openTrackingDashboard" },
-    { id: "open-semantic-search", l10n: "tools-open-semantic-search", action: "semanticSearch" },
-    { id: "open-search-literature", l10n: "tools-open-search-literature", action: "openSearchLiterature" },
-    { id: "sep-3", type: "separator" },
-    // ── Usage ──
-    { id: "open-usage", l10n: "tools-open-usage", action: "openTokenUsage" },
-    { id: "sep-4", type: "separator" },
     // ── System ──
     { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
-    { id: "open-pipeline-manager", l10n: "tools-open-pipeline-manager", action: "openPipelineManager" },
     { id: "open-hub", l10n: "tools-open-hub", action: "openHub" },
   ];
 

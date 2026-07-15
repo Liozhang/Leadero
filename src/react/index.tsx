@@ -6,20 +6,10 @@ import { ChatSidebar } from './components/Sidebar/ChatSidebar';
 import { ChatPane } from './components/Sidebar/ChatPane';
 import { GlobeSpinner } from './components/ui/GlobeSpinner';
 import { PostMessageBridge } from '../bridge/PostMessageBridge';
-import { BrainDashboard } from './components/Brain/BrainDashboard';
-import { UsageDashboard } from './components/Usage/UsageDashboard';
-import { ResearchDashboard } from './components/Research/ResearchDashboard';
 import { getString, initLocaleCache } from './utils/locale';
 import { TranslatePanel } from './components/Sidebar/TranslatePanel';
 import { PaperGraphSection } from './components/Graph/PaperGraphSection';
-import { PaperGraphWindow } from './components/PaperGraph/PaperGraphWindow';
-import { DiscoveryDashboard } from './components/Discovery/DiscoveryDashboard';
-import { TrackingDashboard } from './components/Tracking/TrackingDashboard';
 import { HubRoot } from './components/Hub/HubRoot';
-import { SemanticDashboard } from './components/Semantic/SemanticDashboard';
-import { LiteratureSearchDashboard } from './components/LiteratureSearch/LiteratureSearchDashboard';
-import PipelineDashboard from './components/Pipeline/PipelineDashboard';
-import { CrossDomainPane } from './components/CrossDomain/CrossDomainPane';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { ToastProvider } from './components/ui/Toast';
@@ -51,27 +41,15 @@ import leaderoBrainConceptCss from '../../addon/content/chat/react/leadero-brain
 import leaderoBrainGraphCss from '../../addon/content/chat/react/leadero-brain-graph.css';
 import leaderoUsageCss from '../../addon/content/chat/react/leadero-usage.css';
 import leaderoResearchDashCss from '../../addon/content/chat/react/leadero-research-dash.css';
-import leaderoPipelineCss from '../../addon/content/chat/react/leadero-pipeline.css';
-// Discovery styles are split into 9 sub-files; load each directly because
-// webpack asset/source does NOT resolve @import — injecting <style>@import url("./discovery/...")</style>
-// fails on chrome:// iframes (relative path resolves to .../discovery/discovery/* which doesn't exist,
-// and CSP blocks <style>-level @import anyway). Order matters: tokens first, layout before components.
-import discoveryTokensCss from '../../addon/content/chat/react/discovery/discovery-tokens.css';
-import discoveryDashboardCss from '../../addon/content/chat/react/discovery/discovery-dashboard.css';
-import discoveryDomainCardCss from '../../addon/content/chat/react/discovery/discovery-domain-card.css';
-import discoverySidebarCss from '../../addon/content/chat/react/discovery/discovery-sidebar.css';
-import discoveryEntityCss from '../../addon/content/chat/react/discovery/discovery-entity.css';
-import discoveryTimelineCss from '../../addon/content/chat/react/discovery/discovery-timeline.css';
+// Discovery styles: discovery-forms.css is still needed by Hub GraphFilterDialog
+// (discovery-form-* classes). The other 8 dashboard-only sub-files were removed
+// when the standalone Discovery dashboard was deleted.
 import discoveryFormsCss from '../../addon/content/chat/react/discovery/discovery-forms.css';
-import discoveryGraphCss from '../../addon/content/chat/react/discovery/discovery-graph.css';
-import discoveryStatesCss from '../../addon/content/chat/react/discovery/discovery-states.css';
 import trackingDashboardCss from '../../addon/content/chat/react/leadero-tracking.css';
 import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
 import literatureSearchCss from '../../addon/content/chat/react/leadero-literature-search.css';
 import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import taskListPanelCss from '../../addon/content/chat/react/leadero-task-list-panel.css';
-import paperGraphWindowCss from '../../addon/content/chat/react/leadero-paper-graph-window.css';
-import leaderoCrossDomainCss from '../../addon/content/chat/react/leadero-cross-domain.css';
 import leaderoHubCss from '../../addon/content/chat/react/leadero-hub.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
@@ -93,13 +71,11 @@ try {
     leaderoSharedCss, leaderoCardsCss,
     leaderoUtilitiesCss, leaderoMarkdownCss, leaderoMdCodeBlockCss, leaderoThemeFallbackCss,
     leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
-    leaderoUsageCss, leaderoResearchDashCss, leaderoPipelineCss,
-    discoveryTokensCss, discoveryDashboardCss, discoveryDomainCardCss,
-    discoverySidebarCss, discoveryEntityCss, discoveryTimelineCss,
-    discoveryFormsCss, discoveryGraphCss, discoveryStatesCss,
+    leaderoUsageCss, leaderoResearchDashCss,
+    discoveryFormsCss,
     trackingDashboardCss, semanticDashboardCss, literatureSearchCss,
     markdownCss, githubCss,
-    taskCardCss, taskListPanelCss, paperGraphWindowCss, leaderoCrossDomainCss,
+    taskCardCss, taskListPanelCss,
     leaderoHubCss,
   );
 } catch { /* non-critical */ }
@@ -271,66 +247,6 @@ if (typeof document !== 'undefined' && (document.contentType === 'text/html' || 
       // Guard: skip if container was removed from DOM
       if (!container.isConnected) return;
 
-      // Brain Dashboard init
-      if (e.data?.type === 'leadero-brain-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-brain-init',
-          <BrainDashboard />, getString('error-brain-render'));
-        return;
-      }
-      // Usage Dashboard init
-      if (e.data?.type === 'leadero-usage-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-usage-init',
-          <UsageDashboard initialTab={e.data.initialTab} />, getString('error-usage-render'));
-        return;
-      }
-      // Research Dashboard init
-      if (e.data?.type === 'leadero-research-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-research-init',
-          <ResearchDashboard />, getString('error-research-render'));
-        return;
-      }
-      // Discovery Dashboard init
-      if (e.data?.type === 'leadero-discovery-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-discovery-init',
-          <DiscoveryDashboard />, getString('error-discovery-render'));
-        return;
-      }
-      // Tracking Dashboard init
-      if (e.data?.type === 'leadero-tracking-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-tracking-init',
-          <TrackingDashboard />, getString('error-tracking-render'));
-        return;
-      }
-      // Semantic Search init
-      if (e.data?.type === 'leadero-semantic-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-semantic-init',
-          <SemanticDashboard />, getString('error-semantic-render'));
-        return;
-      }
-      // Literature Search init
-      if (e.data?.type === 'leadero-literature-search-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-literature-search-init',
-          <LiteratureSearchDashboard />, getString('error-literature-render'));
-        return;
-      }
-      // Methods init
-      if (e.data?.type === 'leadero-pipeline-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-pipeline-init',
-          <PipelineDashboard />, getString('error-pipeline-render'));
-        return;
-      }
-      // Cross-Domain Discovery init
-      if (e.data?.type === 'leadero-cross-domain-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-cross-domain-init',
-          <CrossDomainPane />, getString('error-discovery-render'));
-        return;
-      }
-      // Paper Graph init
-      if (e.data?.type === 'leadero-paper-graph-init') {
-        mountDashboard(root, store, cleanup, e, 'leadero-paper-graph-init',
-          <PaperGraphWindow seedItemId={e.data.seedItemId} />, getString('error-sidebar-render'));
-        return;
-      }
       // Hub 统一工作台
       if (e.data?.type === 'leadero-hub-init') {
         mountDashboard(root, store, cleanup, e, 'leadero-hub-init',
