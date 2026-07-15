@@ -138,10 +138,27 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
       )}
 
       {/* Tab bar */}
-      <div className="research-dash-report-tabs">
+      <div className="research-dash-report-tabs" role="tablist" onKeyDown={(e) => {
+        const ids = TABS.map(t => t.id);
+        const idx = ids.indexOf(activeTab);
+        let nextIdx = -1;
+        switch (e.key) {
+          case 'ArrowRight': nextIdx = (idx + 1) % ids.length; break;
+          case 'ArrowLeft':  nextIdx = (idx - 1 + ids.length) % ids.length; break;
+          case 'Home':       nextIdx = 0; break;
+          case 'End':        nextIdx = ids.length - 1; break;
+          default: return;
+        }
+        e.preventDefault();
+        setActiveTab(ids[nextIdx]);
+      }}>
         {TABS.map(tab => (
           <button
+            type="button"
             key={tab.id}
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            tabIndex={activeTab === tab.id ? 0 : -1}
             className={`research-dash-report-tab${activeTab === tab.id ? ' active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
