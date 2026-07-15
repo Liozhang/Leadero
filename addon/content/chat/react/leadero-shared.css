@@ -685,7 +685,7 @@
   font-size: var(--section-title-size);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
-  letter-spacing: 0.01em;
+  letter-spacing: var(--tracking-wide);
   margin: 0 0 var(--space-2) 0;
 }
 

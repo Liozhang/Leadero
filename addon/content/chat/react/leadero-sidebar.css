@@ -399,11 +399,6 @@
   padding: var(--space-4); color: var(--fill-secondary);
   display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
 }
-.leadero-root .leadero-pg-section-retry {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm); background: none; cursor: pointer; color: var(--fill-primary);
-}
-.leadero-root .leadero-pg-section-retry:hover { background: var(--fill-quinary); }
 .leadero-root .leadero-pg-section-empty {
   display: flex; align-items: center; justify-content: center;
   min-height: 200px; color: var(--fill-tertiary); font-size: var(--text-base);
