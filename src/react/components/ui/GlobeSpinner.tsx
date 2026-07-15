@@ -31,7 +31,7 @@ interface GlobeSpinnerProps {
  */
 const FRAME_COUNT = 72;        // 0°, 5°, 10°, ..., 355°
 const FRAME_STEP_DEG = 5;      // 360 / 72 — adjacent cached frames differ by 5°
-const ROTATION_PERIOD_MS = 8000; // 8 seconds per full rotation, consistent across refresh rates
+const ROTATION_PERIOD_MS = 36000; // 36 seconds per full rotation, consistent across refresh rates
 
 /** Orthographic projection: lon/lat → unit circle x/y. */
 function project(

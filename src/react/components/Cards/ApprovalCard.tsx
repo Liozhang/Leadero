@@ -37,10 +37,10 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
     return () => clearTimeout(timeout);
   }, [onDecision]);
 
-  const buttons: Array<{ label: string; value: ApprovalDecision; variant: 'solid-red' | 'solid' | 'solid-green'; icon: React.ReactElement }> = [
-    { label: getString('approval-card-block'), value: 'block', variant: 'solid-red', icon: <ShieldIcon size={ICON.base} /> },
+  const buttons: Array<{ label: string; value: ApprovalDecision; variant: 'solid'; tone?: 'danger' | 'success'; icon: React.ReactElement }> = [
+    { label: getString('approval-card-block'), value: 'block', variant: 'solid', tone: 'danger', icon: <ShieldIcon size={ICON.base} /> },
     { label: getString('approval-card-allow-once'), value: 'allow_once', variant: 'solid', icon: <CheckCircleIcon size={ICON.base} /> },
-    { label: getString('approval-card-allow-session'), value: 'allow_session', variant: 'solid-green', icon: <ShieldCheckIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-session'), value: 'allow_session', variant: 'solid', tone: 'success', icon: <ShieldCheckIcon size={ICON.base} /> },
   ];
 
   return (
@@ -52,6 +52,7 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
           <Button
             key={btn.value}
             variant={btn.variant}
+            tone={btn.tone}
             size="base"
             icon={btn.icon}
             loading={submitting && clickedBtn === btn.value}

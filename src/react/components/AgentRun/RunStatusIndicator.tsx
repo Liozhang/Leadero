@@ -38,7 +38,7 @@ export const RunStatusIndicator: React.FC = () => {
     <div className="leadero-assistant-row execution-panel">
       <div className="run-status-indicator">
         <Button
-          variant="ghost-secondary"
+          variant="ghost"
           className="disabled-but-styled"
           disabled
           aria-busy="true"

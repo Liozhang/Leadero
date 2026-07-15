@@ -30,7 +30,7 @@ interface ConfirmButtonProps {
   /** 触发按钮 variant */
   variant?: 'outline' | 'ghost' | 'subtle' | 'solid';
   /** 触发按钮 size */
-  size?: 'compact' | 'md' | 'base';
+  size?: 'icon' | 'compact' | 'md' | 'base';
   /** Title 属性 */
   title?: string;
   /** 触发按钮 icon */

@@ -209,7 +209,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
             {selected.size > 0 ? getString('item-picker-selected-count', { count: selected.size }) : ''}
           </span>
           <div className="item-picker-actions">
-            <Button variant="surface" size="md" onClick={onClose}>
+            <Button variant="subtle" size="md" onClick={onClose}>
               {getString('btn-cancel')}
             </Button>
             <Button

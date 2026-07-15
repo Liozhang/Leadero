@@ -113,7 +113,7 @@ export function UserRequestActions({ message, onAction }: UserRequestActionsProp
   return (
     <div className="leadero-user-request-actions" role="toolbar" aria-label="Message actions">
       <Button
-        variant="ghost-tertiary"
+        variant="ghost"
         className="action-btn"
         tooltip={getString('chat-action-copy-markdown')}
         ariaLabel={getString('chat-action-copy-markdown')}

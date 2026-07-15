@@ -35,7 +35,7 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
   return (
     <div className="run-error-display">
       <Button
-        variant="ghost-secondary"
+        variant="ghost"
         className="run-error-header"
         onClick={toggle}
       >
@@ -54,7 +54,7 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
           {isLastRun && onRetry && (
             <div className="run-error-actions">
               <Button
-                variant="surface"
+                variant="subtle"
                 size="md"
                 onClick={onRetry}
               >

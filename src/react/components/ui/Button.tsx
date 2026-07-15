@@ -1,18 +1,29 @@
 /**
  * Button — Multi-variant button.
- * Variants: solid, surface, outline, subtle, ghost, surface-light, ghost-secondary, ghost-tertiary, error
+ *
+ * Variants (4): solid / outline / subtle / ghost — an orthogonal intensity scale.
+ * Tone (3): default / danger / success — color modifier for solid/outline.
+ * Size (4): icon / compact / md / base.
+ *
+ * Legacy variants were consolidated: surface to subtle, ghost-secondary/
+ * ghost-tertiary/error to ghost, solid-red/green to solid+tone, error to
+ * outline+tone=danger.
  */
 
 import React from 'react';
 import { Spinner } from './Spinner';
 import { ICON } from '../../utils/iconSizes';
 
-export type ButtonVariant = 'solid' | 'solid-red' | 'solid-green' | 'surface' | 'outline' | 'subtle' | 'ghost' | 'surface-light' | 'ghost-secondary' | 'ghost-tertiary' | 'error';
+export type ButtonVariant = 'solid' | 'outline' | 'subtle' | 'ghost';
 
-export type ButtonSize = 'compact' | 'md' | 'base';
+export type ButtonTone = 'default' | 'danger' | 'success';
+
+export type ButtonSize = 'icon' | 'compact' | 'md' | 'base';
 
 interface ButtonProps {
   variant: ButtonVariant;
+  /** Color modifier for solid/outline. default=caramel/blue, danger=red, success=green. */
+  tone?: ButtonTone;
   children?: React.ReactNode;
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | React.ReactElement;
   rightIcon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | React.ReactElement;
@@ -36,6 +47,7 @@ interface ButtonProps {
 
 const Button: React.FC<ButtonProps> = ({
   variant,
+  tone = 'default',
   children,
   icon,
   rightIcon,
@@ -59,6 +71,7 @@ const Button: React.FC<ButtonProps> = ({
 
   const classes = [
     `variant-${variant}`,
+    tone !== 'default' ? `tone-${tone}` : '',
     size !== 'compact' ? `btn-size-${size}` : '',
     isIconOnly ? 'icon-only' : '',
     hasText ? 'has-text' : '',

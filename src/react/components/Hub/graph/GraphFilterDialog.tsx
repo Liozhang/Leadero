@@ -323,7 +323,7 @@ export function GraphFilterDialog({
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <Button
               type="button"
-              variant="surface"
+              variant="subtle"
               size="md"
               onClick={() => { onFilterChange({ ...snapshotRef.current }); onClose(); }}
             >

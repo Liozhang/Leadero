@@ -170,10 +170,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       <div className="sidebar-header">
         <span className="sidebar-title">Leadero</span>
         <div className="sidebar-header-actions">
-          <Button variant="surface" size="compact" onClick={() => setSidebarView('recommend')}>
+          <Button variant="subtle" size="compact" onClick={() => setSidebarView('recommend')}>
             {getString('recommend-panel-button')}
           </Button>
-          <Button variant="surface" size="compact" onClick={handleNewSession}>
+          <Button variant="subtle" size="compact" onClick={handleNewSession}>
             <PlusIcon size={ICON.base} />
             {getString('chat-sidebar-new-session')}
           </Button>
@@ -289,7 +289,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               </span>
             ) : (
               <Button
-                variant="solid-red"
+                variant="solid" tone="danger"
                 size="compact"
                 disabled={selectedIds.size === 0}
                 onClick={batchOps.handleBatchDelete}

@@ -1,14 +1,16 @@
 /**
- * StatusBadge — Lightweight status indicator for domain/entity states.
+ * StatusBadge — Domain-status badge (thin wrapper over Badge).
  *
- * Renders a colored span with optional pulsing animation for 'mining' status.
- * Uses discovery CSS classes and i18n for default labels.
+ * Maps domain lifecycle statuses (draft/mining/active/paused/archived) to Badge
+ * tones. Uses i18n for default labels. Preserves the existing StatusBadgeProps
+ * API so Discovery callers (DomainDetail, DomainList) need no changes.
  *
  * @module react/components/ui/StatusBadge
  */
 
 import React from 'react';
 import { getString } from '../../utils/locale';
+import { Badge, type BadgeTone } from './Badge';
 
 interface StatusBadgeProps {
   status: string;
@@ -17,6 +19,15 @@ interface StatusBadgeProps {
   className?: string;
 }
 
+/** Domain status → Badge tone mapping. */
+const STATUS_TONE: Record<string, BadgeTone> = {
+  draft: 'neutral',
+  mining: 'warning',
+  active: 'success',
+  paused: 'neutral',
+  archived: 'neutral',
+};
+
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   status,
   label,
@@ -24,17 +35,20 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   className,
 }) => {
   const validStatuses = ['draft', 'mining', 'active', 'paused', 'archived'];
-  const normalizedStatus = validStatuses.includes(status) ? status : 'draft';
-  const displayLabel = label ?? (validStatuses.includes(status)
+  const isValid = validStatuses.includes(status);
+  const normalizedStatus = isValid ? status : 'draft';
+  const displayLabel = label ?? (isValid
     ? getString(`discovery-status-${status}`)
     : status || 'Unknown');
-  const classes = [
-    'discovery-status-badge',
-    normalizedStatus,
-    size,
-    status === 'mining' ? 'discovery-status-pulse' : '',
-    className,
-  ].filter(Boolean).join(' ');
 
-  return <span className={classes}>{displayLabel}</span>;
+  return (
+    <Badge
+      tone={STATUS_TONE[normalizedStatus] ?? 'neutral'}
+      size={size}
+      pulse={status === 'mining'}
+      className={className}
+    >
+      {displayLabel}
+    </Badge>
+  );
 };

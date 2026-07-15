@@ -163,7 +163,7 @@ export function ModelResponseActions({ message, onAction }: ModelResponseActions
   return (
     <div className="leadero-model-response-actions" role="toolbar" aria-label="Response actions">
       <Button
-        variant="ghost-tertiary"
+        variant="ghost"
         className="action-btn"
         tooltip={getString('chat-action-copy-markdown')}
         ariaLabel={getString('chat-action-copy-markdown')}
@@ -171,7 +171,7 @@ export function ModelResponseActions({ message, onAction }: ModelResponseActions
         onClick={() => onAction(message.id, 'copy')}
       />
       <Button
-        variant="ghost-tertiary"
+        variant="ghost"
         className={`action-btn${isSourceMode ? ' active' : ''}`}
         tooltip={getString('chat-action-view-source')}
         ariaLabel={getString('chat-action-view-source')}
@@ -179,7 +179,7 @@ export function ModelResponseActions({ message, onAction }: ModelResponseActions
         onClick={() => setShowSourceId(isSourceMode ? null : message.id)}
       />
       <Button
-        variant="ghost-tertiary"
+        variant="ghost"
         className="action-btn"
         tooltip={getString('action-regenerate')}
         ariaLabel={getString('action-regenerate')}
@@ -187,7 +187,7 @@ export function ModelResponseActions({ message, onAction }: ModelResponseActions
         onClick={() => onAction(message.id, 'regenerate')}
       />
       <Button
-        variant="ghost-tertiary"
+        variant="ghost"
         className="action-btn"
         tooltip={getString('chat-action-save-as-note')}
         ariaLabel={getString('chat-action-save-as-note')}

@@ -31,7 +31,7 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
       <div className="approval-card-desc">{getString('continuation-card-desc', { args: { iterations } })}</div>
       <div className="approval-card-actions">
         <Button
-          variant="solid-green"
+          variant="solid" tone="success"
           size="base"
           icon={<PlayCircleIcon size={ICON.base} />}
           loading={submitting && clickedContinue === true}
@@ -41,7 +41,7 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
           {getString('continuation-card-continue')}
         </Button>
         <Button
-          variant="solid-red"
+          variant="solid" tone="danger"
           size="base"
           icon={<StopIcon size={ICON.base} />}
           loading={submitting && clickedContinue === false}

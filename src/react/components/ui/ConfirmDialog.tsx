@@ -142,7 +142,7 @@ export function ConfirmDialog({
           <Button variant="ghost" size="md" onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <Button variant={danger ? 'solid-red' : 'solid'} size="md" onClick={onConfirm}>
+          <Button variant="solid" tone={danger ? 'danger' : 'default'} size="md" onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>
