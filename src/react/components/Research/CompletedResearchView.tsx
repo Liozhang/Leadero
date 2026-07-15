@@ -40,10 +40,13 @@ interface CompletedResearchViewProps {
 export function CompletedResearchView({ session, onCopy, onExport, onDelete, onRetry }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>('report');
   const [addToFollowingState, setAddToFollowingState] = useState<'idle' | 'pending' | 'success'>('idle');
-  // copy/retry 进行中禁用按钮（防重复点击）
+  // copy/retry 进行中禁用按钮（防重复点击）。onCopy/onRetry 是同步回调（clipboard/视图切换），
+  // 完成后立即 reset，避免按钮永久禁用。
   const [actionLoading, setActionLoading] = useState(false);
-  const handleCopy = () => { if (actionLoading) return; setActionLoading(true); onCopy(); };
-  const handleRetry = () => { if (actionLoading) return; setActionLoading(true); onRetry(); };
+  const handleCopy = () => { if (actionLoading) return; setActionLoading(true); try { onCopy(); } finally { setActionLoading(false); } };
+  const handleRetry = () => { if (actionLoading) return; setActionLoading(true); try { onRetry(); } finally { setActionLoading(false); } };
+  const [exportLoading, setExportLoading] = useState(false);
+  const handleExport = () => { if (exportLoading) return; setExportLoading(true); try { onExport(); } finally { setExportLoading(false); } };
   const report = session.report;
 
   const handleOpenCollection = async () => {
@@ -155,10 +158,10 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
       {/* Actions */}
       <div className="research-dash-report-actions">
-        <Button variant="outline" size="md" disabled={actionLoading} onClick={handleCopy}>
+        <Button variant="outline" size="md" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleCopy}>
           {getString('research-report-copy')}
         </Button>
-        <Button variant="outline" size="md" onClick={onExport}>
+        <Button variant="outline" size="md" disabled={exportLoading} loading={exportLoading} loadingText={getString('common-loading')} onClick={handleExport}>
           {getString('research-report-export')}
         </Button>
         {addToFollowingState === 'idle' && !session.addedToDomainId && (
@@ -167,8 +170,8 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           </Button>
         )}
         {addToFollowingState === 'pending' && (
-          <Button variant="outline" size="md" disabled>
-            {getString('research-add-to-following-pending')}
+          <Button variant="outline" size="md" disabled loading loadingText={getString('research-add-to-following-pending')}>
+            {getString('research-add-to-following')}
           </Button>
         )}
         {addToFollowingState === 'success' && (
@@ -185,14 +188,15 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           </span>
         )}
         {session.status === 'failed' && (
-          <Button variant="solid" size="md" disabled={actionLoading} onClick={handleRetry}>
+          <Button variant="solid" size="md" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleRetry}>
             {getString('research-retry')}
           </Button>
         )}
         <ConfirmButton
           variant="outline"
+          tone="danger"
           size="md"
-          className="danger research-dash-delete-auto"
+          className="research-dash-delete-auto"
           confirmMessage={getString('research-delete-confirm')}
           confirmLabel={getString('research-delete-session')}
           cancelLabel={getString('research-delete-cancel')}

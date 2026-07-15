@@ -335,6 +335,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                 type="button"
                 variant="outline"
                 size="md"
+                disabled={loading}
+                loading={loading}
+                loadingText={getString('common-loading')}
                 onClick={() => void fetchData()}
               >
                 {getString('btn-retry')}
@@ -394,7 +397,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
               >
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="solid"
                   size="md"
                   onClick={() => onSwitchFunc?.('brain')}
                 >
@@ -439,7 +442,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                 )}
                 <Button
                   variant="subtle"
-                  size="icon"
+                  size="compact"
                   onClick={handleMenuOpen}
                   aria-label={getString('hub-flow-more')}
                 >

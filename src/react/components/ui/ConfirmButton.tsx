@@ -29,6 +29,8 @@ interface ConfirmButtonProps {
   className?: string;
   /** 触发按钮 variant */
   variant?: 'outline' | 'ghost' | 'subtle' | 'solid';
+  /** 触发按钮 tone (danger=red, success=green) */
+  tone?: 'default' | 'danger' | 'success';
   /** 触发按钮 size */
   size?: 'icon' | 'compact' | 'md' | 'base';
   /** Title 属性 */
@@ -48,6 +50,7 @@ export function ConfirmButton({
   stopPropagation = true,
   className = '',
   variant = 'outline',
+  tone = 'default',
   size = 'md',
   title,
   icon,
@@ -69,6 +72,7 @@ export function ConfirmButton({
   return (
     <Button
       variant={variant}
+      tone={tone}
       size={size}
       className={className}
       title={title}
