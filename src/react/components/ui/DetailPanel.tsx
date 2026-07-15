@@ -51,6 +51,7 @@ export function DetailPanel({
     <aside
       className={`leadero-detail-panel${open ? ' open' : ''}${className ? ' ' + className : ''}`}
       style={style}
+      onKeyDown={open && onClose ? (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } } : undefined}
     >
       {open && (
         <>
