@@ -41,7 +41,7 @@
 .leadero-root .variant-solid:active { background-color: var(--btn-solid-active-bg); }
 .leadero-root .variant-solid.tone-danger { background-color: var(--accent-red); }
 .leadero-root .variant-solid.tone-danger:hover { filter: brightness(1.1); }
-.leadero-root .variant-solid.tone-success { background-color: var(--accent-green); }
+.leadero-root .variant-solid.tone-success { background-color: #15803d; }
 .leadero-root .variant-solid.tone-success:hover { filter: brightness(1.1); }
 
 /* ── outline (secondary action) — tone-danger gives red-tinted border ── */
@@ -1011,8 +1011,8 @@
   color: var(--fill-primary);
 }
 .leadero-root .leadero-stat-brand .leadero-stat-value { color: var(--leadero-brand); }
-.leadero-root .leadero-stat-blue .leadero-stat-value { color: var(--accent-blue); }
-.leadero-root .leadero-stat-green .leadero-stat-value { color: var(--accent-green); }
+.leadero-root .leadero-stat-blue .leadero-stat-value { color: var(--accent-blue-dark, #0d6fa5); }
+.leadero-root .leadero-stat-green .leadero-stat-value { color: #15803d; }
 .leadero-root .leadero-stat-purple .leadero-stat-value { color: var(--accent-purple); }
 .leadero-root .leadero-stat-label {
   font-size: var(--text-sm);

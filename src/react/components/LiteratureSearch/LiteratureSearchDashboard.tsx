@@ -290,9 +290,10 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       })
       .filter((p): p is { key: string; article: ArticleResult } => p !== null && !!p.article.doi);
 
-    if (keyArticlePairs.length === 0) return;
+    if (keyArticlePairs.length === 0) { importingRef.current = false; return; }
 
     if (!confirm(getString('lit-batch-import-confirm', { args: { count: keyArticlePairs.length } }))) {
+      importingRef.current = false;
       return;
     }
 
@@ -370,7 +371,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       {/* Advanced filters toggle */}
       <button
+        type="button"
         className="lit-advanced-toggle"
+        aria-expanded={showAdvanced}
         onClick={() => setShowAdvanced(v => !v)}
       >
         {showAdvanced ? getString('lit-advanced-hide') : getString('lit-advanced-show')}
@@ -393,8 +396,10 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             <div className="lit-source-chips">
               {AVAILABLE_SOURCES.map(s => (
                 <button
+                  type="button"
                   key={s.value}
                   className={`lit-source-chip ${selectedSources.includes(s.value) ? 'active' : ''}`}
+                  aria-pressed={selectedSources.includes(s.value)}
                   onClick={() => toggleSource(s.value)}
                 >
                   {getString(s.labelKey)}

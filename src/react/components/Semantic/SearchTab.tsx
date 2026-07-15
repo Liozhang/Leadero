@@ -126,7 +126,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           min="1"
           max="100"
           value={limit}
-          onChange={e => onLimitChange(Math.max(1, parseInt(e.target.value) || 10))}
+          onChange={e => onLimitChange(Math.max(1, Math.min(100, parseInt(e.target.value) || 10)))}
         />
       </div>
 

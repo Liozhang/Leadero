@@ -61,6 +61,10 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
         parentDomainName: initialValues?.parentDomainName,
       };
       await onStart(config);
+      // onStart succeeded — parent should switch view (unmounting this form).
+      // Safety net: if parent doesn't unmount within 5s, reset to avoid
+      // permanently disabled button.
+      setTimeout(() => setStarting(false), 5000);
     } catch {
       setStarting(false);
     }

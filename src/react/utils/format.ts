@@ -34,7 +34,7 @@ function getPlain(): Intl.NumberFormat {
  * 用于不需要精确值的展示场景（角标、摘要、tooltip）。
  */
 export function formatCount(n: number | null | undefined): string {
-  if (n == null) return '0';
+  if (n == null || !Number.isFinite(n)) return '0';
   return getCompact().format(n);
 }
 

@@ -364,11 +364,11 @@
   --badge-font-size: var(--text-2xs);
   --badge-font-weight: 500;
   --badge-blue-bg: var(--accent-blue-bg);
-  --badge-blue-fg: var(--accent-blue);
+  --badge-blue-fg: var(--accent-blue-dark, #0d6fa5);
   --badge-green-bg: var(--accent-green-bg);
-  --badge-green-fg: var(--accent-green);
+  --badge-green-fg: #15803d;
   --badge-red-bg: var(--accent-red-bg);
-  --badge-red-fg: var(--accent-red);
+  --badge-red-fg: #b91c1c;
   --badge-caramel-bg: var(--accent-caramel-bg);
   --badge-caramel-fg: var(--accent-caramel);
   --badge-brand-bg: var(--leadero-brand-bg);
@@ -376,7 +376,7 @@
   --badge-neutral-bg: var(--fill-quinary);
   --badge-neutral-fg: var(--fill-secondary);
   --badge-yellow-bg: var(--accent-yellow-bg);
-  --badge-yellow-fg: var(--accent-yellow);
+  --badge-yellow-fg: var(--accent-yellow-text, #92400e);
 
   /* ── Form inputs ── */
   --input-bg: var(--material-sidepane);
