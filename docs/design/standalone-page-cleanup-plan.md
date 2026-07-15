@@ -2,7 +2,21 @@
 
 > 背景：`ef658c8b` 引入 `windowFactory.js` 后，10 个独立页面全部空白。
 > Hub 已覆盖全部功能，独立页面为死代码。本计划彻底清理。
+
+> **✅ 执行结果（分支 `cleanup/standalone-pages`）**：清理已完成，9 个提交，
+> 删除 85 个文件（-11480 行），新增 1 个文件（literatureSearchHelpers.ts）。
+> `tsc --noEmit`（两个配置）+ `webpack build` + 65 个单元测试全部通过。
 >
+> 实际执行中 tsc 兜底捕获了文档审核仍遗漏的 1 处错误：
+> - **`Semantic/types.ts` 不能删**：保留的 SearchTab/SimilarTab/DuplicatesTab/
+>   useSemanticSearchState 全部 `import './types'`。已恢复。（文档第 5c 节遗漏）
+>
+> 另发现文档第 1/3 节遗漏了 `addon/content/research/`（与 brain 对称，
+> researchWindow.js 引用 windowFactory），执行时一并删除。
+> 第 1/3 节还遗漏了 `addon/content/shared/` 删除后变空目录，已清理。
+
+---
+
 > **修订说明**：已根据代码库审核修正了若干错误：
 > - 文件名 `LiteratureSearchBridge` → `LiteratureSearchWindowBridge`（实际文件名含 Window）
 > - `researchRequest.ts` 实际路径在 `src/react/components/Research/`，非 `src/ui/research/`
@@ -35,7 +49,7 @@
 
 ---
 
-## 1. 删除完整目录（8 个）
+## 1. 删除完整目录（9 个）
 
 ```bash
 rm -rf addon/content/paperGraph/
@@ -46,9 +60,10 @@ rm -rf addon/content/discovery/
 rm -rf addon/content/tracking/
 rm -rf addon/content/cross-domain/
 rm -rf addon/content/pipeline/
+rm -rf addon/content/research/   # ⚠️ v2.3 执行补充：researchWindow.js 引用 windowFactory
 ```
 
-> 注：这些 addon/content 目录对应 `src/ui/` 下被删的 Bridge/Manager，删除 addon 侧的 xhtml/js/html 窗口文件。
+> 注：这些 addon/content 目录对应 `src/ui/` 下被删的 Bridge/Manager，删除 addon 侧的 xhtml/js/html 窗口文件。`research/` 原文档遗漏，执行时发现 researchWindow.js 也引用 windowFactory（与 brain 对称），一并删除。
 
 ---
 
@@ -56,9 +71,10 @@ rm -rf addon/content/pipeline/
 
 ```bash
 rm addon/content/shared/windowFactory.js
+rmdir addon/content/shared/   # ⚠️ v2.3 执行补充：删 windowFactory 后目录变空
 ```
 
-> `windowFactory.js` 是所有独立窗口的引导工厂（injectThemeVars + iframe 生命周期 + bridge 路由）。Hub 和 Chat 不走它（有自定义实现），删除安全。
+> `windowFactory.js` 是所有独立窗口的引导工厂（injectThemeVars + iframe 生命周期 + bridge 路由）。Hub 和 Chat 不走它（有自定义实现），删除安全。删除后 shared/ 目录变空，一并清理。
 
 ---
 
@@ -148,7 +164,6 @@ Research/ResearchDashboard.tsx    Research/ResearchDashboard.d.ts
 ```
 删除：
 Semantic/SemanticDashboard.tsx    Semantic/SemanticDashboard.d.ts
-Semantic/types.ts                 Semantic/types.d.ts
 ```
 
 **保留**：
@@ -156,6 +171,7 @@ Semantic/types.ts                 Semantic/types.d.ts
 - `SimilarTab.tsx` → Hub `SearchPane.tsx` 使用
 - `DuplicatesTab.tsx` → Hub `SearchPane.tsx` 使用
 - `useSemanticSearchState.ts` → Hub `SearchPane.tsx` 使用
+- **`types.ts`** → **必须保留**（执行时 tsc 兜底发现：上述 4 个保留文件全部 `import './types'`）⚠️ v2.3
 
 ### 5d. Discovery/（只保留 constants.ts）
 
