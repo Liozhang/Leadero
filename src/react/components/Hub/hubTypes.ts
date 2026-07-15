@@ -25,5 +25,5 @@ export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
   brain:    { sidebar: null     },
 };
 
-/** 顶部 tab 顺序（6 个：图谱/搜索/研究/关注/统计/知识库） */
-export const HUB_TAB_ORDER: HubFunc[] = ['graph', 'search', 'research', 'following', 'stats', 'brain'];
+/** 顶部 tab 顺序（6 个：按研究工作流排列 — 图谱/知识库/搜索/研究/关注/统计） */
+export const HUB_TAB_ORDER: HubFunc[] = ['graph', 'brain', 'search', 'research', 'following', 'stats'];

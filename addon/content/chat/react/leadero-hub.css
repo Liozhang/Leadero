@@ -34,10 +34,14 @@
 }
 
 /* ==================== Tab Component (shared base) ==================== */
-/* hub-functab / hub-search-tab / hub-brain-tab 统一基础样式。
-   各变体通过父级 .hub-functabs / .hub-search-tabs / .hub-brain-tabs 的
-   padding 和自身 padding 微调区分。 */
-.leadero-root .hub-tab {
+/* Hub functab now uses the shared TabBar component (leadero-shared.css).
+   hub-functabs is passed as TabBar's extra className — it only adds Hub-
+   specific container tweaks. Active/hover styling comes from the shared
+   tabbar-solid / tab selectors in leadero-shared.css.
+   Sub-tabs (hub-search-tab / hub-brain-tab) still use manual button
+   rendering (migrated to TabBar in Phase 6); they need a local base style. */
+.leadero-root .hub-search-tab,
+.leadero-root .hub-brain-tab {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -52,11 +56,13 @@
               background var(--transition-fast);
   white-space: nowrap;
 }
-.leadero-root .hub-tab:hover {
+.leadero-root .hub-search-tab:hover,
+.leadero-root .hub-brain-tab:hover {
   color: var(--fill-primary);
   background: var(--fill-senary);
 }
-.leadero-root .hub-tab.active {
+.leadero-root .hub-search-tab.active,
+.leadero-root .hub-brain-tab.active {
   color: var(--leadero-brand);
   font-weight: var(--font-weight-semibold);
   border-bottom-color: var(--leadero-brand);
@@ -64,21 +70,11 @@
 }
 
 /* ==================== Functional Tabs ==================== */
+/* Hub-specific container override on top of .leadero-tabbar--solid:
+   centered tabs (TabBar defaults to left-aligned). */
 .leadero-root .hub-functabs {
-  height: var(--hub-tab-height);
-  flex-shrink: 0;
-  display: flex;
   justify-content: safe center;
-  align-items: stretch;
-  padding: 0 var(--space-6);
   border-bottom: 1px solid var(--fill-quinary);
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.leadero-root .hub-functab {
-  padding: 0 var(--space-4);
-  letter-spacing: var(--tracking-normal);
 }
 
 /* ==================== Body + Sidebar ==================== */
@@ -125,7 +121,7 @@
 .leadero-root .sb-list {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-1-5) var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
 }
 
 /* P1 阶段侧栏无内容，用占位文本填充；P2-P5 替换为真实列表 */
@@ -201,7 +197,7 @@
   padding: var(--space-0-5);
   background: var(--fill-senary);
   border-radius: var(--radius-md);
-  margin: var(--space-2) var(--space-3);
+  margin: var(--space-2) var(--page-content-padding);
   align-self: flex-start;
 }
 
@@ -256,64 +252,24 @@
   overflow: hidden;
 }
 
-/* 左侧节点信息面板：默认隐藏（width:0），选中节点后滑入 */
-.leadero-root .hub-graph-node-info {
-  width: 0;
+/* 左侧导航面板：稳定 220px（= --dash-nav-width），由 SidebarPane 组件渲染壳。
+   内容随选中状态上下文替换：未选中=最近节点列表 / 选中=关联节点列表。 */
+.leadero-root .hub-graph-nav {
   flex-shrink: 0;
-  overflow: hidden;
-  border-right: 1px solid var(--fill-quinary);
-  background: var(--fill-senary);
-  transition: width var(--transition-normal);
 }
 
-.leadero-root .hub-graph-node-info.visible {
-  width: 220px;
-  padding: var(--space-3);
-  overflow-y: auto;
-}
-
-.leadero-root .hub-graph-info-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-}
-
-.leadero-root .hub-graph-info-label {
-  color: var(--fill-primary);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  word-break: break-word;
-  line-height: var(--leading-normal);
-}
-
-.leadero-root .hub-graph-info-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1-5);
-  margin-bottom: var(--space-3);
-  color: var(--fill-tertiary);
-  font-size: var(--text-xs);
-}
-
-.leadero-root .hub-graph-info-related h4 {
-  margin: 0 0 var(--space-1-5) 0;
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-secondary);
-}
-
-.leadero-root .hub-graph-info-related-list {
+.leadero-root .hub-graph-nav-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-0-5);
 }
 
-.leadero-root .hub-graph-info-related-item {
+.leadero-root .hub-graph-nav-item {
   display: block;
   width: 100%;
   padding: var(--space-1-5) var(--space-2);
+  border: none;
+  background: transparent;
   border-radius: var(--radius-xs);
   color: var(--fill-secondary);
   font-size: var(--text-2xs);
@@ -326,10 +282,23 @@
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
-.leadero-root .hub-graph-info-related-item:hover,
-.leadero-root .hub-graph-info-related-item.active {
+.leadero-root .hub-graph-nav-item:hover {
   background: var(--fill-quinary);
   color: var(--fill-primary);
+}
+
+.leadero-root .hub-graph-nav-item.active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-weight: var(--font-weight-semibold);
+}
+
+.leadero-root .hub-graph-nav-empty {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--fill-tertiary);
+  font-size: var(--text-2xs);
+  text-align: center;
 }
 
 /* Canvas 区：flex:1，相对定位承载 tooltip/zoom 浮层 */
@@ -462,28 +431,8 @@
   padding: var(--space-2) var(--space-4);
 }
 
-/* 详情面板（aside）：选中节点时显示，未选中时折叠不占空间 */
-.leadero-root .hub-graph-detail {
-  width: 0;
-  flex-shrink: 0;
-  border-left: none;
-  background: var(--fill-senary);
-  padding: 0;
-  overflow-y: auto;
-  transition: width var(--transition-normal), padding var(--transition-normal),
-    border-left-width var(--transition-normal);
-}
-
-.leadero-root .hub-graph-detail.has-selection {
-  width: var(--pg-right-width);
-  border-left: 1px solid var(--fill-quinary);
-  padding: var(--space-3);
-}
-
-/* 详情面板关闭按钮：仅窄屏浮层模式下显示（宽屏布局下隐藏） */
-.leadero-root .hub-graph-detail-close {
-  display: none;
-}
+/* 详情面板：由 DetailPanel 组件渲染壳（leadero-detail-panel in shared.css）。
+   hub-graph-detail 作为 extra className 传入，此处只定义内部内容样式。 */
 
 /* 详情占位文案：选中节点前显示 */
 .leadero-root .hub-graph-detail-pending {
@@ -526,60 +475,9 @@
   font-size: var(--text-sm);
 }
 
-/* 流转操作按钮组：2 列 grid 节省垂直空间，宽按钮（跨列）单独控制 */
-.leadero-root .hub-graph-detail-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
+/* 流转操作按钮组：由 DetailPanel 的 actions slot 渲染（leadero-detail-panel-actions in shared.css）。
+   hub-flow-btn 已迁移到 Button variant=subtle；hub-flow-feedback 已迁移到 Toast。 */
 
-/* 流转按钮：复用 subtle 按钮 token，outline 风格，禁渐变/毛玻璃 */
-.leadero-root .hub-flow-btn {
-  padding: var(--space-2) var(--space-3);
-  background: var(--btn-subtle-bg);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-sm);
-  color: var(--fill-primary);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1-5);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.leadero-root .hub-flow-btn:hover {
-  background: var(--btn-subtle-hover-bg);
-  border-color: var(--fill-quarternary);
-}
-
-.leadero-root .hub-flow-btn:active {
-  background: var(--fill-quarternary);
-}
-
-.leadero-root .hub-flow-btn:focus-visible {
-  outline: 2px solid var(--accent-blue);
-  outline-offset: 2px;
-}
-
-/* 流转操作反馈（createDomain 成功 / chat.open 失败）：复用 notification 的 accent token。 */
-.leadero-root .hub-flow-feedback {
-  margin-top: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  color: var(--text-on-accent);
-  font-size: var(--text-xs);
-}
-
-.leadero-root .hub-flow-feedback-success {
-  background: var(--accent-green);
-}
-
-.leadero-root .hub-flow-feedback-error {
-  background: var(--accent-red);
-}
 
 /* ==================== Research Pane（ResearchPane / MethodSelector / ResearchTaskList） ==================== */
 /* 主区容器：在 hub-content 内，column 布局承载 notification 横幅 + 内容视图。
@@ -835,6 +733,12 @@
   overflow: hidden;
 }
 
+/* Following sub-tabs (Domain/Item)：TabBar underline variant + Hub padding */
+.leadero-root .hub-following-tabs {
+  padding: 0 var(--page-content-padding);
+  flex-shrink: 0;
+}
+
 .leadero-root .hub-following-pane .tracking-dashboard {
   flex: 1;
   min-width: 0;
@@ -851,32 +755,7 @@
   display: none;
 }
 
-/* Domain 关注区域：上部固定高度，下部 tracking 弹性填充 */
-.leadero-root .hub-following-domain-section {
-  flex-shrink: 0;
-  max-height: 45%;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.leadero-root .hub-following-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--fill-quinary);
-  flex-shrink: 0;
-}
-
-.leadero-root .hub-following-section-header h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-}
-
+/* Domain tab content：全宽滚动区（Phase 5 重构：从上下堆叠改为 sub-tab 全宽） */
 .leadero-root .hub-following-domain-content {
   flex: 1;
   min-height: 0;
@@ -980,19 +859,6 @@
   overflow: hidden;
 }
 
-/* 关注功能区：Domain 与 Tracking 之间的分隔说明 */
-.leadero-root .hub-following-divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1-5) var(--page-content-padding);
-  border-top: 1px solid var(--fill-quinary);
-}
-.leadero-root .hub-following-divider-text {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-}
-
 /* ==================== Search Pane（4 平级 tab：语义搜索/文献搜索/查找相似/重复检测） ==================== */
 .leadero-root .hub-search-pane {
   flex: 1;
@@ -1085,55 +951,9 @@
 }
 
 /* ==================== Responsive ==================== */
-@media (max-width: 1024px) {
-  /* 窄屏：右侧详情面板改为浮层抽屉，覆盖在 canvas 上方而非截断功能。
-   * transition transform/opacity：选中节点时浮层从右侧滑入（has-selection 控制）。 */
-  .leadero-root .hub-graph-detail {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    z-index: var(--z-toolbar);
-    box-shadow: var(--shadow-panel);
-    transform: translateX(100%);
-    opacity: 0;
-    transition: transform var(--transition-normal), opacity var(--transition-normal);
-  }
-  .leadero-root .hub-graph-detail.has-selection {
-    transform: translateX(0);
-    opacity: 1;
-  }
-  /* 浮层关闭按钮：触摸目标 ≥44px，绝对定位到浮层右上角 */
-  .leadero-root .hub-graph-detail-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    top: var(--space-1);
-    right: var(--space-1);
-    min-width: 44px;
-    min-height: 44px;
-    border: none;
-    background: transparent;
-    color: var(--fill-secondary);
-    font-size: var(--text-xl);
-    cursor: pointer;
-    z-index: 1;
-  }
-  .leadero-root .hub-graph-detail-close:hover {
-    color: var(--fill-primary);
-  }
-  .leadero-root .hub-graph-node-info.visible {
-    width: 180px;
-  }
-}
-
-@media (max-width: 768px) {
-  .leadero-root .hub-graph-node-info.visible {
-    width: 0;
-    padding: 0;
-  }
-}
+/* Graph detail panel responsive (floating drawer ≤1024, sidebar hide ≤768) is
+   handled by the DetailPanel + SidebarPane components in leadero-shared.css.
+   No Hub-specific responsive overrides needed here. */
 
 /* ══════════════════════════════════════════════════════════════
    Graph Filter — 过滤弹窗 + 工具栏漏斗按钮
