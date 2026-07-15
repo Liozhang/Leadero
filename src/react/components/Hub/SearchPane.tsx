@@ -45,7 +45,21 @@ export function SearchPane(): React.ReactElement {
     <ErrorBoundary>
       <div className="hub-search-pane">
         {/* Flat 4-tab bar — Hub 风格，与顶部 tab / Brain sub-tab 视觉一致 */}
-        <div className="hub-search-tabs" role="tablist" aria-label={getString('semantic-tab-search')}>
+        <div className="hub-search-tabs" role="tablist" aria-label={getString('semantic-tab-search')} onKeyDown={(e) => {
+          const ids = SEARCH_PANE_TABS.map(t => t.id);
+          const idx = ids.indexOf(activeTab);
+          if (idx === -1) return;
+          let nextIdx = -1;
+          switch (e.key) {
+            case 'ArrowRight': nextIdx = (idx + 1) % ids.length; break;
+            case 'ArrowLeft':  nextIdx = (idx - 1 + ids.length) % ids.length; break;
+            case 'Home':       nextIdx = 0; break;
+            case 'End':        nextIdx = ids.length - 1; break;
+            default: return;
+          }
+          e.preventDefault();
+          setActiveTab(ids[nextIdx] as SearchPaneTabId);
+        }}>
           {SEARCH_PANE_TABS.map(t => (
             <button
               key={t.id}
@@ -54,6 +68,7 @@ export function SearchPane(): React.ReactElement {
               onClick={() => setActiveTab(t.id)}
               role="tab"
               aria-selected={activeTab === t.id}
+              tabIndex={activeTab === t.id ? 0 : -1}
             >
               {getString(t.labelKey)}
             </button>

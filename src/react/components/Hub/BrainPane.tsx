@@ -70,10 +70,27 @@ export function BrainPane(): React.ReactElement {
     return () => { unsubProgress(); unsubComplete(); };
   }, [fetchStats]);
 
+  // Keyboard navigation for sub-tabs (ArrowLeft/Right/Home/End + roving tabindex).
+  const handleTabKeyDown = useCallback((e: React.KeyboardEvent) => {
+    const ids = NAV_ITEMS.map(i => i.id);
+    const idx = ids.indexOf(view);
+    if (idx === -1) return;
+    let nextIdx = -1;
+    switch (e.key) {
+      case 'ArrowRight': nextIdx = (idx + 1) % ids.length; break;
+      case 'ArrowLeft':  nextIdx = (idx - 1 + ids.length) % ids.length; break;
+      case 'Home':       nextIdx = 0; break;
+      case 'End':        nextIdx = ids.length - 1; break;
+      default: return;
+    }
+    e.preventDefault();
+    setView(ids[nextIdx]);
+  }, [view]);
+
   return (
     <ErrorBoundary>
       <div className="hub-brain-pane">
-        <div className="hub-brain-tabs" role="tablist">
+        <div className="hub-brain-tabs" role="tablist" onKeyDown={handleTabKeyDown}>
           {NAV_ITEMS.map(item => (
             <button
               type="button"
@@ -81,6 +98,7 @@ export function BrainPane(): React.ReactElement {
               className={`hub-brain-tab${view === item.id ? ' active' : ''}`}
               role="tab"
               aria-selected={view === item.id}
+              tabIndex={view === item.id ? 0 : -1}
               onClick={() => setView(item.id)}
             >
               <item.icon />
