@@ -48,11 +48,21 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
   // Auto-focus menu container on mount so keyboard events are captured.
   // Initial highlight goes to the first enabled item (if any).
+  // Save the trigger element to restore focus on unmount.
+  const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    triggerRef.current = document.activeElement as HTMLElement;
     menuRef.current?.focus();
     const firstEnabled = items.findIndex(it => !it.disabled);
     setHighlightedIndex(firstEnabled);
   }, [items]);
+
+  // Restore focus to the trigger element when menu closes.
+  useEffect(() => {
+    return () => {
+      triggerRef.current?.focus();
+    };
+  }, []);
 
   const moveHighlight = (delta: number) => {
     if (items.length === 0) return;

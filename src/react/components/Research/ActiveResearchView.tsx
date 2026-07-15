@@ -50,7 +50,7 @@ interface ActiveResearchViewProps {
   onResume: () => void;
 }
 
-export function ActiveResearchView({ session, isPaused, progress, warnings, onCancel, onResume }: ActiveResearchViewProps): React.ReactElement {
+export function ActiveResearchView({ session, isPaused, isActive = true, progress, warnings, onCancel, onResume }: ActiveResearchViewProps): React.ReactElement {
 
   const [warningsExpanded, setWarningsExpanded] = useState(false);
   // cancel/resume 进行中禁用按钮，防重复点击触发后端竞态
@@ -58,12 +58,14 @@ export function ActiveResearchView({ session, isPaused, progress, warnings, onCa
   const handleCancel = () => { if (actionLoading) return; setActionLoading(true); onCancel(); };
   const handleResume = () => { if (actionLoading) return; setActionLoading(true); onResume(); };
 
-  // 执行已用时间(每秒更新)— session.createdAt 来自 ResearchSessionSummary
+  // 执行已用时间(每秒更新)— session.createdAt 来自 ResearchSessionSummary。
+  // Hub keep-alive 下切走 pane 时 isActive=false，暂停 timer 避免 CPU 空转。
   const [elapsedMs, setElapsedMs] = useState(() => Date.now() - session.createdAt);
   useEffect(() => {
+    if (!isActive) return;
     const timer = setInterval(() => setElapsedMs(Date.now() - session.createdAt), 1000);
     return () => clearInterval(timer);
-  }, [session.createdAt]);
+  }, [session.createdAt, isActive]);
 
   const phaseState = useMemo(() => {
     const phaseEvents = progress.phaseEvents;
