@@ -17,11 +17,56 @@ function escapeLike(query: string): string {
     .replace(/_/g, "\\_");
 }
 
+/** Cached check for the FTS5 message index (avoids repeated sqlite_master lookups). */
+let _ftsReady: boolean | null = null;
+async function ftsReady(): Promise<boolean> {
+  if (_ftsReady !== null) return _ftsReady;
+  try {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_chat_messages_fts'`,
+    );
+    _ftsReady = !!(rows && rows.length > 0);
+  } catch {
+    _ftsReady = false;
+  }
+  return _ftsReady;
+}
+
+/**
+ * Build a safe FTS5 MATCH query from arbitrary user input. The trigram
+ * tokenizer treats the bare phrase as a substring constraint, so we wrap it in
+ * double quotes and escape embedded quotes to avoid FTS query-syntax errors.
+ */
+function ftsMatchPhrase(query: string): string {
+  // Collapse internal double-quotes (FTS5 phrase delimiter) by doubling them.
+  const escaped = query.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
 export async function searchMessages(
   query: string,
   soulId?: string,
   limit: number = 50,
 ): Promise<ChatMessage[]> {
+  // FTS5 path: indexed MATCH (trigram tokenizer → substring match, incl. CJK).
+  if (query && (await ftsReady())) {
+    let sql = `
+      SELECT m.* FROM leadero_chat_messages m
+      JOIN leadero_chat_messages_fts f ON f.rowid = m.rowid
+      WHERE leadero_chat_messages_fts MATCH ?
+    `;
+    const params: any[] = [ftsMatchPhrase(query)];
+    if (soulId) {
+      sql += " AND m.soul_id = ?";
+      params.push(soulId);
+    }
+    sql += " ORDER BY m.timestamp DESC LIMIT ?";
+    params.push(limit);
+    const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatMessageRow[];
+    return (rows || []).map((r) => rowToMessage(r));
+  }
+
+  // Fallback: LIKE scan (FTS unavailable or empty query).
   let sql = "SELECT * FROM leadero_chat_messages WHERE content LIKE ? ESCAPE '\\'";
   const escapedQuery = escapeLike(query);
   const params: any[] = [`%${escapedQuery}%`];
@@ -57,40 +102,51 @@ export async function searchMessagesAdvanced(options: {
     limit = 50,
   } = options;
 
-  let sql = "SELECT * FROM leadero_chat_messages WHERE 1=1";
+  let sql = "SELECT m.* FROM leadero_chat_messages m";
   const params: any[] = [];
+  let useFts = false;
 
-  if (query) {
+  if (query && (await ftsReady())) {
+    // FTS5 path: join against the index for an indexed substring MATCH.
+    sql += " JOIN leadero_chat_messages_fts f ON f.rowid = m.rowid";
+    sql += " WHERE leadero_chat_messages_fts MATCH ?";
+    params.push(ftsMatchPhrase(query));
+    useFts = true;
+  } else {
+    sql += " WHERE 1=1";
+  }
+
+  if (query && !useFts) {
     const escaped = escapeLike(query);
-    sql += " AND content LIKE ? ESCAPE '\\'";
+    sql += " AND m.content LIKE ? ESCAPE '\\'";
     params.push(`%${escaped}%`);
   }
 
   if (soulId) {
-    sql += " AND soul_id = ?";
+    sql += " AND m.soul_id = ?";
     params.push(soulId);
   }
 
   if (sessionId) {
-    sql += " AND session_id = ?";
+    sql += " AND m.session_id = ?";
     params.push(sessionId);
   }
 
   if (role) {
-    sql += " AND role = ?";
+    sql += " AND m.role = ?";
     params.push(role);
   }
 
   if (startTime) {
-    sql += " AND timestamp >= ?";
+    sql += " AND m.timestamp >= ?";
     params.push(startTime);
   }
   if (endTime) {
-    sql += " AND timestamp <= ?";
+    sql += " AND m.timestamp <= ?";
     params.push(endTime);
   }
 
-  sql += " ORDER BY timestamp DESC LIMIT ?";
+  sql += " ORDER BY m.timestamp DESC LIMIT ?";
   params.push(limit);
 
   const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatMessageRow[];

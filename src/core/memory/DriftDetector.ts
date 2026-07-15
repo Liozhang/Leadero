@@ -51,8 +51,10 @@ class DriftDetector {
       return { checked: facts.length, markedStale: 0, alreadyStale: 0 };
     }
 
-    // For each fact, check if it matches any recent evidence
-    let markedStale = 0;
+    // For each fact, check if it matches any recent evidence.
+    // Stale facts are accumulated and updated in one batched UPDATE (previously
+    // one UPDATE per fact — an N+1 that scaled linearly with fact count).
+    const staleIds: string[] = [];
     let alreadyStale = 0;
     const now = Date.now();
 
@@ -78,23 +80,31 @@ class DriftDetector {
 
       // If no evidence matches, mark as potentially stale
       if (maxSim < DRIFT_THRESHOLD) {
-        const expiresAt = now + STALE_TTL_MS;
-        // Set expiry via direct DB update (single atomic write)
+        staleIds.push(fact.id);
+      }
+    }
+
+    // Single batched UPDATE (chunked to respect SQLite's parameter limit).
+    if (staleIds.length > 0) {
+      const expiresAt = now + STALE_TTL_MS;
+      const BATCH = 900; // SAFE_BATCH_SIZE
+      for (let i = 0; i < staleIds.length; i += BATCH) {
+        const chunk = staleIds.slice(i, i + BATCH);
+        const placeholders = chunk.map(() => '?').join(',');
         try {
           await Zotero.DB.queryAsync(
-            "UPDATE leadero_memory SET expires_at = ? WHERE id = ?",
-            [expiresAt, fact.id],
+            `UPDATE leadero_memory SET expires_at = ? WHERE id IN (${placeholders})`,
+            [expiresAt, ...chunk],
           );
-          markedStale++;
         } catch {
-          // If DB update fails, skip silently
+          // Batch write failed — remaining stale facts keep their current expiry.
         }
       }
     }
 
     return {
       checked: facts.length,
-      markedStale,
+      markedStale: staleIds.length,
       alreadyStale,
     };
   }

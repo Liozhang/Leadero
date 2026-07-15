@@ -22,8 +22,19 @@ export interface BindingInfo {
   match: Record<string, string>;
 }
 
-/** All sessions for sidebar display */
+/** All sessions for sidebar display (loaded incrementally via pagination) */
 export const sessionsAtom = atom<ChatSession[]>([]);
+
+/** Whether more sessions can be loaded from the backend (pagination cursor) */
+export const hasMoreSessionsAtom = atom<boolean>(true);
+
+/** Number of DB-backed sessions already loaded (offset for the next page).
+ *  Note: locally-created (not-yet-persisted) sessions prepended to sessionsAtom
+ *  do NOT count toward this offset — they sort to the top by updated_at anyway. */
+export const sessionsOffsetAtom = atom<number>(0);
+
+/** True while a "load more" request is in-flight (guards against duplicate fetches) */
+export const isLoadingMoreSessionsAtom = atom<boolean>(false);
 
 /** Session grouping mode */
 export const groupByAtom = atom<SessionGroupBy>('date');

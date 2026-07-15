@@ -17,12 +17,12 @@
  * of truth — they push sessionId to the bridge via sendToBackend('loadSession').
  */
 
-import { BridgeTransport } from './BridgeTransport';
-import AgentEngine from '../core/agent/AgentEngine';
-import { registerHandlers } from './handlers/index';
-import { subscribeTaskRegistryToBridge } from './handlers/tasks';
-import type { BridgeContext } from './handlers/BridgeContext';
-import { startZoteroMonitors } from './zoteroMonitors';
+import { BridgeTransport } from "./BridgeTransport";
+import agentEngineFactory from "../core/agent/AgentEngineFactory";
+import { registerHandlers } from "./handlers/index";
+import { subscribeTaskRegistryToBridge } from "./handlers/tasks";
+import type { BridgeContext } from "./handlers/BridgeContext";
+import { startZoteroMonitors } from "./zoteroMonitors";
 
 export function createSidebarBridge(win: Window): BridgeTransport {
   const transport = new BridgeTransport(win);
@@ -32,8 +32,8 @@ export function createSidebarBridge(win: Window): BridgeTransport {
 
   // --- Mutable state (shared across handlers within this bridge) ---
   let state = {
-    sessionId: '',
-    soulId: '',
+    sessionId: "",
+    soulId: "",
     sessionPersisted: false,
     steeringQueue: [] as string[],
     activeResearchSessionId: null as string | null,
@@ -41,7 +41,7 @@ export function createSidebarBridge(win: Window): BridgeTransport {
   };
 
   /** Notify React via progress/stream channel */
-  function notify(channel: 'progress' | 'stream', event: any): void {
+  function notify(channel: "progress" | "stream", event: any): void {
     transport.notify(channel, event);
   }
 
@@ -64,8 +64,11 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     const api = getApi();
     if (!api) return;
     await ensureSessionPersisted();
-    await api.chat.addMessage(state.sessionId, state.soulId, 'system', content);
-    notify('progress', { type: 'user_message_added', sessionId: state.sessionId });
+    await api.chat.addMessage(state.sessionId, state.soulId, "system", content);
+    notify("progress", {
+      type: "user_message_added",
+      sessionId: state.sessionId,
+    });
   }
 
   // Construct BridgeContext from closure state
@@ -99,10 +102,10 @@ export function createSidebarBridge(win: Window): BridgeTransport {
   cleanupCallbacks.push(subscribeTaskRegistryToBridge(ctx));
 
   // Clean up pending approvals, monitors, and transport when the window closes
-  win.addEventListener('unload', () => {
-    // Abort in-flight AI provider calls to stop billing immediately
-    AgentEngine.cancelExecution();
-    AgentEngine.clearAllPending();
+  win.addEventListener("unload", () => {
+    // Abort in-flight AI provider calls to stop billing immediately.
+    // Window is closing — cancel ALL per-session engines (not just one sid).
+    agentEngineFactory.cancelAll();
     for (const cb of cleanupCallbacks) cb();
     transport.destroy();
   });

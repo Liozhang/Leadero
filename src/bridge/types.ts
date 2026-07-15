@@ -17,6 +17,7 @@ import type { TaskEvent } from '../core/agent/TaskRegistry';
 export interface LeaderoAPI {
   chat: {
     listSessions(soulId?: string): Promise<ChatSession[]>;
+    listSessionsPaged(soulId?: string, opts?: { limit?: number; offset?: number }): Promise<{ items: ChatSession[]; total: number }>;
     createSession(soulId: string, context?: Record<string, any>, id?: string): Promise<ChatSession>;
     deleteSession(id: string): Promise<void>;
     getMessages(sessionId: string): Promise<ChatMessage[]>;

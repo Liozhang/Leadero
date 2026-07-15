@@ -14,6 +14,8 @@
  */
 
 import { InMemoryMatrixIndex, IndexEntry } from './VectorIndex';
+import type { VectorIndex } from './VectorIndex';
+import { IVFIndex, IVF_MIN_VECTORS } from './IVFIndex';
 import type { SectionCategory, ParseMethod } from './sectionParser';
 
 export interface ChunkInput {
@@ -45,7 +47,7 @@ const IN_CLAUSE_LIMIT = 900;
 class PdfChunkStoreClass {
   private initialized = false;
   private dimension = 1536;
-  private index: InMemoryMatrixIndex | null = null;
+  private index: VectorIndex | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -121,7 +123,7 @@ class PdfChunkStoreClass {
     }
   }
 
-  getIndex(): InMemoryMatrixIndex {
+  getIndex(): VectorIndex {
     if (!this.initialized) {
       throw new Error('PdfChunkStore not initialized — call initialize() first');
     }
@@ -136,8 +138,43 @@ class PdfChunkStoreClass {
   /**
    * Rebuild the in-memory index from DB for the given model. Called on
    * startup and after model-change rebuilds.
+   *
+   * Tries a binary cache file first (single bulk read via
+   * VectorIndex.deserialize), validated against the live DB row count. On a
+   * count mismatch (chunks added/removed since last start) it falls back to
+   * the per-row SQL decode path and refreshes the cache for next time. This
+   * avoids the former O(N) per-row blobToFloat32 allocation storm at cold start.
    */
   async loadIndexFromDB(model: string): Promise<void> {
+    // Fast path: try the binary cache if it exists and matches the DB row count.
+    const cachePath = PathUtils.join(
+      Zotero.DataDirectory.dir,
+      `leadero-vector-${this.sanitizeModelName(model)}.bin`,
+    );
+    const liveCount = await this.countChunksForModel(model);
+    if (liveCount === 0) return;
+
+    try {
+      // The binary cache only stores a brute-force matrix; for large corpora we
+      // want IVF instead, so skip the cache and take the SQL+IVF path below.
+      if (liveCount < IVF_MIN_VECTORS && (await IOUtils.exists(cachePath))) {
+        const meta = await this.readCacheMeta(cachePath);
+        if (meta && meta.count === liveCount && meta.model === model) {
+          // Dimension must agree with what the DB would report.
+          const sampleDim = await this.sampleDimension(model);
+          if (sampleDim && sampleDim === meta.dimension) {
+            this.ensureIndex(meta.dimension);
+            this.index!.clear();
+            await this.index!.deserialize(cachePath);
+            return; // fast path succeeded
+          }
+        }
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] loadIndexFromDB binary cache miss/fail, falling back to SQL: ${e}`);
+    }
+
+    // Fallback: per-row SQL decode (the original path).
     const rows = await Zotero.DB.queryAsync(
       `SELECT id, item_id, section_category, embedding, dimension FROM leadero_pdf_chunks WHERE model = ?`,
       [model],
@@ -147,7 +184,18 @@ class PdfChunkStoreClass {
     // Dimension is inferred from DB rows (authoritative source), NOT from
     // EmbeddingsManager.getModelInfo() which is hard-coded to 1536.
     const dim: number = rows[0].dimension;
-    this.ensureIndex(dim);
+    this.dimension = dim;
+
+    // Large corpora use IVF (approximate, clustered) for sub-linear search;
+    // small ones use exact brute-force (overhead of k-means isn't worth it).
+    // The binary cache is only written for the brute-force path (IVF rebuilds
+    // from entries lazily and has no deserialize).
+    const useIVF = rows.length >= IVF_MIN_VECTORS;
+    if (useIVF) {
+      this.index = new IVFIndex(dim);
+    } else {
+      this.ensureIndex(dim);
+    }
     this.index!.clear();
 
     for (const r of rows) {
@@ -157,6 +205,62 @@ class PdfChunkStoreClass {
       };
       this.index!.add(r.id, this.blobToFloat32(r.embedding), meta);
     }
+
+    // Refresh the binary cache for the next cold start (brute-force path only).
+    if (!useIVF) {
+      try {
+        await this.index!.serialize(cachePath);
+        await this.writeCacheMeta(cachePath, { model, count: rows.length, dimension: dim });
+      } catch (e) {
+        Zotero.debug(`[Leadero] loadIndexFromDB cache write failed (non-fatal): ${e}`);
+      }
+    }
+  }
+
+  /** Row count for a model — used to validate the binary cache. */
+  private async countChunksForModel(model: string): Promise<number> {
+    const c = await Zotero.DB.columnQueryAsync(
+      `SELECT COUNT(*) FROM leadero_pdf_chunks WHERE model = ?`,
+      [model],
+    );
+    return Number(c) || 0;
+  }
+
+  /** Read one row's dimension to validate cache dimension header. */
+  private async sampleDimension(model: string): Promise<number | null> {
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT dimension FROM leadero_pdf_chunks WHERE model = ? LIMIT 1`,
+      [model],
+    );
+    if (!rows || rows.length === 0) return null;
+    return rows[0].dimension as number;
+  }
+
+  private sanitizeModelName(model: string): string {
+    // Filesystem-safe cache suffix (model names contain slashes/colons).
+    return model.replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+
+  /** Sidecar metadata for the binary cache: { model, count, dimension }. */
+  private async readCacheMeta(
+    cachePath: string,
+  ): Promise<{ model: string; count: number; dimension: number } | null> {
+    const metaPath = cachePath + '.meta.json';
+    try {
+      if (!(await IOUtils.exists(metaPath))) return null;
+      const text = await IOUtils.readUTF8(metaPath);
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+
+  private async writeCacheMeta(
+    cachePath: string,
+    meta: { model: string; count: number; dimension: number },
+  ): Promise<void> {
+    const metaPath = cachePath + '.meta.json';
+    await IOUtils.writeUTF8(metaPath, JSON.stringify(meta));
   }
 
   private float32ToBlob(vector: number[] | Float32Array): Uint8Array {

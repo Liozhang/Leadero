@@ -169,6 +169,27 @@ export function registerNotifier() {
 
       // PDF chunk index maintenance (fire-and-forget, never blocks notifier)
       if (type === 'item') {
+        if (event === 'modify') {
+          // Invalidate cached note embeddings for edited notes so the next
+          // findSimilarNotes re-embeds the current content. (Previously notes
+          // had no persistent embedding at all; now that they do, we must
+          // invalidate on edit to avoid stale similarity results.)
+          void (async () => {
+            try {
+              const { default: EmbeddingStore } = await import('../core/search/EmbeddingStore');
+              for (const id of ids) {
+                const numId = Number(id);
+                if (!numId) continue;
+                const item = Zotero.Items.get(numId);
+                if (item && item.isNote()) {
+                  await EmbeddingStore.invalidateNoteEmbedding(numId);
+                }
+              }
+            } catch (e) {
+              Zotero.debug(`[Leadero] note embedding invalidate failed: ${e}`);
+            }
+          })();
+        }
         if (event === 'add') {
           // Collect all PDF attachments from this notification batch and
           // index them in one sequential job:
@@ -229,6 +250,7 @@ export function registerNotifier() {
           void (async () => {
             try {
               const { default: PdfChunkStore } = await import('../core/search/PdfChunkStore');
+              const { default: EmbeddingStore } = await import('../core/search/EmbeddingStore');
               for (const id of ids) {
                 const numId = Number(id);
                 if (!numId) continue;
@@ -239,6 +261,12 @@ export function registerNotifier() {
                   await PdfChunkStore.deleteChunks(numId);
                 } catch (e) {
                   Zotero.debug(`[Leadero] chunk cleanup failed for ${numId}: ${e}`);
+                }
+                // Clean up any cached note embedding for the deleted item.
+                try {
+                  await EmbeddingStore.invalidateNoteEmbedding(numId);
+                } catch {
+                  // best-effort; invalidate already logs internally
                 }
               }
               // Orphan sweep: covers attachment-only delete notifications

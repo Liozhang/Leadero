@@ -1,8 +1,13 @@
 /**
  * SessionList — Session list with grouping, search, and empty state.
+ *
+ * Uses @tanstack/react-virtual to window the rendered rows: only the visible
+ * items (+ overscan) are mounted to the DOM, so the list scales to thousands
+ * of sessions without DOM bloat.
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import type { ChatSession, SessionGroupBy } from '../../../types/chat';
 import { SessionItem } from './SessionItem';
 import { SessionGroupHeader } from './SessionGroupHeader';
@@ -37,7 +42,17 @@ export interface SessionListProps {
   selectedIds?: Set<string>;
   /** Callback when a session is toggled in batch mode */
   onBatchSelect?: (id: string) => void;
+  /** Whether more pages can be loaded from the backend */
+  hasMore?: boolean;
+  /** Whether a "load more" fetch is currently in-flight */
+  isLoadingMore?: boolean;
+  /** Called when the user scrolls near the bottom (infinite-scroll trigger) */
+  onLoadMore?: () => void;
 }
+
+/** Fixed row heights (must match the CSS min-height values). */
+const ITEM_ROW_HEIGHT = 34;
+const HEADER_ROW_HEIGHT = 24;
 
 /** Skeleton row shown during initial load */
 function SkeletonRow({ index }: { index: number }) {
@@ -61,6 +76,75 @@ function SkeletonRow({ index }: { index: number }) {
     </div>
   );
 }
+
+/**
+ * Flattened virtual row: either a group header or a session item.
+ * The groups (which are React.Fragments with no DOM wrapper) are flattened into
+ * a single sequence so the virtualizer can index uniformly.
+ */
+type FlatRow =
+  | { kind: 'header'; key: string; label: string }
+  | { kind: 'item'; key: string; session: ChatSession };
+
+/**
+ * A single virtualized session row. Wraps SessionItem with the dimmed wrapper
+ * and an absolutely-positioned operation hint (pinning/renaming) so the hint
+ * does not inflate the row's measured height.
+ *
+ * Memoized (default shallow compare) — re-renders only when its own props
+ * change, not when unrelated rows' transient states flip. Relies on upstream
+ * callback stability (see useSessionActions ref-stabilization).
+ */
+const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
+  session,
+  isActive,
+  isDeleting,
+  operationHint,
+  onSelect,
+  onDelete,
+  onPin,
+  onRename,
+  onExport,
+  batchMode,
+  selected,
+  onBatchSelect,
+}: {
+  session: ChatSession;
+  isActive: boolean;
+  isDeleting: boolean;
+  /** 'pinning' | 'renaming' | null — shows an overlay hint */
+  operationHint: 'pinning' | 'renaming' | null;
+  onSelect: (id: string) => void;
+  onDelete: (id: string) => void;
+  onPin: (id: string) => void;
+  onRename: (id: string, title: string) => void;
+  onExport?: (id: string) => void;
+  batchMode?: boolean;
+  selected?: boolean;
+  onBatchSelect?: (id: string) => void;
+}) {
+  return (
+    <div className={isDeleting ? 'session-dimmed' : undefined} style={{ position: 'relative' }}>
+      <SessionItem
+        session={session}
+        isActive={isActive}
+        onSelect={onSelect}
+        onDelete={onDelete}
+        onPin={onPin}
+        onRename={onRename}
+        onExport={onExport}
+        batchMode={batchMode}
+        selected={selected}
+        onBatchSelect={onBatchSelect}
+      />
+      {operationHint && (
+        <div className="session-operation-hint" style={{ position: 'absolute', left: 0, right: 0, top: '100%' }}>
+          ...
+        </div>
+      )}
+    </div>
+  );
+});
 
 function groupSessions(
   sessions: ChatSession[],
@@ -138,6 +222,9 @@ export function SessionList({
   batchMode,
   selectedIds,
   onBatchSelect,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
 }: SessionListProps) {
   // Filter sessions
   const filtered = useMemo(() => {
@@ -154,6 +241,41 @@ export function SessionList({
     () => groupSessions(filtered, groupBy, soulMap),
     [filtered, groupBy, soulMap],
   );
+
+  // Flatten groups into a single heterogeneous row sequence for the virtualizer.
+  const flatRows = useMemo<FlatRow[]>(() => {
+    const out: FlatRow[] = [];
+    for (let gi = 0; gi < groups.length; gi++) {
+      const g = groups[gi];
+      if (g.label) out.push({ kind: 'header', key: `h-${gi}-${g.label}`, label: g.label });
+      for (const s of g.sessions) out.push({ kind: 'item', key: s.id, session: s });
+    }
+    return out;
+  }, [groups]);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: flatRows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: (i) => (flatRows[i].kind === 'header' ? HEADER_ROW_HEIGHT : ITEM_ROW_HEIGHT),
+    overscan: 8,
+  });
+
+  // Infinite-scroll: when the last rendered virtual row is within a few rows of
+  // the end (and more pages exist), trigger loadMore. Skipped during active
+  // filtering (user is searching, not browsing) and while a fetch is in-flight.
+  const virtualItems = virtualizer.getVirtualItems();
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isLoadingMore) return;
+    if (filterQuery) return; // don't auto-page while filtering
+    if (virtualItems.length === 0) return;
+    const last = virtualItems[virtualItems.length - 1];
+    if (last.index >= flatRows.length - 4) {
+      onLoadMore();
+    }
+  }, [virtualItems, flatRows.length, onLoadMore, hasMore, isLoadingMore, filterQuery]);
+
+  // Show skeleton rows during initial load
 
   // Show skeleton rows during initial load
   if (loading) {
@@ -184,46 +306,72 @@ export function SessionList({
   }
 
   return (
-    <div className="sidebar-sessions leadero-scroll">
-      {groups.map((group, gi) => (
-        <React.Fragment key={gi}>
-          {group.label && <SessionGroupHeader label={group.label} />}
-          {group.sessions.map((session) => {
-            const isDeleting = deletingId === session.id;
-            const isPinning = pinningId === session.id;
-            const isRenaming = renamingId === session.id;
+    <div ref={scrollRef} className="sidebar-sessions leadero-scroll">
+      <div
+        style={{
+          height: virtualizer.getTotalSize(),
+          position: 'relative',
+          width: '100%',
+        }}
+      >
+        {virtualItems.map((virtualItem) => {
+          const row = flatRows[virtualItem.index];
+          if (row.kind === 'header') {
             return (
               <div
-                key={session.id}
-                className={isDeleting ? 'session-dimmed' : undefined}
+                key={row.key}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${virtualItem.start}px)`,
+                }}
               >
-                <SessionItem
-                  session={session}
-                  isActive={session.id === activeSessionId}
-                  onSelect={onSelect}
-                  onDelete={onDelete}
-                  onPin={onPin}
-                  onRename={onRename}
-                  onExport={onExport}
-                  batchMode={batchMode}
-                  selected={selectedIds?.has(session.id)}
-                  onBatchSelect={onBatchSelect}
-                />
-                {isPinning && (
-                  <div className="session-operation-hint">
-                    ...
-                  </div>
-                )}
-                {isRenaming && (
-                  <div className="session-operation-hint">
-                    ...
-                  </div>
-                )}
+                <SessionGroupHeader label={row.label} />
               </div>
             );
-          })}
-        </React.Fragment>
-      ))}
+          }
+          const session = row.session;
+          const isDeleting = deletingId === session.id;
+          const isPinning = pinningId === session.id;
+          const isRenaming = renamingId === session.id;
+          return (
+            <div
+              key={row.key}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${virtualItem.start}px)`,
+              }}
+            >
+              <VirtualizedSessionRow
+                session={session}
+                isActive={session.id === activeSessionId}
+                isDeleting={isDeleting}
+                operationHint={isPinning ? 'pinning' : isRenaming ? 'renaming' : null}
+                onSelect={onSelect}
+                onDelete={onDelete}
+                onPin={onPin}
+                onRename={onRename}
+                onExport={onExport}
+                batchMode={batchMode}
+                selected={selectedIds?.has(session.id)}
+                onBatchSelect={onBatchSelect}
+              />
+            </div>
+          );
+        })}
+      </div>
+      {isLoadingMore && (
+        <div className="session-item session-dimmed" style={{ justifyContent: 'center' }}>
+          <span className="session-title skeleton-title" style={{ width: '40%' }}>
+            {getString('common-loading')}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

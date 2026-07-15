@@ -2,10 +2,13 @@
  * Agent execution atoms — Mode, approval, review cards, status bar.
  */
 
-import { atom } from 'jotai';
+import { atom } from "jotai";
 
-/** Derived execution state: idle → thinking → executing → approving → error */
-export const executionStateAtom = atom<'idle' | 'thinking' | 'executing' | 'approving' | 'error'>('idle');
+/** Derived execution state: idle → thinking → executing → responding → approving → error
+ * `responding` = model is streaming the final text answer (no tool calls). */
+export const executionStateAtom = atom<
+  "idle" | "thinking" | "executing" | "responding" | "approving" | "error"
+>("idle");
 
 /**
  * Bypass mode active flag — set on execution_start by reading
@@ -15,7 +18,7 @@ export const executionStateAtom = atom<'idle' | 'thinking' | 'executing' | 'appr
 export const bypassModeActiveAtom = atom<boolean>(false);
 
 /** Approval card state (Promise-based modal) */
-export type ApprovalDecision = 'block' | 'allow_once' | 'allow_session';
+export type ApprovalDecision = "block" | "allow_once" | "allow_session";
 
 export interface ApprovalState {
   active: boolean;
@@ -26,19 +29,19 @@ export interface ApprovalState {
 }
 export const approvalStateAtom = atom<ApprovalState>({
   active: false,
-  skillId: '',
-  argsSummary: '',
+  skillId: "",
+  argsSummary: "",
   resolver: null,
-  approvalId: '',
+  approvalId: "",
 });
 
 /** Default approval state — used to reset after user decision */
 export const DEFAULT_APPROVAL_STATE: ApprovalState = {
   active: false,
-  skillId: '',
-  argsSummary: '',
+  skillId: "",
+  argsSummary: "",
   resolver: null,
-  approvalId: '',
+  approvalId: "",
 };
 
 /** Write-only: set approval state */
@@ -60,7 +63,7 @@ export const continuationStateAtom = atom<ContinuationState>({
   active: false,
   iterations: 0,
   resolver: null,
-  continuationId: '',
+  continuationId: "",
 });
 
 /** Default continuation state — used to reset after user decision */
@@ -68,7 +71,7 @@ export const DEFAULT_CONTINUATION_STATE: ContinuationState = {
   active: false,
   iterations: 0,
   resolver: null,
-  continuationId: '',
+  continuationId: "",
 };
 
 /** Literature search review card state.

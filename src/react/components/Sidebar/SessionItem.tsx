@@ -22,7 +22,7 @@ export interface SessionItemProps {
   onBatchSelect?: (id: string) => void;
 }
 
-export function SessionItem({
+export function SessionItemImpl({
   session,
   isActive,
   onSelect,
@@ -136,3 +136,10 @@ export function SessionItem({
     </div>
   );
 }
+
+/**
+ * Memoized SessionItem — skips re-render when props are shallow-equal.
+ * Relies on upstream callers keeping callback props referentially stable
+ * (see useSessionActions ref-stabilization pattern).
+ */
+export const SessionItem = React.memo(SessionItemImpl);

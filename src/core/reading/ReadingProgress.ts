@@ -288,7 +288,9 @@ class ReadingProgressManager {
     return entry?.status || "unread";
   }
 
-  async getReadingList(filter?: { status?: ReadingStatus; minPriority?: number }): Promise<ReadingProgressEntry[]> {
+  async getReadingList(
+    filter?: { status?: ReadingStatus; minPriority?: number; limit?: number; offset?: number },
+  ): Promise<ReadingProgressEntry[]> {
     let sql = "SELECT * FROM " + TABLE;
     const conditions: string[] = [];
     const params: any[] = [];
@@ -306,6 +308,13 @@ class ReadingProgressManager {
       sql += " WHERE " + conditions.join(" AND ");
     }
     sql += " ORDER BY priority DESC, updated_at DESC";
+
+    // Default cap prevents an unbounded full-table load on large reading lists.
+    // Callers needing more can pass an explicit limit/offset to page through.
+    const limit = filter?.limit ?? 500;
+    const offset = filter?.offset ?? 0;
+    sql += " LIMIT ? OFFSET ?";
+    params.push(limit, offset);
 
     const rows = await (Zotero as any).DB.queryAsync(sql, params);
     return rows.map((r: any) => this.rowToEntry(r));

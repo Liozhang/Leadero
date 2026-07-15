@@ -42,6 +42,42 @@ interface StoredEntry {
 }
 
 /**
+ * Min-heap helpers over an array of row indices keyed by `scores[row]`.
+ * Used by InMemoryMatrixIndex.search() for O(N log K) top-K selection.
+ */
+
+/** Sift up the element at index `i` to restore the min-heap property. */
+function siftUpScores(heap: number[], scores: Float32Array, i: number): void {
+  while (i > 0) {
+    const parent = (i - 1) >> 1;
+    if (scores[heap[i]] < scores[heap[parent]]) {
+      const tmp = heap[i];
+      heap[i] = heap[parent];
+      heap[parent] = tmp;
+      i = parent;
+    } else {
+      break;
+    }
+  }
+}
+
+/** Sift down the element at index `i` to restore the min-heap property. */
+function siftDownScores(heap: number[], scores: Float32Array, i: number, size: number): void {
+  while (true) {
+    let smallest = i;
+    const left = 2 * i + 1;
+    const right = 2 * i + 2;
+    if (left < size && scores[heap[left]] < scores[heap[smallest]]) smallest = left;
+    if (right < size && scores[heap[right]] < scores[heap[smallest]]) smallest = right;
+    if (smallest === i) break;
+    const tmp = heap[i];
+    heap[i] = heap[smallest];
+    heap[smallest] = tmp;
+    i = smallest;
+  }
+}
+
+/**
  * InMemoryMatrixIndex - Brute-force cosine similarity over a packed Float32Array.
  *
  * - All vectors concatenated into one Float32Array (N × dim)
@@ -157,16 +193,31 @@ export class InMemoryMatrixIndex implements VectorIndex {
       scores[row] = dot / (queryNorm * Math.sqrt(normSq) + 1e-8);
     }
 
-    // Partial selection of topK. Full sort is O(n log n) which is fine for
-    // < 100k vectors; swap to quickselect/heap if profiling demands.
-    const indices = Array.from({ length: n }, (_, i) => i);
-    indices.sort((a, b) => scores[b] - scores[a]);
-
-    const results: VectorSearchResult[] = [];
+    // Partial selection of topK via a fixed-size min-heap.
+    // The heap holds the current top-K candidate row indices, ordered so the
+    // SMALLEST score sits at the root (the eviction candidate). For each row we
+    // either fill the heap (size < K) or replace the root when a higher score
+    // arrives. This is O(N log K) instead of O(N log N) full-sort, with a
+    // smaller constant than quickselect for typical K (≤50).
     const limit = Math.min(topK, n);
-    for (let i = 0; i < limit; i++) {
-      const row = indices[i];
-      if (scores[row] === -Infinity) break;
+    const heap: number[] = []; // row indices; heap property on scores[row]
+
+    for (let row = 0; row < n; row++) {
+      if (scores[row] === -Infinity) continue; // filtered out
+      if (heap.length < limit) {
+        heap.push(row);
+        siftUpScores(heap, scores, heap.length - 1);
+      } else if (scores[row] > scores[heap[0]]) {
+        heap[0] = row; // evict the current smallest top-K member
+        siftDownScores(heap, scores, 0, heap.length);
+      }
+    }
+
+    // Emit the survivors in descending score order.
+    heap.sort((a, b) => scores[b] - scores[a]);
+    const results: VectorSearchResult[] = [];
+    for (let i = 0; i < heap.length; i++) {
+      const row = heap[i];
       const id = this.rowToId[row];
       results.push({
         id,

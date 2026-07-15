@@ -15,6 +15,18 @@ interface CacheEntry<T = any> {
   size: number; // Estimated size in bytes
   accessCount: number;
   lastAccess: number;
+  /** Doubly-linked list node for O(1) LRU ordering. head = MRU, tail = LRU. */
+  lruNode?: LRUNode;
+}
+
+/**
+ * Doubly-linked list node for O(1) LRU eviction.
+ * The list is ordered most-recently-used (head) → least-recently-used (tail).
+ */
+interface LRUNode {
+  key: string;
+  prev: LRUNode | null;
+  next: LRUNode | null;
 }
 
 interface CacheStats {
@@ -58,6 +70,9 @@ export type AISearchResult = {
 
 class AICacheManager {
   public cache: Map<string, CacheEntry> = new Map();
+  /** LRU doubly-linked list sentinels. head.next = MRU, tail.prev = LRU victim. */
+  private lruHead: LRUNode = { key: "__head__", prev: null, next: null };
+  private lruTail: LRUNode = { key: "__tail__", prev: null, next: null };
   private stats: CacheStats = {
     hits: 0,
     misses: 0,
@@ -78,6 +93,10 @@ class AICacheManager {
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
+
+    // Wire up the LRU sentinel list (empty: head <-> tail).
+    this.lruHead.next = this.lruTail;
+    this.lruTail.prev = this.lruHead;
 
     try {
       // Use file-based storage instead of Zotero.Prefs
@@ -110,7 +129,7 @@ class AICacheManager {
     }
 
     if (entry.ttl && Date.now() - entry.timestamp > entry.ttl) {
-      this.cache.delete(key);
+      this.delete(key); // also detaches the LRU node
       this.stats.misses++;
       this.stats.evictions++;
       return null;
@@ -118,6 +137,7 @@ class AICacheManager {
 
     entry.accessCount++;
     entry.lastAccess = Date.now();
+    if (entry.lruNode) this.lruTouch(entry.lruNode);
 
     this.stats.hits++;
     return entry.value as T;
@@ -126,7 +146,28 @@ class AICacheManager {
   async set<T>(key: string, value: T, ttl?: number): Promise<void> {
     const size = this.estimateSize(value);
 
-    // Check if we need to evict entries
+    // If updating an existing key, account for the size delta and reuse its
+    // existing LRU node (touched below) instead of leaking a detached one.
+    // Note: entry COUNT is unchanged on update, so the maxEntries check in
+    // ensureCapacity is skipped (only maxSize/byte-budget matters here).
+    const existing = this.cache.get(key);
+    if (existing) {
+      const sizeDelta = size - existing.size;
+      if (sizeDelta > 0) {
+        while (this.stats.size + sizeDelta > this.config.maxSize && this.cache.size > 0) {
+          await this.evictOne();
+        }
+      }
+      existing.value = value;
+      existing.size = size;
+      existing.timestamp = Date.now();
+      existing.ttl = ttl || this.config.defaultTTL;
+      existing.lastAccess = Date.now();
+      if (existing.lruNode) this.lruTouch(existing.lruNode);
+      return;
+    }
+
+    // New entry: enforce both byte-budget and entry-count capacity.
     await this.ensureCapacity(size);
 
     const entry: CacheEntry<T> = {
@@ -138,6 +179,9 @@ class AICacheManager {
       accessCount: 0,
       lastAccess: Date.now(),
     };
+    const node: LRUNode = { key, prev: null, next: null };
+    entry.lruNode = node;
+    this.lruPushFront(node);
 
     this.cache.set(key, entry as CacheEntry);
     this.stats.size += size;
@@ -158,7 +202,7 @@ class AICacheManager {
     if (!entry) return false;
 
     if (entry.ttl && Date.now() - entry.timestamp > entry.ttl) {
-      this.cache.delete(key);
+      this.delete(key); // also detaches the LRU node
       return false;
     }
 
@@ -170,6 +214,7 @@ class AICacheManager {
     if (entry) {
       this.stats.size -= entry.size;
       this.stats.count = this.cache.size - 1;
+      if (entry.lruNode) this.lruDetach(entry.lruNode);
     }
 
     const deleted = this.cache.delete(key);
@@ -190,6 +235,10 @@ class AICacheManager {
     this.cache.clear();
     this.stats.size = 0;
     this.stats.count = 0;
+
+    // Reset the LRU list to empty (head <-> tail).
+    this.lruHead.next = this.lruTail;
+    this.lruTail.prev = this.lruHead;
 
     // Delete cache file
     if (this.cacheFilePath) {
@@ -228,6 +277,34 @@ class AICacheManager {
     return total > 0 ? this.stats.hits / total : 0;
   }
 
+  // ─── O(1) LRU doubly-linked list helpers ───────────────────────────
+  // head.next = most-recently-used, tail.prev = least-recently-used (victim).
+
+  /** Detach a node from the list (does not touch the Map). */
+  private lruDetach(node: LRUNode): void {
+    // Defensive: a node can be detached twice if it was reaped by an alternate
+    // path (e.g. TTL expiry in get/has). Guard against null prev/next.
+    if (node.prev) node.prev.next = node.next;
+    if (node.next) node.next.prev = node.prev;
+    node.prev = null;
+    node.next = null;
+  }
+
+  /** Insert a node right after head (mark most-recently-used). */
+  private lruPushFront(node: LRUNode): void {
+    node.prev = this.lruHead;
+    node.next = this.lruHead.next;
+    this.lruHead.next!.prev = node;
+    this.lruHead.next = node;
+  }
+
+  /** Move an existing node to the front (most-recently-used). */
+  private lruTouch(node: LRUNode): void {
+    if (this.lruHead.next === node) return; // already MRU
+    this.lruDetach(node);
+    this.lruPushFront(node);
+  }
+
   private estimateSize(value: any): number {
     if (typeof value === "string") {
       return value.length * 2; // UTF-16
@@ -261,20 +338,13 @@ class AICacheManager {
   }
 
   private async evictOne(): Promise<void> {
-    let oldestKey: string | null = null;
-    let oldestTime = Infinity;
+    // O(1) eviction: the tail sentinel's prev is the least-recently-used entry.
+    // Replaces the former O(N) full scan for the smallest lastAccess.
+    const lruNode = this.lruTail.prev;
+    if (!lruNode || lruNode === this.lruHead) return; // empty list
 
-    for (const [key, entry] of this.cache) {
-      if (entry.lastAccess < oldestTime) {
-        oldestTime = entry.lastAccess;
-        oldestKey = key;
-      }
-    }
-
-    if (oldestKey) {
-      this.delete(oldestKey);
-      this.stats.evictions++;
-    }
+    this.delete(lruNode.key);
+    this.stats.evictions++;
   }
 
   /**
@@ -300,13 +370,24 @@ class AICacheManager {
       if (cachedJSON) {
         const cached = JSON.parse(cachedJSON);
         const now = Date.now();
+        const loaded: CacheEntry[] = [];
 
         for (const [key, entry] of Object.entries(cached)) {
           const e = entry as CacheEntry;
           if (!e.ttl || now - e.timestamp < e.ttl) {
             this.cache.set(key, e);
             this.stats.size += e.size;
+            loaded.push(e);
           }
+        }
+
+        // Rebuild the LRU list from persisted lastAccess timestamps
+        // (most-recent first), so eviction order survives restart.
+        loaded.sort((a, b) => b.lastAccess - a.lastAccess);
+        for (const e of loaded) {
+          const node: LRUNode = { key: e.key, prev: null, next: null };
+          e.lruNode = node;
+          this.lruPushFront(node);
         }
 
         this.stats.count = this.cache.size;
@@ -319,7 +400,13 @@ class AICacheManager {
   private async saveToStorage(): Promise<void> {
     try {
       if (!this.cacheFilePath) return;
-      const cacheObj = Object.fromEntries(this.cache.entries());
+      // Strip the non-serializable LRU node pointers before persisting.
+      // (lruNode has circular prev/next refs that would break JSON.stringify.)
+      const cacheObj: Record<string, any> = {};
+      for (const [key, entry] of this.cache.entries()) {
+        const { lruNode, ...serializable } = entry;
+        cacheObj[key] = serializable;
+      }
       const cacheJSON = JSON.stringify(cacheObj);
       await IOUtils.writeUTF8(this.cacheFilePath, cacheJSON);
     } catch (e) {

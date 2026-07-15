@@ -1,5 +1,5 @@
 /** Extracted from SessionPane.tsx */
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useSetAtom } from 'jotai';
 import { getString } from '../../utils/locale';
 import { sendToBackend } from '../../utils/bridge';
@@ -51,17 +51,31 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const addToast = useSetAtom(addToastAtom);
 
-  function handleSelectSession(id: string) {
+  // Refs capture the latest values of state used inside callbacks so the callbacks
+  // can have empty dependency arrays (stable identity). This lets child components
+  // wrapped in React.memo skip re-renders when only `sessions` changes.
+  const sessionsRef = useRef(sessions);
+  sessionsRef.current = sessions;
+  const activeSessionIdRef = useRef(activeSessionId);
+  activeSessionIdRef.current = activeSessionId;
+  const pendingDeleteIdRef = useRef(pendingDeleteId);
+  pendingDeleteIdRef.current = pendingDeleteId;
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  const onSelectSessionRef = useRef(onSelectSession);
+  onSelectSessionRef.current = onSelectSession;
+
+  const handleSelectSession = useCallback((id: string) => {
     setActiveSessionId(id);
-    if (onSelectSession) {
-      onSelectSession(id);
+    if (onSelectSessionRef.current) {
+      onSelectSessionRef.current(id);
     } else {
       setSidebarChatSession(id);
     }
-  }
+  }, []);
 
   async function handleDeleteSession(id: string) {
-    if (pendingDeleteId === id) {
+    if (pendingDeleteIdRef.current === id) {
       setPendingDeleteId(null);
     } else {
       setPendingDeleteId(id);
@@ -69,16 +83,17 @@ export function useSessionActions(args: UseSessionActionsArgs) {
       return;
     }
 
-    const sessionToRemove = sessions.find((s) => s.id === id);
+    const cur = sessionsRef.current;
+    const sessionToRemove = cur.find((s) => s.id === id);
     // Optimistic removal
-    setSessions(sessions.filter((s) => s.id !== id));
+    setSessions(cur.filter((s) => s.id !== id));
     setDeletingId(id);
     try {
-      if (!api?.chat?.deleteSession) return;
-      await api.chat.deleteSession(id);
+      if (!apiRef.current?.chat?.deleteSession) return;
+      await apiRef.current.chat.deleteSession(id);
       addToast({ message: getString('session-batch-delete-success', { count: 1 }), severity: 'success' });
-      if (activeSessionId === id) {
-        const remaining = sessions.filter((s) => s.id !== id);
+      if (activeSessionIdRef.current === id) {
+        const remaining = cur.filter((s) => s.id !== id);
         if (remaining.length > 0) {
           setActiveSessionId(remaining[0].id);
         }
@@ -101,14 +116,15 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   }
 
   async function handlePinSession(id: string) {
-    const session = sessions.find((s) => s.id === id);
+    const cur = sessionsRef.current;
+    const session = cur.find((s) => s.id === id);
     // Optimistic toggle
     const oldPinned = session?.pinned ?? false;
-    setSessions(sessions.map((s) => (s.id === id ? { ...s, pinned: !oldPinned } : s)));
+    setSessions(cur.map((s) => (s.id === id ? { ...s, pinned: !oldPinned } : s)));
     setPinningId(id);
     try {
-      if (!api?.session?.toggleSessionPin) return;
-      const pinned = await api.session.toggleSessionPin(id);
+      if (!apiRef.current?.session?.toggleSessionPin) return;
+      const pinned = await apiRef.current.session.toggleSessionPin(id);
       // Use server result to ensure consistency
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
     } catch {
@@ -121,14 +137,15 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   }
 
   async function handleRenameSession(id: string, title: string) {
-    const session = sessions.find((s) => s.id === id);
+    const cur = sessionsRef.current;
+    const session = cur.find((s) => s.id === id);
     const oldTitle = session?.title ?? '';
     // Optimistic update
-    setSessions(sessions.map((s) => (s.id === id ? { ...s, title } : s)));
+    setSessions(cur.map((s) => (s.id === id ? { ...s, title } : s)));
     setRenamingId(id);
     try {
-      if (!api?.chat?.updateSessionTitle) return;
-      await api.chat.updateSessionTitle(id, title);
+      if (!apiRef.current?.chat?.updateSessionTitle) return;
+      await apiRef.current.chat.updateSessionTitle(id, title);
     } catch {
       // Revert title
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: oldTitle } : s)));
@@ -172,7 +189,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   function handleJumpToSession() {
     const id = jumpValue.trim();
     if (!id) return;
-    const found = sessions.find((s) => s.id === id);
+    const found = sessionsRef.current.find((s) => s.id === id);
     if (found) {
       handleSelectSession(found.id);
       setJumpError('');
@@ -182,17 +199,19 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     setJumpValue('');
   }
 
+  // Stable callbacks — empty deps so child components memoized with React.memo
+  // don't re-render just because `sessions` changed. They read fresh state via refs.
   const handleDeleteCallback = useCallback(
     (id: string) => handleDeleteSession(id),
-    [sessions, activeSessionId, pendingDeleteId],
+    [],
   );
   const handlePinCallback = useCallback(
     (id: string) => handlePinSession(id),
-    [sessions],
+    [],
   );
   const handleRenameCallback = useCallback(
     (id: string, title: string) => handleRenameSession(id, title),
-    [sessions],
+    [],
   );
   const handleExportCallback = useCallback(
     (id: string) => handleExportSession(id),

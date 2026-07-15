@@ -76,6 +76,8 @@
   display: flex; align-items: center; padding: var(--space-2) var(--space-3); cursor: pointer;
   border-radius: var(--radius-md); margin: var(--space-px) var(--space-1); transition: background-color var(--transition-fast);
   animation: leadero-session-slide-in 0.2s var(--ease-decelerate);
+  /* Fixed min-height so the virtualizer can estimate row sizes accurately. */
+  min-height: 34px; box-sizing: border-box;
 }
 .leadero-root .session-item:hover { background-color: var(--fill-quinary); }
 .leadero-root .session-item:active { background-color: var(--fill-senary); }
@@ -116,6 +118,8 @@
 .leadero-root .session-group-label {
   padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  /* Fixed min-height for virtualizer row-size estimation. */
+  min-height: 24px; box-sizing: border-box;
 }
 .leadero-root .group-select { width: 100%; }
 .leadero-root .group-select span { font-size: var(--text-xs); color: var(--fill-secondary); cursor: pointer; }

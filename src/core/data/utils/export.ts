@@ -30,9 +30,14 @@ export async function exportTable(opts: {
     ?? (opts.year !== undefined && opts.yearColumn
       ? `${opts.yearColumn} = ${opts.year}`
       : '');
-  const sql = where
+  // Safety cap: these are fixed-size reference-data exports (JCR/CASS/Bealls),
+  // not user-library content. The limit guards against a pathological table
+  // size without truncating any realistic reference dataset.
+  const EXPORT_ROW_CAP = 100000;
+  const baseSql = where
     ? `SELECT * FROM ${opts.tableName} WHERE ${where}`
     : `SELECT * FROM ${opts.tableName}`;
+  const sql = `${baseSql} LIMIT ${EXPORT_ROW_CAP}`;
   const rows = await queryPlain(sql);
 
   if (format === 'json') {

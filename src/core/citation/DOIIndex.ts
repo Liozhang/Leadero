@@ -9,6 +9,12 @@ class DOIIndex {
   private doiToId = new Map<string, number>();
   private titleToId = new Map<string, number>();
   private arxivToId = new Map<string, number>();
+  /** Inverted index: token → set of itemIds whose title contains it. */
+  private tokenIndex = new Map<string, Set<number>>();
+  /** Per-item token set (itemId → tokens), for O(1) candidate token-count
+   *  lookup during fuzzy matching. Mirrors what titleTokenCache held but keyed
+   *  by id so we avoid a title→id reverse scan per candidate. */
+  private idToTokens = new Map<number, Set<string>>();
   private built = false;
 
   /**
@@ -18,6 +24,8 @@ class DOIIndex {
     this.doiToId.clear();
     this.titleToId.clear();
     this.arxivToId.clear();
+    this.tokenIndex.clear();
+    this.idToTokens.clear();
 
     const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID);
     for (const item of items) {
@@ -34,6 +42,21 @@ class DOIIndex {
       if (title) {
         if (!this.titleToId.has(title)) {
           this.titleToId.set(title, item.id);
+        }
+        // Build the inverted index + per-item token cache for fuzzy title
+        // matching. Previously findFuzzyByTitle scanned every title and
+        // re-tokenized each candidate on every call (O(R·N) per pass).
+        const tokens = this.titleTokens(title);
+        if (tokens.size > 0) {
+          this.idToTokens.set(item.id, tokens);
+          for (const tok of tokens) {
+            let bucket = this.tokenIndex.get(tok);
+            if (!bucket) {
+              bucket = new Set();
+              this.tokenIndex.set(tok, bucket);
+            }
+            bucket.add(item.id);
+          }
         }
       }
 
@@ -107,23 +130,36 @@ class DOIIndex {
   /**
    * Fuzzy match by title — returns best match with Overlap Coefficient
    * on word overlap. Returns null if no match exceeds threshold.
+   *
+   * Uses the inverted token index to collect only candidates that share at
+   * least one token with the query (typically a handful), instead of scanning
+   * and re-tokenizing every indexed title. Candidate token sets are read from
+   * the build-time cache. O(Q + candidates) per call vs. the former O(N).
    */
   findFuzzyByTitle(title: string, threshold = 0.5): { itemId: number; score: number } | null {
     const queryTokens = this.titleTokens(title);
     if (queryTokens.size === 0) return null;
 
+    // Collect candidates via the inverted index, tallying token overlap.
+    // itemId → overlap count (only candidates sharing ≥1 token appear).
+    const candidateOverlap = new Map<number, number>();
+    for (const tok of queryTokens) {
+      const hits = this.tokenIndex.get(tok);
+      if (!hits) continue;
+      for (const itemId of hits) {
+        candidateOverlap.set(itemId, (candidateOverlap.get(itemId) ?? 0) + 1);
+      }
+    }
+
     let bestId: number | null = null;
     let bestScore = 0;
 
-    for (const [candidateTitle, itemId] of this.titleToId) {
-      const candidateTokens = this.titleTokens(candidateTitle);
-      if (candidateTokens.size === 0) continue;
+    for (const [itemId, overlap] of candidateOverlap) {
+      const candidateTokens = this.idToTokens.get(itemId);
+      const candSize = candidateTokens?.size ?? overlap;
+      if (candSize === 0) continue;
 
-      let overlap = 0;
-      for (const w of queryTokens) {
-        if (candidateTokens.has(w)) overlap++;
-      }
-      const score = overlap / Math.max(queryTokens.size, candidateTokens.size);
+      const score = overlap / Math.max(queryTokens.size, candSize);
       if (score > bestScore) {
         bestScore = score;
         bestId = itemId;
@@ -146,11 +182,41 @@ class DOIIndex {
     this.doiToId.clear();
     this.titleToId.clear();
     this.arxivToId.clear();
+    this.tokenIndex.clear();
+    this.idToTokens.clear();
   }
 
   /** Get index size */
   size(): { dois: number; titles: number } {
     return { dois: this.doiToId.size, titles: this.titleToId.size };
+  }
+
+  /**
+   * Test-only seed: populate the index from (title, itemId) pairs without
+   * touching Zotero. Exposed so the inverted-index fuzzy matcher can be
+   * unit-tested in isolation.
+   */
+  _seedForTest(entries: Array<{ title: string; itemId: number }>): void {
+    this.invalidate();
+    for (const { title, itemId } of entries) {
+      const clean = title.trim().toLowerCase();
+      if (clean && !this.titleToId.has(clean)) {
+        this.titleToId.set(clean, itemId);
+      }
+      const tokens = this.titleTokens(title);
+      if (tokens.size > 0) {
+        this.idToTokens.set(itemId, tokens);
+        for (const tok of tokens) {
+          let bucket = this.tokenIndex.get(tok);
+          if (!bucket) {
+            bucket = new Set();
+            this.tokenIndex.set(tok, bucket);
+          }
+          bucket.add(itemId);
+        }
+      }
+    }
+    this.built = true;
   }
 }
 

@@ -5,32 +5,38 @@
  * and makes them callable from the React UI bundle through a typed API surface.
  */
 
-import chatHistoryStore from '../core/memory/ChatHistoryStore';
-import SoulManager from '../core/soul/SoulManager';
-import costTracker from '../core/ai/CostTracker';
-import progressTracker from '../core/progress/ProgressTracker';
-import { getPrefDynamic, setPrefDynamic } from '../utils/prefs';
-import { formatRelativeTime } from '../utils/locale';
-import ConfigManager from '../utils/config/ConfigManager';
-import AgentEngine from '../core/agent/AgentEngine';
-import PipelineEngine from '../core/pipeline/PipelineEngine';
-import { listSessions, deleteSession } from '../core/pipeline/PipelinePersistence';
-import { toErrorMessage } from '../utils/error';
-import { CrossDomainEngine } from '../core/crossdomain/CrossDomainEngine';
-import { MathRenderer } from '../core/utils/MathRenderer';
-import { DiagramRenderer } from '../core/utils/DiagramRenderer';
-import { markdownToHtml, noteMarkdownToHtml } from '../utils/markdown';
-import type { LeaderoAPI } from './types';
-import type { FluentMessageId } from '../../typings/i10n';
-import { getString } from '../utils/locale';
-import { exportToFile, FileFilters, openFile } from '../utils/filePicker';
-import { truncate } from '../utils/truncate';
-import noteVersionStore from '../core/notes/NoteVersionStore';
-import modelRouter from '../core/ai/ModelRouter';
-import taskRegistry from '../core/agent/TaskRegistry';
-import ProtocolStore from '../core/protocol/ProtocolStore';
-import PipelineStore from '../core/protocol/PipelineStore';
-import { parseMarkdown, validateMarkdown } from '../core/protocol/MarkdownPipelineParser';
+import chatHistoryStore from "../core/memory/ChatHistoryStore";
+import SoulManager from "../core/soul/SoulManager";
+import costTracker from "../core/ai/CostTracker";
+import progressTracker from "../core/progress/ProgressTracker";
+import { getPrefDynamic, setPrefDynamic } from "../utils/prefs";
+import { formatRelativeTime } from "../utils/locale";
+import ConfigManager from "../utils/config/ConfigManager";
+import agentEngineFactory from "../core/agent/AgentEngineFactory";
+import PipelineEngine from "../core/pipeline/PipelineEngine";
+import {
+  listSessions,
+  deleteSession,
+} from "../core/pipeline/PipelinePersistence";
+import { toErrorMessage } from "../utils/error";
+import { CrossDomainEngine } from "../core/crossdomain/CrossDomainEngine";
+import { MathRenderer } from "../core/utils/MathRenderer";
+import { DiagramRenderer } from "../core/utils/DiagramRenderer";
+import { markdownToHtml, noteMarkdownToHtml } from "../utils/markdown";
+import type { LeaderoAPI } from "./types";
+import type { FluentMessageId } from "../../typings/i10n";
+import { getString } from "../utils/locale";
+import { exportToFile, FileFilters, openFile } from "../utils/filePicker";
+import { truncate } from "../utils/truncate";
+import noteVersionStore from "../core/notes/NoteVersionStore";
+import modelRouter from "../core/ai/ModelRouter";
+import taskRegistry from "../core/agent/TaskRegistry";
+import ProtocolStore from "../core/protocol/ProtocolStore";
+import PipelineStore from "../core/protocol/PipelineStore";
+import {
+  parseMarkdown,
+  validateMarkdown,
+} from "../core/protocol/MarkdownPipelineParser";
 
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
@@ -39,7 +45,18 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await chatHistoryStore.initialize();
         return chatHistoryStore.listSessions(soulId);
       },
-      createSession: async (soulId: string, context?: Record<string, any>, id?: string) => {
+      listSessionsPaged: async (
+        soulId?: string,
+        opts?: { limit?: number; offset?: number },
+      ) => {
+        await chatHistoryStore.initialize();
+        return chatHistoryStore.listSessionsPaged(soulId, opts);
+      },
+      createSession: async (
+        soulId: string,
+        context?: Record<string, any>,
+        id?: string,
+      ) => {
         await chatHistoryStore.initialize();
         return chatHistoryStore.createSession(soulId, undefined, context, id);
       },
@@ -59,9 +76,21 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await chatHistoryStore.initialize();
         return chatHistoryStore.updateSessionTitle(id, title);
       },
-      addMessage: async (sessionId: string, soulId: string, role: 'user' | 'assistant' | 'system' | 'error', content: string, metadata?: any) => {
+      addMessage: async (
+        sessionId: string,
+        soulId: string,
+        role: "user" | "assistant" | "system" | "error",
+        content: string,
+        metadata?: any,
+      ) => {
         await chatHistoryStore.initialize();
-        return chatHistoryStore.addMessage(sessionId, soulId, role, content, metadata);
+        return chatHistoryStore.addMessage(
+          sessionId,
+          soulId,
+          role,
+          content,
+          metadata,
+        );
       },
       clearSessionMessages: async (sessionId: string) => {
         await chatHistoryStore.initialize();
@@ -82,24 +111,30 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     agent: {
       execute: async (input: any) => {
-        return AgentEngine.execute(input);
+        // TODO: external API callers have no sessionId context; route to main engine.
+        // Chat execution goes through sendMessage handler → factory.create(sid).
+        return agentEngineFactory.getMain().execute(input);
       },
       cancelExecution: () => {
-        AgentEngine.cancelExecution();
+        // External cancel has no sid context — stop all per-session engines.
+        agentEngineFactory.cancelAll();
       },
       listAgents: async () => {
-        const { default: AgentRouter } = await import('../core/routing/AgentRouter');
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
         await AgentRouter.initialize();
         return AgentRouter.listUserAgents();
       },
       updateAgent: async (id: string, patch: any) => {
-        const { default: AgentRouter } = await import('../core/routing/AgentRouter');
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
         await AgentRouter.initialize();
         const result = await AgentRouter.updateAgent(id, patch);
         return !!result;
       },
       listBindings: async () => {
-        const { default: AgentRouter } = await import('../core/routing/AgentRouter');
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
         await AgentRouter.initialize();
         return AgentRouter.listBindings();
       },
@@ -108,38 +143,60 @@ export function buildLeaderoAPI(): LeaderoAPI {
       start: async (config: any, onProgress?: any) => {
         const engine = PipelineEngine.getInstance();
         if (engine.isRunning()) {
-          return { sessionId: '', report: null, critique: null, paused: false, rejected: 'already_running' };
+          return {
+            sessionId: "",
+            report: null,
+            critique: null,
+            paused: false,
+            rejected: "already_running",
+          };
         }
         try {
-          const { researchTaskPreset } = await import('../core/pipeline/presets/research-task');
-          const result = await engine.startPipeline(researchTaskPreset, config, onProgress);
+          const { researchTaskPreset } =
+            await import("../core/pipeline/presets/research-task");
+          const result = await engine.startPipeline(
+            researchTaskPreset,
+            config,
+            onProgress,
+          );
           return {
             sessionId: result.sessionId,
             report: result.data?.report || null,
             critique: null,
             paused: result.paused ?? false,
-            rejected: result.rejected ? 'rejected' : undefined,
+            rejected: result.rejected ? "rejected" : undefined,
           };
         } catch (e) {
-          return { sessionId: '', report: null, critique: null, paused: false, rejected: 'error' };
+          return {
+            sessionId: "",
+            report: null,
+            critique: null,
+            paused: false,
+            rejected: "error",
+          };
         }
       },
       cancel: (sessionId?: string) => {
         PipelineEngine.getInstance().cancel(sessionId);
       },
       resume: async (sessionId: string, onProgress?: any) => {
-        const result = await PipelineEngine.getInstance().resumePipeline(sessionId, onProgress);
+        const result = await PipelineEngine.getInstance().resumePipeline(
+          sessionId,
+          onProgress,
+        );
         return {
           sessionId: result.sessionId,
           report: result.data?.report || null,
           critique: null,
           paused: result.paused ?? false,
-          rejected: result.rejected ? 'rejected' : undefined,
+          rejected: result.rejected ? "rejected" : undefined,
         };
       },
       listPausedSessions: async () => {
-        const sessions = await listSessions('research-task');
-        return sessions.filter((s: any) => s.status === 'paused' || s.status === 'executing');
+        const sessions = await listSessions("research-task");
+        return sessions.filter(
+          (s: any) => s.status === "paused" || s.status === "executing",
+        );
       },
       deleteSession: async (sessionId: string) => {
         return deleteSession(sessionId);
@@ -170,7 +227,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     config: {
       getAllProviders: async () => {
-        return ConfigManager.getAllProviders().map(p => ({
+        return ConfigManager.getAllProviders().map((p) => ({
           id: p.id,
           name: p.name,
           type: p.adapter as string,
@@ -178,7 +235,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }));
       },
       getModelsByProvider: async (providerId: string) => {
-        return ConfigManager.getModelsByProvider(providerId).map(m => ({
+        return ConfigManager.getModelsByProvider(providerId).map((m) => ({
           id: m.id,
           name: m.name,
           modelId: m.modelId,
@@ -192,47 +249,55 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       testApiKey: async (providerId: string, apiKey: string) => {
         const provider = ConfigManager.getProvider(providerId);
-        if (!provider) return { success: false, error: 'Provider not found' };
+        if (!provider) return { success: false, error: "Provider not found" };
         try {
-          const baseUrl = provider.baseUrl.replace(/\/+$/, '');
+          const baseUrl = provider.baseUrl.replace(/\/+$/, "");
           // OpenAI-compatible: use /models endpoint to validate key
-          if (provider.adapter === 'openai') {
-            await Zotero.HTTP.request('GET' as any, `${baseUrl}/models`, {
-              headers: { 'Authorization': `Bearer ${apiKey}` },
-              responseType: 'text',
+          if (provider.adapter === "openai") {
+            await Zotero.HTTP.request("GET" as any, `${baseUrl}/models`, {
+              headers: { Authorization: `Bearer ${apiKey}` },
+              responseType: "text",
               timeout: 15000,
             });
             return { success: true };
           }
           // Anthropic: use /messages with minimal payload to validate key
-          if (provider.adapter === 'anthropic') {
-            await Zotero.HTTP.request('POST' as any, `${baseUrl}/v1/messages`, {
+          if (provider.adapter === "anthropic") {
+            await Zotero.HTTP.request("POST" as any, `${baseUrl}/v1/messages`, {
               headers: {
-                'x-api-key': apiKey,
-                'anthropic-version': '2023-06-01',
-                'Content-Type': 'application/json',
+                "x-api-key": apiKey,
+                "anthropic-version": "2023-06-01",
+                "Content-Type": "application/json",
               },
-              body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1, messages: [{ role: 'user', content: 'hi' }] }),
-              responseType: 'text',
+              body: JSON.stringify({
+                model: "claude-sonnet-4-20250514",
+                max_tokens: 1,
+                messages: [{ role: "user", content: "hi" }],
+              }),
+              responseType: "text",
               timeout: 15000,
             });
             return { success: true };
           }
           // Google: use minimal request to validate key
-          if (provider.adapter === 'google') {
-            await Zotero.HTTP.request('GET' as any, `${baseUrl}/v1beta/models?key=${apiKey}`, {
-              responseType: 'text',
-              timeout: 15000,
-            });
+          if (provider.adapter === "google") {
+            await Zotero.HTTP.request(
+              "GET" as any,
+              `${baseUrl}/v1beta/models?key=${apiKey}`,
+              {
+                responseType: "text",
+                timeout: 15000,
+              },
+            );
             return { success: true };
           }
-          return { success: false, error: 'Unsupported provider adapter' };
+          return { success: false, error: "Unsupported provider adapter" };
         } catch (err: any) {
           const msg = toErrorMessage(err);
           // Auth errors indicate the request reached the server (key is wrong)
           // Network errors mean we can't reach the server at all
-          if (msg.includes('401') || msg.includes('403')) {
-            return { success: false, error: 'Invalid API key' };
+          if (msg.includes("401") || msg.includes("403")) {
+            return { success: false, error: "Invalid API key" };
           }
           return { success: false, error: msg.slice(0, 120) };
         }
@@ -244,12 +309,12 @@ export function buildLeaderoAPI(): LeaderoAPI {
         ConfigManager.updateProvider(provider);
       },
       openPreferences: () => {
-        (Zotero as any).Utilities.Internal.openPreferences('leadero-prefs');
+        (Zotero as any).Utilities.Internal.openPreferences("leadero-prefs");
       },
     },
     model: {
       list: async () => {
-        return ConfigManager.getAllModels().map(m => ({
+        return ConfigManager.getAllModels().map((m) => ({
           id: m.id,
           name: m.name,
           modelId: m.modelId,
@@ -259,22 +324,23 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     tool: {
       list: async () => {
-        const toolManager = (await import('../core/tool/ToolManager')).default;
+        const toolManager = (await import("../core/tool/ToolManager")).default;
         await toolManager.initialize();
         return toolManager.listToolbarTools().map((s: any) => ({
           id: s.id,
           name: s.name,
           description: s.description,
-          category: s.category || 'custom',
+          category: s.category || "custom",
           enabled: toolManager.isToolEnabled(s.id),
         }));
       },
     },
     prompt: {
       list: async () => {
-        const mgr = (await import('../core/prompt/PromptTemplateManager')).default;
+        const mgr = (await import("../core/prompt/PromptTemplateManager"))
+          .default;
         await mgr.initialize();
-        return mgr.listTemplates().map(t => ({
+        return mgr.listTemplates().map((t) => ({
           id: t.id,
           name: t.name,
           description: t.description,
@@ -285,28 +351,44 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     render: {
       markdownToHtml: (text: string) => markdownToHtml(text),
-      renderLatex: (html: string) => MathRenderer.getInstance().renderText(html),
-      renderMermaidAsync: (content: string) => DiagramRenderer.getInstance().renderTextAsync(content),
-      renderDiagram: (content: string) => DiagramRenderer.getInstance().renderDiagram(content),
+      renderLatex: (html: string) =>
+        MathRenderer.getInstance().renderText(html),
+      renderMermaidAsync: (content: string) =>
+        DiagramRenderer.getInstance().renderTextAsync(content),
+      renderDiagram: (content: string) =>
+        DiagramRenderer.getInstance().renderDiagram(content),
       isMathReady: () => MathRenderer.getInstance().isReady(),
       isDiagramReady: () => DiagramRenderer.getInstance().isReady(),
     },
     toast: {
-      show: (message: string, options?: { severity?: string; duration?: number }) => {
+      show: (
+        message: string,
+        options?: { severity?: string; duration?: number },
+      ) => {
         // Dispatch toast event for React to pick up
-        window.dispatchEvent(new CustomEvent('leadero:toast', {
-          detail: { message, severity: options?.severity || 'info', duration: options?.duration },
-        }));
+        window.dispatchEvent(
+          new CustomEvent("leadero:toast", {
+            detail: {
+              message,
+              severity: options?.severity || "info",
+              duration: options?.duration,
+            },
+          }),
+        );
       },
       success: (message: string) => {
-        window.dispatchEvent(new CustomEvent('leadero:toast', {
-          detail: { message, severity: 'success' },
-        }));
+        window.dispatchEvent(
+          new CustomEvent("leadero:toast", {
+            detail: { message, severity: "success" },
+          }),
+        );
       },
       error: (message: string) => {
-        window.dispatchEvent(new CustomEvent('leadero:toast', {
-          detail: { message, severity: 'error' },
-        }));
+        window.dispatchEvent(
+          new CustomEvent("leadero:toast", {
+            detail: { message, severity: "error" },
+          }),
+        );
       },
     },
     zotero: {
@@ -323,7 +405,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }
       },
       saveNote: async (content: string, parentId?: number) => {
-        const note = new (Zotero as any).Item('note');
+        const note = new (Zotero as any).Item("note");
         note.setNote(noteMarkdownToHtml(content));
         if (parentId) {
           note.parentID = parentId;
@@ -333,20 +415,26 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       searchLibrary: async (query: string, maxResults = 20) => {
         const s = new Zotero.Search();
-        s.addCondition('quicksearch-titleCreatorYear', 'contains', query);
-        s.addCondition('itemType', 'isNot', 'attachment');
-        s.addCondition('itemType', 'isNot', 'note');
+        s.addCondition("quicksearch-titleCreatorYear", "contains", query);
+        s.addCondition("itemType", "isNot", "attachment");
+        s.addCondition("itemType", "isNot", "note");
         const ids = await s.search();
-        const results: Array<{ id: number; title: string; firstCreator: string; date: string; itemType: string }> = [];
+        const results: Array<{
+          id: number;
+          title: string;
+          firstCreator: string;
+          date: string;
+          itemType: string;
+        }> = [];
         for (const id of ids.slice(0, maxResults)) {
           const item = Zotero.Items.get(id);
           if (!item) continue;
           results.push({
             id: item.id,
-            title: item.getField('title') || '',
-            firstCreator: item.getField('firstCreator') || '',
-            date: item.getField('date') || '',
-            itemType: item.itemType || '',
+            title: item.getField("title") || "",
+            firstCreator: item.getField("firstCreator") || "",
+            date: item.getField("date") || "",
+            itemType: item.itemType || "",
           });
         }
         return results;
@@ -380,7 +468,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       openInSystem: async (content: string, ext: string) => {
         // Remote URL: open directly without temp file
-        if (content.startsWith('http://') || content.startsWith('https://')) {
+        if (content.startsWith("http://") || content.startsWith("https://")) {
           (window as any).Zotero?.launchURL?.(content);
           return;
         }
@@ -388,23 +476,29 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const IOUtils = (globalThis as any).IOUtils;
         const PathUtils = (globalThis as any).PathUtils;
         if (!IOUtils || !PathUtils) return;
-        const tmpPath = PathUtils.join(PathUtils.tempDir, `leadero-img-${Date.now()}.${ext}`);
-        const isSvg = ext === 'svg' || content.trim().toLowerCase().startsWith('<svg');
+        const tmpPath = PathUtils.join(
+          PathUtils.tempDir,
+          `leadero-img-${Date.now()}.${ext}`,
+        );
+        const isSvg =
+          ext === "svg" || content.trim().toLowerCase().startsWith("<svg");
         if (isSvg) {
           await IOUtils.writeUTF8(tmpPath, content);
-        } else if (content.startsWith('data:')) {
+        } else if (content.startsWith("data:")) {
           // Data URI: extract and decode base64
-          const commaIdx = content.indexOf(',');
-          const b64 = commaIdx !== -1 ? content.slice(commaIdx + 1) : '';
+          const commaIdx = content.indexOf(",");
+          const b64 = commaIdx !== -1 ? content.slice(commaIdx + 1) : "";
           const binary = atob(b64);
           const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          for (let i = 0; i < binary.length; i++)
+            bytes[i] = binary.charCodeAt(i);
           await IOUtils.write(tmpPath, bytes);
         } else {
           // Raw binary content (pre-decoded)
           try {
             const bytes = new Uint8Array(content.length);
-            for (let i = 0; i < content.length; i++) bytes[i] = content.charCodeAt(i);
+            for (let i = 0; i < content.length; i++)
+              bytes[i] = content.charCodeAt(i);
             await IOUtils.write(tmpPath, bytes);
           } catch {
             await IOUtils.writeUTF8(tmpPath, content);
@@ -428,17 +522,22 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
     } as any,
     translate: {
-      translateText: async (args: { text: string; targetLanguage: string; sourceLanguage?: string }) => {
+      translateText: async (args: {
+        text: string;
+        targetLanguage: string;
+        sourceLanguage?: string;
+      }) => {
         const { text, sourceLanguage } = args;
-        const targetLanguage = args.targetLanguage || Zotero.locale || 'zh-CN';
+        const targetLanguage = args.targetLanguage || Zotero.locale || "zh-CN";
 
         if (!text || text.trim().length === 0) {
-          return { success: false, error: 'empty-text' };
+          return { success: false, error: "empty-text" };
         }
 
-        const maxChars = (getPrefDynamic('translate.maxChars') as number) ?? 10000;
-        const defaultModel = ConfigManager.getModelForFeature('translation');
-        const model = defaultModel || '';
+        const maxChars =
+          (getPrefDynamic("translate.maxChars") as number) ?? 10000;
+        const defaultModel = ConfigManager.getModelForFeature("translation");
+        const model = defaultModel || "";
 
         let truncated = false;
         let processingText = text;
@@ -448,27 +547,33 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }
 
         const langNames: Record<string, string> = {
-          'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese',
-          'en-US': 'English', 'ja-JP': 'Japanese', 'ko-KR': 'Korean',
-          'fr-FR': 'French', 'de-DE': 'German', 'es-ES': 'Spanish',
+          "zh-CN": "Simplified Chinese",
+          "zh-TW": "Traditional Chinese",
+          "en-US": "English",
+          "ja-JP": "Japanese",
+          "ko-KR": "Korean",
+          "fr-FR": "French",
+          "de-DE": "German",
+          "es-ES": "Spanish",
         };
         const sourceLangDesc = sourceLanguage
-          ? (getString(`language-${sourceLanguage}` as FluentMessageId) || sourceLanguage)
-          : getString('language-auto');
+          ? getString(`language-${sourceLanguage}` as FluentMessageId) ||
+            sourceLanguage
+          : getString("language-auto");
         const targetLangDesc = langNames[targetLanguage] || targetLanguage;
 
         const systemPrompt = `You are a professional translator. Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.\nOutput ONLY the translated text, no explanations. Preserve formulas and citations unchanged.`;
 
         try {
-          const provider = modelRouter.resolve('translate.reader');
+          const provider = modelRouter.resolve("translate.reader");
           if (!provider) {
-            return { success: false, error: 'ai-not-configured' };
+            return { success: false, error: "ai-not-configured" };
           }
 
           const result = await provider.execute({
             messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: processingText },
+              { role: "system", content: systemPrompt },
+              { role: "user", content: processingText },
             ],
             model,
             maxTokens: Math.min(processingText.length * 2, 4000),
@@ -482,11 +587,15 @@ export function buildLeaderoAPI(): LeaderoAPI {
           };
         } catch (error: any) {
           const msg = error?.message || String(error);
-          if (msg.includes('quota') || msg.includes('rate limit') || msg.includes('billing')) {
-            return { success: false, error: 'ai-quota-exceeded' };
+          if (
+            msg.includes("quota") ||
+            msg.includes("rate limit") ||
+            msg.includes("billing")
+          ) {
+            return { success: false, error: "ai-quota-exceeded" };
           }
-          if (msg.includes('not configured') || msg.includes('api key')) {
-            return { success: false, error: 'ai-not-configured' };
+          if (msg.includes("not configured") || msg.includes("api key")) {
+            return { success: false, error: "ai-not-configured" };
           }
           return { success: false, error: msg };
         }
@@ -494,63 +603,90 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     brain: {
       getStats: async () => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         return store.getStats();
       },
-      searchKnowledge: async (query: string, filters: Record<string, any>, page: number, pageSize: number) => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+      searchKnowledge: async (
+        query: string,
+        filters: Record<string, any>,
+        page: number,
+        pageSize: number,
+      ) => {
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         return store.searchKnowledge(query, filters, page, pageSize);
       },
       getConcept: async (id: number) => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         return store.getKnowledge(id);
       },
       deleteKnowledge: async (ids: number[]) => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         await store.deleteKnowledge(ids);
         return { success: true };
       },
       setHidden: async (id: number, hidden: boolean) => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         await store.setHidden(id, hidden);
         return { success: true };
       },
-      getNetwork: async (seedConcepts: string[], depth?: number, maxNodes?: number) => {
-        const { default: relationBuilder } = await import('../core/brain/RelationBuilder');
-        return relationBuilder.expandNetwork(seedConcepts, depth ?? 2, maxNodes ?? 30);
+      getNetwork: async (
+        seedConcepts: string[],
+        depth?: number,
+        maxNodes?: number,
+      ) => {
+        const { default: relationBuilder } =
+          await import("../core/brain/RelationBuilder");
+        return relationBuilder.expandNetwork(
+          seedConcepts,
+          depth ?? 2,
+          maxNodes ?? 30,
+        );
       },
       exportKnowledge: async (ids?: number[], format?: string) => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
-        return store.exportKnowledge(ids, (format || 'json') as 'json' | 'csv');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
+        return store.exportKnowledge(ids, (format || "json") as "json" | "csv");
       },
       getAllDomains: async () => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         return store.getAllDomains();
       },
       getTopConcepts: async (limit?: number) => {
-        const { default: store } = await import('../core/brain/AcademicBrainStore');
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
         return store.getTopConcepts(limit || 20);
       },
     },
     citation: {
       resolve: async (itemId: number, force?: boolean) => {
-        const { default: resolver } = await import('../core/citation/CitationResolver');
+        const { default: resolver } =
+          await import("../core/citation/CitationResolver");
         return resolver.resolve(itemId, force);
       },
       buildGraph: async (itemId: number, depth?: number) => {
-        const { default: builder } = await import('../core/citation/CitationGraphBuilder');
+        const { default: builder } =
+          await import("../core/citation/CitationGraphBuilder");
         return builder.buildGraph(itemId, depth ?? 2);
       },
       buildCollectionGraph: async (itemIds: number[], depth?: number) => {
-        const { default: builder } = await import('../core/citation/CitationGraphBuilder');
+        const { default: builder } =
+          await import("../core/citation/CitationGraphBuilder");
         return builder.buildCollectionGraph(itemIds, depth ?? 2);
       },
     },
     tasks: {
       list: async () => taskRegistry.listAll(),
-      subscribe: (callback: (event: any) => void) => taskRegistry.subscribe(callback),
+      subscribe: (callback: (event: any) => void) =>
+        taskRegistry.subscribe(callback),
       cancel: async (taskId: string) => {
-        const { getDefaultOrchestrator } = await import('../core/agent/AgentOrchestrator');
+        const { getDefaultOrchestrator } =
+          await import("../core/agent/AgentOrchestrator");
         return getDefaultOrchestrator(taskRegistry).cancel(taskId);
       },
       markNotified: async (taskId: string) => {
@@ -609,16 +745,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
         multiple?: boolean;
       }) => {
         return openFile({
-          title: opts?.title ?? 'Select data file',
+          title: opts?.title ?? "Select data file",
           filters: opts?.filters ?? [
-            { name: 'Data files', extensions: ['csv', 'json', 'txt'] },
+            { name: "Data files", extensions: ["csv", "json", "txt"] },
           ],
           multiple: opts?.multiple ?? false,
         });
       },
     },
     crossDomain: {
-      createSession: async (problem: string, hints?: Record<string, unknown>) => {
+      createSession: async (
+        problem: string,
+        hints?: Record<string, unknown>,
+      ) => {
         const engine = CrossDomainEngine.getInstance();
         return engine.createSession(problem, hints);
       },
@@ -627,7 +766,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
         // Consume the async generator; dispatch each progress event via CustomEvent
         const gen = engine.runAnalysis(sessionId);
         for await (const progress of gen) {
-          window.dispatchEvent(new CustomEvent('leadero:cross-domain-progress', { detail: progress }));
+          window.dispatchEvent(
+            new CustomEvent("leadero:cross-domain-progress", {
+              detail: progress,
+            }),
+          );
         }
         return { started: true };
       },
@@ -638,31 +781,53 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       getSessions: async () => {
         const engine = CrossDomainEngine.getInstance();
-        const store = (engine as unknown as { store: { getSessions: () => Promise<any[]> } }).store;
+        const store = (
+          engine as unknown as { store: { getSessions: () => Promise<any[]> } }
+        ).store;
         return store.getSessions();
       },
       getSessionHistory: async (sessionId: string) => {
         const engine = CrossDomainEngine.getInstance();
-        const store = (engine as unknown as { store: { getMessages: (id: string) => Promise<any[]> } }).store;
+        const store = (
+          engine as unknown as {
+            store: { getMessages: (id: string) => Promise<any[]> };
+          }
+        ).store;
         return store.getMessages(sessionId);
       },
       deleteSession: async (sessionId: string) => {
         const engine = CrossDomainEngine.getInstance();
-        const store = (engine as unknown as { store: { deleteSession: (id: string) => Promise<void> } }).store;
+        const store = (
+          engine as unknown as {
+            store: { deleteSession: (id: string) => Promise<void> };
+          }
+        ).store;
         await store.deleteSession(sessionId);
         return { deleted: true };
       },
       saveEntity: async (sessionId: string, candidateId: string) => {
         const engine = CrossDomainEngine.getInstance();
-        const store = (engine as unknown as { store: { getReport: (id: string) => Promise<any>; createEntity: (e: any) => Promise<void> } }).store;
+        const store = (
+          engine as unknown as {
+            store: {
+              getReport: (id: string) => Promise<any>;
+              createEntity: (e: any) => Promise<void>;
+            };
+          }
+        ).store;
         const report = await store.getReport(sessionId);
-        if (!report) throw new Error('Report not found');
-        const candidate = (report.candidates as any[]).find((c: any) => c.id === candidateId);
-        if (!candidate) throw new Error('Candidate not found');
+        if (!report) throw new Error("Report not found");
+        const candidate = (report.candidates as any[]).find(
+          (c: any) => c.id === candidateId,
+        );
+        if (!candidate) throw new Error("Candidate not found");
         const entityId = `cde_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
         await store.createEntity({
-          id: entityId, sessionId, name: candidate.name,
-          domain: candidate.sourceDomain, type: 'method',
+          id: entityId,
+          sessionId,
+          name: candidate.name,
+          domain: candidate.sourceDomain,
+          type: "method",
           description: candidate.coreIdea,
           conceptTags: (report.problemStructure as any).conceptTags ?? [],
           relatedDomains: [candidate.sourceDomain],

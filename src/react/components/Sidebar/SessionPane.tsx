@@ -5,10 +5,13 @@
  * Shares the same Jotai store so data is always consistent.
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
   sessionsAtom,
+  hasMoreSessionsAtom,
+  sessionsOffsetAtom,
+  isLoadingMoreSessionsAtom,
   groupByAtom,
   sidebarFilterAtom,
   soulsAtom,
@@ -36,6 +39,9 @@ export interface SessionPaneProps {
   onSelectSession?: (id: string) => void;
 }
 
+/** Number of sessions fetched per page (initial load + each "load more"). */
+const SESSIONS_PAGE_SIZE = 100;
+
 export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const sessions = useAtomValue(sessionsAtom);
   const groupBy = useAtomValue(groupByAtom);
@@ -45,6 +51,12 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const agents = useAtomValue(agentsAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
+  const setHasMoreSessions = useSetAtom(hasMoreSessionsAtom);
+  const setSessionsOffset = useSetAtom(sessionsOffsetAtom);
+  const setIsLoadingMore = useSetAtom(isLoadingMoreSessionsAtom);
+  const hasMoreSessions = useAtomValue(hasMoreSessionsAtom);
+  const sessionsOffset = useAtomValue(sessionsOffsetAtom);
+  const isLoadingMore = useAtomValue(isLoadingMoreSessionsAtom);
   const setFilter = useSetAtom(sidebarFilterAtom);
   const setGroupBy = useSetAtom(groupByAtom);
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
@@ -80,13 +92,18 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const abortBatchRef = useRef(false);
 
-  // Load sessions on mount
+  // Load sessions on mount (first page only; subsequent pages via loadMore)
   useEffect(() => {
     async function load() {
       try {
-        if (!api?.chat?.listSessions) return;
-        const list = await api.chat.listSessions();
-        setSessions(list);
+        if (!api?.chat?.listSessionsPaged) return;
+        const { items, total } = await api.chat.listSessionsPaged(undefined, {
+          limit: SESSIONS_PAGE_SIZE,
+          offset: 0,
+        });
+        setSessions(items);
+        setSessionsOffset(items.length);
+        setHasMoreSessions(items.length < total);
       } catch {
         addToast({ message: getString('chat-error-load-sessions'), severity: 'error' });
       } finally {
@@ -94,7 +111,38 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       }
     }
     load();
-  }, [setSessions, addToast]);
+  }, [setSessions, setHasMoreSessions, setSessionsOffset, addToast]);
+
+  // Load the next page of sessions (appends to the atom). Guarded against
+  // concurrent calls and no-more-pages. Uses refs for guard values so the
+  // callback identity stays stable for memoized children.
+  const hasMoreRef = useRef(hasMoreSessions);
+  hasMoreRef.current = hasMoreSessions;
+  const offsetRef = useRef(sessionsOffset);
+  offsetRef.current = sessionsOffset;
+  const loadingMoreRef = useRef(isLoadingMore);
+  loadingMoreRef.current = isLoadingMore;
+  const apiRef = useRef(api);
+  apiRef.current = api;
+
+  const loadMoreSessions = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMoreRef.current) return;
+    if (!apiRef.current?.chat?.listSessionsPaged) return;
+    setIsLoadingMore(true);
+    try {
+      const { items, total } = await apiRef.current.chat.listSessionsPaged(undefined, {
+        limit: SESSIONS_PAGE_SIZE,
+        offset: offsetRef.current,
+      });
+      setSessions((prev) => [...prev, ...items]);
+      setSessionsOffset((prev) => prev + items.length);
+      setHasMoreSessions(offsetRef.current + items.length < total);
+    } catch {
+      // Silently skip — the user can scroll/retry.
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [setSessions, setSessionsOffset, setHasMoreSessions, setIsLoadingMore]);
 
   // Build agent name map (soulId -> agent name for display)
   useEffect(() => {
@@ -269,6 +317,9 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         batchMode={batchMode}
         selectedIds={selectedIds}
         onBatchSelect={batchOps.handleBatchSelect}
+        hasMore={hasMoreSessions}
+        isLoadingMore={isLoadingMore}
+        onLoadMore={loadMoreSessions}
       />
 
       {/* Batch action bar */}

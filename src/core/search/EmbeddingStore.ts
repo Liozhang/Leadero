@@ -120,6 +120,77 @@ class EmbeddingStore {
     }
   }
 
+  /**
+   * Fetch a cached note embedding (item_type='note'). Returns null on miss so
+   * callers can fall back to live inference and persist the result.
+   */
+  async getNoteEmbedding(noteId: number, model: string): Promise<Float32Array | null> {
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT embedding FROM leadero_embeddings WHERE item_id = ? AND item_type = 'note' AND model = ?`,
+        [noteId, model],
+      );
+      if (rows && rows.length > 0) {
+        return this.blobToFloat32(rows[0].embedding);
+      }
+      return null;
+    } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.getNoteEmbedding failed for note ${noteId}: ${e}`);
+      return null;
+    }
+  }
+
+  /**
+   * Persist a note embedding. Uses the same leadero_embeddings table with
+   * item_type='note' so it coexists with item embeddings under UNIQUE(item_id, model).
+   */
+  async storeNoteEmbedding(
+    noteId: number,
+    embedding: number[] | Float32Array,
+    model: string,
+    searchText: string,
+  ): Promise<void> {
+    const now = Date.now();
+    const blob = this.float32ToBlob(Array.from(embedding));
+    const dim = embedding.length;
+    try {
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_embeddings (item_id, item_type, embedding, model, dimension, search_text, created_at, updated_at)
+         VALUES (?, 'note', ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(item_id, model) DO UPDATE SET
+           embedding = excluded.embedding,
+           dimension = excluded.dimension,
+           search_text = excluded.search_text,
+           updated_at = excluded.updated_at`,
+        [noteId, blob, model, dim, searchText.slice(0, 500), now, now],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.storeNoteEmbedding failed for note ${noteId}: ${e}`);
+    }
+  }
+
+  /**
+   * Invalidate a cached note embedding (e.g. when the note is edited).
+   * The next findSimilarNotes call will re-embed and re-cache.
+   */
+  async invalidateNoteEmbedding(noteId: number, model?: string): Promise<void> {
+    try {
+      if (model) {
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_embeddings WHERE item_id = ? AND item_type = 'note' AND model = ?`,
+          [noteId, model],
+        );
+      } else {
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_embeddings WHERE item_id = ? AND item_type = 'note'`,
+          [noteId],
+        );
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] EmbeddingStore.invalidateNoteEmbedding failed for note ${noteId}: ${e}`);
+    }
+  }
+
   async getEmbeddingsForItems(
     itemIds: number[],
     model: string,
@@ -298,6 +369,11 @@ class EmbeddingStore {
   /**
    * Rebuild index for all items that don't have embeddings yet.
    * Only processes items not already present in the embedding store.
+   *
+   * Embeddings are computed in batches and written once per batch inside a
+   * single transaction (instead of one transaction per item). ONNX inference
+   * (`embedFn`) remains serial, but this collapses N transaction commits into
+   * ⌈N/BATCH⌉, eliminating most of the per-item fsync overhead.
    */
   async rebuildIndex(
     model: string,
@@ -307,6 +383,45 @@ class EmbeddingStore {
   ): Promise<{ processed: number; errors: number }> {
     let processed = 0;
     let errors = 0;
+
+    // Items waiting to be embedded, accumulated until a batch is full.
+    const WRITE_BATCH = 25;
+    const pending: Array<{
+      itemId: number;
+      itemType: string;
+      searchText: string;
+      embedding: number[];
+    }> = [];
+
+    /** Flush a pending batch in a single transaction. */
+    const flushBatch = async () => {
+      if (pending.length === 0) return;
+      const batch = pending.splice(0, pending.length);
+      try {
+        await Zotero.DB.executeTransaction(async () => {
+          // One bulk re-check: drop any items embedded since we started this batch.
+          const ids = batch.map((b) => b.itemId);
+          const alreadyEmbedded = new Set<number>();
+          for (let i = 0; i < ids.length; i += SAFE_BATCH_SIZE) {
+            const chunk = ids.slice(i, i + SAFE_BATCH_SIZE);
+            const ph = chunk.map(() => '?').join(',');
+            const rows = await Zotero.DB.queryAsync(
+              `SELECT item_id FROM leadero_embeddings WHERE model = ? AND item_id IN (${ph})`,
+              [model, ...chunk],
+            );
+            for (const r of rows || []) alreadyEmbedded.add(r.item_id);
+          }
+          for (const b of batch) {
+            if (alreadyEmbedded.has(b.itemId)) continue;
+            await this.storeEmbedding(b.itemId, b.embedding, model, b.searchText, b.itemType);
+          }
+        });
+      } catch (e) {
+        // Batch write failed — count as errors but don't abort the whole rebuild.
+        errors += batch.length;
+        Zotero.debug(`[Leadero] EmbeddingStore.rebuildIndex batch write error: ${e}`);
+      }
+    };
 
     try {
       const embeddedIDs = await this.getEmbeddedItemIDs(model);
@@ -326,18 +441,16 @@ class EmbeddingStore {
           if (!searchText.trim()) continue;
 
           const embedding = await embedFn(searchText);
-          await Zotero.DB.executeTransaction(async () => {
-            const recheck = await this.getEmbedding(item.id, model);
-            if (!recheck) {
-              await this.storeEmbedding(
-                item.id,
-                embedding,
-                model,
-                searchText,
-                item.isNote() ? 'note' : 'item',
-              );
-            }
+          pending.push({
+            itemId: item.id,
+            itemType: item.isNote() ? 'note' : 'item',
+            searchText,
+            embedding,
           });
+
+          if (pending.length >= WRITE_BATCH) {
+            await flushBatch();
+          }
         } catch (e) {
           errors++;
           if (errors <= 3) {
@@ -350,6 +463,9 @@ class EmbeddingStore {
           onProgress(processed, total);
         }
       }
+
+      // Flush any remaining items in the final partial batch.
+      await flushBatch();
 
       if (onProgress) {
         onProgress(processed, total);

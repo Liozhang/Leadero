@@ -41,3 +41,6 @@ tmp/
 
 # Test fixture PDFs (third-party content, not committed)
 test/fixtures/*.pdf
+
+# ZCode CLI local data
+.zcode/

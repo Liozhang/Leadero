@@ -80,7 +80,12 @@ export async function writeSnapshot(
 ): Promise<number> {
   let snapshotRows = opts.rows;
   if (!snapshotRows) {
-    snapshotRows = await queryPlain(`SELECT * FROM ${opts.tableName}`);
+    // Fallback: no pre-captured rows were passed. Current callers always
+    // pre-capture (see writeAuditAndSnapshot's snapshotRows param), so this
+    // path is a safety net. The tables snapshotted are fixed-size reference
+    // data (JCR/CASS/Bealls), not user-library content, so an unbounded read
+    // is bounded in practice. A row-count cap guards against future misuse.
+    snapshotRows = await queryPlain(`SELECT * FROM ${opts.tableName} LIMIT 50000`);
   }
 
   const sql = `

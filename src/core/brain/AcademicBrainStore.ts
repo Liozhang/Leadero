@@ -475,9 +475,16 @@ class AcademicBrainStore {
     sinceMs: number,
     maxNodes: number,
   ): Promise<BrainNetworkGraph> {
+    // Cap the candidate pool: we only ever keep maxNodes after date-filtering,
+    // so fetching more than a few multiples of that is wasted work. Ordered by
+    // updated_at DESC so the most recently touched concepts are preferred.
+    const candidateCap = Math.max(maxNodes * 5, 200);
     const rows = (await Zotero.DB.queryAsync(
       `SELECT id, source_item_ids FROM leadero_academic_knowledge
-       WHERE status = 'active' AND is_hidden = 0 AND source_item_ids IS NOT NULL`,
+       WHERE status = 'active' AND is_hidden = 0 AND source_item_ids IS NOT NULL
+       ORDER BY updated_at DESC
+       LIMIT ?`,
+      [candidateCap],
     )) as any[];
 
     // 应用层：解析所有概念的 source_item_ids，单次批量取 item dateAdded（避免 N+1 查询）
@@ -980,8 +987,10 @@ class AcademicBrainStore {
           rows.push(...(batchRows || []));
         }
       } else {
+        // Full export: safety cap to avoid loading an unbounded corpus into
+        // memory in one shot. Ordered consistently with the per-id path.
         rows = await Zotero.DB.queryAsync(
-          `SELECT * FROM leadero_academic_knowledge ORDER BY domain, concept`,
+          `SELECT * FROM leadero_academic_knowledge ORDER BY domain, concept LIMIT 10000`,
         );
       }
 

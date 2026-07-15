@@ -14,19 +14,22 @@
  * and other ChatWindow-specific infrastructure.
  */
 
-import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
-import { handleLocaleRequest } from '../../bridge/localeHelpers';
-import AgentEngine from '../../core/agent/AgentEngine';
-import PermissionManager from '../../core/security/PermissionManager';
-import { DiagramRenderer } from '../../core/utils/DiagramRenderer';
-import { BridgeTransport } from '../../bridge/BridgeTransport';
-import { restoreUndefined, replaceUndefined } from '../../bridge/PostMessageBridge';
-import { buildHandlerMap } from '../../bridge/handlers/index';
-import { subscribeTaskRegistryToBridge } from '../../bridge/handlers/tasks';
-import taskRegistry from '../../core/agent/TaskRegistry';
-import { getDefaultOrchestrator } from '../../core/agent/AgentOrchestrator';
-import type { BridgeContext } from '../../bridge/handlers/BridgeContext';
-import { startZoteroMonitors } from '../../bridge/zoteroMonitors';
+import { buildLeaderoAPI } from "../../bridge/LeaderoAPI";
+import { handleLocaleRequest } from "../../bridge/localeHelpers";
+import agentEngineFactory from "../../core/agent/AgentEngineFactory";
+import PermissionManager from "../../core/security/PermissionManager";
+import { DiagramRenderer } from "../../core/utils/DiagramRenderer";
+import { BridgeTransport } from "../../bridge/BridgeTransport";
+import {
+  restoreUndefined,
+  replaceUndefined,
+} from "../../bridge/PostMessageBridge";
+import { buildHandlerMap } from "../../bridge/handlers/index";
+import { subscribeTaskRegistryToBridge } from "../../bridge/handlers/tasks";
+import taskRegistry from "../../core/agent/TaskRegistry";
+import { getDefaultOrchestrator } from "../../core/agent/AgentOrchestrator";
+import type { BridgeContext } from "../../bridge/handlers/BridgeContext";
+import { startZoteroMonitors } from "../../bridge/zoteroMonitors";
 
 export class ChatWindowBridge {
   private win: Window | null = null;
@@ -34,7 +37,9 @@ export class ChatWindowBridge {
   /** true = PDF reader sidebar; false = standalone chat window */
   private _isSidebarMode = false;
   /** Whether running in PDF reader sidebar mode (true) or standalone window (false). */
-  get isSidebarMode(): boolean { return this._isSidebarMode; }
+  get isSidebarMode(): boolean {
+    return this._isSidebarMode;
+  }
   private sessionId!: string;
   private soulId!: string;
   private destroyCallbacks: Array<() => void> = [];
@@ -49,7 +54,7 @@ export class ChatWindowBridge {
   private pendingProgressEvent: any = null;
   /** Throttle state for streaming content_delta events (30ms batching) */
   private streamThrottleTimer: ReturnType<typeof setTimeout> | null = null;
-  private streamTokenBuffer = '';
+  private streamTokenBuffer = "";
   /** Whether the session has been persisted to DB. */
   private sessionPersisted = false;
   /** Context to pass when session is lazily created in DB. */
@@ -59,7 +64,10 @@ export class ChatWindowBridge {
   private ctx: BridgeContext;
 
   /** Single source of truth for action handler routing */
-  private readonly actionHandlers: Record<string, (p: any) => Promise<void> | void>;
+  private readonly actionHandlers: Record<
+    string,
+    (p: any) => Promise<void> | void
+  >;
 
   constructor() {
     // Build the BridgeContext that adapts class state to the shared handler interface
@@ -77,9 +85,12 @@ export class ChatWindowBridge {
       setState: (patch) => {
         if (patch.sessionId !== undefined) this.sessionId = patch.sessionId;
         if (patch.soulId !== undefined) this.soulId = patch.soulId;
-        if (patch.sessionPersisted !== undefined) this.sessionPersisted = patch.sessionPersisted;
-        if (patch.steeringQueue !== undefined) this.steeringQueue = patch.steeringQueue;
-        if (patch.activeResearchSessionId !== undefined) this.activeResearchSessionId = patch.activeResearchSessionId;
+        if (patch.sessionPersisted !== undefined)
+          this.sessionPersisted = patch.sessionPersisted;
+        if (patch.steeringQueue !== undefined)
+          this.steeringQueue = patch.steeringQueue;
+        if (patch.activeResearchSessionId !== undefined)
+          this.activeResearchSessionId = patch.activeResearchSessionId;
       },
       ensureSessionPersisted: () => this.ensureSessionPersisted(),
       addSystemMessage: (content) => this.addSystemMessage(content),
@@ -91,7 +102,14 @@ export class ChatWindowBridge {
     this.actionHandlers = buildHandlerMap(this.ctx);
   }
 
-  async initialize(win: Window, sessionId: string, soulId: string, iframeWindow?: Window, context?: Record<string, any>, sessionExists?: boolean): Promise<void> {
+  async initialize(
+    win: Window,
+    sessionId: string,
+    soulId: string,
+    iframeWindow?: Window,
+    context?: Record<string, any>,
+    sessionExists?: boolean,
+  ): Promise<void> {
     this.win = win;
     this.sessionId = sessionId;
     this.soulId = soulId;
@@ -148,7 +166,9 @@ export class ChatWindowBridge {
       try {
         const evt = new (this.win as any).CustomEvent("leadero-iframe-ready");
         this.win.dispatchEvent(evt);
-      } catch { /* non-critical */ }
+      } catch {
+        /* non-critical */
+      }
     }
   }
 
@@ -158,12 +178,12 @@ export class ChatWindowBridge {
    * Called by chatWindow.js.
    */
   handleIframeMessage(data: any, source: Window): void {
-    if (data.type === 'leadero-req' && data.method) {
+    if (data.type === "leadero-req" && data.method) {
       const payload = restoreUndefined(data.payload);
       const method = data.method;
 
       // Shared locale routing (same pattern as BaseWindowBridge)
-      if (method.startsWith('locale.')) {
+      if (method.startsWith("locale.")) {
         const result = handleLocaleRequest(method, payload);
         if (result !== undefined) {
           this.sendResponse(data.id, { success: true, data: result }, source);
@@ -172,26 +192,36 @@ export class ChatWindowBridge {
       }
 
       setTimeout(() => {
-        this.handleRequest(data.id, data.method, payload, source).catch((err: any) => {
-          // Ensure error responses are sent
-          try {
-            this.sendResponse(data.id, { success: false, error: err.message || 'Unknown error' }, source);
-          } catch { /* iframe may be destroyed */ }
-        });
+        this.handleRequest(data.id, data.method, payload, source).catch(
+          (err: any) => {
+            // Ensure error responses are sent
+            try {
+              this.sendResponse(
+                data.id,
+                { success: false, error: err.message || "Unknown error" },
+                source,
+              );
+            } catch {
+              /* iframe may be destroyed */
+            }
+          },
+        );
       }, 0);
       return;
     }
 
     // Handle fire-and-forget notifications from iframe (sendMessage, cancelExecution, etc.)
     // These are sent via PostMessageBridge.notify() → { type: 'leadero-notify', event, payload }
-    if (data.type === 'leadero-notify' && data.event) {
+    if (data.type === "leadero-notify" && data.event) {
       const payload = restoreUndefined(data.payload);
       setTimeout(() => {
         // Dispatch directly to action handler — skip handleRequest to avoid
         // a useless sendResponse postMessage round-trip (no id to correlate).
         const handler = this.actionHandlers[data.event];
         if (handler) {
-          Promise.resolve(handler(payload)).catch(() => { /* fire-and-forget */ });
+          Promise.resolve(handler(payload)).catch(() => {
+            /* fire-and-forget */
+          });
         }
       }, 0);
     }
@@ -201,7 +231,11 @@ export class ChatWindowBridge {
    *  仅清 selectionCleanupCallbacks — TaskRegistry subscribe 等其他 destroyCallbacks 保留。 */
   private stopSelectionAndCollectionMonitors(): void {
     for (const cb of this.selectionCleanupCallbacks) {
-      try { cb(); } catch { /* cleanup */ }
+      try {
+        cb();
+      } catch {
+        /* cleanup */
+      }
     }
     this.selectionCleanupCallbacks.length = 0;
   }
@@ -216,7 +250,7 @@ export class ChatWindowBridge {
       clearTimeout(this.streamThrottleTimer);
       this.streamThrottleTimer = null;
     }
-    this.streamTokenBuffer = '';
+    this.streamTokenBuffer = "";
 
     if (this.win) {
       delete (this.win as any).leaderoAPI;
@@ -224,10 +258,9 @@ export class ChatWindowBridge {
       delete (this.win as any).__chatBridge;
     }
 
-    // Abort in-flight AI provider calls to stop billing immediately
-    AgentEngine.cancelExecution();
-    // Clear centralized pending approvals/continuations via AgentEngine
-    AgentEngine.clearAllPending();
+    // Abort in-flight AI provider calls to stop billing immediately.
+    // Window is being destroyed — cancel ALL per-session engines.
+    agentEngineFactory.cancelAll();
     this.steeringQueue = [];
 
     this.transport?.destroy();
@@ -239,7 +272,11 @@ export class ChatWindowBridge {
     this.destroyCallbacks = [];
     // selection cleanup 也可能在 destroy 时仍未清理（如从未切到 standalone 模式）
     for (const cb of this.selectionCleanupCallbacks) {
-      try { cb(); } catch { /* cleanup */ }
+      try {
+        cb();
+      } catch {
+        /* cleanup */
+      }
     }
     this.selectionCleanupCallbacks = [];
 
@@ -263,7 +300,12 @@ export class ChatWindowBridge {
    * 1. Action handlers (no meaningful return) — fire-and-forget
    * 2. API query handlers (return data) — result sent back via leadero-res
    */
-  private async handleRequest(id: string, method: string, payload: any, source?: Window): Promise<void> {
+  private async handleRequest(
+    id: string,
+    method: string,
+    payload: any,
+    source?: Window,
+  ): Promise<void> {
     // Action handlers (no meaningful return value)
     const actionHandler = this.actionHandlers[method];
     if (actionHandler) {
@@ -279,7 +321,11 @@ export class ChatWindowBridge {
     // API query handlers (return data to iframe)
     const api = (this.win as any).leaderoAPI;
     if (!api) {
-      this.sendResponse(id, { success: false, error: 'API not available' }, source);
+      this.sendResponse(
+        id,
+        { success: false, error: "API not available" },
+        source,
+      );
       return;
     }
 
@@ -287,224 +333,280 @@ export class ChatWindowBridge {
       let result: any;
       switch (method) {
         // chat.*
-        case 'chat.listSessions':
+        case "chat.listSessions":
           result = await api.chat.listSessions(payload?.soulId);
           break;
-        case 'chat.createSession':
-          result = await api.chat.createSession(payload?.soulId || this.soulId, payload?.context);
+        case "chat.listSessionsPaged":
+          result = await api.chat.listSessionsPaged(payload?.soulId, {
+            limit: payload?.limit,
+            offset: payload?.offset,
+          });
           break;
-        case 'chat.deleteSession':
+        case "chat.createSession":
+          result = await api.chat.createSession(
+            payload?.soulId || this.soulId,
+            payload?.context,
+          );
+          break;
+        case "chat.deleteSession":
           await api.chat.deleteSession(payload?.id);
           result = { success: true };
           break;
-        case 'chat.getMessages':
+        case "chat.getMessages":
           result = await api.chat.getMessages(payload?.sessionId);
           break;
-        case 'chat.searchSessions':
-          result = await api.chat.searchSessions(payload?.query, payload?.soulId);
+        case "chat.searchSessions":
+          result = await api.chat.searchSessions(
+            payload?.query,
+            payload?.soulId,
+          );
           break;
-        case 'chat.updateSessionTitle':
+        case "chat.updateSessionTitle":
           await api.chat.updateSessionTitle(payload?.id, payload?.title);
           result = { success: true };
           break;
-        case 'chat.addMessage':
-          result = await api.chat.addMessage(payload?.sessionId, payload?.soulId, payload?.role, payload?.content, payload?.metadata);
+        case "chat.addMessage":
+          result = await api.chat.addMessage(
+            payload?.sessionId,
+            payload?.soulId,
+            payload?.role,
+            payload?.content,
+            payload?.metadata,
+          );
           break;
-        case 'chat.clearSessionMessages':
+        case "chat.clearSessionMessages":
           await api.chat.clearSessionMessages(payload?.sessionId);
           result = { success: true };
           break;
-        case 'chat.updateMessage':
-          result = await api.chat.updateMessage(payload?.id, payload?.newContent);
+        case "chat.updateMessage":
+          result = await api.chat.updateMessage(
+            payload?.id,
+            payload?.newContent,
+          );
           break;
-        case 'chat.searchMessages':
-          result = await api.chat.searchMessages(payload?.sessionId, payload?.query);
+        case "chat.searchMessages":
+          result = await api.chat.searchMessages(
+            payload?.sessionId,
+            payload?.query,
+          );
           break;
         // soul.*
-        case 'soul.list':
+        case "soul.list":
           result = await api.soul.list();
           break;
-        case 'soul.getActive':
+        case "soul.getActive":
           result = api.soul.getActive();
           break;
-        case 'soul.switchSoul':
+        case "soul.switchSoul":
           result = api.soul.switchSoul(payload?.id);
           break;
         // agent.*
-        case 'agent.listAgents':
+        case "agent.listAgents":
           result = await api.agent.listAgents();
           break;
-        case 'agent.updateAgent':
+        case "agent.updateAgent":
           result = await api.agent.updateAgent(payload?.id, payload?.patch);
           break;
-        case 'agent.listBindings':
+        case "agent.listBindings":
           result = await api.agent.listBindings();
           break;
         // session.*
-        case 'session.getSession':
+        case "session.getSession":
           result = await api.session.getSession(payload?.id);
           break;
-        case 'session.toggleSessionPin':
+        case "session.toggleSessionPin":
           result = await api.session.toggleSessionPin(payload?.id);
           break;
         // config.*
-        case 'config.getAllProviders':
+        case "config.getAllProviders":
           result = await api.config.getAllProviders();
           break;
-        case 'config.getModelsByProvider':
+        case "config.getModelsByProvider":
           result = await api.config.getModelsByProvider(payload?.providerId);
           break;
-        case 'config.getModelForFeature':
+        case "config.getModelForFeature":
           result = api.config.getModelForFeature(payload?.feature);
           break;
-        case 'config.setModelForFeature':
+        case "config.setModelForFeature":
           api.config.setModelForFeature(payload?.feature, payload?.modelId);
           result = { success: true };
           break;
-        case 'config.testApiKey':
-          result = await api.config.testApiKey(payload?.providerId, payload?.apiKey);
+        case "config.testApiKey":
+          result = await api.config.testApiKey(
+            payload?.providerId,
+            payload?.apiKey,
+          );
           break;
-        case 'config.setApiKeyForProvider':
+        case "config.setApiKeyForProvider":
           api.config.setApiKeyForProvider(payload?.providerId, payload?.apiKey);
           result = { success: true };
           break;
-        case 'config.openPreferences':
+        case "config.openPreferences":
           api.config.openPreferences();
           result = { success: true };
           break;
         // model.*
-        case 'model.list':
+        case "model.list":
           result = await api.model.list();
           break;
         // tool.*
-        case 'tool.list':
+        case "tool.list":
           result = await api.tool.list();
           break;
         // prompt.*
-        case 'prompt.list':
+        case "prompt.list":
           result = await api.prompt.list();
           break;
         // prefs.*
-        case 'prefs.get':
+        case "prefs.get":
           result = api.prefs.get(payload?.key);
           break;
-        case 'prefs.getDynamic':
+        case "prefs.getDynamic":
           result = api.prefs.getDynamic(payload?.key);
           break;
-        case 'prefs.setDynamic':
+        case "prefs.setDynamic":
           api.prefs.setDynamic(payload?.key, payload?.value);
           result = { success: true };
           break;
         // cost.*
-        case 'cost.getTotal':
+        case "cost.getTotal":
           result = api.cost.getTotal(payload?.sessionId);
           break;
         // context.*
-        case 'context.getInfo': {
+        case "context.getInfo": {
           const sid = payload?.sessionId || this.sessionId;
-          const { buildContextInfo } = await import('../../core/agent/ContextInfo');
+          const { buildContextInfo } =
+            await import("../../core/agent/ContextInfo");
           result = await buildContextInfo(sid, this.soulId);
           break;
         }
         // image.*
-        case 'image.saveToFile':
-          result = await api.image.saveToFile(payload?.content, payload?.filename);
+        case "image.saveToFile":
+          result = await api.image.saveToFile(
+            payload?.content,
+            payload?.filename,
+          );
           break;
-        case 'image.openInSystem':
+        case "image.openInSystem":
           await api.image.openInSystem(payload?.content, payload?.ext);
           result = { success: true };
           break;
         // zotero.*
-        case 'zotero.getSelectedItems':
+        case "zotero.getSelectedItems":
           result = api.zotero.getSelectedItems();
           break;
-        case 'zotero.saveNote':
-          result = await api.zotero.saveNote(payload?.content, payload?.parentId);
+        case "zotero.saveNote":
+          result = await api.zotero.saveNote(
+            payload?.content,
+            payload?.parentId,
+          );
           break;
-        case 'zotero.searchLibrary':
-          result = await api.zotero.searchLibrary(payload?.query, payload?.maxResults);
+        case "zotero.searchLibrary":
+          result = await api.zotero.searchLibrary(
+            payload?.query,
+            payload?.maxResults,
+          );
           break;
         // research.*
-        case 'research.listPausedSessions':
+        case "research.listPausedSessions":
           result = await api.research.listPausedSessions();
           break;
         // note.*
-        case 'note.listVersions':
+        case "note.listVersions":
           result = await api.note.listVersions(payload?.noteId, payload?.limit);
           break;
-        case 'note.getVersion':
+        case "note.getVersion":
           result = await api.note.getVersion(payload?.versionId);
           break;
-        case 'note.restoreVersion':
+        case "note.restoreVersion":
           result = await api.note.restoreVersion(payload?.versionId);
           break;
         // translate.*
-        case 'translate.translateText':
+        case "translate.translateText":
           result = await api.translate.translateText(payload);
           break;
         // translate.*
-        case 'tasks.list':
+        case "tasks.list":
           result = await api.tasks.list();
           break;
-        case 'tasks.cancel': {
+        case "tasks.cancel": {
           const orch = getDefaultOrchestrator(taskRegistry);
           result = orch.cancel(payload.taskId);
           break;
         }
-        case 'tasks.markNotified': {
+        case "tasks.markNotified": {
           taskRegistry.update(payload.taskId, { notified: true });
           result = { marked: true };
           break;
         }
         // Toast — forward to React iframe as a leadero-toast event
-        case 'toast': {
+        case "toast": {
           // Forward the toast notification into the iframe via CustomEvent
           if (this.iframeWin) {
             try {
-              this.iframeWin.postMessage({ type: 'leadero-toast', payload: replaceUndefined(payload) }, '*');
+              this.iframeWin.postMessage(
+                { type: "leadero-toast", payload: replaceUndefined(payload) },
+                "*",
+              );
             } catch (e) {
-              Zotero.debug('[Leadero] ChatWindowBridge: forward toast to iframe failed: ' + e);
+              Zotero.debug(
+                "[Leadero] ChatWindowBridge: forward toast to iframe failed: " +
+                  e,
+              );
             }
           }
           result = { success: true };
           break;
         }
         // datasource.*
-        case 'datasource.pickFile': {
+        case "datasource.pickFile": {
           result = await api.datasource.pickFile(payload);
           break;
         }
         // crossDomain.*
-        case 'crossDomain.createSession': {
-          result = await api.crossDomain.createSession(payload?.problem, payload?.hints);
+        case "crossDomain.createSession": {
+          result = await api.crossDomain.createSession(
+            payload?.problem,
+            payload?.hints,
+          );
           break;
         }
-        case 'crossDomain.startAnalysis': {
+        case "crossDomain.startAnalysis": {
           result = await api.crossDomain.startAnalysis(payload?.sessionId);
           break;
         }
-        case 'crossDomain.sendMessage': {
-          result = await api.crossDomain.sendMessage(payload?.sessionId, payload?.content);
+        case "crossDomain.sendMessage": {
+          result = await api.crossDomain.sendMessage(
+            payload?.sessionId,
+            payload?.content,
+          );
           break;
         }
-        case 'crossDomain.getSessions': {
+        case "crossDomain.getSessions": {
           result = await api.crossDomain.getSessions();
           break;
         }
-        case 'crossDomain.getSessionHistory': {
+        case "crossDomain.getSessionHistory": {
           result = await api.crossDomain.getSessionHistory(payload?.sessionId);
           break;
         }
-        case 'crossDomain.deleteSession': {
+        case "crossDomain.deleteSession": {
           result = await api.crossDomain.deleteSession(payload?.sessionId);
           break;
         }
-        case 'crossDomain.saveEntity': {
-          result = await api.crossDomain.saveEntity(payload?.sessionId, payload?.candidateId);
+        case "crossDomain.saveEntity": {
+          result = await api.crossDomain.saveEntity(
+            payload?.sessionId,
+            payload?.candidateId,
+          );
           break;
         }
         default: {
-          this.sendResponse(id, { success: false, error: `Unknown method: ${method}` }, source);
+          this.sendResponse(
+            id,
+            { success: false, error: `Unknown method: ${method}` },
+            source,
+          );
           return;
         }
       }
@@ -519,7 +621,10 @@ export class ChatWindowBridge {
   private sendResponse(id: string, payload: any, source?: Window): void {
     const target = source || this.iframeWin;
     if (target && !target.closed) {
-      target.postMessage({ type: 'leadero-res', id, payload: replaceUndefined(payload) }, '*');
+      target.postMessage(
+        { type: "leadero-res", id, payload: replaceUndefined(payload) },
+        "*",
+      );
     }
   }
 
@@ -530,14 +635,16 @@ export class ChatWindowBridge {
       // Must be awaited — React may call renderDiagram() before init completes.
       await DiagramRenderer.getInstance().initialize(win.document);
       // MathRenderer: lazy-loaded on first formula render
-    } catch (e) { Zotero.debug("[Leadero] ChatWindowBridge renderer init failed: " + e); }
+    } catch (e) {
+      Zotero.debug("[Leadero] ChatWindowBridge renderer init failed: " + e);
+    }
   }
 
   updateSession(sessionId: string): void {
     this.sessionId = sessionId;
     this.sessionPersisted = true; // switching to an existing session
     PermissionManager.clearSessionCache(sessionId);
-    this.notify('progress',{ type: 'session_changed', sessionId });
+    this.notify("progress", { type: "session_changed", sessionId });
   }
 
   /**
@@ -548,14 +655,18 @@ export class ChatWindowBridge {
     if (this.sessionPersisted) return;
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
-    await api.chat.createSession(this.soulId, this.pendingContext, this.sessionId);
+    await api.chat.createSession(
+      this.soulId,
+      this.pendingContext,
+      this.sessionId,
+    );
     this.sessionPersisted = true;
     this.pendingContext = undefined;
   }
 
   /** Send initial prompt and trigger AI response (used by ChatWindowManager for menu commands) */
   async sendInitialPrompt(content: string): Promise<void> {
-    const handler = this.actionHandlers['sendMessage'];
+    const handler = this.actionHandlers["sendMessage"];
     if (handler) {
       await handler({ content, sessionId: this.sessionId });
     }
@@ -566,37 +677,47 @@ export class ChatWindowBridge {
     const api = (this.win as any).leaderoAPI;
     if (!api) return;
     await this.ensureSessionPersisted();
-    await api.chat.addMessage(this.sessionId, this.soulId, 'system', content);
-    this.notify('progress',{ type: 'user_message_added', sessionId: this.sessionId });
+    await api.chat.addMessage(this.sessionId, this.soulId, "system", content);
+    this.notify("progress", {
+      type: "user_message_added",
+      sessionId: this.sessionId,
+    });
   }
 
   /** Clear messages in current session (used by shortcuts) */
   async clearMessages(): Promise<void> {
-    this.notify('progress',{ type: 'clear_messages', sessionId: this.sessionId });
+    this.notify("progress", {
+      type: "clear_messages",
+      sessionId: this.sessionId,
+    });
   }
 
   /** Export current session as markdown (used by shortcuts) */
   async exportSession(_format: string): Promise<string> {
     const api = (this.win as any).leaderoAPI;
-    if (!api) return '';
+    if (!api) return "";
     const msgs = await api.chat.getMessages(this.sessionId);
-    return msgs.map((m: any) => `[${m.role}] ${m.content}`).join('\n\n');
+    return msgs.map((m: any) => `[${m.role}] ${m.content}`).join("\n\n");
   }
 
   /** Toggle sidebar (used by shortcuts) — React will handle internally */
   toggleSidebar(): void {
-    this.notify('progress',{ type: 'toggle_sidebar', sessionId: this.sessionId });
+    this.notify("progress", {
+      type: "toggle_sidebar",
+      sessionId: this.sessionId,
+    });
   }
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
-  private notify(channel: 'progress' | 'stream', event: any): void {
+  private notify(channel: "progress" | "stream", event: any): void {
     // High-frequency research_progress and iteration events are throttled to
     // prevent iframe OOM from excessive postMessage + React re-renders.
     // State-transition events (execution_start/end, error, approval, etc.)
     // are sent immediately to keep UI state consistent.
-    const isThrottleable = channel === 'progress'
-      && (event.type === 'research_progress' || event.type === 'iteration')
-      && event.info?.type !== 'phase';
+    const isThrottleable =
+      channel === "progress" &&
+      (event.type === "research_progress" || event.type === "iteration") &&
+      event.info?.type !== "phase";
 
     if (isThrottleable) {
       this.pendingProgressEvent = event;
@@ -614,15 +735,18 @@ export class ChatWindowBridge {
     // Stream content_delta events are batched at 30ms intervals to reduce
     // postMessage overhead while maintaining smooth visual updates.
     // stream_end and tool_call_delta are sent immediately.
-    if (channel === 'stream' && event.type === 'content_delta' && event.token) {
+    if (channel === "stream" && event.type === "content_delta" && event.token) {
       this.streamTokenBuffer += event.token;
       if (!this.streamThrottleTimer) {
         this.streamThrottleTimer = setTimeout(() => {
           this.streamThrottleTimer = null;
           const buffered = this.streamTokenBuffer;
-          this.streamTokenBuffer = '';
+          this.streamTokenBuffer = "";
           if (buffered) {
-            this.sendNotification('stream', { type: 'content_delta', token: buffered });
+            this.sendNotification("stream", {
+              type: "content_delta",
+              token: buffered,
+            });
           }
         }, 30);
       }
@@ -632,14 +756,23 @@ export class ChatWindowBridge {
     this.sendNotification(channel, event);
   }
 
-  private sendNotification(channel: 'progress' | 'stream', event: any): void {
+  private sendNotification(channel: "progress" | "stream", event: any): void {
     // Use transport for sidebar / legacy React subscribers
     this.transport?.notify(channel, event);
     // Forward to iframe via postMessage
     if (this.iframeWin) {
       try {
-        this.iframeWin.postMessage({ type: 'leadero-notify', event: channel, payload: replaceUndefined(event) }, '*');
-      } catch { /* iframe may be destroyed */ }
+        this.iframeWin.postMessage(
+          {
+            type: "leadero-notify",
+            event: channel,
+            payload: replaceUndefined(event),
+          },
+          "*",
+        );
+      } catch {
+        /* iframe may be destroyed */
+      }
     }
   }
 }

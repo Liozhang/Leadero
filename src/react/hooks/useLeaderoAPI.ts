@@ -162,6 +162,8 @@ function createIframeAPI(): LeaderoAPI {
   const spec: Record<string, any> = {
     chat: {
       listSessions: null,
+      listSessionsPaged: (soulId?: string, opts?: { limit?: number; offset?: number }) =>
+        request('chat.listSessionsPaged', { soulId, limit: opts?.limit, offset: opts?.offset }),
       createSession: (soulId: string, context?: Record<string, any>, id?: string) =>
         request('chat.createSession', { soulId, context, id }),
       deleteSession: null,

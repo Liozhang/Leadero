@@ -362,6 +362,7 @@ export class SemanticSearch {
 
       // Batch load notes in chunks (avoid SQLite parameter limit)
       const NOTE_BATCH = SAFE_BATCH_SIZE;
+      const model = this.embeddings.getModelInfo().name;
       const results: SimilarNoteResult[] = [];
       for (let i = 0; i < noteIDs.length; i += NOTE_BATCH) {
         const batchIDs = noteIDs.slice(i, i + NOTE_BATCH);
@@ -371,7 +372,14 @@ export class SemanticSearch {
           const noteContent = note.getNote();
           const notePlainText = this.stripHTML(noteContent);
 
-          const noteEmbedding = await this.embeddings.embedText(notePlainText);
+          // Prefer a persisted note embedding (O(1) read); fall back to live
+          // ONNX inference only on cache miss, then persist for next time.
+          // Previously every call re-embedded the entire notes corpus.
+          let noteEmbedding = await EmbeddingStore.getNoteEmbedding(note.id, model);
+          if (!noteEmbedding) {
+            noteEmbedding = new Float32Array(await this.embeddings.embedText(notePlainText));
+            await EmbeddingStore.storeNoteEmbedding(note.id, noteEmbedding, model, notePlainText);
+          }
 
           const similarity = cosineSimilarity(queryEmbedding, noteEmbedding);
 

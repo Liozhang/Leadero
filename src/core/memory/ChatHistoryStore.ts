@@ -36,7 +36,7 @@ import { generateSessionTitle } from "./chat/TitleGenerator";
 
 class ChatHistoryStore {
   private initialized = false;
-  private static readonly SCHEMA_VERSION = 2;
+  private static readonly SCHEMA_VERSION = 3;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -96,6 +96,68 @@ class ChatHistoryStore {
           }
         }
 
+        // Migration: v2 → v3 — FTS5 full-text index on message content.
+        // Replaces the former O(N) `content LIKE '%query%'` table scans with
+        // an indexed MATCH query. Uses the 'trigram' tokenizer so substring
+        // matching (including CJK, which has no word boundaries) behaves like
+        // the old LIKE '%query%' — a strict superset of word-boundary matching.
+        if (currentVersion < 3) {
+          try {
+            await Zotero.DB.queryAsync(`
+              CREATE VIRTUAL TABLE IF NOT EXISTS leadero_chat_messages_fts
+              USING fts5(content, content='leadero_chat_messages', content_rowid='rowid', tokenize='trigram')
+            `);
+            // Triggers keep the FTS index in sync with the base table.
+            // (ON DELETE CASCADE on the base table does not touch the FTS table.)
+            await Zotero.DB.queryAsync(`
+              CREATE TRIGGER IF NOT EXISTS leadero_fts_ai AFTER INSERT ON leadero_chat_messages BEGIN
+                INSERT INTO leadero_chat_messages_fts(rowid, content) VALUES (new.rowid, new.content);
+              END
+            `);
+            await Zotero.DB.queryAsync(`
+              CREATE TRIGGER IF NOT EXISTS leadero_fts_ad AFTER DELETE ON leadero_chat_messages BEGIN
+                INSERT INTO leadero_chat_messages_fts(leadero_chat_messages_fts, rowid, content)
+                  VALUES ('delete', old.rowid, old.content);
+              END
+            `);
+            await Zotero.DB.queryAsync(`
+              CREATE TRIGGER IF NOT EXISTS leadero_fts_au AFTER UPDATE ON leadero_chat_messages BEGIN
+                INSERT INTO leadero_chat_messages_fts(leadero_chat_messages_fts, rowid, content)
+                  VALUES ('delete', old.rowid, old.content);
+                INSERT INTO leadero_chat_messages_fts(rowid, content) VALUES (new.rowid, new.content);
+              END
+            `);
+            // Backfill: index all pre-existing rows that predate the FTS table.
+            await Zotero.DB.queryAsync(`
+              INSERT INTO leadero_chat_messages_fts(rowid, content)
+              SELECT rowid, content FROM leadero_chat_messages
+              WHERE rowid NOT IN (SELECT rowid FROM leadero_chat_messages_fts)
+            `);
+          } catch (e) {
+            // FTS5 / trigram may be unavailable on very old SQLite builds.
+            // Fall back silently to the LIKE path (searchMessages checks ftsReady).
+            Zotero.debug(`[Leadero] FTS5 setup skipped (non-fatal): ${e}`);
+          }
+
+          // JSON expression indexes on session.context, replacing the former
+          // `context LIKE '%"itemId":N%'` full-table scans (findLatestSessionByItemId,
+          // removeItemFromContext) with indexed json_extract lookups.
+          try {
+            await Zotero.DB.queryAsync(`
+              CREATE INDEX IF NOT EXISTS idx_chat_sessions_context_itemId
+              ON leadero_chat_sessions(json_extract(context, '$.itemId'))
+            `);
+            await Zotero.DB.queryAsync(`
+              CREATE INDEX IF NOT EXISTS idx_chat_sessions_context_paperItemId
+              ON leadero_chat_sessions(json_extract(context, '$.paperItemId'))
+            `);
+          } catch (e) {
+            // Expression indexes require SQLite ≥ 3.9.0; silently skip on older builds
+            // (queries fall back to LIKE which remains correct, just slower).
+            Zotero.debug(`[Leadero] context JSON index skipped (non-fatal): ${e}`);
+          }
+        }
+
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_chat_messages_session
           ON leadero_chat_messages (session_id, timestamp)
@@ -129,6 +191,23 @@ class ChatHistoryStore {
     }
   }
 
+  /** Whether the FTS5 message-content index is available for MATCH queries.
+   *  False on SQLite builds without FTS5/trigram, in which case searchMessages
+   *  falls back to the LIKE scan. */
+  private _ftsReady: boolean | null = null;
+  async ftsReady(): Promise<boolean> {
+    if (this._ftsReady !== null) return this._ftsReady;
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_chat_messages_fts'`,
+      );
+      this._ftsReady = !!(rows && rows.length > 0);
+    } catch {
+      this._ftsReady = false;
+    }
+    return this._ftsReady;
+  }
+
   // ==================== Session Operations ====================
 
   async findLatestSessionByItemId(
@@ -153,6 +232,14 @@ class ChatHistoryStore {
 
   async listSessions(soulId?: string): Promise<ChatSession[]> {
     return SessionRepo.listSessions(soulId);
+  }
+
+  /** Paginated listing for the UI (returns one page + total count). */
+  async listSessionsPaged(
+    soulId?: string,
+    opts?: { limit?: number; offset?: number },
+  ): Promise<{ items: ChatSession[]; total: number }> {
+    return SessionRepo.listSessionsPaged(soulId, opts);
   }
 
   async updateSessionTitle(id: string, title: string): Promise<void> {

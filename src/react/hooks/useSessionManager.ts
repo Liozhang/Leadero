@@ -20,6 +20,8 @@ import { researchStateAtom, researchProgressAtom } from '../atoms/research';
 import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../atoms/search';
 import {
   sessionsAtom,
+  hasMoreSessionsAtom,
+  sessionsOffsetAtom,
   sidebarVisibleAtom,
   soulsAtom,
   agentsAtom,
@@ -41,6 +43,9 @@ import { toErrorMessage } from '../../utils/error';
 import { truncate } from '../../utils/truncate';
 
 import type { ChatMessage, SendOptions } from '../../types/chat';
+
+/** Number of sessions fetched per page (must match SessionPane's page size). */
+const SESSIONS_PAGE_SIZE = 100;
 
 export interface UseSessionManagerProps {
   sessionId: string;
@@ -120,6 +125,8 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const setActiveSession = useSetAtom(activeSessionIdAtom);
   const setActiveSoul = useSetAtom(activeSoulIdAtom);
   const setSessions = useSetAtom(sessionsAtom);
+  const setHasMoreSessions = useSetAtom(hasMoreSessionsAtom);
+  const setSessionsOffset = useSetAtom(sessionsOffsetAtom);
   const setSidebarVisible = useSetAtom(sidebarVisibleAtom);
   const setSearchResults = useSetAtom(searchResultsAtom);
   const setMatchIndex = useSetAtom(searchMatchIndexAtom);
@@ -168,27 +175,39 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     return () => { cancelled = true; };
   }, [activeSession, api, setMessages]);
 
-  // Load sessions for sidebar/ThreadListView (initial mount)
+  // Load sessions for sidebar/ThreadListView (initial mount — first page only)
   useEffect(() => {
     const load = async () => {
       try {
-        const list = await api.chat.listSessions();
-        setSessions(list);
+        const { items, total } = await api.chat.listSessionsPaged(undefined, {
+          limit: SESSIONS_PAGE_SIZE,
+          offset: 0,
+        });
+        setSessions(items);
+        setSessionsOffset(items.length);
+        setHasMoreSessions(items.length < total);
       } catch {
         getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
       }
     };
     load();
-  }, [api, setSessions]);
+  }, [api, setSessions, setSessionsOffset, setHasMoreSessions]);
 
-  // Refresh sessions when sidebar opens to avoid stale data
+  // Refresh sessions when sidebar opens to avoid stale data (reset to first page)
   useEffect(() => {
     if (!sidebarVisible) return;
     let cancelled = false;
     (async () => {
       try {
-        const list = await api.chat.listSessions();
-        if (!cancelled) setSessions(list);
+        const { items, total } = await api.chat.listSessionsPaged(undefined, {
+          limit: SESSIONS_PAGE_SIZE,
+          offset: 0,
+        });
+        if (!cancelled) {
+          setSessions(items);
+          setSessionsOffset(items.length);
+          setHasMoreSessions(items.length < total);
+        }
       } catch {
         if (!cancelled) {
           getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
@@ -196,7 +215,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       }
     })();
     return () => { cancelled = true; };
-  }, [sidebarVisible, api, setSessions]);
+  }, [sidebarVisible, api, setSessions, setSessionsOffset, setHasMoreSessions]);
 
   // Load souls and agents
   useEffect(() => {

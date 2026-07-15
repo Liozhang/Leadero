@@ -119,11 +119,16 @@ export async function importSessions(jsonString: string): Promise<number> {
       );
 
       const messages = session.messages || [];
-      for (const msg of messages) {
-        await Zotero.DB.queryAsync(
-          `INSERT OR IGNORE INTO leadero_chat_messages (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
+      // Batch message inserts (multi-row VALUES) instead of one queryAsync per
+      // message — collapses N round-trips into ⌈N/BATCH⌉ within the same
+      // transaction. SQLite supports up to 999 parameters per statement.
+      const MSG_BATCH = 100; // 8 params/msg × 100 = 800 params (under the 999 limit)
+      for (let mi = 0; mi < messages.length; mi += MSG_BATCH) {
+        const batch = messages.slice(mi, mi + MSG_BATCH);
+        const valuesSql = batch.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+        const params: any[] = [];
+        for (const msg of batch) {
+          params.push(
             msg.id,
             session.id,
             msg.soulId || msg.soul_id || "default",
@@ -132,7 +137,12 @@ export async function importSessions(jsonString: string): Promise<number> {
             msg.metadata ? JSON.stringify(msg.metadata) : null,
             msg.timestamp,
             msg.createdAt || msg.created_at || msg.timestamp,
-          ],
+          );
+        }
+        await Zotero.DB.queryAsync(
+          `INSERT OR IGNORE INTO leadero_chat_messages (id, session_id, soul_id, role, content, metadata, timestamp, created_at)
+           VALUES ${valuesSql}`,
+          params,
         );
       }
 
