@@ -509,6 +509,12 @@
   flex: 1;
   min-height: 0;
 }
+/* Hub 内 report tabs + header + actions 不被 flex 压缩（只有 content 区滚动） */
+.leadero-root .hub-research-pane .research-dash-report-tabs,
+.leadero-root .hub-research-pane .research-dash-report-header,
+.leadero-root .hub-research-pane .research-dash-report-actions {
+  flex-shrink: 0;
+}
 
 /* Active research view (deep research)：在 Hub 里没有 research-dash-content 父级
  * 提供滚动（独立窗口有），active-main 需自己成为滚动容器，否则长内容
