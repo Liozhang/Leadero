@@ -1319,24 +1319,6 @@
   padding: var(--space-3) var(--space-4-5);
   border-top: 1px solid var(--fill-quinary);
 }
-.leadero-root .hub-graph-filter-reset {
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fill-secondary);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: color var(--transition-fast), background var(--transition-fast);
-}
-.leadero-root .hub-graph-filter-reset:hover:not(:disabled) {
-  color: var(--fill-primary);
-  background: var(--fill-quinary);
-}
-.leadero-root .hub-graph-filter-reset:disabled {
-  opacity: var(--opacity-secondary);
-  cursor: default;
-}
 .leadero-root .hub-graph-filter-count {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);

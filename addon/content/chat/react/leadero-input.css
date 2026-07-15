@@ -133,7 +133,7 @@
 /* Sub-category label inside accordion body */
 .leadero-root .toolbar-option-subgroup {
   padding: var(--space-0-5) var(--space-3); font-size: var(--text-2xs); font-weight: var(--font-weight-medium);
-  color: var(--fill-tertiary); letter-spacing: 0.3px;
+  color: var(--fill-tertiary); letter-spacing: var(--tracking-wide);
 }
 
 .leadero-root .toolbar-option {
@@ -781,30 +781,6 @@
 .leadero-root .item-picker-actions {
   display: flex;
   gap: var(--space-2);
-}
-.leadero-root .item-picker-btn {
-  padding: var(--space-1-5) var(--space-3);
-  border-radius: var(--radius-md);
-  font-size: var(--text-base);
-  cursor: pointer;
-  border: 1px solid var(--fill-quarternary);
-  background: transparent;
-  color: var(--fill-primary);
-}
-.leadero-root .item-picker-btn:hover {
-  background: var(--fill-quinary);
-}
-.leadero-root .item-picker-btn.confirm {
-  background: var(--accent-caramel);
-  border-color: var(--accent-caramel);
-  color: var(--text-on-accent);
-}
-.leadero-root .item-picker-btn.confirm:hover {
-  opacity: 0.9;
-}
-.leadero-root .item-picker-btn.confirm:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
 }
 
 /* ==================== Narrow window adjustments ==================== */

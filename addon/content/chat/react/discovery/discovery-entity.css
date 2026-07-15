@@ -280,23 +280,6 @@
   margin-top: var(--space-3);
 }
 
-.leadero-root .discovery-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1-5) var(--space-3-5);
-  font-size: var(--text-xs);
-  border-radius: var(--radius-md);
-  background: var(--fill-senary);
-  color: var(--fill-primary);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.leadero-root .discovery-action-btn:hover {
-  background: var(--fill-quinary);
-}
-
 .leadero-root .discovery-entity-detail-meta {
   display: flex;
   flex-direction: column;
