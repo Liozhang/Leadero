@@ -2033,6 +2033,7 @@ brain-total-count = { $count } total
 brain-col-concept = Concept
 brain-col-domain = Domain
 brain-col-level = Level
+brain-col-type = Type
 brain-prev-page = Previous
 brain-next-page = Next
 brain-digest-title = Academic Digest

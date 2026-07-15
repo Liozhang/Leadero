@@ -60,6 +60,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "brain-col-concept",
   "brain-col-domain",
   "brain-col-level",
+  "brain-col-type",
   "brain-concepts-desc",
   "brain-concepts-title",
   "brain-confidence",

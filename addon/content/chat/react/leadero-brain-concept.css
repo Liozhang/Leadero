@@ -287,6 +287,10 @@
   width: var(--cm-level-col-width);
 }
 
+.leadero-root .leadero-brain-cm-header .cmh-type {
+  width: var(--cm-type-col-width);
+}
+
 .leadero-root .leadero-brain-cm-list {
   display: flex;
   flex-direction: column;
@@ -334,6 +338,11 @@
 
 .leadero-root .leadero-brain-cm-row .cm-level {
   width: var(--cm-level-col-width);
+  flex-shrink: 0;
+}
+
+.leadero-root .leadero-brain-cm-row .cm-type {
+  width: var(--cm-type-col-width);
   flex-shrink: 0;
 }
 

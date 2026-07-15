@@ -208,47 +208,8 @@
   flex-shrink: 0;
 }
 
-/* 图层 chip：圆点 + 标签，hover/active 态切换 */
-.leadero-root .hub-graph-layer-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  cursor: pointer;
-  transition: color var(--transition-fast), background var(--transition-fast);
-  white-space: nowrap;
-}
-
-.leadero-root .hub-graph-layer-chip:hover {
-  color: var(--fill-primary);
-  background: var(--fill-quinary);
-}
-
-.leadero-root .hub-graph-layer-chip.active {
-  background: var(--material-sidepane);
-  color: var(--fill-primary);
-  font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-sm);
-}
-
-.leadero-root .hub-graph-layer-chip:disabled {
-  cursor: default;
-  opacity: var(--opacity-secondary);
-}
-
-/* 图层圆点：颜色由内联 --layer-dot 注入（nodeRender 调色板代表色） */
-.leadero-root .hub-graph-layer-dot {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--layer-dot);
-}
+/* 图层 chip 现在使用共享 Chip 组件（leadero-shared.css 的 .leadero-chip）。
+   旧的 hub-graph-layer-chip / hub-graph-layer-dot 已废弃删除（死代码）。 */
 
 /* 三栏 body：左（节点信息）| 中（canvas）| 右（详情） */
 .leadero-root .hub-graph-body {
@@ -274,6 +235,7 @@
 .leadero-root .hub-graph-nav-item {
   display: block;
   width: 100%;
+  box-sizing: border-box;
   padding: var(--space-1-5) var(--space-2);
   border: none;
   background: transparent;
@@ -961,6 +923,9 @@
   flex-shrink: 0;
   border-bottom: 1px solid var(--fill-quinary);
   gap: var(--space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 /* 导航图标（与 BrainDashboard 侧栏一致渲染 NAV_ITEMS.icon）：tab 紧凑，用 icon-base 对齐字号 */
@@ -1024,6 +989,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-1) var(--space-2);
+  min-height: 28px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1041,8 +1007,8 @@
   color: var(--accent-blue);
 }
 .leadero-root .hub-graph-filter-btn svg {
-  width: var(--space-3);
-  height: var(--space-3);
+  width: var(--icon-base);
+  height: var(--icon-base);
 }
 
 /* 弹窗：复用 discovery-form-dialog，宽度走 form-dialog-width */

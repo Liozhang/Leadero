@@ -59,6 +59,7 @@ export type FluentMessageId =
   | 'brain-col-concept'
   | 'brain-col-domain'
   | 'brain-col-level'
+  | 'brain-col-type'
   | 'brain-concepts-desc'
   | 'brain-concepts-title'
   | 'brain-confidence'

@@ -318,6 +318,7 @@ export function BrainConceptsTab(): React.ReactElement {
             <span className="cmh-name">{getString('brain-col-concept')}</span>
             <span className="cmh-domain">{getString('brain-col-domain')}</span>
             <span className="cmh-level">{getString('brain-col-level')}</span>
+            <span className="cmh-type">{getString('brain-col-type')}</span>
           </div>
           <div className="leadero-brain-cm-list">
             {items.map(c => (

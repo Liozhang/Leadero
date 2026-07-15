@@ -990,7 +990,7 @@
 .leadero-root .leadero-stat-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  gap: var(--space-1);
   padding: var(--space-4);
   border-radius: var(--card-radius);
   background: var(--card-bg);
@@ -1128,6 +1128,10 @@
 .leadero-root .leadero-detail-panel-actions > button {
   flex: 1 1 auto;
   min-width: fit-content;
+}
+/* icon-only buttons (size=icon) don't stretch — stay fixed width */
+.leadero-root .leadero-detail-panel-actions > button.btn-size-icon {
+  flex: 0 0 auto;
 }
 /* Responsive: ≤1024px → floating drawer overlay */
 @media (max-width: 1024px) {

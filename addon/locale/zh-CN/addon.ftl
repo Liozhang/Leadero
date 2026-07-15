@@ -2006,6 +2006,7 @@ brain-total-count = 共 { $count } 条
 brain-col-concept = 概念名称
 brain-col-domain = 领域
 brain-col-level = 层级
+brain-col-type = 类型
 brain-prev-page = 上一页
 brain-next-page = 下一页
 brain-digest-title = 学术摘要
