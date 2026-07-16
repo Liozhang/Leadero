@@ -135,8 +135,16 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // Hub keep-alive：切回统计功能区时刷新（独立窗口挂载时 isActive 缺省 true，effect 仅首次跑）
-  useEffect(() => { if (isActive) fetchData(); }, [isActive]);
+  // Hub keep-alive：切回统计功能区时刷新。
+  // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    if (isActive) fetchData();
+  }, [isActive, fetchData]);
 
   const changeColor = (colorId: string) => {
     setHeatmapColor(colorId);

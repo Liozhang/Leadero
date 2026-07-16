@@ -68,7 +68,7 @@ export function paperToUnified(
  */
 export function domainToUnified(
   nodes: Array<{ id: string; name: string; type?: string; confidence?: number }>,
-  edges: Array<{ source: string; target: string; relation_type?: string; type?: string; strength?: number }>,
+  edges: Array<{ source: string; target: string; relation_type?: string; strength?: number }>,
 ): UnifiedGraphData {
   return {
     nodes: nodes.map(n => ({
@@ -82,13 +82,14 @@ export function domainToUnified(
       source: `cross:${e.source}`,
       target: `cross:${e.target}`,
       layer: 'cross' as GraphLayer,
-      type: e.relation_type ?? e.type ?? 'related',
+      // 后端 EntityGraph 只有 relation_type（RelationType 枚举），无 type 字段
+      type: e.relation_type ?? 'related_to',
       strength: e.strength ?? 0.5,
     })),
   };
 }
 
-/** 合并多层数据（图层叠加，节点按 id 去重） */
+/** 合并多层数据（图层叠加，节点按 id 去重，过滤悬空边和自环） */
 export function mergeLayers(...layers: UnifiedGraphData[]): UnifiedGraphData {
   const nodes: UnifiedGraphNode[] = [];
   const edges: UnifiedGraphEdge[] = [];
@@ -97,7 +98,19 @@ export function mergeLayers(...layers: UnifiedGraphData[]): UnifiedGraphData {
     for (const n of l.nodes) {
       if (!nodeIds.has(n.id)) { nodes.push(n); nodeIds.add(n.id); }
     }
-    edges.push(...l.edges);
+  }
+  // 先收集所有节点 id，再过滤边——确保悬空边（source/target 引用不存在节点）
+  // 和自环边（source === target）不会进入最终数据，避免 d3-force 解析失败。
+  const seenEdges = new Set<string>();
+  for (const l of layers) {
+    for (const e of l.edges) {
+      if (e.source === e.target) continue;             // 自环
+      if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) continue; // 悬空
+      const key = `${e.source}|${e.target}|${e.type}`;
+      if (seenEdges.has(key)) continue;                // 去重
+      seenEdges.add(key);
+      edges.push(e);
+    }
   }
   return { nodes, edges };
 }

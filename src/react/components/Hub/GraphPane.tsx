@@ -278,7 +278,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
     setFilter({ ...DEFAULT_FILTER });
   }, []);
 
-  const isEmpty = !loading && data.nodes.length === 0;
+  // 空状态：无数据且非全部图层加载失败（全失败时显示 ErrorBanner 而非空状态 CTA，
+  // 避免"加载失败"banner 与"前往 Brain 提取"CTA 语义冲突）。
+  const isEmpty = !loading && data.nodes.length === 0 && layerErrors.length < activeLayers.size;
 
   return (
     <div className="hub-graph-pane">
@@ -307,7 +309,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           aria-pressed={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
         </button>

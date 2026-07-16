@@ -212,6 +212,8 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
         width={size.w}
         height={size.h}
         onMouseDown={handleBgDown}
+        role="img"
+        aria-label={getString('hub-graph-layers')}
       >
         {/* 有向边箭头（paper cites/cited-by）：fill 用 var()，Gecko 解析（同 GlobeSpinner）。
             id 加 hub- 前缀，避免与 Brain pane 内 ForceGraph 的 arrow-* 同文档冲突。 */}

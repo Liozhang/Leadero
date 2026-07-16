@@ -22,21 +22,17 @@ import type { GraphLayer, UnifiedGraphNode, UnifiedGraphEdge } from './unifiedGr
 
 // ── 节点大小（半径 px）────────────────────────────────────────────
 
-/** 节点半径硬边界——防止异常数据导致节点过大/过小 */
-const R_MIN = 8;
-const R_MAX = 24;
+/** concept 半径范围，confidence [0,1] 线性映射 */
+const CONCEPT_R_MIN = 12;
+const CONCEPT_R_MAX = 20;
 
-/** concept 半径范围 [R_MIN, R_MAX]，confidence [0,1] 线性映射 */
-const CONCEPT_R_MIN = R_MIN;  // 12 在范围内，以 R_MIN 为兜底
-const CONCEPT_R_MAX = R_MAX;  // 20 在范围内，以 R_MAX 为兜底
+/** paper 半径范围，citationCount 对数映射 */
+const PAPER_R_MIN = 12;
+const PAPER_R_MAX = 18;
 
-/** paper 半径范围 [R_MIN, R_MAX]，citationCount 对数映射 */
-const PAPER_R_MIN = R_MIN;
-const PAPER_R_MAX = R_MAX;
-
-/** cross 半径范围 [R_MIN, R_MAX]，confidence [0,1] 线性映射 */
-const CROSS_R_MIN = R_MIN;
-const CROSS_R_MAX = R_MAX;
+/** cross 半径范围，confidence [0,1] 线性映射 */
+const CROSS_R_MIN = 10;
+const CROSS_R_MAX = 18;
 
 /** 节点形状：concept=circle，paper=rect，cross=diamond */
 export type NodeShape = 'circle' | 'rect' | 'diamond';
@@ -56,11 +52,13 @@ export function getNodeShape(layer: GraphLayer): NodeShape {
  *   concept  confidence [0,1] → [12, 20]px
  *   paper    citationCount     → log10 映射 [12, 18]px
  *   cross    confidence [0,1] → [10, 18]px
+ *
+ * confidence 经 clamp 到 [0,1]——后端无 CHECK 约束，AI 可能输出越界值。
  */
 export function getNodeRadius(node: UnifiedGraphNode): number {
   switch (node.layer) {
     case 'concept': {
-      const c = node.confidence ?? 0;
+      const c = Math.max(0, Math.min(1, node.confidence ?? 0));
       return CONCEPT_R_MIN + c * (CONCEPT_R_MAX - CONCEPT_R_MIN);
     }
     case 'paper': {
@@ -70,7 +68,7 @@ export function getNodeRadius(node: UnifiedGraphNode): number {
       return PAPER_R_MIN + t * (PAPER_R_MAX - PAPER_R_MIN);
     }
     case 'cross': {
-      const c = node.confidence ?? 0;
+      const c = Math.max(0, Math.min(1, node.confidence ?? 0));
       return CROSS_R_MIN + c * (CROSS_R_MAX - CROSS_R_MIN);
     }
   }
@@ -177,11 +175,13 @@ const EDGE_STROKE_MAX = 3.0;
 export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
   if (edge.layer === 'concept') {
     switch (edge.type) {
-      case 'extends':      return 'var(--edge-extends)';
-      case 'uses':         return 'var(--edge-uses)';
-      case 'contradicts':  return 'var(--edge-contradicts)';
-      case 'prerequisite': return 'var(--edge-prerequisite)';
-      default:             return 'var(--edge-related)';
+      case 'extends':         return 'var(--edge-extends)';
+      case 'uses':            return 'var(--edge-uses)';
+      case 'contradicts':     return 'var(--edge-contradicts)';
+      case 'prerequisite':    return 'var(--edge-prerequisite)';
+      case 'alternative_to':  return 'var(--edge-alternative)';
+      case 'related_to':      return 'var(--edge-related)';
+      default:                return 'var(--edge-related)';
     }
   }
   if (edge.layer === 'paper') {
@@ -197,10 +197,10 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
 }
 
 /**
- * 边是否虚线：prerequisite（concept）+ similar（paper）
+ * 边是否虚线：prerequisite（concept）+ alternative_to（concept）+ similar（paper）
  */
 export function isEdgeDashed(edge: UnifiedGraphEdge): boolean {
-  return edge.type === 'prerequisite' || edge.type === 'similar';
+  return edge.type === 'prerequisite' || edge.type === 'alternative_to' || edge.type === 'similar';
 }
 
 /**

@@ -771,6 +771,13 @@
   flex: 1;
   min-width: 0;
 }
+/* 嵌套的 .tracking-dashboard（TargetList/ChangeLogView 内部自带的壳）需要清零
+   padding/height/background，避免与 TrackingDashboard 外层壳叠加导致内容双倍内缩。 */
+.leadero-root .hub-following-pane .tracking-dashboard .tracking-dashboard {
+  padding: 0;
+  height: auto;
+  background: transparent;
+}
 
 /* 隐藏 tracking-header 的标题文案（tracking-header-title），保留操作按钮区
    （tracking-header-actions：list 视图 refresh；detail 视图 back / check / pause / delete）。
