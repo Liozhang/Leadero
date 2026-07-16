@@ -444,7 +444,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                 )}
                 <Button
                   variant="subtle"
-                  size="compact"
+                  size="icon"
                   onClick={handleMenuOpen}
                   aria-label={getString('hub-flow-more')}
                 >

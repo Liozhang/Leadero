@@ -236,12 +236,12 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: none;
   background: transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   color: var(--fill-secondary);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-family: inherit;
   text-align: start;
   cursor: pointer;
@@ -254,6 +254,10 @@
 .leadero-root .hub-graph-nav-item:hover {
   background: var(--fill-quinary);
   color: var(--fill-primary);
+}
+
+.leadero-root .hub-graph-nav-item:active {
+  background: var(--fill-quarternary);
 }
 
 .leadero-root .hub-graph-nav-item.active {
@@ -276,6 +280,7 @@
   min-height: 0;
   position: relative;
   overflow: hidden;
+  background: var(--material-sidepane);
 }
 
 /* Canvas 容器：撑满父区，承载 svg + zoom + tooltip */
@@ -323,13 +328,13 @@
 }
 
 .leadero-root .hub-graph-zoom-btn {
-  width: var(--icon-md);
-  height: var(--icon-md);
+  min-width: var(--icon-btn-size, 28px);
+  min-height: var(--icon-btn-size, 28px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--icon-btn-radius, var(--radius-sm));
   background: var(--material-sidepane);
   color: var(--fill-secondary);
   font-size: var(--text-base);
@@ -342,6 +347,10 @@
 .leadero-root .hub-graph-zoom-btn:hover {
   color: var(--fill-primary);
   background: var(--fill-senary);
+}
+
+.leadero-root .hub-graph-zoom-btn:active {
+  background: var(--fill-quarternary);
 }
 
 .leadero-root .hub-graph-zoom-btn:disabled {
@@ -406,7 +415,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--page-content-padding);
   flex-shrink: 0;
 }
 
@@ -550,17 +559,19 @@
 .leadero-root .hub-research-notification-close {
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   color: var(--text-on-accent);
   cursor: pointer;
   font-size: var(--text-base);
   line-height: var(--leading-none);
   padding: 0 var(--space-1);
   opacity: var(--opacity-secondary);
-  transition: opacity var(--transition-fast);
+  transition: opacity var(--transition-fast), color var(--transition-fast);
 }
 
 .leadero-root .hub-research-notification-close:hover {
   opacity: 1;
+  color: var(--text-on-accent);
 }
 
 /* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
@@ -662,7 +673,7 @@
 }
 
 .leadero-root .hub-domain-item {
-  padding: var(--space-1-5) var(--space-2-5);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--fill-secondary);
@@ -677,6 +688,10 @@
 .leadero-root .hub-domain-item:hover {
   background: var(--fill-quinary);
   color: var(--fill-primary);
+}
+
+.leadero-root .hub-domain-item:active {
+  background: var(--fill-quarternary);
 }
 
 .leadero-root .hub-domain-item.active {
@@ -709,6 +724,7 @@
   min-height: 0;
   display: flex;
   overflow: hidden;
+  background: var(--material-sidepane);
 }
 
 .leadero-root .hub-stats-pane .usage-dashboard {
@@ -745,6 +761,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--material-sidepane);
 }
 
 /* Following sub-tabs (Domain/Item)：TabBar underline variant + Hub padding */
@@ -878,6 +895,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  background: var(--material-sidepane);
   gap: var(--space-3);
   overflow: hidden;
 }
@@ -936,12 +954,13 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--material-sidepane);
 }
 
 .leadero-root .hub-brain-tabs {
   display: flex;
   align-items: stretch;
-  padding: 0 var(--space-6);
+  padding: 0 var(--page-content-padding);
   height: var(--hub-tab-height);
   flex-shrink: 0;
   border-bottom: 1px solid var(--fill-quinary);
@@ -1016,8 +1035,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-1) var(--space-2);
-  min-height: 28px;
+  gap: var(--btn-gap);
+  padding: var(--padding-btn-compact);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1028,6 +1047,9 @@
 .leadero-root .hub-graph-filter-btn:hover {
   color: var(--fill-primary);
   background: var(--fill-quinary);
+}
+.leadero-root .hub-graph-filter-btn:active {
+  background: var(--fill-quarternary);
 }
 /* 有过滤生效时高亮，给用户可见反馈 */
 .leadero-root .hub-graph-filter-btn.has-filter {
@@ -1066,17 +1088,17 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 }
-/* 单个 chip：复用 hub-graph-layer-chip 圆点 + 标签模式 */
+/* 单个 chip：与共享 .leadero-chip 参数对齐（font-size/padding/radius/border 统一） */
 .leadero-root .hub-graph-filter-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fill-secondary);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   cursor: pointer;
   transition: color var(--transition-fast), background var(--transition-fast),
     border-color var(--transition-fast);
@@ -1084,6 +1106,9 @@
 .leadero-root .hub-graph-filter-chip:hover {
   background: var(--fill-quinary);
   color: var(--fill-primary);
+}
+.leadero-root .hub-graph-filter-chip:active {
+  background: var(--fill-quarternary);
 }
 .leadero-root .hub-graph-filter-chip.active {
   background: var(--material-sidepane);
@@ -1197,6 +1222,7 @@
   align-items: center;
   padding: var(--space-3) var(--space-4-5);
   border-top: 1px solid var(--fill-quinary);
+  flex-shrink: 0;
 }
 .leadero-root .hub-graph-filter-count {
   font-size: var(--text-xs);
