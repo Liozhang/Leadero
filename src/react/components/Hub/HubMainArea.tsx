@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { HubFunc } from './hubTypes';
 import { GraphPane } from './GraphPane';
 import { SearchPane } from './SearchPane';
@@ -15,8 +15,25 @@ export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFun
     setMounted(prev => (prev.has(func) ? prev : new Set(prev).add(func)));
   }, [func]);
 
+  // Focus management: when func changes, move focus into the newly active pane.
+  // This helps keyboard users who would otherwise be stuck on the TabBar.
+  const activeSlotRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Only auto-focus if focus is currently outside the main area (e.g., on TabBar).
+    // Don't steal focus if the user is already interacting within a pane.
+    const slot = activeSlotRef.current;
+    if (slot && !slot.contains(document.activeElement)) {
+      slot.focus({ preventScroll: true });
+    }
+  }, [func]);
+
   const slot = (active: boolean, children: React.ReactNode) => (
-    <div className="hub-pane-slot" style={{ display: active ? 'flex' : 'none' }}>
+    <div
+      className="hub-pane-slot"
+      ref={active ? activeSlotRef : undefined}
+      tabIndex={-1}
+      style={{ display: active ? 'flex' : 'none' }}
+    >
       <ErrorBoundary>{children}</ErrorBoundary>
     </div>
   );

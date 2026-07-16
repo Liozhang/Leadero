@@ -4,7 +4,7 @@
  * Tabs: 语义搜索 / 文献搜索 / 查找相似 / 重复检测。
  * 共享状态通过 useSemanticSearchState hook 管理。
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
@@ -35,6 +35,29 @@ export function SearchPane(): React.ReactElement {
   }, [activeTab]);
 
   const isSemanticTab = activeTab !== 'literature';
+
+  // Keyboard navigation for sub-tabs with focus-follow
+  const searchTabsRef = useRef<HTMLDivElement>(null);
+  const handleTabKeyDown = useCallback((e: React.KeyboardEvent) => {
+    const ids = SEARCH_PANE_TABS.map(t => t.id);
+    const idx = ids.indexOf(activeTab);
+    if (idx === -1) return;
+    let nextIdx = -1;
+    switch (e.key) {
+      case 'ArrowRight': nextIdx = (idx + 1) % ids.length; break;
+      case 'ArrowLeft':  nextIdx = (idx - 1 + ids.length) % ids.length; break;
+      case 'Home':       nextIdx = 0; break;
+      case 'End':        nextIdx = ids.length - 1; break;
+      default: return;
+    }
+    e.preventDefault();
+    setActiveTab(ids[nextIdx] as SearchPaneTabId);
+    requestAnimationFrame(() => {
+      const btns = searchTabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      btns?.[nextIdx]?.focus();
+    });
+  }, [activeTab]);
+
   // slot: keep-alive wrapper. selfScroll=true for sub-tabs that manage their own
   // scroll skeleton (literature) — clears the default slot padding/overflow.
   const slot = (active: boolean, children: React.ReactNode, selfScroll = false) => (
@@ -45,21 +68,7 @@ export function SearchPane(): React.ReactElement {
     <ErrorBoundary>
       <div className="hub-search-pane">
         {/* Flat 4-tab bar — Hub 风格，与顶部 tab / Brain sub-tab 视觉一致 */}
-        <div className="hub-search-tabs" role="tablist" aria-label={getString('semantic-tab-search')} onKeyDown={(e) => {
-          const ids = SEARCH_PANE_TABS.map(t => t.id);
-          const idx = ids.indexOf(activeTab);
-          if (idx === -1) return;
-          let nextIdx = -1;
-          switch (e.key) {
-            case 'ArrowRight': nextIdx = (idx + 1) % ids.length; break;
-            case 'ArrowLeft':  nextIdx = (idx - 1 + ids.length) % ids.length; break;
-            case 'Home':       nextIdx = 0; break;
-            case 'End':        nextIdx = ids.length - 1; break;
-            default: return;
-          }
-          e.preventDefault();
-          setActiveTab(ids[nextIdx] as SearchPaneTabId);
-        }}>
+        <div className="hub-search-tabs" role="tablist" aria-label={getString('semantic-tab-search')} ref={searchTabsRef} onKeyDown={handleTabKeyDown}>
           {SEARCH_PANE_TABS.map(t => (
             <button
               key={t.id}

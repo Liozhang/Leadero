@@ -54,6 +54,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           <Button
             variant="outline"
             size="md"
+            className="error-boundary-retry"
             onClick={this.handleRetry}
           >
             {getString('btn-retry')}

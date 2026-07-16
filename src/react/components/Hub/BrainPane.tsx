@@ -79,7 +79,8 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
     return () => { unsubProgress(); unsubComplete(); };
   }, [fetchStats]);
 
-  // Keyboard navigation for sub-tabs (ArrowLeft/Right/Home/End + roving tabindex).
+  // Keyboard navigation for sub-tabs (ArrowLeft/Right/Home/End + roving tabindex + focus-follow).
+  const brainTabsRef = useRef<HTMLDivElement>(null);
   const handleTabKeyDown = useCallback((e: React.KeyboardEvent) => {
     const ids = NAV_ITEMS.map(i => i.id);
     const idx = ids.indexOf(view);
@@ -94,12 +95,17 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
     }
     e.preventDefault();
     setView(ids[nextIdx]);
+    // Focus-follow: move focus to the newly active tab button
+    requestAnimationFrame(() => {
+      const btns = brainTabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      btns?.[nextIdx]?.focus();
+    });
   }, [view]);
 
   return (
     <ErrorBoundary>
       <div className="hub-brain-pane">
-        <div className="hub-brain-tabs" role="tablist" onKeyDown={handleTabKeyDown}>
+        <div className="hub-brain-tabs" role="tablist" ref={brainTabsRef} onKeyDown={handleTabKeyDown}>
           {NAV_ITEMS.map(item => (
             <button
               type="button"

@@ -10,6 +10,7 @@ var _initFailed = false;
 var _initTimerId = null;
 var _fallbackTimerId = null;
 var _readyHandler = null;
+var _themeObserver = null;
 
 /** Inject Zotero theme CSS variables from the XUL parent into the iframe */
 function injectThemeVars(iframeDoc) {
@@ -202,12 +203,28 @@ async function onLoad() {
 
   window.addEventListener("message", onIframeMessage);
   createHubIframe();
+
+  // Watch for Zotero theme changes (light/dark toggle) and re-inject vars
+  // so the Hub iframe updates in real time without requiring a window reopen.
+  _themeObserver = new MutationObserver(function () {
+    if (_iframe && _iframe.contentDocument) {
+      try { injectThemeVars(_iframe.contentDocument); } catch (ex) {}
+    }
+  });
+  _themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['style', 'class'],
+  });
 }
 
 function onUnload() {
   window.__hubDestroyed = true;
   clearTimeout(_initTimerId);
   clearTimeout(_fallbackTimerId);
+  if (_themeObserver) {
+    _themeObserver.disconnect();
+    _themeObserver = null;
+  }
   if (_readyHandler) {
     window.removeEventListener("message", _readyHandler);
     _readyHandler = null;
