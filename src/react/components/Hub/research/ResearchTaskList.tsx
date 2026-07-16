@@ -31,7 +31,7 @@ export function ResearchTaskList(): React.ReactElement {
     <>
       <div className="sb-head">
         <h3>{getString('hub-sidebar-task')}</h3>
-        <Button variant="solid" size="md" onClick={handleNewResearch} title={getString('research-start-new')} aria-label={getString('research-start-new')}>
+        <Button variant="subtle" size="icon" onClick={handleNewResearch} title={getString('research-start-new')} aria-label={getString('research-start-new')}>
           +
         </Button>
       </div>

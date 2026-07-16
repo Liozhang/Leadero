@@ -437,6 +437,7 @@
   gap: var(--space-1);
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-2);
+  padding-right: var(--space-5);
   border-bottom: 1px solid var(--fill-quinary);
 }
 
@@ -518,9 +519,11 @@
 }
 
 /* Empty state 在 Hub 里需撑满 hub-research-pane 才能垂直居中
- *（独立窗口由 research-dash-content 的 flex:1 + EmptyState 的 justify-content:center 处理）。 */
+ *（独立窗口由 research-dash-content 的 flex:1 + EmptyState 的 justify-content:center 处理）。
+ * 补齐水平 padding 与 MethodSelector/Report 一致。 */
 .leadero-root .hub-research-pane .leadero-empty {
   flex: 1;
+  padding: var(--space-4) var(--page-content-padding);
 }
 
 /* 通知横幅：absolute 浮层覆盖，不挤压下方内容（与 research-dash-notification 一致）。 */
@@ -597,10 +600,11 @@
   gap: var(--space-4);
 }
 
-/* preset grid：多 method 时 2 列，当前仅 1 个 enabled 时自适应全宽 */
+/* preset grid：当前仅 1 个 enabled，用单列 + max-width 防卡片被拉得过宽 */
 .leadero-root .hub-research-method-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: 1fr;
+  max-width: 400px;
   gap: var(--space-3);
 }
 
@@ -733,10 +737,41 @@
   min-height: 0;
 }
 
-/* 隐藏 UsageDashboard 页面级标题区（usage-content-header：h2 usage-title + p usage-desc）。
-   Hub 已用 breadcrumb 标识功能区（Stats），dashboard 自带页面标题是独立 Usage iframe 设计，
-   在 Hub 里与 breadcrumb 重复，且与 graph/research（无功能区级 h2）不一致。隐藏后 tokens tab
-   直接显示 heatmap/cards（各组件自带 label，内容自明）。Hub-scoped，不影响独立 Usage 窗口。 */
+/* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（与 Brain/Search sub-tab 一致）。
+   覆盖独立 Usage 窗口的 outline 胖按钮样式。 */
+.leadero-root .hub-stats-pane .usage-dashboard-tabs {
+  height: var(--hub-tab-height);
+  padding: 0 var(--page-content-padding);
+  border-bottom: 1px solid var(--fill-quinary);
+  gap: 0;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+.leadero-root .hub-stats-pane .usage-dashboard-tab {
+  padding: 0 var(--space-3) !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  height: var(--hub-tab-height);
+  transition: color var(--transition-fast), border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+.leadero-root .hub-stats-pane .usage-dashboard-tab:hover {
+  color: var(--fill-primary);
+  background: var(--fill-senary) !important;
+}
+.leadero-root .hub-stats-pane .usage-dashboard-tab.active {
+  color: var(--leadero-brand);
+  font-weight: var(--font-weight-semibold);
+  border-bottom-color: var(--leadero-brand) !important;
+  background: var(--leadero-brand-bg) !important;
+}
+
+/* 隐藏 UsageDashboard 页面级标题区（独立 Usage iframe 设计，Hub 内不需要）。 */
 .leadero-root .hub-stats-pane .usage-content-header {
   display: none;
 }
@@ -816,8 +851,8 @@
 }
 
 .leadero-root .hub-following-domain-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--space-3);
 }
 
@@ -896,7 +931,6 @@
   display: flex;
   flex-direction: column;
   background: var(--material-sidepane);
-  gap: var(--space-3);
   overflow: hidden;
 }
 
