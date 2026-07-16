@@ -34,41 +34,10 @@
 }
 
 /* ==================== Tab Component (shared base) ==================== */
-/* Hub functab now uses the shared TabBar component (leadero-shared.css).
-   hub-functabs is passed as TabBar's extra className — it only adds Hub-
-   specific container tweaks. Active/hover styling comes from the shared
-   tabbar-solid / tab selectors in leadero-shared.css.
-   Sub-tabs (hub-search-tab / hub-brain-tab) still use manual button
-   rendering (migrated to TabBar in Phase 6); they need a local base style. */
-.leadero-root .hub-search-tab,
-.leadero-root .hub-brain-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  box-sizing: border-box;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  border-bottom: 2px solid transparent;
-  transition: color var(--transition-fast), border-color var(--transition-fast),
-              background var(--transition-fast);
-  white-space: nowrap;
-}
-.leadero-root .hub-search-tab:hover,
-.leadero-root .hub-brain-tab:hover {
-  color: var(--fill-primary);
-  background: var(--fill-senary);
-}
-.leadero-root .hub-search-tab.active,
-.leadero-root .hub-brain-tab.active {
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
-  border-bottom-color: var(--leadero-brand);
-  background: var(--leadero-brand-bg);
-}
+/* All Hub tabs now use the shared TabBar component (leadero-shared.css).
+   Container class overrides (hub-brain-tabs, hub-search-tabs, etc.) only
+   adjust container-level properties (padding, height). Tab active/hover
+   styling comes from the shared .leadero-tabbar--underline selectors. */
 
 /* ==================== Functional Tabs ==================== */
 /* Hub-specific container override on top of .leadero-tabbar--solid:
@@ -737,38 +706,11 @@
   min-height: 0;
 }
 
-/* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（与 Brain/Search sub-tab 一致）。
-   覆盖独立 Usage 窗口的 outline 胖按钮样式。 */
+/* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（TabBar underline variant）。
+   容器 padding 与 Hub 其他 sub-tab 对齐。 */
 .leadero-root .hub-stats-pane .usage-dashboard-tabs {
-  height: var(--hub-tab-height);
   padding: 0 var(--page-content-padding);
-  border-bottom: 1px solid var(--fill-quinary);
-  gap: 0;
-  margin-bottom: 0;
   flex-shrink: 0;
-}
-.leadero-root .hub-stats-pane .usage-dashboard-tab {
-  padding: 0 var(--space-3) !important;
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 0 !important;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  height: var(--hub-tab-height);
-  transition: color var(--transition-fast), border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-.leadero-root .hub-stats-pane .usage-dashboard-tab:hover {
-  color: var(--fill-primary);
-  background: var(--fill-senary) !important;
-}
-.leadero-root .hub-stats-pane .usage-dashboard-tab.active {
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
-  border-bottom-color: var(--leadero-brand) !important;
-  background: var(--leadero-brand-bg) !important;
 }
 
 /* 隐藏 UsageDashboard 页面级标题区（独立 Usage iframe 设计，Hub 内不需要）。 */
@@ -948,10 +890,6 @@
   scrollbar-width: thin;
 }
 
-.leadero-root .hub-search-tab {
-  padding: 0 var(--space-3);
-}
-
 /* keep-alive slot：flex column 撑满，display:flex + .hidden 切换（FollowingPane 范式）。
  * default overflow-y:auto + padding for semantic tabs (plain content).
  * literature tab has its own scroll skeleton → Hub-scoped override below. */
@@ -1004,15 +942,11 @@
   scrollbar-width: thin;
 }
 
-/* 导航图标（与 BrainDashboard 侧栏一致渲染 NAV_ITEMS.icon）：tab 紧凑，用 icon-base 对齐字号 */
-.leadero-root .hub-brain-tab svg {
+/* Brain tab icons — size via container since TabBar renders .leadero-tab */
+.leadero-root .hub-brain-tabs .leadero-tab svg {
   width: var(--icon-base);
   height: var(--icon-base);
   flex-shrink: 0;
-}
-
-.leadero-root .hub-brain-tab {
-  padding: 0 var(--space-3);
 }
 
 .leadero-root .hub-brain-content {

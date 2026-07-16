@@ -15,6 +15,7 @@ import { ChangeLogView } from './ChangeLogView';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
+import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
@@ -153,26 +154,16 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive =
             </Button>
           </div>
         )}
-        <div className="tracking-view-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'list'}
-            className={`tracking-view-tab${view === 'list' ? ' active' : ''}`}
-            onClick={() => setView('list')}
-          >
-            {getString('tracking-tab-targets')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'changelog'}
-            className={`tracking-view-tab${view === 'changelog' ? ' active' : ''}`}
-            onClick={() => setView('changelog')}
-          >
-            {getString('tracking-tab-changelog')}
-          </button>
-        </div>
+        <TabBar
+          variant="underline"
+          activeId={view}
+          onChange={(id) => setView(id as 'list' | 'changelog')}
+          tabs={[
+            { id: 'list', label: getString('tracking-tab-targets') },
+            { id: 'changelog', label: getString('tracking-tab-changelog') },
+          ]}
+          className="tracking-view-tabs"
+        />
         {view === 'changelog' ? (
           <ChangeLogView onOpenTarget={(id) => handleSelectItem(Number(id))} />
         ) : (

@@ -16,6 +16,7 @@ import { BrainOverview } from '../Brain/tabs/BrainOverview';
 import { BrainConceptsTab } from '../Brain/tabs/BrainConceptsTab';
 import { BrainInsightsTab } from '../Brain/tabs/BrainInsightsTab';
 import { BrainLensTab } from '../Brain/tabs/BrainLensTab';
+import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import ErrorBanner from '../ui/ErrorBanner';
@@ -79,62 +80,38 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
     return () => { unsubProgress(); unsubComplete(); };
   }, [fetchStats]);
 
-  // Keyboard navigation for sub-tabs (ArrowLeft/Right/Home/End + roving tabindex + focus-follow).
-  const brainTabsRef = useRef<HTMLDivElement>(null);
-  const handleTabKeyDown = useCallback((e: React.KeyboardEvent) => {
-    const ids = NAV_ITEMS.map(i => i.id);
-    const idx = ids.indexOf(view);
-    if (idx === -1) return;
-    let nextIdx = -1;
-    switch (e.key) {
-      case 'ArrowRight': nextIdx = (idx + 1) % ids.length; break;
-      case 'ArrowLeft':  nextIdx = (idx - 1 + ids.length) % ids.length; break;
-      case 'Home':       nextIdx = 0; break;
-      case 'End':        nextIdx = ids.length - 1; break;
-      default: return;
-    }
-    e.preventDefault();
-    setView(ids[nextIdx]);
-    // Focus-follow: move focus to the newly active tab button
-    requestAnimationFrame(() => {
-      const btns = brainTabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-      btns?.[nextIdx]?.focus();
-    });
-  }, [view]);
-
   return (
     <ErrorBoundary>
       <div className="hub-brain-pane">
-        <div className="hub-brain-tabs" role="tablist" ref={brainTabsRef} onKeyDown={handleTabKeyDown}>
-          {NAV_ITEMS.map(item => (
-            <button
-              type="button"
-              key={item.id}
-              className={`hub-brain-tab${view === item.id ? ' active' : ''}`}
-              role="tab"
-              aria-selected={view === item.id}
-              tabIndex={view === item.id ? 0 : -1}
-              onClick={() => setView(item.id)}
-            >
-              <item.icon />
-              {getString(item.labelKey)}
-            </button>
-          ))}
-          <div className="hub-brain-tabs-spacer" />
-          {stats && (
-            <span className="hub-brain-tabs-stats">
-              {formatCount(stats.totalKnowledge)} {getString('brain-stats-concepts')} · {formatCount(stats.totalRelations)} {getString('brain-stats-relations')} · {formatCount(Object.keys(stats.byDomain).length)} {getString('brain-stats-domains')}
-            </span>
-          )}
-          {extractionStatus === 'running' && (
-            <span className="hub-brain-tabs-extraction-badge">
-              <div className="leadero-spinner leadero-spinner-sm" />
-              {extractionProgress.total > 0
-                ? `${extractionProgress.done}/${extractionProgress.total}`
-                : getString('common-loading')}
-            </span>
-          )}
-        </div>
+        <TabBar
+          variant="underline"
+          activeId={view}
+          onChange={(id) => setView(id as ViewType)}
+          tabs={NAV_ITEMS.map(item => ({
+            id: item.id,
+            label: getString(item.labelKey),
+            icon: item.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>,
+          }))}
+          className="hub-brain-tabs"
+          trailing={
+            <>
+              <div className="hub-brain-tabs-spacer" />
+              {stats && (
+                <span className="hub-brain-tabs-stats">
+                  {formatCount(stats.totalKnowledge)} {getString('brain-stats-concepts')} · {formatCount(stats.totalRelations)} {getString('brain-stats-relations')} · {formatCount(Object.keys(stats.byDomain).length)} {getString('brain-stats-domains')}
+                </span>
+              )}
+              {extractionStatus === 'running' && (
+                <span className="hub-brain-tabs-extraction-badge">
+                  <div className="leadero-spinner leadero-spinner-sm" />
+                  {extractionProgress.total > 0
+                    ? `${extractionProgress.done}/${extractionProgress.total}`
+                    : getString('common-loading')}
+                </span>
+              )}
+            </>
+          }
+        />
 
         {statsError && (
           <ErrorBanner message={statsError} onDismiss={() => setStatsError(null)} />

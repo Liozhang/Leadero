@@ -4,6 +4,7 @@ import { toErrorMessage } from '../../utils/error';
 import { ReadingTimeDashboard } from './ReadingTimeDashboard';
 import { ProfileDashboard } from './ProfileDashboard';
 import Button from '../ui/Button';
+import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS, SUMMARY_PALETTE } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
@@ -183,38 +184,18 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
   return (
     <div className="usage-dashboard" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {/* Top-level tab bar */}
-      <div className="usage-dashboard-tabs" role="tablist" aria-label={getString('usage-title')}>
-        <Button
-          variant="outline"
-          size="md"
-          className={`usage-dashboard-tab ${dashboardTab === 'tokens' ? 'active' : ''}`}
-          onClick={() => setDashboardTab('tokens')}
-          role="tab"
-          aria-selected={dashboardTab === 'tokens'}
-        >
-          {getString('usage-tab-tokens')}
-        </Button>
-        <Button
-          variant="outline"
-          size="md"
-          className={`usage-dashboard-tab ${dashboardTab === 'reading' ? 'active' : ''}`}
-          onClick={() => setDashboardTab('reading')}
-          role="tab"
-          aria-selected={dashboardTab === 'reading'}
-        >
-          {getString('usage-tab-reading')}
-        </Button>
-        <Button
-          variant="outline"
-          size="md"
-          className={`usage-dashboard-tab ${dashboardTab === 'profile' ? 'active' : ''}`}
-          onClick={() => setDashboardTab('profile')}
-          role="tab"
-          aria-selected={dashboardTab === 'profile'}
-        >
-          {getString('usage-tab-profile')}
-        </Button>
-      </div>
+      <TabBar
+        variant="underline"
+        activeId={dashboardTab}
+        onChange={(id) => setDashboardTab(id as 'tokens' | 'reading' | 'profile')}
+        tabs={[
+          { id: 'tokens', label: getString('usage-tab-tokens') },
+          { id: 'reading', label: getString('usage-tab-reading') },
+          { id: 'profile', label: getString('usage-tab-profile') },
+        ]}
+        className="usage-dashboard-tabs"
+        ariaLabel={getString('usage-title')}
+      />
 
       {dashboardTab === 'profile' ? (
         <ProfileDashboard />

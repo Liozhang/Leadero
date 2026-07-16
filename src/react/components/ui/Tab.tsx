@@ -59,6 +59,8 @@ interface TabBarProps {
   tablistId?: string;
   /** Extra className for the tablist container. */
   className?: string;
+  /** Optional content rendered after all tabs (e.g. stats, badges). */
+  trailing?: React.ReactNode;
 }
 
 /**
@@ -75,6 +77,7 @@ export function TabBar({
   ariaLabel,
   tablistId,
   className = '',
+  trailing,
 }: TabBarProps): React.ReactElement {
   // Dev guard: activeId must correspond to an existing tab.
   if (process.env.NODE_ENV !== 'production' && !tabs.some(t => t.id === activeId)) {
@@ -161,6 +164,7 @@ export function TabBar({
           </button>
         );
       })}
+      {trailing}
     </div>
   );
 }
