@@ -335,12 +335,18 @@
   font-size: var(--text-base);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: color var(--transition-fast), background var(--transition-fast);
+  transition: color var(--transition-fast), background var(--transition-fast),
+    box-shadow var(--transition-fast), opacity var(--transition-fast);
 }
 
 .leadero-root .hub-graph-zoom-btn:hover {
   color: var(--fill-primary);
   background: var(--fill-senary);
+}
+
+.leadero-root .hub-graph-zoom-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
 }
 
 /* Tooltip：绝对定位浮层（位置由 Canvas tooltipPos 内联驱动） */
@@ -369,10 +375,11 @@
   color: var(--text-on-accent-medium);
 }
 
-/* Loading 状态：绝对居中覆盖 */
+/* Loading 状态：绝对居中覆盖，z-index 确保盖住 zoom/tooltip */
 .leadero-root .hub-graph-loading {
   position: absolute;
   inset: 0;
+  z-index: var(--z-dropdown);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -383,13 +390,15 @@
   background: var(--material-sidepane);
 }
 
-/* Empty 状态：绝对居中，fill-tertiary 文案 */
+/* Empty 状态：绝对居中，实底背景 + z-index 防止 SVG 透出 */
 .leadero-root .hub-graph-empty {
   position: absolute;
   inset: 0;
+  z-index: var(--z-toolbar);
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--material-sidepane);
 }
 
 /* 图层加载失败提示：工具栏下方，可堆叠多个 ErrorBanner */
@@ -528,12 +537,14 @@
   overflow-wrap: anywhere;
 }
 
+/* 使用更深的 green/red 底色（#15803d / #b91c1c）确保白字对比度达 WCAG AA 4.5:1。
+   --accent-green(#22c55e)+白字仅 2.6:1 不达标；--accent-red(#dc2626)+白字 4.4:1 临界。 */
 .leadero-root .hub-research-notification-success {
-  background: var(--accent-green);
+  background: #15803d;
 }
 
 .leadero-root .hub-research-notification-error {
-  background: var(--accent-red);
+  background: #b91c1c;
 }
 
 .leadero-root .hub-research-notification-close {
@@ -678,6 +689,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .leadero-root .hub-domain-count {
@@ -966,6 +979,11 @@
 .leadero-root .hub-brain-tabs-stats {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .leadero-root .hub-brain-tabs-extraction-badge {
@@ -1085,9 +1103,9 @@
   color: var(--fill-primary);
   font-size: var(--text-sm);
   outline: none;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
-.leadero-root .hub-graph-filter-keyword:focus {
+.leadero-root .hub-graph-filter-keyword:focus-visible {
   border-color: var(--accent-blue);
   box-shadow: var(--focus-ring);
 }
@@ -1156,6 +1174,13 @@
   background: var(--accent-blue);
   border: 2px solid var(--dialog-bg);
   cursor: pointer;
+}
+/* Slider keyboard focus — thumb enlarges for visibility */
+.leadero-root .hub-graph-filter-slider-wrap input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--accent-blue-bg);
+}
+.leadero-root .hub-graph-filter-slider-wrap input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--accent-blue-bg);
 }
 
 /* footer：Reset + 计数 */

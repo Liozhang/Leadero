@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { formatCount } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
@@ -24,7 +24,7 @@ import ErrorBanner from '../ui/ErrorBanner';
  *
  * Lifts the same state as BrainDashboard (stats + extraction lifecycle) and reuses the
  * same 4 tab components. Uses bridge() from ../Brain/shared for event subscription. */
-export function BrainPane(): React.ReactElement {
+export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElement {
   const [view, setView] = useState<ViewType>('overview');
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +52,15 @@ export function BrainPane(): React.ReactElement {
   }, []);
 
   useEffect(() => { fetchStats(); }, [fetchStats]);
+
+  // Refresh stats when pane becomes active again (keep-alive: data may be stale)
+  const prevActiveRef = useRef(false);
+  useEffect(() => {
+    if (isActive && !prevActiveRef.current) {
+      fetchStats();
+    }
+    prevActiveRef.current = isActive ?? false;
+  }, [isActive, fetchStats]);
 
   // Subscribe to extraction progress at pane level (survives tab switches)
   useEffect(() => {

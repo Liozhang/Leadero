@@ -201,9 +201,9 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
       onMouseLeave={handleMouseUp}
     >
       <div className="hub-graph-zoom">
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} onClick={() => zoomBy(1.2)}>+</button>
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} disabled={transform.k >= MAX_ZOOM - 0.01} onClick={() => zoomBy(1.2)}>+</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} disabled={transform.k <= MIN_ZOOM + 0.01} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} disabled={Math.abs(transform.k - 1) < 0.01 && transform.x === 0 && transform.y === 0} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
       </div>
 
       <svg
@@ -288,7 +288,13 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    handleNodeClick(null as unknown as React.MouseEvent, node.id);
+                    // Keyboard activation: skip drag-vs-click disambiguation,
+                    // call onNodeClick directly (not hook's handleNodeClick
+                    // which expects a real MouseEvent for dx/dy check).
+                    if (onNodeClick) {
+                      const sn = nodesRef.current.find(n => n.id === node.id);
+                      if (sn) onNodeClick(sn.data);
+                    }
                   }
                 }}
                 style={{ cursor: dragging === node.id ? 'grabbing' : 'grab' }}
@@ -337,7 +343,7 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
         <div className="hub-graph-tooltip"
           style={{
             left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
-            top: Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
+            top: Math.min(Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4), size.h - 60),
           }}
         >
           <div className="hub-graph-tooltip-title">{hoveredNode.data.label}</div>

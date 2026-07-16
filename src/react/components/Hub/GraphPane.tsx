@@ -208,7 +208,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
     : null;
 
   // 关联节点：选中节点的邻居（去重，排除自身）
-  const relatedNodes = selectedNodeId
+  const relatedNodes = useMemo(() => selectedNodeId
     ? [...new Set(
         data.edges
           .filter(e => e.source === selectedNodeId || e.target === selectedNodeId)
@@ -216,7 +216,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
       )]
       .map(id => data.nodes.find(n => n.id === id))
       .filter((n): n is UnifiedGraphNode => !!n)
-    : [];
+    : [], [data.edges, data.nodes, selectedNodeId]);
 
   // 最近节点：图内全部节点（未选中时左栏展示）。fetchData 按 sinceDays 拉取，
   // 数组顺序已隐含时间近度，取 top-30 即可（左栏导航密度上限）。
