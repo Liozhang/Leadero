@@ -624,10 +624,40 @@ babeldoc 用的 DocLayout-YOLO ONNX 模型已确认：
 **字体来源**：Noto Sans SC 可变字体 17.7MB，`raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC[wght].ttf`（HTTP 200 实测）。生产应走 ModelDownloadManager 的 HF/ModelScope 镜像（与 DocLayout 模型同管线）。`.gitignore` 已加 `test/fixtures/*.ttf`。
 
 **剩余 Phase 1 简化（仍未做）**：
-1. **C 阶段仍用高层 drawText**：公式 `{vn}` 仍被丢弃（formulasDropped=5），未做矢量公式重排。
+1. **C 阶段仍用高层 drawText**：公式 `{vn}` 仍被丢弃（formulasDropped=11），未做矢量公式重排。
 2. **逐字符宽度均匀分布**：未用字体度量精确化（CJK 因等宽特性，误差比拉丁小）。
-3. **overflow 仍存在（20/28 段）**：中文译文比英文原文短，但 stub 加了「未命中词」包裹导致变长；真实翻译下 overflow 应减少。动态行高已有（converter.py:513-516 已移植），但译文显著超长时仍需字号缩小策略——属 Phase 2 后续优化。
-4. **栅格化 + 真实 Zotero 集成**：仍是接入生产的主要工作（§13.4）。
+3. **overflow 仍存在（22/31 段）**：中文译文比英文原文短，但 stub 加了「未命中词」包裹导致变长；真实翻译下 overflow 应减少。动态行高已有（converter.py:513-516 已移植），但译文显著超长时仍需字号缩小策略——属 Phase 2 后续优化。
+
+### 12.12 Phase 2 栅格化集成（2026-07-16，实现完成，待 Zotero 实测）
+
+实现了生产级 `ZoteroPdfRasterizer`（`src/core/pdf/translation/ZoteroPdfRasterizer.ts`），实现 `PageRasterizer` 接口，使 pipeline 能在 Zotero 内拿到 RGB 像素喂给 DocLayout-YOLO。
+
+**实现路径（路径 C：off-screen XHTML iframe + PdfJsEngine）**：
+- 调研排除了 4 条路径（详见调研记录）：
+  - 路径 A（reader iframe + wrappedJSObject 解包）：可行但跨 realm 复杂，且强依赖 reader 打开
+  - 路径 B（Zotero.PDFWorker）：不可行，仅文本提取无 render 能力
+  - 路径 D（参考其他 Zotero 翻译插件）：无可借鉴的 JS 栅格化代码（PDFMathTranslate 靠 Python，zotero-pdf2zh 靠服务端）
+  - **路径 C（特权 XHTML off-screen iframe）**：选定。范式已在 `DiagramRenderer.ts:63-122` 验证（mermaid 渲染），不依赖 reader 打开、无跨 realm 问题
+- 核心逻辑：`Zotero.getMainWindow().document.createElementNS(xhtml,"iframe")` 建 off-screen iframe（特权 realm）→ 在其 contentDocument 建 canvas → 复用 `PdfJsEngine.loadDocument`（LRU 缓存）拿 page → `page.render({canvasContext})` → `getImageData` 丢 alpha 转 RGB
+- iframe/canvas 跨调用复用（懒创建 + disposeRasterizer 释放）
+
+**关键洞察**：XUL document 本身不适合 canvas（`DiagramRenderer.ts:8-11` 注释确认），但特权 JS 用 XHTML namespace 建的 about:blank iframe 是标准 HTML 环境，有 Canvas——这是项目内已验证的范式。
+
+**验证状态（诚实标注）**：
+- ✅ 代码 tsc 通过，逻辑对照 DiagramRenderer 已验证范式
+- ⚠️ **pdf.js `page.render()` 在 Zotero SpiderMonkey 下能否工作尚未实测**——这是 §13.4 标注的核心未知点。本环境（纯 Node）无法验证（需 Zotero 的 document + pdf.js DOM）
+- 补了 `test/rasterize-zotero-integration.spec.js`（mocha，`zotero-plugin test`）：两个用例（iframe+canvas 基础验证 / pdf.js render 端到端），在真实 Zotero 里跑 `npm test` 即验证。通过则栅格化范式成立，pipeline 可接入生产
+
+**接入方式**：
+```ts
+import { zoteroPdfRasterizer } from ".../ZoteroPdfRasterizer";
+import { translatePdfPage } from ".../translatePdfLayout";
+const result = await translatePdfPage({
+  attachmentId, pageNum: 1, targetLanguage: "zh-CN",
+  rasterizePage: zoteroPdfRasterizer,  // ← 生产栅格化器（替换测试用的 PyMuPDF stub）
+  translate: leaderoTranslateWrapper, modelPath, cjkFontBytes,
+});
+```
 
 ---
 
@@ -866,3 +896,4 @@ it("DocLayout ONNX 经 HF 镜像下载到 {DataDir}/leadero/models 并校验大�
 8. **Phase 0 闸门实测 GO（§12.9）**：onnxruntime-web 1.27 wasm backend 成功加载 DocLayout-YOLO ONNX，3/3 闸门用例通过（含真实 PDF 页文本检测）。方案 A 存在性风险解除。
 9. **Phase 1 端到端切片跑通（§12.10）**：A→B→C 三阶段 pipeline 完成移植（6 个 TS 文件，均 tsc 通过），对真实 PDF 产出有效译文 PDF（30 段组装 / 5 公式识别 / 28 段渲染）。诚实标注 4 项 Phase 1 简化（C 阶段用高层 drawText、CJK 字体未嵌入、字符宽度均匀分布、pdf.js 的 Node DOM 限制），均为 Phase 2 目标。新增依赖 `@pdf-lib/fontkit`（CJK 嵌入预备）。
 10. **Phase 2 CJK 字体嵌入（§12.11）**：`LayoutPreservingRenderer` 支持 `cjkFontBytes` 注入（registerFontkit + embedFont subset），中文译文可正确渲染（`cjkFontEmbedded: true`，PDF 含 FontFile/CIDFont）。字体源 Noto Sans SC 17.7MB 已核实可用。编排入口透传字体字节跨页复用。剩余简化（公式重排、宽度精确化、Zotero 栅格化集成）标注为后续。
+11. **Phase 2 栅格化集成（§12.12）**：实现 `ZoteroPdfRasterizer`（路径 C：off-screen XHTML iframe + PdfJsEngine + page.render，范式对照 DiagramRenderer 已验证）。调研排除 reader iframe（跨 realm）/PDFWorker（无 render）/其他插件（无 JS 栅格化）三路径。代码 tsc 通过，但 pdf.js render 在 Zotero SpiderMonkey 下的实测留给 `zotero-plugin test`（补了 `rasterize-zotero-integration.spec.js`）——这是接入生产的最后一个未实测点。审阅阶段还修复了 LayoutArrayBuilder 的 y-clamp bug（width→height），修复后段落识别 30→35、公式 5→11。
