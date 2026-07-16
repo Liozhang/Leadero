@@ -3,7 +3,7 @@
  */
 
 import { atom } from 'jotai';
-import type { ResearchProgressEvent, ResearchPhaseInfo } from '../../core/research/types';
+import type { ResearchPhaseInfo } from '../../core/research/types';
 
 /** Research workflow phases */
 export type ResearchPhase = 'idle' | 'executing' | 'paused';

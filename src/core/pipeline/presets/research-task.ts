@@ -40,7 +40,7 @@ import {
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
 import { build as buildCognitiveResume } from '../CognitiveResumeBuilder';
-import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, SubTaskDef, PhaseContext } from '../types';
+import type { PipelinePreset, PipelineResult, RunState, SubTaskDef, PhaseContext } from '../types';
 import { noteMarkdownToHtml } from '../../../utils/markdown';
 import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';

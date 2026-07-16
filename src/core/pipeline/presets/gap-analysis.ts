@@ -10,12 +10,10 @@
 
 import type {
   PipelinePreset,
-  PipelineConfig,
   PipelineResult,
   RunState,
   PhaseContext,
   PhaseHooks,
-  SubTaskDef,
 } from "../types";
 import { createOutputCollections } from "../shared-hooks";
 

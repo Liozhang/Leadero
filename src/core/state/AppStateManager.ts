@@ -11,7 +11,7 @@
  */
 
 import { createStore, Store, clearState, clearAllState } from "./AppState";
-import type { AppState, AIState, ChatState, UIState, ProgressState, ConfigState } from "./AppState";
+import type { AppState, AIState, ChatState, UIState } from "./AppState";
 import { defaultState } from "./AppState";
 
 // ============================================================================

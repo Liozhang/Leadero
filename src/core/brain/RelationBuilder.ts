@@ -6,7 +6,6 @@
 
 import type {
   BrainNetworkGraph,
-  BrainRelationType,
   ExtractedRelation,
 } from '../../types/brain';
 import academicBrainStore from './AcademicBrainStore';

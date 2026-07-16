@@ -13,7 +13,6 @@ import researchGraphTracker from "../research/ResearchGraphTracker";
 import citationNetwork from "../research/CitationNetwork";
 import { LibraryContextBuilder } from "../research/LibraryContext";
 import type {
-  SearchPipelineConfig,
   FusionPaper,
 } from "../search/SearchPipeline";
 import { parseDimensions } from "./dimensions";

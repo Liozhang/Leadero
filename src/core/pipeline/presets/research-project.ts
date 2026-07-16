@@ -23,7 +23,7 @@ import domainEntityStore from '../../discovery/DomainEntityStore';
 import domainManager from '../../discovery/DomainManager';
 import { buildIncrementalContext, syncToBrain } from '../../discovery/IncrementalAnalyzer';
 import dimensionRegistry from '../DimensionRegistry';
-import type { PipelinePreset, PipelineConfig, PipelineResult, RunState, PhaseHooks, PhaseContext, SubTaskDef } from '../types';
+import type { PipelinePreset, PipelineResult, RunState, PhaseHooks, PhaseContext, SubTaskDef } from '../types';
 import type { DimensionProposal } from '../types';
 
 // ── Constants ──

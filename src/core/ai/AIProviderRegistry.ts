@@ -66,7 +66,6 @@ import type {
   AIModel,
   AIMessage,
   AIToolCall,
-  AITool,
   AIUsage,
 } from "../../types/ai";
 import type { AIFeature } from "../../types/config";

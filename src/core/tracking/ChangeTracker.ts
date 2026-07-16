@@ -27,7 +27,6 @@ import {
 } from './NotificationHelper';
 import { Semaphore } from '../../utils/Semaphore';
 import type {
-  ResourceBackend,
   ZoteroItemRef,
   BackendSnapshot,
 } from './backends/ResourceBackend';

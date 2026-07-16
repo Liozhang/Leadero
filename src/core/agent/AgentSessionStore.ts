@@ -17,7 +17,6 @@ import type {
   FollowerLogEntry,
   AgentAction,
   FollowerConfig,
-  SerializedDependencies,
 } from "../../types/agentSession";
 
 import { SQLITE_MAX_VARIABLES } from "../../utils/constants";

@@ -10,7 +10,7 @@
  * - Orphan subsection handling (subsections without parent headings)
  */
 
-import type { PdfDocumentAnalysis, PdfTextBlock, PdfPageAnalysis } from "./PdfIR";
+import type { PdfTextBlock, PdfPageAnalysis } from "./PdfIR";
 import { computeGlobalBodyFontSize } from "./utils/fontSize";
 import { classifyBlock, type BlockRole } from "./layout/SectionDetector";
 import { analyzePdf } from "./PdfAnalyzerPipeline";

@@ -57,8 +57,6 @@ import type {
   PipelinePreset,
   PipelineConfig,
   PipelineResult,
-  PipelineSession,
-  PipelinePhaseState,
   PipelineProgressEvent,
   RunState,
   PhaseDefinition,

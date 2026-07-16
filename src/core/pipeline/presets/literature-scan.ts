@@ -10,7 +10,6 @@
 
 import type {
   PipelinePreset,
-  PipelineConfig,
   PipelineResult,
   RunState,
   PhaseContext,

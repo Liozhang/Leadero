@@ -16,7 +16,6 @@ import type {
   BrainNetworkGraph,
   BrainNetworkNode,
   BrainNetworkEdge,
-  BrainProcessingLog,
   BrainSourceType,
   BrainLevel,
   BrainKnowledgeType,
