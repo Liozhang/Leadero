@@ -27,14 +27,9 @@
   --material-sidepane: #ffffff;
   --material-mix-quarternary: rgba(0, 0, 0, 0.06);
   --accent-blue: #2ea8e5;
-  --accent-blue-bg: rgba(46, 168, 229, 0.08);
   --accent-green: #22c55e;
   --accent-yellow: #f59e0b;
-  --accent-caramel: #b45309;
-  --accent-caramel-bg: rgba(180, 83, 9, 0.08);
   --color-accent: #2ea8e5;
-  --leadero-brand: #b5343a;
-  --leadero-brand-bg: rgba(181, 52, 58, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -49,14 +44,9 @@
     --material-sidepane: #211e1a;
     --material-mix-quarternary: rgba(255, 255, 255, 0.06);
     --accent-blue: #5cc4f0;
-    --accent-blue-bg: rgba(92, 196, 240, 0.18);
     --accent-green: #4ade80;
     --accent-yellow: #f59e0b;
-    --accent-caramel: #d97706;
-    --accent-caramel-bg: rgba(217, 119, 6, 0.18);
     --color-accent: #5cc4f0;
-    --leadero-brand: #d97078;
-    --leadero-brand-bg: rgba(217, 112, 120, 0.18);
   }
 
   /* Fix hardcoded colors that don't auto-adapt */
