@@ -37,7 +37,12 @@ export function ResearchTaskList(): React.ReactElement {
       </div>
       <div className="sb-list hub-research-tasks">
         {loading ? (
-          <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
+          /* D18: 骨架占位条替代裸 spinner，更贴近最终列表形态、减少布局跳动 */
+          <>
+            <div className="hub-skeleton-row" />
+            <div className="hub-skeleton-row" />
+            <div className="hub-skeleton-row" />
+          </>
         ) : sessions.length === 0 ? (
           <EmptyState desc={getString('research-no-sessions')} />
         ) : (

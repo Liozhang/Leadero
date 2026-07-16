@@ -10,6 +10,7 @@
 import React, { useState } from 'react';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
+import { formatDateTime } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
@@ -107,7 +108,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           <span className={`research-dash-status-badge research-dash-status-badge-${session.status === 'completed' ? 'completed' : session.status === 'failed' ? 'failed' : 'other'}`}>
             {getString(statusLabel(session.status))}
           </span>
-          {getString('research-report-date', { date: new Date(session.updatedAt || session.createdAt).toLocaleString() })}
+          {getString('research-report-date', { date: formatDateTime(session.updatedAt || session.createdAt) })}
           {report?.confidence != null && (
             <> · {getString('research-report-confidence', { confidence: Math.round(report.confidence * 100) })}</>
           )}

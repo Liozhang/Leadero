@@ -12,7 +12,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../utils/locale';
-import { formatCount } from '../../utils/format';
+import { formatCount, formatDate } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
 import { hubRequest } from '../../utils/hubBridge';
 import { TrackingDashboard } from '../Tracking/TrackingDashboard';
@@ -30,10 +30,18 @@ function parseConfig(raw: string): DomainConfig {
   try { return JSON.parse(raw); } catch { return { cronEnabled: false, cronSchedule: '' }; }
 }
 
-function formatTime(ms: number): string {
-  if (!ms) return '';
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/**
+ * 频率 → 预期运行间隔天数（用于 cron 健康判断）。
+ *   daily=1, 7days=7, monthly=30, 3months=90；manual 无 cron，返回 null（不判断）。
+ */
+function freqToDays(freq?: string): number | null {
+  switch (freq) {
+    case 'daily':   return 1;
+    case '7days':   return 7;
+    case 'monthly': return 30;
+    case '3months': return 90;
+    default:        return null;  // manual / 未知：跳过健康判断
+  }
 }
 
 type FollowingTab = 'domain' | 'item';
@@ -103,6 +111,13 @@ function DomainFollowingSection({ isActive }: { isActive: boolean }): React.Reac
           {domains.map(d => {
             const cfg = parseConfig(d.config);
             const isFollowing = cfg.cronEnabled;
+            // cron 健康判断：距上次运行天数 vs 频率对应天数。
+            // 仅当 cronEnabled + last_mining_at + 可识别频率齐备时计算。
+            const freqDays = freqToDays(cfg.followFrequency);
+            const daysSince = isFollowing && d.last_mining_at
+              ? Math.max(0, Math.floor((Date.now() - d.last_mining_at) / 86400000))
+              : null;
+            const isStale = daysSince != null && freqDays != null && daysSince > freqDays;
             return (
               <div key={d.id} className="hub-following-card">
                 <div className="hub-following-card-header">
@@ -116,7 +131,17 @@ function DomainFollowingSection({ isActive }: { isActive: boolean }): React.Reac
                     <span>{getString('discovery-follow-' + cfg.followFrequency)}</span>
                   )}
                   {d.last_mining_at && (
-                    <span>{getString('hub-following-last-mined')}: {formatTime(d.last_mining_at)}</span>
+                    <span>{getString('hub-following-last-mined')}: {formatDate(d.last_mining_at)}</span>
+                  )}
+                  {/* cron 健康指示：距上次运行的相对天数。超过频率周期时用警告色 + 超期标签。 */}
+                  {isFollowing && daysSince != null && freqDays != null && (
+                    <span
+                      className={isStale ? 'hub-following-card-stale' : undefined}
+                      title={isStale ? getString('hub-following-stale') : undefined}
+                    >
+                      {getString('hub-following-run-ago', { args: { days: daysSince } })}
+                      {isStale && ` · ${getString('hub-following-stale')}`}
+                    </span>
                   )}
                   {d.entityCount != null && (
                     <span>{formatCount(d.entityCount)} {getString('hub-following-entities')}</span>

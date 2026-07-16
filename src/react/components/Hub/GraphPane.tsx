@@ -36,10 +36,12 @@ import {
   domainToUnified,
   mergeLayers,
 } from './graph/adapters';
+import { getEdgeColorVar, isEdgeDashed } from './graph/nodeRender';
 import type {
   GraphLayer,
   UnifiedGraphData,
   UnifiedGraphNode,
+  UnifiedGraphEdge,
 } from './graph/unifiedGraphTypes';
 import type { HubFunc } from './hubTypes';
 
@@ -64,6 +66,41 @@ const LAYERS: LayerConfig[] = [
   { key: 'paper', labelKey: 'hub-graph-layer-paper', dotVar: 'var(--graph-node-default)' },
   { key: 'cross', labelKey: 'hub-graph-layer-cross', dotVar: 'var(--discovery-researcher)' },
 ];
+
+// ── Graph legend ───────────────────────────────────────────────────
+//
+// 图例：把各激活图层的边类型 → 颜色映射展示给用户。颜色取自 nodeRender 的
+// getEdgeColorVar（与画布渲染完全一致），虚线由 isEdgeDashed 决定。label 不
+// 引入 per-type locale（与 GraphFilterDialog 的 prettifyEdgeType 策略一致：
+// related_to → "Related To"），保持单点维护。
+interface LegendEntry {
+  type: string;
+  layer: GraphLayer;
+  directed?: boolean;
+}
+const LEGEND: Record<GraphLayer, LegendEntry[]> = {
+  concept: [
+    { type: 'extends', layer: 'concept' },
+    { type: 'uses', layer: 'concept' },
+    { type: 'contradicts', layer: 'concept' },
+    { type: 'prerequisite', layer: 'concept' },
+    { type: 'alternative_to', layer: 'concept' },
+    { type: 'related_to', layer: 'concept' },
+  ],
+  paper: [
+    { type: 'cites', layer: 'paper', directed: true },
+    { type: 'cited-by', layer: 'paper', directed: true },
+    { type: 'similar', layer: 'paper' },
+  ],
+  cross: [
+    { type: 'related', layer: 'cross' },
+  ],
+};
+
+/** edge type → 显示标签：下划线转空格 + 首字母大写（同 GraphFilterDialog） */
+function prettifyEdgeType(type: string): string {
+  return type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
 
 // ── Raw payload types（与 adapters 输入对齐） ──────────────────────
 
@@ -222,6 +259,25 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   // 数组顺序已隐含时间近度，取 top-30 即可（左栏导航密度上限）。
   const recentNodes = useMemo(() => data.nodes.slice(0, 30), [data.nodes]);
 
+  // 图例条目：按激活图层展开 LEGEND 配置。颜色/虚线取自 nodeRender，与画布一致。
+  // 构造最小 UnifiedGraphEdge（仅 layer/type/strength/directed 影响颜色），source/
+  // target 用占位值——getEdgeColorVar/isEdgeDashed 不读取它们。
+  const legendEntries = useMemo(() => LAYERS
+    .filter(cfg => activeLayers.has(cfg.key))
+    .flatMap(cfg => LEGEND[cfg.key].map(entry => {
+      const edge: UnifiedGraphEdge = {
+        source: '', target: '', layer: entry.layer,
+        type: entry.type, strength: 0.5, directed: entry.directed,
+      };
+      return {
+        type: entry.type,
+        label: prettifyEdgeType(entry.type),
+        color: getEdgeColorVar(edge),
+        dashed: isEdgeDashed(edge),
+        layer: cfg.key,
+      };
+    })), [activeLayers]);
+
   // ContextMenu items (4 secondary actions)
   const menuItems = useMemo<ContextMenuItem[]>(() => {
     if (!selectedNode) return [];
@@ -309,9 +365,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           aria-pressed={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
+          <Icon name="funnel" size={16} />
         </button>
         <button
           type="button"
@@ -385,6 +439,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           {!loading && (
             <UnifiedGraphCanvas
               data={data}
+              selectedId={selectedNodeId}
               onNodeClick={n => setSelectedNodeId(n.id)}
               dimmedNodeIds={dimmedNodeIds}
               dimmedEdgeIndices={dimmedEdgeIndices}
@@ -406,6 +461,26 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   {getString('hub-graph-empty-cta')}
                 </Button>
               </EmptyState>
+            </div>
+          )}
+          {/* 图例：当前激活图层的边颜色 → 关系类型映射。仅在有数据时显示。 */}
+          {!loading && !isEmpty && legendEntries.length > 0 && (
+            <div className="hub-graph-legend" aria-label={getString('hub-graph-legend-title')}>
+              <span className="hub-graph-legend-title">{getString('hub-graph-legend-title')}</span>
+              <div className="hub-graph-legend-items">
+                {legendEntries.map((e, i) => (
+                  <span className="hub-graph-legend-item" key={`${e.layer}-${e.type}-${i}`}>
+                    <span
+                      className="hub-graph-legend-swatch"
+                      style={{
+                        borderTopColor: e.color,
+                        borderTopStyle: e.dashed ? 'dashed' : 'solid',
+                      }}
+                    />
+                    {e.label}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -548,7 +548,6 @@ paper-graph-summary = 解析摘要
 paper-graph-total-refs = 參考文獻總數
 paper-graph-resolved-local = 本地已匹配
 paper-graph-resolved-remote = S2 已匹配
-paper-graph-relations-created = 已創建關係
 paper-graph-no-pdf = 閱讀器中未開啟 PDF
 paper-graph-no-relations = 未找到該論文的引用關係
 
@@ -1913,6 +1912,7 @@ research-export-success = 報告已匯出
 research-export-empty = 無可匯出內容
 research-export-failed = 匯出失敗
 research-start-failed = 啟動研究失敗
+research-start-no-model = 尚未設定 AI 模型，請先在設定中設定模型。
 research-cancel-failed = 取消研究失敗
 research-resume-failed = 恢復研究失敗
 research-delete-failed = 刪除研究失敗
@@ -2506,6 +2506,53 @@ lens-error-load-failed = 載入失敗
 lens-empty-no-contradictions = 目前透視暫無矛盾。
 lens-contradiction-latent = 潛在衝突
 
+# CrossDomain Pane
+cd-title = 跨領域發現
+cd-new-session = 新建工作階段
+cd-no-sessions = 暫無工作階段
+cd-session-delete-confirm = 確定要刪除這個工作階段嗎？
+cd-you = 你
+cd-compatible = 相容
+cd-incompatible = 不相容
+
+# ProblemInputView
+cd-problem-title = 描述你的技術問題
+cd-problem-hint = 用自然語言描述你遇到的技術問題。AI 將分析其結構特徵，並在其他領域尋找同構解法。
+cd-problem-placeholder = 例如：我需要偵測時序資料中的異常突變點，但資料雜訊大、突變幅度不一...
+cd-domain-label = 所屬領域（可選）
+cd-domain-placeholder = 如：生物資訊學、金融工程...
+cd-constraints-label = 限制條件（可選，每行一個）
+cd-constraints-placeholder = 如：
+Requires real-time processing
+Data size under 100MB
+Accuracy over speed
+cd-goal-label = 目標（可選）
+cd-goal-placeholder = 如：找到一個比現有方法精度高 20% 的方案
+cd-submit-btn = 開始分析
+
+# AnalysisReportView
+cd-section-problem-structure = 問題結構
+cd-section-candidates = 跨領域候選方法（{ $count } 個）
+cd-section-reasoning-chain = 推理鏈
+cd-structure-type = 結構類型: { $type }
+cd-isomorphism-score = 同構度: { $score }
+cd-migration-score = 可行性: { $score }/5
+cd-risks = 風險
+cd-references = 參考
+cd-save-entity = 儲存為實體
+cd-saved = 已儲存
+
+# DiscussionView
+cd-discussion-title = 討論
+cd-discussion-placeholder = 繼續追問分析結果...
+cd-discussion-send = 傳送
+
+# Progress
+cd-progress-abstraction = 正在分析問題結構...
+cd-progress-matching = 搜尋跨領域同構解法...
+cd-progress-assessment = 評估遷移可行性...
+cd-progress-report = 產生分析報告...
+
 leadero-hub-window =
     .title = Leadero 工作台
 hub-title = 工作台
@@ -2521,6 +2568,8 @@ hub-following-empty = 尚未關注任何領域
 hub-following-empty-desc = 在圖譜頁添加領域，或通過 Discovery 視窗建立
 hub-following-section-relation = 關注的領域將自動追蹤相關文獻和實體
 hub-following-last-mined = 上次挖掘
+hub-following-run-ago = 上次執行 { $days }天前
+hub-following-stale = 已逾期
 hub-following-entities = 個實體
 hub-following-toggle-on = 開始關注
 hub-following-toggle-off = 暫停關注
@@ -2547,6 +2596,7 @@ hub-graph-layer-cross = 跨域層
 hub-graph-layer-load-failed = { $layer } 圖層載入失敗
 hub-graph-layer-keep-one = 至少保留一個啟用圖層
 hub-graph-layers = 圖譜圖層
+hub-graph-legend-title = 圖例
 hub-graph-zoom-in = 放大
 hub-graph-zoom-out = 縮小
 hub-graph-zoom-reset = 重置縮放

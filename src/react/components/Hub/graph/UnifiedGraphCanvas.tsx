@@ -116,6 +116,8 @@ function tooltipSubtitle(node: UnifiedGraphNode): string {
 
 interface Props {
   data: UnifiedGraphData;
+  /** 当前选中节点 id（持久显示其文字标签）；不传 = 无选中 */
+  selectedId?: string | null;
   /** 节点点击回调（drag-vs-click 由 useForceGraphInteraction 消歧，250ms 延迟）。 */
   onNodeClick?: (node: UnifiedGraphNode) => void;
   /** 被过滤的节点 id（降低不透明度，不从布局移除）；不传 = 无过滤 */
@@ -124,7 +126,7 @@ interface Props {
   dimmedEdgeIndices?: Set<number>;
 }
 
-export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, dimmedEdgeIndices }: Props): React.ReactElement {
+export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimmedNodeIds, dimmedEdgeIndices }: Props): React.ReactElement {
   const { nodes, edges } = data;
   // 缺省复用空 Set，has() 恒为 false（无过滤）
   const nodeDimIds = dimmedNodeIds ?? EMPTY_STR_SET;
@@ -270,6 +272,9 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
             const shape = getNodeShape(node.data.layer);
             const color = getNodeColorVar(node.data);
             const isHov = hovered === node.id;
+            // 选中或 hover 时显示持久文字标签，避免全图标签重叠。
+            const isSel = selectedId != null && selectedId === node.id;
+            const showLabel = isHov || isSel;
             const isNb = neighborIds.has(node.id);
             const hoverDim = hovered !== null && !isHov && !isNb;
             const filterDim = nodeDimIds.has(node.id);
@@ -333,6 +338,18 @@ export default function UnifiedGraphCanvas({ data, onNodeClick, dimmedNodeIds, d
                     fillOpacity={fillOpacity}
                     style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
                   />
+                )}
+                {/* 持久文字标签：仅 hover/选中节点显示，避免全图标签重叠。
+                    文字位于节点下方（y = r + 12），font-size 10px，text-anchor middle。
+                    paint-order=stroke 给文字描白边，避免与边线/其他节点重叠时不可读。 */}
+                {showLabel && (
+                  <text
+                    y={r + 12}
+                    textAnchor="middle"
+                    className="hub-graph-node-label"
+                  >
+                    {node.data.label}
+                  </text>
                 )}
               </g>
             );

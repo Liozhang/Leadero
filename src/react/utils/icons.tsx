@@ -95,6 +95,7 @@ export const FileUpIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M15
 export const BroomIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m18 7 4 2-4 2"/><path d="m18 13 4-2-4-2"/><path d="m3 7 4 2-4 2"/><path d="m3 13 4-2-4-2"/><path d="M7 5v14"/><path d="M3 9a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2Z"/><path d="M3 15a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2Z"/></Svg>;
 export const PlayCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></Svg>;
 export const TrashCanIconSvg = TrashIconSvg;
+export const FunnelIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></Svg>;
 
 // --- Brain dashboard icons ---
 
@@ -184,6 +185,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   checkSmall: CheckSmallIconSvg,
   playFill: PlayFillIconSvg,
   stopCircle: StopCircleIconSvg,
+  funnel: FunnelIconSvg,
 };
 
 // --- Public API ---
@@ -279,3 +281,4 @@ export function ListViewIcon(p: ConvenienceProps) { return <Icon name="listView"
 export function CheckSmallIcon(p: ConvenienceProps) { return <Icon name="checkSmall" {...p} />; }
 export function PlayFillIcon(p: ConvenienceProps) { return <Icon name="playFill" {...p} />; }
 export function StopCircleIcon(p: ConvenienceProps) { return <Icon name="stopCircle" {...p} />; }
+export function FunnelIcon(p: ConvenienceProps) { return <Icon name="funnel" {...p} />; }

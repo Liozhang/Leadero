@@ -68,6 +68,10 @@
   flex-direction: column;
   min-height: 0;
 }
+/* Variant: Research task-list sidebar (semantic hook — inherits .hub-sidebar shell). */
+.leadero-root .hub-sidebar.hub-sidebar-pane-task {
+  overflow-y: auto;
+}
 /* 响应式：窄屏隐藏左栏（与 SidebarPane 的 leadero-sidebar-pane 一致），
  * 让主区全宽可用。≤1024 时也可考虑，但 research/graph 的左栏在中等宽度仍有价值。 */
 @media (max-width: 768px) {
@@ -100,19 +104,7 @@
 }
 
 /* P1 阶段侧栏无内容，用占位文本填充；P2-P5 替换为真实列表 */
-.leadero-root .hub-sidebar-placeholder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2);
-  color: var(--fill-tertiary);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
 
-.leadero-root .hub-sidebar-todo {
-  margin: 0;
-}
 
 /* ==================== Main Area ==================== */
 .leadero-root .hub-main {
@@ -124,18 +116,6 @@
 }
 
 /* ==================== Toolbar ==================== */
-.leadero-root .hub-toolbar {
-  height: var(--hub-tab-height);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--fill-quinary);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
 
 /* ==================== Content Container ==================== */
 .leadero-root .hub-content {
@@ -283,6 +263,24 @@
 .leadero-root .hub-graph-svg rect {
   stroke: var(--fill-quarternary);
   stroke-width: 1;
+}
+
+/*
+ * 节点持久文字标签（hover/选中时显示）：font-size 10px，paint-order=stroke
+ * 让白色描边先绘制再填充文字，文字在边线/节点上仍可读。
+ */
+.leadero-root .hub-graph-node-label {
+  font-size: 10px;
+  font-weight: 500;
+  fill: var(--fill-primary);
+  /* 描边用画布背景色（material-sidepane），paint-order=stroke 让描边在文字
+     下方，形成与背景同色的 halo，文字在边线/节点上仍可读。 */
+  stroke: var(--material-sidepane);
+  stroke-width: 3;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Zoom 控件组：绝对定位右上 */
@@ -518,14 +516,15 @@
   overflow-wrap: anywhere;
 }
 
-/* 使用更深的 green/red 底色（#15803d / #b91c1c）确保白字对比度达 WCAG AA 4.5:1。
-   --accent-green(#22c55e)+白字仅 2.6:1 不达标；--accent-red(#dc2626)+白字 4.4:1 临界。 */
+/* 使用更深的 green/red 底色（--accent-green-strong / --accent-red-strong）确保白字
+   对比度达 WCAG AA 4.5:1。--accent-green(#22c55e)+白字仅 2.6:1 不达标；
+   --accent-red(#dc2626)+白字 4.4:1 临界。tokens 定义在 leadero-tokens.css。 */
 .leadero-root .hub-research-notification-success {
-  background: #15803d;
+  background: var(--accent-green-strong);
 }
 
 .leadero-root .hub-research-notification-error {
-  background: #b91c1c;
+  background: var(--accent-red-strong);
 }
 
 .leadero-root .hub-research-notification-close {
@@ -555,6 +554,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
+}
+
+/*
+ * D18 骨架占位条：列表 loading 时替代裸 spinner，减少布局跳动。
+ * 高度近似一行 TaskCard，pulse 动画在两种灰阶间循环（暗色自动跟随 token）。
+ * 非完整 skeleton 系统——仅给关键列表场景用，复用性强、零依赖。
+ */
+.leadero-root .hub-skeleton-row {
+  height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--fill-quinary);
+  animation: hub-skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes hub-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .hub-skeleton-row { animation: none; }
 }
 
 /* 方法选择器（MethodSelector）容器：
@@ -626,66 +644,10 @@
   line-height: var(--leading-tight);
 }
 
-/* P3b 角标：紧贴方法名之后，弱化色 */
-.leadero-root .hub-research-method-p3b {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  font-weight: var(--font-weight-medium);
-}
 
-/* ==================== Domain Sidebar（P5：图谱左栏 Discovery 主题列表） ==================== */
-/* DomainSidebar 项：单行 name + entityCount，active 用 Graph 功能区 accent-blue
-   （与 .hub-ctx-pill / 节点高亮同色系，保持 Graph 功能区内视觉统一）。
-   ResearchTaskList 复用 TaskCard（accent-caramel），DomainSidebar 是 Graph 功能区
-   组件故走 blue；两功能区各用各的强调色，左栏风格由 sb-head/sb-list + list item
-   结构统一而非强调色统一。 */
-.leadero-root .hub-domain-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-}
 
-.leadero-root .hub-domain-item {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  transition: background var(--transition-fast), color var(--transition-fast);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
 
-.leadero-root .hub-domain-item:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
-}
 
-.leadero-root .hub-domain-item:active {
-  background: var(--fill-quarternary);
-}
-
-.leadero-root .hub-domain-item.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
-  font-weight: var(--font-weight-semibold);
-}
-
-.leadero-root .hub-domain-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-
-.leadero-root .hub-domain-count {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  flex-shrink: 0;
-}
 
 /* ==================== Stats Pane（P4a：整体复用 UsageDashboard） ==================== */
 /* hub-content 内的 pane 容器：覆盖 usage-dashboard 的 height:100vh（为独立 Usage iframe
@@ -838,6 +800,11 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   margin-bottom: var(--space-1-5);
+}
+/* cron 健康指示：距上次运行超过频率周期时用警告色高亮（与 status-warning 一致） */
+.leadero-root .hub-following-card-stale {
+  color: var(--accent-yellow-text);
+  font-weight: 600;
 }
 
 .leadero-root .hub-following-card-actions {
@@ -1027,6 +994,57 @@
 .leadero-root .hub-graph-filter-btn svg {
   width: var(--icon-base);
   height: var(--icon-base);
+}
+
+/*
+ * Graph 图例浮层：画布左下角，半透明背景 + 小字。
+ * 显示当前激活图层的边颜色 → 关系类型映射，与画布 nodeRender 配色一致。
+ * swatch 用上边框模拟线条颜色（实线/虚线），与 SVG <line> 视觉一致。
+ */
+.leadero-root .hub-graph-legend {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  z-index: var(--z-toolbar);
+  max-width: calc(100% - var(--space-4));
+  padding: var(--space-1) var(--space-1-5);
+  /* 半透明画布背景色，让图例浮在画布上方但不抢焦 */
+  background: var(--material-sidepane);
+  opacity: 0.92;
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  pointer-events: none;
+  user-select: none;
+}
+.leadero-root .hub-graph-legend-title {
+  display: block;
+  font-weight: 600;
+  color: var(--fill-tertiary);
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 10px;
+}
+.leadero-root .hub-graph-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.leadero-root .hub-graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+/* 线条样本：用上边框模拟有向/无向边（实线/虚线），宽度固定，颜色由 inline style 注入 */
+.leadero-root .hub-graph-legend-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top-width: 2px;
 }
 
 /* 弹窗：复用 discovery-form-dialog，宽度走 form-dialog-width */

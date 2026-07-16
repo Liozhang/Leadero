@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { formatDate } from '../../../utils/format';
 import { toErrorMessage } from '../../../utils/error';
 import Button from '../../ui/Button';
 import {
@@ -148,7 +149,7 @@ function BrainRecentActivity(): React.ReactElement {
           <span className="leadero-brain-activity-concept">{c.concept}</span>
           <span className="leadero-brain-activity-domain">{c.domain || '—'}</span>
           <span className="leadero-brain-activity-time">
-            {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : ''}
+            {c.createdAt ? formatDate(c.createdAt) : ''}
           </span>
         </div>
       ))}

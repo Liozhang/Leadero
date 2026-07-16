@@ -252,7 +252,13 @@ export function useResearchHub() {
         await loadSessions();
       }
     } catch (e: any) {
-      notify('error', toErrorMessage(e) || getString('research-start-failed'));
+      // C14 模型预检提示：错误信息与模型/适配器相关时，给出更具体的提示文案，
+      // 引导用户去设置配置模型，而非笼统的"启动研究失败"。
+      const rawMsg = toErrorMessage(e) || '';
+      const isModelRelated = /model|agent|adapter|not\s*configured|no\s*[\w-]*model/i.test(rawMsg);
+      notify('error', isModelRelated
+        ? (getString('research-start-no-model') || getString('research-start-failed'))
+        : (rawMsg || getString('research-start-failed')));
     }
   };
 
