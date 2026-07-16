@@ -5,7 +5,7 @@
 import React from 'react';
 import { useAtomValue } from 'jotai';
 import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../../atoms/search';
-import { formatRelativeTime } from '../../utils/locale';
+import { formatRelativeTime, getString } from '../../utils/locale';
 import { CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import ErrorBanner from '../ui/ErrorBanner';
@@ -36,14 +36,29 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
         <span>
           {matchIndex >= 0 ? `${matchIndex + 1}/${results.length}` : `${results.length} results`}
         </span>
-        <span className="search-results-close" onClick={onClose}><CloseIcon size={ICON.sm} /></span>
+        <button
+          type="button"
+          className="search-results-close"
+          onClick={onClose}
+          aria-label={getString('btn-close')}
+        >
+          <CloseIcon size={ICON.sm} />
+        </button>
       </div>
       <div className="search-results-list">
         {results.map((r, i) => (
           <div
             key={`${r.sessionId}-${r.messageId}`}
             className={`search-result-item${i === matchIndex ? ' active' : ''}`}
+            role="button"
+            tabIndex={0}
             onClick={() => onNavigate(r.messageId)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onNavigate(r.messageId);
+              }
+            }}
           >
             <div className="search-result-snippet">{r.matchSnippet}</div>
             <div className="search-result-meta">

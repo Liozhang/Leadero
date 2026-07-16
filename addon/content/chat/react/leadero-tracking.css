@@ -314,6 +314,15 @@
   border-radius: var(--card-radius);
 }
 
+/* Overview section container (used by TargetDetail) */
+.leadero-root .common-overview {
+  padding: var(--space-3) var(--space-4);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  margin-bottom: var(--space-4);
+}
+
 .leadero-root .tracking-section-title {
   margin: 0 0 var(--space-2-5);
   font-size: var(--text-sm);

@@ -178,7 +178,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     <div className="tracking-dashboard tracking-detail" data-window="">
       <div className="tracking-header">
         <Button variant="ghost" size="compact" onClick={onBack}>
-          ← {getString('btn-back')}
+          <Icon name="arrowLeft" /> {getString('btn-back')}
         </Button>
         <div className="tracking-header-title">
           {getString('tracking-title')}
@@ -231,14 +231,18 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
         <dl className="tracking-overview-grid">
           <dt>{getString('common-url')}</dt>
           <dd>
-            <button
-              type="button"
-              className="tracking-url-link"
-              onClick={handleOpenUrl}
-              title={target.lastSeenUrl || ''}
-            >
-              {target.lastSeenUrl || '—'}
-            </button>
+            {target.lastSeenUrl ? (
+              <button
+                type="button"
+                className="tracking-url-link"
+                onClick={handleOpenUrl}
+                title={target.lastSeenUrl}
+              >
+                {target.lastSeenUrl}
+              </button>
+            ) : (
+              <span className="tracking-url-link tracking-url-link-empty">—</span>
+            )}
           </dd>
 
           <dt>

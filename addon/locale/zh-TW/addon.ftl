@@ -902,6 +902,7 @@ pipeline-warning-quality-gate-failed = 品質檢查未完成（{ $detail }），
 approval-card-block = 阻止
 approval-card-allow-once = 允許一次
 approval-card-allow-session = 本次會話允許
+approval-card-auto-reject-hint = 5 分鐘內未操作將自動拒絕
 
 # Continuation Card
 continuation-card-title = 任務仍在進行中

@@ -28,6 +28,7 @@ export type FluentMessageId =
   | 'ai-pane-summarize'
   | 'approval-card-allow-once'
   | 'approval-card-allow-session'
+  | 'approval-card-auto-reject-hint'
   | 'approval-card-block'
   | 'arg-badge-fields'
   | 'arg-badge-items'

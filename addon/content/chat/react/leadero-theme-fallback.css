@@ -25,6 +25,7 @@
   --fill-quinary: #e8e4dd;
   --fill-senary: #f7f5f0;
   --material-sidepane: #ffffff;
+  --material-background: #ffffff;
   --material-mix-quarternary: rgba(0, 0, 0, 0.06);
   --accent-blue: #2ea8e5;
   --accent-green: #22c55e;
@@ -42,6 +43,7 @@
     --fill-quinary: #3a3530;
     --fill-senary: #2c2824;
     --material-sidepane: #211e1a;
+    --material-background: #211e1a;
     --material-mix-quarternary: rgba(255, 255, 255, 0.06);
     --accent-blue: #5cc4f0;
     --accent-green: #4ade80;

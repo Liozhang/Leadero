@@ -39,6 +39,7 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
   const isPaused = status === 'paused';
   const isCompleted = status === 'completed';
   const isFailed = status === 'failed';
+  const isCancelled = status === 'cancelled';
 
   return (
     <div
@@ -84,7 +85,13 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
             <span>{getString(statusLabel(status))}</span>
           </span>
         )}
-        {!isRunning && !isPaused && !isCompleted && !isFailed && (
+        {isCancelled && (
+          <span className="research-dash-task-status-cancelled">
+            <TintedIcon variant="failed" size={28}><XIconSvg size={ICON.sm} /></TintedIcon>
+            <span>{getString(statusLabel(status))}</span>
+          </span>
+        )}
+        {!isRunning && !isPaused && !isCompleted && !isFailed && !isCancelled && (
           <span className="research-dash-task-status-pending">
             <TintedIcon variant="pending" size={28}><Icon name="clock" size={16} /></TintedIcon>
           </span>

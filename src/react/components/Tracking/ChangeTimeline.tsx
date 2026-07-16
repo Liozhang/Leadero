@@ -13,6 +13,7 @@ import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
 import type { ItemChangeEvent } from '../../../types/tracking';
 
 interface Props {
@@ -26,6 +27,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // T-I1: mounted guard — prevent setState after unmount (e.g. user hits Back
   // immediately after entering the detail view).
@@ -37,6 +39,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const result = await trackRequest<{ items: ItemChangeEvent[]; total: number }>(
         'tracking.getEvents',
@@ -47,7 +50,10 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
         setEvents((prev) => page === 1 ? result.items : [...prev, ...result.items]);
         setTotal(result.total ?? 0);
       }
-    } catch { /* ignore */ }
+    } catch (e: any) {
+      if (!mountedRef.current) return;
+      setError(typeof e?.message === 'string' ? e.message : getString('tracking-load-failed'));
+    }
     if (mountedRef.current) setLoading(false);
   }, [targetId, page, maxItems]);
 
@@ -73,6 +79,17 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
     );
   }
 
+  if (error && events.length === 0) {
+    return (
+      <EmptyState>
+        <ErrorBanner message={error} />
+        <Button variant="outline" size="md" onClick={() => { setPage(1); fetchEvents(); }}>
+          {getString('btn-retry')}
+        </Button>
+      </EmptyState>
+    );
+  }
+
   if (events.length === 0) {
     return (
       <EmptyState title={getString('tracking-no-changes')} />
@@ -81,9 +98,13 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
   return (
     <div>
+      {error && <ErrorBanner message={error} className="tracking-timeline-error" />}
       <div className="tracking-timeline">
         {events.map((ev) => {
           const isUnread = !ev.read;
+          const titleText = ev.fieldChanges && ev.fieldChanges.length > 0
+            ? ev.fieldChanges.map((fc) => fc.field).join(', ')
+            : '';
           return (
             <div
               key={ev.id}
@@ -94,9 +115,9 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
               {/* Content */}
               <div className="tracking-timeline-content">
-                <div className="tracking-timeline-title">
-                  {!ev.read && <span className="tracking-unread-dot" aria-hidden />}
-                </div>
+                {titleText && (
+                  <div className="tracking-timeline-title">{titleText}</div>
+                )}
 
                 {ev.fieldChanges && ev.fieldChanges.length > 0 && (
                   <div className="tracking-timeline-desc">
@@ -106,6 +127,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
                 <div className="tracking-timeline-footer">
                   <span className="tracking-timeline-time">
+                    {isUnread && <span className="tracking-unread-dot" aria-hidden />}
                     {ev.detectedAt ? new Date(ev.detectedAt).toLocaleString() : ''}
                   </span>
                   {!ev.read && (

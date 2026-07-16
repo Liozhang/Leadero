@@ -144,6 +144,11 @@
   color: var(--accent-red);
 }
 
+.leadero-root .research-dash-task-status-cancelled {
+  color: var(--fill-tertiary);
+  opacity: 0.7;
+}
+
 .leadero-root .research-dash-task-question {
   font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
@@ -936,6 +941,7 @@
 }
 .leadero-root .research-dash-evidence-map-item {
   padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--fill-quinary);
 }
 .leadero-root .research-dash-evidence-map-item:last-child {
   border-bottom: none;

@@ -15,9 +15,8 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { researchStateAtom } from '../../atoms/research';
-import { searchMatchIndexAtom } from '../../atoms/search';
 import { messagesAtom } from '../../atoms/chat';
-import { useSetAtom, useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { useProgressEvents } from '../../hooks/useProgressEvents';
 import { useSessionManager } from '../../hooks/useSessionManager';
 import { useResearchWorkflow } from '../../hooks/useResearchWorkflow';
@@ -83,7 +82,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
   useProgressEvents(sm?.activeSession ?? '');
 
   const messages = useAtomValue(messagesAtom);
-  const setMatchIndex = useSetAtom(searchMatchIndexAtom);
 
   // Don't render until API is ready
   if (!sm) return null;
@@ -171,7 +169,7 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
       {/* Search overlay */}
       {sm.showSearch && (
         <div className="leadero-search-overlay">
-          <SearchBar onSearch={sm.handleSearch} onNavigate={(i) => setMatchIndex(i)} onClose={sm.closeSearch} />
+          <SearchBar onSearch={sm.handleSearch} onClose={sm.closeSearch} />
           <SearchResults
             onNavigate={sm.handleSearchNavigate}
             onClose={sm.closeSearch}

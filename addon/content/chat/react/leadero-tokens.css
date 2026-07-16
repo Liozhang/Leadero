@@ -185,6 +185,7 @@
   /* ── Accent green ── */
   --accent-green: var(--color-green-500);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
+  --accent-green-dark: #15803d;
 
   /* ── Accent yellow ── */
   --accent-yellow: var(--color-amber-500);

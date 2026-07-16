@@ -20,6 +20,7 @@ export interface ApprovalCardProps {
 export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardProps) {
   const [submitting, setSubmitting] = useState(false);
   const [clickedBtn, setClickedBtn] = useState<ApprovalDecision | null>(null);
+  const [remaining, setRemaining] = useState(300);
 
   const handleDecision = useCallback((decision: ApprovalDecision) => {
     if (submitting) return;
@@ -28,13 +29,20 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
     onDecision(decision);
   }, [submitting, onDecision]);
 
-  // 5-minute auto-timeout
+  // 5-minute auto-timeout with live countdown
   useEffect(() => {
+    const interval = setInterval(() => {
+      setRemaining((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    if ((interval as any).unref) (interval as any).unref();
     const timeout = setTimeout(() => {
       onDecision('block');
     }, 300000);
     if ((timeout as any).unref) (timeout as any).unref();
-    return () => clearTimeout(timeout);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
   }, [onDecision]);
 
   const buttons: Array<{ label: string; value: ApprovalDecision; variant: 'solid'; tone?: 'danger' | 'success'; icon: React.ReactElement }> = [
@@ -42,6 +50,10 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
     { label: getString('approval-card-allow-once'), value: 'allow_once', variant: 'solid', icon: <CheckCircleIcon size={ICON.base} /> },
     { label: getString('approval-card-allow-session'), value: 'allow_session', variant: 'solid', tone: 'success', icon: <ShieldCheckIcon size={ICON.base} /> },
   ];
+
+  const mm = Math.floor(remaining / 60);
+  const ss = String(remaining % 60).padStart(2, '0');
+  const countdown = `${mm}:${ss}`;
 
   return (
     <div className="approval-card" id="approval-card-active">
@@ -62,6 +74,9 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
             {btn.label}
           </Button>
         ))}
+      </div>
+      <div className="approval-card-auto-hint">
+        {getString('approval-card-auto-reject-hint')} ({countdown})
       </div>
     </div>
   );

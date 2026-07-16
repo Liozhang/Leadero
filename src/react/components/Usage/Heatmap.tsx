@@ -177,7 +177,7 @@ const Heatmap = React.memo(function Heatmap({
               key={level}
               className="usage-heatmap-legend-cell"
               style={{
-                background: level === 0 ? 'var(--fill-senary)' : color,
+                background: level === 0 ? 'var(--fill-quinary)' : color,
                 opacity: level === 0 ? 1 : level * 0.25 || 0.25,
               }}
             />

@@ -4,7 +4,7 @@
 
 import React, { useState, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { searchQueryAtom, searchResultsAtom, searchMatchIndexAtom } from '../../atoms/search';
+import { searchQueryAtom } from '../../atoms/search';
 import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
@@ -13,15 +13,12 @@ import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
 
 export interface SearchBarProps {
   onSearch: (query: string) => void;
-  onNavigate: (index: number) => void;
   onClose?: () => void;
 }
 
 export function SearchBar({ onSearch, onClose }: SearchBarProps) {
   const query = useAtomValue(searchQueryAtom);
   const setQuery = useSetAtom(searchQueryAtom);
-  const _results = useAtomValue(searchResultsAtom);
-  const _matchIndex = useAtomValue(searchMatchIndexAtom);
   const { history, add, remove, clear } = useSearchHistory();
   const [showHistory, setShowHistory] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -75,9 +72,15 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
   return (
     <div className="search-bar">
       {onClose && (
-        <span className="search-bar-back" onClick={onClose} title={getString('search-back-to-chat')}>
+        <button
+          type="button"
+          className="search-bar-back"
+          onClick={onClose}
+          title={getString('search-back-to-chat')}
+          aria-label={getString('search-back-to-chat')}
+        >
           <ArrowLeftIcon size={ICON.lg} />
-        </span>
+        </button>
       )}
       <form onSubmit={handleSubmit}>
         <SearchIcon size={ICON.base} className="search-bar-icon" />
@@ -94,9 +97,14 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
           placeholder={getString('search-placeholder')}
         />
         {query && (
-          <span className="search-bar-clear" onClick={() => { setQuery(''); setShowHistory(true); }}>
+          <button
+            type="button"
+            className="search-bar-clear"
+            onClick={() => { setQuery(''); setShowHistory(true); inputRef.current?.focus(); }}
+            aria-label={getString('search-clear')}
+          >
             <CloseIcon size={ICON.sm} />
-          </span>
+          </button>
         )}
       </form>
 
@@ -104,19 +112,38 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
         <div className="search-history-dropdown">
           <div className="search-history-header">
             <span>{getString('search-recent')}</span>
-            <span className="search-history-clear" onClick={clear}>{getString('search-clear')}</span>
+            <button
+              type="button"
+              className="search-history-clear"
+              onClick={clear}
+            >
+              {getString('search-clear')}
+            </button>
           </div>
           {history.map((entry) => (
             <div
               key={entry.query}
               className="search-history-item"
+              role="button"
+              tabIndex={0}
               onClick={() => handleHistorySelect(entry.query)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleHistorySelect(entry.query);
+                }
+              }}
             >
               <SearchIcon size={ICON.sm} />
               <span>{entry.query}</span>
-              <span className="search-history-remove" onClick={(e) => { e.stopPropagation(); remove(entry.query); }}>
+              <button
+                type="button"
+                className="search-history-remove"
+                aria-label={getString('search-clear')}
+                onClick={(e) => { e.stopPropagation(); remove(entry.query); }}
+              >
                 <CloseIcon size={ICON.xs} />
-              </span>
+              </button>
             </div>
           ))}
         </div>

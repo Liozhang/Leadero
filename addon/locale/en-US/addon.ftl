@@ -1002,6 +1002,7 @@ pipeline-warning-quality-gate-failed = Quality gate evaluation incomplete ({ $de
 approval-card-block = Block
 approval-card-allow-once = Allow Once
 approval-card-allow-session = Allow for Session
+approval-card-auto-reject-hint = Auto-rejected in 5 minutes if no action
 
 # Continuation Card
 continuation-card-title = Task Still Running

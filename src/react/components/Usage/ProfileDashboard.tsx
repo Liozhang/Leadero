@@ -154,7 +154,7 @@ export function ProfileDashboard(): React.ReactElement {
       {clearConfirmOpen && (
         <div className="profile-error-card profile-confirm-card" role="alertdialog">
           <div className="profile-error-text">{getString('profile-clear-confirm')}</div>
-          <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
             <Button size="md" variant="outline" onClick={handleClearConfirm}>{getString('profile-btn-clear')}</Button>
             <Button size="md" variant="outline" onClick={() => setClearConfirmOpen(false)}>{getString('btn-cancel')}</Button>
           </div>

@@ -53,6 +53,13 @@
 .leadero-root .approval-card-actions {
   display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end;
 }
+.leadero-root .approval-card-auto-hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 /* ==================== Chevron Toggle ==================== */
 .leadero-root .chevron-toggle {
   transition: transform var(--transition-normal);

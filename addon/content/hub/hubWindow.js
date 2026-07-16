@@ -21,7 +21,7 @@ function injectThemeVars(iframeDoc) {
       '--fill-primary', '--fill-secondary', '--fill-tertiary',
       '--fill-quarternary', '--fill-quinary', '--fill-senary',
       // Surface tokens
-      '--material-sidepane', '--material-mix-quarternary', '--material-mix-quinary',
+      '--material-sidepane', '--material-background', '--material-mix-quarternary', '--material-mix-quinary',
       // Accent colors (injected values override @media overrides in leadero-tokens.css)
       '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
       '--accent-orange', '--accent-teal', '--accent-purple',
