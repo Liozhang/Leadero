@@ -191,9 +191,9 @@
   /* ── Accent green ── */
   --accent-green: var(--color-green-500);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
+  /* Stronger green for solid backgrounds with white text (WCAG AA 4.5:1).
+     --accent-green (#22c55e) only reaches 2.6:1 on white. */
   --accent-green-dark: #15803d;
-  /* Stronger green for solid backgrounds with white text (WCAG AA). */
-  --accent-green-strong: #15803d;
 
   /* ── Accent yellow ── */
   --accent-yellow: var(--color-amber-500);
@@ -377,7 +377,9 @@
   --input-padding: var(--space-2) var(--space-2-5);
 
   /* ── Cards ── */
-  --card-bg: var(--fill-senary);
+  /* card-bg uses material-sidepane (lightest surface) so cards float above
+     the page background (fill-senary / hub-page-bg). */
+  --card-bg: var(--material-sidepane);
   --card-border: var(--fill-quinary);
   --card-radius: var(--radius-md);
   --card-padding: var(--space-4);
@@ -521,7 +523,6 @@
   --dash-detail-min-width: 240px;
 
   /* ── Component layout helpers ── */
-  --padding-btn-compact: var(--btn-padding-compact);
   --input-float-reserve: 92px;
   --indent-tool-icon: 28px;
   --nested-timeline-indent: var(--indent-tool-icon);
@@ -543,13 +544,10 @@
   --hub-legend-swatch-width: var(--icon-md);  /* legend line sample width */
   --hub-legend-swatch-stroke: var(--stroke-edge); /* legend line sample border */
 
-  /* ── Hub page background hierarchy ── */
-  /* Hub page bg is slightly deeper than card bg, so cards visually float.
-     --card-bg stays var(--fill-senary); Hub overrides page bg to the next
-     deeper tier, and cards use --material-sidepane (the lightest surface). */
+  /* ── Hub page background ── */
+  /* Hub page bg is fill-senary (deeper tier). Cards use --card-bg
+     (= material-sidepane, lightest) so they visually float. */
   --hub-page-bg: var(--fill-senary);
-  --hub-card-bg: var(--material-sidepane);
-  --hub-card-border: var(--fill-quinary);
 }
 
 /* ==================== Window Sizing ==================== */

@@ -59,7 +59,7 @@
 .leadero-root .leadero-brain-concept-level {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-bold);
-  padding: var(--padding-btn-compact);
+  padding: var(--btn-padding-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
@@ -75,7 +75,7 @@
 .leadero-root .cm-type {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  padding: var(--padding-btn-compact);
+  padding: var(--btn-padding-compact);
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
@@ -98,7 +98,7 @@
 @media (prefers-color-scheme: dark) {
   .leadero-root .leadero-brain-concept-type,
   .leadero-root .cm-type {
-    color: #f1f5f9;
+    color: var(--text-on-accent-high);
   }
 }
 
