@@ -103,12 +103,6 @@ export function BrainOverview({
         onSetProgress={onSetExtractionProgress}
         onSetResult={onSetExtractionResult}
       />
-
-      <div className="leadero-brain-cta-area">
-        <Button size="md" variant="solid" onClick={() => onNavigate('concepts')}>
-          {getString('brain-browse-all')}
-        </Button>
-      </div>
     </>
   );
 }

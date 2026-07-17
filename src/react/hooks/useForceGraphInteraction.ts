@@ -196,7 +196,7 @@ export function useForceGraphInteraction<
     mouseDownPos.current = { x: e.clientX, y: e.clientY };
     const node = nodesRef.current.find(n => n.id === id);
     if (node) { node.fx = node.x; node.fy = node.y; }
-    simRef.current?.alphaTarget(0.3).restart();
+    simRef.current?.alphaTarget(0).alpha(0.3).restart();
     setDragging(id);
   }, [nodesRef, simRef]);
 
@@ -211,6 +211,7 @@ export function useForceGraphInteraction<
         node.fx += dx / transform.k;
         node.fy += dy / transform.k;
       }
+      simRef.current?.alpha(0.3).restart();
       onDragTickRef.current();
     } else if (isPanning.current) {
       setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));

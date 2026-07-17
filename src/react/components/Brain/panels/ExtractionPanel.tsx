@@ -134,22 +134,6 @@ export function ExtractionPanel({
       )}
       <div className="leadero-brain-extraction-header">
         <h3>{getString('brain-extraction-title')}</h3>
-        {isRunning ? (
-          <Button size="md" variant="outline" tone="danger" onClick={handleCancel}>
-            <StopCircleIconSvg size={ICON.sm} />
-            {getString('action-stop')}
-          </Button>
-        ) : (
-          <Button
-            size="md"
-            variant="solid"
-            onClick={handleStart}
-            disabled={mode === 'collections' && selectedIds.size === 0}
-          >
-            <PlayFillIconSvg size={ICON.sm} />
-            {getString('brain-extraction-start')}
-          </Button>
-        )}
       </div>
 
       <div className="leadero-brain-extraction-modes">
@@ -213,6 +197,25 @@ export function ExtractionPanel({
           )}
         </div>
       )}
+
+      <div className="leadero-brain-extraction-actions">
+        {isRunning ? (
+          <Button size="md" variant="outline" tone="danger" onClick={handleCancel}>
+            <StopCircleIconSvg size={ICON.sm} />
+            {getString('action-stop')}
+          </Button>
+        ) : (
+          <Button
+            size="md"
+            variant="solid"
+            onClick={handleStart}
+            disabled={mode === 'collections' && selectedIds.size === 0}
+          >
+            <PlayFillIconSvg size={ICON.sm} />
+            {getString('brain-extraction-start')}
+          </Button>
+        )}
+      </div>
 
       {(isRunning || status === 'complete') && (
         <div className="leadero-brain-extraction-progress">

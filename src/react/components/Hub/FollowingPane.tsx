@@ -106,7 +106,7 @@ function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean;
         <div className="hub-following-empty">
           <p className="hub-following-empty-text">{getString('hub-following-empty')}</p>
           <p className="hub-following-empty-desc">{getString('hub-following-empty-desc')}</p>
-          <Button variant="outline" size="md" onClick={() => onSwitchFunc?.('graph')}>
+          <Button variant="solid" size="md" onClick={() => onSwitchFunc?.('graph')}>
             {getString('hub-following-empty-cta')}
           </Button>
         </div>
@@ -177,12 +177,12 @@ function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean;
 
 // ── Main FollowingPane ──────────────────────────────────
 
-const FOLLOWING_TABS: TabConfig[] = [
-  { id: 'domain', label: getString('hub-following-domains') },
-  { id: 'item', label: getString('hub-following-tracking') },
-];
-
 export function FollowingPane({ isActive = true, onSwitchFunc }: { isActive?: boolean; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
+  // Defer getString to render time (module-level call may run before locale init)
+  const FOLLOWING_TABS: TabConfig[] = [
+    { id: 'domain', label: getString('hub-following-domains') },
+    { id: 'item', label: getString('hub-following-tracking') },
+  ];
   const [activeTab, setActiveTab] = useState<FollowingTab>('domain');
 
   // keep-alive：子 tab lazy mount + display 切换，保留 TrackingDashboard 状态
