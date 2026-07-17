@@ -36,6 +36,8 @@ import { registerItemTreeColumns } from "../modules/itemTree";
 import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
+import { zoteroPdfRasterizer, disposeRasterizer } from "../core/pdf/translation/ZoteroPdfRasterizer";
+import { DocLayoutOnnxDetector } from "../core/pdf/layout/DocLayoutOnnxDetector";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
@@ -576,6 +578,15 @@ export async function servicesInit(): Promise<void> {
   (_globalThis as any).addon.attachmentDedupe = {
     scanDuplicatePdfsInItem,
     executeDedupePlan,
+  };
+
+  // Expose PDF translation pipeline pieces for test access (Zotero.Leadero.pdfTranslation).
+  // The rasterizer + detector are the Zotero-integration-critical pieces verified by
+  // test/rasterize-zotero-integration.spec.js (pdf.js render under SpiderMonkey).
+  (_globalThis as any).addon.pdfTranslation = {
+    zoteroPdfRasterizer,
+    disposeRasterizer,
+    DocLayoutOnnxDetector,
   };
 
   // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)

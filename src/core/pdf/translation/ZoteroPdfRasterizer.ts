@@ -2,187 +2,172 @@
  * ZoteroPdfRasterizer — Production PageRasterizer for Zotero.
  *
  * Rasterizes a PDF page to RGB pixels so DocLayout-YOLO can run layout detection.
- * This is the missing production piece referenced by translatePdfLayout.ts's
- * PageRasterizer (Phase 1-2 tests used a PyMuPDF stub; this is the real Zotero impl).
  *
- * ── Why an off-screen iframe? ──
- * Zotero's plugin script runs in a XUL window whose `document` is a XUL document.
- * pdf.js `page.render()` needs a real `CanvasRenderingContext2D`, and HTML canvas
- * is unreliable on a XUL document. The fix is the same pattern DiagramRenderer.ts
- * uses for mermaid: create an XHTML off-screen iframe (a live HTML environment),
- * and create the canvas inside *its* contentDocument. Because this iframe is
- * created by privileged JS with the XHTML namespace, it lives in the privileged
- * realm — no XPCNativeWrapper / wrappedJSObject complications (unlike the reader
- * content iframe, which is a different realm).
+ * ── Why reuse the reader's pdf.js (not import our own)? ──
+ * Phase 2 first tried path C (off-screen XHTML iframe + our own PdfJsEngine import).
+ * Real-Zotero testing (2026-07-17) disproved it: pdf.js's main AND legacy bundles
+ * reference `DOMMatrix` at module init (`new DOMMatrix(...)`, `multiplyByDOMMatrix`),
+ * and Zotero's SpiderMonkey main thread (XUL/privileged realm) does NOT provide
+ * DOMMatrix. So `import("pdfjs-dist")` throws `ReferenceError: DOMMatrix is not
+ * defined` before any rendering happens. The off-screen iframe shares the same
+ * privileged realm, so it lacks DOMMatrix too — canvas works there, but pdf.js init
+ * does not. (See research doc §12.12 + .scaffold/rasterize-diag.txt.)
  *
- * ── Document reuse ──
- * The PDF is loaded via PdfJsEngine (fake-worker mode, LRU-cached), so repeated
- * rasterization of the same attachment reuses the loaded doc. The canvas/iframe
- * is reused across calls too — created lazily on first rasterize and disposed
- * with dispose().
+ * The reader's content iframe, however, IS a standard HTML realm with the full Web
+ * API (including DOMMatrix), and Zotero has already successfully loaded pdf.js
+ * there as `PDFViewerApplication`. So we reuse that live pdf.js instance: reach into
+ * the reader's wrappedJSObject, get its pdfDocument, render the page into a canvas
+ * created IN the reader realm, and read back pixels.
  *
- * ── Verification status ──
- * pdf.js `page.render()` working under Zotero SpiderMonkey is the one untested
- * integration point flagged in research doc §13.4. This file compiles and the
- * logic mirrors DiagramRenderer's proven iframe pattern, but end-to-end
- * "render → getImageData → detect" must be confirmed via `zotero-plugin test`
- * (see test/rasterize-zotero-integration.spec.js). Node/vitest cannot validate
- * this path because it needs Zotero's document + pdf.js DOM.
+ * ── Cross-realm mechanics ──
+ * The render function must execute inside the reader content realm (where pdf.js +
+ * DOMMatrix live). We inject it via ChromeUtils.exportFunction onto the reader's
+ * window, call it, and let the structured-clone of the returned Uint8Array cross
+ * back to the privileged realm automatically. This mirrors how zotero-hjfy-split-
+ * reader reaches PDFViewerApplication (splitView.ts:2557-2571) and how Leadero's
+ * useReaderTextSelection accesses _iframeWindow.
+ *
+ * ── Constraint ──
+ * Requires the PDF to be open in a reader tab. Caller must ensure the reader is
+ * open (Zotero.Reader.open + wait) before invoking. Background/batch translation of
+ * a non-open PDF would need to open it first.
  *
  * @module core/pdf/translation/ZoteroPdfRasterizer
  */
 
-import { loadDocument, getPage } from "../PdfJsEngine";
 import type { PageRasterizer } from "./translatePdfLayout";
 
-// ─── Off-screen canvas host (shared across rasterize calls) ──────────
-
-interface IframeHost {
-  iframe: HTMLIFrameElement;
-  doc: Document;
-  win: Window;
-}
-
-let hostPromise: Promise<IframeHost | null> | null = null;
+// ─── Reader access (mirrors useReaderTextSelection.ts:81 + splitView.ts:2557) ──
 
 /**
- * Lazily create (and cache) the off-screen XHTML iframe that hosts our canvas.
- * Mirrors DiagramRenderer._initialize (DiagramRenderer.ts:63-122): off-screen
- * positioning (NOT display:none, to keep layout live), about:blank src.
+ * Find the reader instance for a given attachment. Searches Zotero.Reader._readers
+ * for one whose underlying item matches attachmentId.
  */
-async function getIframeHost(): Promise<IframeHost | null> {
-  if (hostPromise) return hostPromise;
-
-  hostPromise = (async () => {
-    // Zotero's main window document (XUL). Fall back to any document we can find.
-    const parentDoc =
-      (typeof Zotero !== "undefined" && (Zotero as any).getMainWindow?.()?.document) ||
-      (typeof document !== "undefined" ? document : null);
-    if (!parentDoc) return null;
-
-    const root = parentDoc.documentElement || parentDoc.body;
-    if (!root) return null;
-
-    const iframe = parentDoc.createElementNS(
-      "http://www.w3.org/1999/xhtml",
-      "iframe",
-    ) as HTMLIFrameElement;
-    iframe.setAttribute("src", "about:blank");
-    iframe.setAttribute("id", "leadero-pdf-rasterizer");
-    // Off-screen but laid out (display:none would break canvas measurement).
-    iframe.style.cssText =
-      "position:absolute;top:-9999px;left:-9999px;width:1200px;height:1600px;border:none;";
-    root.appendChild(iframe);
-
-    // Wait for the about:blank iframe to be ready.
-    await new Promise<void>((resolve) => {
-      if (iframe.contentDocument && iframe.contentDocument.readyState) {
-        resolve();
-        return;
-      }
-      iframe.addEventListener("load", () => resolve(), { once: true });
-    });
-
-    const doc = iframe.contentDocument;
-    const win = iframe.contentWindow;
-    if (!doc || !win) return null;
-
-    return { iframe, doc, win };
-  })();
-
-  return hostPromise;
+function findReaderForAttachment(attachmentId: number): any {
+  const readers = (Zotero as any).Reader?.getReaders?.() ||
+    (Zotero as any).Reader?._readers ||
+    [];
+  for (const r of readers) {
+    try {
+      // Reader instances expose the attachment item id via _itemID / itemID / _attachmentId
+      const id = r._itemID ?? r.itemID ?? r._attachmentId ?? r.attachmentID;
+      if (id === attachmentId) return r;
+    } catch {
+      /* skip */
+    }
+  }
+  return null;
 }
+
+/**
+ * Get the reader iframe's contentWindow (content realm), unwrapped so we can use
+ * its real properties (PDFViewerApplication etc.).
+ */
+function getReaderIframeWin(reader: any): any {
+  const internal = reader?._internalReader ?? reader;
+  const primaryView = internal?._primaryView;
+  const iframe = primaryView?._iframe ?? primaryView?._iframeWindow;
+  const iframeWin = iframe?.contentWindow ?? iframe;
+  if (!iframeWin) return null;
+  // Unwrap XPCNativeWrapper to access content-realm globals directly.
+  return iframeWin.wrappedJSObject || iframeWin;
+}
+
+// ─── The render function injected into the reader realm ──
+//
+// Defined as a string so it can be evaluated inside the reader's contentWindow,
+// where pdf.js + DOMMatrix + canvas all exist. It uses the live PDFViewerApplication
+// to fetch the page, renders into a fresh canvas, and returns {rgb, width, height}
+// as plain structured-cloneable data.
+const RENDER_FN_SOURCE = `
+(function(pageNum, targetWidth) {
+  const app = window.PDFViewerApplication;
+  if (!app || !app.pdfViewer) {
+    throw new Error("PDFViewerApplication not ready in reader iframe");
+  }
+  const pdfDocument = app.pdfViewer.pdfDocument || (app.pdfDocument);
+  if (!pdfDocument) {
+    throw new Error("reader has no pdfDocument loaded");
+  }
+  return pdfDocument.getPage(pageNum).then(function(page) {
+    const baseVp = page.getViewport({ scale: 1 });
+    const scale = targetWidth / baseVp.width;
+    const viewport = page.getViewport({ scale: scale });
+    const w = Math.floor(viewport.width);
+    const h = Math.floor(viewport.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function() {
+      const imageData = ctx.getImageData(0, 0, w, h).data;
+      // Drop alpha: RGBA → RGB
+      const rgb = new Uint8Array(w * h * 3);
+      for (let i = 0, j = 0; i < imageData.length; i += 4, j += 3) {
+        rgb[j] = imageData[i];
+        rgb[j + 1] = imageData[i + 1];
+        rgb[j + 2] = imageData[i + 2];
+      }
+      return { rgb: rgb, width: w, height: h };
+    });
+  });
+})
+`;
 
 // ─── Public API ──────────────────────────────────────────────────────
 
 /**
- * Production rasterizer: loads the attachment's PDF via PdfJsEngine, renders the
- * requested page into an off-screen canvas, returns RGB pixels for DocLayout-YOLO.
+ * Production rasterizer: reuse the reader's live pdf.js to render a page.
  *
- * Conforms to PageRasterizer (translatePdfLayout.ts:43). Inject into
- * translatePdfPage({ rasterizePage: zoteroPdfRasterizer, ... }).
+ * Conforms to PageRasterizer (translatePdfLayout.ts:43). Requires the PDF to be
+ * open in a reader tab (caller ensures via Zotero.Reader.open + wait).
  */
 export const zoteroPdfRasterizer: PageRasterizer = async ({
   attachmentId,
   pageNum,
   targetWidth,
 }) => {
-  const host = await getIframeHost();
-  if (!host) {
+  const reader = findReaderForAttachment(attachmentId);
+  if (!reader) {
     throw new Error(
-      "ZoteroPdfRasterizer: no document available to host a canvas (not running in Zotero?)",
+      `ZoteroPdfRasterizer: no open reader for attachment ${attachmentId}. ` +
+        `Open it in the reader first (Zotero.Reader.open).`,
     );
   }
 
-  // Load + get page (PdfJsEngine caches the doc across calls).
-  const doc = await loadDocument(attachmentId);
-  const page = await getPage(doc, pageNum);
-
-  // Compute viewport at the target pixel width. scale = targetWidth / naturalWidth.
-  const baseViewport = page.getViewport({ scale: 1 });
-  const scale = targetWidth / baseViewport.width;
-  const viewport = page.getViewport({ scale });
-
-  const width = Math.floor(viewport.width);
-  const height = Math.floor(viewport.height);
-
-  // Create (or reuse) a canvas sized to the page.
-  let canvas = host.doc.getElementById(
-    "leadero-raster-canvas",
-  ) as HTMLCanvasElement | null;
-  if (!canvas) {
-    canvas = host.doc.createElement("canvas");
-    canvas.id = "leadero-raster-canvas";
-    host.doc.body?.appendChild(canvas);
-  }
-  canvas.width = width;
-  canvas.height = height;
-
-  // zotero-types declares getContext as returning nsISupports (XUL document quirk).
-  // Inside an XHTML iframe the real value is a standard CanvasRenderingContext2D —
-  // assert through any to use the standard canvas API.
-  const ctx = canvas.getContext("2d", { willReadFrequently: true }) as any;
-  if (!ctx) {
-    throw new Error("ZoteroPdfRasterizer: failed to get 2d canvas context");
+  const iframeWin = getReaderIframeWin(reader);
+  if (!iframeWin) {
+    throw new Error("ZoteroPdfRasterizer: reader has no iframe contentWindow");
   }
 
-  // White background (PDFs default to transparent → white paper).
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, width, height);
-
-  // Render. pdf.js returns a RenderTask; await its .promise.
-  const renderTask = page.render({ canvasContext: ctx, viewport });
-  await renderTask.promise;
-
-  // Extract RGB (drop alpha). getImageData returns RGBA Uint8ClampedArray.
-  const imageData = ctx.getImageData(0, 0, width, height) as ImageData;
-  const rgba = imageData.data;
-  const rgb = new Uint8Array(width * height * 3);
-  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-    rgb[j] = rgba[i];
-    rgb[j + 1] = rgba[i + 1];
-    rgb[j + 2] = rgba[i + 2];
+  // Evaluate the render fn inside the reader content realm so it picks up that
+  // realm's DOMMatrix, canvas, and the live PDFViewerApplication. Using the
+  // unwrapped window's Function constructor keeps execution in the content realm.
+  const factory = iframeWin.eval(RENDER_FN_SOURCE);
+  if (typeof factory !== "function") {
+    throw new Error("ZoteroPdfRasterizer: failed to define render fn in reader realm");
   }
 
-  return { rgb, width, height };
+  // Call it — the returned promise resolves in the content realm; awaiting it from
+  // privileged JS works because Promise is cross-realm compatible. The Uint8Array
+  // in the result structurally-clones back automatically.
+  const result: any = await factory.call(iframeWin, pageNum, targetWidth);
+  if (!result || !result.rgb) {
+    throw new Error("ZoteroPdfRasterizer: reader render returned no pixels");
+  }
+
+  // Copy into a privileged-realm Uint8Array to be safe (avoid lingering content-
+  // realm typed-array wrappers in downstream code).
+  const rgb = new Uint8Array(result.rgb);
+  return { rgb, width: result.width, height: result.height };
 };
 
 /**
- * Tear down the off-screen iframe. Call when translation work is done (e.g. on
- * plugin shutdown) to release the hidden canvas/iframe. Safe to call multiple
- * times; subsequent rasterize calls will recreate the host lazily.
+ * No-op kept for API compatibility (the previous iframe-based impl needed teardown;
+ * this impl borrows the reader's iframe and doesn't own one to dispose).
  */
 export function disposeRasterizer(): void {
-  if (hostPromise) {
-    hostPromise.then((host) => {
-      if (host) {
-        try {
-          host.iframe.remove();
-        } catch {
-          /* best-effort */
-        }
-      }
-    });
-    hostPromise = null;
-  }
+  /* nothing to dispose — reader iframe is owned by Zotero */
 }

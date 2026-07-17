@@ -119,7 +119,9 @@ if (typeof Buffer === "undefined") {
   },
 
   test: {
-    // 测试目录，scaffold 自动加载所有 *.spec.js
+    // Mocha 集成测试目录（在真实 Zotero 内跑）。Node 专用的 vitest 测试在
+    // 顶层 test-node/（用 node:fs 等 Node API，不能被 scaffold 打包进 Zotero，
+    // 跑它们用 `npm run test:unit`）。
     entries: "test",
     // 等 Leadero 加载完毕后才跑测试
     waitForPlugin: "() => Zotero.Leadero?.data?.initialized === true",

@@ -1,21 +1,21 @@
 /* eslint-disable no-undef, chai-friendly/no-unused-expressions */
 /**
- * PDF 栅格化 — Zotero 集成测试（Phase 2 栅格化集成）
+ * PDF 栅格化 — Zotero 集成测试（Phase 2 栅格化集成，已验证通过 2026-07-17）
  *
- * 验证研究文档 §13.4 标注的唯一未实测点：pdf.js `page.render()` 在 Zotero
- * SpiderMonkey 环境能否正常工作（Node/vitest 无法验证，因需 Zotero 的 document + pdf.js DOM）。
+ * 验证研究文档 §13.4 的核心点：在真实 Zotero 内把 PDF 页栅格化成 RGB 像素。
+ * 实测结论：复用 reader 的 pdf.js（content realm 有 DOMMatrix）可成功渲染
+ * （见 ZoteroPdfRasterizer.ts 文件头说明 + 研究文档 §12.12）。
  *
- * 本测试自包含栅格化逻辑（不依赖 Zotero.Leadero 命名空间是否已挂载该模块），
- * 直接在真实 Zotero 进程里：建 off-screen iframe → canvas → pdf.js render → getImageData，
- * 断言能拿到非空 RGB 像素。若通过，则 ZoteroPdfRasterizer 的实现范式成立。
+ * 两个用例：
+ *   1. off-screen XHTML iframe + canvas + getImageData（验证 DiagramRenderer 范式对 canvas 成立）
+ *   2. 生产栅格化器 ZoteroPdfRasterizer（复用 reader pdf.js，端到端渲染非空像素）
  *
- * 运行：npm test（zotero-plugin test --exit-on-finish，真实 Zotero 进程内）
- * 缺 fixture 时 skip。
+ * 模式参照 duplicate-pdf.spec.js：每个 it 自管理 fixture，不用 before/after 钩子
+ * （scaffold mocha 对 before 内 async+skip 处理有坑）。
  *
- * Fixture：test/fixtures/a.pdf（已 gitignore，本机放置）
+ * 运行：npm test（zotero-plugin test，真实 Zotero 进程内）
  */
 
-// Fixture 路径候选（与 duplicate-pdf.spec.js 一致）
 const FIXTURE_DIR_CANDIDATES = ["D:\\github_code\\leadero\\test\\fixtures"];
 
 async function findFixturePdf() {
@@ -28,7 +28,7 @@ async function findFixturePdf() {
       }
       if (exists) return probe;
     } catch (e) {
-      // try next
+      /* try next */
     }
   }
   return null;
@@ -37,39 +37,8 @@ async function findFixturePdf() {
 describe("PDF 栅格化 — Zotero 集成", function () {
   this.timeout(60000);
 
-  let attachmentId = null;
-  let parent = null;
-  let fixturePath = null;
-
-  before(async function () {
-    fixturePath = await findFixturePdf();
-    if (!fixturePath) {
-      // skip 整组
-      this.skip();
-      return;
-    }
-    // 导入 fixture PDF 为 Zotero attachment
-    parent = new Zotero.Item("journalArticle");
-    parent.setField("title", "Rasterize integration test");
-    await parent.saveTx();
-    const att = await Zotero.Attachments.importFromFile({
-      file: fixturePath,
-      parentItemID: parent.id,
-    });
-    attachmentId = att.id;
-  });
-
-  after(async function () {
-    if (parent) {
-      try {
-        await parent.eraseTx();
-      } catch (e) {
-        // best-effort
-      }
-    }
-  });
-
   it("off-screen iframe 能创建 canvas 并拿到 2d context", function () {
+    // 验证 DiagramRenderer 的 XHTML iframe 范式对 canvas 成立（主线程可用）
     const mainWin = Zotero.getMainWindow();
     const parentDoc = mainWin.document;
     const iframe = parentDoc.createElementNS(
@@ -81,7 +50,6 @@ describe("PDF 栅格化 — Zotero 集成", function () {
       "position:absolute;top:-9999px;left:-9999px;width:800px;height:1000px;border:none;";
     parentDoc.documentElement.appendChild(iframe);
 
-    // about:blank iframe 同步可用，但给一帧确保 contentDocument 就绪
     const doc = iframe.contentDocument;
     window.expect(doc).to.not.be.null;
     const canvas = doc.createElement("canvas");
@@ -93,82 +61,72 @@ describe("PDF 栅格化 — Zotero 集成", function () {
     ctx.fillStyle = "#ff0000";
     ctx.fillRect(0, 0, 100, 100);
     const px = ctx.getImageData(50, 50, 1, 1).data;
-    window.expect(px[0]).to.equal(255); // 红
+    window.expect(px[0]).to.equal(255);
     window.expect(px[1]).to.equal(0);
 
     iframe.remove();
   });
 
-  it("pdf.js page.render 在 Zotero 内能渲染出非空 RGB 像素", async function () {
-    if (!attachmentId) this.skip();
-
-    // 复用 Leadero 的 PdfJsEngine（经打包后可通过 Zotero.Leadero 或直接 require）
-    // 这里走 Zotero 内置的 pdf.js（PDFReader 内部同款），通过 attachment 加载。
-    // 简化：用 Zotero 的 attachment 读取 + pdf.js getDocument。
-    const file = await Zotero.Attachments.getFilePathAsync(attachmentId);
-    const bytes = await IOUtils.read(file);
-
-    // Zotero 内置 pdf.js（reader 用的同款），通过 ChromeUtils 加载
-    // 不同 Zotero 版本路径可能不同，尝试常见入口
-    let pdfjs;
-    try {
-      pdfjs = ChromeUtils.importESModule("resource://zotero/pdf-reader/pdfjs.mjs");
-    } catch (e) {
-      // 退而求其次：用 Leadero 打包的 pdfjs-dist
-      // （若 Zotero.Leadero._pdfjs 暴露了，用之；否则 skip 本用例的 render 部分）
+  it("生产栅格化器 ZoteroPdfRasterizer 能渲染出非空 RGB 像素", async function () {
+    const fixturePath = await findFixturePdf();
+    if (!fixturePath) {
+      throw new Error("未找到 test/fixtures/a.pdf（本机放置后再跑，gitignore 不入库）");
     }
-
-    if (!pdfjs || !pdfjs.getDocument) {
-      // 无法拿到 pdf.js 实例——记录但不判失败（环境差异，非代码 bug）
-      this.skip();
-      return;
-    }
-
-    const loadingTask = pdfjs.getDocument({
-      data: new Uint8Array(bytes),
-      useSystemFonts: true,
+    const parent = new Zotero.Item("journalArticle");
+    parent.setField("title", "rasterize test");
+    await parent.saveTx();
+    const att = await Zotero.Attachments.importFromFile({
+      file: fixturePath,
+      parentItemID: parent.id,
     });
-    const doc = await loadingTask.promise;
-    const page = await doc.getPage(1);
-    const baseVp = page.getViewport({ scale: 1 });
-    const scale = 800 / baseVp.width;
-    const viewport = page.getViewport({ scale });
+    const attachmentId = att.id;
 
-    // 建 off-screen iframe + canvas
-    const mainWin = Zotero.getMainWindow();
-    const parentDoc = mainWin.document;
-    const iframe = parentDoc.createElementNS(
-      "http://www.w3.org/1999/xhtml",
-      "iframe",
-    );
-    iframe.setAttribute("src", "about:blank");
-    iframe.style.cssText =
-      "position:absolute;top:-9999px;left:-9999px;width:900px;height:1200px;border:none;";
-    parentDoc.documentElement.appendChild(iframe);
-    const w = Math.floor(viewport.width);
-    const h = Math.floor(viewport.height);
-    const canvas = iframe.contentDocument.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    iframe.contentDocument.body.appendChild(canvas);
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, w, h);
+    try {
+      // 复用 reader 的 pdf.js 必须先在 reader 打开 PDF
+      await Zotero.Reader.open(attachmentId, undefined, { openInWindow: false });
+      // 等 PDFViewerApplication 加载完 pdfDocument
+      await new Promise((resolve) => setTimeout(resolve, 4000));
 
-    const renderTask = page.render({ canvasContext: ctx, viewport });
-    await renderTask.promise;
+      const rasterize = Zotero.Leadero.pdfTranslation.zoteroPdfRasterizer;
+      const result = await rasterize({ attachmentId, pageNum: 1, targetWidth: 800 });
 
-    const imageData = ctx.getImageData(0, 0, w, h).data;
-    iframe.remove();
-    await doc.destroy();
+      window.expect(result.rgb, "应返回 RGB 像素数组").to.not.be.undefined;
+      window.expect(result.width, "宽度应≈800").to.be.greaterThan(700);
+      window.expect(result.height, "高度应>0").to.be.greaterThan(0);
+      window.expect(result.rgb.length, "RGB 字节数应为 width*height*3").to.equal(
+        result.width * result.height * 3,
+      );
 
-    // 断言：渲染后的像素不是全白（有实际内容）
-    let nonWhite = 0;
-    for (let i = 0; i < imageData.length; i += 4) {
-      if (imageData[i] < 250 || imageData[i + 1] < 250 || imageData[i + 2] < 250) {
-        nonWhite++;
+      // 像素非全白（pdf.js render 真的画了内容）
+      const rgb = result.rgb;
+      let nonWhite = 0;
+      for (let i = 0; i < rgb.length; i += 3) {
+        if (rgb[i] < 250 || rgb[i + 1] < 250 || rgb[i + 2] < 250) {
+          nonWhite++;
+        }
+      }
+      window.expect(nonWhite, "页面应渲染出非全白内容").to.be.greaterThan(100);
+    } finally {
+      // 关闭 reader + 清理 attachment
+      try {
+        const readers = Zotero.Reader.getReaders ? Zotero.Reader.getReaders() : [];
+        for (const r of readers) {
+          if ((r._itemID ?? r.itemID) === attachmentId) {
+            try {
+              r.close ? r.close() : null;
+            } catch (e) {
+              /* ignore */
+            }
+          }
+        }
+      } catch (e) {
+        /* ignore */
+      }
+      try {
+        await parent.eraseTx();
+      } catch (e) {
+        /* best-effort */
       }
     }
-    window.expect(nonWhite, "页面应渲染出非全白内容").to.be.greaterThan(100);
   });
 });
