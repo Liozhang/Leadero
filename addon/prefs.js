@@ -235,3 +235,14 @@ pref("pdfDownload.publisherRateLimitMs", 2000);
 pref("institutional.webvpn.school", "");
 pref("institutional.carsi.idp", "");
 pref("institutional.ezproxy.url", "");
+
+// PDFMathTranslate (pdf2zh) integration
+pref("pdf2zh.enabled", false);
+pref("pdf2zh.service", "google");
+pref("pdf2zh.model", "");
+pref("pdf2zh.apiKey", "");
+pref("pdf2zh.baseUrl", "");
+pref("pdf2zh.langIn", "en");
+pref("pdf2zh.langOut", "zh");
+pref("pdf2zh.pypiMirror", "https://pypi.tuna.tsinghua.edu.cn/simple");
+pref("pdf2zh.timeout", 1800);

@@ -8,6 +8,7 @@ import { updateShortcutsUI } from "./prefs/prefShortcuts";
 import { bindPrefEvents, bindActionButtons, bindListFilters, initCollapsiblePanels } from "./prefs/prefEvents";
 import { initEmbeddingConfigUI } from "./prefs/prefEmbedding";
 import { bindPdfParserAndDiscoveryEvents } from "./prefs/prefPdfParser";
+import { bindPdf2zhEvents } from "./prefs/prefPdf2zh";
 import { bindApiKeyEvents } from "./prefs/prefApiKeys";
 import { bindPdfDownloadPrefs } from "./prefs/prefPdfDownload";
 import { getString } from "../utils/locale";
@@ -39,6 +40,7 @@ export async function registerPrefsScripts(_window: Window) {
   bindActionButtons();
   if (doc) {
     bindPdfParserAndDiscoveryEvents(doc);
+    bindPdf2zhEvents(doc);
     bindApiKeyEvents(doc);
     bindPdfDownloadPrefs(doc);
     initCollapsiblePanels(doc);

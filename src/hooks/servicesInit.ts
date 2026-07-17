@@ -38,8 +38,9 @@ import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
 import { zoteroPdfRasterizer, disposeRasterizer } from "../core/pdf/translation/ZoteroPdfRasterizer";
 import { DocLayoutOnnxDetector } from "../core/pdf/layout/DocLayoutOnnxDetector";
-import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu } from "../core/pdf/splitview/splitViewFactory";
+import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu, registerPdf2zhMenu } from "../core/pdf/splitview/splitViewFactory";
 import { orchestrateSplitTranslate, registerSplitTranslateMenu } from "../core/pdf/translation/splitTranslateOrchestrator";
+import { translateAndSplitWithPdf2zh } from "../core/pdf/translation/pdf2zhAdapter";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
@@ -601,6 +602,7 @@ export async function servicesInit(): Promise<void> {
   // Expose the translate→split orchestrator for test access.
   (_globalThis as any).addon.splitTranslate = {
     orchestrateSplitTranslate,
+    translateAndSplitWithPdf2zh,
   };
 
   // Register the split-view entry in the reader's blank-area context menu.
@@ -609,8 +611,24 @@ export async function servicesInit(): Promise<void> {
   try {
     registerSplitViewMenu();
     registerSplitTranslateMenu();
+    // pdf2zh menu: register separately so users see it when pdf2zh.enabled
+    registerPdf2zhMenu();
   } catch (e) {
     Zotero.debug("[Leadero] split-view menu registration failed: " + e);
+  }
+
+  // Pre-warm: if pdf2zh is enabled, check venv readiness in background (non-blocking)
+  if (getPrefDynamic("pdf2zh.enabled")) {
+    import("../core/pdf/pdf2zh/PythonEnvManager")
+      .then((m) => m.default.checkReady())
+      .then((status) => {
+        if (!status.ready) {
+          Zotero.debug("[Leadero] pdf2zh 环境未就绪: " + (status.error || ""));
+        } else {
+          Zotero.debug("[Leadero] pdf2zh 就绪: " + status.pdf2zhVersion);
+        }
+      })
+      .catch(() => {});
   }
 
   // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)

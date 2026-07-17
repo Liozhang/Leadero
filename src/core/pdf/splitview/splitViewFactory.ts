@@ -308,7 +308,7 @@ export function registerSplitViewMenu(): void {
               Zotero.debug("[Leadero splitView] open failed: " + e);
               (Zotero as any).alert?.(
                 "Split View",
-                "无法打开分屏: " + (e?.message || String(e)),
+                "无法打开分屏: " + String(e),
               );
             }
           },
@@ -361,6 +361,74 @@ async function handleSplitFromReader(reader: any): Promise<void> {
 export function unregisterSplitViewMenu(): void {
   // Zotero.Reader.unregisterEventListener exists in newer versions; the menu
   // auto-clears on plugin unload via pluginID scoping. Left as a no-op hook.
+}
+
+/**
+ * Register a "Translate & Split (pdf2zh)" item in the reader's context menu.
+ * This drives the pdf2zh (Python subprocess) translation path — appears only
+ * when pdf2zh.enabled pref is true.
+ */
+export function registerPdf2zhMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.registerEventListener !== "function") return;
+  const pluginID = (globalThis as any).addon?.data?.config?.addonID;
+
+  try {
+    Reader.registerEventListener(
+      "createViewContextMenu",
+      (event: any) => {
+        const { reader, append } = event;
+        if (!append) return;
+        // Check if pdf2zh is enabled — only show menu item if so
+        const { getPrefDynamic } = require("../../../utils/prefs");
+        if (!getPrefDynamic("pdf2zh.enabled")) return;
+
+        append({
+          label: "Translate & Split (pdf2zh)",
+          onCommand: async () => {
+            const sourceItemID: number = reader?.itemID;
+            if (!sourceItemID) return;
+            const sourceItem = (Zotero as any).Items.get(sourceItemID);
+            if (!sourceItem) return;
+
+            let progress: any = null;
+            try {
+              progress = new (Zotero as any).ProgressWindow();
+              progress.changeHeadline("Leadero: pdf2zh 翻译中…");
+              progress.addDescription("准备…");
+              progress.show();
+
+              const { translateAndSplitWithPdf2zh } = await import("../translation/pdf2zhAdapter");
+              const result = await translateAndSplitWithPdf2zh({
+                sourceItem,
+                onProgress: (msg: string) => {
+                  try {
+                    progress.addDescription(msg);
+                  } catch { /* best-effort */ }
+                },
+              });
+
+              try {
+                progress.addDescription(`完成：已分屏打开（attachment ${result.translatedAttachmentId}）`);
+                progress.startCloseTimer?.(4000);
+              } catch { /* ignore */ }
+            } catch (e: any) {
+              Zotero.debug("[Leadero pdf2zh] failed: " + e);
+              const msg = e?.message || String(e);
+              try {
+                progress?.addDescription("失败: " + msg);
+                progress?.startCloseTimer?.(8000);
+              } catch { /* ignore */ }
+              (Zotero as any).alert?.("Translate & Split (pdf2zh)", "翻译分屏失败: " + msg);
+            }
+          },
+        });
+      },
+      pluginID,
+    );
+  } catch (e) {
+    Zotero.debug("[Leadero pdf2zh] menu registration error: " + e);
+  }
 }
 
 // ─── Cleanup ──────────────────────────────────────────────────────────

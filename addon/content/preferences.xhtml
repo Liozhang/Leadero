@@ -381,6 +381,98 @@
       </html:div>
     </groupbox>
 
+    <!-- ==================== PDFMathTranslate (pdf2zh) ==================== -->
+    <groupbox aria-label="PDFMathTranslate">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-pdf2zh-title"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox"
+            id="zotero-prefpane-__addonRef__-pdf2zh-enabled"
+            preference="extensions.zotero.leadero.pdf2zh.enabled" />
+          <html:span data-l10n-id="pref-pdf2zh-enabled"></html:span>
+        </html:label>
+      </html:div>
+
+      <html:div class="pref-sub-settings" id="zotero-prefpane-__addonRef__-pdf2zh-gated">
+        <html:div class="form-grid">
+          <html:label data-l10n-id="pref-pdf2zh-service"></html:label>
+          <menulist id="zotero-prefpane-__addonRef__-pdf2zh-service" native="true"
+            preference="extensions.zotero.leadero.pdf2zh.service">
+            <menupopup>
+              <menuitem label="Google (免费)" value="google" />
+              <menuitem label="OpenAI" value="openai" />
+              <menuitem label="DeepL" value="deepl" />
+              <menuitem label="DeepSeek" value="deepseek" />
+              <menuitem label="Ollama (本地)" value="ollama" />
+              <menuitem label="Gemini" value="gemini" />
+              <menuitem label="硅基流动" value="silicon" />
+              <menuitem label="智谱" value="zhipu" />
+            </menupopup>
+          </menulist>
+
+          <html:label data-l10n-id="pref-pdf2zh-model"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-pdf2zh-model"
+            preference="extensions.zotero.leadero.pdf2zh.model"
+            placeholder="gpt-4o-mini (可选)" />
+
+          <html:label data-l10n-id="pref-pdf2zh-api-key"></html:label>
+          <html:input type="password"
+            id="zotero-prefpane-__addonRef__-pdf2zh-api-key"
+            preference="extensions.zotero.leadero.pdf2zh.apiKey" />
+
+          <html:label data-l10n-id="pref-pdf2zh-base-url"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-pdf2zh-base-url"
+            preference="extensions.zotero.leadero.pdf2zh.baseUrl"
+            placeholder="https://api.openai.com/v1 (可选)" />
+
+          <html:label data-l10n-id="pref-pdf2zh-lang-in"></html:label>
+          <menulist id="zotero-prefpane-__addonRef__-pdf2zh-lang-in" native="true"
+            preference="extensions.zotero.leadero.pdf2zh.langIn">
+            <menupopup>
+              <menuitem label="English" value="en" />
+              <menuitem label="Auto" value="auto" />
+            </menupopup>
+          </menulist>
+
+          <html:label data-l10n-id="pref-pdf2zh-lang-out"></html:label>
+          <menulist id="zotero-prefpane-__addonRef__-pdf2zh-lang-out" native="true"
+            preference="extensions.zotero.leadero.pdf2zh.langOut">
+            <menupopup>
+              <menuitem label="中文" value="zh" />
+              <menuitem label="日本語" value="ja" />
+              <menuitem label="한국어" value="ko" />
+              <menuitem label="Français" value="fr" />
+              <menuitem label="Deutsch" value="de" />
+              <menuitem label="Español" value="es" />
+            </menupopup>
+          </menulist>
+
+          <html:label data-l10n-id="pref-pdf2zh-pypi-mirror"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-pdf2zh-pypi-mirror"
+            preference="extensions.zotero.leadero.pdf2zh.pypiMirror"
+            placeholder="https://pypi.tuna.tsinghua.edu.cn/simple" />
+        </html:div>
+
+        <html:div class="pref-action-row" style="margin-top:8px;">
+          <button class="pref-action-link"
+            id="zotero-prefpane-__addonRef__-pdf2zh-detect-btn"
+            data-l10n-id="pref-pdf2zh-detect" />
+          <button class="pref-action-link"
+            id="zotero-prefpane-__addonRef__-pdf2zh-install-btn"
+            data-l10n-id="pref-pdf2zh-install" />
+          <button class="pref-action-link"
+            id="zotero-prefpane-__addonRef__-pdf2zh-test-btn"
+            data-l10n-id="pref-pdf2zh-test" />
+        </html:div>
+        <html:span id="zotero-prefpane-__addonRef__-pdf2zh-status" class="connection-status"></html:span>
+        <html:span id="zotero-prefpane-__addonRef__-pdf2zh-message" class="connection-message"></html:span>
+      </html:div>
+    </groupbox>
+
     <!-- ==================== Agent Configuration ==================== -->
     <groupbox aria-label="Agent Configuration">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-agent-section"></html:h2></label>
