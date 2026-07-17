@@ -28,9 +28,11 @@
   border-radius: var(--btn-radius);
   transition: background-color var(--transition-fast), color var(--transition-fast), filter var(--transition-fast);
   font-size: var(--btn-font-size);
+  line-height: var(--btn-line-height);
   padding: var(--btn-padding-compact);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--btn-gap);
 }
 .leadero-root :is(.variant-solid,.variant-outline,.variant-subtle,.variant-ghost,.variant-thread-menu):disabled { cursor: not-allowed; opacity: var(--btn-disabled-opacity); filter: none; }

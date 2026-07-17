@@ -323,11 +323,12 @@
   /* ── Buttons ── */
   --btn-radius: var(--radius-md);
   --btn-font-size: var(--text-base);
+  --btn-line-height: var(--leading-none);
   --btn-gap: var(--space-1-5);
   --btn-disabled-opacity: var(--opacity-disabled);
-  --btn-padding-compact: var(--space-0-5) var(--space-1-5);
-  --btn-padding-md: var(--space-1-5) var(--space-3);
-  --btn-padding-base: var(--space-2) var(--space-4);
+  --btn-padding-compact: var(--space-1) var(--space-2);
+  --btn-padding-md: var(--space-2) var(--space-3);
+  --btn-padding-base: var(--space-2-5) var(--space-4);
   /* Button: solid */
   --btn-solid-bg: var(--accent-caramel);
   --btn-solid-fg: var(--text-on-accent);
@@ -520,7 +521,7 @@
   --dash-detail-min-width: 240px;
 
   /* ── Component layout helpers ── */
-  --padding-btn-compact: var(--space-0-5) var(--space-1-5);
+  --padding-btn-compact: var(--btn-padding-compact);
   --input-float-reserve: 92px;
   --indent-tool-icon: 28px;
   --nested-timeline-indent: var(--indent-tool-icon);
