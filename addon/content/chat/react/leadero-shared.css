@@ -49,14 +49,14 @@
 /* ── outline (secondary action) — tone-danger gives red-tinted border ── */
 .leadero-root .variant-outline { background-color: var(--btn-outline-bg); color: var(--btn-outline-fg); border: none; }
 .leadero-root .variant-outline:hover { background-color: var(--btn-outline-hover-bg); }
-.leadero-root .variant-outline:active { background-color: var(--fill-senary); }
+.leadero-root .variant-outline:active { background-color: var(--fill-quinary); }
 .leadero-root .variant-outline.tone-danger { color: var(--accent-red); border: 1px solid var(--accent-red-ring); }
 .leadero-root .variant-outline.tone-danger:hover { background-color: var(--accent-red-bg); border-color: var(--accent-red); }
 
 /* ── subtle (toolbar/flow) — tonal background, weaker than solid ── */
 .leadero-root .variant-subtle { background-color: var(--btn-subtle-bg); color: var(--btn-subtle-fg); border: none; }
 .leadero-root .variant-subtle:hover { color: var(--fill-primary); background-color: var(--btn-subtle-hover-bg); }
-.leadero-root .variant-subtle:active { background-color: var(--fill-senary); }
+.leadero-root .variant-subtle:active { background-color: var(--fill-quinary); }
 .leadero-root .variant-subtle.tone-danger { color: var(--accent-red); }
 .leadero-root .variant-subtle.tone-danger:hover { background-color: var(--accent-red-bg); }
 .leadero-root .variant-subtle.tone-success { color: var(--accent-green); }
@@ -127,7 +127,7 @@
   justify-content: center;
 }
 .leadero-root .icon-button:hover { color: var(--fill-primary); background-color: var(--icon-btn-hover-bg); }
-.leadero-root .icon-button:active { background-color: var(--fill-senary); }
+.leadero-root .icon-button:active { background-color: var(--fill-quinary); }
 .leadero-root .icon-button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .leadero-root .icon-button:disabled:hover { background-color: transparent; }
 
@@ -341,7 +341,7 @@
 }
 
 .leadero-root .leadero-pagination button:hover {
-  background: var(--fill-senary);
+  background: var(--fill-quinary);
   color: var(--fill-primary);
 }
 
@@ -651,7 +651,7 @@
 }
 
 .leadero-root .searchable-select-clear:hover {
-  background: var(--fill-senary);
+  background: var(--fill-quinary);
   color: var(--fill-secondary);
 }
 
@@ -893,7 +893,7 @@
   display: inline-flex;
   gap: var(--space-1);
   padding: var(--space-0-5);
-  background: var(--fill-senary);
+  background: var(--fill-quinary);
   border-radius: var(--radius-md);
   height: auto;
 }
@@ -1016,7 +1016,7 @@
 .leadero-root .leadero-sidebar-pane {
   width: var(--dash-nav-width);
   flex-shrink: 0;
-  background: var(--fill-senary);
+  background: var(--card-bg);
   border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
@@ -1067,7 +1067,7 @@
   min-width: 0;
   flex-shrink: 0;
   border-left: none;
-  background: var(--fill-senary);
+  background: var(--card-bg);
   padding: 0;
   overflow-y: auto;
   overflow-x: hidden;
