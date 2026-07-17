@@ -18,6 +18,7 @@ import { CompletedResearchView } from '../../Research/CompletedResearchView';
 import { EmptyResearchState } from '../../Research/EmptyResearchState';
 import { MethodSelector } from './MethodSelector';
 import { getString } from '../../../utils/locale';
+import { Icon } from '../../../utils/icons';
 
 export function ResearchPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
   const {
@@ -52,7 +53,7 @@ export function ResearchPane({ isActive = true }: { isActive?: boolean }): React
             onClick={dismissNotification}
             aria-label={getString('research-dash-notification-close')}
           >
-            {'✕'}
+            <Icon name="x" size={14} />
           </button>
         </div>
       )}

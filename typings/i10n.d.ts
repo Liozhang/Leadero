@@ -364,6 +364,7 @@ export type FluentMessageId =
   | 'collection-chip-items-count'
   | 'collection-chip-label'
   | 'common-all'
+  | 'common-close-panel'
   | 'common-conflict'
   | 'common-copied'
   | 'common-doi'

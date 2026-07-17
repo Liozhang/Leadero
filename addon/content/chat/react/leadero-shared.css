@@ -1104,7 +1104,7 @@
   margin-top: var(--space-3);
 }
 .leadero-root .leadero-detail-panel-actions > button {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: fit-content;
 }
 /* icon-only buttons (size=icon) don't stretch — stay fixed width */

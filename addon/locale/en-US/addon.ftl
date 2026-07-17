@@ -37,6 +37,7 @@ common-yesterday = Yesterday
 common-no-results = No results
 common-no-selection = Please select an item first
 common-conflict = Contradictions
+common-close-panel = Close panel
 common-type = Type
 common-source = Source
 common-searching = Searching...

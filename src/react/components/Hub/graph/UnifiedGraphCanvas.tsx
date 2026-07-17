@@ -203,9 +203,9 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
       onMouseLeave={handleMouseUp}
     >
       <div className="hub-graph-zoom">
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} disabled={transform.k >= MAX_ZOOM - 0.01} onClick={() => zoomBy(1.2)}>+</button>
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} disabled={transform.k <= MIN_ZOOM + 0.01} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} disabled={Math.abs(transform.k - 1) < 0.01 && transform.x === 0 && transform.y === 0} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} title={getString('hub-graph-zoom-in')} disabled={transform.k >= MAX_ZOOM - 0.01} onClick={() => zoomBy(1.2)}>+</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} title={getString('hub-graph-zoom-out')} disabled={transform.k <= MIN_ZOOM + 0.01} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
+        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} title={getString('hub-graph-zoom-reset')} disabled={Math.abs(transform.k - 1) < 0.01 && transform.x === 0 && transform.y === 0} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
       </div>
 
       <svg

@@ -37,6 +37,7 @@ common-yesterday = 昨天
 common-no-results = 無結果
 common-no-selection = 請先選擇一個條目
 common-conflict = 矛盾
+common-close-panel = 關閉面板
 common-type = 類型
 common-source = 來源
 common-searching = 搜尋中...

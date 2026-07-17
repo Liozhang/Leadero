@@ -15,6 +15,7 @@
  */
 
 import React from 'react';
+import { getString } from '../../utils/locale';
 
 interface DetailPanelProps {
   /** true = expanded (width: --pg-right-width), false = collapsed (width: 0). */
@@ -60,7 +61,7 @@ export function DetailPanel({
               type="button"
               className="leadero-detail-panel-close"
               onClick={onClose}
-              aria-label="Close panel"
+              aria-label={getString('common-close-panel')}
             >✕</button>
           )}
           {hasContent ? children : empty}

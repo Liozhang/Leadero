@@ -542,6 +542,14 @@
   color: var(--text-on-accent);
 }
 
+.leadero-root .hub-research-notification-close:active {
+  opacity: var(--opacity-loading);
+}
+.leadero-root .hub-research-notification-close:focus-visible {
+  outline: var(--stroke-thin) solid var(--accent-blue);
+  outline-offset: var(--stroke-thin);
+}
+
 /* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
    此处补 flex/overflow 让列表可滚动。TaskCard 自带 research-dash-task 样式。 */
 .leadero-root .hub-research-tasks {
@@ -814,6 +822,7 @@
 
 .leadero-root .hub-following-card-actions {
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-1-5);
 }
 

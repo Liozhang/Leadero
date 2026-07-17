@@ -135,7 +135,7 @@ export function ExtractionPanel({
       <div className="leadero-brain-extraction-header">
         <h3>{getString('brain-extraction-title')}</h3>
         {isRunning ? (
-          <Button size="md" variant="outline" className="danger" onClick={handleCancel}>
+          <Button size="md" variant="outline" tone="danger" onClick={handleCancel}>
             <StopCircleIconSvg size={ICON.sm} />
             {getString('action-stop')}
           </Button>

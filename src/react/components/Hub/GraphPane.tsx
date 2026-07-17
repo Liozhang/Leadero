@@ -379,6 +379,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           type="button"
           className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? ' has-filter' : ''}`}
           aria-label={getString('hub-graph-filter-title')}
+          title={getString('hub-graph-filter-title')}
           aria-pressed={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
@@ -388,6 +389,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           type="button"
           className="hub-graph-filter-btn"
           aria-label={getString('btn-refresh')}
+          title={getString('btn-refresh')}
           disabled={loading}
           onClick={() => void fetchData()}
         >
@@ -411,6 +413,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                 disabled={loading}
                 loading={loading}
                 loadingText={getString('common-loading')}
+                style={{ alignSelf: 'flex-start' }}
                 onClick={() => void fetchData()}
               >
                 {getString('btn-retry')}
@@ -539,6 +542,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   size="icon"
                   onClick={handleMenuOpen}
                   aria-label={getString('hub-flow-more')}
+                  title={getString('hub-flow-more')}
                 >
                   ⋯
                 </Button>
