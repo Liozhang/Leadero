@@ -38,6 +38,7 @@ import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
 import { zoteroPdfRasterizer, disposeRasterizer } from "../core/pdf/translation/ZoteroPdfRasterizer";
 import { DocLayoutOnnxDetector } from "../core/pdf/layout/DocLayoutOnnxDetector";
+import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu } from "../core/pdf/splitview/splitViewFactory";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
@@ -588,6 +589,22 @@ export async function servicesInit(): Promise<void> {
     disposeRasterizer,
     DocLayoutOnnxDetector,
   };
+
+  // Expose split-view reader for test access (Zotero.Leadero.splitView).
+  (_globalThis as any).addon.splitView = {
+    openSplitView,
+    cleanupTabResources,
+    getSplitTabState,
+  };
+
+  // Register the split-view entry in the reader's blank-area context menu.
+  // registerEventListener is global (once per plugin lifecycle), so this goes
+  // here rather than in per-window onMainWindowLoad.
+  try {
+    registerSplitViewMenu();
+  } catch (e) {
+    Zotero.debug("[Leadero] split-view menu registration failed: " + e);
+  }
 
   // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)
   // 实例方法（startLogin/logout/restoreFromKeychain/isLoggedIn/getCookieContextId）在原型上；

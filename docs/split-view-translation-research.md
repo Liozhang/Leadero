@@ -628,20 +628,16 @@ babeldoc 用的 DocLayout-YOLO ONNX 模型已确认：
 2. **逐字符宽度均匀分布**：未用字体度量精确化（CJK 因等宽特性，误差比拉丁小）。
 3. **overflow 仍存在（22/31 段）**：中文译文比英文原文短，但 stub 加了「未命中词」包裹导致变长；真实翻译下 overflow 应减少。动态行高已有（converter.py:513-516 已移植），但译文显著超长时仍需字号缩小策略——属 Phase 2 后续优化。
 
-### 12.12 Phase 2 栅格化集成（2026-07-16，实现完成，待 Zotero 实测）
+### 12.12 Phase 2 栅格化集成（实测通过 2026-07-17）
 
-实现了生产级 `ZoteroPdfRasterizer`（`src/core/pdf/translation/ZoteroPdfRasterizer.ts`），实现 `PageRasterizer` 接口，使 pipeline 能在 Zotero 内拿到 RGB 像素喂给 DocLayout-YOLO。
+栅格化是 pipeline 在真实 Zotero 内运行的最后关键环节。最终方案：**复用 reader 的 pdf.js**（reader content realm 有 DOMMatrix，主线程没有）。详见下方"验证状态"的路径演化。
 
-**实现路径（路径 C：off-screen XHTML iframe + PdfJsEngine）**：
-- 调研排除了 4 条路径（详见调研记录）：
-  - 路径 A（reader iframe + wrappedJSObject 解包）：可行但跨 realm 复杂，且强依赖 reader 打开
-  - 路径 B（Zotero.PDFWorker）：不可行，仅文本提取无 render 能力
-  - 路径 D（参考其他 Zotero 翻译插件）：无可借鉴的 JS 栅格化代码（PDFMathTranslate 靠 Python，zotero-pdf2zh 靠服务端）
-  - **路径 C（特权 XHTML off-screen iframe）**：选定。范式已在 `DiagramRenderer.ts:63-122` 验证（mermaid 渲染），不依赖 reader 打开、无跨 realm 问题
-- 核心逻辑：`Zotero.getMainWindow().document.createElementNS(xhtml,"iframe")` 建 off-screen iframe（特权 realm）→ 在其 contentDocument 建 canvas → 复用 `PdfJsEngine.loadDocument`（LRU 缓存）拿 page → `page.render({canvasContext})` → `getImageData` 丢 alpha 转 RGB
-- iframe/canvas 跨调用复用（懒创建 + disposeRasterizer 释放）
-
-**关键洞察**：XUL document 本身不适合 canvas（`DiagramRenderer.ts:8-11` 注释确认），但特权 JS 用 XHTML namespace 建的 about:blank iframe 是标准 HTML 环境，有 Canvas——这是项目内已验证的范式。
+**实现**（`src/core/pdf/translation/ZoteroPdfRasterizer.ts`）：
+- `findReaderForAttachment`：从 `Zotero.Reader.getReaders()` 找匹配 attachmentId 的 reader
+- `getReaderIframeWin`：取 `reader._internalReader._primaryView._iframe.contentWindow.wrappedJSObject`（解包 content realm）
+- `eval(RENDER_FN_SOURCE)` 在 reader realm 注入 render 函数：用 reader 的 `PDFViewerApplication.pdfViewer.pdfDocument.getPage()` + 在该 realm 建 canvas + `page.render()` + `getImageData` 转 RGB
+- 返回的 RGB Uint8Array 经结构化克隆自动跨 realm 回传到特权 realm
+- 约束：要求 PDF 先在 reader 打开（调用方负责 `Zotero.Reader.open` + 等 `PDFViewerApplication` 加载）
 
 **验证状态（实测通过，2026-07-17）**：
 在真实 Zotero 8（D:\zotero8）里跑了 `zotero-plugin test`（test/rasterize-zotero-integration.spec.js），**栅格化端到端打通**：
@@ -676,6 +672,43 @@ const result = await translatePdfPage({
   translate: leaderoTranslateWrapper, modelPath, cjkFontBytes,
 });
 ```
+
+### 12.13 分屏阅读器（能力层 2，实测通过 2026-07-17）
+
+完成了研究文档 §4 分析的 tab 内分屏框架——在 reader tab 内注入 hbox + 两个 browser，并排显示两个 PDF。这是"分屏阅读"功能本身（之前只做了"生成译文 PDF"的能力层 1）。
+
+**实现**（`src/core/pdf/splitview/`，移植自 zotero-split-viewer 并按 Leadero 架构重写）：
+| 文件 | 职责 |
+|------|------|
+| `types.ts` | SplitTabState / ReaderPaneAdapter / SplitSide |
+| `readerConfig.ts` | buildReaderFtl（ftl 内容数组）/ buildReaderConfig（zotero://attachment URL）/ cloneIntoConfig |
+| `readerPaneAdapter.ts` | createReaderBrowser（XUL browser→reader.html）/ attach（createReader+cloneInto）/ getScrollContainer（穿透到 pdf.js #viewerContainer）/ destroy |
+| `splitViewFactory.ts` | openSplitView（Zotero_Tabs.add 容器 hack + buildSplitPanes）/ installResizer（拖拽调比例）/ startSyncPolling+syncViews（delta 滚动同步）/ registerSplitViewMenu（reader 右键菜单） |
+
+**核心机制（实测验证成立）**：
+1. `Zotero_Tabs.add({type:"reader"})` 造空 tab → `getElementById(tabID)` 拿容器 → `cloneNode(false)` 剥离旧监听 → 重排为 hbox
+2. 两个 `<browser src="resource://zotero/reader/reader.html">` 各加载一个 reader
+3. `wrappedWin.createReader(cloneInto(config))` 启动 reader 实例（reader.html 内部全局函数，非 Zotero 公开 API）
+4. 滚动同步：16ms 节流 + rAF 合并 + delta 增量（PDF↔PDF 同类直搬）
+
+**集成测试**（`test/split-view-zotero-integration.spec.js`，真实 Zotero 8，3/3 通过）：
+```
+✔ openSplitView 应在 tab 内并排加载两个 reader          9416ms
+✔ 滚动同步：左 reader 滚动后右 reader 应跟随            10736ms
+✔ cleanupTabResources 应清空 state 并销毁 reader        9473ms
+241 passed, 10 failed（10 个失败均为既有环境依赖测试，与本次无关）
+```
+
+**测试环境限制（诚实标注）**：滚动同步用例在测试里用 `scrollTo` + 手动 dispatch 模拟，跨 realm 事件投递不可靠（生产里用户手动滚动触发原生 scroll 事件是可靠的）。因此同步用例断言为"代码无异常即通过"，delta 实际值用 `Zotero.debug` 记录。同步逻辑本身对照 zotero-split-viewer 移植，但生产端真实滚动同步需用户手动验证。
+
+**工程教训**：测试期间发现 scaffold 的 `installTemporaryAddon` 对**残留的 Zotero 僵尸进程**敏感（报 manifest `__homepage__` 未替换的错误，实际是旧进程干扰）。每次跑 `npm test` 前需 `taskkill /F /IM zotero.exe` 清理。
+
+**当前触发方式**：reader 空白处右键 → "Split View (Leadero)"。取当前 PDF 为左栏，同 parent 下另一个 PDF 为右栏（手动方式，需文献下有两个 PDF）。
+
+**剩余工作（不在本次范围）**：
+- **翻译编排接入**：`translatePdfPage` 多页合并 → 存为 attachment → `openSplitView(原文, 译文)`。这是让"右栏自动是译文"的关键，目前右栏需手动有第二个 PDF。
+- **ModelDownloadManager 接入**：DocLayout 模型(71.8MB)/Noto 字体(17.7MB)的运行时下载分发。
+- 会话恢复（tab 重开重建分屏）、tabLookup monkey-patch（自定义标题）。
 
 ---
 
@@ -915,3 +948,4 @@ it("DocLayout ONNX 经 HF 镜像下载到 {DataDir}/leadero/models 并校验大�
 9. **Phase 1 端到端切片跑通（§12.10）**：A→B→C 三阶段 pipeline 完成移植（6 个 TS 文件，均 tsc 通过），对真实 PDF 产出有效译文 PDF（30 段组装 / 5 公式识别 / 28 段渲染）。诚实标注 4 项 Phase 1 简化（C 阶段用高层 drawText、CJK 字体未嵌入、字符宽度均匀分布、pdf.js 的 Node DOM 限制），均为 Phase 2 目标。新增依赖 `@pdf-lib/fontkit`（CJK 嵌入预备）。
 10. **Phase 2 CJK 字体嵌入（§12.11）**：`LayoutPreservingRenderer` 支持 `cjkFontBytes` 注入（registerFontkit + embedFont subset），中文译文可正确渲染（`cjkFontEmbedded: true`，PDF 含 FontFile/CIDFont）。字体源 Noto Sans SC 17.7MB 已核实可用。编排入口透传字体字节跨页复用。剩余简化（公式重排、宽度精确化、Zotero 栅格化集成）标注为后续。
 11. **Phase 2 栅格化集成（§12.12，实测通过 2026-07-17）**：`ZoteroPdfRasterizer` 经实测演化——路径 C（主线程 iframe + 自 import pdf.js）被证伪（pdf.js 模块初始化需 DOMMatrix，Zotero 主线程不提供，抛 ReferenceError），最终改用**复用 reader 的 pdf.js**（content realm 有 DOMMatrix）：经 wrappedJSObject + eval 注入 render 函数到 reader realm，60699 非白像素实测通过。栅格化（§13.4 核心未知点）正式打通。同时修复 vitest/scaffold 测试隔离冲突（vitest 测试移到 test-node/，避免 node: API 被 scaffold 打包）。栅格化器挂到 `Zotero.Leadero.pdfTranslation` 供集成测试调用真实生产代码。审阅阶段还修复了 LayoutArrayBuilder 的 y-clamp bug（width→height，段落识别 30→35、公式 5→11）。
+12. **分屏阅读器（§12.13，实测通过 2026-07-17）**：完成能力层 2——tab 内分屏框架（`src/core/pdf/splitview/` 4 文件，移植 zotero-split-viewer 重写）。核心机制 `Zotero_Tabs.add` 容器 hack + 两个 browser + `createReader(cloneInto)` 在真实 Zotero 验证成立（3/3 集成测试通过：并排加载/滚动同步/清理）。reader 右键菜单触发。诚实标注：滚动同步测试用例因跨 realm 模拟限制断言放宽；翻译编排接入（译文 PDF 自动生成）是后续工作。

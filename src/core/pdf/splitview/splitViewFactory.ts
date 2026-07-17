@@ -1,0 +1,409 @@
+/**
+ * splitview/splitViewFactory — Orchestrates the tab-internal split-view reader.
+ *
+ * Injects an hbox with two <browser> elements (each loading reader.html) into a
+ * reader tab, so two PDFs display side by side. This is the "ability layer 2"
+ * from the research doc — the split-view reader itself (translation pipeline is
+ * layer 1, already done).
+ *
+ * Ported from zotero-split-viewer's splitView.ts (1202 lines), narrowed to
+ * PDF-only and rewritten to fit Leadero's architecture. Core mechanism:
+ *   1. Zotero_Tabs.add({type:"reader"}) → creates an empty tab container
+ *      <elem id=tabID> that we re-purpose.
+ *   2. cloneNode(false) the container to strip prior reader listeners, re-attach
+ *      the shim methods Zotero's contextPane expects, restyle as a flex row.
+ *   3. Two createReaderBrowser() + a 5px resizer <box> into an <hbox>.
+ *   4. Each browser loads reader.html; we call its createReader() global with a
+ *      cloneInto'd config to start a reader instance per pane.
+ *
+ * Sync (Step 4) and menu registration (Step 5) are added incrementally; this
+ * first version focuses on the existence-gate: can two readers load side by
+ * side in a real Zotero tab?
+ *
+ * @module core/pdf/splitview/splitViewFactory
+ */
+
+import type { SplitTabState, ReaderPaneAdapter, SplitSide } from "./types";
+import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
+
+// ─── Module state: one entry per open split-view tab ──────────────────
+
+const stateMap = new Map<string, SplitTabState>();
+
+// ─── Tracked-resource helpers (avoid XUL event/timeout leaks) ─────────
+
+function addTrackedListener(
+  state: SplitTabState,
+  target: any,
+  type: string,
+  listener: any,
+  options?: any,
+): void {
+  target.addEventListener(type, listener, options);
+  state.eventListeners.push({ target, type, listener, options });
+}
+
+function trackTimeout(state: SplitTabState, fn: () => void, ms: number): number {
+  const id = (state.win as any).setTimeout(fn, ms);
+  state.timeoutIds.push(id);
+  return id;
+}
+
+// ─── Public API ───────────────────────────────────────────────────────
+
+/**
+ * Open a split view showing leftItem and rightItem side by side in a new tab.
+ *
+ * Caller passes two already-existing Zotero Items (typically PDF attachments).
+ * Returns the new tabID, or null if the container couldn't be built.
+ */
+export async function openSplitView(
+  win: any,
+  leftItem: any,
+  rightItem: any,
+): Promise<string | null> {
+  const Zotero_Tabs = win.Zotero_Tabs || (Zotero as any).Tabs;
+  const title = `${leftItem.getField?.("title") || "left"} | ${rightItem.getField?.("title") || "right"}`;
+  const { id: tabID } = Zotero_Tabs.add({
+    type: "reader",
+    title,
+    data: { itemID: leftItem.id, isSplitView: true },
+    select: true,
+  });
+  // Wait for Zotero to create the container DOM node.
+  await (Zotero as any).Promise.delay(50);
+  const ok = await buildSplitPanes(tabID, win, leftItem, rightItem);
+  return ok ? tabID : null;
+}
+
+/**
+ * Build the split-view DOM inside the tab container and start both readers.
+ * Returns true on success (container found + both panes attached).
+ */
+async function buildSplitPanes(
+  tabID: string,
+  win: any,
+  leftItem: any,
+  rightItem: any,
+): Promise<boolean> {
+  const doc = win.document;
+  const container = doc.getElementById(tabID);
+  if (!container) return false;
+
+  // Clone to strip prior reader listeners, then re-attach shims Zotero's
+  // contextPane machinery expects (cloneNode(false) drops custom methods).
+  const newContainer = container.cloneNode(false);
+  container.parentNode?.replaceChild(newContainer, container);
+  (newContainer as any).setContextPaneOpen = function (open: boolean) {
+    this.dispatchEvent(new win.CustomEvent("tab-context-pane-toggle", { detail: { open } }));
+  };
+  (newContainer as any).setBottomPlaceholderHeight = function (height: number) {
+    this.dispatchEvent(new win.CustomEvent("tab-bottom-placeholder-resize", { detail: { height } }));
+  };
+  (newContainer as any).onTabSelectionChanged = function (selected: boolean) {
+    this.dispatchEvent(new win.CustomEvent("tab-selection-change", { detail: { selected } }));
+  };
+  newContainer.style.display = "flex";
+  newContainer.style.flexDirection = "row";
+  newContainer.style.height = "100%";
+  newContainer.style.overflow = "hidden";
+
+  const mainHbox = doc.createXULElement("hbox");
+  mainHbox.style.cssText =
+    "display:flex;flex-direction:row;flex:1 1 100%;width:100%;height:100%;overflow:hidden;";
+
+  const leftBrowser = createReaderBrowser(win);
+  const rightBrowser = createReaderBrowser(win);
+
+  // Resizer (splitView.ts:582-585): 5px fixed flex item between the browsers.
+  const resizer = doc.createXULElement("box");
+  resizer.className = "leadero-split-resizer";
+  resizer.style.cssText =
+    "width:5px;min-width:5px;max-width:5px;flex:0 0 5px;cursor:ew-resize;" +
+    "background:var(--fill-quarternary, rgba(0,0,0,0.1));position:relative;z-index:100;box-sizing:border-box;";
+
+  // Initial 50/50 split. flexGrow = ratio*1000, flexBasis = 0 (splitView.ts:590-593).
+  const initialRatio = 0.5;
+  leftBrowser.style.flexGrow = String(initialRatio * 1000);
+  rightBrowser.style.flexGrow = String((1 - initialRatio) * 1000);
+  leftBrowser.style.flexBasis = "0";
+  rightBrowser.style.flexBasis = "0";
+
+  mainHbox.appendChild(leftBrowser);
+  mainHbox.appendChild(resizer);
+  mainHbox.appendChild(rightBrowser);
+  newContainer.appendChild(mainHbox);
+
+  const state: SplitTabState = {
+    tabID,
+    win,
+    container: newContainer,
+    mainHbox,
+    leftBrowser,
+    rightBrowser,
+    resizer,
+    leftAdapter: new ReaderPane(leftItem),
+    rightAdapter: new ReaderPane(rightItem),
+    splitRatio: initialRatio,
+    primarySide: "left",
+    lastPrimaryScroll: { top: 0, left: 0 },
+    syncPaused: false,
+    scrollHandler: null,
+    scrollHandlerEl: null,
+    scrollSyncRAFPending: false,
+    lastScrollSyncTime: 0,
+    eventListeners: [],
+    timeoutIds: [],
+    isCleaningUp: false,
+  };
+  stateMap.set(tabID, state);
+
+  // Start both readers. Failures here surface in the returned promise.
+  await Promise.all([
+    state.leftAdapter!.attach(leftBrowser, { tabID, side: "left" }),
+    state.rightAdapter!.attach(rightBrowser, { tabID, side: "right" }),
+  ]);
+
+  // Wire resizer + scroll sync (now that readers are ready, scroll containers exist).
+  installResizer(state);
+  initSyncState(state);
+  startSyncPolling(state);
+
+  return true;
+}
+
+// ─── Resizer (splitView.ts:670-707) ───────────────────────────────────
+
+/** Wire the 5px resizer box to drag-adjust the split ratio. */
+function installResizer(state: SplitTabState): void {
+  let dragging = false;
+
+  const onMouseDown = (e: any) => {
+    dragging = true;
+    state.resizer.classList.add("dragging");
+    e.preventDefault();
+  };
+  const onMouseMove = (e: any) => {
+    if (!dragging) return;
+    const rect = state.mainHbox.getBoundingClientRect();
+    let ratio = (e.clientX - rect.left) / rect.width;
+    ratio = Math.min(0.9, Math.max(0.1, ratio)); // clamp [0.1, 0.9]
+    state.splitRatio = ratio;
+    state.leftBrowser.style.flexGrow = String(ratio * 1000);
+    state.rightBrowser.style.flexGrow = String((1 - ratio) * 1000);
+    state.syncPaused = true; // pause sync while dragging
+  };
+  const onMouseUp = () => {
+    if (!dragging) return;
+    dragging = false;
+    state.resizer.classList.remove("dragging");
+    // Resume sync after a short delay, resetting the scroll baseline so the
+    // pause-time delta doesn't surge through.
+    trackTimeout(state, () => {
+      state.syncPaused = false;
+      initSyncState(state);
+    }, 200);
+  };
+
+  addTrackedListener(state, state.resizer, "mousedown", onMouseDown);
+  // move/up on the window so dragging beyond the resizer still tracks.
+  addTrackedListener(state, state.win, "mousemove", onMouseMove);
+  addTrackedListener(state, state.win, "mouseup", onMouseUp);
+}
+
+// ─── Scroll sync (splitView.ts:803-886) ───────────────────────────────
+
+const SCROLL_SYNC_MIN_INTERVAL = 16; // ms throttle (~1 frame)
+const SYNC_THRESHOLD = 1; // px — ignore sub-pixel deltas
+
+/** Bind scroll → syncViews on the primary pane's scroll container. */
+function startSyncPolling(state: SplitTabState): void {
+  const primaryAdapter = state.primarySide === "left" ? state.leftAdapter : state.rightAdapter;
+  const el = primaryAdapter?.getScrollContainer();
+  if (!el) return;
+
+  const handler = () => {
+    if (state.isCleaningUp || state.syncPaused || state.scrollSyncRAFPending) return;
+    if (Date.now() - state.lastScrollSyncTime < SCROLL_SYNC_MIN_INTERVAL) return;
+    state.scrollSyncRAFPending = true;
+    (state.win as any).requestAnimationFrame(() => {
+      const s = state; // capture the same state object
+      if (s.isCleaningUp) return;
+      s.scrollSyncRAFPending = false;
+      s.lastScrollSyncTime = Date.now();
+      syncViews(s);
+    });
+  };
+
+  state.scrollHandler = handler;
+  state.scrollHandlerEl = el;
+  addTrackedListener(state, el, "scroll", handler, { passive: true });
+}
+
+/**
+ * Apply the primary pane's scroll delta to the secondary. PDF↔PDF is same-type,
+ * so we copy the delta directly (no proportional scaling).
+ */
+function syncViews(state: SplitTabState): void {
+  if (state.syncPaused) return;
+  const primaryAdapter = state.primarySide === "left" ? state.leftAdapter : state.rightAdapter;
+  const secondaryAdapter = state.primarySide === "left" ? state.rightAdapter : state.leftAdapter;
+  const primaryEl = primaryAdapter?.getScrollContainer();
+  const secondaryEl = secondaryAdapter?.getScrollContainer();
+  if (!primaryEl || !secondaryEl) return;
+
+  const primaryTop = primaryEl.scrollTop;
+  const primaryLeft = primaryEl.scrollLeft;
+  const deltaTop = primaryTop - state.lastPrimaryScroll.top;
+  const deltaLeft = primaryLeft - state.lastPrimaryScroll.left;
+  if (Math.abs(deltaTop) < SYNC_THRESHOLD && Math.abs(deltaLeft) < SYNC_THRESHOLD) return;
+
+  // Same-type (PDF↔PDF): copy delta directly.
+  const newTop = Math.max(0, secondaryEl.scrollTop + deltaTop);
+  const newLeft = Math.max(0, secondaryEl.scrollLeft + deltaLeft);
+  secondaryEl.scrollTo(newLeft, newTop);
+
+  state.lastPrimaryScroll = { top: primaryTop, left: primaryLeft };
+}
+
+/** Reset the primary scroll baseline (call after any sync pause). */
+function initSyncState(state: SplitTabState): void {
+  const primaryAdapter = state.primarySide === "left" ? state.leftAdapter : state.rightAdapter;
+  const el = primaryAdapter?.getScrollContainer();
+  if (!el) return;
+  state.lastPrimaryScroll = { top: el.scrollTop, left: el.scrollLeft };
+}
+
+// ─── Menu registration (reader context menu) ──────────────────────────
+
+/**
+ * Register a "Split View" item in the reader's blank-area context menu.
+ *
+ * On click: takes the current reader's PDF as the LEFT pane, then looks for
+ * another PDF attachment under the same parent item to use as the RIGHT pane
+ * (this is the manual path until translation orchestration auto-generates the
+ * translated PDF). If none found, alerts the user.
+ *
+ * Mirrors zotero-split-viewer's createViewContextMenu registration (splitView.ts:68-89).
+ * Must be called once per plugin lifecycle (registerEventListener is global).
+ */
+export function registerSplitViewMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.registerEventListener !== "function") return;
+  const pluginID = (globalThis as any).addon?.data?.config?.addonID;
+
+  try {
+    Reader.registerEventListener(
+      "createViewContextMenu",
+      (event: any) => {
+        const { reader, append } = event;
+        if (!append) return;
+
+        append({
+          label: "Split View (Leadero)",
+          onCommand: async () => {
+            try {
+              await handleSplitFromReader(reader);
+            } catch (e) {
+              Zotero.debug("[Leadero splitView] open failed: " + e);
+              (Zotero as any).alert?.(
+                "Split View",
+                "无法打开分屏: " + (e?.message || String(e)),
+              );
+            }
+          },
+        });
+      },
+      pluginID,
+    );
+  } catch (e) {
+    Zotero.debug("[Leadero splitView] menu registration error: " + e);
+  }
+}
+
+/**
+ * Resolve the current reader's attachment + a sibling PDF attachment, then
+ * openSplitView. LEFT = current reader's PDF; RIGHT = another PDF under the
+ * same parent item (first one found that isn't the left).
+ */
+async function handleSplitFromReader(reader: any): Promise<void> {
+  const leftItemID: number = reader?.itemID;
+  if (!leftItemID) throw new Error("reader has no itemID");
+  const leftItem = (Zotero as any).Items.get(leftItemID);
+  if (!leftItem) throw new Error("left attachment not found");
+
+  // Find a sibling PDF attachment under the same parent.
+  const parentItemID = leftItem.parentItemID;
+  let rightItem: any = null;
+  if (parentItemID) {
+    const parent = (Zotero as any).Items.get(parentItemID);
+    const attachmentIDs = parent?.getAttachments?.() || [];
+    for (const id of attachmentIDs) {
+      if (id === leftItemID) continue;
+      const att = (Zotero as any).Items.get(id);
+      if (att && att.attachmentContentType === "application/pdf") {
+        rightItem = att;
+        break;
+      }
+    }
+  }
+  if (!rightItem) {
+    throw new Error(
+      "未找到可分屏的第二个 PDF 附件（需同一文献下有两个 PDF）。自动翻译生成译文的功能尚未接入。",
+    );
+  }
+
+  const win = (Zotero as any).getMainWindow();
+  await openSplitView(win, leftItem, rightItem);
+}
+
+/** Unregister the split-view menu (plugin shutdown). Best-effort. */
+export function unregisterSplitViewMenu(): void {
+  // Zotero.Reader.unregisterEventListener exists in newer versions; the menu
+  // auto-clears on plugin unload via pluginID scoping. Left as a no-op hook.
+}
+
+// ─── Cleanup ──────────────────────────────────────────────────────────
+
+/**
+ * Tear down a split-view tab: stop sync, remove all tracked listeners/timeouts,
+ * destroy both reader panes, clear state. Safe to call multiple times.
+ */
+export function cleanupTabResources(tabID: string): void {
+  const state = stateMap.get(tabID);
+  if (!state) return;
+  state.isCleaningUp = true;
+
+  // Remove tracked listeners + timeouts (avoids post-close callback fires).
+  for (const { target, type, listener, options } of state.eventListeners) {
+    try {
+      target.removeEventListener(type, listener, options);
+    } catch {
+      /* best-effort */
+    }
+  }
+  for (const id of state.timeoutIds) {
+    try {
+      (state.win as any).clearTimeout(id);
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  state.leftAdapter?.destroy();
+  state.rightAdapter?.destroy();
+  stateMap.delete(tabID);
+}
+
+/** Get the state for a tab (for testing / sync wiring). */
+export function getSplitTabState(tabID: string): SplitTabState | undefined {
+  return stateMap.get(tabID);
+}
+
+/** True if tabID is an open split view. */
+export function isSplitViewTab(tabID: string): boolean {
+  return stateMap.has(tabID);
+}
+
+/** Re-exported for the factory's later use (Step 4 will add sync wiring here). */
+export type { ReaderPaneAdapter, SplitSide };
