@@ -844,7 +844,7 @@
   background: transparent;
   cursor: pointer;
   color: var(--fill-tertiary);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   transition: color var(--transition-fast), background var(--transition-fast),

@@ -175,7 +175,7 @@
 .leadero-root .hub-graph-nav-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  gap: var(--space-1);
 }
 
 .leadero-root .hub-graph-nav-item {
@@ -305,7 +305,7 @@
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: color var(--transition-fast), background var(--transition-fast),
-    box-shadow var(--transition-fast), opacity var(--transition-fast);
+    opacity var(--transition-fast);
 }
 
 .leadero-root .hub-graph-zoom-btn:hover {
@@ -550,7 +550,7 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  gap: var(--space-2);
 }
 
 /*
@@ -612,11 +612,13 @@
 
 .leadero-root .hub-research-method-card:hover {
   border-color: var(--fill-quarternary);
+  box-shadow: var(--shadow-md);
 }
 
 .leadero-root .hub-research-method-card.active {
   border-color: var(--accent-blue);
   background: var(--accent-blue-bg);
+  box-shadow: var(--shadow-md);
 }
 
 /* P3b 占位卡（未启用方法）：禁用态，降透明 + 禁用光标 */
@@ -633,6 +635,10 @@
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .leadero-root .hub-research-method-desc {
@@ -992,9 +998,8 @@
   z-index: var(--z-toolbar);
   max-width: calc(100% - var(--space-4));
   padding: var(--space-1) var(--space-1-5);
-  /* 半透明画布背景色，让图例浮在画布上方但不抢焦 */
-  background: transparent;
-  opacity: var(--opacity-overlay);
+  /* 实底卡片背景 + 阴影，文字保持实色可读 */
+  background: var(--hub-card-bg);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);

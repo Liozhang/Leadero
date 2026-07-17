@@ -4,105 +4,23 @@
  * Aligned with Leadero design system: token-driven, accent-blue single-hue,
  * surface + shadow hierarchy, --transition-fast interactions.
  *
- * This file holds the dashboard shell: layout, left nav,
- * content area, stats cards, progress bar, activity list, search/filter bar,
- * searchable select, CTA, section labels, view toggle, graph dashboard
- * shell (header/statusbar/body), error/retry, and generic inline style
- * helpers.
+ * This file holds the dashboard content styles: content area, stats cards,
+ * progress bar, activity list, search/filter bar, searchable select, CTA,
+ * section labels, view toggle, network list, lens tab, and generic inline
+ * style helpers. (The standalone dashboard shell + left nav + graph dashboard
+ * were removed when the Brain UI moved into the Hub layout.)
  *
  * Concept-related styles live in leadero-brain-concept.css.
  * Force/PaperGraph styles live in leadero-brain-graph.css.
  */
 
-/* ── Dashboard Layout ── */
-.leadero-root .leadero-brain-dashboard {
-  display: flex;
-  height: 100vh;
-  width: 100%;
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  color: var(--fill-primary);
-  background: var(--material-sidepane);
-  overflow: hidden;
-}
 
-/* ── Left Navigation ── */
-.leadero-root .leadero-brain-nav {
-  width: var(--dash-nav-width);
-  min-width: var(--dash-nav-min-width);
-  background: var(--fill-senary);
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-4);
-  gap: var(--space-0-5);
-}
 
-.leadero-root .leadero-brain-nav-header {
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  font-family: var(--font-display);
-  color: var(--leadero-brand);
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-4);
-  letter-spacing: var(--tracking-tight);
-}
 
-.leadero-root .leadero-brain-nav-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-3);
-  min-height: var(--nav-item-height);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--text-base);
-  color: var(--fill-secondary);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-  border: none;
-  background: transparent;
-  width: 100%;
-  text-align: left;
-}
 
-.leadero-root .leadero-brain-nav-item:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
-}
 
-.leadero-root .leadero-brain-nav-item.active {
-  background: var(--accent-caramel-bg);
-  color: var(--accent-caramel);
-  font-weight: var(--font-weight-semibold);
-}
 
-.leadero-root .leadero-brain-nav-item svg {
-  width: var(--icon-lg);
-  height: var(--icon-lg);
-  flex-shrink: 0;
-}
 
-.leadero-root .leadero-brain-nav-spacer {
-  flex: 1;
-}
-
-.leadero-root .leadero-brain-nav-stats {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  padding: var(--space-2) var(--space-3);
-  margin-top: var(--space-3);
-}
-
-.leadero-root .leadero-brain-nav-extraction-badge {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-2xs);
-  color: var(--accent-blue);
-  padding: var(--space-1) var(--space-3);
-  background: var(--accent-blue-bg);
-  border-radius: var(--radius-md);
-  margin-top: var(--space-2);
-}
 
 /* ── Content Area ── */
 .leadero-root .leadero-brain-content {
@@ -133,7 +51,7 @@
 .leadero-root .leadero-brain-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
 
@@ -342,91 +260,13 @@
   color: var(--fill-primary);
 }
 
-/* ==================== Graph Dashboard ==================== */
 
-.leadero-root .leadero-brain-graph-dashboard {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: 100%;
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  color: var(--fill-primary);
-  background: var(--material-sidepane);
-  overflow: hidden;
-}
 
-.leadero-root .leadero-brain-graph-header {
-  flex-shrink: 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--material-sidepane);
-}
 
-.leadero-root .leadero-brain-graph-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-2-5);
-}
 
-.leadero-root .leadero-brain-graph-title-row h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-semibold);
-  font-family: var(--font-display);
-  color: var(--fill-primary);
-}
 
-.leadero-root .leadero-brain-graph-controls {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
 
-.leadero-root .leadero-brain-graph-paper-info {
-  flex: 1;
-  padding: var(--space-1-5) var(--space-2-5);
-  border-radius: var(--radius-md);
-  background: var(--fill-senary);
-  font-size: var(--text-base);
-  max-width: var(--info-max-width);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fill-primary);
-}
 
-.leadero-root .leadero-brain-graph-paper-info.empty {
-  color: var(--fill-tertiary);
-}
-
-.leadero-root .leadero-brain-graph-statusbar {
-  flex-shrink: 0;
-  padding: var(--space-1-5) var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  background: var(--material-sidepane);
-}
-
-/* Graph body area — flex container for the graph canvas */
-.leadero-root .leadero-brain-graph-body {
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Error title in graph/extract views */
-.leadero-root .leadero-brain-error-title {
-  color: var(--accent-red);
-}
-
-/* Retry button below error message */
-.leadero-root .leadero-brain-retry-btn {
-  margin-top: var(--space-3);
-}
 
 /* ── Generic inline style helpers ── */
 
@@ -490,11 +330,6 @@
   align-items: center;
   margin-bottom: var(--space-3);
   flex-wrap: wrap;
-}
-
-/* Loading text margin */
-.leadero-root .leadero-brain-loading-text {
-  margin-top: var(--space-3);
 }
 
 /* ==================== Brain Lens Tab (P1) ==================== */
@@ -660,11 +495,40 @@
   font-size: var(--text-sm);
 }
 
+/* Action error banner (used inline in BrainConceptsTab when an action fails) */
+.leadero-root .leadero-brain-action-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+  font-size: var(--text-sm);
+}
+.leadero-root .leadero-brain-action-error-dismiss {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--accent-red);
+  cursor: pointer;
+  font-size: var(--text-base);
+  line-height: var(--leading-none);
+  padding: 0;
+  opacity: 0.7;
+}
+.leadero-root .leadero-brain-action-error-dismiss:hover {
+  opacity: 1;
+}
+
+/* Lens content area (wraps the active lens sub-view below the aggregates bar) */
+.leadero-root .leadero-brain-lens-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 /* ==================== Responsive ==================== */
 @media (max-width: 1024px) {
-  .leadero-root .leadero-brain-nav {
-    width: 200px;
-    min-width: 200px;
-    padding: var(--space-3);
-  }
 }
