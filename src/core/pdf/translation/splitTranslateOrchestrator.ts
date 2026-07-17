@@ -35,36 +35,44 @@ import { DocLayoutOnnxDetector } from "../layout/DocLayoutOnnxDetector";
 import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
 import { openSplitView } from "../splitview/splitViewFactory";
-import { loadDocument, getPageCount } from "../PdfJsEngine";
 
 // ─── Asset cache resolution ───────────────────────────────────────────
 
 /**
- * Resolve a cached asset under {DataDir}/leadero/translation-assets/.
- * Returns null if absent (orchestrator surfaces a download-needed error).
+ * Resolve a cached asset. Tries, in order:
+ *   1. {DataDir}/leadero/translation-assets/<filename>  (production)
+ *   2. D:\github_code\leadero\test\fixtures\<filename>  (dev/test fallback)
  *
- * First version uses a fixed local dir rather than ModelDownloadManager —
+ * The dev fallback exists because zotero-plugin-scaffold's `test` command uses
+ * an isolated profile under .scaffold/test/data that is RESET each run, so any
+ * files placed under {DataDir} there are wiped. The test fixtures dir persists.
+ *
+ * First version uses fixed local dirs rather than ModelDownloadManager —
  * DocLayout's HF/ModelScope repo ids differ, and ModelDownloadManager's mirrors
  * don't support per-model overrides. Wiring real download UI is a follow-up.
  */
-function assetPath(filename: string): string | null {
+function assetCandidatePaths(filename: string): string[] {
+  const candidates: string[] = [];
   try {
     const dataDir = (Zotero as any).DataDirectory?.dir;
-    if (!dataDir) return null;
-    return `${dataDir}/leadero/translation-assets/${filename}`;
+    if (dataDir) candidates.push(`${dataDir}/leadero/translation-assets/${filename}`);
   } catch {
-    return null;
+    /* ignore */
   }
+  // Dev/test fallback — hardcoded absolute path (same drive as the repo).
+  candidates.push(`D:\\github_code\\leadero\\test\\fixtures\\${filename}`);
+  return candidates;
 }
 
 async function assetExists(filename: string): Promise<string | null> {
-  const p = assetPath(filename);
-  if (!p) return null;
-  try {
-    const IOUtils = (globalThis as any).IOUtils;
-    if (IOUtils && (await IOUtils.exists(p))) return p;
-  } catch {
-    /* fall through */
+  const IOUtils = (globalThis as any).IOUtils;
+  if (!IOUtils) return null;
+  for (const p of assetCandidatePaths(filename)) {
+    try {
+      if (await IOUtils.exists(p)) return p;
+    } catch {
+      /* try next */
+    }
   }
   return null;
 }
@@ -128,6 +136,32 @@ async function waitForReaderPdf(reader: any): Promise<void> {
   throw new Error("reader pdf.js 未在 15s 内就绪");
 }
 
+/**
+ * Get page count from the already-open reader's pdf.js (PDFViewerApplication.
+ * pdfDocument.numPages). Avoids PdfJsEngine.loadDocument, which imports pdf.js
+ * on the main thread and crashes on missing DOMMatrix (same root cause as the
+ * rasterizer — see ZoteroPdfRasterizer.ts header).
+ */
+async function getReaderPageCount(reader: any): Promise<number> {
+  const start = Date.now();
+  while (Date.now() - start < 15000) {
+    try {
+      const iframe = reader?._internalReader?._primaryView?._iframe;
+      const iframeWin = iframe?.contentWindow;
+      const wrappedWin = iframeWin?.wrappedJSObject || iframeWin;
+      const pdfDocument =
+        wrappedWin?.PDFViewerApplication?.pdfViewer?.pdfDocument ||
+        wrappedWin?.PDFViewerApplication?.pdfDocument;
+      const n = pdfDocument?.numPages;
+      if (typeof n === "number" && n > 0) return n;
+    } catch {
+      /* not ready yet */
+    }
+    await (Zotero as any).Promise.delay(100);
+  }
+  throw new Error("无法从 reader 获取页数（pdfDocument 未就绪）");
+}
+
 // ─── Public API ───────────────────────────────────────────────────────
 
 export interface OrchestrateOptions {
@@ -166,9 +200,9 @@ export async function orchestrateSplitTranslate(
   const cjkFontBytes = await readAssetBytes(FONT_FILE);
   if (!modelPath) {
     throw new Error(
-      "DocLayout-YOLO 模型未下载。请先下载到 " +
-        (assetPath(MODEL_FILE) || "{DataDir}/leadero/translation-assets/") +
-        "（运行时自动下载功能尚未接入）。",
+      "DocLayout-YOLO 模型未下载。请先下载到以下任一位置：\n  " +
+        assetCandidatePaths(MODEL_FILE).join("\n  ") +
+        "\n（运行时自动下载功能尚未接入）",
     );
   }
 
@@ -182,9 +216,10 @@ export async function orchestrateSplitTranslate(
   if (!reader) throw new Error("无法打开原文 reader");
   await waitForReaderPdf(reader);
 
-  // ── 2. Page count ──
-  const doc = await loadDocument(attachmentId);
-  const total = getPageCount(doc);
+  // ── 2. Page count — from the already-open reader's pdf.js (NOT PdfJsEngine,
+  //    which would import pdf.js on the main thread and hit DOMMatrix crash).
+  //    The reader's PDFViewerApplication.pdfDocument exposes numPages directly.
+  const total = await getReaderPageCount(reader);
   const translate = makeTranslator(targetLanguage, sourceLanguage);
 
   // ── 3. Translate each page (serial — avoids API rate limits) ──

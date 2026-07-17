@@ -753,6 +753,33 @@ const result = await translatePdfPage({
 - **多语言目标选择 UI**（首版固定 zh-CN）
 - **用户取消后的部分结果保留**
 
+### 12.15 ORT 在 Zotero 主线程的集成阻塞（真实环境实测发现的深水区）
+
+在配好 AI 的真实 Zotero 8 上跑编排测试，暴露了一系列"第三方库在 Zotero SpiderMonkey 主线程不兼容"问题。前两个已解决，第三个是当前阻塞：
+
+| # | 问题 | 根因 | 状态 |
+|---|------|------|------|
+| 1 | 栅格化 `DOMMatrix is not defined` | pdf.js 主 bundle 在模块初始化引用 DOMMatrix，Zotero 主线程（XUL realm）不提供 | ✅ 解决：复用 reader 的 pdf.js（content realm 有 DOMMatrix） |
+| 2 | 页数 `loadDocument` 同样崩 DOMMatrix | orchestrator 用 PdfJsEngine.loadDocument 拿页数，触发主线程 import pdf.js | ✅ 解决：改从 reader 的 PDFViewerApplication.pdfDocument.numPages 拿页数 |
+| 3 | **onnxruntime-web 在 Zotero 加载失败** | 见下方详解 | ❌ **当前阻塞** |
+
+**问题 3 详解（onnxruntime-web 的三方互操作）**：
+- **1.27.0**（vitest 闸门用）：node bundle 引用 `node:os`，Zotero SpiderMonkey 无 → `Dynamic require of "node:os" is not supported`
+- **1.14.0**（transformers.js 用的）：web bundle (`ort-web.min.js`) 不带 node:os，但 esbuild 打包后 `require("onnxruntime-web")` 返回**空对象**（`Object.keys(ort)` 为空，InferenceSession undefined）——1.14 的 web bundle 是 UMD/IIFE，导出挂到全局而非 module.exports，esbuild CJS interop 拿不到
+- 尝试过：`import * as`、`require`、`mod.default ?? mod`（transformers.js 的模式）、动态 import——在 Zotero 打包后均拿不到 InferenceSession
+
+**关键教训**：
+1. **vitest/Node 验证不能代表 Zotero 环境**：1.27 在 Node 完美（闸门 3/3 过），到 Zotero 崩 node:os；1.14 在 Node require 能拿到，esbuild 打包后空导出。三方（库版本 × esbuild × SpiderMonkey）互操作只能在真实 Zotero 验证。
+2. **LocalEmbeddingProvider 的"ORT 已验证"假设存疑**：它用 transformers.js 的 `pipeline()` 封装，但从未在真实 Zotero 测试环境真正跑过（代码注释说"optional peer dep，用户 opt-in"）。transformers.js 内部的 `ONNX` 变量（含 InferenceSession）未从顶层导出，无法直接复用。
+
+**可能的解决方向（未验证，留待后续）**：
+1. **复用 transformers.js 的 ORT 加载**：写一个 DocLayout 的 custom model class 注册进 transformers.js，用其 `pipeline()` 机制加载（绕过自己 require ORT）。工作量中等，但 DocLayout 不是标准 transformers 模型类。
+2. **esbuild 配置拦截**：用 esbuild plugin 把 onnxruntime-web 的 UMD bundle 正确转成 CJS（处理 `window.ort` 全局挂载）。需深入 esbuild 的 onResolve/onLoad。
+3. **wasm-only ORT 构建**：用 onnxruntime-web 的纯 wasm 构建路径（`ort-wasm-simd-threaded.wasm` + 手写 JS binding），完全绕过 JS bundle 的导出问题。工作量最大但最可控。
+4. **改用方案 B（外部 Python 进程）**：research doc §7 的方案 B——复用 Leadero 已有的 CodeExecutor 调 pdf2zh 子进程，绕开 Zotero 内 ORT。这是最可靠的退路（PDFMathTranslate 的 ML 全在 Python 跑），代价是用户需 Python 环境。
+
+**当前代码状态**：onnxruntime-web 回到 1.27（vitest 闸门/切片测试可跑，Node 环境 OK）；Zotero 内 ORT 加载是明确标注的阻塞。编排框架（orchestrator + pdfMerge + translatedAttachment）代码完成且类型干净，只差 ORT 这一步打通就能端到端。
+
 ---
 
 ## 13. 附录：测试与验证方法

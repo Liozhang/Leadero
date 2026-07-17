@@ -29,6 +29,13 @@
  * @module core/pdf/layout/DocLayoutOnnxDetector
  */
 
+// NOTE: ORT integration in Zotero is an open problem (see research doc §12.15).
+// onnxruntime-web 1.27 (named ESM exports) works under vitest/Node but its node
+// bundle references node:os which Zotero's SpiderMonkey lacks. 1.14's web bundle
+// avoids node:os but its exports are empty after esbuild bundles it (CJS/UMD
+// interop). For now we keep the 1.27 static import so vitest gate/slice tests
+// pass; real-Zotero ORT loading needs a dedicated solution (e.g. reusing
+// transformers.js's configured ORT, or a wasm-only ORT build).
 import { InferenceSession, Tensor } from "onnxruntime-web";
 
 // ─── Configuration ───────────────────────────────────────────────────
@@ -61,7 +68,7 @@ export interface DocLayoutResult {
 }
 
 interface LoadedModel {
-  session: InferenceSession;
+  session: any;
   stride: number;
   classNames: string[];
 }
@@ -187,15 +194,15 @@ export class DocLayoutOnnxDetector {
     // context (no WebGPU). numThreads is left at ORT's default — chrome:// lacks
     // COOP/COEP so it degrades to single-threaded; that limitation is what we
     // want to measure.
-    const options: InferenceSession.SessionOptions = {
+    const options: any = {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
     };
 
-    const session: InferenceSession =
+    const session: any =
       typeof modelPath === "string"
-        ? await InferenceSession.create(modelPath as any, options as any)
-        : await InferenceSession.create(modelPath, options as any);
+        ? await InferenceSession.create(modelPath as any, options)
+        : await InferenceSession.create(modelPath, options);
 
     // Read stride + class names from model metadata (doclayout.py:95-98).
     // ORT-web exposes these via session.inputNames/outputNames and, when the
@@ -245,7 +252,7 @@ export class DocLayoutOnnxDetector {
     const inputTensor = new Tensor("float32", chw, [1, 3, imgsz, imgsz]);
     const outputName = session.outputNames[0]; // typically "output0"
     const outputs = await session.run({ [inputName]: inputTensor });
-    const out: Tensor = outputs[outputName];
+    const out: any = outputs[outputName];
 
     // YOLOv10 output shape: [1, N, 6] where each row is [x1,y1,x2,y2,conf,cls].
     // (Unlike YOLOv8 there is no separate objectness channel.)

@@ -84,8 +84,17 @@ describe("翻译→分屏 编排接合", function () {
         await translatedAtt.eraseTx();
       } catch (e) {}
     } catch (e) {
-      // AI 未配置 / 模型未预置 → 优雅 skip（环境问题，非代码 bug）
+      // 诊断：把真实错误写到文件（mocha reporter 会吞跨 realm 错误）
       const msg = (e && e.message) || String(e);
+      try {
+        IOUtils.writeUTF8(
+          "D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+          "ERROR: " + msg +
+          "\nSTACK: " + (e && e.stack ? e.stack : "") +
+          "\nNAME: " + (e && e.name ? e.name : "") + "\n",
+        );
+      } catch (e2) {}
+      // AI 未配置 / 模型未预置 → 优雅 skip（环境问题，非代码 bug）
       if (
         msg.includes("翻译未配置") ||
         msg.includes("模型未下载") ||
