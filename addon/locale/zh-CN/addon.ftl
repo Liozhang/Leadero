@@ -2570,6 +2570,7 @@ hub-following-toggle-on-done = 已开始关注此领域
 hub-following-toggle-off-done = 已停止关注此领域
 hub-following-empty = 尚未关注任何领域
 hub-following-empty-desc = 在图谱页添加领域，或通过 Discovery 窗口创建
+hub-following-empty-cta = 前往图谱
 hub-following-section-relation = 关注的领域将自动追踪相关文献和实体
 hub-following-last-mined = 上次挖掘
 hub-following-run-ago = 上次运行 { $days }天前
@@ -2647,6 +2648,7 @@ hub-research-method-scan-desc = 批量提取并关联论文
 hub-research-method-cite-desc = 从种子文献追踪引文链
 hub-research-method-gap-desc = 通过交叉分析识别研究空白
 hub-research-method-p3b = (P3b)
+hub-research-method-coming-soon = 即将推出
 error-hub-render = Hub 渲染失败
 tools-open-hub = 打开 Hub
 

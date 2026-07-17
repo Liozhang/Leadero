@@ -96,6 +96,9 @@ export const BroomIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="m18 
 export const PlayCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></Svg>;
 export const TrashCanIconSvg = TrashIconSvg;
 export const FunnelIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></Svg>;
+export const CopyPlusIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><line x1="11" x2="17" y1="14" y2="14"/><line x1="14" x2="14" y1="11" y2="17"/></Svg>;
+export const BookOpenIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></Svg>;
+export const LayersIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></Svg>;
 
 // --- Brain dashboard icons ---
 
@@ -186,6 +189,9 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   playFill: PlayFillIconSvg,
   stopCircle: StopCircleIconSvg,
   funnel: FunnelIconSvg,
+  copyPlus: CopyPlusIconSvg,
+  bookOpen: BookOpenIconSvg,
+  layers: LayersIconSvg,
 };
 
 // --- Public API ---
@@ -282,3 +288,6 @@ export function CheckSmallIcon(p: ConvenienceProps) { return <Icon name="checkSm
 export function PlayFillIcon(p: ConvenienceProps) { return <Icon name="playFill" {...p} />; }
 export function StopCircleIcon(p: ConvenienceProps) { return <Icon name="stopCircle" {...p} />; }
 export function FunnelIcon(p: ConvenienceProps) { return <Icon name="funnel" {...p} />; }
+export function CopyPlusIcon(p: ConvenienceProps) { return <Icon name="copyPlus" {...p} />; }
+export function BookOpenIcon(p: ConvenienceProps) { return <Icon name="bookOpen" {...p} />; }
+export function LayersIcon(p: ConvenienceProps) { return <Icon name="layers" {...p} />; }

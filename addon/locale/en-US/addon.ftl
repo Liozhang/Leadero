@@ -2588,6 +2588,7 @@ hub-following-toggle-on-done = Now following this domain
 hub-following-toggle-off-done = Stopped following this domain
 hub-following-empty = No domains being followed yet
 hub-following-empty-desc = Add domains from the Graph tab or Discovery window
+hub-following-empty-cta = Go to Graph
 hub-following-section-relation = Followed domains will automatically track related papers and entities
 hub-following-last-mined = Last mined
 hub-following-run-ago = Last run { $days }d ago
@@ -2665,6 +2666,7 @@ hub-research-method-scan-desc = Batch extract & relate papers
 hub-research-method-cite-desc = Trace citation chains from seeds
 hub-research-method-gap-desc = Identify research gaps via cross-analysis
 hub-research-method-p3b = (P3b)
+hub-research-method-coming-soon = Coming soon
 error-hub-render = Failed to render Hub
 tools-open-hub = Open Hub
 

@@ -19,6 +19,11 @@ import Button from '../ui/Button';
 import { TabBar } from '../ui/Tab';
 import ConfirmButton from '../ui/ConfirmButton';
 import { EvidenceMapTab, type EvidenceMapEntry } from './EvidenceMapTab';
+import {
+  FileTextIconSvg,
+  BookOpenIconSvg,
+  ShareNetworkIconSvg,
+} from '../../utils/icons';
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -86,10 +91,10 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
     }
   };
 
-  const TABS: { id: ReportTab; label: string }[] = [
-    { id: 'report', label: getString('research-report-tab-report') },
-    { id: 'bibliography', label: getString('research-report-tab-bibliography') },
-    { id: 'evidence-map', label: getString('research-report-tab-evidence-map') },
+  const TABS: { id: ReportTab; label: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }[] = [
+    { id: 'report', label: getString('research-report-tab-report'), icon: FileTextIconSvg },
+    { id: 'bibliography', label: getString('research-report-tab-bibliography'), icon: BookOpenIconSvg },
+    { id: 'evidence-map', label: getString('research-report-tab-evidence-map'), icon: ShareNetworkIconSvg },
   ];
 
   return (
@@ -144,7 +149,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
         variant="underline"
         activeId={activeTab}
         onChange={(id) => setActiveTab(id as ReportTab)}
-        tabs={TABS.map(t => ({ id: t.id, label: t.label }))}
+        tabs={TABS.map(t => ({ id: t.id, label: t.label, icon: t.icon }))}
         className="research-dash-report-tabs"
       />
 

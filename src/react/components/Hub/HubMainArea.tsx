@@ -45,7 +45,7 @@ export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFun
         {mounted.has('search') && slot(func === 'search', <SearchPane />)}
         {mounted.has('research') && slot(func === 'research', <ResearchPane isActive={func === 'research'} />)}
         {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard isActive={func === 'stats'} /></div>)}
-        {mounted.has('following') && slot(func === 'following', <FollowingPane isActive={func === 'following'} />)}
+        {mounted.has('following') && slot(func === 'following', <FollowingPane isActive={func === 'following'} onSwitchFunc={onSwitchFunc} />)}
         {mounted.has('brain') && slot(func === 'brain', <BrainPane isActive={func === 'brain'} />)}
       </div>
     </main>

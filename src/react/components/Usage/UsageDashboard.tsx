@@ -9,6 +9,7 @@ import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS, SUMMARY_PALETTE } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
+import { BarChartIconSvg, BookOpenIconSvg, GlobeIconSvg } from '../../utils/icons';
 import type { HeatmapDay } from '../../../core/ai/TokenUsageStore';
 
 type DashboardTab = 'tokens' | 'reading' | 'profile';
@@ -189,9 +190,9 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
         activeId={dashboardTab}
         onChange={(id) => setDashboardTab(id as 'tokens' | 'reading' | 'profile')}
         tabs={[
-          { id: 'tokens', label: getString('usage-tab-tokens') },
-          { id: 'reading', label: getString('usage-tab-reading') },
-          { id: 'profile', label: getString('usage-tab-profile') },
+          { id: 'tokens', label: getString('usage-tab-tokens'), icon: BarChartIconSvg },
+          { id: 'reading', label: getString('usage-tab-reading'), icon: BookOpenIconSvg },
+          { id: 'profile', label: getString('usage-tab-profile'), icon: GlobeIconSvg },
         ]}
         className="usage-dashboard-tabs"
         ariaLabel={getString('usage-title')}

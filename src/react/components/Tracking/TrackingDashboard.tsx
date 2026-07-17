@@ -19,6 +19,7 @@ import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
+import { RssIconSvg, ClockIconSvg } from '../../utils/icons';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 
 export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
@@ -159,8 +160,8 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive =
           activeId={view}
           onChange={(id) => setView(id as 'list' | 'changelog')}
           tabs={[
-            { id: 'list', label: getString('tracking-tab-targets') },
-            { id: 'changelog', label: getString('tracking-tab-changelog') },
+            { id: 'list', label: getString('tracking-tab-targets'), icon: RssIconSvg },
+            { id: 'changelog', label: getString('tracking-tab-changelog'), icon: ClockIconSvg },
           ]}
           className="tracking-view-tabs"
         />

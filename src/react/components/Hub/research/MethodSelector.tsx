@@ -1,9 +1,11 @@
 /**
  * MethodSelector — new-research method picker + form (spec §9).
  *
- * 2×2 preset grid: research-task enabled (shows NewResearchForm), the other
- * three methods (literature-scan / citation-trace / gap-analysis) are P3b and
- * disabled + greyed. Only the enabled method renders the form below the grid.
+ * 2×2 preset grid: all 4 methods are shown. research-task is enabled (shows
+ * NewResearchForm when selected); the other three (literature-scan /
+ * citation-trace / gap-analysis) are disabled, rendered as greyed cards with a
+ * "Coming soon" badge (non-interactive). Only the enabled method renders the
+ * form below the grid.
  *
  * i18n keys + CSS classes are added in Task 7; this component only emits the
  * key/class strings.
@@ -28,17 +30,33 @@ export function MethodSelector(): React.ReactElement {
   return (
     <div className="hub-research-method-selector">
       <div className="hub-research-method-grid">
-        {METHODS.filter(m => m.enabled).map(m => (
-          <button
-            type="button"
-            key={m.id}
-            className={`hub-research-method-card${method === m.id ? ' active' : ''}`}
-            onClick={() => setMethod(m.id)}
-          >
-            <span className="hub-research-method-name">{getString(m.labelKey)}</span>
-            <span className="hub-research-method-desc">{getString(m.descKey)}</span>
-          </button>
-        ))}
+        {METHODS.map(m => {
+          // Disabled methods: greyed card with "Coming soon" badge, non-interactive.
+          if (!m.enabled) {
+            return (
+              <div
+                key={m.id}
+                className="hub-research-method-card is-disabled"
+                aria-disabled="true"
+              >
+                <span className="hub-research-method-name">{getString(m.labelKey)}</span>
+                <span className="hub-research-method-desc">{getString(m.descKey)}</span>
+                <span className="hub-research-method-badge">{getString('hub-research-method-coming-soon')}</span>
+              </div>
+            );
+          }
+          return (
+            <button
+              type="button"
+              key={m.id}
+              className={`hub-research-method-card${method === m.id ? ' active' : ''}`}
+              onClick={() => setMethod(m.id)}
+            >
+              <span className="hub-research-method-name">{getString(m.labelKey)}</span>
+              <span className="hub-research-method-desc">{getString(m.descKey)}</span>
+            </button>
+          );
+        })}
       </div>
       {/* research-task 生效 → 显示 NewResearchForm 表单；其他方法禁用不显示表单 */}
       {method === 'research-task' && (

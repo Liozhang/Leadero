@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
-import { formatCount } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
 import { bridgeRequest } from '../../utils/bridge';
 import {
@@ -96,11 +95,6 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
           trailing={
             <>
               <div className="hub-brain-tabs-spacer" />
-              {stats && (
-                <span className="hub-brain-tabs-stats">
-                  {formatCount(stats.totalKnowledge)} {getString('brain-stats-concepts')} · {formatCount(stats.totalRelations)} {getString('brain-stats-relations')} · {formatCount(Object.keys(stats.byDomain).length)} {getString('brain-stats-domains')}
-                </span>
-              )}
               {extractionStatus === 'running' && (
                 <span className="hub-brain-tabs-extraction-badge">
                   <div className="leadero-spinner leadero-spinner-sm" />

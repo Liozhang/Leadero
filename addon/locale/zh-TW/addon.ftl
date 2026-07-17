@@ -2566,6 +2566,7 @@ hub-following-toggle-on-done = 已開始關注此領域
 hub-following-toggle-off-done = 已停止關注此領域
 hub-following-empty = 尚未關注任何領域
 hub-following-empty-desc = 在圖譜頁添加領域，或通過 Discovery 視窗建立
+hub-following-empty-cta = 前往圖譜
 hub-following-section-relation = 關注的領域將自動追蹤相關文獻和實體
 hub-following-last-mined = 上次挖掘
 hub-following-run-ago = 上次執行 { $days }天前
@@ -2643,6 +2644,7 @@ hub-research-method-scan-desc = 批次擷取並關聯論文
 hub-research-method-cite-desc = 從種子文獻追蹤引文鏈
 hub-research-method-gap-desc = 透過交叉分析識別研究缺口
 hub-research-method-p3b = (P3b)
+hub-research-method-coming-soon = 即將推出
 error-hub-render = Hub 渲染失敗
 tools-open-hub = 開啟 Hub
 

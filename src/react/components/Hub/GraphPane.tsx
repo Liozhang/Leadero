@@ -53,6 +53,8 @@ interface LayerConfig {
   labelKey: string;
   /** CSS color variable for the chip dot — matches nodeRender palette */
   dotVar: string;
+  /** Tooltip explaining what the layer shows (native title attr on the chip). */
+  title: string;
 }
 
 /**
@@ -62,9 +64,24 @@ interface LayerConfig {
  * - cross   → --discovery-researcher（cross 最常见实体色）
  */
 const LAYERS: LayerConfig[] = [
-  { key: 'concept', labelKey: 'hub-graph-layer-concept', dotVar: 'var(--type-theory)' },
-  { key: 'paper', labelKey: 'hub-graph-layer-paper', dotVar: 'var(--graph-node-default)' },
-  { key: 'cross', labelKey: 'hub-graph-layer-cross', dotVar: 'var(--discovery-researcher)' },
+  {
+    key: 'concept',
+    labelKey: 'hub-graph-layer-concept',
+    dotVar: 'var(--type-theory)',
+    title: 'Concept knowledge network — concepts extracted from your papers',
+  },
+  {
+    key: 'paper',
+    labelKey: 'hub-graph-layer-paper',
+    dotVar: 'var(--graph-node-default)',
+    title: 'Citation network — how your papers cite each other',
+  },
+  {
+    key: 'cross',
+    labelKey: 'hub-graph-layer-cross',
+    dotVar: 'var(--discovery-researcher)',
+    title: 'Cross-domain entities — researchers, institutions, technologies',
+  },
 ];
 
 // ── Graph legend ───────────────────────────────────────────────────
@@ -351,7 +368,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
               dotColor={cfg.dotVar}
               selected={active}
               disabled={disabled}
-              title={disabled ? getString('hub-graph-layer-keep-one') : undefined}
+              title={disabled ? getString('hub-graph-layer-keep-one') : cfg.title}
               onClick={() => toggleLayer(cfg.key)}
             >
               {getString(cfg.labelKey)}

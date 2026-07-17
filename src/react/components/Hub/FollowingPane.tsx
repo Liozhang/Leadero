@@ -23,6 +23,7 @@ import { TabBar, type TabConfig } from '../ui/Tab';
 import { useToast } from '../ui/Toast';
 import { freqToCronOrDefault } from '../../../core/discovery/frequencyConfig';
 import type { ResearchDomain, DomainConfig } from '../../../types/discovery';
+import type { HubFunc } from './hubTypes';
 
 // ── Helpers ─────────────────────────────────────────────
 
@@ -48,7 +49,7 @@ type FollowingTab = 'domain' | 'item';
 
 // ── Domain Following Section ─────────────────────────────
 
-function DomainFollowingSection({ isActive }: { isActive: boolean }): React.ReactElement {
+function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
   const toast = useToast();
   const [domains, setDomains] = useState<ResearchDomain[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,6 +106,9 @@ function DomainFollowingSection({ isActive }: { isActive: boolean }): React.Reac
         <div className="hub-following-empty">
           <p className="hub-following-empty-text">{getString('hub-following-empty')}</p>
           <p className="hub-following-empty-desc">{getString('hub-following-empty-desc')}</p>
+          <Button variant="outline" size="md" onClick={() => onSwitchFunc?.('graph')}>
+            {getString('hub-following-empty-cta')}
+          </Button>
         </div>
       ) : (
         <div className="hub-following-domain-list">
@@ -178,7 +182,7 @@ const FOLLOWING_TABS: TabConfig[] = [
   { id: 'item', label: getString('hub-following-tracking') },
 ];
 
-export function FollowingPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
+export function FollowingPane({ isActive = true, onSwitchFunc }: { isActive?: boolean; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
   const [activeTab, setActiveTab] = useState<FollowingTab>('domain');
 
   // keep-alive：子 tab lazy mount + display 切换，保留 TrackingDashboard 状态
@@ -198,7 +202,7 @@ export function FollowingPane({ isActive = true }: { isActive?: boolean }): Reac
       />
       {mounted.has('domain') && (
         <div className={`hub-following-domain-section${activeTab === 'domain' ? '' : ' hidden'}`}>
-          <DomainFollowingSection isActive={isActive && activeTab === 'domain'} />
+          <DomainFollowingSection isActive={isActive && activeTab === 'domain'} onSwitchFunc={onSwitchFunc} />
         </div>
       )}
       {mounted.has('item') && (

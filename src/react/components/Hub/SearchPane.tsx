@@ -4,7 +4,7 @@
  * Tabs: 语义搜索 / 文献搜索 / 查找相似 / 重复检测。
  * 共享状态通过 useSemanticSearchState hook 管理。
  */
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
@@ -14,14 +14,21 @@ import { SimilarTab } from '../Semantic/SimilarTab';
 import { DuplicatesTab } from '../Semantic/DuplicatesTab';
 import { LiteratureSearchDashboard } from '../LiteratureSearch/LiteratureSearchDashboard';
 import { useSemanticSearchState } from '../Semantic/useSemanticSearchState';
+import Button from '../ui/Button';
+import {
+  SearchIconSvg,
+  FileTextIconSvg,
+  ShareNetworkIconSvg,
+  CopyPlusIconSvg,
+} from '../../utils/icons';
 
 type SearchPaneTabId = 'search' | 'literature' | 'similar' | 'duplicates';
 
-const SEARCH_PANE_TABS: { id: SearchPaneTabId; labelKey: string }[] = [
-  { id: 'search', labelKey: 'semantic-tab-search' },
-  { id: 'literature', labelKey: 'hub-search-mode-literature' },
-  { id: 'similar', labelKey: 'semantic-tab-similar' },
-  { id: 'duplicates', labelKey: 'semantic-tab-duplicates' },
+const SEARCH_PANE_TABS: { id: SearchPaneTabId; labelKey: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }[] = [
+  { id: 'search', labelKey: 'semantic-tab-search', icon: SearchIconSvg },
+  { id: 'literature', labelKey: 'hub-search-mode-literature', icon: FileTextIconSvg },
+  { id: 'similar', labelKey: 'semantic-tab-similar', icon: ShareNetworkIconSvg },
+  { id: 'duplicates', labelKey: 'semantic-tab-duplicates', icon: CopyPlusIconSvg },
 ];
 
 export function SearchPane(): React.ReactElement {
@@ -50,7 +57,7 @@ export function SearchPane(): React.ReactElement {
           variant="underline"
           activeId={activeTab}
           onChange={(id) => setActiveTab(id as SearchPaneTabId)}
-          tabs={SEARCH_PANE_TABS.map(t => ({ id: t.id, label: getString(t.labelKey) }))}
+          tabs={SEARCH_PANE_TABS.map(t => ({ id: t.id, label: getString(t.labelKey), icon: t.icon }))}
           className="hub-search-tabs"
           ariaLabel={getString('semantic-tab-search')}
         />
@@ -74,6 +81,9 @@ export function SearchPane(): React.ReactElement {
             <div className="semantic-onboarding-desc">
               {getString('semantic-onboarding-desc')}
             </div>
+            <Button variant="solid" size="md" onClick={() => { s.handleBuildIndex(); }}>
+              {getString('semantic-build-index')}
+            </Button>
           </div>
         )}
 

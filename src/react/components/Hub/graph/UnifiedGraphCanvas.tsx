@@ -274,7 +274,8 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
             const isHov = hovered === node.id;
             // 选中或 hover 时显示持久文字标签，避免全图标签重叠。
             const isSel = selectedId != null && selectedId === node.id;
-            const showLabel = isHov || isSel;
+            // 低密度（≤15 节点）时所有节点常显标签，避免稀疏图中需要逐个 hover。
+            const showLabel = isHov || isSel || nodes.length <= 15;
             const isNb = neighborIds.has(node.id);
             const hoverDim = hovered !== null && !isHov && !isNb;
             const filterDim = nodeDimIds.has(node.id);
