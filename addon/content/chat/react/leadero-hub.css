@@ -152,7 +152,7 @@
   padding: var(--space-0-5);
   background: var(--fill-senary);
   border-radius: var(--radius-md);
-  margin: var(--space-2) var(--page-content-padding);
+  margin: var(--space-4) var(--page-content-padding);
   align-self: flex-start;
   flex-shrink: 0;
 }
@@ -270,7 +270,7 @@
  * 让白色描边先绘制再填充文字，文字在边线/节点上仍可读。
  */
 .leadero-root .hub-graph-node-label {
-  font-size: 10px;
+  font-size: var(--text-3xs);
   font-weight: 500;
   fill: var(--fill-primary);
   /* 描边用画布背景色（material-sidepane），paint-order=stroke 让描边在文字
@@ -666,6 +666,7 @@
   height: auto;
   flex: 1;
   min-height: 0;
+  padding: var(--space-4) var(--page-content-padding);
 }
 
 /* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（TabBar underline variant）。
@@ -726,6 +727,7 @@
 .leadero-root .hub-following-pane .tracking-dashboard {
   flex: 1;
   min-width: 0;
+  padding: var(--space-4) var(--page-content-padding);
 }
 /* 嵌套的 .tracking-dashboard（TargetList/ChangeLogView 内部自带的壳）需要清零
    padding/height/background，避免与 TrackingDashboard 外层壳叠加导致内容双倍内缩。 */
@@ -799,7 +801,7 @@
   gap: var(--space-2);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  margin-bottom: var(--space-1-5);
+  margin-bottom: var(--space-1);
 }
 /* cron 健康指示：距上次运行超过频率周期时用警告色高亮（与 status-warning 一致） */
 .leadero-root .hub-following-card-stale {
@@ -843,18 +845,10 @@
   overflow: hidden;
 }
 
-/* Search sub-tabs：与 hub-brain-tab 视觉一致（第三层降级：下划线式） */
+/* Search sub-tabs：TabBar underline variant + Hub 24px padding override */
 .leadero-root .hub-search-tabs {
-  display: flex;
-  align-items: stretch;
-  height: var(--hub-tab-height);
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--fill-quinary);
-  gap: var(--space-1);
   padding: 0 var(--page-content-padding);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  flex-shrink: 0;
 }
 
 /* keep-alive slot：flex column 撑满，display:flex + .hidden 切换（FollowingPane 范式）。
@@ -896,17 +890,10 @@
   background: var(--material-sidepane);
 }
 
+/* Brain sub-tabs：TabBar underline variant + Hub 24px padding override */
 .leadero-root .hub-brain-tabs {
-  display: flex;
-  align-items: stretch;
   padding: 0 var(--page-content-padding);
-  height: var(--hub-tab-height);
   flex-shrink: 0;
-  border-bottom: 1px solid var(--fill-quinary);
-  gap: var(--space-1);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
 }
 
 /* Brain tab icons — size via container since TabBar renders .leadero-tab */
@@ -1026,7 +1013,7 @@
   margin-bottom: 2px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: 10px;
+  font-size: var(--text-3xs);
 }
 .leadero-root .hub-graph-legend-items {
   display: flex;
