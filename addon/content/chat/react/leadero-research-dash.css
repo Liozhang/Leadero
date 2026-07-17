@@ -25,11 +25,11 @@
 }
 
 .leadero-root .research-dash-task:hover {
-  background: var(--accent-caramel-bg);
+  background: var(--accent-blue-bg);
 }
 
 .leadero-root .research-dash-task.selected {
-  background: var(--accent-caramel-ring);
+  background: var(--accent-blue-soft);
 }
 
 .leadero-root .research-dash-task-status {

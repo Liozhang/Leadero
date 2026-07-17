@@ -387,6 +387,10 @@
   display: flex;
   flex-direction: column;
 }
+/* Confirm dialog variant: slightly narrower for single yes/no actions */
+.leadero-root .leadero-dialog.leadero-confirm-dialog {
+  max-width: 360px;
+}
 
 .leadero-root .leadero-dialog h3 {
   font-size: var(--text-lg);
@@ -486,14 +490,6 @@
   color: var(--input-placeholder-fg);
 }
 
-.leadero-root .leadero-form-error {
-  font-size: var(--text-xs);
-  color: var(--accent-red);
-  margin-top: var(--space-0-5);
-  padding: var(--space-1-5) var(--space-2-5);
-  background: var(--accent-red-bg);
-  border-radius: var(--radius-sm);
-}
 
 /* ── Globe wrapper ── */
 .leadero-root .leadero-globe-wrapper {
@@ -544,13 +540,6 @@
 }
 
 /* ── Section Title (shared across dashboards) ── */
-.leadero-root .leadero-section-title {
-  font-size: var(--section-title-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-  letter-spacing: var(--tracking-wide);
-  margin: 0 0 var(--space-2) 0;
-}
 
 /* ── Tag Input ── */
 .leadero-root .leadero-tag-input {
@@ -605,18 +594,7 @@
 }
 
 /* ── ConfirmButton — inline two-click confirmation ── */
-.leadero-root .leadero-confirm-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  flex-wrap: wrap;
-}
 
-.leadero-root .leadero-confirm-inline-text {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  line-height: var(--leading-tight);
-}
 
 /* ── Searchable Select (combo-box) ── */
 .leadero-root .searchable-select {
@@ -876,28 +854,28 @@
 .leadero-root .leadero-tab:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
 .leadero-root .leadero-tab svg { width: var(--icon-base); height: var(--icon-base); flex-shrink: 0; }
 
-/* ── underline variant (sub-tabs): active = brand bottom-border ── */
+/* ── underline variant (sub-tabs): active = accent-blue bottom-border ── */
 .leadero-root .leadero-tabbar--underline {
   border-bottom: 1px solid var(--fill-quinary);
   height: var(--hub-tab-height);
-  padding: 0 var(--space-4);
+  padding: 0 var(--page-content-padding);
 }
 .leadero-root .leadero-tabbar--underline .leadero-tab {
   padding: 0 var(--space-3);
   border-bottom: 2px solid transparent;
 }
-.leadero-root .leadero-tabbar--underline .leadero-tab:hover { background: var(--fill-senary); }
+.leadero-root .leadero-tabbar--underline .leadero-tab:hover { background: var(--accent-blue-faint); }
 .leadero-root .leadero-tabbar--underline .leadero-tab.active {
-  color: var(--leadero-brand);
+  color: var(--accent-blue);
   font-weight: var(--font-weight-semibold);
-  border-bottom-color: var(--leadero-brand);
-  background: var(--leadero-brand-bg);
+  border-bottom-color: var(--accent-blue);
+  background: var(--accent-blue-bg);
 }
 
 /* ── solid variant (top-level functab): active = brand solid fill ── */
 .leadero-root .leadero-tabbar--solid {
   height: var(--hub-tab-height);
-  padding: var(--space-1) var(--space-6) 0;
+  padding: var(--space-1) var(--page-content-padding) 0;
   gap: var(--space-1-5);
 }
 .leadero-root .leadero-tabbar--solid .leadero-tab {

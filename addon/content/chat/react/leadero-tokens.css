@@ -541,6 +541,14 @@
   --hub-skeleton-row-height: 56px;     /* skeleton loading row height */
   --hub-legend-swatch-width: var(--icon-md);  /* legend line sample width */
   --hub-legend-swatch-stroke: var(--stroke-edge); /* legend line sample border */
+
+  /* ── Hub page background hierarchy ── */
+  /* Hub page bg is slightly deeper than card bg, so cards visually float.
+     --card-bg stays var(--fill-senary); Hub overrides page bg to the next
+     deeper tier, and cards use --material-sidepane (the lightest surface). */
+  --hub-page-bg: var(--fill-senary);
+  --hub-card-bg: var(--material-sidepane);
+  --hub-card-border: var(--fill-quinary);
 }
 
 /* ==================== Window Sizing ==================== */
