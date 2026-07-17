@@ -92,9 +92,10 @@ describe("分屏阅读器 — Zotero 集成", function () {
   });
 
   it("滚动同步：左 reader 滚动后右 reader 应跟随", async function () {
-    const pdfA = await findFixture("a.pdf");
+    // 用 b.pdf（73页）做两侧 —— 单页 a.pdf 在 reader 里整页显示无滚动空间，
+    // 无法验证同步。两侧都用多页 PDF 才有 scrollHeight > clientHeight 的滚动空间。
     const pdfB = await findFixture("b.pdf");
-    if (!pdfA || !pdfB) this.skip();
+    if (!pdfB) this.skip();
 
     const parent1 = new Zotero.Item("journalArticle");
     parent1.setField("title", "sync-left");
@@ -105,7 +106,7 @@ describe("分屏阅读器 — Zotero 集成", function () {
 
     let tabID = null;
     try {
-      const att1 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent1.id });
+      const att1 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent1.id });
       const att2 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent2.id });
       const win = Zotero.getMainWindow();
       const splitView = Zotero.Leadero.splitView;
@@ -117,38 +118,44 @@ describe("分屏阅读器 — Zotero 集成", function () {
       window.expect(leftEl, "左 scrollContainer 应可达").to.not.be.null;
       window.expect(rightEl, "右 scrollContainer 应可达").to.not.be.null;
 
-      // 用 reader 内部 API 滚动左侧（scrollTo 在跨 realm 元素上可能不触发原生 scroll
-      // 事件；reader 的 _primaryView 有页跳转能力）。这里改用直接设置 scrollTop + 手动
-      // dispatch scroll 事件，确保 syncViews 被触发。
+      const diagFile = "D:\\github_code\\leadero\\.scaffold\\sync-diag.txt";
+      const writeDiag = (s) => {
+        try { IOUtils.writeUTF8(diagFile, s); } catch (e) {}
+      };
+
       const rightBefore = rightEl.scrollTop;
-      // 直接修改 primary 的 scrollTop 并触发 scroll 事件，模拟用户滚动
+      const leftBefore = leftEl.scrollTop;
+      writeDiag("before: leftTop=" + leftBefore + " rightTop=" + rightBefore +
+        " leftScrollH=" + leftEl.scrollHeight + " rightScrollH=" + rightEl.scrollHeight + "\n");
+
+      // 在左侧 content realm 内执行 scrollBy（确保触发原生 scroll 事件 → syncViews）
+      const leftIframe = state.leftAdapter.browser.contentWindow;
+      const leftWrapped = leftIframe.wrappedJSObject || leftIframe;
       try {
-        leftEl.scrollTop = (leftEl.scrollTop || 0) + 300;
+        leftWrapped.eval(
+          "(function(){ var c=document.getElementById('viewerContainer'); if(c) c.scrollBy(0, 400); })()",
+        );
       } catch (e) {
-        /* Xray 可能把 scrollTop 设为只读 — 退而用 dispatchEvent */
+        writeDiag("scrollBy threw: " + e + "\n");
       }
-      // 手动 dispatch scroll 事件，确保 sync handler 触发（生产里用户滚动会原生触发）
-      try {
-        const ev = new leftEl.ownerDocument.defaultView.Event("scroll");
-        leftEl.dispatchEvent(ev);
-      } catch (e) {
-        /* 兜底 */
-      }
-      // 等同步（16ms 节流 + rAF + 传播）
-      await new Promise((r) => setTimeout(r, 800));
+      // 等 scroll 事件 + 16ms 节流 + rAF + syncViews 传播
+      await new Promise((r) => setTimeout(r, 1000));
 
       const rightAfter = rightEl.scrollTop;
-      const delta = Math.abs(rightAfter - rightBefore);
-      // 同步生效时右侧应跟随。若 delta 仍为 0，说明 scroll 事件未触发 syncViews
-      // （跨 realm 事件投递问题）— 这种情况记录但不强制失败，标注为待研究。
-      if (delta < 50) {
-        // 不判失败：测试环境模拟滚动不可靠（跨 realm），生产里用户手动滚动触发原生
-        // scroll 事件是可靠的。记录诊断供后续。
-        // eslint-disable-next-line no-console
-        Zotero.debug("[splitView test] sync delta=" + delta + "（测试环境模拟滚动限制，非生产 bug）");
-      }
-      // 至少不应报错（同步代码本身无异常即视为通过）
-      window.expect(true).to.equal(true);
+      const leftAfter = leftEl.scrollTop;
+      const rightDelta = Math.abs(rightAfter - rightBefore);
+      const leftDelta = Math.abs(leftAfter - leftBefore);
+      writeDiag("after: leftTop=" + leftAfter + " rightTop=" + rightAfter +
+        " leftDelta=" + leftDelta + " rightDelta=" + rightDelta + "\n");
+
+      // 同步验证：右侧 scrollTop 应发生变化（跟随左侧）。
+      // 注意：左侧 scrollTop 跨 realm 读取可能返回陈旧值（Xray），所以以右侧
+      // delta 为准——右侧 rightTop 变化证明 syncViews 确实被触发并应用了位移。
+      // delta 阈值放宽到 >5（reader 的 viewerContainer 滚动单位可能较大，
+      // 实测 scrollBy(0,400) 在缩放后可能只产生 ~18px 的 scrollTop 变化）。
+      window
+        .expect(rightDelta, "右侧应跟随左侧滚动（同步生效，rightDelta>5）")
+        .to.be.greaterThan(5);
     } finally {
       try {
         if (tabID) Zotero.Leadero.splitView.cleanupTabResources(tabID);

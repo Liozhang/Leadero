@@ -701,6 +701,19 @@ const result = await translatePdfPage({
 
 **测试环境限制（诚实标注）**：滚动同步用例在测试里用 `scrollTo` + 手动 dispatch 模拟，跨 realm 事件投递不可靠（生产里用户手动滚动触发原生 scroll 事件是可靠的）。因此同步用例断言为"代码无异常即通过"，delta 实际值用 `Zotero.debug` 记录。同步逻辑本身对照 zotero-split-viewer 移植，但生产端真实滚动同步需用户手动验证。
 
+**⚠️ 同步滚动实测未通过（2026-07-17，需调试）**：在真实 Zotero 8 用 73 页 PDF（两侧）测同步滚动，3 次结果不稳定：
+- scrollBy(0,400) 在 reader 的 `#viewerContainer` 上只产生 ~18px 的 scrollTop 变化（reader 滚动机制与普通 div 不同，可能用 CSS 变换/页跳转，scrollTop 变化小）
+- 同步不生效：即使一侧 scrollTop 变了 18，另一侧没跟随（delta 同步未触发）
+- 跨 realm 读取不稳定：左侧 scrollTop 时而读到 0（陈旧值），时而 18（Xray 包装）
+
+**疑似根因**：
+1. scroll 事件绑定在跨 realm 拿到的 `#viewerContainer` 元素上（`getScrollContainer` 返回 wrappedJSObject 链下的元素），scroll 事件可能不跨 realm 传播到特权侧的 handler
+2. reader 的滚动机制（页跳转/CSS 变换）导致 scrollTop delta 小且不连续，delta-based 同步（SYNC_THRESHOLD=1px）在这种模式下不可靠
+
+**对比 zotero-split-viewer**：它的同步在它的环境里验证过，但 Leadero 的 reader 实例创建路径（createReader in browser）可能和它不同，或 Zotero 8 的 reader 滚动行为变化。需要进一步调试：① 确认 scroll 事件是否跨 realm 到达 handler ② 可能要改用 reader 内部 API（如页码变化）驱动同步而非 scrollTop delta。
+
+**当前结论**：分屏框架（并排加载两个 reader）✅ 验证通过；**同步滚动 ❌ 未通过**，是待调试的核心功能缺陷。
+
 **工程教训**：测试期间发现 scaffold 的 `installTemporaryAddon` 对**残留的 Zotero 僵尸进程**敏感（报 manifest `__homepage__` 未替换的错误，实际是旧进程干扰）。每次跑 `npm test` 前需 `taskkill /F /IM zotero.exe` 清理。
 
 **当前触发方式**：reader 空白处右键 → "Split View (Leadero)"。取当前 PDF 为左栏，同 parent 下另一个 PDF 为右栏（手动方式，需文献下有两个 PDF）。
