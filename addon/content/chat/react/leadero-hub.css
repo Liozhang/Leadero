@@ -262,7 +262,7 @@
 .leadero-root .hub-graph-svg circle,
 .leadero-root .hub-graph-svg rect {
   stroke: var(--fill-quarternary);
-  stroke-width: 1;
+  stroke-width: var(--stroke-thin);
 }
 
 /*
@@ -276,7 +276,7 @@
   /* 描边用画布背景色（material-sidepane），paint-order=stroke 让描边在文字
      下方，形成与背景同色的 halo，文字在边线/节点上仍可读。 */
   stroke: var(--material-sidepane);
-  stroke-width: 3;
+  stroke-width: var(--stroke-label);
   paint-order: stroke;
   stroke-linejoin: round;
   pointer-events: none;
@@ -562,10 +562,10 @@
  * 非完整 skeleton 系统——仅给关键列表场景用，复用性强、零依赖。
  */
 .leadero-root .hub-skeleton-row {
-  height: 56px;
+  height: var(--hub-skeleton-row-height);
   border-radius: var(--radius-md);
   background: var(--fill-quinary);
-  animation: hub-skeleton-pulse 1.4s ease-in-out infinite;
+  animation: hub-skeleton-pulse var(--transition-pulse) ease-in-out infinite;
 }
 @keyframes hub-skeleton-pulse {
   0%, 100% { opacity: 1; }
@@ -591,7 +591,7 @@
 .leadero-root .hub-research-method-grid {
   display: grid;
   grid-template-columns: 1fr;
-  max-width: 400px;
+  max-width: var(--hub-method-grid-max);
   gap: var(--space-3);
 }
 
@@ -758,7 +758,7 @@
 
 .leadero-root .hub-following-domain-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--hub-card-min-width), 1fr));
   gap: var(--space-3);
 }
 
@@ -959,7 +959,7 @@
   justify-content: center;
   gap: var(--btn-gap);
   padding: var(--padding-btn-compact);
-  border: 1px solid transparent;
+  border: var(--stroke-thin) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fill-secondary);
@@ -997,7 +997,7 @@
   padding: var(--space-1) var(--space-1-5);
   /* 半透明画布背景色，让图例浮在画布上方但不抢焦 */
   background: var(--material-sidepane);
-  opacity: 0.92;
+  opacity: var(--opacity-overlay);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
@@ -1031,7 +1031,7 @@
   display: inline-block;
   width: var(--icon-md);
   height: 0;
-  border-top-width: 2px;
+  border-top-width: var(--stroke-edge);
 }
 
 /* 弹窗：复用 discovery-form-dialog，宽度走 form-dialog-width */
@@ -1067,7 +1067,7 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  border: 1px solid transparent;
+  border: var(--stroke-thin) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fill-secondary);
@@ -1168,7 +1168,7 @@
   height: var(--space-3);
   border-radius: 50%;
   background: var(--accent-blue);
-  border: 2px solid var(--dialog-bg);
+  border: var(--stroke-edge) solid var(--dialog-bg);
   cursor: pointer;
 }
 .leadero-root .hub-graph-filter-slider-wrap input[type="range"]::-moz-range-thumb {
@@ -1177,7 +1177,7 @@
   height: var(--space-3);
   border-radius: 50%;
   background: var(--accent-blue);
-  border: 2px solid var(--dialog-bg);
+  border: var(--stroke-edge) solid var(--dialog-bg);
   cursor: pointer;
 }
 /* Slider keyboard focus — thumb enlarges for visibility */

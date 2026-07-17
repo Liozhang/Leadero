@@ -28,14 +28,6 @@
   --color-level-L3: #2ea8e5;
   --color-level-L4: #7c3aed;
 
-  /* ── Tag colors (theme-independent) ── */
-  --tag-blue-primary: #2ea8e5;
-  --tag-blue-secondary: #2ea8e58c;
-  --tag-red-primary: #ff6666e5;
-  --tag-red-quarternary: #ff66661f;
-  --tag-red-quinary: #ff66660f;
-  --tag-green-primary: #22c55ee5;
-
   /* ── Typography: type scale (13px base, matches Zotero native) ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
@@ -93,6 +85,7 @@
   --opacity-batch-disabled: 0.4;
   --opacity-loading: 0.5;
   --opacity-extreme-disabled: 0.2;
+  --opacity-overlay: 0.92;           /* floating overlays on canvas (legend, HUD) */
 
   /* ── Shadows: soft-focus (larger blur, lower opacity = natural paper shadow) ── */
   --shadow-sm: 0 1px 6px rgba(0,0,0,0.06);
@@ -111,6 +104,7 @@
   --transition-fast: 0.12s var(--ease-decelerate);
   --transition-normal: 0.2s var(--ease-decelerate);
   --transition-spring: 0.35s var(--ease-spring);
+  --transition-pulse: 1.4s var(--ease-standard);   /* skeleton/loading pulse cycle */
 
   /* ── Z-index scale (intentional gaps for future layers) ── */
   --z-base: 1;
@@ -130,6 +124,15 @@
   --dot-sm: 6px;              /* inline confidence dots, status indicators */
   --dot-md: 8px;              /* nav dots, activity dots */
   --dot-lg: 10px;             /* timeline markers */
+
+  /* ── Stroke widths (SVG + border) ── */
+  --stroke-thin: 1px;         /* node outlines, hairline borders */
+  --stroke-edge: 2px;         /* legend swatches, slider thumb borders */
+  --stroke-label: 3px;        /* text halo (paint-order stroke) */
+
+  /* ── Responsive breakpoints ── */
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
 
   /* ── Font-weight ── */
   --font-weight-regular: 400;
@@ -181,11 +184,16 @@
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
   --accent-red-subtle: rgba(220, 38, 38, 0.08);
   --accent-red: var(--color-red-600);
+  /* Stronger red for solid backgrounds with white text — meets WCAG AA 4.5:1
+     (--accent-red #dc2626 only reaches 4.4:1 on white). */
+  --accent-red-strong: #b91c1c;
 
   /* ── Accent green ── */
   --accent-green: var(--color-green-500);
   --accent-green-bg: rgba(34, 197, 94, 0.10);
   --accent-green-dark: #15803d;
+  /* Stronger green for solid backgrounds with white text (WCAG AA). */
+  --accent-green-strong: #15803d;
 
   /* ── Accent yellow ── */
   --accent-yellow: var(--color-amber-500);
@@ -250,9 +258,6 @@
   --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
   --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
   --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
-  --brain-hover-border: var(--accent-blue-medium);
-  --brain-select-border: var(--accent-blue-ring);
-  --brain-extract-border: var(--accent-blue-medium);
   --brain-extract-count-bg: var(--accent-blue-light);
   --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
   --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
@@ -307,17 +312,6 @@
   /* ── Usage heatmap (GitHub-style contribution graph) ── */
   --usage-heatmap-color: #1a5276;  /* heatmap cell base; opacity 0.25-1.0 encodes usage intensity */
 
-  /* ── Adapter brand colors (AI provider badges) ── */
-  --adapter-openai-color: #4caf50;
-  --adapter-openai-bg: rgba(76, 175, 80, 0.1);
-  --adapter-openai-border: rgba(76, 175, 80, 0.3);
-  --adapter-anthropic-color: #ff9800;
-  --adapter-anthropic-bg: rgba(255, 152, 0, 0.1);
-  --adapter-anthropic-border: rgba(255, 152, 0, 0.3);
-  --adapter-google-color: #42a5f5;
-  --adapter-google-bg: rgba(66, 165, 245, 0.1);
-  --adapter-google-border: rgba(66, 165, 245, 0.3);
-
   /* ── Stroke / Border tokens ── */
   --stroke-secondary: var(--fill-quaternary);
 
@@ -339,14 +333,6 @@
   --btn-solid-fg: var(--text-on-accent);
   --btn-solid-hover-bg: var(--accent-caramel-hover);
   --btn-solid-active-bg: var(--accent-caramel-active);
-  /* Button: surface */
-  --btn-surface-bg: var(--fill-quarternary);
-  --btn-surface-fg: var(--fill-secondary);
-  --btn-surface-hover-bg: var(--fill-tertiary);
-  --btn-surface-active-bg: var(--fill-quinary);
-  /* Button: surface-light */
-  --btn-surface-light-bg: var(--fill-quinary);
-  --btn-surface-light-hover-bg: var(--fill-quarternary);
   /* Button: outline */
   --btn-outline-bg: transparent;
   --btn-outline-fg: var(--fill-secondary);
@@ -547,6 +533,14 @@
   --tooltip-bg-solid: rgba(30, 30, 30, 0.95);
   --toolbar-float-bg: rgba(30, 30, 30, 0.92);
   --accent-gold-bg: rgba(255, 215, 0, 0.15);
+
+  /* ── Hub layout sizes ── */
+  --hub-sidebar-width: var(--dash-nav-width);
+  --hub-method-grid-max: 400px;       /* method selector grid max-width */
+  --hub-card-min-width: 320px;         /* responsive card grid min column */
+  --hub-skeleton-row-height: 56px;     /* skeleton loading row height */
+  --hub-legend-swatch-width: var(--icon-md);  /* legend line sample width */
+  --hub-legend-swatch-stroke: var(--stroke-edge); /* legend line sample border */
 }
 
 /* ==================== Window Sizing ==================== */
