@@ -39,6 +39,7 @@ import * as TrackingStore from "../core/tracking/TrackingStore";
 import { zoteroPdfRasterizer, disposeRasterizer } from "../core/pdf/translation/ZoteroPdfRasterizer";
 import { DocLayoutOnnxDetector } from "../core/pdf/layout/DocLayoutOnnxDetector";
 import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu } from "../core/pdf/splitview/splitViewFactory";
+import { orchestrateSplitTranslate, registerSplitTranslateMenu } from "../core/pdf/translation/splitTranslateOrchestrator";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
@@ -597,11 +598,17 @@ export async function servicesInit(): Promise<void> {
     getSplitTabState,
   };
 
+  // Expose the translate→split orchestrator for test access.
+  (_globalThis as any).addon.splitTranslate = {
+    orchestrateSplitTranslate,
+  };
+
   // Register the split-view entry in the reader's blank-area context menu.
   // registerEventListener is global (once per plugin lifecycle), so this goes
   // here rather than in per-window onMainWindowLoad.
   try {
     registerSplitViewMenu();
+    registerSplitTranslateMenu();
   } catch (e) {
     Zotero.debug("[Leadero] split-view menu registration failed: " + e);
   }

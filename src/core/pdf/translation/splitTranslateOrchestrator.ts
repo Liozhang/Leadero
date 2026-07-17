@@ -1,0 +1,320 @@
+/**
+ * splitTranslateOrchestrator — One-click "translate this PDF and open it split
+ * against the original".
+ *
+ * Wires the three already-verified components into a single flow:
+ *   translatePdfPage (A→B→C pipeline) + zoteroPdfRasterizer + openSplitView
+ *
+ * Flow (order matters — rasterizer needs the source open in a reader):
+ *   1. Open the source PDF in a reader (so rasterizer can reuse its pdf.js).
+ *   2. Wait for the reader's pdf.js to be ready.
+ *   3. For each page: translatePdfPage → collect per-page bytes.
+ *   4. mergePageBytes → one multi-page translated PDF.
+ *   5. importTranslatedBytes → save as a Zotero attachment under the source's
+ *      parent (so split-view sibling lookup finds it).
+ *   6. openSplitView(win, source, translated).
+ *
+ * Translation uses modelRouter.resolve("translate.reader") DIRECTLY (not
+ * LeaderoAPI.translate.translateText), because the formula-preserving prompt is
+ * a hard constraint — {vn} placeholders must survive translation or Stage C
+ * can't stitch formulas back. translateText's default prompt is too loose.
+ *
+ * Model + font assets (DocLayout ONNX 71.8MB, Noto Sans SC 17.7MB) are resolved
+ * from a local cache dir; if absent, the orchestrator reports a clear error
+ * pointing the user to download them (first version doesn't auto-download —
+ * the download UI / ModelDownloadManager hookup is a follow-up; tests pre-place
+ * the files).
+ *
+ * @module core/pdf/translation/splitTranslateOrchestrator
+ */
+
+import { translatePdfPage, formulaPreservingPrompt } from "./translatePdfLayout";
+import type { ParagraphTranslator } from "./translateParagraphs";
+import { zoteroPdfRasterizer } from "./ZoteroPdfRasterizer";
+import { DocLayoutOnnxDetector } from "../layout/DocLayoutOnnxDetector";
+import { mergePageBytes } from "./pdfMerge";
+import { importTranslatedBytes } from "./translatedAttachment";
+import { openSplitView } from "../splitview/splitViewFactory";
+import { loadDocument, getPageCount } from "../PdfJsEngine";
+
+// ─── Asset cache resolution ───────────────────────────────────────────
+
+/**
+ * Resolve a cached asset under {DataDir}/leadero/translation-assets/.
+ * Returns null if absent (orchestrator surfaces a download-needed error).
+ *
+ * First version uses a fixed local dir rather than ModelDownloadManager —
+ * DocLayout's HF/ModelScope repo ids differ, and ModelDownloadManager's mirrors
+ * don't support per-model overrides. Wiring real download UI is a follow-up.
+ */
+function assetPath(filename: string): string | null {
+  try {
+    const dataDir = (Zotero as any).DataDirectory?.dir;
+    if (!dataDir) return null;
+    return `${dataDir}/leadero/translation-assets/${filename}`;
+  } catch {
+    return null;
+  }
+}
+
+async function assetExists(filename: string): Promise<string | null> {
+  const p = assetPath(filename);
+  if (!p) return null;
+  try {
+    const IOUtils = (globalThis as any).IOUtils;
+    if (IOUtils && (await IOUtils.exists(p))) return p;
+  } catch {
+    /* fall through */
+  }
+  return null;
+}
+
+async function readAssetBytes(filename: string): Promise<ArrayBuffer | null> {
+  const p = await assetExists(filename);
+  if (!p) return null;
+  try {
+    const IOUtils = (globalThis as any).IOUtils;
+    const bytes: Uint8Array = await IOUtils.read(p);
+    return bytes.buffer as ArrayBuffer;
+  } catch {
+    return null;
+  }
+}
+
+// ─── Translator (bypasses translateText for formula-preserving prompt) ──
+
+const LANG_NAMES: Record<string, string> = {
+  "zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese",
+  "en-US": "English", "ja-JP": "Japanese", "ko-KR": "Korean",
+  "fr-FR": "French", "de-DE": "German", "es-ES": "Spanish",
+};
+
+function makeTranslator(targetLanguage: string, sourceLanguage?: string): ParagraphTranslator {
+  return async (text, _tgt, _src) => {
+    const { default: modelRouter } = await import("../../ai/ModelRouter");
+    const provider = modelRouter.resolve("translate.reader");
+    if (!provider) {
+      throw new Error("翻译未配置（请在 Leadero 设置里配置 AI 模型的翻译功能）");
+    }
+    const targetDesc = LANG_NAMES[targetLanguage] || targetLanguage;
+    const sourceDesc = sourceLanguage ? LANG_NAMES[sourceLanguage] || sourceLanguage : "auto-detect";
+    const systemPrompt = formulaPreservingPrompt(targetDesc, sourceDesc);
+    const model = modelRouter.resolveModelId?.("translate.reader") || "";
+    const result = await provider.execute({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: text },
+      ],
+      model,
+      maxTokens: Math.min(text.length * 2, 4000),
+    });
+    if (!result || !result.content) {
+      throw new Error("翻译返回空结果");
+    }
+    return result.content;
+  };
+}
+
+// ─── Reader readiness ─────────────────────────────────────────────────
+
+/** Wait up to 15s for the reader's internal _reader to appear (pdf.js ready). */
+async function waitForReaderPdf(reader: any): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < 15000) {
+    const internal = reader?._internalReader?._primaryView;
+    if (internal) return;
+    await (Zotero as any).Promise.delay(100);
+  }
+  throw new Error("reader pdf.js 未在 15s 内就绪");
+}
+
+// ─── Public API ───────────────────────────────────────────────────────
+
+export interface OrchestrateOptions {
+  /** Source attachment item (the original PDF). */
+  sourceItem: any;
+  /** Target language code, e.g. "zh-CN". */
+  targetLanguage: string;
+  /** Optional progress callback (pageNum 1-indexed, total, message). */
+  onProgress?: (info: { page: number; total: number; message: string }) => void;
+  /** Optional source language hint. */
+  sourceLanguage?: string;
+}
+
+export interface OrchestrateResult {
+  translatedAttachmentId: number;
+  splitTabID: string;
+  pagesTranslated: number;
+}
+
+/**
+ * Translate a source PDF end-to-end and open it split against the original.
+ *
+ * @returns info about the created translated attachment + the split-view tab.
+ * @throws if AI not configured, assets missing, or any stage fails.
+ */
+export async function orchestrateSplitTranslate(
+  opts: OrchestrateOptions,
+): Promise<OrchestrateResult> {
+  const { sourceItem, targetLanguage, sourceLanguage } = opts;
+  const attachmentId: number = sourceItem.id;
+
+  // ── Resolve assets (model + font) ──
+  const MODEL_FILE = "doclayout_yolo_docstructbench_imgsz1024.onnx";
+  const FONT_FILE = "NotoSansSC.ttf";
+  const modelPath = await assetExists(MODEL_FILE);
+  const cjkFontBytes = await readAssetBytes(FONT_FILE);
+  if (!modelPath) {
+    throw new Error(
+      "DocLayout-YOLO 模型未下载。请先下载到 " +
+        (assetPath(MODEL_FILE) || "{DataDir}/leadero/translation-assets/") +
+        "（运行时自动下载功能尚未接入）。",
+    );
+  }
+
+  // ── 1. Open source in a reader (rasterizer needs it) ──
+  const win = (Zotero as any).getMainWindow();
+  let reader: any = await (Zotero as any).Reader.open(attachmentId);
+  if (!reader) {
+    // open() returns undefined when already open — find existing.
+    reader = (Zotero as any).Reader._readers?.find((r: any) => r.itemID === attachmentId);
+  }
+  if (!reader) throw new Error("无法打开原文 reader");
+  await waitForReaderPdf(reader);
+
+  // ── 2. Page count ──
+  const doc = await loadDocument(attachmentId);
+  const total = getPageCount(doc);
+  const translate = makeTranslator(targetLanguage, sourceLanguage);
+
+  // ── 3. Translate each page (serial — avoids API rate limits) ──
+  const detector = new DocLayoutOnnxDetector();
+  await detector.load(modelPath);
+  const pageBytes: Uint8Array[] = [];
+  try {
+    for (let pageNum = 1; pageNum <= total; pageNum++) {
+      opts.onProgress?.({ page: pageNum, total, message: `翻译第 ${pageNum}/${total} 页…` });
+      const result = await translatePdfPage({
+        attachmentId,
+        pageNum,
+        targetLanguage,
+        sourceLanguage,
+        rasterizePage: zoteroPdfRasterizer,
+        translate,
+        detector,
+        cjkFontBytes: cjkFontBytes || undefined,
+      });
+      pageBytes.push(result.bytes);
+    }
+  } finally {
+    detector.dispose();
+  }
+
+  // ── 4. Merge ──
+  opts.onProgress?.({ page: total, total, message: "合并译文 PDF…" });
+  const merged = await mergePageBytes(pageBytes);
+
+  // ── 5. Save as attachment under source's parent ──
+  const parentItemID = sourceItem.parentItemID;
+  if (!parentItemID) {
+    throw new Error("原文无 parent item，无法挂载译文 attachment");
+  }
+  opts.onProgress?.({ page: total, total, message: "保存译文…" });
+  const title = `Translated (${targetLanguage})`;
+  const translatedAtt = await importTranslatedBytes(merged, parentItemID, title);
+
+  // ── 6. Open split view ──
+  opts.onProgress?.({ page: total, total, message: "打开分屏…" });
+  const splitTabID = await openSplitView(win, sourceItem, translatedAtt);
+  if (!splitTabID) throw new Error("分屏打开失败");
+
+  return {
+    translatedAttachmentId: translatedAtt.id,
+    splitTabID,
+    pagesTranslated: total,
+  };
+}
+
+// ─── Menu registration (reader context menu) ──────────────────────────
+
+/**
+ * Register a "Translate & Split" item in the reader's blank-area context menu.
+ * On click: resolves the source attachment, runs orchestrateSplitTranslate with
+ * a ProgressWindow showing per-page progress. Errors surface via the progress
+ * window's error state + an alert.
+ *
+ * Mirrors registerSplitViewMenu's pattern (splitViewFactory.ts:290-322) but
+ * drives the full translate→split flow.
+ */
+export function registerSplitTranslateMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.registerEventListener !== "function") return;
+  const pluginID = (globalThis as any).addon?.data?.config?.addonID;
+
+  try {
+    Reader.registerEventListener(
+      "createViewContextMenu",
+      (event: any) => {
+        const { reader, append } = event;
+        if (!append) return;
+
+        append({
+          label: "Translate & Split (Leadero)",
+          onCommand: async () => {
+            const sourceItemID: number = reader?.itemID;
+            if (!sourceItemID) return;
+            const sourceItem = (Zotero as any).Items.get(sourceItemID);
+            if (!sourceItem) return;
+
+            // ProgressWindow — use Zotero's built-in (avoid hard dependency on
+            // Leadero's ProgressWindowManager here; the built-in is sufficient
+            // and keeps this module decoupled).
+            let progress: any = null;
+            try {
+              progress = new (Zotero as any).ProgressWindow();
+              progress.changeHeadline("Leadero: 翻译 PDF 中…");
+              progress.addDescription("准备…");
+              progress.show();
+
+              const result = await orchestrateSplitTranslate({
+                sourceItem,
+                targetLanguage: "zh-CN",
+                onProgress: ({ page, total, message }) => {
+                  try {
+                    progress.addDescription(message);
+                    if (total > 0) {
+                      const pct = Math.round((page / total) * 100);
+                      (progress as any).setProgress?.(pct);
+                    }
+                  } catch {
+                    /* progress UI best-effort */
+                  }
+                },
+              });
+
+              try {
+                progress.addDescription(`完成：${result.pagesTranslated} 页已翻译`);
+                (progress as any).startCloseTimer?.(4000);
+              } catch {
+                /* ignore */
+              }
+            } catch (e: any) {
+              Zotero.debug("[Leadero splitTranslate] failed: " + e);
+              const msg = e?.message || String(e);
+              try {
+                progress?.addDescription("失败: " + msg);
+                (progress as any).startCloseTimer?.(8000);
+              } catch {
+                /* ignore */
+              }
+              (Zotero as any).alert?.("Translate & Split", "翻译分屏失败: " + msg);
+            }
+          },
+        });
+      },
+      pluginID,
+    );
+  } catch (e) {
+    Zotero.debug("[Leadero splitTranslate] menu registration error: " + e);
+  }
+}
