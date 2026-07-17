@@ -271,7 +271,7 @@
  */
 .leadero-root .hub-graph-node-label {
   font-size: var(--text-3xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   fill: var(--fill-primary);
   /* 描边用画布背景色（material-sidepane），paint-order=stroke 让描边在文字
      下方，形成与背景同色的 halo，文字在边线/节点上仍可读。 */
@@ -806,7 +806,7 @@
 /* cron 健康指示：距上次运行超过频率周期时用警告色高亮（与 status-warning 一致） */
 .leadero-root .hub-following-card-stale {
   color: var(--accent-yellow-text);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .leadero-root .hub-following-card-actions {
@@ -1000,7 +1000,7 @@
   opacity: 0.92;
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-sm);
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   pointer-events: none;
@@ -1008,11 +1008,11 @@
 }
 .leadero-root .hub-graph-legend-title {
   display: block;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wider);
   font-size: var(--text-3xs);
 }
 .leadero-root .hub-graph-legend-items {
@@ -1023,13 +1023,13 @@
 .leadero-root .hub-graph-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 /* 线条样本：用上边框模拟有向/无向边（实线/虚线），宽度固定，颜色由 inline style 注入 */
 .leadero-root .hub-graph-legend-swatch {
   display: inline-block;
-  width: 16px;
+  width: var(--icon-md);
   height: 0;
   border-top-width: 2px;
 }
