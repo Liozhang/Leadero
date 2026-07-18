@@ -721,3 +721,17 @@ pref-institutional-login-timeout = { $type } 登入逾時
 pref-institutional-login-cancelled = { $type } 登入已取消
 pref-institutional-logout-confirm = 清除 { $type } 工作階段？快取的 PDF 將被清除。
 pref-institutional-logout-success = { $type } 已登出
+
+# PDFMathTranslate (pdf2zh)
+pref-pdf2zh-title = PDF 佈局保留翻譯 (PDFMathTranslate)
+pref-pdf2zh-enabled = 啟用 PDF 分屏翻譯（透過 Python 子程序）
+pref-pdf2zh-service = 翻譯服務
+pref-pdf2zh-model = 模型（可選）
+pref-pdf2zh-api-key = API 金鑰
+pref-pdf2zh-base-url = API Base URL（可選）
+pref-pdf2zh-lang-in = 來源語言
+pref-pdf2zh-lang-out = 目標語言
+pref-pdf2zh-pypi-mirror = pip 鏡像源
+pref-pdf2zh-detect = 偵測環境
+pref-pdf2zh-install = 建立/安裝環境
+pref-pdf2zh-test = 測試設定

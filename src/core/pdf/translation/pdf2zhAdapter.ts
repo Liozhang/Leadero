@@ -73,14 +73,39 @@ export async function translateAndSplitWithPdf2zh(
   outputDir.append(`leadero-pdf2zh-out-${Date.now()}`);
   outputDir.create(1, 0o755); // create dir
 
-  // 3. Read config from prefs
-  const service = (getPrefDynamic("pdf2zh.service") as string) || "google";
-  const model = (getPrefDynamic("pdf2zh.model") as string) || "";
-  const apiKey = (getPrefDynamic("pdf2zh.apiKey") as string) || "";
-  const baseUrl = (getPrefDynamic("pdf2zh.baseUrl") as string) || "";
+  // 3. Read config — prefer pdf2zh-specific prefs, fall back to Leadero's AI config
+  const pdf2zhService = (getPrefDynamic("pdf2zh.service") as string) || "google";
+  const pdf2zhApiKey = (getPrefDynamic("pdf2zh.apiKey") as string) || "";
   const langIn = (getPrefDynamic("pdf2zh.langIn") as string) || "en";
   const langOut = (getPrefDynamic("pdf2zh.langOut") as string) || "zh";
   const timeout = ((getPrefDynamic("pdf2zh.timeout") as number) || 1800) * 1000;
+
+  let service = pdf2zhService;
+  let model = (getPrefDynamic("pdf2zh.model") as string) || "";
+  let apiKey = pdf2zhApiKey;
+  let baseUrl = (getPrefDynamic("pdf2zh.baseUrl") as string) || "";
+
+  // If no API key in pdf2zh prefs, try Leadero's AI translation config
+  if (!apiKey && pdf2zhService !== "google") {
+    try {
+      const { default: ConfigManager } = await import("../../../utils/config/ConfigManager");
+      const translationModelId = ConfigManager.getModelForFeature("translation");
+      if (translationModelId) {
+        const fullConfig = ConfigManager.getModelFullConfig(translationModelId);
+        if (fullConfig) {
+          apiKey = fullConfig.provider.apiKey || "";
+          baseUrl = baseUrl || fullConfig.provider.baseUrl || "";
+          model = model || fullConfig.model.modelId || translationModelId;
+          // If the provider adapter is openai-compatible, use openai service
+          if (!service || service === "openai") {
+            service = "openai";
+          }
+        }
+      }
+    } catch {
+      /* ConfigManager not available — use pdf2zh prefs as-is */
+    }
+  }
 
   // Build service arg (service:model or just service)
   const serviceArg = model ? `${service}:${model}` : service;

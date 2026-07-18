@@ -729,3 +729,16 @@ pref-institutional-login-timeout = { $type } 登录超时
 pref-institutional-login-cancelled = { $type } 登录已取消
 pref-institutional-logout-confirm = 清除 { $type } 会话？缓存的 PDF 将被清除。
 pref-institutional-logout-success = { $type } 已登出
+# PDFMathTranslate (pdf2zh)
+pref-pdf2zh-title = PDF 布局保留翻译 (PDFMathTranslate)
+pref-pdf2zh-enabled = 启用 PDF 分屏翻译（通过 Python 子进程）
+pref-pdf2zh-service = 翻译服务
+pref-pdf2zh-model = 模型（可选）
+pref-pdf2zh-api-key = API Key
+pref-pdf2zh-base-url = API Base URL（可选）
+pref-pdf2zh-lang-in = 源语言
+pref-pdf2zh-lang-out = 目标语言
+pref-pdf2zh-pypi-mirror = pip 镜像源
+pref-pdf2zh-detect = 检测环境
+pref-pdf2zh-install = 创建/安装环境
+pref-pdf2zh-test = 测试配置

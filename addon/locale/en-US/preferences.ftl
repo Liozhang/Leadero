@@ -729,3 +729,17 @@ pref-institutional-login-timeout = { $type } login timed out
 pref-institutional-login-cancelled = { $type } login cancelled
 pref-institutional-logout-confirm = Clear { $type } session? Cached PDFs will be cleared.
 pref-institutional-logout-success = { $type } logged out
+
+# PDFMathTranslate (pdf2zh)
+pref-pdf2zh-title = PDF Layout-Preserving Translation (PDFMathTranslate)
+pref-pdf2zh-enabled = Enable PDF split translation (via Python subprocess)
+pref-pdf2zh-service = Translation Service
+pref-pdf2zh-model = Model (optional)
+pref-pdf2zh-api-key = API Key
+pref-pdf2zh-base-url = API Base URL (optional)
+pref-pdf2zh-lang-in = Source Language
+pref-pdf2zh-lang-out = Target Language
+pref-pdf2zh-pypi-mirror = pip Mirror
+pref-pdf2zh-detect = Detect Environment
+pref-pdf2zh-install = Create/Install Environment
+pref-pdf2zh-test = Test Configuration
