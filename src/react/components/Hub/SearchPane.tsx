@@ -111,6 +111,7 @@ export function SearchPane(): React.ReactElement {
             onRebuildIndex={s.handleRebuildIndex}
             modelInfo={s.modelInfo}
             onOpenItem={s.handleOpenItem}
+            hasIndex={!!(s.indexStatus && (s.indexStatus.metadataCount > 0 || s.indexStatus.chunkCount > 0))}
           />
         ))}
         {mounted.has('literature') && slot(activeTab === 'literature', <LiteratureSearchDashboard />, true)}

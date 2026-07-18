@@ -27,6 +27,8 @@ interface SearchTabProps {
   onLimitChange: (value: number) => void;
   useFullText: boolean;
   onUseFullTextChange: (value: boolean) => void;
+  /** Whether index exists (hides redundant build button when onboarding card is shown) */
+  hasIndex?: boolean;
   sectionCategory: string | undefined;
   onSectionCategoryChange: (value: string | undefined) => void;
 
@@ -60,6 +62,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
     onLimitChange,
     useFullText,
     onUseFullTextChange,
+    hasIndex = true,
     sectionCategory,
     onSectionCategoryChange,
     isSearching,
@@ -154,7 +157,8 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
         )}
       </div>
 
-      {/* Build index controls */}
+      {/* Build index controls — hidden when no index exists (onboarding card handles CTA) */}
+      {hasIndex && (
       <div className="semantic-build-row">
         <ConfirmButton
           variant="outline"
@@ -182,6 +186,7 @@ export function SearchTab(props: SearchTabProps): React.ReactElement {
           </Button>
         )}
       </div>
+      )}
 
       {/* Model stale warning */}
       {modelInfo?.hasStaleChunks && (
