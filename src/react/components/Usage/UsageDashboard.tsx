@@ -139,13 +139,19 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
 
   // Hub keep-alive：切回统计功能区时刷新。
   // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
+  // activeTick 自增驱动 profile/reading 子仪表板 remount（它们无 isActive prop，
+  // 用 key 强制刷新）。tokens tab 由上面的 fetchData 直接刷新。
   const mountedRef = useRef(false);
+  const [activeTick, setActiveTick] = useState(0);
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
       return;
     }
-    if (isActive) fetchData();
+    if (isActive) {
+      fetchData();
+      setActiveTick(t => t + 1);
+    }
   }, [isActive, fetchData]);
 
   const changeColor = (colorId: string) => {
@@ -199,11 +205,17 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
       />
 
       {dashboardTab === 'profile' ? (
-        <ProfileDashboard />
+        // key 绑定 activeTick：Hub keep-alive 切回 stats func 时（isActive false→true）
+        // activeTick 自增 → 子组件 remount → 重新 fetch。这两个子仪表板无 isActive
+        // prop，用 key 强制刷新是最低侵入的方式（不改子组件签名）。
+        <ProfileDashboard key={`profile-${activeTick}`} />
       ) : dashboardTab === 'reading' ? (
-        <ReadingTimeDashboard />
+        <ReadingTimeDashboard key={`reading-${activeTick}`} />
       ) : loading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} />
+        <div className="usage-loading">
+          <div className="leadero-spinner" />
+          <span>{getString('common-loading')}</span>
+        </div>
       ) : error ? (
         <EmptyState
           title={getString('usage-load-error')}

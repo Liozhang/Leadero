@@ -384,6 +384,7 @@
     <!-- ==================== PDFMathTranslate (pdf2zh) ==================== -->
     <groupbox aria-label="PDFMathTranslate">
       <label><html:h2 class="groupbox-title" data-l10n-id="pref-pdf2zh-title"></html:h2></label>
+      <html:p data-l10n-id="pref-pdf2zh-desc" class="pref-description"></html:p>
 
       <html:div class="form-grid">
         <html:label class="pref-checkbox">
@@ -395,13 +396,18 @@
       </html:div>
 
       <html:div class="pref-sub-settings" id="zotero-prefpane-__addonRef__-pdf2zh-gated">
+
+        <!-- ── 翻译服务 ── -->
+        <html:h3 data-l10n-id="pref-pdf2zh-section-service"></html:h3>
+        <html:p data-l10n-id="pref-pdf2zh-service-hint" class="pref-description"></html:p>
         <html:div class="form-grid">
           <html:label data-l10n-id="pref-pdf2zh-service"></html:label>
           <menulist id="zotero-prefpane-__addonRef__-pdf2zh-service" native="true"
             preference="extensions.zotero.leadero.pdf2zh.service">
             <menupopup>
-              <menuitem label="Google (免费)" value="google" />
-              <menuitem label="OpenAI" value="openai" />
+              <menuitem label="Bing (免费，无需配置)" value="bing" />
+              <menuitem label="Google (免费，需翻墙)" value="google" />
+              <menuitem label="OpenAI / 兼容 API" value="openai" />
               <menuitem label="DeepL" value="deepl" />
               <menuitem label="DeepSeek" value="deepseek" />
               <menuitem label="Ollama (本地)" value="ollama" />
@@ -427,7 +433,11 @@
             id="zotero-prefpane-__addonRef__-pdf2zh-base-url"
             preference="extensions.zotero.leadero.pdf2zh.baseUrl"
             placeholder="https://api.openai.com/v1 (可选)" />
+        </html:div>
 
+        <!-- ── 语言对 ── -->
+        <html:h3 data-l10n-id="pref-pdf2zh-section-lang"></html:h3>
+        <html:div class="form-grid">
           <html:label data-l10n-id="pref-pdf2zh-lang-in"></html:label>
           <menulist id="zotero-prefpane-__addonRef__-pdf2zh-lang-in" native="true"
             preference="extensions.zotero.leadero.pdf2zh.langIn">
@@ -449,12 +459,17 @@
               <menuitem label="Español" value="es" />
             </menupopup>
           </menulist>
+        </html:div>
 
+        <!-- ── 环境管理 ── -->
+        <html:h3 data-l10n-id="pref-pdf2zh-section-env"></html:h3>
+        <html:p data-l10n-id="pref-pdf2zh-env-hint" class="pref-description"></html:p>
+        <html:div class="form-grid">
           <html:label data-l10n-id="pref-pdf2zh-pypi-mirror"></html:label>
           <html:input type="text"
             id="zotero-prefpane-__addonRef__-pdf2zh-pypi-mirror"
             preference="extensions.zotero.leadero.pdf2zh.pypiMirror"
-            placeholder="https://pypi.tuna.tsinghua.edu.cn/simple" />
+            placeholder="https://pypi.org/simple/" />
         </html:div>
 
         <html:div class="pref-action-row" style="margin-top:8px;">

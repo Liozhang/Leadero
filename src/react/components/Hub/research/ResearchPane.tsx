@@ -12,15 +12,25 @@
  * @module react/components/Hub/research
  */
 
+import { useEffect } from 'react';
 import { useResearchHubContext } from './ResearchHubContext';
 import { ActiveResearchView } from '../../Research/ActiveResearchView';
 import { CompletedResearchView } from '../../Research/CompletedResearchView';
 import { EmptyResearchState } from '../../Research/EmptyResearchState';
 import { MethodSelector } from './MethodSelector';
 import { getString } from '../../../utils/locale';
-import { Icon } from '../../../utils/icons';
+import Banner from '../../ui/Banner';
 
-export function ResearchPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
+export function ResearchPane({
+  isActive = true,
+  seed,
+  onConsumeSeed,
+}: {
+  isActive?: boolean;
+  /** 跨 func 跳转携带的预填 seed（如 graph 节点 label），仅 view='new' 时消费 */
+  seed?: string | null;
+  onConsumeSeed?: () => void;
+}): React.ReactElement {
   const {
     view,
     selectedId,
@@ -38,6 +48,12 @@ export function ResearchPane({ isActive = true }: { isActive?: boolean }): React
     dismissNotification,
   } = useResearchHubContext();
 
+  // seed 消费：仅当处于 new 视图（MethodSelector 显示中）时把 seed 交给表单预填，
+  // 预填后立即清空，避免手动新建研究时仍带上旧 seed。
+  useEffect(() => {
+    if (seed && view === 'new' && onConsumeSeed) onConsumeSeed();
+  }, [seed, view, onConsumeSeed]);
+
   if (loading) {
     return <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />;
   }
@@ -45,23 +61,15 @@ export function ResearchPane({ isActive = true }: { isActive?: boolean }): React
   return (
     <div className="hub-research-pane">
       {notification && (
-        <div className={`hub-research-notification hub-research-notification-${notification.type}`}>
-          <span>{notification.message}</span>
-          <button
-            type="button"
-            className="hub-research-notification-close"
-            onClick={dismissNotification}
-            aria-label={getString('research-dash-notification-close')}
-          >
-            <Icon name="x" size={14} />
-          </button>
-        </div>
+        <Banner tone={notification.type} onDismiss={dismissNotification}>
+          {notification.message}
+        </Banner>
       )}
 
       {view === 'empty' ? (
         <EmptyResearchState onStartNew={handleNewResearch} />
       ) : view === 'new' ? (
-        <MethodSelector />
+        <MethodSelector initialQuestion={seed ?? undefined} />
       ) : view === 'active' && selectedSession ? (
         <ActiveResearchView
           key={selectedSession.sessionId}

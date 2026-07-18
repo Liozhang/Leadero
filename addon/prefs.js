@@ -238,7 +238,7 @@ pref("institutional.ezproxy.url", "");
 
 // PDFMathTranslate (pdf2zh) integration
 pref("pdf2zh.enabled", false);
-pref("pdf2zh.service", "google");
+pref("pdf2zh.service", "bing");
 pref("pdf2zh.model", "");
 pref("pdf2zh.apiKey", "");
 pref("pdf2zh.baseUrl", "");

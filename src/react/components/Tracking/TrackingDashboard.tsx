@@ -8,7 +8,7 @@
  * @module react/components/Tracking/TrackingDashboard
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { TargetList } from './TargetList';
 import { TargetDetail } from './TargetDetail';
 import { ChangeLogView } from './ChangeLogView';
@@ -54,10 +54,17 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'l
     fetchItems();
   }, [fetchItems]);
 
-  // Hub keep-alive：切回追踪功能区时刷新（独立窗口挂载时 isActive 缺省 true）
+  // Hub keep-alive：切回追踪功能区时刷新（独立窗口挂载时 isActive 缺省 true）。
+  // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
+  // 范式同 UsageDashboard.tsx:142。
+  const mountedRef = useRef(false);
   useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
     if (isActive) fetchItems();
-  }, [isActive]);
+  }, [isActive, fetchItems]);
 
   const handleSelectItem = useCallback((itemId: number) => {
     setError(null);

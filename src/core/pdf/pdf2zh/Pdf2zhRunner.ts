@@ -90,6 +90,7 @@ export async function translatePdfWithPdf2zh(
     "-li", opts.langIn,
     "-lo", opts.langOut,
     "-s", serviceArg,
+    "--output", opts.outputDir,
   ];
   if (opts.pages) {
     pdf2zhArgs.push("-p", opts.pages);

@@ -73,20 +73,29 @@ export async function translateAndSplitWithPdf2zh(
   outputDir.append(`leadero-pdf2zh-out-${Date.now()}`);
   outputDir.create(1, 0o755); // create dir
 
-  // 3. Read config — prefer pdf2zh-specific prefs, fall back to Leadero's AI config
-  const pdf2zhService = (getPrefDynamic("pdf2zh.service") as string) || "google";
-  const pdf2zhApiKey = (getPrefDynamic("pdf2zh.apiKey") as string) || "";
+  // 3. Read config — default to Leadero's translation model, fall back to service pref
   const langIn = (getPrefDynamic("pdf2zh.langIn") as string) || "en";
   const langOut = (getPrefDynamic("pdf2zh.langOut") as string) || "zh";
   const timeout = ((getPrefDynamic("pdf2zh.timeout") as number) || 1800) * 1000;
 
-  let service = pdf2zhService;
-  let model = (getPrefDynamic("pdf2zh.model") as string) || "";
-  let apiKey = pdf2zhApiKey;
-  let baseUrl = (getPrefDynamic("pdf2zh.baseUrl") as string) || "";
+  // Default: use Leadero's configured translation model (quick translate)
+  let service: string = "openai";
+  let model: string = "";
+  let apiKey: string = "";
+  let baseUrl: string = "";
 
-  // If no API key in pdf2zh prefs, try Leadero's AI translation config
-  if (!apiKey && pdf2zhService !== "google") {
+  // Priority 1: pdf2zh-specific API key override (user explicitly set different key)
+  const pdf2zhApiKey = (getPrefDynamic("pdf2zh.apiKey") as string) || "";
+  const pdf2zhService = (getPrefDynamic("pdf2zh.service") as string) || "";
+
+  if (pdf2zhApiKey) {
+    // User explicitly configured pdf2zh service — use it
+    service = pdf2zhService || "openai";
+    model = (getPrefDynamic("pdf2zh.model") as string) || "";
+    apiKey = pdf2zhApiKey;
+    baseUrl = (getPrefDynamic("pdf2zh.baseUrl") as string) || "";
+  } else {
+    // Priority 2: auto-use Leadero's quick translate model
     try {
       const { default: ConfigManager } = await import("../../../utils/config/ConfigManager");
       const translationModelId = ConfigManager.getModelForFeature("translation");
@@ -94,17 +103,20 @@ export async function translateAndSplitWithPdf2zh(
         const fullConfig = ConfigManager.getModelFullConfig(translationModelId);
         if (fullConfig) {
           apiKey = fullConfig.provider.apiKey || "";
-          baseUrl = baseUrl || fullConfig.provider.baseUrl || "";
-          model = model || fullConfig.model.modelId || translationModelId;
-          // If the provider adapter is openai-compatible, use openai service
-          if (!service || service === "openai") {
-            service = "openai";
-          }
+          baseUrl = fullConfig.provider.baseUrl || "";
+          model = fullConfig.model.modelId || translationModelId;
+          service = "openai"; // Leadero providers are OpenAI-compatible
         }
       }
     } catch {
-      /* ConfigManager not available — use pdf2zh prefs as-is */
+      /* ConfigManager not available */
     }
+  }
+
+  // Priority 3: if no AI model configured at all, fall back to Bing (free, no key)
+  if (!apiKey && service !== "bing" && service !== "google") {
+    service = "bing";
+    model = "";
   }
 
   // Build service arg (service:model or just service)

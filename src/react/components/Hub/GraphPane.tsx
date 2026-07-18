@@ -141,8 +141,8 @@ const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
 // ── Component ──────────────────────────────────────────────────────
 
 interface Props {
-  /** 切换 Hub 功能区（「在研究中打开」用）。 */
-  onSwitchFunc?: (func: HubFunc) => void;
+  /** 切换 Hub 功能区（「在研究中打开」用）；可选携带 seed（research 消费预填表单）。 */
+  onSwitchFunc?: (func: HubFunc, seed?: string) => void;
   /** Hub keep-alive 下当前功能区是否激活（切回时自动刷新数据，避免看到旧图谱）。
    *  独立窗口挂载时缺省 true。 */
   isActive?: boolean;
@@ -151,12 +151,6 @@ interface Props {
 export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.ReactElement {
   const toast = useToast();
   const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(() => new Set<GraphLayer>(['concept']));
-  const [mode, setMode] = useState<'browse' | 'explore'>('browse');
-  const [seedQuery, setSeedQuery] = useState('');
-  const [seedResults, setSeedResults] = useState<any[] | null>(null);
-  const [selectedSeeds, setSelectedSeeds] = useState<string[]>([]);
-  const [topConcepts, setTopConcepts] = useState<any[]>([]);
-  const seedSearchRef = useRef(0);
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
   // 图谱过滤（漏斗弹窗触发；切换图层时重置）
@@ -240,36 +234,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
     }
   }, [activeLayers]);
 
-  const fetchExploreData = useCallback(async () => {
-    const myId = ++reqIdRef.current;
-    setLoading(true);
-    setLayerErrors([]);
-    try {
-      const seeds = selectedSeeds.length > 0
-        ? selectedSeeds
-        : topConcepts.slice(0, 5).map((c: any) => c.concept);
-      if (seeds.length === 0) { setData(EMPTY_DATA); return; }
-      const result = await hubRequest<BrainNetworkGraph>('brain.getNetwork', {
-        seedConcepts: seeds,
-        depth: 2,
-        maxNodes: 25,
-      });
-      if (myId !== reqIdRef.current) return;
-      if (result?.nodes?.length) {
-        setData(brainToUnified(result.nodes ?? [], result.edges ?? []));
-      } else {
-        setData(EMPTY_DATA);
-      }
-    } catch {
-      if (myId === reqIdRef.current) setData(EMPTY_DATA);
-    } finally {
-      if (myId === reqIdRef.current) setLoading(false);
-    }
-  }, [selectedSeeds, topConcepts]);
-
-  useEffect(() => {
-    if (mode === 'browse') void fetchData();
-  }, [fetchData, mode]);
+  useEffect(() => { void fetchData(); }, [fetchData]);
 
   // Hub keep-alive：切回图谱功能区时刷新数据（keep-alive 不卸载组件，
   // activeLayers 不变则上面的 effect 不会重新触发，需独立信号）。
@@ -277,59 +242,6 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   useEffect(() => {
     if (isActive) void fetchData();
   }, [isActive]);
-
-  useEffect(() => {
-    if (mode !== 'explore') return;
-    // Load top concepts if no query
-    if (!seedQuery.trim()) {
-      (async () => {
-        try {
-          const result = await hubRequest<any[]>('brain.searchKnowledge', { query: '', page: 1, pageSize: 15 });
-          // Actually use getTopConcepts instead
-        } catch {}
-      })();
-      return;
-    }
-    const reqId = ++seedSearchRef.current;
-    const timer = setTimeout(async () => {
-      try {
-        const res = await hubRequest<{ items: any[] }>('brain.searchKnowledge', {
-          query: seedQuery, page: 1, pageSize: 15,
-        });
-        if (reqId !== seedSearchRef.current) return;
-        if (res?.items) {
-          setSeedResults(res.items.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0)));
-        }
-      } catch {}
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [seedQuery, mode]);
-
-  // Load top concepts when entering explore mode
-  useEffect(() => {
-    if (mode === 'explore' && topConcepts.length === 0) {
-      hubRequest<any[]>('brain.getTopConcepts', { limit: 15 }).then(r => {
-        if (Array.isArray(r)) setTopConcepts(r);
-      }).catch(() => {});
-    }
-  }, [mode, topConcepts.length]);
-
-  // Trigger explore fetch when seeds change
-  useEffect(() => {
-    if (mode === 'explore') {
-      void fetchExploreData();
-    }
-  }, [mode, fetchExploreData]);
-
-  // 切换模式时清空数据
-  useEffect(() => {
-    setData(EMPTY_DATA);
-    setSelectedNodeId(null);
-    setFilter({ ...DEFAULT_FILTER });
-    if (mode === 'explore') {
-      setActiveLayers(new Set<GraphLayer>(['concept']));
-    }
-  }, [mode]);
 
   // 节点列表变化后清空选中：旧 id 可能不在新图里，避免详情面板悬空。
   // 以 nodes 引用为依赖（fetchData 保证新拓扑产生新数组引用）。
@@ -394,7 +306,8 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
     items.push(
       {
         label: getString('hub-flow-open-in-research'),
-        onClick: () => onSwitchFunc?.('research'),
+        // 携带选中节点的 label 作为 seed，research 的 NewResearchForm 预填到「研究问题」字段。
+        onClick: () => onSwitchFunc?.('research', selectedNode.label),
       },
       {
         label: getString('hub-flow-add-tracking'),
@@ -445,89 +358,43 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
     <div className="hub-graph-pane">
       {/* 图层 toggle — Chip 组件（Phase 2e 统一） */}
       <div className="hub-graph-layers" role="group" aria-label={getString('hub-graph-layers')}>
-        <div className="hub-graph-mode-toggle">
-          <button
-            type="button"
-            className={`hub-graph-mode-btn${mode === 'browse' ? ' active' : ''}`}
-            onClick={() => { setMode('browse'); }}
-          >
-            {getString('hub-graph-mode-browse')}
-          </button>
-          <button
-            type="button"
-            className={`hub-graph-mode-btn${mode === 'explore' ? ' active' : ''}`}
-            onClick={() => { setMode('explore'); }}
-          >
-            {getString('hub-graph-mode-explore')}
-          </button>
-        </div>
-        {mode === 'browse' && (
-          <>
-            {LAYERS.map(cfg => {
-              const active = activeLayers.has(cfg.key);
-              const disabled = active && activeLayers.size === 1;
-              return (
-                <Chip
-                  key={cfg.key}
-                  dotColor={cfg.dotVar}
-                  selected={active}
-                  disabled={disabled}
-                  title={disabled ? getString('hub-graph-layer-keep-one') : cfg.title}
-                  onClick={() => toggleLayer(cfg.key)}
-                >
-                  {getString(cfg.labelKey)}
-                </Chip>
-              );
-            })}
-            <button
-              type="button"
-              className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? ' has-filter' : ''}`}
-              aria-label={getString('hub-graph-filter-title')}
-              title={getString('hub-graph-filter-title')}
-              aria-pressed={filterDialogOpen}
-              onClick={() => setFilterDialogOpen(true)}
+        {LAYERS.map(cfg => {
+          const active = activeLayers.has(cfg.key);
+          const disabled = active && activeLayers.size === 1;
+          return (
+            <Chip
+              key={cfg.key}
+              dotColor={cfg.dotVar}
+              selected={active}
+              disabled={disabled}
+              title={disabled ? getString('hub-graph-layer-keep-one') : cfg.title}
+              onClick={() => toggleLayer(cfg.key)}
             >
-              <Icon name="funnel" size={16} />
-            </button>
-            <button
-              type="button"
-              className="hub-graph-filter-btn"
-              aria-label={getString('btn-refresh')}
-              title={getString('btn-refresh')}
-              disabled={loading}
-              onClick={() => void fetchData()}
-            >
-              <Icon name="refresh" size={16} />
-            </button>
-          </>
-        )}
+              {getString(cfg.labelKey)}
+            </Chip>
+          );
+        })}
+        <button
+          type="button"
+          className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? ' has-filter' : ''}`}
+          aria-label={getString('hub-graph-filter-title')}
+          title={getString('hub-graph-filter-title')}
+          aria-pressed={filterDialogOpen}
+          onClick={() => setFilterDialogOpen(true)}
+        >
+          <Icon name="funnel" size={16} />
+        </button>
+        <button
+          type="button"
+          className="hub-graph-filter-btn"
+          aria-label={getString('btn-refresh')}
+          title={getString('btn-refresh')}
+          disabled={loading}
+          onClick={() => void fetchData()}
+        >
+          <Icon name="refresh" size={16} />
+        </button>
       </div>
-
-      {mode === 'explore' && (
-        <div className="hub-graph-seed-section">
-          <input
-            className="hub-graph-seed-input"
-            type="text"
-            placeholder={getString('hub-graph-seed-placeholder')}
-            value={seedQuery}
-            onChange={e => setSeedQuery(e.target.value)}
-          />
-          <div className="hub-graph-seed-chips">
-            {(seedResults ?? topConcepts).map((c: any) => (
-              <button
-                key={c.concept || c.id}
-                type="button"
-                className={`hub-graph-seed-chip${selectedSeeds.includes(c.concept) ? ' selected' : ''}`}
-                onClick={() => setSelectedSeeds(prev =>
-                  prev.includes(c.concept) ? prev.filter(s => s !== c.concept) : [...prev, c.concept]
-                )}
-              >
-                {c.concept || c.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {layerErrors.length > 0 && (
         <div className="hub-graph-layer-errors">
@@ -679,7 +546,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   aria-label={getString('hub-flow-more')}
                   title={getString('hub-flow-more')}
                 >
-                  ⋯
+                  <Icon name="moreHorizontal" size={14} />
                 </Button>
                 {menuOpen && menuPos && (
                   <ContextMenu

@@ -8,7 +8,18 @@ import { FollowingPane } from './FollowingPane';
 import { BrainPane } from './BrainPane';
 import ErrorBoundary from '../ui/ErrorBoundary';
 
-export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
+export function HubMainArea({
+  func,
+  onSwitchFunc,
+  researchSeed,
+  onConsumeSeed,
+}: {
+  func: HubFunc;
+  /** 切到 research 时携带的预填 seed（来自 graph 等跨 func 跳转） */
+  onSwitchFunc?: (func: HubFunc, seed?: string) => void;
+  researchSeed?: string | null;
+  onConsumeSeed?: () => void;
+}): React.ReactElement {
   // keep-alive：lazy mount（首次访问才挂载，避免 5 pane 同时 init）+ display 切换
   const [mounted, setMounted] = useState<Set<HubFunc>>(() => new Set([func]));
   useEffect(() => {
@@ -43,7 +54,7 @@ export function HubMainArea({ func, onSwitchFunc }: { func: HubFunc; onSwitchFun
       <div className="hub-content">
         {mounted.has('graph') && slot(func === 'graph', <GraphPane onSwitchFunc={onSwitchFunc} isActive={func === 'graph'} />)}
         {mounted.has('search') && slot(func === 'search', <SearchPane />)}
-        {mounted.has('research') && slot(func === 'research', <ResearchPane isActive={func === 'research'} />)}
+        {mounted.has('research') && slot(func === 'research', <ResearchPane isActive={func === 'research'} seed={researchSeed} onConsumeSeed={onConsumeSeed} />)}
         {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard isActive={func === 'stats'} /></div>)}
         {mounted.has('following') && slot(func === 'following', <FollowingPane isActive={func === 'following'} onSwitchFunc={onSwitchFunc} />)}
         {mounted.has('brain') && slot(func === 'brain', <BrainPane isActive={func === 'brain'} />)}

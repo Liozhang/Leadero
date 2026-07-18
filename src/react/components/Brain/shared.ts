@@ -3,6 +3,7 @@ import { PostMessageBridge } from '../../../bridge/PostMessageBridge';
 import {
   BarChartIconSvg, GlobeIconSvg, LightbulbIconSvg, ShareNetworkIconSvg,
 } from '../../utils/icons';
+import { bridgeRequest } from '../../utils/bridge';
 
 /** Top-level navigation view identifier. */
 export type ViewType = 'overview' | 'concepts' | 'insights' | 'lens';
@@ -69,4 +70,58 @@ export const LEVEL_TOOLTIPS: Record<string, string> = {
 /** Resolve the PostMessageBridge instance attached to window. */
 export const bridge = (): PostMessageBridge => (window as any).__bridge;
 
-export { bridgeRequest as brainRequest } from '../../utils/bridge';
+/**
+ * Brain RPC 分层超时。
+ *
+ * 后端调查结论（brainHandlers.ts / AcademicBrainStore.ts / handlers/brain.ts）：
+ * - 除 startExtraction 外，所有 brain.* RPC 都是纯 SQLite 查询（毫秒级），不调 LLM；
+ * - 连 generateDigest 也只是 searchKnowledge/getTopConcepts/expandNetwork 的聚合，
+ *   不调 LLM（亚秒级），曾被误判为"LLM 长任务"；
+ * - 唯一调 LLM 的 startExtraction 走 early-response + notify（fire-and-forget），
+ *   请求本身毫秒级返回，任务进度走 brain.extractionProgress/Complete 通知。
+ *
+ * 故按 RPC 性质分三档（对标 Search func 的 30s 短超时范式）。调用方显式传 timeoutMs
+ * 时以调用方为准。
+ */
+/** 档 1：单条 SQLite 语句，15s 已是天文数字 */
+const BRAIN_TIMEOUT_SHORT = 15000;
+/** 档 2：含 N 次串行 DB 调用或聚合（relations 循环 / 大库导出 / 图查询），对标 semantic.search 的 30s */
+const BRAIN_TIMEOUT_MEDIUM = 30000;
+/** 档 3：fire-and-forget 的 early-response，只等前置校验 + sendEarlyResponse（毫秒级） */
+const BRAIN_TIMEOUT_FF = 10000;
+
+/** 按 method 选超时档；未列出的走 MEDIUM 默认（保守，宁可稍长不误杀快查询） */
+function brainTimeoutFor(method: string): number {
+  switch (method) {
+    // 档 1：单条 SQL
+    case 'brain.getStats':
+    case 'brain.getAllDomains':
+    case 'brain.getTopConcepts':
+    case 'brain.getCollections':
+    case 'brain.getBatchCollectionStats':
+    case 'brain.getCollectionStats':
+    case 'brain.setHidden':
+    case 'brain.deleteKnowledge':
+    case 'brain.cancelExtraction':
+      return BRAIN_TIMEOUT_SHORT;
+    // 档 3：fire-and-forget（只等 early-response）
+    case 'brain.startExtraction':
+      return BRAIN_TIMEOUT_FF;
+    // 档 2（含未显式列出的）：searchKnowledge / getConceptDetail / getProcessedItems /
+    // exportKnowledge / getNetwork / generateDigest 等
+    default:
+      return BRAIN_TIMEOUT_MEDIUM;
+  }
+}
+
+/**
+ * brainRequest — bridgeRequest 的 Brain 专用包装，按 method 自动选超时档。
+ * 调用方显式传入 timeoutMs 时以调用方为准。
+ */
+export async function brainRequest<T = any>(
+  method: string,
+  payload?: any,
+  timeoutMs?: number,
+): Promise<T | null> {
+  return bridgeRequest<T>(method, payload, timeoutMs ?? brainTimeoutFor(method));
+}

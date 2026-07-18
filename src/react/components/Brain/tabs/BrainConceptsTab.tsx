@@ -18,6 +18,7 @@ import {
 } from '../shared';
 import { useTypeName } from '../hooks/useTypeName';
 import EmptyState from '../../ui/EmptyState';
+import { useToast } from '../../ui/Toast';
 
 const PAGE_SIZE = 12;
 
@@ -46,6 +47,7 @@ export function BrainConceptsTab(): React.ReactElement {
   // 批量操作 loading + 错误反馈（原本静默吞错，用户不知道失败）
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const toast = useToast();
 
   const [loading, setLoading] = useState(false);
 
@@ -67,27 +69,37 @@ export function BrainConceptsTab(): React.ReactElement {
         setItems(result.items || []);
         setTotal(result.total || 0);
       }
-    } catch { /* silent */ } finally {
+    } catch (e: any) {
+      toast.error(toErrorMessage(e) || getString('brain-insights-load-failed'));
+    } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     (async () => {
+      // 三组筛选数据源并发拉取，各自独立 catch：单组失败只让对应下拉为空，
+      // 不拖垮其他组。失败时 toast 提示用户筛选数据可能不全。
       try {
         const d = await brainRequest<string[]>('brain.getAllDomains');
         if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
-      } catch { /* silent */ }
+      } catch (e: any) {
+        toast.error(toErrorMessage(e) || getString('brain-stats-load-failed'));
+      }
       try {
         const pi = await brainRequest<Array<{ id: number; title: string }>>('brain.getProcessedItems');
         if (Array.isArray(pi)) setProcessedItems(pi);
-      } catch { /* silent */ }
+      } catch (e: any) {
+        toast.error(toErrorMessage(e) || getString('brain-stats-load-failed'));
+      }
       try {
         const c = await brainRequest<Array<{ id: number; name: string }>>('brain.getCollections');
         if (Array.isArray(c)) setCollections(c);
-      } catch { /* silent */ }
+      } catch (e: any) {
+        toast.error(toErrorMessage(e) || getString('brain-stats-load-failed'));
+      }
     })();
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     const timer = setTimeout(() => { search(query, domain, page, filterItemId, filterCollectionId, showHidden); }, 300);
@@ -102,7 +114,9 @@ export function BrainConceptsTab(): React.ReactElement {
       if (res) {
         setItems(prev => prev.map(c => c.id === id ? { ...c, isHidden: hidden } : c));
       }
-    } catch { /* silent */ }
+    } catch (e: any) {
+      toast.error(toErrorMessage(e) || getString('brain-stats-load-failed'));
+    }
   };
 
   const toggleSelect = (id: number) => {
@@ -120,7 +134,9 @@ export function BrainConceptsTab(): React.ReactElement {
     try {
       const result = await brainRequest<any>('brain.getConceptDetail', { id: concept.id });
       if (result) setDetailData(result);
-    } catch { /* silent */ }
+    } catch (e: any) {
+      toast.error(toErrorMessage(e) || getString('brain-stats-load-failed'));
+    }
     setDetailLoading(false);
   };
 
