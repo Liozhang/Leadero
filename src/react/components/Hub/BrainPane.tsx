@@ -13,10 +13,8 @@ import {
 } from '../Brain/shared';
 import { BrainOverview } from '../Brain/tabs/BrainOverview';
 import { BrainConceptsTab } from '../Brain/tabs/BrainConceptsTab';
-import { BrainInsightsTab } from '../Brain/tabs/BrainInsightsTab';
 import { BrainLensTab } from '../Brain/tabs/BrainLensTab';
 import { TabBar } from '../ui/Tab';
-import EmptyState from '../ui/EmptyState';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import ErrorBanner from '../ui/ErrorBanner';
 
@@ -86,7 +84,7 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
           variant="underline"
           activeId={view}
           onChange={(id) => setView(id as ViewType)}
-          tabs={NAV_ITEMS.map(item => ({
+          tabs={NAV_ITEMS.filter(item => item.id !== 'insights').map(item => ({
             id: item.id,
             label: getString(item.labelKey),
             icon: item.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>,
@@ -113,9 +111,10 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
 
         <div className="hub-brain-content">
           {loading ? (
-            <EmptyState icon={<div className="leadero-spinner" />}>
-              <div>{getString('common-loading')}</div>
-            </EmptyState>
+            <div className="hub-brain-loading">
+              <div className="leadero-spinner" />
+              <span>{getString('common-loading')}</span>
+            </div>
           ) : (
             <>
               {/* overview 不 keep-alive（依赖 stats/extraction state，每次切回都需最新） */}
@@ -131,19 +130,16 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
                   onSetExtractionResult={setExtractionResult}
                 />
               )}
-              {/* concepts/insights/lens：keep-alive（保留搜索/分页/展开等内部 state） */}
+              {/* concepts/insights/lens：keep-alive（保留搜索/分页/展开等内部 state）。
+                  用 .hidden className 而非内联 style —— 与 SearchPane/FollowingPane 的
+                  keep-alive slot 约定一致，便于 CSS 接管（如窄屏适配）。 */}
               {mounted.has('concepts') && (
-                <div style={{ display: view === 'concepts' ? 'block' : 'none' }}>
+                <div className={`hub-brain-slot${view === 'concepts' ? '' : ' hidden'}`}>
                   <BrainConceptsTab />
                 </div>
               )}
-              {mounted.has('insights') && (
-                <div style={{ display: view === 'insights' ? 'block' : 'none' }}>
-                  <BrainInsightsTab />
-                </div>
-              )}
               {mounted.has('lens') && (
-                <div style={{ display: view === 'lens' ? 'block' : 'none' }}>
+                <div className={`hub-brain-slot${view === 'lens' ? '' : ' hidden'}`}>
                   <BrainLensTab />
                 </div>
               )}
