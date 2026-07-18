@@ -244,5 +244,5 @@ pref("pdf2zh.apiKey", "");
 pref("pdf2zh.baseUrl", "");
 pref("pdf2zh.langIn", "en");
 pref("pdf2zh.langOut", "zh");
-pref("pdf2zh.pypiMirror", "https://pypi.tuna.tsinghua.edu.cn/simple");
+pref("pdf2zh.pypiMirror", "https://pypi.org/simple/");
 pref("pdf2zh.timeout", 1800);

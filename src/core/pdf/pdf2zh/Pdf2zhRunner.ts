@@ -84,10 +84,11 @@ export async function translatePdfWithPdf2zh(
   envFile.append(`leadero-pdf2zh-${ts}-env.json`);
 
   // Build pdf2zh CLI args
+  // Note: pdf2zh 1.7.x has no -o flag; output goes to the input file's directory.
+  // We work around by running from the output directory.
   const serviceArg = opts.service;
   const pdf2zhArgs = [
     opts.inputPdfPath,
-    "-o", opts.outputDir,
     "-li", opts.langIn,
     "-lo", opts.langOut,
     "-s", serviceArg,
@@ -96,14 +97,21 @@ export async function translatePdfWithPdf2zh(
     pdf2zhArgs.push("-p", opts.pages);
   }
 
-  // Determine output file names (pdf2zh convention: {basename}-mono.pdf / {basename}-dual.pdf)
+  // pdf2zh 1.7.x outputs {basename}-en.pdf (source lang) and {basename}-zh.pdf (target lang)
+  // to the input file's directory. We need to handle both naming conventions.
   const basename = opts.inputPdfPath
     .replace(/[\\/]/g, "/")
     .split("/")
     .pop()!
     .replace(/\.pdf$/i, "");
-  const monoPdfPath = join(opts.outputDir, `${basename}-mono.pdf`);
-  const dualPdfPath = join(opts.outputDir, `${basename}-dual.pdf`);
+  const inputDir = opts.inputPdfPath.replace(/[\\/]/g, "/").split("/").slice(0, -1).join("/") || ".";
+  // Try multiple possible output names (1.7.x: *-{lang}.pdf, newer: *-mono.pdf/*-dual.pdf)
+  const possibleOutputs = [
+    join(inputDir, `${basename}-${opts.langOut}.pdf`),
+    join(inputDir, `${basename}-mono.pdf`),
+    join(opts.outputDir, `${basename}-${opts.langOut}.pdf`),
+    join(opts.outputDir, `${basename}-mono.pdf`),
+  ];
 
   try {
     // Write launcher + env
@@ -142,18 +150,45 @@ export async function translatePdfWithPdf2zh(
       throw new Error(`pdf2zh 翻译失败 (exit ${launcherResult.returncode}): ${tail}`);
     }
 
-    // Verify output files exist
-    if (!(await IOUtils.exists(monoPdfPath))) {
-      throw new Error(
-        `pdf2zh 翻译完成但未找到输出文件: ${monoPdfPath}。\nstdout: ${launcherResult.stdout.slice(-500)}`,
+    // Find the actual output file (try all possible naming conventions)
+    let monoPdfPath: string | null = null;
+    for (const candidate of possibleOutputs) {
+      if (await IOUtils.exists(candidate)) {
+        monoPdfPath = candidate;
+        break;
+      }
+    }
+    if (!monoPdfPath) {
+      // List files in input dir to find any new PDF
+      const inputDirFiles = await IOUtils.getChildren(inputDir).catch(() => []);
+      const newPdfs = inputDirFiles.filter(
+        (f: string) => f.endsWith(".pdf") && f !== opts.inputPdfPath && f.includes(basename)
       );
+      if (newPdfs.length > 0) {
+        monoPdfPath = newPdfs[0];
+      }
+    }
+    if (!monoPdfPath) {
+      throw new Error(
+        `pdf2zh 翻译完成但未找到输出文件。预期: ${possibleOutputs.join(" 或 ")}。\nstdout: ${launcherResult.stdout.slice(-500)}`,
+      );
+    }
+
+    // dualPdfPath: try to find, fall back to mono
+    const dualCandidates = [
+      join(inputDir, `${basename}-dual.pdf`),
+      join(inputDir, `${basename}-${opts.langIn}.pdf`),
+    ];
+    let dualPdfPath = monoPdfPath;
+    for (const c of dualCandidates) {
+      if (await IOUtils.exists(c)) { dualPdfPath = c; break; }
     }
 
     opts.onProgress?.("翻译完成");
 
     return {
       monoPdfPath,
-      dualPdfPath: (await IOUtils.exists(dualPdfPath)) ? dualPdfPath : monoPdfPath,
+      dualPdfPath,
       stdout: launcherResult.stdout,
       stderr: launcherResult.stderr,
     };

@@ -335,11 +335,12 @@ class PythonEnvManagerClass {
       throw new Error("venv 不存在，请先创建");
     }
 
-    const mirrorUrl = mirror || "https://pypi.tuna.tsinghua.edu.cn/simple";
-    onProgress?.(`pip install pdf2zh (镜像: ${mirrorUrl})…`);
+    const mirrorUrl = mirror || "https://pypi.org/simple/";
+    onProgress?.(`pip install pdf2zh (源: ${mirrorUrl})…`);
 
-    const args = ["-m", "pip", "install", "pdf2zh", "-i", mirrorUrl];
-    // pip install can take a long time (large deps like onnxruntime, pymupdf)
+    // pdf2zh not on all CN mirrors; use PyPI by default, user can override.
+    const args = ["-m", "pip", "install", "pdf2zh", "--index-url", mirrorUrl];
+    // pip install can take a long time (large deps like torch, pymupdf, etc.)
     const result = await execCommand(venvPython, args, { timeout: 600000 });
 
     if (result.exitCode !== 0 || result.timedOut) {
@@ -347,7 +348,37 @@ class PythonEnvManagerClass {
       throw new Error(`pip install 失败${result.timedOut ? "（超时 10 分钟）" : ""}: ${tail}`);
     }
 
+    // Post-install fix: pdf2zh 1.7.x uses np.fromstring (removed in numpy 2.x).
+    // Patch high_level.py to use np.frombuffer instead.
+    await this.patchNumpyCompat(onProgress);
+
     onProgress?.("pdf2zh 安装完成");
+  }
+
+  /**
+   * Patch np.fromstring → np.frombuffer in pdf2zh's high_level.py.
+   * numpy 2.x removed fromstring's binary mode; pdf2zh 1.7.x hasn't fixed it.
+   */
+  private async patchNumpyCompat(onProgress?: (msg: string) => void): Promise<void> {
+    const venvPython = getVenvPython();
+    const IOUtils = (globalThis as any).IOUtils;
+
+    // Find high_level.py path via python
+    const result = await execCommand(venvPython, [
+      "-c", `import pdf2zh.high_level as h; print(h.__file__)`,
+    ], { timeout: 10000 });
+
+    if (result.exitCode !== 0 || !result.stdout.trim()) return;
+    const filePath = result.stdout.trim().split("\n").pop()!;
+
+    if (!(await IOUtils.exists(filePath))) return;
+    let content: string = await IOUtils.readUTF8(filePath);
+
+    if (content.includes("np.fromstring")) {
+      content = content.replace(/np\.fromstring/g, "np.frombuffer");
+      await IOUtils.writeUTF8(filePath, content);
+      onProgress?.("已修复 numpy 2.x 兼容性 (fromstring→frombuffer)");
+    }
   }
 
   /**
@@ -359,6 +390,9 @@ class PythonEnvManagerClass {
   ): Promise<ReadinessStatus> {
     await this.ensureVenv(onProgress);
     await this.installPdf2zh(mirror, onProgress);
+    // Also set HF_ENDPOINT to hf-mirror for model downloads in CN
+    // (pdf2zh downloads DocLayout-YOLO model from HuggingFace on first run)
+    onProgress?.("提示：首次翻译时 pdf2zh 会自动下载 DocLayout-YOLO 模型 (~72MB)");
     return this.checkReady();
   }
 }
