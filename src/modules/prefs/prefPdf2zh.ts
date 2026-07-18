@@ -98,17 +98,56 @@ function bindInstallButton(doc: Document) {
   if (!btn) return;
   btn.addEventListener("command", async () => {
     clearTestStatus(doc, `${P}-pdf2zh-status`, `${P}-pdf2zh-message`);
-    const mirror = (getPrefDynamic("pdf2zh.pypiMirror") as string) || "";
+
+    // On Windows: offer standalone binary (no Python needed).
+    // On macOS/Linux: use venv + pip.
+    const isWin = Zotero.platform === "win32";
+    const choice = isWin
+      ? await (Zotero as any).Prompt.confirm(
+          (Zotero as any).getMainWindow(),
+          "Leadero: 安装方式",
+          "选择安装方式：\n\n" +
+          "1. 下载预编译版（推荐）\n" +
+          "   无需安装 Python，包含 DocLayout 模型和字体\n" +
+          "   下载约 521MB，解压后即用\n\n" +
+          "2. 使用本地 Python venv\n" +
+          "   需要 Python 3.10+，通过 pip 安装\n" +
+          "   适合已有 Python 环境的用户",
+          [
+            { label: "下载预编译版（推荐）" },
+            { label: "使用 Python venv" },
+            { label: "取消" },
+          ],
+        )
+      : 1; // macOS/Linux: always venv
+
+    if (choice === 2 || (choice !== 0 && choice !== 1)) return; // Cancel
+
     const progress = new (Zotero as any).ProgressWindow();
-    progress.changeHeadline("Leadero: 配置 pdf2zh 环境…");
+    progress.changeHeadline("Leadero: 安装 pdf2zh…");
     progress.addDescription("开始…");
     progress.show();
 
     try {
       const { default: PythonEnvManager } = await import("../../core/pdf/pdf2zh/PythonEnvManager");
-      const status = await PythonEnvManager.fullSetup(mirror || undefined, (msg) => {
-        progress.addDescription(msg);
-      });
+
+      let status;
+      if (choice === 0) {
+        // Download standalone binary (Windows, recommended)
+        progress.addDescription("下载预编译版（约 521MB，含模型和字体）…");
+        await PythonEnvManager.downloadStandalone(true, (msg) => {
+          progress.addDescription(msg);
+        });
+        status = await PythonEnvManager.checkReady();
+      } else {
+        // Create venv + pip install
+        progress.addDescription("创建 Python venv + pip install…");
+        const mirror = (getPrefDynamic("pdf2zh.pypiMirror") as string) || "";
+        status = await PythonEnvManager.fullSetup(mirror || undefined, (msg) => {
+          progress.addDescription(msg);
+        });
+      }
+
       if (status.ready) {
         progress.addDescription(`✓ pdf2zh ${status.pdf2zhVersion} 安装成功`);
         showStatus(doc, `✓ pdf2zh ${status.pdf2zhVersion} 就绪`, true);

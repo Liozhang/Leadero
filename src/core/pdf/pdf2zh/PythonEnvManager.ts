@@ -53,6 +53,46 @@ export function getVenvPython(): string {
   return `${venv}/bin/python`;
 }
 
+// ─── Standalone binary paths ──────────────────────────────────────────
+
+/** standalone 二进制解压目录 */
+export function getStandaloneDir(): string {
+  const { join } = (globalThis as any).PathUtils || {};
+  if (join) return join(getDataDir(), "leadero", "pdf2zh-standalone");
+  return `${getDataDir()}/leadero/pdf2zh-standalone`;
+}
+
+/** standalone pdf2zh.exe 路径（Windows） */
+export function getStandaloneExe(): string {
+  return `${getStandaloneDir()}/pdf2zh.exe`;
+}
+
+/** standalone 是否可用（exe 存在） */
+export async function isStandaloneReady(): Promise<boolean> {
+  const IOUtils = (globalThis as any).IOUtils;
+  return IOUtils.exists(getStandaloneExe());
+}
+
+// ─── Executable resolution (standalone > venv > system) ───────────────
+
+/**
+ * 获取 pdf2zh 可执行路径。优先 standalone（无需 Python），fallback venv。
+ * 返回 { exe, isStandalone } 或 null（都不存在）。
+ */
+export async function getPdf2zhExe(): Promise<{ exe: string; isStandalone: boolean } | null> {
+  // 1. Standalone binary (Windows only, no Python needed)
+  if (await isStandaloneReady()) {
+    return { exe: getStandaloneExe(), isStandalone: true };
+  }
+  // 2. venv python (all platforms)
+  const venvPython = getVenvPython();
+  const IOUtils = (globalThis as any).IOUtils;
+  if (await IOUtils.exists(venvPython)) {
+    return { exe: venvPython, isStandalone: false };
+  }
+  return null;
+}
+
 // ─── nsIProcess execution ─────────────────────────────────────────────
 
 interface ExecResult {
@@ -261,10 +301,31 @@ class PythonEnvManagerClass {
    * Lightweight check — just tries to import pdf2zh in the venv python.
    */
   async checkReady(): Promise<ReadinessStatus> {
-    const venvPython = getVenvPython();
     const IOUtils = (globalThis as any).IOUtils;
+
+    // 1. Check standalone binary first (preferred, no Python needed)
+    const standaloneExe = getStandaloneExe();
+    if (await IOUtils.exists(standaloneExe)) {
+      // Quick version check
+      const result = await execCommand(standaloneExe, ["--version"], { timeout: 15000 });
+      if (result.exitCode === 0 && !result.timedOut) {
+        return {
+          ready: true,
+          pdf2zhVersion: result.stdout.trim(),
+          venvPath: getStandaloneDir(),
+        };
+      }
+    }
+
+    // 2. Check venv
+    const venvPython = getVenvPython();
     if (!(await IOUtils.exists(venvPython))) {
-      return { ready: false, error: "venv 不存在" };
+      return {
+        ready: false,
+        error: Zotero.platform === "win32"
+          ? "未安装（点击"下载预编译版"或"创建环境"）"
+          : "venv 不存在（点击"创建环境"）",
+      };
     }
     const result = await execCommand(venvPython, [
       "-c", `import pdf2zh; print(pdf2zh.__version__)`,
@@ -378,6 +439,143 @@ class PythonEnvManagerClass {
       content = content.replace(/np\.fromstring/g, "np.frombuffer");
       await IOUtils.writeUTF8(filePath, content);
       onProgress?.("已修复 numpy 2.x 兼容性 (fromstring→frombuffer)");
+    }
+  }
+
+  /**
+   * Download the official standalone binary (Windows only, no Python needed).
+   * Uses the with-assets version (includes DocLayout model + fonts, ~521MB).
+   * Falls back to the basic version (~308MB) if with-assets fails.
+   *
+   * This is the recommended path for Windows users — much simpler than venv.
+   */
+  async downloadStandalone(
+    withAssets: boolean = true,
+    onProgress?: (msg: string) => void,
+  ): Promise<void> {
+    if (Zotero.platform !== "win32") {
+      throw new Error("standalone 二进制仅支持 Windows，macOS/Linux 请使用 venv 方式");
+    }
+
+    const IOUtils = (globalThis as any).IOUtils;
+    const { join } = (globalThis as any).PathUtils;
+    const standDir = getStandaloneDir();
+
+    // Determine download URL (latest release from GitHub)
+    onProgress?.("查询最新版本…");
+    const releaseInfo = await this.getLatestReleaseInfo();
+    const version = releaseInfo.tag_name; // e.g. "v1.9.11"
+
+    const assetName = withAssets
+      ? `pdf2zh-${version}-with-assets-win64.zip`
+      : `pdf2zh-${version}-win64.zip`;
+    const downloadUrl = `https://github.com/PDFMathTranslate/PDFMathTranslate/releases/download/${version}/${assetName}`;
+
+    // Download to temp file
+    const tmpDir = (Zotero as any).getTempDirectory();
+    const zipFile = tmpDir.clone();
+    zipFile.append(`leadero-pdf2zh-${Date.now()}.zip`);
+
+    onProgress?.(`下载 ${assetName}（${withAssets ? "~521MB" : "~308MB"}）…`);
+
+    try {
+      // Use Zotero.HTTP.request for download (handles redirects, large files)
+      const response = await (Zotero as any).HTTP.request("GET", downloadUrl, {
+        responseType: "arraybuffer",
+        timeout: 600000, // 10 min
+      });
+
+      if (response.status !== 200) {
+        // Try fallback (without assets)
+        if (withAssets) {
+          onProgress?.("完整版下载失败，尝试基础版…");
+          return this.downloadStandalone(false, onProgress);
+        }
+        throw new Error(`下载失败: HTTP ${response.status}`);
+      }
+
+      await IOUtils.write(zipFile.path, new Uint8Array(response.response));
+      onProgress?.("下载完成，解压中…");
+
+      // Extract zip
+      await IOUtils.makeDirectory(standDir, { recursive: true, createParents: true });
+      await this.extractZip(zipFile.path, standDir, onProgress);
+
+      // Verify pdf2zh.exe exists
+      const exePath = getStandaloneExe();
+      if (!(await IOUtils.exists(exePath))) {
+        // Maybe extracted to a subdirectory — search for it
+        const children = await IOUtils.getChildren(standDir);
+        for (const child of children) {
+          const childExe = join(child, "pdf2zh.exe");
+          if (await IOUtils.exists(childExe)) {
+            // Move contents up
+            const subChildren = await IOUtils.getChildren(child);
+            for (const sc of subChildren) {
+              const name = sc.split("/").pop().split("\\").pop();
+              await IOUtils.copy(sc, join(standDir, name));
+            }
+            break;
+          }
+        }
+        if (!(await IOUtils.exists(exePath))) {
+          throw new Error(`解压后未找到 pdf2zh.exe（在 ${standDir}）`);
+        }
+      }
+
+      onProgress?.("standalone 安装完成");
+    } finally {
+      try { await IOUtils.remove(zipFile.path); } catch { /* best-effort */ }
+    }
+  }
+
+  /** Query GitHub API for latest pdf2zh release. */
+  private async getLatestReleaseInfo(): Promise<{ tag_name: string }> {
+    const response = await (Zotero as any).HTTP.request(
+      "GET",
+      "https://api.github.com/repos/PDFMathTranslate/PDFMathTranslate/releases/latest",
+      { headers: { Accept: "application/vnd.github+json" }, timeout: 30000 },
+    );
+    if (response.status !== 200) {
+      throw new Error(`查询最新版本失败: HTTP ${response.status}`);
+    }
+    return JSON.parse(response.responseText);
+  }
+
+  /**
+   * Extract a zip file to a directory. Uses the OS's built-in unzip
+   * (Windows: tar -xf or PowerShell Expand-Archive; Unix: unzip).
+   */
+  private async extractZip(
+    zipPath: string,
+    destDir: string,
+    onProgress?: (msg: string) => void,
+  ): Promise<void> {
+    onProgress?.("解压中（可能需要 1-2 分钟）…");
+    // Windows 10+ has tar built-in which handles zip
+    const isWin = Zotero.platform === "win32";
+    const exe = isWin ? "C:\\Windows\\System32\\tar.exe" : "/usr/bin/unzip";
+    const args = isWin
+      ? ["-xf", zipPath, "-C", destDir]
+      : ["-o", zipPath, "-d", destDir];
+
+    const result = await execCommand(exe, args, { timeout: 300000 });
+    if (result.exitCode !== 0) {
+      // Fallback: try PowerShell Expand-Archive (Windows)
+      if (isWin) {
+        onProgress?.("尝试 PowerShell 解压…");
+        const psResult = await execCommand(
+          "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          ["-NoProfile", "-NonInteractive", "-Command",
+           `Expand-Archive -Path '${zipPath}' -DestinationPath '${destDir}' -Force`],
+          { timeout: 300000 },
+        );
+        if (psResult.exitCode !== 0) {
+          throw new Error(`解压失败: ${psResult.stderr || result.stderr}`);
+        }
+      } else {
+        throw new Error(`解压失败: ${result.stderr}`);
+      }
     }
   }
 

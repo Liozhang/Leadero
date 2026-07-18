@@ -12,7 +12,7 @@
  * @module core/pdf/pdf2zh/Pdf2zhRunner
  */
 
-import { getVenvPython, execCommand } from "./PythonEnvManager";
+import { getPdf2zhExe, execCommand } from "./PythonEnvManager";
 
 export interface TranslateOptions {
   inputPdfPath: string;
@@ -67,25 +67,23 @@ print(json.dumps({
 export async function translatePdfWithPdf2zh(
   opts: TranslateOptions,
 ): Promise<TranslateResult> {
-  const venvPython = getVenvPython();
   const IOUtils = (globalThis as any).IOUtils;
   const { join } = (globalThis as any).PathUtils;
 
-  if (!(await IOUtils.exists(venvPython))) {
-    throw new Error("pdf2zh venv 不存在，请在设置中安装");
+  // Resolve pdf2zh executable (standalone binary preferred over venv)
+  const exeInfo = await getPdf2zhExe();
+  if (!exeInfo) {
+    throw new Error("pdf2zh 未安装，请在设置中点击"下载预编译版"或"创建环境"");
   }
+  const { exe: pdf2zhExe, isStandalone } = exeInfo;
 
-  // Write launcher script + env JSON to temp files
+  // Write env JSON to temp file (API keys)
   const tmpDir = (Zotero as any).getTempDirectory();
   const ts = Date.now();
-  const launcherFile = tmpDir.clone();
-  launcherFile.append(`leadero-pdf2zh-${ts}.py`);
   const envFile = tmpDir.clone();
   envFile.append(`leadero-pdf2zh-${ts}-env.json`);
 
   // Build pdf2zh CLI args
-  // Note: pdf2zh 1.7.x has no -o flag; output goes to the input file's directory.
-  // We work around by running from the output directory.
   const serviceArg = opts.service;
   const pdf2zhArgs = [
     opts.inputPdfPath,
@@ -114,40 +112,57 @@ export async function translatePdfWithPdf2zh(
   ];
 
   try {
-    // Write launcher + env
-    await IOUtils.writeUTF8(launcherFile.path, LAUNCHER_SCRIPT);
+    // Write env JSON
     await IOUtils.writeUTF8(envFile.path, JSON.stringify(opts.envVars));
 
     opts.onProgress?.("启动 pdf2zh 翻译…");
 
-    // Execute: venvPython launcher.py env.json <pdf2zh args>
-    const result = await execCommand(
-      venvPython,
-      [launcherFile.path, envFile.path, ...pdf2zhArgs],
-      { timeout: opts.timeout ?? 1800000, env: {} },
-    );
+    let result;
+    if (isStandalone) {
+      // Standalone: run pdf2zh.exe directly with env vars injected
+      result = await execCommand(
+        pdf2zhExe,
+        [...pdf2zhArgs],
+        { timeout: opts.timeout ?? 1800000, env: opts.envVars },
+      );
+    } else {
+      // venv: use launcher script to inject env vars then call pdf2zh
+      const launcherFile = tmpDir.clone();
+      launcherFile.append(`leadero-pdf2zh-${ts}.py`);
+      await IOUtils.writeUTF8(launcherFile.path, LAUNCHER_SCRIPT);
+      result = await execCommand(
+        pdf2zhExe,
+        [launcherFile.path, envFile.path, ...pdf2zhArgs],
+        { timeout: opts.timeout ?? 1800000, env: {} },
+      );
+      try { await IOUtils.remove(launcherFile.path); } catch { /* best-effort */ }
+    }
 
     if (result.timedOut) {
       throw new Error("pdf2zh 翻译超时（30 分钟）");
     }
 
-    // Parse launcher output (last line of stdout is JSON)
-    let launcherResult: { returncode: number; stdout: string; stderr: string };
-    try {
-      const lines = result.stdout.trim().split("\n");
-      launcherResult = JSON.parse(lines[lines.length - 1]);
-    } catch {
-      // If JSON parse fails, use raw output
-      launcherResult = {
-        returncode: result.exitCode,
-        stdout: result.stdout,
-        stderr: result.stderr,
-      };
+    // For standalone: result is direct (no JSON wrapper)
+    // For venv launcher: parse JSON from stdout's last line
+    let exitCode = result.exitCode;
+    let stdout = result.stdout;
+    let stderr = result.stderr;
+
+    if (!isStandalone) {
+      try {
+        const lines = result.stdout.trim().split("\n");
+        const launcherResult = JSON.parse(lines[lines.length - 1]);
+        exitCode = launcherResult.returncode;
+        stdout = launcherResult.stdout;
+        stderr = launcherResult.stderr;
+      } catch {
+        // If JSON parse fails, use raw output
+      }
     }
 
-    if (launcherResult.returncode !== 0) {
-      const tail = (launcherResult.stderr || launcherResult.stdout || "").slice(-500);
-      throw new Error(`pdf2zh 翻译失败 (exit ${launcherResult.returncode}): ${tail}`);
+    if (exitCode !== 0) {
+      const tail = (stderr || stdout || "").slice(-500);
+      throw new Error(`pdf2zh 翻译失败 (exit ${exitCode}): ${tail}`);
     }
 
     // Find the actual output file (try all possible naming conventions)
@@ -189,8 +204,8 @@ export async function translatePdfWithPdf2zh(
     return {
       monoPdfPath,
       dualPdfPath,
-      stdout: launcherResult.stdout,
-      stderr: launcherResult.stderr,
+      stdout,
+      stderr,
     };
   } finally {
     // Cleanup temp files
