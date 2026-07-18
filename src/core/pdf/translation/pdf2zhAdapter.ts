@@ -74,7 +74,7 @@ export async function translateAndSplitWithPdf2zh(
   outputDir.create(1, 0o755); // create dir
 
   // 3. Read config — prefer pdf2zh-specific prefs, fall back to Leadero's AI config
-  const pdf2zhService = (getPrefDynamic("pdf2zh.service") as string) || "google";
+  const pdf2zhService = (getPrefDynamic("pdf2zh.service") as string) || "bing";
   const pdf2zhApiKey = (getPrefDynamic("pdf2zh.apiKey") as string) || "";
   const langIn = (getPrefDynamic("pdf2zh.langIn") as string) || "en";
   const langOut = (getPrefDynamic("pdf2zh.langOut") as string) || "zh";
