@@ -8,6 +8,8 @@ export interface SearchFilters {
   author?: string;
   journal?: string;
   sort?: string;
+  /** Restrict results to review/survey papers (sources supporting type filters only). */
+  reviewOnly?: boolean;
 }
 
 /** Strip JATS XML tags from CrossRef abstracts. */

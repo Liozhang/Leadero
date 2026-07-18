@@ -34,3 +34,17 @@ export function methodLabelKey(pipelineType: string | undefined): string {
     default: return 'hub-research-method-research';
   }
 }
+
+/**
+ * pipelineType → ultra-short abbreviation for compact display (e.g. TaskCard meta row).
+ * Returns a 2-letter code; callers may use the full labelKey for a tooltip title.
+ */
+export function methodShortLabel(pipelineType: string | undefined): string {
+  switch (pipelineType) {
+    case 'research-task': return 'DR';
+    case 'literature-scan': return 'LS';
+    case 'citation-trace': return 'CT';
+    case 'gap-analysis': return 'GA';
+    default: return 'DR';
+  }
+}

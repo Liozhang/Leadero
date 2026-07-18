@@ -605,6 +605,9 @@ export const researchTaskPreset: PipelinePreset = {
           maxTotalResults: 30,
           scoreThreshold: 40,
           aiWeight: DEFAULT_AI_WEIGHT,
+          // Phase A: comprehensive review/survey search (replaces former
+          // disabled web search). Seeds dimension discovery with review papers.
+          includeReviewSearch: true,
         }),
         new Promise<never>((_, reject) =>
           setTimeout(
@@ -631,7 +634,7 @@ export const researchTaskPreset: PipelinePreset = {
         const meta = roundIdx === 0 ? {
           rounds: metadata.rounds,
           discoveredQueries: metadata.discoveredQueries,
-          enrichedQueriesFromWeb: metadata.enrichedQueriesFromWeb,
+          enrichedQueriesFromReviews: metadata.enrichedQueriesFromReviews,
           decomposedEventQueries: metadata.decomposedEvents?.flatMap(e => e.queries || []),
         } : undefined;
         for (const q of queriesByRound[roundIdx]) {

@@ -736,6 +736,8 @@ export async function runPreSearch(
       maxTotalResults: 30,
       scoreThreshold: 40,
       aiWeight: DEFAULT_AI_WEIGHT,
+      // Keep parity with research-task.ts afterInit: enable Phase A review search.
+      includeReviewSearch: true,
     });
 
     const { papers, metadata } = result;
@@ -835,6 +837,21 @@ export function buildLandscapeSummary(
     sections.push(
       `**Discovered search directions:** ${discoveredQueries.slice(0, 8).join("; ")}`,
     );
+  }
+
+  // Review/survey papers from Phase A — surface them prominently because they
+  // map the field's structure and are the highest-value source for dimension
+  // discovery. paperType "review"/"roundup" are AI-assigned during eval.
+  const reviewPapers = papers.filter(
+    (p) => p.paperType === "review" || p.paperType === "roundup" || p.isRoundup,
+  );
+  if (reviewPapers.length > 0) {
+    sections.push(`**Review/Survey sources (${reviewPapers.length}, high-value for dimension discovery):**`);
+    for (const p of reviewPapers.slice(0, 5)) {
+      const yearStr = p.year ? ` (${p.year})` : "";
+      const domainStr = p.primaryDomain ? ` [${p.primaryDomain}]` : "";
+      sections.push(`- ${p.title}${yearStr}${domainStr}`);
+    }
   }
 
   const decomposedEvents = metadata.decomposedEvents;

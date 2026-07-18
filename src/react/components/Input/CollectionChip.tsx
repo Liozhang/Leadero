@@ -3,7 +3,6 @@
  * Displayed in the chat input attachment area when a collection is selected.
  */
 
-import React from 'react';
 import { FolderIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';

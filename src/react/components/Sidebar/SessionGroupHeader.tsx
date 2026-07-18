@@ -2,7 +2,6 @@
  * SessionGroupHeader — Uppercase group label for sidebar session grouping.
  */
 
-import React from 'react';
 
 export interface SessionGroupHeaderProps {
   label: string;

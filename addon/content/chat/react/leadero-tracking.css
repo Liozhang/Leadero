@@ -362,6 +362,15 @@
 .leadero-root .tracking-url-link:hover {
   text-decoration: underline;
 }
+/* Empty/placeholder variant (rendered when a target has no URL yet) */
+.leadero-root .tracking-url-link-empty {
+  cursor: default;
+  color: var(--fill-tertiary);
+  text-decoration: none;
+}
+.leadero-root .tracking-timeline-error {
+  margin-bottom: var(--space-2);
+}
 
 /* ─── Change timeline ─── */
 .leadero-root .tracking-timeline {

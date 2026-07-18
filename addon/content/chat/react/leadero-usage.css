@@ -656,6 +656,11 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* Confirm variant: same shell as profile-error-card, left-aligned for dialog actions */
+.leadero-root .profile-error-card.profile-confirm-card {
+  text-align: left;
+  align-items: stretch;
+}
 
 /* Feedback card (success toast) */
 .leadero-root .profile-feedback-card {

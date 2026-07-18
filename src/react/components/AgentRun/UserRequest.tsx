@@ -8,7 +8,6 @@
  *   - MessageAttachmentChip — image / zotero-item / file attachment chip
  */
 
-import React from 'react';
 import type { ChatMessage } from '../../../types/chat';
 import { CopyIcon, FileTextIcon, ImageIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';

@@ -2,7 +2,6 @@
  * SearchResults — Search results with <mark> highlighting and next/prev navigation.
  */
 
-import React from 'react';
 import { useAtomValue } from 'jotai';
 import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../../atoms/search';
 import { formatRelativeTime, getString } from '../../utils/locale';

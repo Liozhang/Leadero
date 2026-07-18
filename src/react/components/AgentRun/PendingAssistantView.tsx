@@ -4,7 +4,6 @@
  * Renders the same LiveProgress stream as ModelResponseView for seamless transition.
  */
 
-import React from 'react';
 import { useAtomValue } from 'jotai';
 import { LiveProgress } from '../Agent/LiveProgress';
 import { pendingAssistantAtom, activeSessionIdAtom } from '../../atoms/chat';

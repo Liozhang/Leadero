@@ -1,44 +1,27 @@
 /**
- * react-markdown component overrides and shared toolbar helpers.
+ * react-markdown component overrides and toolbar dispatch.
  *
  * Contents:
- *   - MermaidErrorDisplay: error fallback shown when mermaid/SVG rendering fails
- *   - mermaidToolbarLabel: returns "Copied" feedback label
  *   - PreHandler: <pre> override — dispatches language-mermaid/svg/card to
  *     dedicated renderers, falls back to CodeBlock for normal code
  *   - InputHandler: <input> override — adds readOnly to checkboxes
  *   - getComponents: returns full override map, branching on iframe vs XUL
  *
- * Note: PreHandler imports MermaidBlock/SvgBlock, which in turn import the
- * toolbar helpers from this module. This forms a cycle, but it's safe in
- * ES modules because the cross-module references are resolved lazily inside
- * function bodies (not at module top-level).
+ * Mermaid/SVG shared helpers (MermaidErrorDisplay, mermaidToolbarLabel) live
+ * in ./mermaidShared to avoid a circular import with the block renderers.
  *
  * Extracted from MarkdownRenderer.tsx.
  */
 
 import React from 'react';
-import { getString } from '../../utils/locale';
 import { runningInIframe } from '../../utils/bridge';
 import { CodeBlock } from './CodeBlock';
 import { MermaidBlock } from './blocks/MermaidBlock';
 import { SvgBlock } from './blocks/SvgBlock';
 import { renderCardInline, CardData } from './cards';
 
-/** Mermaid error display: shows source code + error message */
-export function MermaidErrorDisplay({ code, error }: { code: string; error: string }): React.ReactElement {
-  return (
-    <div className="mermaid-error">
-      <pre><code>{code}</code></pre>
-      <div className="mermaid-error-msg">{getString('markdown-mermaid-error')} {error}</div>
-    </div>
-  );
-}
-
-/** Mermaid toolbar label: shows copied feedback */
-export function mermaidToolbarLabel(copied: string | null, key: string, text: string): string {
-  return copied === key ? getString('markdown-copied') : text;
-}
+// Re-export for backward compatibility (external code may import these from here).
+export { MermaidErrorDisplay, mermaidToolbarLabel } from './mermaidShared';
 
 /** Shared pre handler: detects mermaid/card language classes and renders accordingly */
 export function PreHandler({ children }: any): React.ReactElement {

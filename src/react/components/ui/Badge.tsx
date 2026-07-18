@@ -2,7 +2,6 @@
  * Badge — Lightweight tonal status badge (atom).
  *
  * Tone-based, domain-agnostic: 6 tones map to semantic accent colors.
- * StatusBadge wraps this with a domain-status → tone mapping for backward compat.
  *
  * Tones: neutral | info(success-blue) | success | warning | danger | brand
  * Size: sm (default) | md

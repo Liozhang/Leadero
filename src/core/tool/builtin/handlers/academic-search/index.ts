@@ -283,15 +283,15 @@ async function callSearchAPI(
   filters?: SearchFilters,
 ): Promise<any> {
   switch (source) {
-    case "openalex": return searchOpenAlex({ query, year, maxResults: limit, author: filters?.author, journal: filters?.journal, sort: filters?.sort });
+    case "openalex": return searchOpenAlex({ query, year, maxResults: limit, author: filters?.author, journal: filters?.journal, sort: filters?.sort, reviewOnly: filters?.reviewOnly });
     case "semantic-scholar": return searchSemanticScholar(query, year, limit, filters);
     case "crossref": return searchCrossRef(query, year, limit, filters);
     case "arxiv": return searchArxiv({ query, maxResults: limit, author: filters?.author, sort: filters?.sort });
     case "biorxiv": return searchBiorxiv({ query, maxResults: limit });
     case "core": return searchCORE({ query, maxResults: limit });
-    case "europe-pmc": return searchEuropePMC({ query, maxResults: limit });
+    case "europe-pmc": return searchEuropePMC({ query, maxResults: limit, reviewOnly: filters?.reviewOnly });
     case "dimensions": return searchDimensions({ query, maxResults: limit });
-    case "pubmed": return searchPubMed({ query, maxResults: limit, year });
+    case "pubmed": return searchPubMed({ query, maxResults: limit, year, reviewOnly: filters?.reviewOnly });
     case "github": return searchGithub(query, year, limit);
     default: return { articles: [] };
   }

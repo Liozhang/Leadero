@@ -4,7 +4,6 @@
  * shows unread count badge, smooth scroll on click.
  */
 
-import React from 'react';
 import { ArrowDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';

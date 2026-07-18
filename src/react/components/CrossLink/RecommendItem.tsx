@@ -2,7 +2,6 @@
  * RecommendItem — Single paper entry in the recommendation list.
  */
 
-import React from 'react';
 import type { RecommendedPaper } from '../../../core/crosslink/PaperRecommendService';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';

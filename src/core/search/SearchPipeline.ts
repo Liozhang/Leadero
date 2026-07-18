@@ -13,11 +13,11 @@ import discoveryEngine from "./DiscoveryEngine";
 import qualityMemory from "./SearchQualityFilter";
 import academicSearchHandlers from "../tool/builtin/handlers/academic-search";
 import { fetchFullText } from "./scoring/web-content-fetcher";
-import { heuristicScoreSearchResult, DOMAIN_AUTHORITY } from "./scoring/search-result-scorer";
+import { heuristicScoreSearchResult } from "./scoring/search-result-scorer";
 import { fuseScores } from "./scoring/score-fusion";
 import { DEFAULT_AI_WEIGHT } from "../../utils/constants";
 import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
-import webSearchProvider from "./WebSearchProvider"; import AIProviderRegistry from "../ai/AIProviderRegistry";
+import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapter";
 import { scoreAcademicArticle, prefetchMetrics } from "./scoring/academic-scorer";
 import { SearchLearning } from "./SearchLearning";
@@ -32,7 +32,7 @@ export interface SearchPipelineConfig {
   maxResultsPerRound: number;  // default: 20
   maxTotalResults: number;     // default: 50
   sources?: string[];          // academic API list
-  includeWebSearch?: boolean;
+  includeReviewSearch?: boolean; // Phase A: comprehensive review/survey search
   scoreThreshold: number;      // default: 50
   aiWeight: number;            // default: DEFAULT_AI_WEIGHT
   abortSignal?: AbortSignal;   // for cancellation support
@@ -81,14 +81,6 @@ export interface FusionPaper {
   fullText?: string;
 }
 
-/** Lightweight representation of a web search result before fusion. */
-interface WebPaper {
-  title: string;
-  url: string;
-  snippet: string;
-  source: string;
-  queryOrigin: string;
-}                                                                        
 export interface PipelineResult {
   papers: FusionPaper[];
   metadata: {
@@ -102,8 +94,10 @@ export interface PipelineResult {
     scoreDistribution: { high: number; medium: number; low: number };
     /** Number of papers where AI evaluation failed (fusedScore capped at heuristicScore*0.6, max 50) */
     aiFallbackCount: number;
-    /** Queries enriched from web search results (Phase A → Phase B bridge) */
-    enrichedQueriesFromWeb?: string[];
+    /** Queries enriched from review papers (Phase A → Phase B bridge) */
+    enrichedQueriesFromReviews?: string[];
+    /** Number of review/survey papers found in Phase A (for landscape highlighting) */
+    reviewPaperCount?: number;
   };
 }
 
@@ -123,7 +117,7 @@ class SearchPipeline {
       maxResultsPerRound: config.maxResultsPerRound ?? 20,
       maxTotalResults: config.maxTotalResults ?? 50,
       sources: config.sources?.length ? config.sources : DEFAULT_SOURCES,
-      includeWebSearch: config.includeWebSearch ?? false,
+      includeReviewSearch: config.includeReviewSearch ?? false,
       scoreThreshold: config.scoreThreshold ?? 50,
       aiWeight: config.aiWeight ?? DEFAULT_AI_WEIGHT,
       query: config.query,
@@ -164,23 +158,65 @@ class SearchPipeline {
     let totalFullTextFetched = 0;
     let totalAiFallback = 0;
     let actualRounds = 0;
-    let enrichedQueriesFromWeb: string[] = [];  
-    // ==================== Phase A: Web Search ====================
-    let webPapers: WebPaper[] = [];
-    if (this.config.includeWebSearch) {
-      webPapers = await this.webSearchRound(initialQueries.slice(0, 3));
-      this.checkAbort();
+    let enrichedQueriesFromReviews: string[] = [];
+    let reviewPaperCount = 0;
+    // Cross-stage dedup keys (DOI + normalized URL) so Phase A review papers are
+    // not re-added when Phase B retrieves the same paper without type filtering.
+    const seenPaperKeys = new Set<string>();
 
-      // Extract enriched queries from web results for Phase B
-      enrichedQueriesFromWeb = this.extractEnrichedQueriesFromWeb(webPapers, query);
+    // ==================== Phase A: Review/Survey Search ====================
+    // Comprehensive review-paper retrieval to seed dimension discovery.
+    // Uses API type filters (openalex/crossref/europe-pmc/pubmed) + review-oriented
+    // query adaptation. Review papers are high-value for landscape mapping because
+    // they map the field's structure — replacing the former (disabled) web search.
+    if (this.config.includeReviewSearch) {
+      const { papers: reviewPapers, searched: reviewSearched, evaluated: reviewEvaluated } =
+        await this.reviewSearchRound(initialQueries, concepts);
+      this.checkAbort();
+      reviewPaperCount = reviewPapers.length;
+      totalSearched += reviewSearched;
+      totalEvaluated += reviewEvaluated;
+
+      // Record review search results for cross-session learning (parity with Phase B).
+      for (const rq of initialQueries.slice(0, 3)) {
+        this.searchLearning.recordSearchResult(rq, reviewPapers);
+      }
+
+      // Decompose roundup-style reviews into sub-event queries (parity with Phase B).
+      // Reviews covering multiple independent studies yield high-value seed queries.
+      const reviewRoundups = reviewPapers.filter((p) => p.isRoundup);
+      if (reviewRoundups.length > 0) {
+        try {
+          const { subQueries, events } = await discoveryEngine.decomposeRoundup(
+            reviewRoundups.map((p) => ({ title: p.title, abstract: p.abstract })),
+          );
+          allDecomposedEvents.push(...events);
+          if (subQueries.length > 0) {
+            allDiscoveredQueries.push(...subQueries);
+          }
+        } catch { /* non-blocking */ }
+      }
+
+      // Add review papers to allPapers and register their dedup keys.
+      for (const p of reviewPapers) {
+        const key = this.paperDedupKey(p);
+        if (key && !seenPaperKeys.has(key)) {
+          seenPaperKeys.add(key);
+          allPapers.push(p);
+          if (p.fullTextAvailable) totalFullTextFetched++;
+        }
+      }
+
+      // Extract enriched queries from review papers to seed Phase B.
+      enrichedQueriesFromReviews = this.extractEnrichedQueriesFromReviews(reviewPapers, query);
     }
 
     // ==================== Phase B: Academic Search ====================
     // Start from round 1 (or skip if Phase A consumed it)
     const startRound = 1;
     const academicRounds = maxRounds;
-    let currentQueries = enrichedQueriesFromWeb.length > 0
-      ? [...initialQueries, ...enrichedQueriesFromWeb].slice(0, QUERIES_PER_ROUND + 1)
+    let currentQueries = enrichedQueriesFromReviews.length > 0
+      ? [...initialQueries, ...enrichedQueriesFromReviews].slice(0, QUERIES_PER_ROUND + 1)
       : initialQueries;
 
     for (let round = startRound; round <= academicRounds; round++) {
@@ -315,7 +351,15 @@ class SearchPipeline {
         });
       }
 
-      allPapers.push(...roundPapers);
+      // Push Phase B papers, skipping any already added by Phase A (cross-stage
+      // dedup by DOI/URL — Phase B does not apply type filtering, so overlaps
+      // with the review search are expected).
+      for (const p of roundPapers) {
+        const key = this.paperDedupKey(p);
+        if (key && seenPaperKeys.has(key)) continue;
+        if (key) seenPaperKeys.add(key);
+        allPapers.push(p);
+      }
       totalAiFallback += roundAiFallback;
 
       // --- Record search results for cross-session learning ---
@@ -359,11 +403,11 @@ class SearchPipeline {
       if (currentQueries.length === 0 && round < academicRounds) break;
     }
 
-    // --- Merge web papers into final results ---
-    const mergedPapers = this.mergeAndDeduplicate(allPapers, webPapers);  
     // --- Sort by fused score ---
-    mergedPapers.sort((a, b) => b.fusedScore - a.fusedScore);
-    const finalPapers = mergedPapers.slice(0, this.config.maxTotalResults);
+    // Review papers from Phase A are already full FusionPaper objects (AI-evaluated),
+    // so they merge into allPapers directly — no separate merge step needed.
+    allPapers.sort((a, b) => b.fusedScore - a.fusedScore);
+    const finalPapers = allPapers.slice(0, this.config.maxTotalResults);
 
     // --- Score distribution ---
     const high = finalPapers.filter((p) => p.fusedScore >= 70).length;
@@ -385,173 +429,193 @@ class SearchPipeline {
         decomposedEvents: allDecomposedEvents,
         scoreDistribution: { high, medium, low },
         aiFallbackCount: totalAiFallback,
-        enrichedQueriesFromWeb,        },
+        enrichedQueriesFromReviews,
+        reviewPaperCount,        },
     };
   }
 
   // ==================== Internal Methods ====================
 
-    /**
-   * Execute web search for the initial queries using WebSearchProvider.
-   * Returns lightweight WebPaper results for query enrichment.
+  // ── Phase A: Review/Survey Search ──
+
+  /** Sources supporting API-level publication-type filtering. */
+  private static readonly REVIEW_FILTER_SOURCES = new Set([
+    "openalex", "crossref", "europe-pmc", "pubmed",
+  ]);
+
+  /**
+   * Phase A — comprehensive review/survey paper retrieval.
+   *
+   * For each initial query, adapt it via adaptForReview() (which keeps
+   * review/survey terms), then fan out across all configured sources.
+   * Sources supporting type filters (openalex/crossref/europe-pmc/pubmed)
+   * get reviewOnly:true; others rely on the review-oriented query words.
+   *
+   * Reuses the Phase B scoring pipeline (fetch full text → heuristic +
+   * academic scoring → AI batch eval → fuse) so review papers carry full
+   * FusionPaper metadata and integrate seamlessly with Phase B results.
+   *
+   * Returns the review papers plus search/eval counts so run() can fold them
+   * into the pipeline-wide metadata (totalSearched/totalEvaluated).
    */
-  private async webSearchRound(queries: string[]): Promise<WebPaper[]> {
-    const results: WebPaper[] = [];
-    const webQueries = queries.slice(0, 3); // Limit to 3 queries for web search
+  private async reviewSearchRound(
+    queries: string[],
+    concepts: string[],
+  ): Promise<{ papers: FusionPaper[]; searched: number; evaluated: number }> {
+    const { sources } = this.config;
+    const reviewQueries = queries.slice(0, 3); // top-3 initial queries
+    const perApiLimit = Math.ceil(this.config.maxResultsPerRound / (sources!.length || 1));
 
-    const searchPromises = webQueries.map((q) =>
-      webSearchProvider.search({ query: q, maxResults: 10 })
-        .then((res) => ({ query: q, results: res.results }))
-        .catch(() => ({ query: q, results: [] as import("./WebSearchProvider").WebSearchResult[] }))
-    );
-
-    const settled = await Promise.allSettled(searchPromises);
-    for (const r of settled) {
-      if (r.status !== "fulfilled") continue;
-      for (const item of r.value.results.slice(0, 10)) {
-        results.push({
-          title: item.title || "",
-          url: item.url,
-          snippet: item.snippet || "",
-          source: item.source || "web",
-          queryOrigin: r.value.query,
-        });
-      }
-    }
-    return results;
-  }
-
-    /**
-   * Extract enriched queries from web search results.
-   * Uses regex to extract tool names, method names, and institution names from titles/snippets.
-   */
-  private extractEnrichedQueriesFromWeb(webPapers: WebPaper[], originalQuery: string): string[] {
-    if (webPapers.length === 0) return [];
-
-    const signals: string[] = [];
-
-    for (const wp of webPapers) {
-      const text = `${wp.title} ${wp.snippet}`;
-
-      // Extract quoted names: "AlphaFold 3", "GPT-4"
-      const quotedMatches = text.match(/"([^"]{2,50})"/g);
-      if (quotedMatches) {
-        for (const m of quotedMatches) {
-          signals.push(m.replace(/"/g, ""));
-        }
-      }
-
-      // Extract CamelCase technical terms
-      const camelMatches = text.match(/\b([A-Z][a-z]+(?:[A-Z][a-z]+)+)\b/g);
-      if (camelMatches) signals.push(...camelMatches);
-
-      // Extract hyphenated technical terms
-      const hyphenMatches = text.match(/\b([A-Z][A-Za-z]*-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b/g);
-      if (hyphenMatches) signals.push(...hyphenMatches);
-    }
-
-    // Combine signals with original query and deduplicate
-    const candidates = signals
-      .filter((s) => s.length >= 2 && s.length <= 60)
-      .map((s) => `${s} ${originalQuery}`);
-
-    return deduplicateQueriesJaccard(candidates).slice(0, 5);
-  }
-
-    /**
-   * Merge Phase B academic papers with Phase A web papers.
-   * Deduplication: DOI → URL → Jaccard title similarity (> 0.8) → keep academic.
-   * Web papers get lightweight heuristic score only (no AI eval).
-   */
-  private mergeAndDeduplicate(academicPapers: FusionPaper[], webPapers: WebPaper[]): FusionPaper[] {
-    const result: FusionPaper[] = [...academicPapers];
-    if (webPapers.length === 0) return result;
-
-    const existingDois = new Set<string>();
-    const existingUrls = new Set<string>();
-    const academicTitleTokens: Set<string>[] = [];
-    for (const p of academicPapers) {
-      if (p.doi) existingDois.add(p.doi.toLowerCase());
-      if (p.url) existingUrls.add(this.normalizeUrl(p.url));
-      academicTitleTokens.push(new Set(p.title.toLowerCase().split(/\s+/)));
-    }
-
-    for (const wp of webPapers) {
-      const normalizedUrl = this.normalizeUrl(wp.url);
-      if (existingUrls.has(normalizedUrl)) continue;
-
-      // Jaccard title dedup: skip if too similar to any academic paper
-      const wpTokens = new Set(wp.title.toLowerCase().split(/\s+/));
-      let isDuplicateTitle = false;
-      for (const academicTokens of academicTitleTokens) {
-        if (academicTokens.size === 0 || wpTokens.size === 0) continue;
-        let intersection = 0;
-        for (const t of wpTokens) { if (academicTokens.has(t)) intersection++; }
-        const union = new Set([...wpTokens, ...academicTokens]).size;
-        if (union > 0 && intersection / union > 0.8) { isDuplicateTitle = true; break; }
-      }
-      if (isDuplicateTitle) continue;
-
-      // Lightweight heuristic scoring
-      const snippetLen = (wp.snippet || "").length;
-      const titleLen = (wp.title || "").length;
-      let heuristicScore = 20;
-      if (snippetLen > 200) heuristicScore += 10;
-      else if (snippetLen > 100) heuristicScore += 5;
-      if (titleLen >= 10 && titleLen <= 200) heuristicScore += 10;
-
-      let authorityBonus = 0;
-      for (const [site, score] of Object.entries(DOMAIN_AUTHORITY)) {
-        if (wp.url.includes(site)) { authorityBonus = score; break; }
-      }
-      heuristicScore = Math.min(heuristicScore + authorityBonus, 60);
-
-      const fusedScore = Math.round(Math.min(heuristicScore * 0.6, 50));
-
-      result.push({
-        title: wp.title,
-        authors: "",
-        year: 0,
-        doi: "",
-        abstract: wp.snippet || "",
-        citationCount: 0,
-        source: wp.source,
-        containerTitle: "",
-        url: wp.url,
-        pdfUrl: undefined,
-        oaUrl: undefined,
-        heuristicScore,
-        aiScore: 0,
-        fusedScore,
-        round: 1,
-        searchSources: [wp.source],
-        fullTextAvailable: false,
-        paperType: "web",
-        isRoundup: false,
-        isBreakthrough: false,
-        frontierScore: 0,
-        primaryDomain: "",
-        tags: [],
-        relevanceReason: "Discovered via web search (Phase A)",
-        keyContribution: "",
-        additions: [],
-        deductions: [],
-        queryOrigin: wp.queryOrigin,
+    const searchPromises = reviewQueries.flatMap((q, qi) => {
+      return sources!.map(async (source) => {
+        // Use the review-oriented adapter (independent cache key).
+        const adapted = await this.getReviewAdaptedQuery(q, source);
+        const reviewOnly = SearchPipeline.REVIEW_FILTER_SOURCES.has(source);
+        return academicSearchHandlers
+          .callSearchAPI(source, adapted, undefined, perApiLimit, { reviewOnly })
+          .then((res) => {
+            if (res?.articles) {
+              for (const a of res.articles) a._queryOrigin = reviewQueries[qi];
+            }
+            return res;
+          })
+          .catch(() => ({ articles: [] as unknown[] }));
       });
+    });
 
-      existingUrls.add(normalizedUrl);
+    const results = await Promise.allSettled(searchPromises);
+    const articles: any[] = [];
+    for (const result of results) {
+      if (result.status === "fulfilled" && result.value?.articles) {
+        articles.push(...result.value.articles);
+      }
     }
 
-    return result;
+    if (articles.length === 0) return { papers: [], searched: 0, evaluated: 0 };
+
+    // Dedup, filter, score — mirrors a single Phase B round.
+    const deduped = academicSearchHandlers.deduplicateArticles(articles);
+    const domainFiltered = discoveryEngine.filterByDomain(deduped);
+    const titleSorted = filterByTitleKeywords(domainFiltered, this.config.query);
+    const fetchResults = await this.fetchFullTexts(titleSorted);
+    this.checkAbort();
+
+    // Reuse the AI-expanded concepts from run() step 1 (avoids a redundant
+    // expandQueryWithAI LLM call) as dynamic scoring keywords.
+    const pipelineKeywords = concepts.length > 0 ? concepts : undefined;
+    const { jcrQuartileMap, cassQuartileMap, warningSet } = await prefetchMetrics(fetchResults.map(r => r.article));
+    const scored = fetchResults.map((r) => {
+      const { score: heuristic } = heuristicScoreSearchResult(r.article, r.fullText ?? undefined, pipelineKeywords);
+      const { score: academic } = scoreAcademicArticle({
+        title: r.article.title || "",
+        abstract: r.article.abstract || "",
+        citationCount: r.article.citationCount ?? 0,
+        year: r.article.year || "",
+        source: r.article.source || "",
+        containerTitle: r.article.containerTitle || r.article.journalName || "",
+        publicationType: r.article.publicationType,
+        doi: r.article.doi,
+      }, jcrQuartileMap, cassQuartileMap, warningSet);
+      return { ...r, heuristicScore: Math.max(heuristic, academic) };
+    });
+
+    const aiResults = await this.aiBatchEvaluate(scored, this.config.query, true);
+    this.checkAbort();
+
+    // Review-oriented scoring raises review base scores, so the threshold can
+    // stay close to the configured value (no longer needs the steep discount).
+    const reviewThreshold = Math.max(30, this.config.scoreThreshold - 5);
+    const roundPapers: FusionPaper[] = [];
+    for (let i = 0; i < scored.length; i++) {
+      const s = scored[i];
+      const ai = aiResults[i];
+      const fused = fuseScores(ai.score, s.heuristicScore, this.config.aiWeight);
+      if (fused < reviewThreshold) continue;
+
+      const article = s.article;
+      roundPapers.push({
+        title: article.title || "",
+        authors: article.authors || "",
+        year: article.year ?? 0,
+        doi: article.doi || "",
+        abstract: article.abstract || "",
+        citationCount: article.citationCount ?? 0,
+        source: article.source || "",
+        containerTitle: article.containerTitle || "",
+        journalName: article.journalName || article.containerTitle || undefined,
+        issn: article.issn || undefined,
+        volume: article.volume || undefined,
+        issue: article.issue || undefined,
+        pages: article.pages || undefined,
+        publicationType: article.publicationType || undefined,
+        publisher: article.publisher || undefined,
+        url: article.url || (article.doi ? `https://doi.org/${article.doi}` : ""),
+        pdfUrl: article.pdfUrl,
+        oaUrl: article.oaUrl,
+        heuristicScore: s.heuristicScore,
+        aiScore: ai.score,
+        fusedScore: fused,
+        round: 1, // Phase A review search (treated as round 1; no consumer reads .round)
+        searchSources: article.sources || (article.source ? [article.source] : []),
+        fullTextAvailable: s.fullText !== null,
+        fullText: s.fullText ?? undefined,
+        paperType: ai.paperType || "review",
+        isRoundup: ai.isRoundup,
+        isBreakthrough: ai.isBreakthrough,
+        frontierScore: ai.frontierScore,
+        primaryDomain: ai.primaryDomain,
+        tags: ai.tags,
+        relevanceReason: ai.relevanceReason || "Review/survey paper (Phase A)",
+        keyContribution: ai.keyContribution,
+        additions: ai.additions,
+        deductions: ai.deductions,
+        queryOrigin: article._queryOrigin || reviewQueries[0],
+      });
+    }
+
+    return { papers: roundPapers, searched: articles.length, evaluated: scored.length };
   }
 
-    private normalizeUrl(url: string): string {
-    try {
-      const u = new URL(url);
-      return `${u.protocol}//${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase();
-    } catch {
-      return url.toLowerCase().replace(/\/+$/, "");
+  /** Cached review-oriented query adaptation (separate cache from normal adapt). */
+  private async getReviewAdaptedQuery(rawQuery: string, source: string): Promise<string> {
+    const cacheKey = `review:${rawQuery.toLowerCase().trim()}`;
+    let adapted = this.adaptedQueryCache.get(cacheKey);
+    if (!adapted) {
+      adapted = await this.queryAdapter.adaptForReview(rawQuery);
+      this.adaptedQueryCache.set(cacheKey, adapted);
     }
+    return adapted[source as keyof typeof adapted] || rawQuery;
+  }
+
+  /**
+   * Extract enriched seed queries from review papers for Phase B.
+   *
+   * Reviews map a field's structure — their tags, primary domains, and
+   * key contributions surface sub-topics worth dedicated investigation.
+   * Each signal is combined with the original query to stay on-topic.
+   */
+  private extractEnrichedQueriesFromReviews(reviewPapers: FusionPaper[], originalQuery: string): string[] {
+    if (reviewPapers.length === 0) return [];
+
+    const signals = new Set<string>();
+    for (const p of reviewPapers) {
+      // Tags are AI-assigned keywords — high signal for sub-topics.
+      for (const tag of (p.tags || []).slice(0, 5)) {
+        if (tag && tag.length >= 2 && tag.length <= 60) signals.add(tag);
+      }
+      // primaryDomain marks a subfield boundary.
+      if (p.primaryDomain && p.primaryDomain.length >= 2 && p.primaryDomain.length <= 60) {
+        signals.add(p.primaryDomain);
+      }
+      // Extract CamelCase / hyphenated technical terms from titles (same heuristic
+      // as the former web extractor — reviews mention methods/tools by name).
+      const titleMatches = (p.title || "").match(/\b([A-Z][a-z]+(?:[A-Z][a-z]+)+)\b/g);
+      if (titleMatches) for (const m of titleMatches) signals.add(m);
+    }
+
+    const candidates = [...signals]
+      .map((s) => `${s} ${originalQuery}`);
+    return deduplicateQueriesJaccard(candidates).slice(0, 5);
   }
 
   /**
@@ -673,6 +737,7 @@ class SearchPipeline {
   private async aiBatchEvaluate(
     scored: Array<{ article: any; heuristicScore: number }>,
     query: string,
+    reviewMode: boolean = false,
   ): Promise<Array<{
     score: number;
     paperType: string;
@@ -726,19 +791,35 @@ ${JSON.stringify(paperSummaries)}
 ## Scoring Rules (multi-dimensional add/subtract system)
 
 ### Step 1: Determine content type base score
-- Original research / new method / new tool (paper/preprint/tech report): base 65
+${reviewMode
+  ? `- Systematic review / meta-analysis / comprehensive literature review: base 75
+- Survey / tutorial covering a field's landscape: base 65
+- Technical review with comparative analysis: base 55
+- Original research / new method (secondary value here): base 45
+- News / conference report (relaying others' findings): base 25
+- Reprint / press release / commercial promotion: base 15
+- Unrelated: base 5
+NOTE: This is a REVIEW-FOCUSED retrieval. Reviews and surveys are the PRIMARY target — score them higher than primary research.`
+  : `- Original research / new method / new tool (paper/preprint/tech report): base 65
 - Technical tutorial / deep analysis (with steps or theory): base 50
 - Industry survey / tech review (with analysis and opinions): base 40
 - News / conference report (relaying others' findings): base 25
 - Reprint / press release / commercial promotion: base 15
-- Unrelated: base 5
+- Unrelated: base 5`}
 
 ### Step 2: Additions (independent judgment per item)
-+ Has runnable code / complete CLI examples: +12
+${reviewMode
+  ? `+ Comprehensive coverage of the field (maps multiple sub-areas): +12
++ Systematic methodology / explicit inclusion criteria: +10
++ Comparative tables / taxonomy of approaches: +8
++ Cites a large body of traceable references (50+): +8
++ From authoritative source (top journal / established review series): +5
++ Recent (covers latest developments within last 2 years): +5`
+  : `+ Has runnable code / complete CLI examples: +12
 + Has experimental data / benchmark results: +12
 + Technical depth reaches advanced/expert: +8
 + From authoritative source (Nature/Science/arXiv/top conference/official tech blog): +5
-+ Cites traceable references / original papers: +3
++ Cites traceable references / original papers: +3`}
 
 ### Step 3: Deductions (independent judgment per item)
 - Pure press release / reprint with no original analysis: -25
@@ -822,6 +903,24 @@ ${langInstruction}
       const domain = new URL(String(url)).hostname.replace(/^www\./, "");
       qualityMemory.recordLowQuality(domain, "low_fused_score", fusedScore);
     } catch { /* skip invalid URLs */ }
+  }
+
+  /**
+   * Compute a cross-stage dedup key for a FusionPaper.
+   * Prefers DOI (most reliable), falls back to normalized URL.
+   * Returns empty string if neither is usable (paper won't be deduped).
+   */
+  private paperDedupKey(p: FusionPaper): string {
+    if (p.doi) return `doi:${p.doi.toLowerCase().trim()}`;
+    if (p.url) {
+      try {
+        const u = new URL(p.url);
+        return `url:${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`;
+      } catch {
+        return `url:${p.url.toLowerCase().replace(/\/+$/, "")}`;
+      }
+    }
+    return "";
   }
 
 }

@@ -1031,6 +1031,26 @@ export class HubWindowBridge extends BaseWindowBridge {
           break;
         }
 
+        // === Journal search (Hub "Journal" tab: metric / discover / library) ===
+        case 'journal.search': {
+          if (!payload?.mode || !['metric', 'discover', 'library'].includes(payload.mode)) {
+            error = 'journal.search: invalid mode';
+            break;
+          }
+          const { default: JournalSearchService } = await import('../../core/search/JournalSearchService');
+          try {
+            result = await JournalSearchService.search({
+              mode: payload.mode,
+              query: payload.query,
+              limit: payload.limit,
+              sortBy: payload.sortBy,
+            });
+          } catch (e: any) {
+            error = toErrorMessage(e);
+          }
+          break;
+        }
+
         // === Discovery（P5：聚合 DiscoveryWindowBridge） ===
         case 'discovery.listDomains': {
           const { default: store } = await import('../../core/discovery/DomainEntityStore');

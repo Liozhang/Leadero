@@ -1,13 +1,12 @@
 /**
- * Shared types, helpers, and constants for Semantic Dashboard.
+ * Shared types, helpers, and constants for the Semantic search UI.
  *
- * Extracted from SemanticDashboard.tsx to keep the main component focused on
- * state management and rendering orchestration.
+ * Used by UnifiedSearchPanel and its presentational children (ResultItem,
+ * DuplicateGroupItem). The former 3-tab `TabId` / `TAB_OPTIONS` were removed
+ * when the three tabs merged into UnifiedSearchPanel's mode switcher.
  *
  * @module react/components/Semantic/types
  */
-
-export type TabId = 'search' | 'similar' | 'duplicates';
 
 export interface SearchResult {
   itemID: number;
@@ -48,12 +47,6 @@ export function getSimilarityColor(similarity: number): string {
   if (similarity >= 0.6) return 'var(--accent-orange)';
   return 'var(--accent-red)';
 }
-
-export const TAB_OPTIONS: { id: TabId; labelKey: string }[] = [
-  { id: 'search', labelKey: 'semantic-tab-search' },
-  { id: 'similar', labelKey: 'semantic-tab-similar' },
-  { id: 'duplicates', labelKey: 'semantic-tab-duplicates' },
-];
 
 export const SECTION_OPTIONS: { value: string | undefined; labelKey: string }[] = [
   { value: undefined, labelKey: 'semantic-section-any' },

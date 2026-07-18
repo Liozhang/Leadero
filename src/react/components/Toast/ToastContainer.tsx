@@ -2,7 +2,6 @@
  * ToastContainer — Fixed top-right toast notification stack.
  */
 
-import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { toastsAtom, removeToastAtom } from '../../atoms/chat';
 import { ToastItem } from './ToastItem';

@@ -8,7 +8,6 @@
  *   - renderTokenFooter — token usage footer
  */
 
-import React from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import type { ChatMessage, ChatMessageMetadata, ProgressStep } from '../../../types/chat';
 import {

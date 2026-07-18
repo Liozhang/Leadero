@@ -149,6 +149,38 @@ Pure JSON — one optimized query string per engine:
 - Output exactly ONE query per engine, not multiple
 - Output ONLY JSON, no markdown, no explanation`;
 
+// ==================== Review-Focused LLM Prompt ====================
+
+const REVIEW_ADAPT_PROMPT = `You are an expert in biomedical and computer science literature retrieval. The goal is to find REVIEW/SURVEYY/SYSTEMATIC REVIEW papers for the given topic. Convert the user's query into optimized review-oriented queries for each academic search engine.
+
+## Output Format
+Pure JSON — one optimized query string per engine:
+{
+  "pubmed": "PubMed query using MeSH terms, Boolean operators, and field tags, targeting review articles",
+  "semantic_scholar": "Natural language query targeting survey/review papers (English, include 'survey'/'review'/'systematic review')",
+  "arxiv": "Short keyword query targeting surveys/reviews (1-5 core terms, include 'survey' or 'review')",
+  "openalex": "Natural language query targeting review/survey literature (English)",
+  "crossref": "Keyword query targeting review/survey articles (space-separated terms)",
+  "europe_pmc": "Boolean query targeting review articles (use MeSH terms and field tags)"
+}
+
+## Review-Orientation Rules
+- The user wants comprehensive SURVEY / REVIEW / SYSTEMATIC REVIEW papers, NOT primary research
+- Emphasize terms like "survey", "review", "systematic review", "meta-analysis", "literature review" where appropriate
+- For PubMed/Europe PMC: keep MeSH field tags but orient toward review-type retrieval
+- For Semantic Scholar/OpenAlex/Crossref: append review-oriented terms to the natural language query
+- For arXiv: include "survey" as a keyword (arXiv has no type filter)
+
+## PubMed / Europe PMC Rules
+- Use field tags: [MeSH Terms], [Title/Abstract], [All Fields], [Date - Publication]
+- Synonyms → OR, different concepts → AND
+- Parenthesize groups
+
+## Important
+- Extract core concepts; KEEP review/survey terminology (do NOT strip these words)
+- Output exactly ONE query per engine
+- Output ONLY JSON, no markdown, no explanation`;
+
 // ==================== Adapter ====================
 
 export class AcademicQueryAdapter {
@@ -163,6 +195,23 @@ export class AcademicQueryAdapter {
 
     // Rule-based fallback
     return this.ruleBasedAdapt(query);
+  }
+
+  /**
+   * Adapt a query specifically for REVIEW/SURVEY paper retrieval.
+   *
+   * Unlike adapt(), this does NOT strip review/survey/overview terms and
+   * actively orients each engine's query toward review literature. Used by
+   * SearchPipeline Phase A (review search) where API type filters
+   * (openalex/crossref/europe-pmc/pubmed) complement the query-word bias.
+   */
+  async adaptForReview(query: string): Promise<AdaptedQueries> {
+    // LLM path
+    const llmResult = await this.llmAdaptForReview(query);
+    if (llmResult) return llmResult;
+
+    // Rule-based fallback
+    return this.ruleBasedAdaptForReview(query);
   }
 
   // ── LLM Path ───────────────────────────────────
@@ -195,6 +244,78 @@ export class AcademicQueryAdapter {
     } catch {
       return null;
     }
+  }
+
+  // ── Review-Oriented LLM Path ───────────────────────────────
+
+  private async llmAdaptForReview(query: string): Promise<AdaptedQueries | null> {
+    const provider = AIProviderRegistry.getProviderForFeature("chat");
+    if (!provider) return null;
+
+    try {
+      const response = await provider.execute({
+        messages: [
+          { role: "system", content: REVIEW_ADAPT_PROMPT },
+          { role: "user", content: `Find REVIEW/SURVEY papers for this topic:\n\n${query}` },
+        ],
+        temperature: 0.2,
+        maxTokens: 1500,
+      });
+
+      const parsed = this.parseJSON(response.content);
+      if (!parsed) return null;
+
+      return {
+        openalex: parsed.openalex || query,
+        "semantic-scholar": parsed.semantic_scholar || query,
+        pubmed: parsed.pubmed || query,
+        arxiv: parsed.arxiv || query,
+        crossref: parsed.crossref || query,
+        "europe-pmc": parsed.europe_pmc || parsed["europe-pmc"] || query,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Rule-based review-query builder.
+   *
+   * Uses a private keyword extractor that retains review/survey terms
+   * (the static extractKeywords strips them via STOP_WORDS), then suffixes
+   * natural-language queries with review-oriented terms. The API type
+   * filters (openalex/crossref/europe-pmc/pubmed) do the real filtering;
+   * this just biases the query text.
+   */
+  private ruleBasedAdaptForReview(query: string): AdaptedQueries {
+    // Keywords WITHOUT stripping review/survey terms (review-biased extraction).
+    const reviewKeepWords = new Set(["review", "survey", "overview", "tutorial", "guide"]);
+    const words = query.match(/[a-zA-Z][a-zA-Z0-9-]{2,}/g) || [];
+    const keywords = words.filter((w) => {
+      const lower = w.toLowerCase();
+      // Strip general stop words but KEEP review-oriented terms.
+      if (reviewKeepWords.has(lower)) return true;
+      return !STOP_WORDS.has(lower);
+    });
+    const keywordBase = keywords.slice(0, 6).join(" ") || query;
+
+    // Natural-language sources: append review-oriented terms.
+    const reviewSuffix = `${keywordBase} review OR survey`;
+    const arxivReview = `${keywords.slice(0, 4).join(" ")} survey`;
+
+    // PubMed / Europe PMC: keep MeSH-boolean structure + review ptyp bias
+    // (the API type filter adds Review[ptyp]; here we just reuse the base builder).
+    const pubmed = this.buildPubMedQuery(keywords, query);
+    const europePmc = this.buildEuropePmcQuery(keywords, query);
+
+    return {
+      openalex: reviewSuffix,
+      "semantic-scholar": reviewSuffix,
+      pubmed,
+      arxiv: arxivReview,
+      crossref: reviewSuffix,
+      "europe-pmc": europePmc,
+    };
   }
 
   // ── Rule-Based Fallback Path ───────────────────────────────

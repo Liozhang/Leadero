@@ -1,38 +1,38 @@
 /**
- * SearchPane — Hub 搜索功能区，4 个平级 tab。
+ * SearchPane — Hub 搜索功能区，2 个平级 tab。
  *
- * Tabs: 语义搜索 / 文献搜索 / 查找相似 / 重复检测。
- * 共享状态通过 useSemanticSearchState hook 管理。
+ * Tabs: 语义检索（UnifiedSearchPanel，内含 search/similar/duplicates 三种
+ * mode 的切换）/ 文献搜索（LiteratureSearchDashboard）。
+ *
+ * Onboarding card 与 error banner 仍在此处根据 hook 状态统一渲染，
+ * UnifiedSearchPanel 仅负责检索交互本身。
  */
 import React, { useState, useEffect } from 'react';
 import { getString } from '../../utils/locale';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import { TabBar } from '../ui/Tab';
-import { SearchTab } from '../Semantic/SearchTab';
-import { SimilarTab } from '../Semantic/SimilarTab';
-import { DuplicatesTab } from '../Semantic/DuplicatesTab';
-import { LiteratureSearchDashboard } from '../LiteratureSearch/LiteratureSearchDashboard';
+import { UnifiedSearchPanel } from '../Semantic/UnifiedSearchPanel';
 import { useSemanticSearchState } from '../Semantic/useSemanticSearchState';
+import { LiteratureSearchDashboard } from '../LiteratureSearch/LiteratureSearchDashboard';
+import { JournalSearchDashboard } from '../JournalSearch/JournalSearchDashboard';
 import Button from '../ui/Button';
 import {
   SearchIconSvg,
   FileTextIconSvg,
-  ShareNetworkIconSvg,
-  CopyPlusIconSvg,
+  NewspaperIconSvg,
 } from '../../utils/icons';
 
-type SearchPaneTabId = 'search' | 'literature' | 'similar' | 'duplicates';
+type SearchPaneTabId = 'semantic' | 'literature' | 'journal';
 
 const SEARCH_PANE_TABS: { id: SearchPaneTabId; labelKey: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }[] = [
-  { id: 'search', labelKey: 'semantic-tab-search', icon: SearchIconSvg },
+  { id: 'semantic', labelKey: 'semantic-tab-search', icon: SearchIconSvg },
   { id: 'literature', labelKey: 'hub-search-mode-literature', icon: FileTextIconSvg },
-  { id: 'similar', labelKey: 'semantic-tab-similar', icon: ShareNetworkIconSvg },
-  { id: 'duplicates', labelKey: 'semantic-tab-duplicates', icon: CopyPlusIconSvg },
+  { id: 'journal', labelKey: 'hub-search-mode-journal', icon: NewspaperIconSvg },
 ];
 
 export function SearchPane(): React.ReactElement {
-  const [activeTab, setActiveTab] = useState<SearchPaneTabId>('search');
+  const [activeTab, setActiveTab] = useState<SearchPaneTabId>('semantic');
   const s = useSemanticSearchState();
 
   // keep-alive：子 tab lazy mount + display 切换，避免切换 tab 丢失状态
@@ -42,7 +42,7 @@ export function SearchPane(): React.ReactElement {
     setMounted(prev => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
   }, [activeTab]);
 
-  const isSemanticTab = activeTab !== 'literature';
+  const isSemanticTab = activeTab === 'semantic';
 
   // slot: keep-alive wrapper. selfScroll=true for sub-tabs that manage their own
   // scroll skeleton (literature) — clears the default slot padding/overflow.
@@ -62,12 +62,12 @@ export function SearchPane(): React.ReactElement {
           ariaLabel={getString('semantic-tab-search')}
         />
 
-        {/* Error banner — only for semantic tabs */}
+        {/* Error banner — only for the semantic tab */}
         {isSemanticTab && s.error && (
           <ErrorBanner message={s.error} onDismiss={() => s.setError(null)} />
         )}
 
-        {/* Onboarding card — only for semantic tabs when index is empty */}
+        {/* Onboarding card — only for the semantic tab when index is empty */}
         {isSemanticTab
           && s.indexStatus
           && s.indexStatus.metadataCount === 0
@@ -88,51 +88,9 @@ export function SearchPane(): React.ReactElement {
         )}
 
         {/* Tab content — keep-alive（lazy mount + display 切换）保留各 tab 状态 */}
-        {mounted.has('search') && slot(activeTab === 'search', (
-          <SearchTab
-            searchQuery={s.searchQuery}
-            onSearchQueryChange={s.setSearchQuery}
-            onSearchSubmit={s.handleSearch}
-            onClear={s.handleClear}
-            limit={s.limit}
-            onLimitChange={s.setLimit}
-            useFullText={s.useFullText}
-            onUseFullTextChange={s.setUseFullText}
-            sectionCategory={s.sectionCategory}
-            onSectionCategoryChange={s.setSectionCategory}
-            isSearching={s.isSearching}
-            searchResults={s.searchResults}
-            resultsHeader={s.resultsHeader}
-            isBuilding={s.isBuilding}
-            buildProgress={s.buildProgress}
-            buildResult={s.buildResult}
-            onBuildIndex={s.handleBuildIndex}
-            onCancelBuild={s.handleCancelBuild}
-            onRebuildIndex={s.handleRebuildIndex}
-            modelInfo={s.modelInfo}
-            onOpenItem={s.handleOpenItem}
-            hasIndex={!!(s.indexStatus && (s.indexStatus.metadataCount > 0 || s.indexStatus.chunkCount > 0))}
-          />
-        ))}
+        {mounted.has('semantic') && slot(activeTab === 'semantic', <UnifiedSearchPanel state={s} />)}
         {mounted.has('literature') && slot(activeTab === 'literature', <LiteratureSearchDashboard />, true)}
-        {mounted.has('similar') && slot(activeTab === 'similar', (
-          <SimilarTab
-            results={s.similarResults}
-            isSearching={s.isFindingSimilar}
-            onFindSimilar={s.handleFindSimilar}
-            onOpenItem={s.handleOpenItem}
-          />
-        ))}
-        {mounted.has('duplicates') && slot(activeTab === 'duplicates', (
-          <DuplicatesTab
-            duplicateResults={s.duplicateResults}
-            isScanning={s.isScanning}
-            scanProgress={s.scanProgress}
-            hasScanned={s.hasScanned}
-            onScanStart={s.handleScanDuplicates}
-            onOpenItem={s.handleOpenItem}
-          />
-        ))}
+        {mounted.has('journal') && slot(activeTab === 'journal', <JournalSearchDashboard />, true)}
       </div>
     </ErrorBoundary>
   );

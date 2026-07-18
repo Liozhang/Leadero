@@ -27,11 +27,6 @@
 .leadero-root .search-result-session { color: var(--fill-secondary); font-weight: var(--font-weight-medium); }
 .leadero-root .search-result-role { padding: var(--space-px) var(--space-1-5); border-radius: var(--radius-sm); background-color: var(--fill-quinary); font-size: var(--text-2xs); text-transform: uppercase; }
 .leadero-root .search-result-time { margin-left: auto; }
-.leadero-root .search-filters { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--fill-quarternary); flex-shrink: 0; }
-.leadero-root .search-filter-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1-5); }
-.leadero-root .search-filter-actions { display: flex; justify-content: flex-end; gap: var(--space-1-5); margin-top: var(--space-2); }
-.leadero-root .search-filter-apply { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); background-color: var(--accent-caramel); color: var(--text-on-accent); font-size: var(--text-xs); cursor: pointer; border: none; }
-.leadero-root .search-filter-apply:hover { background-color: var(--accent-caramel-hover); }
 
 /* ==================== ApprovalCard ==================== */
 .leadero-root .approval-card {
@@ -79,15 +74,6 @@
 /* ==================== Research Cards ==================== */
 .leadero-root .research-card-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--text-base); font-weight: var(--font-weight-bold); color: var(--fill-primary); }
 .leadero-root .research-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
-.leadero-root .research-confirm-question { font-size: var(--text-base); color: var(--fill-primary); line-height: var(--leading-normal); margin-bottom: var(--space-2); }
-.leadero-root .research-confirm-scope, .leadero-root .research-confirm-constraints { font-size: var(--text-base); color: var(--fill-secondary); padding: var(--space-1-5) 0; border-top: 1px solid var(--fill-senary); }
-.leadero-root .research-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin: var(--space-2) 0; }
-.leadero-root .research-tag { padding: var(--space-1) var(--space-3); border-radius: var(--radius-input); background: transparent; color: var(--fill-secondary); font-size: var(--text-xs); cursor: pointer; }
-.leadero-root .research-tag:hover { background-color: var(--accent-caramel-bg); color: var(--accent-caramel); }
-.leadero-root .research-tag:active { background-color: var(--fill-quinary); }
-.leadero-root .research-tag.selected { background-color: var(--accent-caramel); color: var(--text-on-accent); }
-.leadero-root .research-input { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); font-size: var(--text-base); color: var(--fill-primary); outline: none; box-sizing: border-box; }
-.leadero-root .research-input:focus { border-color: var(--accent-blue); }
 .leadero-root .research-resume-list { display: flex; flex-direction: column; gap: var(--space-1); max-height: 200px; overflow-y: auto; }
 .leadero-root .research-resume-item { padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quinary); border-radius: var(--radius-sm); cursor: pointer; }
 .leadero-root .research-resume-item:hover { background-color: var(--fill-quinary); }
@@ -125,7 +111,6 @@
 }
 /* Detail text */
 .leadero-root .research-detail { padding: var(--space-1-5) 0; font-size: var(--text-base); color: var(--fill-secondary); }
-.leadero-root .research-detail-offset { margin-top: var(--space-1); }
 .leadero-root .research-detail-text { line-height: var(--leading-tight); }
 /* Subtask list (dimensions / sections) */
 .leadero-root .research-subtask-list { margin: var(--space-1-5) 0; }
@@ -136,107 +121,9 @@
 .leadero-root .research-subtask-icon { width: var(--icon-base); text-align: center; flex-shrink: 0; font-size: var(--text-2xs); }
 .leadero-root .research-subtask-item.active .research-subtask-icon .research-phase-spinner { width: var(--icon-xs); height: var(--icon-xs); border-width: 1.5px; }
 .leadero-root .research-subtask-duration { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
-/* Graph section */
-.leadero-root .research-graph-section { margin-top: var(--space-1-5); border-top: 1px solid var(--fill-senary); padding-top: var(--space-1-5); }
-.leadero-root .research-graph-toggle { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) 0; background: none; border: none; cursor: pointer; font-size: var(--text-xs); color: var(--fill-secondary); }
-.leadero-root .research-graph-toggle:hover { color: var(--fill-primary); }
-.leadero-root .research-graph-arrow { font-size: var(--text-2xs); transition: transform var(--transition-normal); display: inline-block; }
-.leadero-root .research-graph-arrow.open { transform: rotate(90deg); }
-.leadero-root .research-graph-content { margin-top: var(--space-1); padding: var(--space-2); background: var(--fill-senary); border-radius: var(--radius-sm); font-size: var(--text-2xs); overflow-x: auto; white-space: pre; color: var(--fill-secondary); max-height: 200px; overflow-y: auto; }
 /* Progress actions */
 .leadero-root .research-progress-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 
-/* ==================== Note Version Panel ==================== */
-.leadero-root .note-version-panel {
-  padding: var(--space-3);
-  background: var(--material-sidepane);
-  border-radius: var(--radius-lg);
-}
-.leadero-root .note-version-panel-header {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-.leadero-root .note-version-panel-title {
-  font-size: var(--text-base); font-weight: var(--font-weight-semibold); color: var(--fill-primary);
-}
-.leadero-root .note-version-panel-close {
-  background: none; border: none; cursor: pointer; padding: var(--space-1);
-  color: var(--fill-tertiary); border-radius: var(--radius-sm);
-  display: flex; align-items: center; justify-content: center;
-}
-.leadero-root .note-version-panel-close:hover { background-color: var(--fill-quinary); }
-.leadero-root .note-version-panel-loading {
-  display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-4) 0; justify-content: center;
-  font-size: var(--text-base); color: var(--fill-tertiary);
-}
-.leadero-root .note-version-panel-empty {
-  text-align: center; padding: var(--space-4) 0;
-  font-size: var(--text-base); color: var(--fill-tertiary);
-}
-.leadero-root .note-version-panel-error {
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
-  background-color: var(--accent-red-bg); color: var(--accent-red);
-  font-size: var(--text-base); margin-bottom: var(--space-2);
-}
-.leadero-root .note-version-panel-list {
-  display: flex; flex-direction: column; gap: var(--space-2);
-}
-.leadero-root .note-version-item {
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
-  background: var(--material-sidepane);
-  transition: background-color var(--transition-fast);
-}
-.leadero-root .note-version-item.active { background-color: var(--accent-caramel-bg); }
-.leadero-root .note-version-item:hover { background-color: var(--fill-quinary); }
-.leadero-root .note-version-item-info {
-  display: flex; align-items: center; gap: var(--space-2);
-  margin-bottom: var(--space-1);
-}
-.leadero-root .note-version-item-time {
-  font-size: var(--text-xs); color: var(--fill-tertiary);
-}
-.leadero-root .note-version-item-source {
-  font-size: var(--text-2xs); padding: var(--space-px) var(--space-1-5); border-radius: var(--radius-sm);
-  background-color: var(--fill-quinary); color: var(--fill-secondary);
-}
-.leadero-root .note-version-item-tool {
-  font-size: var(--text-2xs); color: var(--fill-tertiary);
-}
-.leadero-root .note-version-item-preview {
-  font-size: var(--text-xs); color: var(--fill-secondary);
-  line-height: var(--leading-tight); margin-bottom: var(--space-1-5);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.leadero-root .note-version-item-actions {
-  display: flex; gap: var(--space-1-5); justify-content: flex-end;
-}
-.leadero-root .note-version-preview-overlay {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: var(--overlay-bg); z-index: var(--z-dropdown);
-  display: flex; align-items: center; justify-content: center;
-}
-.leadero-root .note-version-preview-content {
-  background: var(--material-sidepane); border-radius: var(--radius-lg);
-  max-width: 600px; width: 90%; max-height: 80vh;
-  display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
-}
-.leadero-root .note-version-preview-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--fill-quarternary);
-  font-size: var(--text-base); font-weight: var(--font-weight-semibold);
-}
-.leadero-root .note-version-preview-header button {
-  background: none; border: none; cursor: pointer; padding: var(--space-1);
-  color: var(--fill-tertiary); border-radius: var(--radius-sm); display: flex;
-}
-.leadero-root .note-version-preview-header button:hover { background-color: var(--fill-quinary); }
-.leadero-root .note-version-preview-body {
-  padding: var(--space-3); overflow-y: auto; font-size: var(--text-base);
-  line-height: var(--leading-normal); flex: 1;
-}
-
-/* ── Migrated from utilities.css ── */
 /* ==================== ReviewCard (literature search results) ==================== */
 /* Base card style uses shared .leadero-overlay-card (see above) */
 .leadero-root .review-card-header {
@@ -282,26 +169,11 @@
 .leadero-root .review-card-actions {
   display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; margin-top: var(--space-3);
 }
-.leadero-root .review-btn {
-  padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-md);
-  font-size: var(--text-base); cursor: pointer; border: none;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              filter var(--transition-fast);
+.leadero-root .review-info {
+  flex: 1; min-width: 0;
 }
-.leadero-root .review-btn-import {
-  background-color: var(--accent-caramel); color: var(--text-on-accent);
+.leadero-root .review-card-failed-notice {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--accent-red);
 }
-.leadero-root .review-btn-import:hover { filter: brightness(1.15); }
-.leadero-root .review-btn-import:active { filter: brightness(0.9); }
-.leadero-root .review-btn-import.importing {
-  opacity: 0.7; pointer-events: none;
-}
-.leadero-root .review-btn-note {
-  background: transparent; border: 1px solid var(--fill-quarternary); color: var(--fill-secondary);
-}
-.leadero-root .review-btn-note:hover { background-color: var(--fill-quinary); }
-.leadero-root .review-btn-note:active { background-color: var(--fill-senary); }
-.leadero-root .review-btn-cancel {
-  background: transparent; color: var(--fill-tertiary);
-}
-.leadero-root .review-btn-cancel:hover { color: var(--fill-secondary); }

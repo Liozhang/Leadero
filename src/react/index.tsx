@@ -48,6 +48,7 @@ import discoveryFormsCss from '../../addon/content/chat/react/discovery/discover
 import trackingDashboardCss from '../../addon/content/chat/react/leadero-tracking.css';
 import semanticDashboardCss from '../../addon/content/chat/react/leadero-semantic.css';
 import literatureSearchCss from '../../addon/content/chat/react/leadero-literature-search.css';
+import journalSearchCss from '../../addon/content/chat/react/leadero-journal-search.css';
 import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import taskListPanelCss from '../../addon/content/chat/react/leadero-task-list-panel.css';
 import leaderoHubCss from '../../addon/content/chat/react/leadero-hub.css';
@@ -73,7 +74,7 @@ try {
     leaderoBrainCss, leaderoBrainConceptCss, leaderoBrainGraphCss,
     leaderoUsageCss, leaderoResearchDashCss,
     discoveryFormsCss,
-    trackingDashboardCss, semanticDashboardCss, literatureSearchCss,
+    trackingDashboardCss, semanticDashboardCss, literatureSearchCss, journalSearchCss,
     markdownCss, githubCss,
     taskCardCss, taskListPanelCss,
     leaderoHubCss,

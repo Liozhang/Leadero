@@ -29,6 +29,46 @@
   gap: var(--space-2-5);
 }
 
+/* Mode segmented control — switches the unified input between search /
+   find-similar / duplicate-scan. */
+.leadero-root .semantic-mode-segmented {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--fill-quinary);
+  border-radius: var(--radius-md);
+  align-self: flex-start;
+}
+
+.leadero-root .semantic-mode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-family: var(--font-display);
+  color: var(--fill-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .semantic-mode-btn:hover {
+  color: var(--fill-primary);
+}
+
+.leadero-root .semantic-mode-btn.is-active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Anchor-mode input (similar / duplicates): disabled, reads-only hint. */
+.leadero-root .semantic-search-input.is-anchor-mode {
+  cursor: default;
+  opacity: 0.7;
+}
+
 .leadero-root .semantic-search-row {
   display: flex;
   gap: var(--space-2);

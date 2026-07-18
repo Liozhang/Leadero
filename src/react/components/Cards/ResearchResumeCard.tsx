@@ -2,7 +2,6 @@
  * ResearchResumeCard — Paused research sessions with resume/discard/new.
  */
 
-import React from 'react';
 import { getString } from '../../utils/locale';
 import { formatRelativeTime } from '../../utils/locale';
 import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';

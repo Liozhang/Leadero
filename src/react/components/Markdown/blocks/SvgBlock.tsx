@@ -7,8 +7,8 @@
  *   - SvgBlockLegacy (XUL mode): renders into an isolated iframe (Blob URL)
  *     to bypass XUL's SVG suppression.
  *
- * Shared helpers (mermaidToolbarLabel, MermaidErrorDisplay) are reused from
- * ../components.tsx.
+ * Shared helpers (mermaidToolbarLabel, MermaidErrorDisplay) live in
+ * ../mermaidShared.tsx.
  *
  * Extracted from MarkdownRenderer.tsx.
  */
@@ -17,7 +17,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { getString } from '../../../utils/locale';
 import { runningInIframe } from '../../../utils/bridge';
 import { sanitizeSvgHtml } from '../../../../utils/sanitizeSvgHtml';
-import { MermaidErrorDisplay, mermaidToolbarLabel } from '../components';
+import { MermaidErrorDisplay, mermaidToolbarLabel } from '../mermaidShared';
 
 /**
  * Renders an SVG code block. Dispatches to Iframe vs Legacy implementation

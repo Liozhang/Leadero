@@ -33,9 +33,9 @@
 }
 
 .leadero-root .research-dash-task-status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   font-size: var(--text-xs);
 }
 
@@ -73,9 +73,25 @@
 
 .leadero-root .research-dash-task-meta {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
+}
+
+/* Time pushed to the right edge of the meta row. */
+.leadero-root .research-dash-task-time {
+  margin-left: auto;
+}
+
+/* Compact method badge (2-letter code) in the meta row — overrides the
+   default pill padding so the abbreviation sits tightly with other meta items. */
+.leadero-root .research-dash-task-meta .leadero-badge-compact {
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  min-width: calc(var(--text-xs) * 2 + var(--space-2));
+  justify-content: center;
 }
 
 /* ── Task Card Delete Button ── */
@@ -424,19 +440,6 @@
 }
 .leadero-root .research-dash-empty-tip { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--space-2); }
 .leadero-root .research-dash-empty-start-btn { margin-top: var(--space-4); }
-
-/* ── Completed Check in Meta Line ── */
-.leadero-root .research-dash-task-check {
-  color: var(--accent-green);
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* ── Running Status Layout ── */
-.leadero-root .research-dash-task-status-running-layout {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-}
 
 /* ── TintedIcon 状态 variants(Research TaskCard 四态 + pending) ── */
 .leadero-root .leadero-tinted-icon-running { background: var(--accent-caramel-bg); color: var(--accent-caramel); }

@@ -8,7 +8,7 @@
  *     an isolated iframe (Blob URL) to bypass XUL's SVG suppression.
  *
  * Shared helpers (mermaidToolbarLabel, MermaidErrorDisplay) live in
- * ../components.tsx and are imported by both MermaidBlock and SvgBlock.
+ * ../mermaidShared.tsx and are imported by both MermaidBlock and SvgBlock.
  *
  * Extracted from MarkdownRenderer.tsx.
  */
@@ -17,7 +17,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { getString } from '../../../utils/locale';
 import { runningInIframe } from '../../../utils/bridge';
 import { sanitizeSvgHtml } from '../../../../utils/sanitizeSvgHtml';
-import { MermaidErrorDisplay, mermaidToolbarLabel } from '../components';
+import { MermaidErrorDisplay, mermaidToolbarLabel } from '../mermaidShared';
 
 /**
  * Renders a mermaid diagram. Dispatches to Iframe vs Legacy implementation

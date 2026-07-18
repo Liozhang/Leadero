@@ -482,7 +482,7 @@ export class EvidenceStore {
   archiveKeywordsIndex(data: {
     originalQuery: string;
     expandedQueries?: string[];
-    enrichedQueriesFromWeb?: string[];
+    enrichedQueriesFromReviews?: string[];
     discoveredQueries?: string[];
     decomposedEventQueries?: string[];
     queriesByRound?: string[][];
@@ -506,9 +506,9 @@ export class EvidenceStore {
       }
     }
 
-    if (data.enrichedQueriesFromWeb?.length) {
-      sections.push(`<h2>New Directions from Web Search (${data.enrichedQueriesFromWeb.length})</h2><ul>`);
-      for (const q of data.enrichedQueriesFromWeb) sections.push(`<li>${escapeHtml(q)}</li>`);
+    if (data.enrichedQueriesFromReviews?.length) {
+      sections.push(`<h2>New Directions from Review Search (${data.enrichedQueriesFromReviews.length})</h2><ul>`);
+      for (const q of data.enrichedQueriesFromReviews) sections.push(`<li>${escapeHtml(q)}</li>`);
       sections.push("</ul>");
     }
 
@@ -526,7 +526,7 @@ export class EvidenceStore {
 
     const allQueries = [
       ...(data.expandedQueries || []),
-      ...(data.enrichedQueriesFromWeb || []),
+      ...(data.enrichedQueriesFromReviews || []),
       ...(data.discoveredQueries || []),
       ...(data.decomposedEventQueries || []),
       ...(data.queriesByRound?.flat() || []),
@@ -591,7 +591,7 @@ export class EvidenceStore {
   /**
    * Public version for pre-search pipeline queries (not routed through archiveIfNeeded).
    */
-  collectPipelineQuery(tool: string, query: string, metadata?: { rounds?: number; discoveredQueries?: string[]; enrichedQueriesFromWeb?: string[]; decomposedEventQueries?: string[] }): void {
+  collectPipelineQuery(tool: string, query: string, metadata?: { rounds?: number; discoveredQueries?: string[]; enrichedQueriesFromReviews?: string[]; decomposedEventQueries?: string[] }): void {
     if (!query.trim()) return;
     const entry: CollectedQuery = {
       tool,
@@ -601,10 +601,12 @@ export class EvidenceStore {
     if (metadata?.discoveredQueries?.length) entry.discovered = metadata.discoveredQueries;
     if (metadata?.rounds) entry.rounds = metadata.rounds;
     this.collectedSearchQueries.push(entry);
-    // Also collect enriched and decomposed queries as separate entries
-    if (metadata?.enrichedQueriesFromWeb?.length) {
-      for (const q of metadata.enrichedQueriesFromWeb) {
-        this.collectedSearchQueries.push({ tool: 'search-web', query: q.trim(), phase: this.currentPhaseLabel });
+    // Also collect enriched and decomposed queries as separate entries.
+    // Tags follow the existing raw-string convention (rendered as [tag] in the
+    // keywords index note — see archiveAllCollectedKeywords) and have no i18n.
+    if (metadata?.enrichedQueriesFromReviews?.length) {
+      for (const q of metadata.enrichedQueriesFromReviews) {
+        this.collectedSearchQueries.push({ tool: 'review-search', query: q.trim(), phase: this.currentPhaseLabel });
       }
     }
     if (metadata?.decomposedEventQueries?.length) {

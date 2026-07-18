@@ -1,12 +1,15 @@
 /**
  * useSemanticSearchState — shared state + handlers for semantic search features.
  *
- * Extracted from SemanticDashboard so both Hub SearchPane (4 flat tabs) and
- * the standalone semantic search window (3 tabs) can share the same logic
- * without duplicating state management, bridge listeners, or watchdog timers.
+ * Owns the three semantic capabilities (query search / find-similar /
+ * duplicate scan) plus index build status, in a single hook so SearchPane
+ * (onboarding card / error banner) and UnifiedSearchPanel (mode switcher)
+ * observe the same instance.
  *
- * Does NOT own `activeTab` — consumers manage their own tab state since the
- * tab sets differ (Hub: 4 tabs incl. literature; standalone: 3 semantic only).
+ * Does NOT own the active mode — UnifiedSearchPanel manages its own
+ * `search | similar | duplicates` switch state. The hook only owns the data
+ * and async logic each mode drives (bridge requests, race guards, progress
+ * notify listeners, watchdog timers).
  *
  * @module react/components/Semantic/useSemanticSearchState
  */

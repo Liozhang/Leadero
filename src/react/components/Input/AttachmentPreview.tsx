@@ -2,7 +2,6 @@
  * AttachmentPreview — Image thumbnails, Zotero item tags, and file chips with remove buttons.
  */
 
-import React from 'react';
 import { CloseIcon, FileTextIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 

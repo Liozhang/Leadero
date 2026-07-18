@@ -180,6 +180,13 @@
   padding: var(--space-1-5) 0;
 }
 
+/* diff-type-* are semantic variant tags (replace/update/append/insert) on .diff-display.
+   Only the multi-field update-annotation variant needs a distinguishing left border. */
+.leadero-root .diff-display.diff-type-update-annotation {
+  border-left: 2px solid var(--accent-caramel);
+  padding-left: var(--space-2);
+}
+
 /* Inline deleted (old text) */
 .leadero-root .diff-deleted {
   background: var(--accent-red-bg);
@@ -597,5 +604,29 @@
   color: var(--fill-tertiary);
   text-align: center;
   padding: var(--space-0-5) 0;
+}
+
+/* PdfExcerptDisplay: plain-text result fallback + excerpt toggle button */
+.leadero-root .tool-result-text {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  padding: var(--space-1) var(--space-2);
+}
+.leadero-root .pdf-excerpt-toggle {
+  background: none;
+  border: none;
+  color: var(--accent-blue);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  padding: var(--space-0-5) 0;
+}
+.leadero-root .pdf-excerpt-toggle:hover {
+  text-decoration: underline;
+}
+
+/* Paper images meta inline spans (rendered inside .tool-result-paper-images-meta) */
+.leadero-root .tool-result-paper-images-dims,
+.leadero-root .tool-result-paper-images-size {
+  font-variant-numeric: tabular-nums;
 }
 

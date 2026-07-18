@@ -91,6 +91,11 @@ export async function searchCrossRef(
   if (filters?.journal) {
     filterParts.push(`container-title:${filters.journal}`);
   }
+  // Crossref supports filtering by work type; review-article covers
+  // literature reviews and systematic reviews.
+  if (filters?.reviewOnly) {
+    filterParts.push(`type:review-article`);
+  }
 
   let url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${maxResults}&sort=${filters?.sort || "relevance"}`;
 
@@ -189,6 +194,7 @@ export async function searchOpenAlex(args: {
   author?: string;
   journal?: string;
   sort?: string;
+  reviewOnly?: boolean;
 }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
@@ -207,6 +213,10 @@ export async function searchOpenAlex(args: {
     }
     if (args.author) {
       filterParts.push(`authorships.author.display_name:${args.author}`);
+    }
+    // OpenAlex work type "review" covers review articles.
+    if (args.reviewOnly) {
+      filterParts.push(`type:review`);
     }
 
     const sortMap: Record<string, string> = {
@@ -582,10 +592,17 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
 
 // ─── Europe PMC ─────────────────────────────────────────────────────
 
-export async function searchEuropePMC(args: { query: string; maxResults?: number }): Promise<any> {
+export async function searchEuropePMC(args: { query: string; maxResults?: number; reviewOnly?: boolean }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
-    const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(args.query)}&resultType=core&format=json&pageSize=${maxResults}`;
+    // Europe PMC filters by publication type within the query syntax.
+    // pub_type is a single-token field; "Review" is the reliable value that
+    // covers both narrative and systematic reviews (avoids quoted-space ambiguity).
+    let searchQuery = args.query;
+    if (args.reviewOnly) {
+      searchQuery = `(${args.query}) AND pub_type:Review`;
+    }
+    const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(searchQuery)}&resultType=core&format=json&pageSize=${maxResults}`;
 
     const result = await httpJsonGet(url);
 
@@ -705,13 +722,15 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
 
 // ─── PubMed ─────────────────────────────────────────────────────────
 
-export async function searchPubMed(args: { query: string; maxResults?: number; year?: string }): Promise<any> {
+export async function searchPubMed(args: { query: string; maxResults?: number; year?: string; reviewOnly?: boolean }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
   const apiKey = getPrefDynamic("apis.pubmed.apiKey") as string;
 
   try {
+    // PubMed publication-type filter is appended to the search term.
+    const term = args.reviewOnly ? `(${args.query}) AND Review[ptyp]` : args.query;
     // Step 1: ESearch - get PMIDs
-    let searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(args.query)}&retmode=json&retmax=${maxResults}&tool=leadero`;
+    let searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(term)}&retmode=json&retmax=${maxResults}&tool=leadero`;
     if (apiKey) searchUrl += `&api_key=${encodeURIComponent(apiKey)}`;
     if (args.year) searchUrl += `&mindate=${args.year}&maxdate=${args.year}&datetype=pdat`;
 
@@ -884,5 +903,108 @@ export async function searchGithub(query: string, year?: string, limit?: number)
     };
   } catch (e: any) {
     return { error: toErrorMessage(e, "GitHub search failed"), total: 0, source: "github", articles: [] };
+  }
+}
+
+// ─── OpenAlex Sources (journal-level) ───────────────────────────────
+// Unlike searchOpenAlex above (which hits /works for articles), this hits the
+// /sources endpoint to retrieve journal-level metadata. Used by the Journal
+// Search feature (mode 'discover' and the 'metric' fallback).
+
+export interface OpenAlexJournal {
+  id: string;
+  displayName: string;
+  issn?: string;
+  issnL?: string;
+  type?: string;
+  worksCount?: number;
+  citedByCount?: number;
+  h5Index?: number;
+  homepageUrl?: string;
+}
+
+/**
+ * Search OpenAlex /sources by keyword (mode 'discover') or look up a single
+ * source by ISSN (mode 'metric' fallback).
+ *
+ * @param opts.search   Free-text search over source display names / topics.
+ * @param opts.issn     Exact ISSN lookup (takes precedence over search).
+ * @param opts.limit    Max results (capped at 25 by OpenAlex per_page).
+ * @param opts.sortBy   Sort key; 'relevance' is only valid with `search`.
+ */
+export async function searchOpenAlexSources(args: {
+  search?: string;
+  issn?: string;
+  limit?: number;
+  sortBy?: 'relevance' | 'works' | 'cited' | 'h5';
+}): Promise<{ total: number; returned: number; source: 'openalex'; journals: OpenAlexJournal[]; error?: string }> {
+  const perPage = Math.min(args.limit ?? 10, 25);
+  try {
+    const sortMap: Record<string, string> = {
+      relevance: 'relevance_score:desc',
+      works: 'works_count:desc',
+      cited: 'cited_by_count:desc',
+      h5: 'summary_stats.h5_index:desc',
+    };
+    const sortBy = args.sortBy ?? (args.search ? 'relevance' : 'works');
+
+    let url = 'https://api.openalex.org/sources?';
+    const params: string[] = [`per_page=${perPage}`, `select=id,display_name,issn,issn_l,type,works_count,cited_by_count,homepage_url,summary_stats`];
+
+    if (args.issn) {
+      params.push(`filter=issn:${encodeURIComponent(args.issn)}`);
+    } else if (args.search) {
+      params.push(`search=${encodeURIComponent(args.search)}`);
+    } else {
+      return { total: 0, returned: 0, source: 'openalex', journals: [], error: 'search or issn required' };
+    }
+
+    // sort=relevance_score is only valid with `search`; for issn filter use works_count.
+    const effectiveSort = args.issn && sortBy === 'relevance' ? 'works' : sortBy;
+    if (sortMap[effectiveSort]) {
+      params.push(`sort=${sortMap[effectiveSort]}`);
+    }
+
+    url += params.join('&');
+
+    // Polite pool via email (the "apiKey" pref is actually a mailto address).
+    const openalexKey = getPrefDynamic('apis.openalex.apiKey') as string;
+    if (openalexKey) {
+      url += `&mailto=${encodeURIComponent(openalexKey)}`;
+    }
+
+    const result = await httpJsonGet(url);
+    if (!result.ok) {
+      return { total: 0, returned: 0, source: 'openalex', journals: [], error: `OpenAlex /sources error: ${result.status}` };
+    }
+
+    const data = JSON.parse(result.body);
+    const results: any[] = data.results || [];
+
+    const journals: OpenAlexJournal[] = results.map((s: any) => {
+      const issns: string[] = Array.isArray(s.issn) ? s.issn : [];
+      const summaryStats = s.summary_stats || {};
+      return {
+        id: s.id || '',
+        displayName: s.display_name || '',
+        issn: issns[0],
+        issnL: s.issn_l,
+        type: s.type,
+        worksCount: typeof s.works_count === 'number' ? s.works_count : undefined,
+        citedByCount: typeof s.cited_by_count === 'number' ? s.cited_by_count : undefined,
+        // h5_index lives under summary_stats in current OpenAlex responses.
+        h5Index: typeof summaryStats.h5_index === 'number' ? summaryStats.h5_index : undefined,
+        homepageUrl: s.homepage_url || undefined,
+      };
+    });
+
+    return {
+      total: data.meta?.count || journals.length,
+      returned: journals.length,
+      source: 'openalex',
+      journals,
+    };
+  } catch (e: any) {
+    return { total: 0, returned: 0, source: 'openalex', journals: [], error: `OpenAlex /sources failed: ${e.message}` };
   }
 }

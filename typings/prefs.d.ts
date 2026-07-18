@@ -164,6 +164,15 @@ declare namespace _ZoteroTypes {
       "institutional.webvpn.school": string;
       "institutional.carsi.idp": string;
       "institutional.ezproxy.url": string;
+      "pdf2zh.enabled": boolean;
+      "pdf2zh.service": string;
+      "pdf2zh.model": string;
+      "pdf2zh.apiKey": string;
+      "pdf2zh.baseUrl": string;
+      "pdf2zh.langIn": string;
+      "pdf2zh.langOut": string;
+      "pdf2zh.pypiMirror": string;
+      "pdf2zh.timeout": number;
     };
   }
 }
