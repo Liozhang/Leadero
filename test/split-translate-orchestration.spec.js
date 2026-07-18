@@ -41,11 +41,22 @@ describe("翻译→分屏 编排接合", function () {
       return;
     }
 
-    // 检查 AI 翻译是否配置（modelRouter 在插件代码里，通过命名空间间接判断）
-    const splitTranslate = Zotero.Leadero?.splitTranslate;
-    if (!splitTranslate?.orchestrateSplitTranslate) {
-      throw new Error("Zotero.Leadero.splitTranslate 未挂载");
+    // Leadero 体积大（~13MB），需等待初始化完成（scaffold 的 waitForPlugin 被跳过）
+    const waitInitialized = async () => {
+      const start = Date.now();
+      while (Date.now() - start < 60000) {
+        if (Zotero.Leadero?.data?.initialized === true &&
+            Zotero.Leadero?.splitTranslate?.orchestrateSplitTranslate) return true;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      return false;
+    };
+    const ready = await waitInitialized();
+    if (!ready) {
+      throw new Error("Leadero 未在 60s 内初始化完成");
     }
+
+    const splitTranslate = Zotero.Leadero.splitTranslate;
 
     // 导入 fixture PDF
     const parent = new Zotero.Item("journalArticle");

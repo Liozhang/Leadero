@@ -224,7 +224,18 @@ export async function orchestrateSplitTranslate(
 
   // ── 3. Translate each page (serial — avoids API rate limits) ──
   const detector = new DocLayoutOnnxDetector();
-  await detector.load(modelPath);
+  try {
+    await detector.load(modelPath);
+  } catch (e: any) {
+    try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+      "ORT LOAD FAILED: " + (e?.message || String(e)) + "\nSTACK: " + (e?.stack || "") + "\n"); } catch {}
+    throw e;
+  }
+  // ORT loaded OK — now translate each page
+  try {
+    (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+      "ORT OK, starting pages. total=" + total + "\n");
+  } catch {}
   const pageBytes: Uint8Array[] = [];
   try {
     for (let pageNum = 1; pageNum <= total; pageNum++) {
@@ -241,6 +252,10 @@ export async function orchestrateSplitTranslate(
       });
       pageBytes.push(result.bytes);
     }
+  } catch (e: any) {
+    try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+      "PAGE LOOP FAILED: " + (e?.message || String(e)) + "\nSTACK: " + (e?.stack || "") + "\n"); } catch {}
+    throw e;
   } finally {
     detector.dispose();
   }

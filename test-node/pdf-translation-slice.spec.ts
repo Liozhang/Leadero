@@ -229,6 +229,19 @@ describe.skipIf(!hasModel() || !hasFixture())("PDF 布局保留翻译 — 端到
           cjkFontEmbedded: !!cjkFont,
         }),
       );
+
+      // 存盘：把译文 PDF 写到 fixtures，方便人工打开审视版面保留效果。
+      // 文字是 stub 伪中文（"the"→"该"、未命中词「xxx」），但段落坐标/字号/版面
+      // 重建是真实的——对照原文 a.pdf 能看出译文落在了原文段落的位置上。
+      const outPath = path.join(__dirname, "..", "test", "fixtures", "translated-output.pdf");
+      try {
+        fs.writeFileSync(outPath, render.bytes);
+        // eslint-disable-next-line no-console
+        console.log("[slice output] 译文 PDF 已存盘: " + outPath);
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.log("[slice output] 存盘失败: " + e);
+      }
     },
     180000,
   );

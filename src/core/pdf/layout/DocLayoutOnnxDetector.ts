@@ -36,7 +36,16 @@
 // interop). For now we keep the 1.27 static import so vitest gate/slice tests
 // pass; real-Zotero ORT loading needs a dedicated solution (e.g. reusing
 // transformers.js's configured ORT, or a wasm-only ORT build).
-import { InferenceSession, Tensor } from "onnxruntime-web";
+// ORT resolution: use direct onnxruntime-web (1.27). The ScriptLoader/wasm issues
+// in Zotero are handled by the esbuild onEnd plugin (inlines .jsep.mjs + patches
+// the preloaded module var). Node/vitest works out of the box.
+let _ort: any = null;
+async function getOrt(): Promise<any> {
+  if (_ort) return _ort;
+  const mod: any = await import("onnxruntime-web");
+  _ort = mod.default ?? mod;
+  return _ort;
+}
 
 // ─── Configuration ───────────────────────────────────────────────────
 
@@ -190,10 +199,28 @@ export class DocLayoutOnnxDetector {
    *   path under {DataDir}/leadero/models.
    */
   async load(modelPath: string | ArrayBuffer): Promise<void> {
-    // Force the wasm backend via session options to mirror the Zotero chrome
-    // context (no WebGPU). numThreads is left at ORT's default — chrome:// lacks
-    // COOP/COEP so it degrades to single-threaded; that limitation is what we
-    // want to measure.
+    const ort = await getOrt();
+
+    // Configure wasm backend for Zotero. The Emscripten-compiled wasm module uses
+    // document.currentScript.src to locate its script dir; in Zotero that's null
+    // (scripts load via esbuild bundle, not <script> tags), causing "No ScriptLoader".
+    // Fix: (1) set document.currentScript to a valid chrome:// URL before ORT init,
+    //      (2) provide wasmPaths so ORT knows where .wasm/.mjs files are,
+    //      (3) numThreads=1 (chrome:// lacks COOP/COEP for SharedArrayBuffer).
+    try {
+      const addonRef = (globalThis as any).addon?.data?.config?.addonRef || "leadero";
+      const base = `chrome://${addonRef}/content/scripts/ort-wasm/`;
+      // Patch document.currentScript so Emscripten can derive the script dir.
+      const doc = (globalThis as any).document;
+      if (doc && !doc.currentScript) {
+        doc.currentScript = { src: `${base}ort-wasm-simd-threaded.mjs` };
+      }
+      ort.env.wasm.wasmPaths = base; // string form — ORT prefixes file names
+      ort.env.wasm.numThreads = 1;
+    } catch {
+      /* best-effort */
+    }
+
     const options: any = {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
@@ -201,8 +228,8 @@ export class DocLayoutOnnxDetector {
 
     const session: any =
       typeof modelPath === "string"
-        ? await InferenceSession.create(modelPath as any, options)
-        : await InferenceSession.create(modelPath, options);
+        ? await ort.InferenceSession.create(modelPath, options)
+        : await ort.InferenceSession.create(modelPath, options);
 
     // Read stride + class names from model metadata (doclayout.py:95-98).
     // ORT-web exposes these via session.inputNames/outputNames and, when the
@@ -249,7 +276,8 @@ export class DocLayoutOnnxDetector {
     }
 
     const inputName = session.inputNames[0]; // typically "images"
-    const inputTensor = new Tensor("float32", chw, [1, 3, imgsz, imgsz]);
+    const ortForTensor = await getOrt();
+    const inputTensor = new ortForTensor.Tensor("float32", chw, [1, 3, imgsz, imgsz]);
     const outputName = session.outputNames[0]; // typically "output0"
     const outputs = await session.run({ [inputName]: inputTensor });
     const out: any = outputs[outputName];
