@@ -45,8 +45,6 @@ function freqToDays(freq?: string): number | null {
   }
 }
 
-type FollowingTab = 'domain' | 'item';
-
 // ── Domain Following Section ─────────────────────────────
 
 function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
@@ -177,19 +175,26 @@ function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean;
 
 // ── Main FollowingPane ──────────────────────────────────
 
+type FollowingTab = 'domain' | 'targets' | 'changes';
+
 export function FollowingPane({ isActive = true, onSwitchFunc }: { isActive?: boolean; onSwitchFunc?: (func: HubFunc) => void }): React.ReactElement {
   // Defer getString to render time (module-level call may run before locale init)
   const FOLLOWING_TABS: TabConfig[] = [
     { id: 'domain', label: getString('hub-following-domains') },
-    { id: 'item', label: getString('hub-following-tracking') },
+    { id: 'targets', label: getString('tracking-tab-targets') },
+    { id: 'changes', label: getString('tracking-tab-changelog') },
   ];
   const [activeTab, setActiveTab] = useState<FollowingTab>('domain');
 
-  // keep-alive：子 tab lazy mount + display 切换，保留 TrackingDashboard 状态
+  // keep-alive：子 tab lazy mount + display 切换，保留状态
   const [mounted, setMounted] = useState<Set<FollowingTab>>(() => new Set([activeTab]));
   useEffect(() => {
     setMounted(prev => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
   }, [activeTab]);
+
+  // tracking embedded view: 'targets' → 'list', 'changes' → 'changelog'
+  const trackingEmbedded = activeTab === 'targets' ? 'list' : activeTab === 'changes' ? 'changelog' : undefined;
+  const showTracking = activeTab === 'targets' || activeTab === 'changes';
 
   return (
     <div className="hub-following-pane">
@@ -205,9 +210,12 @@ export function FollowingPane({ isActive = true, onSwitchFunc }: { isActive?: bo
           <DomainFollowingSection isActive={isActive && activeTab === 'domain'} onSwitchFunc={onSwitchFunc} />
         </div>
       )}
-      {mounted.has('item') && (
-        <div className={`hub-following-tracking-section${activeTab === 'item' ? '' : ' hidden'}`}>
-          <TrackingDashboard isActive={isActive && activeTab === 'item'} />
+      {(mounted.has('targets') || mounted.has('changes')) && (
+        <div className={`hub-following-tracking-section${showTracking ? '' : ' hidden'}`}>
+          <TrackingDashboard
+            isActive={isActive && showTracking}
+            embeddedView={trackingEmbedded}
+          />
         </div>
       )}
     </div>

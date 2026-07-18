@@ -22,7 +22,7 @@ import ErrorBoundary from '../ui/ErrorBoundary';
 import { RssIconSvg, ClockIconSvg } from '../../utils/icons';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 
-export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'list' | 'changelog' }> = ({ isActive = true, embeddedView }) => {
   const [view, setView] = useState<'list' | 'changelog' | 'detail'>('list');
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [items, setItems] = useState<EnrichedTrackedItem[]>([]);
@@ -155,6 +155,7 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive =
             </Button>
           </div>
         )}
+        {!embeddedView && (
         <TabBar
           variant="underline"
           activeId={view}
@@ -165,7 +166,8 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean }> = ({ isActive =
           ]}
           className="tracking-view-tabs"
         />
-        {view === 'changelog' ? (
+        )}
+        {(embeddedView ?? view) === 'changelog' ? (
           <ChangeLogView onOpenTarget={(id) => handleSelectItem(Number(id))} />
         ) : (
           <TargetList
