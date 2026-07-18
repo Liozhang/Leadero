@@ -161,6 +161,68 @@ export class ReaderPane implements ReaderPaneAdapter {
   }
 
   /**
+   * Read precise view state (pageIndex, scale, top, left) from pdf.js.
+   * Ported from zotero-split-viewer ZoteroReaderAdapter.getPreciseState (218-245).
+   * Uses pdfViewer._location which is updated on every scroll (debounced).
+   */
+  getPreciseState(): { pageIndex: number; scale: number; top: number; left: number } | null {
+    const pdfViewer = this.getPdfViewer();
+    if (!pdfViewer) return null;
+    const location = pdfViewer._location;
+    if (!location) return null;
+    return {
+      pageIndex: (location.pageNumber || 1) - 1,
+      scale: location.scale ?? pdfViewer.currentScaleValue ?? 1,
+      top: location.top ?? 0,
+      left: location.left ?? 0,
+    };
+  }
+
+  /**
+   * Apply precise view state to this pane (jump to page + offset).
+   * Ported from zotero-split-viewer ZoteroReaderAdapter.applyPreciseState (247-295).
+   * Uses _setState which internally calls pdfViewer.scrollPageIntoView — this runs
+   * inside the content realm via cloneInto, so no cross-realm DOM manipulation.
+   */
+  async applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void> {
+    const internalReader = this.getInternalReader();
+    const primaryView = internalReader?._primaryView;
+    if (!primaryView?._setState) return;
+    // Clamp pageIndex to valid range
+    const pdfViewer = this.getPdfViewer();
+    const maxPage = pdfViewer?.pagesCount ?? 999;
+    const clamped = {
+      pageIndex: Math.max(0, Math.min(maxPage - 1, state.pageIndex)),
+      scale: state.scale,
+      top: state.top,
+      left: state.left,
+    };
+    // cloneInto: _setState runs in content realm, needs a content-realm object
+    const win: any = this.browser?.contentWindow;
+    if (!win) return;
+    const Cu = (Components as any).utils;
+    const cloned = Cu.cloneInto
+      ? Cu.cloneInto(clamped, win, { wrapReflectors: true })
+      : clamped;
+    try {
+      primaryView._setState(cloned);
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  /** Get the pdf.js PDFViewer instance from the reader's iframe. */
+  private getPdfViewer(): any {
+    const internalReader = this.getInternalReader();
+    const primaryView = internalReader?._primaryView;
+    const iframe = primaryView?._iframe;
+    const iframeWin: any = iframe?.contentWindow;
+    if (!iframeWin) return null;
+    const wrappedWin = iframeWin.wrappedJSObject || iframeWin;
+    return wrappedWin?.PDFViewerApplication?.pdfViewer || null;
+  }
+
+  /**
    * Tear down: uninit the internal reader, remove it from Zotero.Reader._readers,
    * and blank the browser to release the content process. Mirrors
    * zoteroReaderAdapter.ts:307-328.

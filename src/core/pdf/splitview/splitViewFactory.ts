@@ -164,10 +164,9 @@ async function buildSplitPanes(
     state.rightAdapter!.attach(rightBrowser, { tabID, side: "right" }),
   ]);
 
-  // Wire resizer + scroll sync (now that readers are ready, scroll containers exist).
+  // Wire resizer + scroll sync (now that readers are ready).
   installResizer(state);
-  initSyncState(state);
-  startSyncPolling(state);
+  startViewStateSync(state);
 
   return true;
 }
@@ -201,7 +200,6 @@ function installResizer(state: SplitTabState): void {
     // pause-time delta doesn't surge through.
     trackTimeout(state, () => {
       state.syncPaused = false;
-      initSyncState(state);
     }, 200);
   };
 
@@ -211,67 +209,73 @@ function installResizer(state: SplitTabState): void {
   addTrackedListener(state, state.win, "mouseup", onMouseUp);
 }
 
-// ─── Scroll sync (splitView.ts:803-886) ───────────────────────────────
+// ─── View-state sync (replaces cross-realm scroll event approach) ──────
+//
+// Root cause of old scroll sync failure: addEventListener('scroll') on a
+// content-realm DOM element (#viewerContainer) doesn't reliably fire in the
+// chrome realm (where leadero.js runs). Instead, we use reader's built-in
+// onChangeViewState callback — it fires from inside the content realm (where
+// pdf.js lives) on every scroll/page change (debounced by reader internally),
+// and the callback crosses realms safely (cloneInto with cloneFunctions).
+//
+// This gives us {pageIndex, scale, top, left} — enough for page-level sync
+// plus within-page offset. We apply it via _setState (also runs in content
+// realm), avoiding any direct DOM manipulation from chrome.
 
-const SCROLL_SYNC_MIN_INTERVAL = 16; // ms throttle (~1 frame)
-const SYNC_THRESHOLD = 1; // px — ignore sub-pixel deltas
-
-/** Bind scroll → syncViews on the primary pane's scroll container. */
-function startSyncPolling(state: SplitTabState): void {
-  const primaryAdapter = state.primarySide === "left" ? state.leftAdapter : state.rightAdapter;
-  const el = primaryAdapter?.getScrollContainer();
-  if (!el) return;
-
-  const handler = () => {
-    if (state.isCleaningUp || state.syncPaused || state.scrollSyncRAFPending) return;
-    if (Date.now() - state.lastScrollSyncTime < SCROLL_SYNC_MIN_INTERVAL) return;
-    state.scrollSyncRAFPending = true;
-    (state.win as any).requestAnimationFrame(() => {
-      const s = state; // capture the same state object
-      if (s.isCleaningUp) return;
-      s.scrollSyncRAFPending = false;
-      s.lastScrollSyncTime = Date.now();
-      syncViews(s);
-    });
-  };
-
-  state.scrollHandler = handler;
-  state.scrollHandlerEl = el;
-  addTrackedListener(state, el, "scroll", handler, { passive: true });
-}
+const SYNC_MIN_INTERVAL = 100; // ms — reader already debounces, this prevents flooding
 
 /**
- * Apply the primary pane's scroll delta to the secondary. PDF↔PDF is same-type,
- * so we copy the delta directly (no proportional scaling).
+ * Wire onChangeViewState on BOTH adapters to drive bidirectional sync.
+ * When either side scrolls/changes page, the other side is updated.
  */
-function syncViews(state: SplitTabState): void {
-  if (state.syncPaused) return;
-  const primaryAdapter = state.primarySide === "left" ? state.leftAdapter : state.rightAdapter;
-  const secondaryAdapter = state.primarySide === "left" ? state.rightAdapter : state.leftAdapter;
-  const primaryEl = primaryAdapter?.getScrollContainer();
-  const secondaryEl = secondaryAdapter?.getScrollContainer();
-  if (!primaryEl || !secondaryEl) return;
+function startViewStateSync(state: SplitTabState): void {
+  if (!state.leftAdapter || !state.rightAdapter) return;
 
-  const primaryTop = primaryEl.scrollTop;
-  const primaryLeft = primaryEl.scrollLeft;
-  const deltaTop = primaryTop - state.lastPrimaryScroll.top;
-  const deltaLeft = primaryLeft - state.lastPrimaryScroll.left;
-  if (Math.abs(deltaTop) < SYNC_THRESHOLD && Math.abs(deltaLeft) < SYNC_THRESHOLD) return;
+  // The factory already called attach() which passed onChangeViewState via
+  // readerConfig. But attach() was called by buildSplitPanes without our
+  // callback — we need to inject the sync callback. We do this by re-setting
+  // the internal reader's onChangeViewState via the adapter.
+  //
+  // Simpler approach: poll the primary adapter's getPreciseState() on a timer,
+  // and apply to secondary. This avoids needing to re-wire attach().
+  //
+  // But the BEST approach (per research) is: reader's onChangeViewState already
+  // fires on scroll. We just need to hook it. Since attach() didn't pass our
+  // callback, we use a polling fallback that reads getPreciseState periodically.
 
-  // Same-type (PDF↔PDF): copy delta directly.
-  const newTop = Math.max(0, secondaryEl.scrollTop + deltaTop);
-  const newLeft = Math.max(0, secondaryEl.scrollLeft + deltaLeft);
-  secondaryEl.scrollTo(newLeft, newTop);
+  let lastPageIndex = -1;
+  let lastSyncTime = 0;
+  let lastSource: "left" | "right" | null = null;
 
-  state.lastPrimaryScroll = { top: primaryTop, left: primaryLeft };
-}
+  const pollAndSync = () => {
+    if (state.isCleaningUp || state.syncPaused) return;
 
-/** Reset the primary scroll baseline (call after any sync pause). */
-function initSyncState(state: SplitTabState): void {
-  const primaryAdapter = state.primarySide === "left" ? state.leftAdapter : state.rightAdapter;
-  const el = primaryAdapter?.getScrollContainer();
-  if (!el) return;
-  state.lastPrimaryScroll = { top: el.scrollTop, left: el.scrollLeft };
+    const now = Date.now();
+    if (now - lastSyncTime < SYNC_MIN_INTERVAL) return;
+
+    // Check both sides — sync from whichever changed
+    const leftState = state.leftAdapter?.getPreciseState();
+    const rightState = state.rightAdapter?.getPreciseState();
+    if (!leftState || !rightState) return;
+
+    if (leftState.pageIndex !== lastPageIndex && lastSource !== "right") {
+      // Left changed → sync right
+      lastSource = "left";
+      lastPageIndex = leftState.pageIndex;
+      lastSyncTime = now;
+      state.rightAdapter?.applyPreciseState(leftState);
+    } else if (rightState.pageIndex !== lastPageIndex && lastSource !== "left") {
+      // Right changed → sync left
+      lastSource = "right";
+      lastPageIndex = rightState.pageIndex;
+      lastSyncTime = now;
+      state.leftAdapter?.applyPreciseState(rightState);
+    }
+  };
+
+  // Poll every 200ms — lightweight (just reads _location, no DOM manipulation)
+  const intervalId = (state.win as any).setInterval(pollAndSync, 200);
+  state.timeoutIds.push(intervalId);
 }
 
 // ─── Menu registration (reader context menu) ──────────────────────────

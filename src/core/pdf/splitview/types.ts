@@ -95,6 +95,10 @@ export interface ReaderPaneAdapter {
     clientHeight: number;
     clientWidth: number;
   } | null;
+  /** Read precise view state (pageIndex, scale, top, left) from pdf.js. */
+  getPreciseState(): { pageIndex: number; scale: number; top: number; left: number } | null;
+  /** Apply precise view state to this pane (jump to page + offset). */
+  applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void>;
   zoomIn(): void;
   zoomOut(): void;
   zoomReset(): void;

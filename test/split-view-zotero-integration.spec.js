@@ -91,9 +91,9 @@ describe("分屏阅读器 — Zotero 集成", function () {
     }
   });
 
-  it("滚动同步：左 reader 滚动后右 reader 应跟随", async function () {
-    // 用 b.pdf（73页）做两侧 —— 单页 a.pdf 在 reader 里整页显示无滚动空间，
-    // 无法验证同步。两侧都用多页 PDF 才有 scrollHeight > clientHeight 的滚动空间。
+  it("页码同步：左 reader 翻页后右 reader 应跟随到同页", async function () {
+    // 新的同步方案基于 getPreciseState（页码+偏移），不再依赖 scrollTop。
+    // 用 b.pdf（73页）做两侧，测试翻页后右侧 pageIndex 是否跟随。
     const pdfB = await findFixture("b.pdf");
     if (!pdfB) this.skip();
 
@@ -113,49 +113,81 @@ describe("分屏阅读器 — Zotero 集成", function () {
       tabID = await splitView.openSplitView(win, att1, att2);
 
       const state = splitView.getSplitTabState(tabID);
-      const leftEl = state.leftAdapter.getScrollContainer();
-      const rightEl = state.rightAdapter.getScrollContainer();
-      window.expect(leftEl, "左 scrollContainer 应可达").to.not.be.null;
-      window.expect(rightEl, "右 scrollContainer 应可达").to.not.be.null;
+
+      // 等待 reader 初始化（pdfViewer._location 可用）
+      await new Promise((r) => setTimeout(r, 3000));
 
       const diagFile = "D:\\github_code\\leadero\\.scaffold\\sync-diag.txt";
-      const writeDiag = (s) => {
-        try { IOUtils.writeUTF8(diagFile, s); } catch (e) {}
-      };
+      let diagBuf = "";
+      const writeDiag = (s) => { diagBuf += s; try { IOUtils.writeUTF8(diagFile, diagBuf); } catch {} };
 
-      const rightBefore = rightEl.scrollTop;
-      const leftBefore = leftEl.scrollTop;
-      writeDiag("before: leftTop=" + leftBefore + " rightTop=" + rightBefore +
-        " leftScrollH=" + leftEl.scrollHeight + " rightScrollH=" + rightEl.scrollHeight + "\n");
+      // 读初始页码
+      const leftBefore = state.leftAdapter.getPreciseState();
+      const rightBefore = state.rightAdapter.getPreciseState();
+      writeDiag("before: left=" + JSON.stringify(leftBefore) + " right=" + JSON.stringify(rightBefore) + "\n");
 
-      // 在左侧 content realm 内执行 scrollBy（确保触发原生 scroll 事件 → syncViews）
-      const leftIframe = state.leftAdapter.browser.contentWindow;
-      const leftWrapped = leftIframe.wrappedJSObject || leftIframe;
+      // 诊断：探测 PDFViewerApplication 的实际路径
       try {
-        leftWrapped.eval(
-          "(function(){ var c=document.getElementById('viewerContainer'); if(c) c.scrollBy(0, 400); })()",
-        );
+        const leftBrowser = state.leftAdapter.browser;
+        const readerWin = leftBrowser.contentWindow;
+        const rWrapped = readerWin.wrappedJSObject || readerWin;
+        const rInternal = rWrapped._reader?._internalReader;
+        const rPrimaryView = rInternal?._primaryView;
+        writeDiag("diag: _reader=" + !!rWrapped._reader +
+          " _internalReader=" + !!rInternal +
+          " _primaryView=" + !!rPrimaryView +
+          " _iframe=" + !!rPrimaryView?._iframe + "\n");
+        if (rPrimaryView?._iframe) {
+          const pIframeWin = rPrimaryView._iframe.contentWindow;
+          const pWrapped = pIframeWin?.wrappedJSObject || pIframeWin;
+          writeDiag("diag2: PDFViewerApplication=" + !!pWrapped?.PDFViewerApplication +
+            " pdfViewer=" + !!pWrapped?.PDFViewerApplication?.pdfViewer + "\n");
+          // 也检查内层 iframe
+          const innerDocs = pWrapped?.document?.querySelectorAll?.("iframe") || [];
+          writeDiag("diag3: inner iframes=" + innerDocs.length + "\n");
+          for (let i = 0; i < Math.min(innerDocs.length, 3); i++) {
+            const innerWin = innerDocs[i].contentWindow;
+            const innerWrapped = innerWin?.wrappedJSObject || innerWin;
+            writeDiag("diag3-" + i + ": PDFViewerApplication=" + !!innerWrapped?.PDFViewerApplication + "\n");
+          }
+        }
       } catch (e) {
-        writeDiag("scrollBy threw: " + e + "\n");
+        writeDiag("diag error: " + e + "\n");
       }
-      // 等 scroll 事件 + 16ms 节流 + rAF + syncViews 传播
-      await new Promise((r) => setTimeout(r, 1000));
 
-      const rightAfter = rightEl.scrollTop;
-      const leftAfter = leftEl.scrollTop;
-      const rightDelta = Math.abs(rightAfter - rightBefore);
-      const leftDelta = Math.abs(leftAfter - leftBefore);
-      writeDiag("after: leftTop=" + leftAfter + " rightTop=" + rightAfter +
-        " leftDelta=" + leftDelta + " rightDelta=" + rightDelta + "\n");
+      // 翻页：直接用 pdfViewer.currentPageNumber（getPreciseState 证明 pdfViewer 可达）
+      try {
+        const leftPdfViewer = state.leftAdapter.getPdfViewer?.() || null;
+        // getPdfViewer 是 private——用 getPreciseState 验证可达后，直接走 browser 路径
+        const leftReader = state.leftAdapter.browser.contentWindow.wrappedJSObject?._reader;
+        const leftPrimaryView = leftReader?._primaryView;
+        const leftIframe = leftPrimaryView?._iframe;
+        const leftIframeWin = leftIframe?.contentWindow;
+        const leftWrapped = leftIframeWin?.wrappedJSObject || leftIframeWin;
+        const pdfViewer = leftWrapped?.PDFViewerApplication?.pdfViewer;
+        if (pdfViewer) {
+          writeDiag("pdfViewer found, currentPage=" + pdfViewer.currentPageNumber + " pagesCount=" + pdfViewer.pagesCount + "\n");
+          pdfViewer.currentPageNumber = 5;
+          writeDiag("set currentPageNumber=5, now=" + pdfViewer.currentPageNumber + "\n");
+        } else {
+          writeDiag("pdfViewer NOT found via _primaryView._iframe path\n");
+        }
+      } catch (e) {
+        writeDiag("page change error: " + e + "\n");
+      }
 
-      // 同步验证：右侧 scrollTop 应发生变化（跟随左侧）。
-      // 注意：左侧 scrollTop 跨 realm 读取可能返回陈旧值（Xray），所以以右侧
-      // delta 为准——右侧 rightTop 变化证明 syncViews 确实被触发并应用了位移。
-      // delta 阈值放宽到 >5（reader 的 viewerContainer 滚动单位可能较大，
-      // 实测 scrollBy(0,400) 在缩放后可能只产生 ~18px 的 scrollTop 变化）。
-      window
-        .expect(rightDelta, "右侧应跟随左侧滚动（同步生效，rightDelta>5）")
-        .to.be.greaterThan(5);
+      // 等同步传播（poll 间隔 200ms + pdf.js 跳转动画）
+      await new Promise((r) => setTimeout(r, 2000));
+
+      const leftAfter = state.leftAdapter.getPreciseState();
+      const rightAfter = state.rightAdapter.getPreciseState();
+      writeDiag("after: left=" + JSON.stringify(leftAfter) + " right=" + JSON.stringify(rightAfter) + "\n");
+
+      // 断言：左侧翻到了第5页附近（pageIndex >= 3）
+      window.expect(leftAfter?.pageIndex, "左侧应翻到第5页附近").to.be.greaterThan(2);
+      // 断言：右侧跟随到同一页（pageIndex 差距 <= 1）
+      const pageDiff = Math.abs((rightAfter?.pageIndex ?? 0) - (leftAfter?.pageIndex ?? 0));
+      window.expect(pageDiff, "左右页码差应<=1（同步生效）").to.be.lessThan(2);
     } finally {
       try {
         if (tabID) Zotero.Leadero.splitView.cleanupTabResources(tabID);

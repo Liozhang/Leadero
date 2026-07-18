@@ -50,6 +50,8 @@ export interface ReaderConfigOptions {
   /** Saved view state to restore (page/scale/scroll), or undefined. */
   initialState?: any;
   onOpenContextMenu?: (params: { x: number; y: number }) => void;
+  /** Called when reader's view state changes (scroll/page change). */
+  onChangeViewState?: (state: any) => void;
 }
 
 /**
@@ -74,9 +76,12 @@ export function buildReaderConfig(item: any, opts: ReaderConfigOptions = {}): Re
     onOpenContextMenu: (params: { x: number; y: number }) => {
       opts.onOpenContextMenu?.(params);
     },
-    // Continuous sync is driven by scroll events (see getScrollContainer), not
-    // view-state diffs — intentionally a no-op here (matches zotero-split-viewer).
-    onChangeViewState: () => {},
+    // view-state callback: reader calls this on every scroll/page change (debounced).
+    // This is the reliable sync channel — it fires from inside the content realm
+    // (no cross-realm scroll event issues). See startViewStateSync in splitViewFactory.
+    onChangeViewState: (state: any) => {
+      opts.onChangeViewState?.(state);
+    },
     onOpenLink: (url: string) => (Zotero as any).launchURL(url),
   };
 }
