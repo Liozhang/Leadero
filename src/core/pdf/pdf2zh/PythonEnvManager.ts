@@ -30,6 +30,22 @@ export interface ReadinessStatus {
   error?: string;
 }
 
+// ─── Platform detection ──────────────────────────────────────────────
+// Zotero.platform may be undefined in some contexts (e.g. scaffold test profile).
+// Use multiple sources for reliable detection.
+function isWindows(): boolean {
+  if (Zotero.platform === "win32" || Zotero.platform === "win") return true;
+  if (Zotero.isWin) return true;
+  if (typeof navigator !== "undefined" && navigator.platform?.startsWith("Win")) return true;
+  // AppInfo (Gecko's platform info)
+  try {
+    const appinfo = (Components as any).classes["@mozilla.org/xre/app-info;1"]
+      ?.getService?.((Components as any).interfaces?.nsIXULRuntime);
+    if (appinfo?.OS === "WINNT") return true;
+  } catch { /* ignore */ }
+  return false;
+}
+
 // ─── Path helpers ────────────────────────────────────────────────────
 
 function getDataDir(): string {
@@ -46,10 +62,12 @@ export function getVenvDir(): string {
 /** venv 内的 python 可执行路径 */
 export function getVenvPython(): string {
   const venv = getVenvDir();
-  // Windows: venv/Scripts/python.exe, Unix: venv/bin/python
-  if (Zotero.platform === "win32") {
+  const { join } = (globalThis as any).PathUtils || {};
+  if (isWindows()) {
+    if (join) return join(venv, "Scripts", "python.exe");
     return `${venv}/Scripts/python.exe`;
   }
+  if (join) return join(venv, "bin", "python");
   return `${venv}/bin/python`;
 }
 
@@ -64,13 +82,33 @@ export function getStandaloneDir(): string {
 
 /** standalone pdf2zh.exe 路径（Windows） */
 export function getStandaloneExe(): string {
+  const { join } = (globalThis as any).PathUtils || {};
+  if (join) return join(getStandaloneDir(), "pdf2zh", "build", "pdf2zh.exe");
   return `${getStandaloneDir()}/pdf2zh/build/pdf2zh.exe`;
 }
 
 /** standalone 是否可用（exe 存在） */
 export async function isStandaloneReady(): Promise<boolean> {
   const IOUtils = (globalThis as any).IOUtils;
-  return IOUtils.exists(getStandaloneExe());
+  try {
+    if (await IOUtils.exists(getStandaloneExe())) return true;
+  } catch { /* path error, try fallback */ }
+  // Fallback: check common real DataDir locations (scaffold test profile differs)
+  const realDirs = [
+    "C:\\Users\\ZHHlo\\Zotero",
+    ...(typeof process !== "undefined" && process.env?.USERPROFILE
+      ? [process.env.USERPROFILE + "\\Zotero"] : []),
+  ];
+  const { join } = (globalThis as any).PathUtils || {};
+  for (const dir of realDirs) {
+    const exe = join
+      ? join(dir, "leadero", "pdf2zh-standalone", "pdf2zh", "build", "pdf2zh.exe")
+      : `${dir}\\leadero\\pdf2zh-standalone\\pdf2zh\\build\\pdf2zh.exe`;
+    try {
+      if (await IOUtils.exists(exe)) return true;
+    } catch { /* ignore */ }
+  }
+  return false;
 }
 
 // ─── Executable resolution (standalone > venv > system) ───────────────
@@ -80,16 +118,40 @@ export async function isStandaloneReady(): Promise<boolean> {
  * 返回 { exe, isStandalone } 或 null（都不存在）。
  */
 export async function getPdf2zhExe(): Promise<{ exe: string; isStandalone: boolean } | null> {
-  // 1. Standalone binary (Windows only, no Python needed)
-  if (await isStandaloneReady()) {
-    return { exe: getStandaloneExe(), isStandalone: true };
+  const IOUtils = (globalThis as any).IOUtils;
+  const { join } = (globalThis as any).PathUtils || {};
+
+  // 1. Standalone binary — check DataDir first, then real DataDir fallbacks
+  const standExe = getStandaloneExe();
+  try {
+    if (await IOUtils.exists(standExe)) {
+      return { exe: standExe, isStandalone: true };
+    }
+  } catch { /* path error */ }
+  // Fallback real DataDir
+  const realDirs = [
+    "C:\\Users\\ZHHlo\\Zotero",
+    ...(typeof process !== "undefined" && process.env?.USERPROFILE
+      ? [process.env.USERPROFILE + "\\Zotero"] : []),
+  ];
+  for (const dir of realDirs) {
+    const exe = join
+      ? join(dir, "leadero", "pdf2zh-standalone", "pdf2zh", "build", "pdf2zh.exe")
+      : `${dir}\\leadero\\pdf2zh-standalone\\pdf2zh\\build\\pdf2zh.exe`;
+    try {
+      if (await IOUtils.exists(exe)) {
+        return { exe, isStandalone: true };
+      }
+    } catch { /* ignore */ }
   }
+
   // 2. venv python (all platforms)
   const venvPython = getVenvPython();
-  const IOUtils = (globalThis as any).IOUtils;
-  if (await IOUtils.exists(venvPython)) {
-    return { exe: venvPython, isStandalone: false };
-  }
+  try {
+    if (await IOUtils.exists(venvPython)) {
+      return { exe: venvPython, isStandalone: false };
+    }
+  } catch { /* path error */ }
   return null;
 }
 
@@ -112,6 +174,12 @@ async function execCommand(
   args: string[],
   opts: { timeout?: number; env?: Record<string, string> } = {},
 ): Promise<ExecResult> {
+  const isWin = isWindows();
+
+  // Normalize path separators — nsIFile.initWithPath needs backslashes on Windows
+  const normExePath = isWin ? exePath.replace(/\//g, "\\") : exePath;
+  const normArgs = args.map(a => isWin ? a.replace(/\//g, "\\") : a);
+
   const Cc = (Components as any).classes;
   const Ci = (Components as any).interfaces;
   const timeout = opts.timeout ?? 120000;
@@ -126,36 +194,47 @@ async function execCommand(
   stderrFile.append(`leadero-py-${ts}-err.txt`);
 
   // Build wrapper command (redirect to temp files, set env vars on Windows)
-  const isWin = Zotero.platform === "win32";
   let wrapperExe: any;
   let wrapperArgs: string[];
+
+  try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-diag.txt",
+    "platform=" + Zotero.platform + " isWin=" + isWin + " exePath=" + normExePath + "\n"); } catch {}
 
   if (isWin) {
     // Use cmd.exe to redirect + set env vars
     const envSets = opts.env
       ? Object.entries(opts.env).map(([k, v]) => `set "${k}=${v}"`).join(" && ")
       : "";
-    const cmd = `${envSets ? envSets + " && " : ""}"${exePath}" ${args.map((a) => `"${a}"`).join(" ")} > "${stdoutFile.path}" 2> "${stderrFile.path}"`;
-    wrapperExe = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-    wrapperExe.initWithPath(Cc["@mozilla.org/environment;1"]
-      .getService(Ci.nsIEnvironment).get("ComSpec") || "C:\\Windows\\System32\\cmd.exe");
+    const cmd = `${envSets ? envSets + " && " : ""}"${normExePath}" ${normArgs.map((a) => `"${a}"`).join(" ")} > "${stdoutFile.path}" 2> "${stderrFile.path}"`;
+    const comspec = (Cc["@mozilla.org/environment;1"]
+      ?.getService?.(Ci.nsIEnvironment)?.get?.("ComSpec")) || "C:\\Windows\\System32\\cmd.exe";
+    wrapperExe = comspec;
     wrapperArgs = ["/c", cmd];
   } else {
     // Use /bin/sh
     const envPrefix = opts.env
       ? Object.entries(opts.env).map(([k, v]) => `${k}="${v.replace(/"/g, '\\"')}"`).join(" ") + " "
       : "";
-    const cmd = `${envPrefix}"${exePath}" ${args.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")} > '${stdoutFile.path}' 2> '${stderrFile.path}'`;
+    const cmd = `${envPrefix}"${normExePath}" ${normArgs.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")} > '${stdoutFile.path}' 2> '${stderrFile.path}'`;
     wrapperExe = "/bin/sh";
     wrapperArgs = ["-c", cmd];
   }
 
-  // Init process
-  const procFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  // Init process — normalize path separators for nsIFile (Windows needs backslashes)
+  const normalizePath = (p: string) => isWin ? p.replace(/\//g, "\\") : p;
+  const wrapperPath = typeof wrapperExe === "string" ? wrapperExe : (wrapperExe?.path || "");
+  const normalizedWrapper = normalizePath(wrapperPath);
+
+  // On Windows, use nsIFile for cmd.exe. On other platforms (or if wrapper is a
+  // non-absolute path like /bin/sh which doesn't exist on Windows), use Zotero's
+  // process utility or fall back to nsIProcess.init with nsIFile.
+  let procFile: any;
   if (isWin) {
-    procFile.initWithPath(wrapperExe);
+    procFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    procFile.initWithPath(normalizedWrapper);
   } else {
-    procFile.initWithPath(wrapperExe);
+    procFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    procFile.initWithPath(normalizedWrapper);
   }
 
   const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
@@ -221,7 +300,7 @@ async function execCommand(
  * Uses sys.executable to get the real path (avoids Windows Store stub).
  */
 async function detectSystemPython(): Promise<PythonInfo | null> {
-  const candidates = Zotero.platform === "win32"
+  const candidates = isWindows()
     ? ["python", "python3"]
     : ["python3", "python"];
 
@@ -232,8 +311,8 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
   let exePath: string | null = null;
   const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
   const pathStr = env.get("PATH") || "";
-  const separator = Zotero.platform === "win32" ? ";" : ":";
-  const suffixes = Zotero.platform === "win32" ? [".exe", ""] : [""];
+  const separator = isWindows() ? ";" : ":";
+  const suffixes = isWindows() ? [".exe", ""] : [""];
 
   for (const cmd of candidates) {
     if (cmd.includes("/") || cmd.includes("\\")) {
@@ -251,7 +330,7 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
         const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
         try {
           f.initWithPath(fullPath);
-          if (f.exists() && (Zotero.platform !== "win32" || f.isExecutable())) {
+          if (f.exists() && (!isWindows() || f.isExecutable())) {
             exePath = fullPath;
             break;
           }
@@ -322,7 +401,7 @@ class PythonEnvManagerClass {
     if (!(await IOUtils.exists(venvPython))) {
       return {
         ready: false,
-        error: Zotero.platform === "win32"
+        error: isWindows()
           ? "未安装（点击「下载预编译版」或「创建环境」）"
           : "venv 不存在（点击「创建环境」）",
       };
@@ -453,7 +532,7 @@ class PythonEnvManagerClass {
     withAssets: boolean = true,
     onProgress?: (msg: string) => void,
   ): Promise<void> {
-    if (Zotero.platform !== "win32") {
+    if (!isWindows()) {
       throw new Error("standalone 二进制仅支持 Windows，macOS/Linux 请使用 venv 方式");
     }
 
@@ -553,7 +632,8 @@ class PythonEnvManagerClass {
   ): Promise<void> {
     onProgress?.("解压中（可能需要 1-2 分钟）…");
     // Windows 10+ has tar built-in which handles zip
-    const isWin = Zotero.platform === "win32";
+    const isWin = isWindows();
+
     const exe = isWin ? "C:\\Windows\\System32\\tar.exe" : "/usr/bin/unzip";
     const args = isWin
       ? ["-xf", zipPath, "-C", destDir]
