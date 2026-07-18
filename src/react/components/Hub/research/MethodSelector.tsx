@@ -24,7 +24,7 @@ const METHODS: { id: ResearchMethod; labelKey: string; descKey: string; enabled:
   { id: 'gap-analysis', labelKey: 'hub-research-method-gap', descKey: 'hub-research-method-gap-desc', enabled: false },
 ];
 
-export function MethodSelector(): React.ReactElement {
+export function MethodSelector({ initialQuestion }: { initialQuestion?: string }): React.ReactElement {
   const [method, setMethod] = useState<ResearchMethod>('research-task');
   const { handleStartResearch, cancelNew } = useResearchHubContext();
   return (
@@ -58,9 +58,14 @@ export function MethodSelector(): React.ReactElement {
           );
         })}
       </div>
-      {/* research-task 生效 → 显示 NewResearchForm 表单；其他方法禁用不显示表单 */}
+      {/* research-task 生效 → 显示 NewResearchForm 表单；其他方法禁用不显示表单。
+          initialQuestion 来自跨 func 跳转的 seed（如 graph 节点 label），预填研究问题。 */}
       {method === 'research-task' && (
-        <NewResearchForm onStart={handleStartResearch} onCancel={cancelNew} />
+        <NewResearchForm
+          onStart={handleStartResearch}
+          onCancel={cancelNew}
+          initialValues={initialQuestion ? { question: initialQuestion } : undefined}
+        />
       )}
     </div>
   );

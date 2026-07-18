@@ -257,6 +257,51 @@
   cursor: pointer;
 }
 
+/* ── Banner (通用通知横幅：success/error/info 三态) ── */
+/* 深色底 + 白字，对比度达 WCAG AA 4.5:1（--accent-green(#22c55e)+白字仅 2.6:1 不达标，
+   故用 -dark/strong 变体；配色与原 hub-research-notification 验证一致）。 */
+.leadero-root .leadero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-on-accent);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .leadero-banner-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.leadero-root .leadero-banner-success {
+  background: var(--accent-green-dark);
+}
+.leadero-root .leadero-banner-error {
+  background: var(--accent-red-strong);
+}
+.leadero-root .leadero-banner-info {
+  background: var(--accent-blue-strong);
+}
+.leadero-root .leadero-banner-close {
+  background: none;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  font-size: var(--text-base);
+  line-height: var(--leading-none);
+  padding: 0 var(--space-1);
+  opacity: var(--opacity-secondary);
+  transition: opacity var(--transition-fast);
+}
+.leadero-root .leadero-banner-close:hover { opacity: 1; }
+.leadero-root .leadero-banner-close:focus-visible {
+  outline: var(--stroke-thin) solid var(--accent-blue);
+  outline-offset: var(--stroke-thin);
+}
+
 /* ── Stat Card ── */
 .leadero-root .leadero-stat-card {
   background: var(--card-bg);
@@ -1079,13 +1124,15 @@
   border-left: 1px solid var(--fill-quinary);
   padding: var(--space-3);
 }
-/* close 按钮：宽屏定位右上角小按钮（随时可关闭面板），窄屏为浮层抽屉大按钮 */
+/* close 按钮：宽屏定位右上角小按钮（随时可关闭面板），窄屏为浮层抽屉大按钮。
+   宽屏 32px 略大于 WCAG 2.5.8 (AA) 的 24px 最低值，鼠标点击更舒适；
+   窄屏放大到 44px 满足 WCAG 2.5.5 (AAA) 触摸目标。 */
 .leadero-root .leadero-detail-panel-close {
   position: absolute;
   top: var(--space-1);
   right: var(--space-1);
-  min-width: 28px;
-  min-height: 28px;
+  min-width: 32px;
+  min-height: 32px;
   border: none;
   background: transparent;
   color: var(--fill-tertiary);

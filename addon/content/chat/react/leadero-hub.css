@@ -490,65 +490,8 @@
   padding: var(--space-4) var(--page-content-padding);
 }
 
-/* 通知横幅：absolute 浮层覆盖，不挤压下方内容（与 research-dash-notification 一致）。 */
-.leadero-root .hub-research-notification {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: var(--z-dropdown);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  color: var(--text-on-accent);
-  font-size: var(--text-base);
-  box-shadow: var(--shadow-md);
-}
-
-/* 消息 span 允许收缩换行，长错误文案不挤掉关闭按钮 */
-.leadero-root .hub-research-notification > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* 使用更深的 green/red 底色（--accent-green-strong / --accent-red-strong）确保白字
-   对比度达 WCAG AA 4.5:1。--accent-green(#22c55e)+白字仅 2.6:1 不达标；
-   --accent-red(#dc2626)+白字 4.4:1 临界。tokens 定义在 leadero-tokens.css。 */
-.leadero-root .hub-research-notification-success {
-  background: var(--accent-green-dark);
-}
-
-.leadero-root .hub-research-notification-error {
-  background: var(--accent-red-strong);
-}
-
-.leadero-root .hub-research-notification-close {
-  background: none;
-  border: none;
-  border-radius: var(--radius-xs);
-  color: var(--text-on-accent);
-  cursor: pointer;
-  font-size: var(--text-base);
-  line-height: var(--leading-none);
-  padding: 0 var(--space-1);
-  opacity: var(--opacity-secondary);
-  transition: opacity var(--transition-fast), color var(--transition-fast);
-}
-
-.leadero-root .hub-research-notification-close:hover {
-  opacity: 1;
-  color: var(--text-on-accent);
-}
-
-.leadero-root .hub-research-notification-close:active {
-  opacity: var(--opacity-loading);
-}
-.leadero-root .hub-research-notification-close:focus-visible {
-  outline: var(--stroke-thin) solid var(--accent-blue);
-  outline-offset: var(--stroke-thin);
-}
+/* 通知横幅：改用通用 Banner 组件（leadero-shared.css 的 .leadero-banner-*），
+ * 支持 success/error/info 三态。原 hub-research-notification-* 样式已移除。 */
 
 /* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
    此处补 flex/overflow 让列表可滚动。TaskCard 自带 research-dash-task 样式。 */

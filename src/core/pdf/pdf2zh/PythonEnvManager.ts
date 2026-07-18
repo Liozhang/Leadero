@@ -64,7 +64,7 @@ export function getStandaloneDir(): string {
 
 /** standalone pdf2zh.exe 路径（Windows） */
 export function getStandaloneExe(): string {
-  return `${getStandaloneDir()}/pdf2zh.exe`;
+  return `${getStandaloneDir()}/pdf2zh/build/pdf2zh.exe`;
 }
 
 /** standalone 是否可用（exe 存在） */

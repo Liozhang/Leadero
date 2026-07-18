@@ -433,6 +433,20 @@
   padding: var(--space-3) var(--space-4);
 }
 
+/* loading 占位：居中 spinner + 文案。语义独立于 EmptyState（后者是"无内容引导"，
+ * loading 是"加载中"）。与 hub-graph-loading / hub-brain-loading 风格对齐。 */
+.leadero-root .usage-loading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+}
+
 /* ════════════════════════════════════════════
    Profile Tab — Radar Chart + User Model
    ════════════════════════════════════════════ */

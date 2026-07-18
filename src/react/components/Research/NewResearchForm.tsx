@@ -14,9 +14,11 @@ import TagInput from '../ui/TagInput';
 interface NewResearchFormProps {
   onStart: (config: ResearchConfig) => void | Promise<void>;
   onCancel: () => void;
-  /** Pre-filled values when launched from Domain Following */
+  /** Pre-filled values when launched from Domain Following or graph "open in research" */
   initialValues?: {
     topicName?: string;
+    /** 预填研究问题（如 graph 选中的 concept 节点 label） */
+    question?: string;
     keywords?: string[];
     field?: string;
     parentDomainId?: string;
@@ -26,7 +28,7 @@ interface NewResearchFormProps {
 
 export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearchFormProps): React.ReactElement {
   const [topicName, setTopicName] = useState(initialValues?.topicName || '');
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(initialValues?.question || '');
   const [keywords, setKeywords] = useState<string[]>(initialValues?.keywords || []);
   const [field, setField] = useState(initialValues?.field || '');
   const [scope, setScope] = useState('');

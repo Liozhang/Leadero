@@ -48,6 +48,7 @@ export const AlertCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle
 export const ChevronDownIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="6 9 12 15 18 9"/></Svg>;
 export const ChevronUpIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="18 15 12 9 6 15"/></Svg>;
 export const MoreVerticalIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></Svg>;
+export const MoreHorizontalIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></Svg>;
 export const CodeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="16 18 22 12 16 6"/><polyline points="8 6 4 12 8 18"/></Svg>;
 export const TerminalIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><polyline points="4 17 10 11 4 17"/><line x1="12" x2="20" y1="19" y2="19"/><rect width="20" height="16" x="2" y="4" rx="2"/></Svg>;
 export const BotIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></Svg>;
@@ -134,6 +135,7 @@ const iconRegistry: Record<string, React.FC<SvgProps>> = {
   chevronDown: ChevronDownIconSvg,
   chevronUp: ChevronUpIconSvg,
   moreVertical: MoreVerticalIconSvg,
+  moreHorizontal: MoreHorizontalIconSvg,
   code: CodeIconSvg,
   terminal: TerminalIconSvg,
   bot: BotIconSvg,
@@ -242,6 +244,7 @@ export function DownloadIcon(p: ConvenienceProps) { return <Icon name="download"
 export function BoltIcon(p: ConvenienceProps) { return <Icon name="bolt" {...p} />; }
 export function CodeIcon(p: ConvenienceProps) { return <Icon name="code" {...p} />; }
 export function MoreVerticalIcon(p: ConvenienceProps) { return <Icon name="moreVertical" {...p} />; }
+export function MoreHorizontalIcon(p: ConvenienceProps) { return <Icon name="moreHorizontal" {...p} />; }
 export function TerminalIcon(p: ConvenienceProps) { return <Icon name="terminal" {...p} />; }
 export function MinusIcon(p: ConvenienceProps) { return <Icon name="minus" {...p} />; }
 export function PlayIcon(p: ConvenienceProps) { return <Icon name="play" {...p} />; }

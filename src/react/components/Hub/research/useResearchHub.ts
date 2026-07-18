@@ -57,11 +57,11 @@ export function useResearchHub() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ResearchSessionSummary[]>([]);
   // Track sessions that have already triggered a refresh on their first
-  // progress event. Without this, a freshly started session doesn't appear
-  // in the task list / active view because handleStartResearch's loadSessions
-  // races ahead of the backend's saveSession (bridge responds immediately,
-  // startPipeline is fire-and-forget). The first 'research.progress' event
-  // is emitted only after saveSession completes — a reliable readiness signal.
+  // progress event. handleStartResearch 调用后立即 loadSessions()，但 session 的
+  // status 字段可能在首个 progress 事件时才更新为最新阶段（PipelineEngine 在
+  // afterInit 前 saveSession，status:"executing"；后续阶段推进时 status 才细化）。
+  // 首个 progress 触发额外一次 loadSessions 让任务列表显示最新状态。经核实此 ref
+  // 是"刷新时机优化"，非"等待 session 落地"（session 早已持久化）。
   const sessionFirstLoadDoneRef = useRef<Set<string>>(new Set());
   const [progress, setProgress] = useState<{
     version: number;
@@ -214,6 +214,21 @@ export function useResearchHub() {
 
   /* ── Selected session (ResearchDashboard:261) ── */
   const selectedSession = sessions.find(s => s.sessionId === selectedId) ?? null;
+
+  /* ── 启动期就绪信号（无需超时兜底） ──
+   * research.start 是 fire-and-forget，bridge 立即返回 sessionId。关键事实（经后端
+   * 核实 PipelineEngine.ts:149-159）：session 在 afterInit *之前* 就由 saveSession
+   * 持久化了（status:"executing"），故 handleStartResearch 后的 loadSessions() 能立刻
+   * 拉到 → selectedSession 非空 → ResearchPane 进入 active 视图，不再依赖"首个 progress
+   * 事件"作为就绪信号。
+   *
+   * engine 真正的失败一定会通过 research.error 通知送达（订阅见上方 effect），
+   * afterInit 自身有 pre-search 60s 硬上限（research-task.ts:599），不会死循环。
+   * 重复研究已被 _researchInProgress + engine.isRunning() 双重守卫挡住（HubWindowBridge）。
+   * 故此处不需要超时兜底——若发生宿主级崩溃（Zotero 进程退出/bridge 断连），任何静态
+   * 超时也救不了（listSessions 同样会失败）。ResearchPane 第 4 分支（view=active &&
+   * selectedId && !selectedSession）的 spinner 仅在 session 极短暂未落地的窗口出现。
+   */
 
   /* ── Handlers (ResearchDashboard:265-383) ── */
 
