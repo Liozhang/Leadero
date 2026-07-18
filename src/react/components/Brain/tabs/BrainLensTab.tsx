@@ -32,13 +32,13 @@ export function BrainLensTab(): React.ReactElement {
               <LensContradictionView inquiryId={inquiryId} />
             )}
             {tab === 'consensus' && (
-              <div className="lens-placeholder">{getString('lens-tab-consensus')}</div>
+              <div className="lens-placeholder">{getString('lens-coming-soon')}</div>
             )}
             {tab === 'open' && (
-              <div className="lens-placeholder">{getString('lens-tab-open')}</div>
+              <div className="lens-placeholder">{getString('lens-coming-soon')}</div>
             )}
             {tab === 'cross' && (
-              <div className="lens-placeholder">{getString('lens-tab-cross')}</div>
+              <div className="lens-placeholder">{getString('lens-coming-soon')}</div>
             )}
           </div>
         </>

@@ -936,16 +936,6 @@
   flex: 1;
 }
 
-.leadero-root .hub-brain-tabs-stats {
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 1;
-  min-width: 0;
-}
-
 .leadero-root .hub-brain-tabs-extraction-badge {
   display: inline-flex;
   align-items: center;

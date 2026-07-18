@@ -227,7 +227,9 @@ export function ExtractionPanel({
           </div>
           <div className="leadero-brain-extraction-progress-text">
             {isRunning
-              ? `${progress.done}/${progress.total} — ${getString('brain-extraction-running')}`
+              /* done/total 由 BrainPane tab 栏的 extraction badge 展示，此处不再重复——
+               * 仅保留简洁的 "Running..." 文案（进度条在上方提供可视化）。 */
+              ? getString('brain-extraction-running')
               : result
                 ? getString('brain-extraction-complete') +
                   ` (${result.processed} ${getString('brain-extraction-processed-count')}` +

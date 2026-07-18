@@ -423,30 +423,33 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
 
       {/* 三栏：左（SidebarPane 导航）| 中（Canvas）| 右（DetailPanel 详情+操作） */}
       <div className="hub-graph-body">
-        {/* 左侧：稳定左栏 — 上下文替换（未选中=最近节点 / 选中=关联节点），纯导航 */}
-        <SidebarPane
-          title={selectedNode ? getString('hub-graph-info-related-nodes') : getString('hub-graph-info-recent-nodes')}
-          className="hub-graph-nav"
-        >
-          <div className="hub-graph-nav-list">
-            {(selectedNode ? relatedNodes : recentNodes).map(n => (
-              <button
-                type="button"
-                key={n.id}
-                className={`hub-graph-nav-item${n.id === selectedNodeId ? ' active' : ''}`}
-                onClick={() => setSelectedNodeId(n.id)}
-                title={n.label}
-              >
-                {n.label}
-              </button>
-            ))}
-            {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
-              <p className="hub-graph-nav-empty">
-                {selectedNode ? getString('hub-graph-info-no-related') : getString('hub-graph-info-no-recent')}
-              </p>
-            )}
-          </div>
-        </SidebarPane>
+        {/* 左侧：稳定左栏 — 上下文替换（未选中=最近节点 / 选中=关联节点），纯导航。
+         * 空数据时隐藏整栏（让 EmptyState 居中全宽，避免 220px 纯浪费）。 */}
+        {!isEmpty && (
+          <SidebarPane
+            title={selectedNode ? getString('hub-graph-info-related-nodes') : getString('hub-graph-info-recent-nodes')}
+            className="hub-graph-nav"
+          >
+            <div className="hub-graph-nav-list">
+              {(selectedNode ? relatedNodes : recentNodes).map(n => (
+                <button
+                  type="button"
+                  key={n.id}
+                  className={`hub-graph-nav-item${n.id === selectedNodeId ? ' active' : ''}`}
+                  onClick={() => setSelectedNodeId(n.id)}
+                  title={n.label}
+                >
+                  {n.label}
+                </button>
+              ))}
+              {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
+                <p className="hub-graph-nav-empty">
+                  {selectedNode ? getString('hub-graph-info-no-related') : getString('hub-graph-info-no-recent')}
+                </p>
+              )}
+            </div>
+          </SidebarPane>
+        )}
 
         {/* 中间：Canvas 区 */}
         <div className="hub-graph-canvas-wrap">

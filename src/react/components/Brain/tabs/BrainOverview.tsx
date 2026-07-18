@@ -39,6 +39,8 @@ export function BrainOverview({
   const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0);
   const pct = s.totalKnowledge > 0 ? Math.round((l3plus / s.totalKnowledge) * 100) : 0;
   const domainCount = Object.keys(s.byDomain || {}).length;
+  // 首次使用（无知识）时只保留 header + ExtractionPanel，隐藏全 0 的卡片 / 进度 / 活动。
+  const hasKnowledge = s.totalKnowledge > 0;
 
   return (
     <>
@@ -47,52 +49,57 @@ export function BrainOverview({
         <p>{getString('brain-overview-desc')}</p>
       </div>
 
-      <div className="leadero-brain-stats-grid">
-        <div className="leadero-stat-card primary">
-          <span className="stat-label">{getString('brain-stat-total')}</span>
-          <span className="stat-value">
-            {s.totalKnowledge}
-            {s.recentNew > 0 && <span className="stat-weekly">+{s.recentNew}</span>}
-          </span>
-          <span className="stat-sub">{getString('brain-stat-recent-new', { count: s.recentNew })}</span>
+      {hasKnowledge && (
+        <div className="leadero-brain-stats-grid">
+          <div className="leadero-stat-card primary">
+            <span className="stat-label">{getString('brain-stat-total')}</span>
+            <span className="stat-value">
+              {s.totalKnowledge}
+              {s.recentNew > 0 && <span className="stat-weekly">+{s.recentNew}</span>}
+            </span>
+            <span className="stat-sub">{getString('brain-stat-recent-new', { count: s.recentNew })}</span>
+          </div>
+          <div className="leadero-stat-card">
+            <span className="stat-label">{getString('brain-stat-relations')}</span>
+            <span className="stat-value">
+              {s.totalRelations}
+              {(s.relationsNew ?? 0) > 0 && <span className="stat-weekly">+{s.relationsNew}</span>}
+            </span>
+            <span className="stat-sub">{getString('brain-stat-domains-count', { count: domainCount })}</span>
+          </div>
+          <div className="leadero-stat-card">
+            <span className="stat-label">{getString('brain-stat-processed')}</span>
+            <span className="stat-value">
+              {s.processedItems}
+              {(s.processedThisWeek ?? 0) > 0 && <span className="stat-weekly">+{s.processedThisWeek}</span>}
+            </span>
+            <span className="stat-sub">{getString('brain-stat-total-items', { count: s.totalLibraryItems })}</span>
+          </div>
+          <div className="leadero-stat-card">
+            <span className="stat-label">{getString('brain-stat-abstract')}</span>
+            <span className="stat-value">{l3plus}</span>
+          </div>
         </div>
-        <div className="leadero-stat-card">
-          <span className="stat-label">{getString('brain-stat-relations')}</span>
-          <span className="stat-value">
-            {s.totalRelations}
-            {(s.relationsNew ?? 0) > 0 && <span className="stat-weekly">+{s.relationsNew}</span>}
-          </span>
-          <span className="stat-sub">{getString('brain-stat-domains-count', { count: domainCount })}</span>
-        </div>
-        <div className="leadero-stat-card">
-          <span className="stat-label">{getString('brain-stat-processed')}</span>
-          <span className="stat-value">
-            {s.processedItems}
-            {(s.processedThisWeek ?? 0) > 0 && <span className="stat-weekly">+{s.processedThisWeek}</span>}
-          </span>
-          <span className="stat-sub">{getString('brain-stat-total-items', { count: s.totalLibraryItems })}</span>
-        </div>
-        <div className="leadero-stat-card">
-          <span className="stat-label">{getString('brain-stat-abstract')}</span>
-          <span className="stat-value">{l3plus}</span>
-          <span className="stat-sub">L3+ {pct}%</span>
-        </div>
-      </div>
+      )}
 
-      <div className="leadero-brain-progress-section">
-        <div className="leadero-brain-progress-label">
-          <span>{getString('brain-progress-label')}</span>
-          <span>L3+ {pct}%</span>
+      {hasKnowledge && (
+        <div className="leadero-brain-progress-section">
+          <div className="leadero-brain-progress-label">
+            <span>{getString('brain-progress-label')}</span>
+            <span>L3+ {pct}%</span>
+          </div>
+          <div className="leadero-brain-progress-bar">
+            <div className="leadero-brain-progress-fill" style={{ width: `${pct}%` }} />
+          </div>
         </div>
-        <div className="leadero-brain-progress-bar">
-          <div className="leadero-brain-progress-fill" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
+      )}
 
-      <div className="leadero-brain-activity-section">
-        <h3>{getString('brain-recent-extractions')}</h3>
-        <BrainRecentActivity />
-      </div>
+      {hasKnowledge && (
+        <div className="leadero-brain-activity-section">
+          <h3>{getString('brain-recent-extractions')}</h3>
+          <BrainRecentActivity />
+        </div>
+      )}
 
       <ExtractionPanel
         stats={s}
