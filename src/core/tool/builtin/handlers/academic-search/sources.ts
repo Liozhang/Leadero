@@ -911,6 +911,12 @@ export async function searchGithub(query: string, year?: string, limit?: number)
 // /sources endpoint to retrieve journal-level metadata. Used by the Journal
 // Search feature (mode 'discover' and the 'metric' fallback).
 
+export interface OpenAlexJournalTopic {
+  displayName: string;
+  field?: string;
+  count?: number;
+}
+
 export interface OpenAlexJournal {
   id: string;
   displayName: string;
@@ -921,6 +927,18 @@ export interface OpenAlexJournal {
   citedByCount?: number;
   h5Index?: number;
   homepageUrl?: string;
+  // Summary stats (academic indices).
+  hIndex?: number;
+  i10Index?: number;
+  twoYearMeanCitedness?: number;
+  // Publishing metadata.
+  countryCode?: string;
+  apcUsd?: number;
+  isOpenAccess?: boolean;
+  isInDoaj?: boolean;
+  firstPublicationYear?: number;
+  // Top research topics the journal publishes (its "scope").
+  topics?: OpenAlexJournalTopic[];
 }
 
 /**
@@ -949,7 +967,7 @@ export async function searchOpenAlexSources(args: {
     const sortBy = args.sortBy ?? (args.search ? 'relevance' : 'works');
 
     let url = 'https://api.openalex.org/sources?';
-    const params: string[] = [`per_page=${perPage}`, `select=id,display_name,issn,issn_l,type,works_count,cited_by_count,homepage_url,summary_stats`];
+    const params: string[] = [`per_page=${perPage}`, `select=id,display_name,issn,issn_l,type,works_count,cited_by_count,homepage_url,summary_stats,country_code,apc_usd,is_oa,is_in_doaj,first_publication_year,topics`];
 
     if (args.issn) {
       params.push(`filter=issn:${encodeURIComponent(args.issn)}`);
@@ -984,6 +1002,7 @@ export async function searchOpenAlexSources(args: {
     const journals: OpenAlexJournal[] = results.map((s: any) => {
       const issns: string[] = Array.isArray(s.issn) ? s.issn : [];
       const summaryStats = s.summary_stats || {};
+      const rawTopics: any[] = Array.isArray(s.topics) ? s.topics : [];
       return {
         id: s.id || '',
         displayName: s.display_name || '',
@@ -995,6 +1014,26 @@ export async function searchOpenAlexSources(args: {
         // h5_index lives under summary_stats in current OpenAlex responses.
         h5Index: typeof summaryStats.h5_index === 'number' ? summaryStats.h5_index : undefined,
         homepageUrl: s.homepage_url || undefined,
+        // Academic indices from summary_stats.
+        hIndex: typeof summaryStats.h_index === 'number' ? summaryStats.h_index : undefined,
+        i10Index: typeof summaryStats.i10_index === 'number' ? summaryStats.i10_index : undefined,
+        twoYearMeanCitedness: typeof summaryStats['2yr_mean_citedness'] === 'number'
+          ? summaryStats['2yr_mean_citedness'] : undefined,
+        // Publishing metadata.
+        countryCode: s.country_code || undefined,
+        apcUsd: typeof s.apc_usd === 'number' ? s.apc_usd : undefined,
+        isOpenAccess: typeof s.is_oa === 'boolean' ? s.is_oa : undefined,
+        isInDoaj: typeof s.is_in_doaj === 'boolean' ? s.is_in_doaj : undefined,
+        firstPublicationYear: typeof s.first_publication_year === 'number' ? s.first_publication_year : undefined,
+        // Top topics (journal scope). Keep top 5 by count.
+        topics: rawTopics
+          .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+          .slice(0, 5)
+          .map((t: any) => ({
+            displayName: t.display_name || '',
+            field: t.field?.display_name || t.subfield?.display_name || undefined,
+            count: typeof t.count === 'number' ? t.count : undefined,
+          })),
       };
     });
 

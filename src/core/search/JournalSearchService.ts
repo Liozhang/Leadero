@@ -23,6 +23,7 @@ import JCRStore from '../data/JCRStore';
 import CASSStore from '../data/CASSStore';
 import WarningListStore from '../data/WarningListStore';
 import BeallsListStore from '../data/BeallsListStore';
+import OpenAlexJournalCacheStore from '../data/OpenAlexJournalCacheStore';
 import { normalizeJournalName } from '../data/utils/normalize';
 import { searchOpenAlexSources, type OpenAlexJournal } from '../tool/builtin/handlers/academic-search/sources';
 import type {
@@ -109,90 +110,99 @@ class JournalSearchService {
 
     const hasLocalHit = !!(jcr || cass || warning || bealls);
 
-    // ISSN for OpenAlex fallback: prefer the local record's issn/eissn so we
+    // ISSN for OpenAlex lookup: prefer the local record's issn/eissn so we
     // resolve the exact source even when the user typed a name.
     const issnForLookup = inputIsISSN
       ? input
       : (jcr?.issn || jcr?.eissn || cass?.issn || cass?.eissn || undefined);
 
-    // Compose the metric from whichever sources hit. When nothing local hit,
-    // fall back to OpenAlex /sources.
-    if (hasLocalHit) {
-      return this.composeLocalMetric({ query: input, jcr, cass, warning, bealls, issnForLookup });
+    // OpenAlex is the ONLY source for topics / country / APC / OA / academic
+    // indices, so we always fetch it (best-effort) to enrich the metric card —
+    // even when local tables hit. Falls back to name search when no ISSN.
+    //
+    // Cache-first: when we have an ISSN, read from leadero_openalex_journal_cache
+    // (30-day TTL) before hitting the network. Only ISSN lookups are cached —
+    // name searches are dynamic and low-hit, so they always go live.
+    let oaSrc: OpenAlexJournal | null = null;
+    if (issnForLookup) {
+      const cached = await OpenAlexJournalCacheStore.get(issnForLookup);
+      if (cached) {
+        oaSrc = cached;
+      }
+    }
+    if (!oaSrc) {
+      const openalex = await searchOpenAlexSources({
+        issn: issnForLookup,
+        search: issnForLookup ? undefined : input,
+        limit: 1,
+        sortBy: 'relevance',
+      });
+      oaSrc = (!openalex.error && openalex.journals.length > 0) ? openalex.journals[0] : null;
+      // Persist the fresh ISSN-keyed result for next time.
+      if (oaSrc && (oaSrc.issn || oaSrc.issnL)) {
+        void OpenAlexJournalCacheStore.upsert(oaSrc);
+      }
     }
 
-    // Local miss → OpenAlex fallback.
-    const openalex = await searchOpenAlexSources({
-      issn: issnForLookup,
-      search: issnForLookup ? undefined : input,
-      limit: 1,
-      sortBy: 'relevance',
+    // No data from either local or OpenAlex — nothing to show.
+    if (!hasLocalHit && !oaSrc) return null;
+
+    // If local missed but OpenAlex hit, re-probe local by the ISSN / name
+    // OpenAlex returned (handles name-spelling mismatches).
+    let finalJcr = jcr, finalCass = cass, finalWarn = warning, finalBealls = bealls;
+    if (!hasLocalHit && oaSrc) {
+      const oaIssn = oaSrc.issn || oaSrc.issnL;
+      const probes: Promise<unknown>[] = [];
+      if (oaIssn) {
+        probes.push(
+          JCRStore.lookup({ issn: oaIssn, eissn: oaIssn }).then(r => { finalJcr = r; }),
+          CASSStore.lookup({ issn: oaIssn, eissn: oaIssn }).then(r => { finalCass = r; }),
+        );
+      }
+      probes.push(
+        WarningListStore.lookup(oaSrc.displayName).then(r => { finalWarn = r[0] ?? null; }),
+        BeallsListStore.checkItem(oaSrc.displayName).then(r => { finalBealls = r.isPredatory ? r : null; }),
+      );
+      await Promise.all(probes);
+    }
+
+    return this.composeMetric({
+      query: input,
+      jcr: finalJcr,
+      cass: finalCass,
+      warning: finalWarn,
+      bealls: finalBealls,
+      issnForLookup,
+      oaSrc,
     });
-    if (openalex.error || openalex.journals.length === 0) return null;
-    const src = openalex.journals[0];
-
-    // A pure-OpenAlex metric has no JCR/CASS/Warning data unless we re-probe
-    // local by the ISSN OpenAlex returned (handles the case where the user's
-    // name spelling differed from the local table's but the ISSN is shared).
-    const oaIssn = src.issn || src.issnL;
-    let oaJcr = null, oaCass = null, oaWarn: any = null;
-    if (oaIssn) {
-      [oaJcr, oaCass] = await Promise.all([
-        JCRStore.lookup({ issn: oaIssn, eissn: oaIssn }),
-        CASSStore.lookup({ issn: oaIssn, eissn: oaIssn }),
-      ]);
-      oaWarn = null; // warning table has no ISSN — can't re-probe without a name match
-    }
-    // Re-probe warning/bealls by OpenAlex display name.
-    const oaWarnRec = await WarningListStore.lookup(src.displayName).then(r => r[0] ?? null);
-    const oaBealls = await BeallsListStore.checkItem(src.displayName).then(r => (r.isPredatory ? r : null));
-
-    const metric: JournalMetric = {
-      source: 'openalex',
-      name: src.displayName,
-      issn: oaIssn,
-      publisher: oaJcr?.publisher ?? undefined,
-      jif: oaJcr?.jif ?? undefined,
-      fiveYearJif: oaJcr?.five_year_jif ?? undefined,
-      jci: oaJcr?.jci ?? undefined,
-      jifQuartile: oaJcr?.jif_quartile ?? undefined,
-      jifRank: oaJcr?.jif_rank ?? undefined,
-      totalCites: oaJcr?.total_cites ?? undefined,
-      totalArticles: oaJcr?.total_articles ?? undefined,
-      cassQuartile: oaCass?.major_quartile,
-      cassCategory: oaCass?.major_category,
-      cassCategoryEn: oaCass?.major_category_en ?? undefined,
-      cassIsTop: oaCass?.is_top,
-      cassMinorCategories: oaCass?.minor_categories?.map(m => ({
-        name: m.n, nameCn: m.nc, quartile: m.q,
-      })),
-      warningLevel: oaWarn?.warning_level ?? oaWarnRec?.warning_level ?? undefined,
-      warningReason: oaWarn?.warning_reason ?? oaWarnRec?.warning_reason_en ?? oaWarnRec?.warning_reason ?? undefined,
-      isPredatory: oaBealls?.isPredatory || undefined,
-      predatoryCategory: oaBealls?.journals[0]?.category,
-      openalexWorksCount: src.worksCount,
-      openalexH5Index: src.h5Index,
-      homepageUrl: src.homepageUrl,
-    };
-    return metric;
   }
 
-  /** Compose a local-sourced JournalMetric from whichever tables hit. */
-  private composeLocalMetric(args: {
+  /**
+   * Compose a JournalMetric by merging local-table records with an optional
+   * OpenAlex source. Local values win for JCR/CASS/Warning/Bealls (they are
+   * authoritative); OpenAlex fills in everything local can't provide
+   * (topics, country, APC, OA, h-index, i10, works_count, h5).
+   *
+   * `source` is 'local' when any local table hit, else 'openalex'.
+   */
+  private composeMetric(args: {
     query: string;
     jcr: Awaited<ReturnType<typeof JCRStore.lookup>>;
     cass: Awaited<ReturnType<typeof CASSStore.lookup>>;
     warning: { warning_level?: string | null; warning_reason?: string | null; warning_reason_en?: string | null } | null;
     bealls: Awaited<ReturnType<typeof BeallsListStore.checkItem>> | null;
     issnForLookup?: string;
+    oaSrc?: OpenAlexJournal | null;
   }): JournalMetric {
-    const { jcr, cass, warning, bealls, issnForLookup } = args;
+    const { jcr, cass, warning, bealls, oaSrc } = args;
+    const hasLocal = !!(jcr || cass || warning || bealls);
     return {
-      source: 'local',
-      name: jcr?.journal_name || cass?.journal_name || args.query,
-      issn: jcr?.issn || cass?.issn || issnForLookup || undefined,
+      source: hasLocal ? 'local' : 'openalex',
+      name: jcr?.journal_name || cass?.journal_name || oaSrc?.displayName || args.query,
+      issn: jcr?.issn || cass?.issn || args.issnForLookup || oaSrc?.issn || oaSrc?.issnL || undefined,
       eissn: jcr?.eissn || cass?.eissn || undefined,
       publisher: jcr?.publisher ?? undefined,
+      // JCR metrics — local only.
       jif: jcr?.jif ?? undefined,
       fiveYearJif: jcr?.five_year_jif ?? undefined,
       jci: jcr?.jci ?? undefined,
@@ -200,6 +210,7 @@ class JournalSearchService {
       jifRank: jcr?.jif_rank ?? undefined,
       totalCites: jcr?.total_cites ?? undefined,
       totalArticles: jcr?.total_articles ?? undefined,
+      // CAS quartile — local only.
       cassQuartile: cass?.major_quartile,
       cassCategory: cass?.major_category,
       cassCategoryEn: cass?.major_category_en ?? undefined,
@@ -207,10 +218,24 @@ class JournalSearchService {
       cassMinorCategories: cass?.minor_categories?.map(m => ({
         name: m.n, nameCn: m.nc, quartile: m.q,
       })),
+      // Risk flags — local only.
       warningLevel: warning?.warning_level ?? undefined,
       warningReason: warning?.warning_reason_en ?? warning?.warning_reason ?? undefined,
       isPredatory: bealls?.isPredatory || undefined,
       predatoryCategory: bealls?.journals[0]?.category,
+      // OpenAlex supplementary — always from OpenAlex when available.
+      openalexWorksCount: oaSrc?.worksCount,
+      openalexH5Index: oaSrc?.h5Index,
+      hIndex: oaSrc?.hIndex,
+      i10Index: oaSrc?.i10Index,
+      twoYearMeanCitedness: oaSrc?.twoYearMeanCitedness,
+      homepageUrl: oaSrc?.homepageUrl,
+      countryCode: oaSrc?.countryCode,
+      apcUsd: oaSrc?.apcUsd,
+      isOpenAccess: oaSrc?.isOpenAccess,
+      isInDoaj: oaSrc?.isInDoaj,
+      firstPublicationYear: oaSrc?.firstPublicationYear,
+      topics: oaSrc?.topics?.map(t => ({ displayName: t.displayName, field: t.field, count: t.count })),
     };
   }
 

@@ -94,6 +94,42 @@ export function JournalSearchDashboard(): React.ReactElement {
     }
   }, [query, mode, sortBy, isLibraryMode]);
 
+  /**
+   * Run a metric-mode lookup for an explicit target (journal name or ISSN),
+   * bypassing the `query` state. Used by list-item clicks in discover/library
+   * mode to drill into a full metric card without the caller having to wait
+   * for two setState rounds (mode + query) to flush.
+   */
+  const runMetricLookup = useCallback(async (target: string) => {
+    const trimmed = target.trim();
+    if (!trimmed) return;
+
+    const myId = ++requestId.current;
+    setIsLoading(true);
+    setError(null);
+    setHasSearched(false);
+
+    try {
+      const result = await semanticRequest<JournalSearchResult>('journal.search', {
+        mode: 'metric',
+        query: trimmed,
+      }, 60000);
+      if (myId !== requestId.current) return;
+
+      if (!result) {
+        setError(getString('journal-search-failed', { args: { error: 'no response' } }));
+        return;
+      }
+      setMetric(result.metric ?? null);
+      setHasSearched(true);
+    } catch (e: unknown) {
+      if (myId !== requestId.current) return;
+      setError(handleUiError(e, { silent: true }) || getString('journal-search-failed', { args: { error: '' } }));
+    } finally {
+      if (myId === requestId.current) setIsLoading(false);
+    }
+  }, []);
+
   // Library mode auto-runs on entry (no input needed). Re-runs whenever the
   // sort changes there too, since there's no explicit search button press for
   // the first load. Guarded by hasSearched so manual clears can re-trigger.
@@ -215,9 +251,13 @@ export function JournalSearchDashboard(): React.ReactElement {
               item={item}
               countKind={isDiscoverMode ? 'works' : 'library'}
               onClick={(name, issn) => {
-                // Jump to metric mode for a full card on this journal.
+                // Drill into a full metric card: switch mode, seed the query
+                // box (so the user sees what was looked up), then fire the
+                // lookup immediately — no second manual click needed.
+                const target = issn || name;
                 setMode('metric');
-                setQuery(issn || name);
+                setQuery(target);
+                void runMetricLookup(target);
               }}
             />
           ))}

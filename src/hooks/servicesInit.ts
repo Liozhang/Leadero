@@ -120,7 +120,8 @@ export async function servicesInit(): Promise<void> {
     domainSchema,
     domainEntityStore, readingTimeStore, pendingRefStore, jcrSchema,
     jcrStore, itemMetricsSchema, cassSchema, cassStore,
-    warningListSchema, warningListStore, beallsListSchema, protocolSchema] =
+    warningListSchema, warningListStore, beallsListSchema, protocolSchema,
+    openalexJournalCacheSchema, openalexJournalCacheStore] =
     await Promise.all([
       import("../core/brain/schema"),
       import("../core/brain/AcademicBrainStore"),
@@ -139,6 +140,8 @@ export async function servicesInit(): Promise<void> {
       import("../core/data/WarningListStore"),
       import("../core/data/BeallsListSchema"),
       import("../core/protocol/ProtocolSchema"),
+      import("../core/data/OpenAlexJournalCacheSchema"),
+      import("../core/data/OpenAlexJournalCacheStore"),
     ]).then(modules => modules.map(m => m.default));
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
@@ -175,6 +178,8 @@ export async function servicesInit(): Promise<void> {
     warningListStore.initialize(),
     beallsListSchema.initialize(),
     protocolSchema.initialize(),
+    openalexJournalCacheSchema.initialize(),
+    openalexJournalCacheStore.initialize(),
     (async () => {
       const { default: auditSchema } = await import("../core/data/AuditSchema");
       await auditSchema.initialize();

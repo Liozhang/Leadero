@@ -23,6 +23,13 @@ export interface JournalMinorCategory {
   quartile: number;
 }
 
+/** One research topic the journal publishes (its scope). From OpenAlex. */
+export interface JournalTopic {
+  displayName: string;
+  field?: string;
+  count?: number;
+}
+
 /** Full journal metric card (mode 'metric'). Populated from the local JCR/
  *  CASS/Warning/Bealls tables when available, with OpenAlex fields filling in
  *  or replacing when the local lookup misses. */
@@ -55,10 +62,20 @@ export interface JournalMetric {
   isPredatory?: boolean;
   predatoryCategory?: string;
 
-  // --- OpenAlex supplementary (always available on OpenAlex hit) ---
+  // --- OpenAlex supplementary (academic indices + publishing metadata) ---
   openalexWorksCount?: number;
   openalexH5Index?: number;
+  hIndex?: number;
+  i10Index?: number;
+  twoYearMeanCitedness?: number;
   homepageUrl?: string;
+  countryCode?: string;
+  apcUsd?: number;
+  isOpenAccess?: boolean;
+  isInDoaj?: boolean;
+  firstPublicationYear?: number;
+  /** Top research topics the journal publishes — its "scope". */
+  topics?: JournalTopic[];
 }
 
 /** Compact list item (modes 'discover' and 'library'). */

@@ -22,7 +22,15 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
   const hasJcr = metric.jif != null || metric.jifQuartile != null || metric.jci != null;
   const hasCass = metric.cassQuartile != null;
   const hasRisk = !!metric.warningLevel || !!metric.isPredatory;
-  const hasOpenalex = metric.openalexWorksCount != null || metric.openalexH5Index != null || !!metric.homepageUrl;
+
+  // Overview section: research scope + academic indices + publishing metadata.
+  // All sourced from OpenAlex (local tables have none of this).
+  const hasTopics = !!metric.topics && metric.topics.length > 0;
+  const hasAcademicIndices = metric.hIndex != null || metric.i10Index != null || metric.twoYearMeanCitedness != null;
+  const hasPublishingMeta = !!metric.countryCode || metric.firstPublicationYear != null
+    || metric.apcUsd != null || metric.isOpenAccess != null || metric.isInDoaj != null;
+  const hasOverview = hasTopics || hasAcademicIndices || hasPublishingMeta
+    || metric.openalexWorksCount != null || metric.openalexH5Index != null || !!metric.homepageUrl;
 
   return (
     <div className="journal-metric-card">
@@ -39,6 +47,61 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
           {metric.eissn && <span>eISSN: {metric.eissn}</span>}
           {metric.publisher && <span className="journal-metric-publisher">{metric.publisher}</span>}
         </div>
+      )}
+
+      {hasOverview && (
+        <MetricSection title={getString('journal-overview-section')}>
+          {/* Research scope — the closest thing to a "description". */}
+          {hasTopics && (
+            <div className="journal-topics">
+              <span className="journal-metric-label">{getString('journal-topics-label')}</span>
+              <div className="journal-topics-list">
+                {metric.topics!.map((t, idx) => (
+                  <span key={idx} className="journal-topic">
+                    {t.displayName}{t.field ? ` · ${t.field}` : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* Academic indices. */}
+          {metric.hIndex != null && (
+            <MetricRow label={getString('journal-h-index-label')} value={metric.hIndex.toLocaleString()} />
+          )}
+          {metric.i10Index != null && (
+            <MetricRow label={getString('journal-i10-index-label')} value={metric.i10Index.toLocaleString()} />
+          )}
+          {metric.twoYearMeanCitedness != null && (
+            <MetricRow label={getString('journal-2yr-citedness-label')} value={metric.twoYearMeanCitedness.toFixed(2)} />
+          )}
+          {metric.openalexWorksCount != null && (
+            <MetricRow label={getString('journal-works-count-label')} value={metric.openalexWorksCount.toLocaleString()} />
+          )}
+          {metric.openalexH5Index != null && (
+            <MetricRow label={getString('journal-h5-index-label')} value={String(metric.openalexH5Index)} />
+          )}
+          {/* Publishing metadata. */}
+          {hasPublishingMeta && (
+            <div className="journal-publishing-meta">
+              {metric.countryCode && <span>{metric.countryCode}</span>}
+              {metric.firstPublicationYear != null && (
+                <span>{getString('journal-since-year', { args: { year: metric.firstPublicationYear } })}</span>
+              )}
+              {metric.apcUsd != null && (
+                <span>{getString('journal-apc-label', { args: { amount: metric.apcUsd.toLocaleString() } })}</span>
+              )}
+              {metric.isOpenAccess && <span className="journal-oa-badge">{getString('journal-oa-label')}</span>}
+              {metric.isInDoaj && <span className="journal-oa-badge">{getString('journal-doaj-label')}</span>}
+            </div>
+          )}
+          {metric.homepageUrl && (
+            <div className="journal-metric-row">
+              <a className="journal-homepage-link" href={metric.homepageUrl} target="_blank" rel="noreferrer">
+                {metric.homepageUrl}
+              </a>
+            </div>
+          )}
+        </MetricSection>
       )}
 
       {hasJcr && (
@@ -129,24 +192,6 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
                 {getString('journal-predatory-label')}
                 {metric.predatoryCategory ? ` (${metric.predatoryCategory})` : ''}
               </span>
-            </div>
-          )}
-        </MetricSection>
-      )}
-
-      {hasOpenalex && (
-        <MetricSection title={getString('journal-source-openalex')}>
-          {metric.openalexWorksCount != null && (
-            <MetricRow label={getString('journal-works-count-label')} value={metric.openalexWorksCount.toLocaleString()} />
-          )}
-          {metric.openalexH5Index != null && (
-            <MetricRow label={getString('journal-h5-index-label')} value={String(metric.openalexH5Index)} />
-          )}
-          {metric.homepageUrl && (
-            <div className="journal-metric-row">
-              <a className="journal-homepage-link" href={metric.homepageUrl} target="_blank" rel="noreferrer">
-                {metric.homepageUrl}
-              </a>
             </div>
           )}
         </MetricSection>
