@@ -73,7 +73,7 @@ export async function translatePdfWithPdf2zh(
   // Resolve pdf2zh executable (standalone binary preferred over venv)
   const exeInfo = await getPdf2zhExe();
   if (!exeInfo) {
-    throw new Error("pdf2zh 未安装，请在设置中点击"下载预编译版"或"创建环境"");
+    throw new Error("pdf2zh 未安装，请在设置中点击「下载预编译版」或「创建环境」");
   }
   const { exe: pdf2zhExe, isStandalone } = exeInfo;
 
@@ -185,7 +185,7 @@ export async function translatePdfWithPdf2zh(
     }
     if (!monoPdfPath) {
       throw new Error(
-        `pdf2zh 翻译完成但未找到输出文件。预期: ${possibleOutputs.join(" 或 ")}。\nstdout: ${launcherResult.stdout.slice(-500)}`,
+        `pdf2zh 翻译完成但未找到输出文件。预期: ${possibleOutputs.join(" 或 ")}。\nstdout: ${stdout.slice(-500)}`,
       );
     }
 
@@ -208,8 +208,7 @@ export async function translatePdfWithPdf2zh(
       stderr,
     };
   } finally {
-    // Cleanup temp files
-    try { await IOUtils.remove(launcherFile.path); } catch { /* best-effort */ }
+    // Cleanup env file (launcherFile only exists in venv path, cleaned there)
     try { await IOUtils.remove(envFile.path); } catch { /* best-effort */ }
   }
 }

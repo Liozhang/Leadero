@@ -323,8 +323,8 @@ class PythonEnvManagerClass {
       return {
         ready: false,
         error: Zotero.platform === "win32"
-          ? "未安装（点击"下载预编译版"或"创建环境"）"
-          : "venv 不存在（点击"创建环境"）",
+          ? "未安装（点击「下载预编译版」或「创建环境」）"
+          : "venv 不存在（点击「创建环境」）",
       };
     }
     const result = await execCommand(venvPython, [
