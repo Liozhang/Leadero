@@ -15,7 +15,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-base);
   color: var(--fill-primary);
-  background: var(--material-sidepane);
+  background: transparent;
   overflow-y: auto;
   padding: var(--page-content-padding);
   gap: var(--space-6);
@@ -78,22 +78,24 @@
   flex-wrap: wrap;
 }
 
-/* Reuse leadero-btn system */
+/* Reuse leadero-btn system；重设计后激活态统一品牌红（与 Hub 其他视图一致） */
 .leadero-root .usage-options-bar .leadero-btn.active {
-  background: var(--accent-caramel);
+  background: var(--leadero-brand);
   color: var(--text-on-accent);
 }
 
 .leadero-root .usage-range-bar .leadero-btn.active {
-  background: var(--accent-caramel);
+  background: var(--leadero-brand);
   color: var(--text-on-accent);
 }
 
-/* ── Heatmap ── */
+/* ── Heatmap（卡片化：暖纸 elevated + 边框 + 阴影，浮于页面之上） ── */
 .leadero-root .usage-heatmap-section {
-  background: var(--fill-senary);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
   padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .usage-heatmap-header {
@@ -277,7 +279,7 @@
   border-bottom: none;
 }
 .leadero-root .usage-model-trow:hover {
-  background: var(--accent-blue-faint);
+  background: var(--hub-bg-hover);
 }
 .leadero-root .usage-model-name {
   display: flex; align-items: center; gap: var(--space-1-5);
@@ -313,7 +315,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .usage-bar-row:hover {
-  background: var(--accent-blue-bg);
+  background: var(--hub-bg-hover);
 }
 
 .leadero-root .usage-bar-label-row {

@@ -278,6 +278,24 @@ function startViewStateSync(state: SplitTabState): void {
   state.timeoutIds.push(intervalId);
 }
 
+/**
+ * Convert raw pdf2zh error messages to user-friendly Chinese.
+ */
+function friendlyPdf2zhError(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes("未安装") || m.includes("not installed") || m.includes("not ready"))
+    return "pdf2zh 未安装。请在 Leadero 设置 → PDFMathTranslate 中点击「创建/安装环境」";
+  if (m.includes("网络") || m.includes("network") || m.includes("timeout") ||
+      m.includes("连接") || m.includes("translate.google") || m.includes("bing"))
+    return "翻译服务网络错误：" + msg.slice(0, 100) + "\n请检查网络连接，或在设置中换一个翻译服务";
+  if (m.includes("permission") || m.includes("denied"))
+    return "权限不足：" + msg.slice(0, 100);
+  if (m.includes("exit 1") || m.includes("return code: 1"))
+    return "pdf2zh 执行失败（exit 1）。可能原因：PDF 损坏、翻译服务不可用、或缺少运行时依赖";
+  if (msg.length > 200) return msg.slice(0, 200) + "…";
+  return msg;
+}
+
 // ─── Menu registration (reader context menu) ──────────────────────────
 
 /**
@@ -418,12 +436,13 @@ export function registerPdf2zhMenu(): void {
               } catch { /* ignore */ }
             } catch (e: any) {
               Zotero.debug("[Leadero pdf2zh] failed: " + e);
-              const msg = e?.message || String(e);
+              const rawMsg = e?.message || String(e);
+              const friendly = friendlyPdf2zhError(rawMsg);
               try {
-                progress?.addDescription("失败: " + msg);
-                progress?.startCloseTimer?.(8000);
+                progress?.addDescription("✗ " + friendly);
+                progress?.startCloseTimer?.(10000);
               } catch { /* ignore */ }
-              (Zotero as any).alert?.("Translate & Split (pdf2zh)", "翻译分屏失败: " + msg);
+              (Zotero as any).alert?.("Translate & Split (pdf2zh)", friendly);
             }
           },
         });

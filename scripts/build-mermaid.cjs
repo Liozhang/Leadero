@@ -40,9 +40,34 @@ esbuild
   })
   .then(() => {
     const fs = require("fs");
-    const stats = fs.statSync(path.join(outDir, "mermaid-standalone.js"));
+    const outFile = path.join(outDir, "mermaid-standalone.js");
+
+    // Patch DOMPurify's sandbox stub return so mermaid works in Zotero's
+    // SpiderMonkey chrome context (no `window`). See scripts/fix-console.js
+    // for the full rationale — same regex/replacement, applied here because
+    // this script generates mermaid-standalone.js AFTER fix-console.js runs
+    // in the build chain.
+    const purifyPattern = /(return\s+)(\w+)(\.isSupported=!1,\2;)/g;
+    const purifyReplacement = (match, ret, v, rest) =>
+      ret + v + ".sanitize=" + v + ".sanitize||function(d){return d}," +
+      v + ".addHook=" + v + ".addHook||function(){}," +
+      v + ".removeHook=" + v + ".removeHook||function(){}," +
+      v + ".removeAllHooks=" + v + ".removeAllHooks||function(){}," +
+      v + rest;
+    let m = fs.readFileSync(outFile, "utf8");
+    let purifyPatched = 0;
+    m = m.replace(purifyPattern, (match, ret, v, rest) => {
+      purifyPatched++;
+      return purifyReplacement(match, ret, v, rest);
+    });
+    fs.writeFileSync(outFile, m, "utf8");
+
+    const stats = fs.statSync(outFile);
     const kb = (stats.size / 1024).toFixed(1);
-    console.log(`  ✓ mermaid-standalone.js built (${kb} KB)`);
+    const purifyNote = purifyPatched > 0
+      ? `, DOMPurify patched: ${purifyPatched} site)`
+      : ", ⚠ DOMPurify pattern not found)";
+    console.log(`  ✓ mermaid-standalone.js built (${kb} KB${purifyNote}`);
   })
   .catch(() => {
     console.error("  ✗ Failed to build mermaid-standalone.js");

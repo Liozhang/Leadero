@@ -42,24 +42,53 @@ content = content.replace(/this\.VirtualizedTable\s*=\s*_require\("components\/v
 content = content.replace(/this\.IntlProvider\s*=\s*_require\("react-intl"\)\.IntlProvider;?\s*/g, '');
 content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, '');
 
-// Fix DOMPurify v3 / mermaid v10.9.1 in Zotero sandbox
-// Problem: createDOMPurify() without args uses getGlobal() which returns null (no window in sandbox).
-//   Result: DOMPurify.isSupported = false, purify is a stub "(root3) => createDOMPurify(root3)".
-//   mermaid's sanitizeText$2 always calls purify.sanitize() for node labels regardless of securityLevel.
-//   The stub function .toString() leaks into SVG as node text.
-//   mermaid also calls purify.addHook() / removeAllHooks() for security configuration.
-// Fix: When DOMPurify can't initialize, replace purify with an object whose sanitize is an identity
-//   function, with no-op addHook / removeAllHooks / removeHook stubs.
-//   This is safe because securityLevel is set to "loose" in DiagramRenderer.ts.
-const purifyPattern = /purify = createDOMPurify\(\);/;
-if (purifyPattern.test(content)) {
-  content = content.replace(
-    purifyPattern,
-    'purify = createDOMPurify(); if (!purify.isSupported) { purify = { isSupported: false, version: purify.version, removed: [], sanitize: function(dirty) { return dirty; }, addHook: function() {}, removeHook: function() {}, removeAllHooks: function() {} }; } else { purify.sanitize = purify; }'
-  );
-  console.log('✓ DOMPurify v3/mermaid sandbox compatibility patched');
+// Fix DOMPurify v3 / mermaid v11 in Zotero sandbox.
+//
+// Background: mermaid bundles DOMPurify, whose createDOMPurify() factory calls
+// getGlobal() → `typeof window === 'undefined' ? null : window`. Zotero's
+// SpiderMonkey chrome-context sandbox has no `window`, so DOMPurify hits its
+// "Not running in a browser" branch and returns a bare stub object with
+// isSupported=false and NO sanitize/addHook methods. mermaid then calls
+// stub.sanitize(nodeLabel) / stub.addHook(...); the missing methods either
+// throw or — via .toString() — leak the factory source into the SVG as node
+// text.
+//
+// v10 patch targeted the assignment `purify = createDOMPurify();` and swapped
+// the whole value. mermaid v11 changed to `import DOMPurify from "dompurify"`,
+// so esbuild inlines createDOMPurify() and binds its *return value* to an
+// internal module variable (minified, name varies per build). There is no
+// stable assignment to replace. Instead we patch INSIDE the factory: locate
+// the sandbox stub return point — `return <VAR>.isSupported=!1,<VAR>;` (the
+// variable name is captured, not hard-coded) — and inject identity/no-op
+// methods on <VAR> right before it returns. The <VAR>.isSupported=!1 sentinel
+// is stable across minified builds (it's a property assignment, preserved by
+// esbuild), so this regex survives rebuilds even though <VAR> changes.
+//
+// Verified against mermaid 11.16.0 bundle: mermaid calls DOMPurify.sanitize
+// (7 sites) and DOMPurify.addHook (2 sites) — both covered by this patch.
+// Safe because securityLevel is "loose"/"strict" and mermaid's own label
+// text is already trusted input.
+//
+// Applies to leadero.js (the main addon bundle). The mermaid-standalone.js
+// bundle (used by the chat iframe) is patched separately by build-mermaid.cjs,
+// which runs AFTER this script and patches the file it just generated.
+const purifyPattern = /(return\s+)(\w+)(\.isSupported=!1,\2;)/g;
+const purifyReplacement = (match, ret, v, rest) =>
+  ret + v + '.sanitize=' + v + '.sanitize||function(d){return d},' +
+  v + '.addHook=' + v + '.addHook||function(){},' +
+  v + '.removeHook=' + v + '.removeHook||function(){},' +
+  v + '.removeAllHooks=' + v + '.removeAllHooks||function(){},' +
+  v + rest;
+const patchedCount = (content.match(purifyPattern) || []).length;
+content = content.replace(purifyPattern, (match, ret, v, rest) =>
+  purifyReplacement(match, ret, v, rest)
+);
+if (patchedCount > 0) {
+  console.log(`✓ DOMPurify v3/mermaid sandbox compatibility patched (leadero.js: ${patchedCount} site)`);
 } else {
-  console.log('⚠ DOMPurify patch pattern not found (mermaid may not be bundled)');
+  // Expected: mermaid lives in its own bundle (mermaid-standalone.js), patched
+  // by build-mermaid.cjs. leadero.js has no DOMPurify code — nothing to do here.
+  console.log('  ℹ DOMPurify not in leadero.js (mermaid is bundled separately — patched by build-mermaid.cjs)');
 }
 
 fs.writeFileSync(buildFile, content, 'utf8');

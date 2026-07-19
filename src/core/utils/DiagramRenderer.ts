@@ -128,7 +128,7 @@ export class DiagramRenderer {
   private async loadMermaid(doc: Document, win: Window): Promise<void> {
     const scriptUrls = [
       "chrome://leadero/content/scripts/mermaid-standalone.js",
-      "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js",
+      "https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.min.js",
     ];
 
     for (const url of scriptUrls) {

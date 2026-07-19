@@ -546,9 +546,9 @@
   --hub-legend-swatch-stroke: var(--stroke-edge); /* legend line sample border */
 
   /* ── Hub page background ── */
-  /* Hub page bg is fill-senary (deeper tier). Cards use --card-bg
-     (= material-sidepane, lightest) so they visually float. */
-  --hub-page-bg: var(--fill-senary);
+  /* 重设计后改用暖纸色（--hub-bg-page），让卡片（--hub-bg-elev）浮于暖纸之上，
+     维持学术/书籍质感。原 fill-senary 为中性灰，与暖纸体系不协调。 */
+  --hub-page-bg: var(--hub-bg-page);
 
   /* ── Hub warm-paper surfaces (重设计 mockup 引入；暖纸色调维持学术质感) ── */
   /* 仅 Hub 窗口内使用；不污染全局 --fill-* 体系。亮/暗双值见下方 dark 块。 */

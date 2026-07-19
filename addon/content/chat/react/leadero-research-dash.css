@@ -25,11 +25,11 @@
 }
 
 .leadero-root .research-dash-task:hover {
-  background: var(--accent-blue-bg);
+  background: var(--hub-bg-hover);
 }
 
 .leadero-root .research-dash-task.selected {
-  background: var(--accent-blue-soft);
+  background: var(--leadero-brand-bg);
 }
 
 .leadero-root .research-dash-task-status {
@@ -222,7 +222,7 @@
   border-bottom: 1px solid var(--card-border);
 }
 .leadero-root .research-flow-title { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); }
-.leadero-root .research-flow-percent { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--accent-caramel); }
+.leadero-root .research-flow-percent { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--leadero-brand); }
 .leadero-root .research-flow-body {
   padding: var(--space-4);
   display: flex; align-items: center; justify-content: center; gap: 0;
@@ -241,7 +241,7 @@
 }
 .leadero-root .research-phase-circle.completed { background: var(--accent-green); color: var(--text-on-accent); }
 .leadero-root .research-phase-circle.active {
-  background: var(--accent-caramel); color: var(--text-on-accent);
+  background: var(--leadero-brand); color: var(--text-on-accent);
   animation: research-phase-pulse 2s ease-in-out infinite;
 }
 .leadero-root .research-phase-circle.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
@@ -263,7 +263,7 @@
   font-size: var(--text-2xs); font-weight: var(--font-weight-bold);
 }
 .leadero-root .research-stage-number.completed { background: var(--accent-green); color: var(--text-on-accent); }
-.leadero-root .research-stage-number.active { background: var(--accent-caramel); color: var(--text-on-accent); }
+.leadero-root .research-stage-number.active { background: var(--leadero-brand); color: var(--text-on-accent); }
 .leadero-root .research-stage-number.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
 .leadero-root .research-stage-name { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
 .leadero-root .research-stage-desc { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: 1px; }
@@ -316,13 +316,15 @@
 
 /* ── Report Content ── */
 .leadero-root .research-dash-report-content {
-  background: var(--material-sidepane);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
   min-height: 120px;
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .research-dash-report-content h1 {
@@ -338,7 +340,7 @@
   font-family: var(--font-display);
   margin: var(--space-4) 0 var(--space-2) 0;
   padding-left: var(--space-2);
-  background: var(--accent-caramel-bg);
+  background: var(--leadero-brand-bg);
 }
 
 .leadero-root .research-dash-report-content h3 {
@@ -442,7 +444,7 @@
 .leadero-root .research-dash-empty-start-btn { margin-top: var(--space-4); }
 
 /* ── TintedIcon 状态 variants(Research TaskCard 四态 + pending) ── */
-.leadero-root .leadero-tinted-icon-running { background: var(--accent-caramel-bg); color: var(--accent-caramel); }
+.leadero-root .leadero-tinted-icon-running { background: var(--leadero-brand-bg); color: var(--leadero-brand); }
 .leadero-root .leadero-tinted-icon-completed { background: var(--accent-green-bg); color: var(--accent-green); }
 .leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red); }
 .leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }

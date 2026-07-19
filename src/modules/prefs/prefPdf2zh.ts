@@ -157,11 +157,41 @@ function bindInstallButton(doc: Document) {
       }
       (progress as any).startCloseTimer?.(5000);
     } catch (e: any) {
-      progress.addDescription("✗ 失败: " + (e?.message || e));
-      (progress as any).startCloseTimer?.(8000);
-      showStatus(doc, `✗ ${e?.message || e}`, false);
+      const rawMsg = e?.message || String(e);
+      const friendly = friendlyError(rawMsg);
+      progress.addDescription("✗ " + friendly);
+      (progress as any).startCloseTimer?.(10000);
+      showStatus(doc, `✗ ${friendly}`, false);
+      // Also show an alert dialog for critical errors
+      if (friendly.includes("网络") || friendly.includes("Python") || friendly.includes("未找到")) {
+        (Zotero as any).alert?.("Leadero 安装失败", friendly);
+      }
     }
   });
+}
+
+/**
+ * Convert raw error messages to user-friendly Chinese explanations.
+ */
+function friendlyError(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes("network") || m.includes("timeout") || m.includes("timed out") ||
+      m.includes("连接至服务器") || m.includes("econnreset") || m.includes("socket"))
+    return "网络错误：无法连接到下载服务器。请检查网络连接后重试。\n（可能需要科学上网访问 GitHub）";
+  if (m.includes("not found") || m.includes("enoent") || m.includes("未找到") ||
+      m.includes("does not exist") || m.includes("not a directory"))
+    return "文件未找到：" + msg.slice(0, 100);
+  if (m.includes("python") || m.includes("venv") || m.includes("pip"))
+    return "Python 环境错误：" + msg.slice(0, 150) + "\n请确保已安装 Python 3.10+ 并在 PATH 中";
+  if (m.includes("permission") || m.includes("denied") || m.includes("access"))
+    return "权限不足：" + msg.slice(0, 100) + "\n请尝试以管理员身份运行 Zotero";
+  if (m.includes("disk") || m.includes("space") || m.includes("磁盘"))
+    return "磁盘空间不足，需要至少 1GB 可用空间";
+  if (m.includes("checksum") || m.includes("sha") || m.includes("corrupt"))
+    return "下载文件损坏，请重试";
+  if (msg.length > 200)
+    return msg.slice(0, 200) + "…";
+  return msg;
 }
 
 function bindTestButton(doc: Document) {

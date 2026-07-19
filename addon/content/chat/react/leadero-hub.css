@@ -227,8 +227,8 @@
 }
 
 .leadero-root .hub-graph-nav-item.active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -246,7 +246,7 @@
   min-height: 0;
   position: relative;
   overflow: hidden;
-  background: var(--card-bg);
+  background: var(--hub-bg-elev);
 }
 
 /* Canvas 容器：撑满父区，承载 svg + zoom + tooltip */
@@ -290,9 +290,9 @@
   font-size: var(--text-3xs);
   font-weight: var(--font-weight-medium);
   fill: var(--fill-primary);
-  /* 描边用画布背景色（material-sidepane），paint-order=stroke 让描边在文字
+  /* 描边用画布背景色（hub-bg-elev），paint-order=stroke 让描边在文字
      下方，形成与背景同色的 halo，文字在边线/节点上仍可读。 */
-  stroke: var(--material-sidepane);
+  stroke: var(--hub-bg-elev);
   stroke-width: var(--stroke-label);
   paint-order: stroke;
   stroke-linejoin: round;
@@ -380,7 +380,7 @@
   gap: var(--space-2);
   color: var(--fill-tertiary);
   font-size: var(--text-base);
-  background: var(--card-bg);
+  background: var(--hub-bg-elev);
 }
 
 /* Empty 状态：绝对居中，实底背景 + z-index 防止 SVG 透出 */
@@ -391,7 +391,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--card-bg);
+  background: var(--hub-bg-elev);
 }
 
 /* 图层加载失败提示：工具栏下方，可堆叠多个 ErrorBanner */
@@ -427,8 +427,10 @@
 
 .leadero-root .hub-graph-detail-label {
   color: var(--fill-primary);
+  font-family: var(--font-display);
   font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
   line-height: var(--leading-normal);
   /* 长标签换行不溢出 */
   word-break: break-word;
@@ -587,24 +589,40 @@
 }
 
 .leadero-root .hub-research-method-card.active {
-  border-color: var(--accent-blue);
-  background: var(--accent-blue-bg);
+  border-color: var(--leadero-brand);
+  background: var(--leadero-brand-bg);
   box-shadow: var(--shadow-md);
 }
 
-/* P3b 占位卡（未启用方法）：禁用态，降透明 + 禁用光标 */
-.leadero-root .hub-research-method-card.p3b {
+/* 未启用方法卡（Coming soon）：禁用态，降透明 + 禁用光标 */
+.leadero-root .hub-research-method-card.is-disabled {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 
-.leadero-root .hub-research-method-card.p3b:hover {
+.leadero-root .hub-research-method-card.is-disabled:hover {
   border-color: var(--card-border);
+  box-shadow: none;
+}
+
+/* "Coming soon" 徽标：中性 pill */
+.leadero-root .hub-research-method-badge {
+  align-self: flex-start;
+  margin-top: var(--space-1-5);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--fill-tertiary);
+  background: var(--fill-quinary);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-pill);
 }
 
 .leadero-root .hub-research-method-name {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
   max-width: 100%;
   overflow: hidden;
@@ -931,7 +949,7 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  color: var(--accent-blue);
+  color: var(--leadero-brand);
 }
 
 /* ==================== Responsive ==================== */
@@ -967,8 +985,8 @@
 }
 /* 有过滤生效时高亮，给用户可见反馈 */
 .leadero-root .hub-graph-filter-btn.has-filter {
-  background: var(--card-bg);
-  color: var(--accent-blue);
+  background: var(--hub-bg-elev);
+  color: var(--leadero-brand);
 }
 .leadero-root .hub-graph-filter-btn svg {
   width: var(--icon-base);
@@ -988,7 +1006,7 @@
   max-width: calc(100% - var(--space-4));
   padding: var(--space-1) var(--space-1-5);
   /* 实底卡片背景 + 阴影，文字保持实色可读 */
-  background: var(--card-bg);
+  background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);

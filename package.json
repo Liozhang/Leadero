@@ -33,7 +33,7 @@
     "release": "zotero-plugin release",
     "test": "zotero-plugin test --exit-on-finish",
     "test:unit": "vitest run",
-    "test:patched": "zotero-plugin build --dev && node scripts/fix-ort-wasm.js && zotero-plugin test --skip-build --exit-on-finish"
+    "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.7",
@@ -46,11 +46,12 @@
     "ai": "^7.0.14",
     "d3-force": "^3.0.0",
     "docx": "^9.6.1",
+    "dompurify": "^3.4.12",
     "jotai": "^2.19.1",
     "katex": "^0.16.9",
     "marked": "^17.0.5",
     "marked-katex-extension": "^5.1.10",
-    "mermaid": "^10.9.1",
+    "mermaid": "^11.16.0",
     "onnxruntime-web": "^1.27.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284",

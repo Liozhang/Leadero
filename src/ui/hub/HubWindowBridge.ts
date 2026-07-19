@@ -206,6 +206,52 @@ export class HubWindowBridge extends BaseWindowBridge {
       }
 
       switch (method) {
+        case 'hub.getHomeStats': {
+          // Home 仪表盘聚合统计。并行拉取各数据源，返回真实计数字段。
+          // stale 计算复用 FollowingPane 的 freqToDays 逻辑（daily=1/7days=7/
+          // monthly=30/3months=90，manual 不判），避免前后端判定不一致。
+          const [brainStats, sessions, domains] = await Promise.all([
+            (await import('../../core/brain/AcademicBrainStore')).default
+              .getStats().catch(() => null),
+            ppListSessions('research-task').catch(() => []),
+            (await import('../../core/discovery/DomainEntityStore')).default
+              .listDomains().catch(() => []),
+          ]);
+          const activeResearchRuns = (sessions as any[]).filter(
+            s => s?.status === 'planning' || s?.status === 'executing',
+          ).length;
+          // 内联 freqToDays（与 FollowingPane 保持一致）
+          const freqDays = (freq?: string): number | null => {
+            switch (freq) {
+              case 'daily': return 1;
+              case '7days': return 7;
+              case 'monthly': return 30;
+              case '3months': return 90;
+              default: return null;
+            }
+          };
+          let staleDomainsCount = 0;
+          for (const d of domains as any[]) {
+            try {
+              const cfg = d.config ? JSON.parse(d.config) : {};
+              if (!cfg.cronEnabled || !d.last_mining_at || !cfg.followFrequency) continue;
+              const fd = freqDays(cfg.followFrequency);
+              if (fd == null) continue;
+              const daysSince = Math.max(0, Math.floor((Date.now() - d.last_mining_at) / 86_400_000));
+              if (daysSince > fd) staleDomainsCount++;
+            } catch { /* skip malformed config */ }
+          }
+          result = {
+            totalPapers: (brainStats as any)?.totalLibraryItems ?? 0,
+            totalConcepts: (brainStats as any)?.totalKnowledge ?? 0,
+            recentNewConcepts: (brainStats as any)?.recentNew ?? 0,
+            processedThisWeek: (brainStats as any)?.processedThisWeek ?? 0,
+            activeResearchRuns,
+            trackedDomainsCount: (domains as any[]).length,
+            staleDomainsCount,
+          };
+          break;
+        }
         case 'brain.getNetwork': {
           if (payload?.sinceDays != null) {
             const { default: store } = await import('../../core/brain/AcademicBrainStore');

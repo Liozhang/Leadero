@@ -122,3 +122,99 @@
 .leadero-root .hub-home-qa-label {
   flex: 1;
 }
+
+/* ---- 统计卡 ---- */
+.leadero-root .hub-home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+.leadero-root .hub-home-stat {
+  padding: var(--space-3) var(--space-4);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.leadero-root .hub-home-stat-label {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-bold);
+}
+.leadero-root .hub-home-stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  margin-top: var(--space-1);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-home-stat.is-loading {
+  opacity: var(--opacity-loading);
+}
+
+/* ---- 骨架条（加载占位） ---- */
+.leadero-root .hub-home-skeleton-bar {
+  height: 24px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--fill-quinary) 0%,
+    var(--fill-quarternary) 50%,
+    var(--fill-quinary) 100%
+  );
+  background-size: 200% 100%;
+  animation: hub-home-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes hub-home-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ---- Today's focus 列表 ---- */
+.leadero-root .hub-home-focus-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .hub-home-focus-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2-5) var(--space-3);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.leadero-root .hub-home-focus-item:hover {
+  background: var(--hub-bg-hover);
+}
+.leadero-root .hub-home-focus-item.tone-warning { border-left-color: var(--accent-yellow); }
+.leadero-root .hub-home-focus-item.tone-info    { border-left-color: var(--accent-blue); }
+.leadero-root .hub-home-focus-item.tone-success { border-left-color: var(--accent-green); }
+.leadero-root .hub-home-focus-count {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  min-width: 32px;
+  color: var(--fill-primary);
+}
+.leadero-root .hub-home-focus-label {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+}
+
+/* ---- 响应式：统计卡窄屏 2 列 ---- */
+@media (max-width: 768px) {
+  .leadero-root .hub-home-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+

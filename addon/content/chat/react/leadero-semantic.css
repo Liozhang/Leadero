@@ -58,8 +58,8 @@
 }
 
 .leadero-root .semantic-mode-btn.is-active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -198,13 +198,14 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   cursor: pointer;
-  background: var(--fill-senary);
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  background: var(--hub-bg-elev);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
 .leadero-root .semantic-result-item:hover {
-  background-color: var(--accent-blue-bg);
+  background-color: var(--hub-bg-hover);
   box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .leadero-root .semantic-result-main {
@@ -265,8 +266,11 @@
   flex-direction: column;
   gap: var(--space-1-5);
   padding: var(--space-4);
-  background: var(--accent-blue-bg);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-left: 3px solid var(--leadero-brand);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .semantic-onboarding-title {
