@@ -1,0 +1,245 @@
+/*
+ * leadero-hub-sidenav.css
+ * Hub 全局左导航 + 顶栏样式（重设计）。
+ *
+ * 取代旧顶部 tab（leadero-hub.css 的 .hub-functabs）。垂直导航按工作流分 4 组，
+ * 顶部品牌区用 --gradient-brand（克制使用），窄窗口折叠为图标条。
+ *
+ * 顶栏（.hub-topbar）用 --hub-backdrop-frost 毛玻璃（克制使用，仅此处）。
+ *
+ * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 强制）。
+ * 所有颜色/间距/字号用 var(--xxx)，无硬编码。
+ */
+
+/* ==================== Side Navigation ==================== */
+.leadero-root .hub-sidenav {
+  width: var(--hub-nav-width);
+  background: var(--gradient-hub-shell);
+  border-right: 1px solid var(--fill-quinary);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3-5) var(--space-2-5) var(--space-2-5);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* ---- 品牌区 ---- */
+.leadero-root .hub-sidenav-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-1-5) var(--space-2-5) var(--space-3-5);
+  border-bottom: 1px solid var(--fill-quinary);
+  margin-bottom: var(--space-2-5);
+}
+.leadero-root .hub-sidenav-brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--gradient-brand);
+  display: grid;
+  place-items: center;
+  color: var(--fill-primary);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-md);
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+.leadero-root .hub-sidenav-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--leading-tight);
+}
+.leadero-root .hub-sidenav-brand-name {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+.leadero-root .hub-sidenav-brand-sub {
+  font-size: var(--text-3xs);
+  color: var(--fill-secondary);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+  margin-top: 1px;
+}
+
+/* ---- 分组 ---- */
+.leadero-root .hub-sidenav-group {
+  margin-bottom: var(--space-2);
+}
+.leadero-root .hub-sidenav-group-label {
+  font-size: var(--text-3xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-bold);
+  padding: var(--space-1-5) var(--space-3) var(--space-1);
+}
+
+/* ---- 导航项 ---- */
+.leadero-root .hub-sidenav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  transition: background var(--transition-fast), color var(--transition-fast);
+  position: relative;
+  text-align: left;
+}
+.leadero-root .hub-sidenav-item:hover {
+  background: var(--hub-bg-hover);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-sidenav-item:focus-visible {
+  outline: 2px solid var(--leadero-brand);
+  outline-offset: -2px;
+}
+.leadero-root .hub-sidenav-item.is-active {
+  background: var(--hub-bg-elev);
+  color: var(--leadero-brand);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-sm);
+}
+/* 选中态左侧品牌条 */
+.leadero-root .hub-sidenav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-2-5) * -1);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--hub-nav-item-active-bar);
+  height: 18px;
+  background: var(--leadero-brand);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.leadero-root .hub-sidenav-item-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  stroke-width: 1.7;
+}
+.leadero-root .hub-sidenav-item-label {
+  flex: 1;
+}
+
+/* ---- 右侧 badge（预留给后续：未读计数等；P0 暂未使用） ---- */
+.leadero-root .hub-sidenav-item-badge {
+  font-size: var(--text-3xs);
+  padding: 1px var(--space-1-5);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-bold);
+}
+.leadero-root .hub-sidenav-item-badge.tone-brand {
+  background: var(--leadero-brand);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-sidenav-item-badge.tone-muted {
+  background: var(--fill-quinary);
+  color: var(--fill-tertiary);
+}
+
+/* ==================== Top Bar ==================== */
+.leadero-root .hub-topbar {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+  border-bottom: 1px solid var(--fill-quinary);
+  /* 毛玻璃：叠在半透明底色上营造悬浮感。用 rgba 不依赖 color-mix
+     （Zotero Gecko 版本兼容性更稳）。 */
+  background: var(--hub-bg-elev);
+  backdrop-filter: var(--hub-backdrop-frost);
+  -webkit-backdrop-filter: var(--hub-backdrop-frost);
+  flex-shrink: 0;
+}
+
+/* ---- 面包屑 ---- */
+.leadero-root .hub-topbar-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .hub-topbar-crumb-root {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-topbar-crumb-sep {
+  color: var(--fill-quaternary);
+}
+.leadero-root .hub-topbar-crumb-current {
+  color: var(--fill-secondary);
+}
+
+/* ---- 搜索占位（P0：点击跳转 search） ---- */
+.leadero-root .hub-topbar-search {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-2-5);
+  width: 260px;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .hub-topbar-search:hover {
+  border-color: var(--fill-quaternary);
+}
+.leadero-root .hub-topbar-search:focus-visible {
+  outline: none;
+  border-color: var(--leadero-brand);
+  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+}
+.leadero-root .hub-topbar-search-icon {
+  flex-shrink: 0;
+  opacity: var(--opacity-secondary);
+}
+.leadero-root .hub-topbar-search-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== 响应式：窄窗口折叠 ==================== */
+@media (max-width: 768px) {
+  .leadero-root .hub-sidenav {
+    width: var(--hub-nav-collapsed-width);
+    padding: var(--space-3-5) var(--space-1-5);
+  }
+  .leadero-root .hub-sidenav-brand-text,
+  .leadero-root .hub-sidenav-group-label,
+  .leadero-root .hub-sidenav-item-label,
+  .leadero-root .hub-sidenav-item-badge {
+    display: none;
+  }
+  .leadero-root .hub-sidenav-brand {
+    justify-content: center;
+    padding: var(--space-1-5) 0 var(--space-3-5);
+  }
+  .leadero-root .hub-sidenav-item {
+    justify-content: center;
+    padding: var(--space-1-5);
+  }
+  .leadero-root .hub-sidenav-item.is-active::before {
+    left: calc(var(--space-1-5) * -1);
+  }
+  .leadero-root .hub-topbar-search {
+    width: auto;
+    flex: 1;
+    max-width: 260px;
+  }
+}

@@ -87,7 +87,7 @@
     "webpack-cli": "^7.0.2",
     "world-atlas": "^2.0.2",
     "xlsx": "^0.18.5",
-    "zotero-plugin-scaffold": "^0.8.5",
+    "zotero-plugin-scaffold": "^0.8.7",
     "zotero-types": "^4.0.5"
   },
   "prettier": {

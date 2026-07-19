@@ -193,6 +193,14 @@ async function execCommand(
   const stderrFile = tmpDir.clone();
   stderrFile.append(`leadero-py-${ts}-err.txt`);
 
+  // Write exec info to diag file for debugging
+  try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-detail.txt",
+    "wrapperExe=" + (isWin ? "cmd.exe" : "/bin/sh") + "\n" +
+    "exePath=" + normExePath + "\n" +
+    "args=" + JSON.stringify(normArgs).slice(0, 500) + "\n" +
+    "stdout=" + stdoutFile.path + "\n" +
+    "stderr=" + stderrFile.path + "\n"); } catch {}
+
   // Build wrapper command (redirect to temp files, set env vars on Windows)
   let wrapperExe: any;
   let wrapperArgs: string[];
@@ -201,15 +209,17 @@ async function execCommand(
     "platform=" + Zotero.platform + " isWin=" + isWin + " exePath=" + normExePath + "\n"); } catch {}
 
   if (isWin) {
-    // Use cmd.exe to redirect + set env vars
-    const envSets = opts.env
-      ? Object.entries(opts.env).map(([k, v]) => `set "${k}=${v}"`).join(" && ")
-      : "";
-    const cmd = `${envSets ? envSets + " && " : ""}"${normExePath}" ${normArgs.map((a) => `"${a}"`).join(" ")} > "${stdoutFile.path}" 2> "${stderrFile.path}"`;
-    const comspec = (Cc["@mozilla.org/environment;1"]
-      ?.getService?.(Ci.nsIEnvironment)?.get?.("ComSpec")) || "C:\\Windows\\System32\\cmd.exe";
-    wrapperExe = comspec;
-    wrapperArgs = ["/c", cmd];
+    // Direct execution of pdf2zh.exe via nsIProcess (no cmd.exe wrapper).
+    // PyStand reads its runtime relative to the exe's directory, not cwd.
+    // We set the exe itself as wrapperExe and pass args directly.
+    // stdout/stderr won't be captured via redirect — pdf2zh outputs progress
+    // to console which we can't intercept. For error diagnosis, the exit code
+    // is sufficient. For translation, the output PDF file is the real result.
+    wrapperExe = normExePath;
+    wrapperArgs = [...normArgs];
+    // Write a marker file to know we're in direct mode
+    try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-mode.txt",
+      "DIRECT mode: exe=" + normExePath + " args=" + JSON.stringify(normArgs).slice(0, 300)); } catch {}
   } else {
     // Use /bin/sh
     const envPrefix = opts.env
@@ -225,21 +235,13 @@ async function execCommand(
   const wrapperPath = typeof wrapperExe === "string" ? wrapperExe : (wrapperExe?.path || "");
   const normalizedWrapper = normalizePath(wrapperPath);
 
-  // On Windows, use nsIFile for cmd.exe. On other platforms (or if wrapper is a
-  // non-absolute path like /bin/sh which doesn't exist on Windows), use Zotero's
-  // process utility or fall back to nsIProcess.init with nsIFile.
-  let procFile: any;
-  if (isWin) {
-    procFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-    procFile.initWithPath(normalizedWrapper);
-  } else {
-    procFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-    procFile.initWithPath(normalizedWrapper);
-  }
+  // nsIProcess needs an nsIFile for the executable
+  const procFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  procFile.initWithPath(normalizedWrapper);
 
   const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
   proc.init(procFile);
-  if (isWin) (proc as any).startHidden = true;
+  // Don't use startHidden — it can cause PyStand/cmd.exe to not run properly
 
   return new Promise<ExecResult>((resolve) => {
     let settled = false;
@@ -251,6 +253,9 @@ async function execCommand(
         IOUtils.readUTF8(stdoutFile.path).catch(() => ""),
         IOUtils.readUTF8(stderrFile.path).catch(() => ""),
       ]).then(([stdout, stderr]) => {
+        // Write output to diag for debugging
+        try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-output.txt",
+          "exitCode=" + (result.exitCode ?? -1) + "\n---STDOUT---\n" + (stdout || "(empty)") + "\n---STDERR---\n" + (stderr || "(empty)") + "\n"); } catch {}
         // Cleanup temp files
         IOUtils.remove(stdoutFile.path).catch(() => {});
         IOUtils.remove(stderrFile.path).catch(() => {});

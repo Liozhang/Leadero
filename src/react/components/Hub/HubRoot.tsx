@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { HubFunc } from './hubTypes';
 import { HUB_FUNCS } from './hubTypes';
-import { HubTopTabs } from './HubTopTabs';
+import { HubSideNav } from './HubSideNav';
+import { HubTopBar } from './HubTopBar';
 import { HubSidebar } from './HubSidebar';
 import { HubMainArea } from './HubMainArea';
 import { ResearchHubProvider } from './research/ResearchHubContext';
 import { getBridge } from '../../utils/bridge';
 
 export function HubRoot(): React.ReactElement {
-  // 默认落地 search：搜索对新老用户都有价值、不依赖前置数据（graph 需 brain 提取、
-  // research 的 MethodSelector 首屏多为 disabled），落地即可用。且与 ShortcutManager
-  // 快捷键打开 Hub 后切到 search 的行为一致。
-  const [func, setFunc] = useState<HubFunc>('search');
+  // 默认落地 home：仪表盘对新老用户都有全局概览价值，比直接进 search 更友好。
+  // （重设计前落地 search；详见 plan 决策回执。）
+  const [func, setFunc] = useState<HubFunc>('home');
   // research seed：跨 func 跳转时携带的预填数据（如 graph 节点 → research 表单）。
   // 传给 ResearchPane 后立即清空，避免下次手动进 research 仍带着旧 seed。
   const [researchSeed, setResearchSeed] = useState<string | null>(null);
@@ -38,17 +38,20 @@ export function HubRoot(): React.ReactElement {
 
   return (
     <ResearchHubProvider>
-      <div className="hub-window leadero-root">
-        <HubTopTabs active={func} onChange={setFunc} />
-        <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
-          <HubSidebar pane={cfg.sidebar} />
-          <HubMainArea
-            func={func}
-            onSwitchFunc={handleSwitchFunc}
-            researchSeed={func === 'research' ? researchSeed : null}
-            onConsumeSeed={() => setResearchSeed(null)}
-          />
-        </div>
+      <div className="hub-window hub-window--sidenav leadero-root">
+        <HubSideNav active={func} onChange={handleSwitchFunc} />
+        <main className="hub-main-wrap">
+          <HubTopBar func={func} onSearchClick={handleSwitchFunc} />
+          <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
+            <HubSidebar pane={cfg.sidebar} />
+            <HubMainArea
+              func={func}
+              onSwitchFunc={handleSwitchFunc}
+              researchSeed={func === 'research' ? researchSeed : null}
+              onConsumeSeed={() => setResearchSeed(null)}
+            />
+          </div>
+        </main>
       </div>
     </ResearchHubProvider>
   );

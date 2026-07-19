@@ -6,6 +6,7 @@ import { ResearchPane } from './research/ResearchPane';
 import { UsageDashboard } from '../Usage/UsageDashboard';
 import { FollowingPane } from './FollowingPane';
 import { BrainPane } from './BrainPane';
+import { HomePane } from './HomePane';
 import ErrorBoundary from '../ui/ErrorBoundary';
 
 export function HubMainArea({
@@ -52,6 +53,7 @@ export function HubMainArea({
   return (
     <main className="hub-main">
       <div className="hub-content">
+        {mounted.has('home') && slot(func === 'home', <HomePane isActive={func === 'home'} onSwitchFunc={onSwitchFunc} />)}
         {mounted.has('graph') && slot(func === 'graph', <GraphPane onSwitchFunc={onSwitchFunc} isActive={func === 'graph'} />)}
         {mounted.has('search') && slot(func === 'search', <SearchPane />)}
         {mounted.has('research') && slot(func === 'research', <ResearchPane isActive={func === 'research'} seed={researchSeed} onConsumeSeed={onConsumeSeed} />)}

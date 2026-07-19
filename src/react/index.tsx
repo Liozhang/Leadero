@@ -52,6 +52,8 @@ import journalSearchCss from '../../addon/content/chat/react/leadero-journal-sea
 import taskCardCss from '../../addon/content/chat/react/leadero-task-card.css';
 import taskListPanelCss from '../../addon/content/chat/react/leadero-task-list-panel.css';
 import leaderoHubCss from '../../addon/content/chat/react/leadero-hub.css';
+import leaderoHubSidenavCss from '../../addon/content/chat/react/leadero-hub-sidenav.css';
+import leaderoHubHomeCss from '../../addon/content/chat/react/leadero-hub-home.css';
 import markdownCss from '../../addon/content/css/markdown.css';
 import githubCss from '../../addon/content/css/themes/github.css';
 
@@ -77,7 +79,7 @@ try {
     trackingDashboardCss, semanticDashboardCss, literatureSearchCss, journalSearchCss,
     markdownCss, githubCss,
     taskCardCss, taskListPanelCss,
-    leaderoHubCss,
+    leaderoHubCss, leaderoHubSidenavCss, leaderoHubHomeCss,
   );
 } catch { /* non-critical */ }
 

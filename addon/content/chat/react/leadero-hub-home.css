@@ -1,0 +1,119 @@
+/*
+ * leadero-hub-home.css
+ * Hub Home 仪表盘样式（重设计）。
+ *
+ * 阶段 2（当前）：hero 欢迎区（含 --gradient-hero-glow 克制光晕）+ 快捷操作。
+ * 统计卡 / Today's focus 留待阶段 4 接入 hub.getHomeStats RPC 后补齐
+ * （数据就绪前不造假数字）。
+ *
+ * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 强制）。
+ */
+
+.leadero-root .hub-home-pane {
+  flex: 1;
+  min-width: 0;
+  padding: var(--hub-content-pad);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ---- Hero 欢迎区 ---- */
+.leadero-root .hub-home-hero {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-6) var(--space-6);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+/* hero 光晕：右上角径向品牌色渐变，克制装饰 */
+.leadero-root .hub-home-hero-glow {
+  position: absolute;
+  right: -30px;
+  top: -30px;
+  width: 160px;
+  height: 160px;
+  background: var(--gradient-hero-glow);
+  pointer-events: none;
+}
+.leadero-root .hub-home-title {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--space-1-5);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-home-sub {
+  position: relative;
+  margin: 0;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  max-width: 480px;
+}
+
+/* ---- Section ---- */
+.leadero-root .hub-home-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .hub-home-section-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  margin: 0;
+  color: var(--fill-primary);
+}
+
+/* ---- 快捷操作 ---- */
+.leadero-root .hub-home-quickactions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.leadero-root .hub-home-qa {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-2-5) var(--space-3);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+  transition: border-color var(--transition-fast),
+              background var(--transition-fast),
+              color var(--transition-fast),
+              transform var(--transition-fast);
+  text-align: left;
+}
+.leadero-root .hub-home-qa:hover {
+  border-color: var(--leadero-brand-light);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
+  transform: translateY(-1px);
+}
+.leadero-root .hub-home-qa:focus-visible {
+  outline: 2px solid var(--leadero-brand);
+  outline-offset: 2px;
+}
+.leadero-root .hub-home-qa-icon {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+  border-radius: var(--radius-md);
+  background: var(--leadero-brand);
+  color: var(--fill-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.leadero-root .hub-home-qa-label {
+  flex: 1;
+}

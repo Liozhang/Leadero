@@ -33,6 +33,26 @@
   position: relative;
 }
 
+/* ---- 重设计：全局左导航布局（grid: nav + main-wrap） ---- */
+.leadero-root .hub-window--sidenav {
+  display: grid;
+  grid-template-columns: var(--hub-nav-width) 1fr;
+  flex-direction: row;
+}
+
+/* 主区包裹：顶栏 + body 垂直堆叠 */
+.leadero-root .hub-main-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 窄窗口折叠左导航为图标条（<768px） */
+.leadero-root .hub-window--sidenav:has(.hub-sidenav.is-collapsed) {
+  grid-template-columns: var(--hub-nav-collapsed-width) 1fr;
+}
+
 /* ==================== Tab Component (shared base) ==================== */
 /* All Hub tabs now use the shared TabBar component (leadero-shared.css).
    Container class overrides (hub-brain-tabs, hub-search-tabs, etc.) only

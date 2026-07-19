@@ -21,6 +21,7 @@
   --color-green-500:#22c55e;
   --color-amber-500:#f59e0b;
   --color-brand:    #b5343a;
+  --color-brand-deep: #8d2730;   /* gradient 终点：品牌实色加深，用于强调元素的渐变 */
   --color-caramel:  #b45309;
   /* graph level primitives */
   --color-level-L1: #dc2626;
@@ -548,6 +549,28 @@
   /* Hub page bg is fill-senary (deeper tier). Cards use --card-bg
      (= material-sidepane, lightest) so they visually float. */
   --hub-page-bg: var(--fill-senary);
+
+  /* ── Hub warm-paper surfaces (重设计 mockup 引入；暖纸色调维持学术质感) ── */
+  /* 仅 Hub 窗口内使用；不污染全局 --fill-* 体系。亮/暗双值见下方 dark 块。 */
+  --hub-bg-page: #f6f4ee;        /* 主页面暖纸背景 */
+  --hub-bg-shell: #efece4;       /* app 外壳（导航栏底色用 --gradient-hub-shell） */
+  --hub-bg-elev: #fbfaf6;        /* 卡片 / 浮层 */
+  --hub-bg-hover: rgba(40, 35, 28, 0.05);   /* 列表/按钮 hover 叠层 */
+  --hub-bg-active: rgba(181, 52, 58, 0.07); /* 导航选中态叠层 */
+
+  /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
+  --gradient-brand: linear-gradient(135deg, var(--leadero-brand) 0%, var(--color-brand-deep) 100%);
+  --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-page) 100%);
+  --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-bg) 0%, transparent 70%);
+
+  /* ── Hub backdrop frost（仅顶栏毛玻璃，克制使用） ── */
+  --hub-backdrop-frost: blur(8px) saturate(140%);
+
+  /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
+  --hub-nav-width: 240px;            /* 展开态宽度 */
+  --hub-nav-collapsed-width: 56px;   /* 窄窗口折叠态（仅图标） */
+  --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
+  --hub-content-pad: var(--space-6); /* 主内容区内边距 */
 }
 
 /* ==================== Window Sizing ==================== */
@@ -630,5 +653,16 @@
     --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
     --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
+
+    /* ── Hub warm-paper surfaces (dark variants；暖暗维持纸感) ── */
+    --hub-bg-page: #1c1a17;
+    --hub-bg-shell: #16140f;
+    --hub-bg-elev: #24211c;
+    --hub-bg-hover: rgba(255, 255, 255, 0.05);
+    --hub-bg-active: rgba(181, 52, 58, 0.16);
+    /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
+    --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
+    --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
+    --hub-backdrop-frost: blur(8px) saturate(120%);
   }
 }

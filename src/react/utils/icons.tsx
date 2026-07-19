@@ -32,6 +32,7 @@ const Svg: React.FC<SvgProps> = ({ size = 16, color, className, style, ...rest }
 
 // --- Individual icon components (React JSX, XUL-safe) ---
 
+export const HomeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M3 9.5 12 3l9 6.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></Svg>;
 export const MessageIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4z"/><path d="m3 7 4 3"/></Svg>;
 export const SendIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z"/></Svg>;
 export const UserIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="7" r="4"/><path d="M5.5 21a9 9 0 0 1 13-5.5A6.5 6.5 0 0 1 18 10.5a1 1 0 0 1-1 1 8.5 8.5 0 0 1-7.5 5 8.5 8.5 0 0 1-4.5-9.5Z"/></Svg>;

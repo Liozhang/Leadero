@@ -68,8 +68,11 @@ export async function translatePdfWithPdf2zh(
   opts: TranslateOptions,
 ): Promise<TranslateResult> {
   const IOUtils = (globalThis as any).IOUtils;
-  // Use simple path join (PathUtils.join can fail on some paths in SpiderMonkey)
-  const joinPath = (...parts: string[]): string => parts.join("/").replace(/\/+/g, "/");
+  // On Windows IOUtils.exists needs backslash paths
+  const isWin = Zotero.platform === "win32" || Zotero.isWin ||
+    (typeof navigator !== "undefined" && navigator.platform?.startsWith("Win"));
+  const sep = isWin ? "\\" : "/";
+  const joinPath = (...parts: string[]): string => parts.join(sep);
 
   // Resolve pdf2zh executable (standalone binary preferred over venv)
   const exeInfo = await getPdf2zhExe();
@@ -104,11 +107,11 @@ export async function translatePdfWithPdf2zh(
     .split("/")
     .pop()!
     .replace(/\.pdf$/i, "");
-  const inputDir = opts.inputPdfPath.replace(/[\\/]/g, "/").split("/").slice(0, -1).join("/") || ".";
+  const inputDir = opts.inputPdfPath.replace(/\//g, "\\").split("\\").slice(0, -1).join("\\") || ".";
   // Try multiple possible output names (1.7.x: *-{lang}.pdf, newer: *-mono.pdf/*-dual.pdf)
   const possibleOutputs = [
-    joinPath(inputDir, `${basename}-${opts.langOut}.pdf`),
-    joinPath(inputDir, `${basename}-mono.pdf`),
+    joinPath(inputDir.replace(/\\/g, "\\"), `${basename}-${opts.langOut}.pdf`),
+    joinPath(inputDir.replace(/\\/g, "\\"), `${basename}-mono.pdf`),
     joinPath(opts.outputDir, `${basename}-${opts.langOut}.pdf`),
     joinPath(opts.outputDir, `${basename}-mono.pdf`),
   ];
@@ -193,8 +196,8 @@ export async function translatePdfWithPdf2zh(
 
     // dualPdfPath: try to find, fall back to mono
     const dualCandidates = [
-      joinPath(inputDir, `${basename}-dual.pdf`),
-      joinPath(inputDir, `${basename}-${opts.langIn}.pdf`),
+      joinPath(inputDir.replace(/\\/g, "\\"), `${basename}-dual.pdf`),
+      joinPath(inputDir.replace(/\\/g, "\\"), `${basename}-${opts.langIn}.pdf`),
     ];
     let dualPdfPath = monoPdfPath;
     for (const c of dualCandidates) {
