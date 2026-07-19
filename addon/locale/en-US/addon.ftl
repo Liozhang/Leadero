@@ -2650,6 +2650,7 @@ hub-following-section-relation = Followed domains will automatically track relat
 hub-following-last-mined = Last mined
 hub-following-run-ago = Last run { $days }d ago
 hub-following-stale = Overdue
+hub-following-health-ok = Healthy
 hub-following-entities = entities
 hub-following-toggle-on = Start Following
 hub-following-toggle-off = Pause Following

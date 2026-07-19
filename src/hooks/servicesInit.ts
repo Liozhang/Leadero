@@ -608,6 +608,10 @@ export async function servicesInit(): Promise<void> {
   (_globalThis as any).addon.splitTranslate = {
     orchestrateSplitTranslate,
     translateAndSplitWithPdf2zh,
+    getPythonEnvManager: async () => {
+      const m = await import("../core/pdf/pdf2zh/PythonEnvManager");
+      return m.default;
+    },
   };
 
   // Register the split-view entry in the reader's blank-area context menu.

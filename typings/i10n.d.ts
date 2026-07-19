@@ -808,6 +808,7 @@ export type FluentMessageId =
   | 'hub-following-empty-cta'
   | 'hub-following-empty-desc'
   | 'hub-following-entities'
+  | 'hub-following-health-ok'
   | 'hub-following-last-mined'
   | 'hub-following-load-error'
   | 'hub-following-run-ago'

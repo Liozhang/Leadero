@@ -2634,6 +2634,7 @@ hub-following-section-relation = 關注的領域將自動追蹤相關文獻和�
 hub-following-last-mined = 上次挖掘
 hub-following-run-ago = 上次執行 { $days }天前
 hub-following-stale = 已逾期
+hub-following-health-ok = 健康
 hub-following-entities = 個實體
 hub-following-toggle-on = 開始關注
 hub-following-toggle-off = 暫停關注

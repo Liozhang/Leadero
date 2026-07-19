@@ -742,12 +742,13 @@
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
 .leadero-root .hub-following-card:hover {
-  border-color: var(--fill-quarternary);
+  border-color: var(--leadero-brand-light);
   box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .leadero-root .hub-following-card-header {
@@ -755,18 +756,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-1-5);
 }
 
 .leadero-root .hub-following-card-name {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
+  /* 域名标题用 display 衬线，强化"学术档案"质感 */
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
   min-width: 0;
+  letter-spacing: var(--tracking-tight);
 }
 
 .leadero-root .hub-following-card-meta {
@@ -775,7 +779,7 @@
   gap: var(--space-2);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 /* cron 健康指示：距上次运行超过频率周期时用警告色高亮（与 status-warning 一致） */
 .leadero-root .hub-following-card-stale {
@@ -783,10 +787,13 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.leadero-root .hub-following-card-actions {
+/* 卡片底部：健康状态 pill（healthy/overdue 或 未关注状态），与 meta 行用分隔线区隔 */
+.leadero-root .hub-following-card-foot {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-1-5);
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .hub-following-empty {

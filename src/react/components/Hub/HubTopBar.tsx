@@ -51,7 +51,7 @@ export function HubTopBar({ func, onSearchClick }: HubTopBarProps): React.ReactE
         onClick={() => onSearchClick('search')}
         aria-label={getString('hub-topbar-search-placeholder')}
       >
-        <SearchIconSvg size={14} className="hub-topbar-search-icon" />
+        <SearchIconSvg className="hub-topbar-search-icon" />
         <span className="hub-topbar-search-text">{getString('hub-topbar-search-placeholder')}</span>
       </button>
     </header>

@@ -19,6 +19,7 @@ import { TrackingDashboard } from '../Tracking/TrackingDashboard';
 import ErrorBanner from '../ui/ErrorBanner';
 import Button from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { Toggle } from '../ui/Toggle';
 import { TabBar, type TabConfig } from '../ui/Tab';
 import { useToast } from '../ui/Toast';
 import { freqToCronOrDefault } from '../../../core/discovery/frequencyConfig';
@@ -124,9 +125,14 @@ function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean;
               <div key={d.id} className="hub-following-card">
                 <div className="hub-following-card-header">
                   <span className="hub-following-card-name">{d.name || getString('common-untitled')}</span>
-                  <Badge tone={isFollowing ? 'success' : 'neutral'}>
-                    {isFollowing ? getString('hub-following-status-active') : getString('hub-following-status-inactive')}
-                  </Badge>
+                  <Toggle
+                    checked={isFollowing}
+                    loading={togglingId === d.id}
+                    ariaLabel={isFollowing
+                      ? getString('hub-following-toggle-off')
+                      : getString('hub-following-toggle-on')}
+                    onChange={() => toggleFollowing(d)}
+                  />
                 </div>
                 <div className="hub-following-card-meta">
                   {cfg.followFrequency && (
@@ -149,20 +155,19 @@ function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean;
                     <span>{formatCount(d.entityCount)} {getString('hub-following-entities')}</span>
                   )}
                 </div>
-                <div className="hub-following-card-actions">
-                  <Button
-                    type="button"
-                    variant={isFollowing ? 'outline' : 'solid'}
-                    size="md"
-                    disabled={togglingId === d.id}
-                    loading={togglingId === d.id}
-                    loadingText={getString('common-loading')}
-                    onClick={() => toggleFollowing(d)}
-                  >
-                    {isFollowing
-                      ? getString('hub-following-toggle-off')
-                      : getString('hub-following-toggle-on')}
-                  </Button>
+                {/* 健康状态 pill：关注中显示 healthy/overdue，未关注显示状态文案 */}
+                <div className="hub-following-card-foot">
+                  {isFollowing ? (
+                    <Badge tone={isStale ? 'warning' : 'success'}>
+                      {isStale
+                        ? `● ${getString('hub-following-stale')}`
+                        : `● ${getString('hub-following-health-ok')}`}
+                    </Badge>
+                  ) : (
+                    <Badge tone="neutral">
+                      {getString('hub-following-status-inactive')}
+                    </Badge>
+                  )}
                 </div>
               </div>
             );

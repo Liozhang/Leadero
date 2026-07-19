@@ -62,7 +62,7 @@ export function HomePane({ onSwitchFunc }: HomePaneProps): React.ReactElement {
                 onClick={() => onSwitchFunc?.(qa.func)}
               >
                 <span className="hub-home-qa-icon">
-                  <Icon size={16} />
+                  <Icon className="hub-home-qa-icon-svg" />
                 </span>
                 <span className="hub-home-qa-label">{getString(qa.labelKey)}</span>
               </button>

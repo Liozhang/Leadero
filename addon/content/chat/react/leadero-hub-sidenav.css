@@ -205,6 +205,8 @@
   box-shadow: 0 0 0 3px var(--leadero-brand-bg);
 }
 .leadero-root .hub-topbar-search-icon {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
   opacity: var(--opacity-secondary);
 }

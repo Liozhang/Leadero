@@ -114,6 +114,11 @@
   place-items: center;
   flex-shrink: 0;
 }
+.leadero-root .hub-home-qa-icon-svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: 2;
+}
 .leadero-root .hub-home-qa-label {
   flex: 1;
 }
