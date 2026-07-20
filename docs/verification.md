@@ -1,31 +1,38 @@
 # Verification
 
-Leadero 在向你展示结果之前，自动对输出进行四层验证。这不是可选功能——它是 Agent 执行循环的内置环节。
+Leadero 不信任 AI 输出：在交付结果前后，多个验证层会核查引用有效性、声明溯源、元数据真实性与整体论证质量。验证按场景启用——**普通对话**走完整三层 + 交叉灵魂审核；**深度研究（Deep Research）**走简化路径（pipeline 自有的引用校验 + 元数据校验 + 交叉灵魂审核）。
 
 ## 为什么需要验证
 
 LLM 会产生幻觉：编造不存在的论文、歪曲源文含义、捏造作者和年份。在学术场景中，这类错误不仅无用，而且有害——一条编造的引用可能毁掉整篇综述的可信度。
 
-Leadero 的四层验证系统在设计上不信任 AI 输出，每层独立核查后再交付给用户。前三层是机械化自动核查，第四层是基于不同认知立场的语义审核。
+Leadero 的验证系统在设计上不信任 AI 输出，每层独立核查。前三层是机械化自动核查（引用 / 声明 / 元数据），第四层是基于不同认知立场的语义审核。
 
-## 四层架构
+## 按场景启用
 
 ```
-AI 输出
+普通对话（Chat）
   ↓
-Layer 1: CitationVerifier    — 这些论文真的在你的文献库里吗？
+CitationVerifier    — 这些论文真的在你的文献库里吗？
   ↓
-Layer 2: ClaimSourceVerifier — 这句话真的与源文本一致吗？
+ClaimSourceVerifier — 这句话真的与源文本一致吗？
   ↓
-Layer 3: MetadataVerifier    — AI 是否捏造了标题或年份？
+MetadataVerifier    — AI 是否捏造了标题或年份？
   ↓
-Layer 4: CrossSoulValidator  — 换一个认知立场，这份报告站得住吗？
+CrossSoulValidator  — 换一个认知立场，这份回答站得住吗？
+
+深度研究（Deep Research，5 阶段管线）
   ↓
-CorrectionLoop — 将审核发现转化为修订指令
+pipeline verifyCitations — 三级引用校验（无效 / 未读 / 低相似度）
   ↓
-验证通过 → 交付用户
-验证失败 → 标记问题，返回修正
+MetadataVerifier         — 标题/年份真实性（review 阶段运行）
+  ↓
+CrossSoulValidator       — peer-reviewer 灵魂审核整份报告
+  ↓
+CorrectionLoop           — 审核结果转为修订建议（以 warning 呈现）
 ```
+
+> **注意**：深度研究不复用 AgentEngine 的 CitationVerifier / ClaimSourceVerifier，因为 pipeline 在 `buildResult` 阶段运行自己更贴合管线的 `verifyCitations`（三级：无效 itemId / 未读源 / 低相似度）。MetadataVerifier 是同步、只读、零 LLM 成本的，因此即使在深度研究中也始终运行——它是唯一能拏捏造标题/年份的机制。
 
 ---
 
@@ -102,27 +109,29 @@ Layer 4 用一个**与作者截然不同的灵魂**重新审核整份报告。Le
 
 ---
 
-## CorrectionLoop — 审核转修订
+## CorrectionLoop — 审核结果转修订建议
 
-Layer 4 产出的审核结果**不是给人看的报告**，而是自动转化为修订指令，回送给写作 Agent 执行。
+Layer 4 产出的审核结果被转化为结构化修订建议，以 warning 形式呈现给用户作为人工修订参考。
+
+> **重要**：当前实现中，修订建议**不会自动回送写作 Agent 执行**，也不会触发再一轮验证。这是一个有意的工程取舍——自动修订闭环会显著增加 Phase 5 的成本（额外一轮 agent.execute，30k–100k tokens）与复杂度（resume 重入、截断处理），而当前的基础版本已能将审核发现完整、结构化地呈现给用户。后续如需真正的自动修订闭环，会在 review phase 后引入受控的迭代机制（受 `maxIterations` 约束）。
 
 **工作机制**：
 
-1. **CorrectionLoop** 接收 Layer 4 的结构化审核结果
-2. 对每条 finding/critique，基于**关键词匹配**（非 AI 调用）分类为修订操作
-3. 生成结构化修订指令，交回写作 Agent 执行
-4. 修订后的报告重新进入验证流程
+1. **CorrectionLoop** 接收 Layer 4 的结构化审核结果（`ReviewResult`）
+2. 对每条 finding，基于**关键词匹配**（非 AI 调用）分类为修订操作
+3. 生成结构化修订指令（`RevisionPlan`），渲染为人类可读的 markdown
+4. 该 markdown 作为 warning 推入报告的 warnings 列表，用户在完成态报告的 warnings 面板中可见
 
 **六种修订操作**：
 
 | 操作 | 触发关键词（示例） | 行为 |
 |---|---|---|
-| `add_evidence` | "证据不足"、"需要更多支撑"、"缺乏引用" | 补充支撑证据 |
-| `restructure` | "结构问题"、"段落顺序"、"重组" | 重组段落结构 |
-| `clarify` | "表述不清"、"含义模糊"、"歧义" | 澄清表述 |
-| `remove_claim` | "无支撑"、"删除"、"无法验证" | 删除无支撑声明 |
-| `strengthen` | "论证薄弱"、"加强"、"强化" | 强化论证链 |
-| `general` | 不匹配以上模式 | 一般修订，由 Agent 自行判断 |
+| `add_evidence` | "证据不足"、"需要更多支撑"、"缺乏引用" | 建议补充支撑证据 |
+| `restructure` | "结构问题"、"段落顺序"、"重组" | 建议重组段落结构 |
+| `clarify` | "表述不清"、"含义模糊"、"歧义" | 建议澄清表述 |
+| `remove_claim` | "无支撑"、"删除"、"无法验证" | 建议删除无支撑声明 |
+| `strengthen` | "论证薄弱"、"加强"、"强化" | 建议强化论证链 |
+| `general` | 不匹配以上模式 | 一般修订，由用户自行判断 |
 
 **为什么用关键词匹配而非 AI**：审核结果已经是结构化的，分类逻辑确定性强。再用一次 AI 调用既慢又不可靠（可能给出无法解析的操作），关键词匹配更快、更可控、更便宜。
 
@@ -130,14 +139,14 @@ Layer 4 产出的审核结果**不是给人看的报告**，而是自动转化�
 
 ## 验证结果呈现
 
-验证结果在聊天界面中以不同标记呈现：
+验证结果在聊天界面与深度研究报告中以不同形式呈现：
 
-- **绿色 ✓**：所有四层验证通过
-- **黄色 ⚠**：部分声明未验证到源文（可能翻译/改写导致匹配失败），或 Layer 4 发现需修订但非致命问题
-- **红色 ✗**：引用无效或元数据不匹配（确定性问题，需修正）
+- **绿色 ✓**：所有启用的验证层通过
+- **黄色 ⚠**：部分声明未验证到源文（可能翻译/改写导致匹配失败），或 Layer 4 发现需修订但非致命问题，或元数据存在轻微不一致
+- **红色 ✗**：引用无效或元数据捏造（确定性问题，需修正）
 
-用户可以将鼠标悬停在任何标记上查看详细的验证信息——哪一层失败了、原始数据是什么、AI 声称的是什么。
+在深度研究报告中，所有 warnings（含 metadata mismatch、cross-soul findings、修订建议、停滞/质量警告）都聚合在完成态报告的 warnings 面板中。
 
 ---
 
-> 验证由四个独立模块执行：`CitationVerifier`（引用有效性）、`ClaimSourceVerifier`（声明溯源，已有更新支持双向链接与矛盾检测）、`MetadataVerifier`（元数据交叉校验）、`CrossSoulValidator`（交叉灵魂审核，使用 `peer-reviewer` 灵魂 + `parseReview`/`reviewPrompt` 产出结构化结果）。审核结果由 `CorrectionLoop` 基于关键词匹配转化为六种修订指令。所有模块集成在 `AgentEngine` 执行循环中，对用户透明但始终运行。
+> 验证由多个独立模块执行：`CitationVerifier`（引用有效性，对话模式）、`ClaimSourceVerifier`（声明溯源，对话模式，支持双向链接与矛盾检测）、`MetadataVerifier`（元数据交叉校验，对话 + 深度研究均运行）、`CrossSoulValidator`（交叉灵魂审核，使用 `peer-reviewer` 灵魂 + `parseReview`/`reviewPrompt` 产出结构化结果）。深度研究另运行 pipeline 自有的 `verifyCitations`（三级引用校验）。审核结果由 `CorrectionLoop` 基于关键词匹配转化为六种修订建议，作为 warning 呈现。对话模式集成在 `AgentEngine` 执行循环中；深度研究在 pipeline 的 review phase 与 buildResult 中运行。

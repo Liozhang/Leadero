@@ -114,7 +114,7 @@ Phase 3: Outline（大纲）        -- 基于调查结果构建结构化大纲�
   |
 Phase 4: Section Writing（写作）-- 逐节撰写，每句关键声明附带 [[itemId:N]] 引用标记
   |
-Phase 5: Review（审校）         -- 三层验证：引用验证、声明验证、元数据验证
+Phase 5: Review（审校）         -- 多层验证：引用校验（pipeline verifyCitations 三级）、元数据验证（MetadataVerifier）、交叉灵魂审核（CrossSoulValidator）
 ```
 
 ### 怎么用

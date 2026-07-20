@@ -44,14 +44,16 @@ Agent 首先对你的文献库进行全景扫描，识别其中与研究问题�
 
 ### Phase 5: Review
 
-全文完成后，进入四层验证：
+全文完成后，进入多层验证。深度研究不复用 AgentEngine 的对话级验证器，而是运行 pipeline 自有的简化路径：
 
-1. **引用验证**：所有 `[[itemId:N]]` 是否指向文献库中真实存在的论文
-2. **声明验证**：每条声明是否与源文本一致（Jaccard 相似度 ≥ 0.25）
-3. **元数据验证**：AI 是否捏造了标题或年份
-4. **交叉灵魂审核（Cross-Soul Validation）**：使用 `peer-reviewer` 灵魂（与作者截然不同的认知立场）对报告整体质量、论证完整性、声明强度进行审核。审核器只能调用只读工具（`get-item-notes`、`get-pdf-text` 等），不能修改任何数据。
+1. **引用校验（pipeline `verifyCitations`）**：三级机械化核查——
+   - 无效：`[[itemId:N]]` 指向的论文不在证据库中（移除并计入 confidence 损失）
+   - 未读：引用的条目未被阅读工具实际读取过（移除）
+   - 低相似度：声明文本与源证据摘录的 Jaccard 相似度过低（移除）
+2. **元数据验证（`MetadataVerifier`）**：同步、只读、零 LLM 成本。检测 `[[itemId:N]]` 附近的标题/年份是否与 Zotero 记录一致（标题用 trigram 相似度，年份直接比较）。这是唯一能拏捏造标题/年份的机制，因此在 review 阶段始终运行。
+3. **交叉灵魂审核（Cross-Soul Validation）**：使用 `peer-reviewer` 灵魂（与作者截然不同的认知立场）对报告整体质量、论证完整性、声明强度进行审核。审核器只能调用只读工具（`get-item-notes`、`get-pdf-text` 等），不能修改任何数据。
 
-三层自动验证完成后，**CrossSoulValidator** 派发独立子 Agent 执行审核，产出结构化结果（findings、overallAssessment、claimCritiques）。审核结果通过 **CorrectionLoop** 转化为修订指令——基于关键词匹配（非 AI 调用），支持六种操作：`add_evidence`（补强证据）、`restructure`（重组段落）、`clarify`（澄清表述）、`remove_claim`（删除无支撑声明）、`strengthen`（强化论证）、`general`（一般修订）。修订指令回传给写作 Agent 执行修订。
+审核完成后，**CrossSoulValidator** 产出结构化结果（findings、overallAssessment、claimCritiques）。审核结果通过 **CorrectionLoop** 转化为结构化修订建议——基于关键词匹配（非 AI 调用），支持六种操作：`add_evidence`（补强证据）、`restructure`（重组段落）、`clarify`（澄清表述）、`remove_claim`（删除无支撑声明）、`strengthen`（强化论证）、`general`（一般修订）。修订建议以 warning 形式呈现给用户作为人工修订参考，当前不会自动回送写作 Agent 执行。
 
 详见 [Verification →](verification.md)
 
@@ -136,9 +138,11 @@ Agent 在探索过程中主动维护研究假设的分支树：
 
 Agent 从中断点继续，而不是从零开始重新探索整个文献库。
 
-### 证据可视化（Evidence Map）
+### 证据面板（Evidence Map）
 
-完成态报告新增 **Evidence Map** 标签页：以可视化方式呈现所有声明-证据链接，用户可直观查看每条结论背后的证据强度、是否存在矛盾、证据覆盖了哪些维度。这让报告不只是线性文本，而是一张可探索的证据网络。
+完成态报告新增 **Evidence Map** 标签页：以扁平条目列表形式呈现所有证据条目（标题、类型、摘录、来源），并提供三项统计（条目数 / 已链接条目数 / 矛盾数）。矛盾检测来自 EvidenceChain 的 `detectContradictions` 结果。
+
+> **当前状态（Phase A）**：列表视图，非图谱可视化。声明-证据双向链接数据（EvidenceChain）已在后端建立并用于矛盾检测，但尚未在前端以图谱/力导向图形式呈现。图谱可视化是 Phase B 规划。
 
 ## 技术参数
 

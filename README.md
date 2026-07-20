@@ -30,7 +30,7 @@
 - **Domain Discovery** -- Mines your library across 11 entity dimensions (methods, datasets, theories, researchers, institutions, and more).
 - **12 Specialist Agents** -- each with isolated long-term memory.
 - **180 Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
-- **Three-Layer Verification** -- Every output is checked for citation validity, claim-source consistency, and metadata accuracy before you see it.
+- **Multi-Layer Verification** -- Outputs are checked for citation validity, claim-source consistency, and metadata accuracy. Chat runs three layers; Deep Research runs pipeline citation checks + metadata fabrication detection + cross-soul peer review.
 - **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
 - **Automation & RSS** -- Background auto-actions, cron jobs, hook system, RSS feed monitoring. Your library self-organizes over time.
 
@@ -109,13 +109,19 @@ A four-stage mining engine that analyzes your library across 11 entity dimension
 
 ## Verification & Trust
 
-Leadero does not trust AI output by default. Three verification layers run automatically on every response:
+Leadero does not trust AI output by default. Verification runs by scenario:
 
+**Chat responses** run three layers automatically:
 1. **Citation Verifier** -- Confirms every cited paper actually exists in your Zotero library. Both `[[itemId:N]]` internal references and `(Author, Year)` format are checked against your database.
 2. **Claim-Source Verifier** -- Checks that each claim in the output is consistent with the original source text. Statements that cannot be traced back are flagged.
-3. **Metadata Verifier** -- Cross-checks titles, years, authors, and other metadata to catch AI-generated fabrications.
+3. **Metadata Verifier** -- Cross-checks titles and years near citations to catch AI-generated fabrications.
 
-If anything fails verification, the problematic content is flagged and the agent retries. You always know what is verified and what is not.
+**Deep Research** runs a pipeline-tailored path:
+1. **Pipeline citation checks** (`verifyCitations`) -- three-tier: invalid itemIds removed, unread sources removed, low-similarity claims removed.
+2. **Metadata Verifier** -- same fabrication detection as chat, runs on the review phase.
+3. **Cross-Soul Review** -- a separate `peer-reviewer` soul evaluates the whole report; its structured findings become revision guidance shown as warnings.
+
+If verification flags anything, the problematic content is marked and surfaced as a warning. You always know what is verified and what is not.
 
 [Full Verification Documentation](docs/verification.md) -- [Security Model](docs/security.md)
 

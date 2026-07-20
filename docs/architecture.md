@@ -72,7 +72,7 @@ leadero/
 
 学术 agent 的执行框架，覆盖 18 项 P0-P3 改进，目标是让研究过程具备可验证性、可追溯证据链、跨会话认知连续性：
 
-- **P0 验证闭环**：CrossSoulValidator + CorrectionLoop 实现跨 soul 交叉审核与自动修正；parseReview 解析评审结构化结果
+- **P0 验证**：CrossSoulValidator 实现跨 soul 交叉审核（peer-reviewer 灵魂）；CorrectionLoop 将审核结果转为结构化修订建议（以 warning 呈现，当前不自动回送写作 Agent）；parseReview 解析评审结构化结果；MetadataVerifier 检测捏造标题/年份（同步、只读、零 LLM 成本）
 - **P0 证据管理**：EvidenceChain 维护声明-证据双向链接，支持矛盾检测（direct / medium_conflict）与 netConfidence 计算；BeliefRevisor 消费矛盾结果并触发 brain schema v6 信念降级（active → deprecated/superseded）
 - **P0 认知连续性**：KnowledgeSystem 代理长存知识检索；ExperienceReflector 在执行结束后反思并写入 experience_log
 - **P1 Pipeline 工程**：Pipeline Engine 拆分为 Engine + StateBuilder + Persistence 三模块（详见下节），PipelineState 支持 checkpoint 序列化
