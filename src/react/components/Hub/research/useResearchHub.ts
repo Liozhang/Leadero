@@ -17,7 +17,6 @@ import { researchRequest } from '../../Research/researchRequest';
 import { accumulateProgress } from '../../../hooks/useProgressAccumulator';
 import type {
   ResearchDashView,
-  ResearchDashFilter,
   ResearchSessionSummary,
 } from '../../../atoms/researchWindow';
 import type { ResearchConfig, ResearchReport } from '../../../../core/research/types';
@@ -32,15 +31,6 @@ type Notification = { type: 'success' | 'error'; message: string } | null;
 
 /* ── Helpers (copied from ResearchDashboard module scope) ── */
 
-function sessionMatchesFilter(session: ResearchSessionSummary, filter: ResearchDashFilter): boolean {
-  switch (filter) {
-    case 'running': return session.status === 'executing';
-    case 'paused': return session.status === 'paused';
-    case 'completed': return session.status === 'completed' || session.status === 'failed' || session.status === 'cancelled';
-    default: return true;
-  }
-}
-
 function statusToView(status: string): ResearchDashView {
   switch (status) {
     case 'executing': return 'active';
@@ -53,7 +43,6 @@ function statusToView(status: string): ResearchDashView {
 export function useResearchHub() {
   /* ── State (ResearchDashboard:66-103) ── */
   const [view, setView] = useState<ResearchDashView>('empty');
-  const [filter, setFilter] = useState<ResearchDashFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ResearchSessionSummary[]>([]);
   // Track sessions that have already triggered a refresh on their first
@@ -209,9 +198,6 @@ export function useResearchHub() {
     };
   }, [loadSessions]);
 
-  /* ── Filtered sessions (ResearchDashboard:258) ── */
-  const filteredSessions = sessions.filter(s => sessionMatchesFilter(s, filter));
-
   /* ── Selected session (ResearchDashboard:261) ── */
   const selectedSession = sessions.find(s => s.sessionId === selectedId) ?? null;
 
@@ -231,10 +217,6 @@ export function useResearchHub() {
    */
 
   /* ── Handlers (ResearchDashboard:265-383) ── */
-
-  const handleFilterChange = (newFilter: ResearchDashFilter) => {
-    setFilter(newFilter);
-  };
 
   const handleTaskClick = (session: ResearchSessionSummary) => {
     setSelectedId(session.sessionId);
@@ -371,9 +353,9 @@ export function useResearchHub() {
   }, [sessions]);
 
   return {
-    view, filter, selectedId, sessions, progress, loading, notification,
-    selectedSession, filteredSessions,
-    setFilter, handleTaskClick, handleNewResearch, handleStartResearch,
+    view, selectedId, sessions, progress, loading, notification,
+    selectedSession,
+    handleTaskClick, handleNewResearch, handleStartResearch,
     handleCancel, handleResume, handleDelete, handleRetry, handleCopy, handleExport,
     dismissNotification, cancelNew,
   };

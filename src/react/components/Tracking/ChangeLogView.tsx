@@ -101,7 +101,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
           <ErrorBanner message={error} onDismiss={() => setError(null)} />
         )}
         {loading && events.length === 0 ? (
-          <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
+          <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
         ) : events.length === 0 ? (
           <EmptyState title={getString('tracking-no-changes')} />
         ) : (

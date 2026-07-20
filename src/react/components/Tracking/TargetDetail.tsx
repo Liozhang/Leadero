@@ -18,6 +18,7 @@ import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import { Badge } from '../ui/Badge';
 import type { TrackedItem } from '../../../types/tracking';
 
 interface Props {
@@ -144,7 +145,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             <Icon name="arrowLeft" /> {getString('btn-back')}
           </Button>
         </div>
-        <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
+        <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
       </div>
     );
   }
@@ -253,9 +254,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             )}
           </dt>
           <dd>
-            <span className={`tracking-status-badge ${statusClass}`}>
+            <Badge tone={isActive ? 'success' : 'neutral'}>
               {getStatusLabel(isActive)}
-            </span>
+            </Badge>
           </dd>
 
           <dt>{getString('tracking-frequency-label')}</dt>

@@ -8,34 +8,34 @@
  * - ChatInputToolbar: floating action buttons (undo / attach / send / stop)
  */
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { useAtomValue, useSetAtom, useAtom } from 'jotai';
+import React, { useState, useRef, useCallback, useEffect } from "react";
+import { useAtomValue, useSetAtom, useAtom } from "jotai";
 import {
   isExecutingAtom,
   activeSessionIdAtom,
   inputTextAtom,
   hasSeenSlashHintAtom,
-} from '../../atoms/chat';
-import { undoStateAtom, bypassModeActiveAtom } from '../../atoms/agent';
-import { selectedPromptIdAtom, promptTemplatesAtom } from '../../atoms/sidebar';
-import { useAutoResize } from '../../hooks/useAutoResize';
-import { useInputHistory } from '../../hooks/useInputHistory';
-import { CloseIcon, SparklesIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { AttachmentPreview } from './AttachmentPreview';
-import { QuoteChip } from './QuoteChip';
-import { CollectionChip } from './CollectionChip';
-import { DragDropOverlay } from './DragDropOverlay';
-import { SlashMenu } from './SlashMenu';
-import { ItemPicker } from './ItemPicker';
-import { useSlashMenu } from '../../hooks/useSlashMenu';
-import { runningInIframe, sendToBackend } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
-import { useInputAttachments } from './useInputAttachments';
-import { useInputSend } from './useInputSend';
-import { useInputKeyboard } from './useInputKeyboard';
-import { ChatInputToolbar } from './ChatInputToolbar';
-import type { SendOptions } from '../../../types/chat';
+} from "../../atoms/chat";
+import { undoStateAtom, bypassModeActiveAtom } from "../../atoms/agent";
+import { selectedPromptIdAtom, promptTemplatesAtom } from "../../atoms/sidebar";
+import { useAutoResize } from "../../hooks/useAutoResize";
+import { useInputHistory } from "../../hooks/useInputHistory";
+import { CloseIcon, SparklesIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { AttachmentPreview } from "./AttachmentPreview";
+import { QuoteChip } from "./QuoteChip";
+import { CollectionChip } from "./CollectionChip";
+import { DragDropOverlay } from "./DragDropOverlay";
+import { SlashMenu } from "./SlashMenu";
+import { ItemPicker } from "./ItemPicker";
+import { useSlashMenu } from "../../hooks/useSlashMenu";
+import { runningInIframe, sendToBackend } from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import { useInputAttachments } from "./useInputAttachments";
+import { useInputSend } from "./useInputSend";
+import { useInputKeyboard } from "./useInputKeyboard";
+import { ChatInputToolbar } from "./ChatInputToolbar";
+import type { SendOptions } from "../../../types/chat";
 
 export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
@@ -43,15 +43,21 @@ export interface ChatInputProps {
   /** Called when user sends a steering message during agent execution */
   onSteer?: (content: string) => void;
   /** Sidebar location context */
-  location?: 'library' | 'reader';
+  location?: "library" | "reader";
   /** Number of messages in current conversation — used to show empty-state suggestions */
   conversationLength?: number;
 }
 
 const MAX_INPUT_LENGTH = 50_000; // ~12K-25K tokens, within AI provider limits
 
-export function ChatInput({ onSend, onCancel, onSteer, location, conversationLength = 0 }: ChatInputProps) {
-  const [text, setText] = useState('');
+export function ChatInput({
+  onSend,
+  onCancel,
+  onSteer,
+  location,
+  conversationLength = 0,
+}: ChatInputProps) {
+  const [text, setText] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { resize } = useAutoResize(200);
   const { navigate, add, setDraft, resetIndex } = useInputHistory();
@@ -84,12 +90,17 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
         if (runningInIframe()) {
           const bridge = (window as any).__bridge;
           if (!bridge) return;
-          const res = await bridge.request('getUndoState', { sessionId });
+          const res = await bridge.request("getUndoState", { sessionId });
           if (res?.success) {
-            setUndoState({ depth: res.data?.depth ?? 0, description: res.data?.description ?? null });
+            setUndoState({
+              depth: res.data?.depth ?? 0,
+              description: res.data?.description ?? null,
+            });
           }
         }
-      } catch { /* best-effort */ }
+      } catch {
+        /* best-effort */
+      }
     };
     fetchUndo();
   }, [sessionId, isExecuting]);
@@ -126,7 +137,7 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
     if (pendingFill) {
       setText(pendingFill);
       // Clear atom before focus to avoid re-trigger
-      setPendingFill('');
+      setPendingFill("");
       // Use requestAnimationFrame to ensure state is applied before focusing
       requestAnimationFrame(() => textareaRef.current?.focus());
     }
@@ -192,10 +203,15 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
   const isEmptyConversation = !text && conversationLength === 0 && !isExecuting;
 
   // First-use hint: show once, then persist
-  const showSlashHint = isEmptyConversation && !hasSeenSlashHint && !hasAttachments;
+  const showSlashHint =
+    isEmptyConversation && !hasSeenSlashHint && !hasAttachments;
   const dismissSlashHint = useCallback(() => {
     setHasSeenSlashHint(true);
-    try { localStorage.setItem('leadero-slash-hint-seen', '1'); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem("leadero-slash-hint-seen", "1");
+    } catch {
+      /* storage unavailable */
+    }
   }, [setHasSeenSlashHint]);
 
   // Open native file picker to attach data files (CSV/JSON/TXT) via absolute
@@ -210,11 +226,11 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
     let result: string | string[] | null;
     try {
       result = await datasource.pickFile({
-        title: getString('chat-input-pick-data-file'),
+        title: getString("chat-input-pick-data-file"),
         filters: [
-          { name: 'CSV', extensions: ['csv'] },
-          { name: 'JSON', extensions: ['json'] },
-          { name: 'Text', extensions: ['txt'] },
+          { name: "CSV", extensions: ["csv"] },
+          { name: "JSON", extensions: ["json"] },
+          { name: "Text", extensions: ["txt"] },
         ],
         multiple: true,
       });
@@ -247,10 +263,26 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
             />
           )}
           {attachments.quotes.map((q) => (
-            <QuoteChip key={q.id} quote={q} isNew={attachments.newQuoteIds.has(q.id)} onRemove={(id) => { attachments.handleRemoveQuote(id); attachments.setNewQuoteIds((prev) => { const next = new Set(prev); next.delete(id); return next; }); }} onNavigate={(quote) => {
-              if (!quote.itemId) return;
-              sendToBackend('navigateToPdf', { itemId: quote.itemId, pageLabel: quote.page });
-            }} />
+            <QuoteChip
+              key={q.id}
+              quote={q}
+              isNew={attachments.newQuoteIds.has(q.id)}
+              onRemove={(id) => {
+                attachments.handleRemoveQuote(id);
+                attachments.setNewQuoteIds((prev) => {
+                  const next = new Set(prev);
+                  next.delete(id);
+                  return next;
+                });
+              }}
+              onNavigate={(quote) => {
+                if (!quote.itemId) return;
+                sendToBackend("navigateToPdf", {
+                  itemId: quote.itemId,
+                  pageLabel: quote.page,
+                });
+              }}
+            />
           ))}
           <AttachmentPreview
             images={attachments.images}
@@ -261,7 +293,9 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
             onRemoveFile={attachments.removeFile}
           />
           {totalAttachments > 5 && (
-            <div className="attachment-chip overflow-chip">+{totalAttachments - 5}</div>
+            <div className="attachment-chip overflow-chip">
+              +{totalAttachments - 5}
+            </div>
           )}
         </div>
       )}
@@ -272,9 +306,14 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
             className="attachment-chip prompt-chip"
             title={activeTemplate.description || activeTemplate.name}
           >
-            <span className="prompt-chip-icon"><SparklesIcon size={ICON.sm} /></span>
+            <span className="prompt-chip-icon">
+              <SparklesIcon size={ICON.sm} />
+            </span>
             <span className="prompt-chip-name">{activeTemplate.name}</span>
-            <span className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
+            <span
+              className="attachment-remove"
+              onClick={() => setSelectedPromptId(undefined)}
+            >
               <CloseIcon size={ICON.xs} />
             </span>
           </div>
@@ -285,17 +324,16 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
         <div className="attachment-preview-area">
           <div
             className="attachment-chip bypass-chip"
-            title={getString('bypass-mode-tooltip')}
+            title={getString("bypass-mode-tooltip")}
           >
             <span className="bypass-chip-dot" aria-hidden="true" />
-            <span className="bypass-chip-label">{getString('bypass-mode-label')}</span>
+            <span className="bypass-chip-label">
+              {getString("bypass-mode-label")}
+            </span>
           </div>
         </div>
       )}
-      <div
-        className="chat-input-container"
-        {...attachments.drag.handlers}
-      >
+      <div className="chat-input-container" {...attachments.drag.handlers}>
         {/* Drag overlay */}
         <DragDropOverlay
           visible={attachments.drag.isDragging}
@@ -303,52 +341,69 @@ export function ChatInput({ onSend, onCancel, onSteer, location, conversationLen
           itemCount={attachments.drag.dragItemCount}
         />
         <div className="chat-input-body">
-        <textarea
-          ref={textareaRef}
-          className="chat-input"
-          placeholder={isExecuting
-            ? getString('chat-input-steer-placeholder')
-            : (location === 'reader' ? getString('chat-input-placeholder-reader') : getString('chat-input-placeholder'))}
-          value={text}
-          onChange={(e) => {
-            const value = e.target.value.length > MAX_INPUT_LENGTH
-              ? e.target.value.slice(0, MAX_INPUT_LENGTH)
-              : e.target.value;
-            setText(value);
-            slashMenu.handleChange(value, e.target.selectionStart ?? 0);
-            if (value && !hasSeenSlashHint) dismissSlashHint();
-          }}
-          onKeyDown={handleKeyDown}
-          onPaste={attachments.handlePaste}
-          rows={3}
-        />
-        {/* Slash Menu */}
-        <SlashMenu
-          isOpen={slashMenu.isOpen}
-          position={slashMenu.position}
-          query={slashMenu.query}
-          onSelect={(command) => {
-            slashMenu.handleDismiss();
-            onSend(command);
-            setText('');
-          }}
-          onDismiss={slashMenu.handleDismiss}
-        />
-        {/* Floating buttons inside input */}
-        <ChatInputToolbar
-          canSend={canSend}
-          showSteerSend={showSteerSend}
-          onCancel={onCancel}
-          onSend={handleSend}
-          onOpenItemPicker={() => setShowItemPicker(true)}
-          onOpenFilePathPicker={onOpenFilePathPicker}
-        />
+          <textarea
+            ref={textareaRef}
+            className="chat-input"
+            placeholder={
+              isExecuting
+                ? getString("chat-input-steer-placeholder")
+                : location === "reader"
+                  ? getString("chat-input-placeholder-reader")
+                  : getString("chat-input-placeholder")
+            }
+            value={text}
+            onChange={(e) => {
+              const value =
+                e.target.value.length > MAX_INPUT_LENGTH
+                  ? e.target.value.slice(0, MAX_INPUT_LENGTH)
+                  : e.target.value;
+              setText(value);
+              slashMenu.handleChange(value, e.target.selectionStart ?? 0);
+              if (value && !hasSeenSlashHint) dismissSlashHint();
+            }}
+            onKeyDown={handleKeyDown}
+            onPaste={attachments.handlePaste}
+            rows={3}
+          />
+          {/* Slash Menu */}
+          <SlashMenu
+            isOpen={slashMenu.isOpen}
+            position={slashMenu.position}
+            query={slashMenu.query}
+            onSelect={(command) => {
+              slashMenu.handleDismiss();
+              onSend(command);
+              setText("");
+            }}
+            onDismiss={slashMenu.handleDismiss}
+          />
+          {/* Floating buttons inside input */}
+          <ChatInputToolbar
+            canSend={canSend}
+            showSteerSend={showSteerSend}
+            onCancel={onCancel}
+            onSend={handleSend}
+            onOpenItemPicker={() => setShowItemPicker(true)}
+            onOpenFilePathPicker={onOpenFilePathPicker}
+          />
+          {/* Character counter — only visible past 80% of the limit */}
+          {text.length > MAX_INPUT_LENGTH * 0.8 && (
+            <span
+              className={`chat-input-counter${text.length >= MAX_INPUT_LENGTH ? " at-limit" : ""}`}
+              aria-live="polite"
+            >
+              {text.length.toLocaleString()} /{" "}
+              {MAX_INPUT_LENGTH.toLocaleString()}
+            </span>
+          )}
         </div>
       </div>
       {/* First-use slash hint — shows once, auto-dismisses */}
       {showSlashHint && (
         <div className="cmd-slash-hint" onClick={dismissSlashHint}>
-          <span className="cmd-slash-hint-text">{getString('cmd-slash-hint')}</span>
+          <span className="cmd-slash-hint-text">
+            {getString("cmd-slash-hint")}
+          </span>
         </div>
       )}
       <ItemPicker

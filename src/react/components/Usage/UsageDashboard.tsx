@@ -6,6 +6,7 @@ import { ProfileDashboard } from './ProfileDashboard';
 import Button from '../ui/Button';
 import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
+import { Donut } from '../ui/Donut';
 import { HEATMAP_COLORS, SUMMARY_PALETTE } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
@@ -255,7 +256,13 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
             ))}
           </div>
 
-          <UsageStatsCards stats={stats} />
+          <UsageStatsCards stats={stats} heatmap={heatmap} />
+
+          {/* 按模型分布环形图（对齐 mockup 的 donut + legend）。
+              byModel 已含 modelId/tokens，无需新 RPC。仅当有多模型数据时显示。 */}
+          {stats.byModel && stats.byModel.length > 0 && (
+            <UsageModelDonut byModel={stats.byModel} totalTokens={stats.totalTokens} />
+          )}
 
           {/* Breakdown toolbar */}
           <div className="usage-breakdown-toolbar">
@@ -397,7 +404,38 @@ export function UsageDashboard({ initialTab, isActive = true }: { initialTab?: s
 }
 
 /* ── Stats Cards ── */
-const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: UsageStats }): React.ReactElement {
+/** 取最近 N 天的 totalTokens 做迷你柱（对齐 mockup 的 spark） */
+function useSparkData(heatmap: HeatmapDay[], days = 7): number[] {
+  return useMemo(() => {
+    if (!heatmap || heatmap.length === 0) return [];
+    // heatmap 按 date 升序，取最后 N 天
+    const recent = heatmap.slice(-days);
+    return recent.map(d => d.totalTokens || 0);
+  }, [heatmap, days]);
+}
+
+/** 迷你柱状图（spark bars），高度按 max 归一化 */
+function SparkBars({ data, color }: { data: number[]; color: string }): React.ReactElement | null {
+  if (data.length === 0) return null;
+  const max = Math.max(...data, 1);
+  return (
+    <div className="usage-spark" aria-hidden="true">
+      {data.map((v, i) => (
+        <span
+          key={i}
+          className="usage-spark-bar"
+          style={{ height: `${Math.max((v / max) * 100, 4)}%`, background: color }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const UsageStatsCards = React.memo(function UsageStatsCards({
+  stats,
+  heatmap,
+}: { stats: UsageStats; heatmap: HeatmapDay[] }): React.ReactElement {
+  const spark = useSparkData(heatmap);
   return (
     <div className="usage-stats-grid">
       <div className="leadero-stat-card primary">
@@ -409,20 +447,82 @@ const UsageStatsCards = React.memo(function UsageStatsCards({ stats }: { stats: 
             {Math.abs(stats.monthOverMonth.changePercent).toFixed(1)}%
           </span>
         )}
+        <SparkBars data={spark} color="var(--leadero-brand)" />
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-output-tokens')}</span>
         <span className="stat-value">{formatTokens(stats.totalOutputTokens)}</span>
+        <SparkBars data={spark} color="var(--accent-blue)" />
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-cache-hit')}</span>
         <span className="stat-value">{formatTokens(stats.totalCacheReadTokens)}</span>
+        <SparkBars data={spark} color="var(--accent-green)" />
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString('usage-total-calls')}</span>
         <span className="stat-value">{stats.totalCalls.toLocaleString()}</span>
+        <SparkBars data={spark} color="var(--accent-yellow-text)" />
       </div>
     </div>
   );
 });
+
+/**
+ * 按模型分布的环形图 + 图例（对齐 mockup 的 donut + legend）。
+ * 取 top 5 模型，其余聚合为 "Other"，避免过多段视觉噪点。
+ */
+const USAGE_MODEL_COLORS = [
+  'var(--leadero-brand)',
+  'var(--accent-blue)',
+  'var(--accent-green)',
+  'var(--accent-purple)',
+  'var(--accent-yellow-text)',
+  'var(--fill-tertiary)', // Other
+];
+
+function UsageModelDonut({ byModel, totalTokens }: { byModel: ModelEntry[]; totalTokens: number }): React.ReactElement {
+  // 按 tokens 降序，top 5 + Other 聚合
+  const sorted = [...byModel].sort((a, b) => b.tokens - a.tokens);
+  const top = sorted.slice(0, 5);
+  const otherTokens = sorted.slice(5).reduce((sum, m) => sum + m.tokens, 0);
+  const segments = [
+    ...top.map((m, i) => ({
+      value: m.tokens,
+      color: USAGE_MODEL_COLORS[i % 5],
+      label: m.modelId,
+    })),
+    ...(otherTokens > 0
+      ? [{ value: otherTokens, color: USAGE_MODEL_COLORS[5], label: getString('common-other') }]
+      : []),
+  ].filter(s => s.value > 0);
+
+  return (
+    <div className="usage-model-donut-card">
+      <div className="usage-model-donut-title">{getString('usage-by-model')}</div>
+      <div className="usage-model-donut-body">
+        <Donut
+          segments={segments}
+          size={140}
+          strokeWidth={18}
+          ariaLabel={getString('usage-by-model')}
+        >
+          <span className="usage-model-donut-total">{formatTokens(totalTokens)}</span>
+          <span className="usage-model-donut-total-label">{getString('usage-tokens-label')}</span>
+        </Donut>
+        <div className="usage-model-donut-legend">
+          {segments.map((s, i) => (
+            <div key={i} className="usage-model-donut-legend-row">
+              <span className="usage-model-donut-swatch" style={{ background: s.color }} />
+              <span className="usage-model-donut-legend-label">{s.label}</span>
+              <span className="usage-model-donut-legend-pct">
+                {totalTokens > 0 ? ((s.value / totalTokens) * 100).toFixed(0) : 0}%
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 

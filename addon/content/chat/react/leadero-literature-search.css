@@ -33,7 +33,7 @@
 .leadero-root .lit-advanced-toggle {
   background: none;
   border: none;
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   font-size: var(--text-sm);
   cursor: pointer;
   padding: var(--space-1) 0;
@@ -50,7 +50,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--material-sidepane);
+  background: var(--hub-bg-elev);
   border-radius: var(--radius-md);
   border: 1px solid var(--fill-quarternary);
 }
@@ -89,12 +89,12 @@
 }
 
 .leadero-root .lit-source-chip:hover {
-  background: var(--accent-caramel-bg);
-  color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .lit-source-chip.active {
-  background: var(--accent-caramel);
+  background: var(--leadero-brand);
   color: var(--text-on-accent);
 }
 
@@ -124,7 +124,7 @@
 
 .leadero-root .lit-import-status {
   font-size: var(--text-sm);
-  color: var(--accent-green);
+  color: var(--accent-green-dark);
   padding: var(--space-1) 0;
 }
 
@@ -154,7 +154,7 @@
 
 .leadero-root .lit-result-card {
   box-sizing: border-box;
-  background: var(--fill-senary);
+  background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-left: 3px solid transparent;
   box-shadow: var(--shadow-sm);
@@ -165,17 +165,20 @@
 }
 
 .leadero-root .lit-result-card:hover {
-  background: var(--accent-blue-faint);
+  background: var(--hub-bg-hover);
+  border-color: var(--leadero-brand-light);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .leadero-root .lit-result-card.selected {
-  background: var(--accent-caramel-bg);
-  border-left-color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  border-left-color: var(--leadero-brand);
 }
 
 .leadero-root .lit-result-card.imported {
   background: var(--accent-green-bg);
-  border-left-color: var(--accent-green);
+  border-left-color: var(--accent-green-dark);
 }
 
 .leadero-root .lit-result-main {
@@ -186,7 +189,7 @@
 
 .leadero-root .lit-result-checkbox {
   margin-top: var(--space-1);
-  accent-color: var(--accent-caramel);
+  accent-color: var(--leadero-brand);
   cursor: pointer;
   width: var(--icon-md);
   height: var(--icon-md);
@@ -207,7 +210,7 @@
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   font-family: var(--font-display);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   line-height: var(--leading-tight);
   margin-bottom: var(--space-1);
   word-break: break-word;
@@ -288,13 +291,14 @@
 }
 
 .leadero-root .lit-tag-top {
-  background: var(--accent-orange-bg);
-  color: var(--accent-orange);
+  /* --accent-orange(#d29922) 文字不达 WCAG AA；改用 -yellow-text(#92400e) */
+  background: var(--accent-yellow-bg);
+  color: var(--accent-yellow-text);
 }
 
 .leadero-root .lit-tag-warning {
   background: var(--accent-red-bg);
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
 }
 
 .leadero-root .lit-result-category {
@@ -328,12 +332,12 @@
 
 .leadero-root .lit-tag-pdf {
   background: var(--accent-green-bg);
-  color: var(--accent-green);
+  color: var(--accent-green-dark);
 }
 
 .leadero-root .lit-tag-oa {
   background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
 }
 
 .leadero-root .lit-tag-source {
@@ -350,7 +354,7 @@
 
 .leadero-root .lit-imported-badge {
   font-size: var(--text-sm);
-  color: var(--accent-green);
+  color: var(--accent-green-dark);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
@@ -359,7 +363,7 @@
   margin-top: var(--space-2);
   padding: var(--space-2);
   background: var(--accent-red-bg);
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
@@ -384,7 +388,7 @@
 }
 
 .leadero-root .lit-result-doi-link {
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   text-decoration: none;
 }
 
@@ -423,7 +427,7 @@
 .leadero-root .lit-translate-btn {
   background: none;
   border: none;
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   font-size: var(--text-xs);
   cursor: pointer;
   padding: var(--space-0-5) 0;
@@ -465,7 +469,7 @@
   margin-top: var(--space-2);
   padding: var(--space-1-5) var(--space-2);
   background: var(--accent-red-bg);
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   border-radius: var(--radius-xs);
   font-size: var(--text-xs);
 }

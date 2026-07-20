@@ -86,10 +86,9 @@
   flex-direction: column;
   min-height: 0;
 }
-/* Variant: Research task-list sidebar (semantic hook — inherits .hub-sidebar shell). */
-.leadero-root .hub-sidebar.hub-sidebar-pane-task {
-  overflow-y: auto;
-}
+/* Variant: Research task-list sidebar (semantic hook — inherits .hub-sidebar shell).
+   不设 overflow-y:auto：内部 .sb-list.hub-research-tasks 已是唯一滚动容器，
+   外层再滚动会造成嵌套滚动歧义（外层滚动失效、徒增困惑）。 */
 /* 响应式：窄屏隐藏左栏（与 SidebarPane 的 leadero-sidebar-pane 一致），
  * 让主区全宽可用。≤1024 时也可考虑，但 research/graph 的左栏在中等宽度仍有价值。 */
 @media (max-width: 768px) {
@@ -173,6 +172,10 @@
   flex-shrink: 0;
   border-bottom: 1px solid var(--fill-quinary);
   background: transparent;
+  /* chip 为 nowrap，窄宽度下会溢出；允许横向滚动而非被 pane-slot overflow:hidden 裁切。
+     与 .leadero-tabbar（shared.css）一致的滚动条策略。 */
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 /* 图层 chip 现在使用共享 Chip 组件（leadero-shared.css 的 .leadero-chip）。 */
@@ -202,7 +205,7 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
   border: none;
   background: transparent;
   border-radius: var(--radius-sm);
@@ -211,10 +214,23 @@
   font-family: inherit;
   text-align: start;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+/* 节点名（对齐 mockup 的 node-name） */
+.leadero-root .hub-graph-nav-item-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background var(--transition-fast), color var(--transition-fast);
+}
+/* 节点类型行（对齐 mockup 的 node-type） */
+.leadero-root .hub-graph-nav-item-type {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .hub-graph-nav-item:hover {
@@ -312,13 +328,13 @@
 }
 
 .leadero-root .hub-graph-zoom-btn {
-  min-width: var(--icon-btn-size, 28px);
-  min-height: var(--icon-btn-size, 28px);
+  min-width: var(--icon-btn-size);
+  min-height: var(--icon-btn-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--fill-quinary);
-  border-radius: var(--icon-btn-radius, var(--radius-sm));
+  border-radius: var(--icon-btn-radius);
   background: var(--card-bg);
   color: var(--fill-secondary);
   font-size: var(--text-base);
@@ -401,6 +417,10 @@
   gap: var(--space-1-5);
   padding: var(--space-2) var(--page-content-padding);
   flex-shrink: 0;
+  /* 多个图层失败时 ErrorBanner 堆叠会无界增长，挤压 canvas（flex:1）。
+     限制最大高度并内部滚动，保证 canvas 始终有合理高度。 */
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
 /* 详情面板：由 DetailPanel 组件渲染壳（leadero-detail-panel in shared.css）。
@@ -421,7 +441,6 @@
   gap: var(--space-1);
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-2);
-  padding-right: var(--space-5);
   border-bottom: 1px solid var(--fill-quinary);
 }
 
@@ -565,8 +584,8 @@
   gap: var(--space-3);
 }
 
-/* 方法卡：按钮式卡，hover/active/p3b(disabled) 态。
-   参照 mockup method-opt 视觉（accent-caramel active + 文雅卡片）。 */
+/* 方法卡：按钮式卡，hover/active/is-disabled 态。
+   active 态用品牌红（--leadero-brand），与全 Hub 统一。 */
 .leadero-root .hub-research-method-card {
   display: flex;
   flex-direction: column;
@@ -617,6 +636,23 @@
   background: var(--fill-quinary);
   padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-pill);
+}
+
+/* 方法卡图标方块（对齐 mockup 的 method-icon：彩色圆角方块 + 白色 svg）。
+   颜色由 inline style 注入（每方法不同语义色）。 */
+.leadero-root .hub-research-method-icon {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  color: var(--text-on-accent);
+  flex-shrink: 0;
+  margin-bottom: var(--space-1-5);
+}
+.leadero-root .hub-research-method-icon svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
 }
 
 .leadero-root .hub-research-method-name {
@@ -872,9 +908,23 @@
 .leadero-root .hub-search-pane .literature-search-dashboard {
   padding: var(--space-4) var(--page-content-padding);
 }
+/* Journal tab：同样自带 scroll 骨架，走 is-self-scroll，需和 literature 一样
+   补偿 page-content-padding + 建立 flex 高度传播 + 自身滚动。
+   此前遗漏 flex/overflow，导致长列表静默溢出、底部永久不可达（slot overflow:hidden）。 */
+.leadero-root .hub-search-pane .journal-search-dashboard {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--page-content-padding);
+}
 .leadero-root .hub-search-slot.is-self-scroll {
   overflow: hidden;
   padding: 0;
+}
+/* Onboarding card 渲染在 hub-search-pane 直接子级（非 slot 内），该容器无水平
+   padding，需补偿 page-content-padding，避免卡片贴左边缘。 */
+.leadero-root .hub-search-pane > .semantic-onboarding-card {
+  margin: var(--space-4) var(--page-content-padding);
 }
 
 /* ==================== Brain Pane ==================== */
@@ -890,10 +940,24 @@
   background: transparent;
 }
 
-/* Brain sub-tabs：TabBar underline variant + Hub 24px padding override */
-.leadero-root .hub-brain-tabs {
+/* Brain tabs 行：TabBar + 提取徽标横排。徽标作为 TabBar 兄弟（非 trailing），
+   避免 tabbar overflow-x:auto 滚动时把徽标一起带走（提取进度指示器永久可见）。
+   min-width:0 让 TabBar 可收缩，badge flex-shrink:0 固定宽度。
+   border-bottom 由 TabBar underline variant 自身管理，此处不加避免双线。 */
+.leadero-root .hub-brain-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding: 0 var(--page-content-padding);
   flex-shrink: 0;
+  min-width: 0;
+}
+
+/* Brain sub-tabs：TabBar underline variant（padding 由 tabs-row 统一提供，此处清零） */
+.leadero-root .hub-brain-tabs {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 /* Brain tab icons — size via container since TabBar renders .leadero-tab */
@@ -939,9 +1003,12 @@
   overflow: visible;
   padding: 0;
 }
-
-.leadero-root .hub-brain-tabs-spacer {
-  flex: 1;
+/* lens-tab 内部的 .leadero-brain-lens-content 自带 flex:1 + overflow-y:auto（独立窗口用）。
+   Hub 里父级 lens-tab 已 height:auto（无有界高度），flex:1 无可填充 → overflow-y:auto 成为
+   死滚动容器。清零让它退化为普通文档流，由外层 hub-brain-content 统一滚动。 */
+.leadero-root .hub-brain-content .leadero-brain-lens-content {
+  flex: none;
+  overflow: visible;
 }
 
 .leadero-root .hub-brain-tabs-extraction-badge {
@@ -950,6 +1017,8 @@
   gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--leadero-brand);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ==================== Responsive ==================== */
@@ -959,7 +1028,7 @@
 
 /* ══════════════════════════════════════════════════════════════
    Graph Filter — 过滤弹窗 + 工具栏漏斗按钮
-   复用 discovery-form-dialog 三段式骨架 + hub-graph-layer-chip 圆点 chip 模式。
+   复用 discovery-form-dialog 三段式骨架 + 共享 .leadero-chip（图层 chip 已迁移）。
    ══════════════════════════════════════════════════════════════ */
 
 /* 漏斗按钮：置于 hub-graph-layers pill 内末尾，与图层 chip 同行 */
@@ -1153,7 +1222,7 @@
   background: var(--fill-quinary);
 }
 .leadero-root .hub-graph-filter-slider-fill {
-  background: var(--accent-blue);
+  background: var(--leadero-brand);
 }
 .leadero-root .hub-graph-filter-slider-wrap input[type="range"] {
   position: absolute;
@@ -1176,7 +1245,7 @@
   width: var(--space-3);
   height: var(--space-3);
   border-radius: 50%;
-  background: var(--accent-blue);
+  background: var(--leadero-brand);
   border: var(--stroke-edge) solid var(--dialog-bg);
   cursor: pointer;
 }
@@ -1185,16 +1254,16 @@
   width: var(--space-3);
   height: var(--space-3);
   border-radius: 50%;
-  background: var(--accent-blue);
+  background: var(--leadero-brand);
   border: var(--stroke-edge) solid var(--dialog-bg);
   cursor: pointer;
 }
 /* Slider keyboard focus — thumb enlarges for visibility */
 .leadero-root .hub-graph-filter-slider-wrap input[type="range"]:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--accent-blue-bg);
+  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
 }
 .leadero-root .hub-graph-filter-slider-wrap input[type="range"]:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px var(--accent-blue-bg);
+  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
 }
 
 /* footer：Reset + 计数 */

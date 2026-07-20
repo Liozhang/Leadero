@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
+import { useToast } from '../../ui/Toast';
 
 interface Inquiry {
   id: number;
@@ -18,6 +19,7 @@ export function LensInquirySelector({
   onSelect: (id: number | null) => void;
 }): React.ReactElement {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const toast = useToast();
 
   useEffect(() => {
     brainRequest<{ items: Inquiry[] }>('lens.listInquiries', {}).then(
@@ -47,12 +49,9 @@ export function LensInquirySelector({
       );
       setInquiries(refreshed?.items ?? []);
     } catch (e) {
-      // CLAUDE.md: 用户操作必须有反馈（成功/失败都需可见反馈，不允许静默无响应）
-      window.alert(
-        `${getString('lens-inquiry-create')} failed: ${
-          toErrorMessage(e)
-        }`,
-      );
+      // CLAUDE.md: 用户操作必须有反馈。用 toast.error 替代原 window.alert
+      // （alert 在 Hub iframe 内不一致且阻塞，toast 与其他 Hub 组件反馈模式统一）。
+      toast.error(`${getString('lens-inquiry-create-failed')}: ${toErrorMessage(e)}`);
     }
   }
 

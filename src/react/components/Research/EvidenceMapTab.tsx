@@ -14,6 +14,7 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
+import EmptyState from '../ui/EmptyState';
 
 /** A single evidence entry to render. Caller maps BibliographyEntry → this shape. */
 export interface EvidenceMapEntry {
@@ -71,11 +72,7 @@ export function EvidenceMapTab({
   const isEmpty = entries.length === 0 && contradictions.length === 0 && otherWarnings.length === 0;
 
   if (isEmpty) {
-    return (
-      <div className="research-dash-report-empty">
-        {getString('research-evidence-map-empty')}
-      </div>
-    );
+    return <EmptyState desc={getString('research-evidence-map-empty')} />;
   }
 
   return (

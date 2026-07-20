@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { formatDate } from '../../../utils/format';
 import { toErrorMessage } from '../../../utils/error';
 import Button from '../../ui/Button';
+import ErrorBanner from '../../ui/ErrorBanner';
 import {
   brainRequest,
   DEFAULT_LEVEL,
@@ -118,25 +119,25 @@ export function BrainOverview({
 function BrainRecentActivity(): React.ReactElement {
   const [concepts, setConcepts] = useState<any[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  useEffect(() => {
-    (async () => {
-      try {
-        const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
-          query: '',
-          filters: {},
-          page: 1,
-          pageSize: 8,
-        });
-        if (result?.items) setConcepts(result.items);
-      } catch (e: any) {
-        // 失败时显示错误而非伪装"暂无提取"，让用户知道是加载失败而非知识库为空
-        setLoadError(toErrorMessage(e) || getString('brain-stats-load-failed'));
-      }
-    })();
+  const loadRecent = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const result = await brainRequest<{ items: any[]; total: number }>('brain.searchKnowledge', {
+        query: '',
+        filters: {},
+        page: 1,
+        pageSize: 8,
+      });
+      if (result?.items) setConcepts(result.items);
+    } catch (e: any) {
+      // 失败时显示错误而非伪装"暂无提取"，让用户知道是加载失败而非知识库为空
+      setLoadError(toErrorMessage(e) || getString('brain-stats-load-failed'));
+    }
   }, []);
+  useEffect(() => { loadRecent(); }, [loadRecent]);
 
   if (loadError) {
-    return <EmptyState desc={loadError} />;
+    return <ErrorBanner message={loadError} onRetry={loadRecent} />;
   }
   if (concepts.length === 0) {
     return <EmptyState desc={getString('brain-no-extractions')} />;

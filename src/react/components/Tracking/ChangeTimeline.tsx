@@ -75,7 +75,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
   if (loading && events.length === 0) {
     return (
-      <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
+      <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
     );
   }
 

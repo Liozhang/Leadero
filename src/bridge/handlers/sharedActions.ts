@@ -4,17 +4,20 @@
  * Shared between SidebarBridge and ChatWindowBridge.
  */
 
-import undoStore from '../../core/agent/UndoStore';
-import noteVersionStore from '../../core/notes/NoteVersionStore';
-import { getString } from '../../utils/locale';
-import { toErrorMessage } from '../../utils/error';
-import type { BridgeContext } from './BridgeContext';
+import undoStore from "../../core/agent/UndoStore";
+import noteVersionStore from "../../core/notes/NoteVersionStore";
+import { getString } from "../../utils/locale";
+import { toErrorMessage } from "../../utils/error";
+import type { BridgeContext } from "./BridgeContext";
 
 /** Handle switchSoul action */
-export async function handleSwitchSoul(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleSwitchSoul(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { soulId: newSoulId } = payload;
   ctx.setState({ soulId: newSoulId });
-  const SoulManager = (await import('../../core/soul/SoulManager')).default;
+  const SoulManager = (await import("../../core/soul/SoulManager")).default;
   await SoulManager.initialize();
   SoulManager.switchSoul(newSoulId);
 }
@@ -29,13 +32,21 @@ export function handleAttachItems(ctx: BridgeContext): void {
         title: item.getDisplayTitle(),
         itemType: item.itemType,
       }));
-      ctx.notify('progress', { type: 'zotero_selection_changed', info: { items: itemData } });
+      ctx.notify("progress", {
+        type: "zotero_selection_changed",
+        info: { items: itemData },
+      });
     }
-  } catch (e) { Zotero.debug("[Leadero] attachItems selection listener error: " + e); }
+  } catch (e) {
+    Zotero.debug("[Leadero] attachItems selection listener error: " + e);
+  }
 }
 
 /** Handle saveAsNote action */
-export async function handleSaveAsNote(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleSaveAsNote(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { messageId } = payload;
   const api = ctx.getApi();
   if (!api) return;
@@ -43,12 +54,12 @@ export async function handleSaveAsNote(ctx: BridgeContext, payload: any): Promis
   try {
     const msgs = await api.chat.getMessages(ctx.getState().sessionId);
     const msg = msgs.find((m: any) => m.id === messageId);
-    if (!msg || msg.role !== 'assistant') return;
+    if (!msg || msg.role !== "assistant") return;
     await api.zotero.saveNote(msg.content);
-    await ctx.addSystemMessage(getString('action-save-note-success'));
+    await ctx.addSystemMessage(getString("action-save-note-success"));
   } catch (err: any) {
-    ctx.notify('progress', {
-      type: 'error',
+    ctx.notify("progress", {
+      type: "error",
       sessionId: ctx.getState().sessionId,
       error: `Save as note failed: ${err.message}`,
     });
@@ -56,7 +67,10 @@ export async function handleSaveAsNote(ctx: BridgeContext, payload: any): Promis
 }
 
 /** Handle importArticles action */
-export async function handleImportArticles(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleImportArticles(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { articles } = payload;
   if (!Array.isArray(articles) || articles.length === 0) return;
 
@@ -65,8 +79,8 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
     let failed = 0;
     for (const article of articles) {
       try {
-        const item = new (Zotero as any).Item('journalArticle');
-        if (article.title) item.setField('title', article.title);
+        const item = new (Zotero as any).Item("journalArticle");
+        if (article.title) item.setField("title", article.title);
         if (article.authors) {
           // authors can be string ("Liao; Smith") or string[] (["Liao", "Smith"])
           // depending on the upstream tool — normalize before splitting.
@@ -76,15 +90,19 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
           const creators = rawList.map((name: string) => {
             const parts = name.trim().split(/\s+/);
             const lastName = parts.pop() || name.trim();
-            const firstName = parts.join(' ');
-            return { firstName, lastName, creatorTypeID: (Zotero as any).CreatorTypes.getID('author') };
+            const firstName = parts.join(" ");
+            return {
+              firstName,
+              lastName,
+              creatorTypeID: (Zotero as any).CreatorTypes.getID("author"),
+            };
           });
           item.setCreators(creators);
         }
-        if (article.year) item.setField('date', article.year);
-        if (article.doi) item.setField('DOI', article.doi);
-        if (article.abstract) item.setField('abstractNote', article.abstract);
-        if (article.url) item.setField('url', article.url);
+        if (article.year) item.setField("date", article.year);
+        if (article.doi) item.setField("DOI", article.doi);
+        if (article.abstract) item.setField("abstractNote", article.abstract);
+        if (article.url) item.setField("url", article.url);
         await item.saveTx();
         imported++;
       } catch {
@@ -93,14 +111,18 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
       }
     }
     if (imported > 0) {
-      await ctx.addSystemMessage(`Imported ${imported} article(s) to Zotero.`);
+      await ctx.addSystemMessage(
+        getString("lit-imported-count", { args: { count: imported } }),
+      );
     }
     if (failed > 0) {
-      await ctx.addSystemMessage(`${failed} article(s) failed to import.`);
+      await ctx.addSystemMessage(
+        getString("lit-import-failed-count", { args: { count: failed } }),
+      );
     }
   } catch (err: any) {
-    ctx.notify('progress', {
-      type: 'error',
+    ctx.notify("progress", {
+      type: "error",
       sessionId: ctx.getState().sessionId,
       error: `Import failed: ${err.message}`,
     });
@@ -109,14 +131,17 @@ export async function handleImportArticles(ctx: BridgeContext, payload: any): Pr
 
 /** Handle cancelReview action */
 export function handleCancelReview(ctx: BridgeContext): void {
-  ctx.notify('progress', {
-    type: 'cancel_review',
+  ctx.notify("progress", {
+    type: "cancel_review",
     sessionId: ctx.getState().sessionId,
   });
 }
 
 /** Handle navigateToPdf action — open a PDF and optionally jump to a page */
-export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleNavigateToPdf(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { itemId, pageLabel, pageIndex, annotationKey } = payload || {};
   if (!itemId) return;
 
@@ -125,7 +150,8 @@ export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Pro
     if (!item) return;
 
     // Find first PDF attachment
-    const { getFirstPdfAttachment } = await import("../../core/pdf/PdfTextProvider");
+    const { getFirstPdfAttachment } =
+      await import("../../core/pdf/PdfTextProvider");
     const pdfAttId = getFirstPdfAttachment(itemId);
     if (!pdfAttId) return;
 
@@ -145,7 +171,9 @@ export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Pro
         let reader: any = await (Zotero.Reader as any).open(pdfAttId);
         // Reader.open() returns undefined when the tab is already open — find existing reader
         if (!reader) {
-          reader = (Zotero.Reader as any)._readers?.find((r: any) => r.itemID === pdfAttId);
+          reader = (Zotero.Reader as any)._readers?.find(
+            (r: any) => r.itemID === pdfAttId,
+          );
         }
         const labels = reader?._internalReader?._pageLabels;
         if (labels) {
@@ -158,8 +186,11 @@ export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Pro
         }
         if (location.pageIndex !== undefined) {
           try {
-            (reader as any)._internalReader._lastView.currentPageNumber = location.pageIndex + 1;
-          } catch { /* navigation failed, PDF is still open */ }
+            (reader as any)._internalReader._lastView.currentPageNumber =
+              location.pageIndex + 1;
+          } catch {
+            /* navigation failed, PDF is still open */
+          }
         }
         return;
       }
@@ -171,8 +202,8 @@ export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Pro
       await (Zotero.Reader as any).open(pdfAttId);
     }
   } catch (e: any) {
-    ctx.notify('progress', {
-      type: 'error',
+    ctx.notify("progress", {
+      type: "error",
       sessionId: ctx.getState().sessionId,
       error: `Failed to open PDF: ${toErrorMessage(e)}`,
     });
@@ -180,18 +211,27 @@ export async function handleNavigateToPdf(ctx: BridgeContext, payload: any): Pro
 }
 
 /** Handle navigateToChat action — load a historical session and scroll to a message */
-export async function handleNavigateToChat(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleNavigateToChat(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { sessionId, timestamp } = payload || {};
   if (!sessionId) return;
 
   try {
     ctx.setState({ sessionId, sessionPersisted: true });
-    const PermissionManager = (await import('../../core/security/PermissionManager')).default;
+    const PermissionManager = (
+      await import("../../core/security/PermissionManager")
+    ).default;
     PermissionManager.clearSessionCache(sessionId);
-    ctx.notify('progress', { type: 'session_changed', sessionId, scrollToTimestamp: timestamp });
+    ctx.notify("progress", {
+      type: "session_changed",
+      sessionId,
+      scrollToTimestamp: timestamp,
+    });
   } catch (e: any) {
-    ctx.notify('progress', {
-      type: 'error',
+    ctx.notify("progress", {
+      type: "error",
       sessionId: ctx.getState().sessionId,
       error: `Failed to load session: ${toErrorMessage(e)}`,
     });
@@ -199,7 +239,10 @@ export async function handleNavigateToChat(ctx: BridgeContext, payload: any): Pr
 }
 
 /** Handle executeUndo action */
-export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleExecuteUndo(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { sessionId: sid } = payload || {};
   // Sync sessionId if React switched sessions
   if (sid && sid !== ctx.getState().sessionId) {
@@ -208,38 +251,45 @@ export async function handleExecuteUndo(ctx: BridgeContext, payload: any): Promi
   const sessionId = ctx.getState().sessionId;
   const entry = undoStore.peek(sessionId);
   if (!entry) {
-    ctx.notify('progress', { type: 'undo_empty', sessionId });
+    ctx.notify("progress", { type: "undo_empty", sessionId });
     return;
   }
   try {
     await entry.undoAction();
     undoStore.pop(sessionId); // Remove only on success
-    await ctx.addSystemMessage(getString('undo-action-undone', { args: { description: entry.description } }));
-    ctx.notify('progress', {
-      type: 'undo_success',
+    await ctx.addSystemMessage(
+      getString("undo-action-undone", {
+        args: { description: entry.description },
+      }),
+    );
+    ctx.notify("progress", {
+      type: "undo_success",
       sessionId,
       info: { description: entry.description },
     });
     // Sync updated undo stack state to UI
     const nextEntry = undoStore.peek(sessionId);
-    ctx.notify('progress', {
-      type: 'undo_state',
+    ctx.notify("progress", {
+      type: "undo_state",
       sessionId,
       info: nextEntry ? { description: nextEntry.description } : {},
       metadata: { depth: undoStore.getDepth(sessionId) },
     });
   } catch (err: any) {
     // Keep entry in stack so user can retry
-    ctx.notify('progress', {
-      type: 'undo_failed',
+    ctx.notify("progress", {
+      type: "undo_failed",
       sessionId,
-      info: { message: err.message || 'Unknown error' },
+      info: { message: err.message || "Unknown error" },
     });
   }
 }
 
 /** Handle getUndoState — return current undo stack info for a session */
-export async function handleGetUndoState(ctx: BridgeContext, payload: any): Promise<any> {
+export async function handleGetUndoState(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<any> {
   const sessionId = payload?.sessionId || ctx.getState().sessionId;
   const depth = undoStore.getDepth(sessionId);
   const entry = undoStore.peek(sessionId);
@@ -250,32 +300,38 @@ export async function handleGetUndoState(ctx: BridgeContext, payload: any): Prom
 }
 
 /** Handle listNoteVersions action — return version list for a note */
-export async function handleListNoteVersions(_ctx: BridgeContext, payload: any): Promise<any> {
+export async function handleListNoteVersions(
+  _ctx: BridgeContext,
+  payload: any,
+): Promise<any> {
   const { noteId, limit } = payload || {};
-  if (!noteId) throw new Error('noteId is required');
+  if (!noteId) throw new Error("noteId is required");
 
   const versions = await noteVersionStore.listVersions(noteId, limit || 20);
-  return versions.map(v => ({
+  return versions.map((v) => ({
     id: v.id,
     noteId: v.noteId,
     source: v.source,
     toolName: v.toolName,
     sessionId: v.sessionId,
     createdAt: v.createdAt,
-    contentPreview: (v.content || '').slice(0, 200),
+    contentPreview: (v.content || "").slice(0, 200),
   }));
 }
 
 /** Handle restoreNoteVersion action — restore a note to a specific version */
-export async function handleRestoreNoteVersion(ctx: BridgeContext, payload: any): Promise<any> {
+export async function handleRestoreNoteVersion(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<any> {
   const { versionId } = payload || {};
-  if (!versionId) throw new Error('versionId is required');
+  if (!versionId) throw new Error("versionId is required");
 
   const success = await noteVersionStore.restoreVersion(versionId);
-  if (!success) throw new Error('Version not found or note not available');
+  if (!success) throw new Error("Version not found or note not available");
 
-  ctx.notify('progress', {
-    type: 'note_version_restored',
+  ctx.notify("progress", {
+    type: "note_version_restored",
     sessionId: ctx.getState().sessionId,
     info: { versionId },
   });

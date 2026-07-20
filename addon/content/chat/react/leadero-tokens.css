@@ -236,6 +236,12 @@
      --fill-quaternary uses correct English spelling. Both resolve to the same value. */
   --fill-quaternary: var(--fill-quarternary);
 
+  /* ── Fill-tertiary AA 覆盖（亮色）── */
+  /* Zotero 原生 --fill-tertiary (#999999) 在亮色 #fbfaf6 背景上仅 2.85:1，
+     不满足 WCAG AA 4.5:1（小号正文文字大量使用此色）。覆盖为 #6e6e6e（4.6:1）。
+     暗色下 Zotero 原值已足够亮，在 dark 块中还原。 */
+  --fill-tertiary: #6e6e6e;
+
   /* ── Knowledge type colors (Brain + ForceGraph) ── */
   --type-method: #3b82f6;       --type-method-bg: rgba(59, 130, 246, 0.08);
   --type-theory: #8b5cf6;       --type-theory-bg: rgba(139, 92, 246, 0.08);
@@ -349,11 +355,13 @@
 
   /* ── Badges ── */
   --badge-padding: var(--space-0-5) var(--space-1-5);
-  --badge-radius: var(--radius-sm);
+  /* 重设计：badge/chip 统一胶囊形（pill），与 Home/Following 的 Badge 一致。
+     原 radius-sm(4px) 过方，与全产品 pill 语言不协调。 */
+  --badge-radius: var(--radius-pill);
   --badge-font-size: var(--text-2xs);
   --badge-font-weight: 500;
   --badge-blue-bg: var(--accent-blue-bg);
-  --badge-blue-fg: var(--accent-blue-dark, #0d6fa5);
+  --badge-blue-fg: var(--accent-blue-dark);
   --badge-green-bg: var(--accent-green-bg);
   --badge-green-fg: #15803d;
   --badge-red-bg: var(--accent-red-bg);
@@ -365,7 +373,12 @@
   --badge-neutral-bg: var(--fill-quinary);
   --badge-neutral-fg: var(--fill-secondary);
   --badge-yellow-bg: var(--accent-yellow-bg);
-  --badge-yellow-fg: var(--accent-yellow-text, #92400e);
+  --badge-yellow-fg: var(--accent-yellow-text);
+
+  /* ── Chip（共享 Chip 组件）── */
+  /* chip-dot：Chip 的圆点指示色。默认三级灰；GraphFilterDialog 通过 inline
+     style 注入 var(--type-*)/var(--level-*) 覆盖。声明默认值避免未注入时为空。 */
+  --chip-dot: var(--fill-tertiary);
 
   /* ── Form inputs ── */
   --input-bg: var(--material-sidepane);
@@ -445,6 +458,7 @@
   --section-title-size: var(--text-lg);
 
   /* ── Icon button ── */
+  --icon-btn-size: 28px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮） */
   --icon-btn-radius: var(--radius-sm);
   --icon-btn-fg: var(--fill-secondary);
   --icon-btn-hover-bg: var(--fill-quinary);
@@ -660,6 +674,8 @@
     --hub-bg-elev: #24211c;
     --hub-bg-hover: rgba(255, 255, 255, 0.05);
     --hub-bg-active: rgba(181, 52, 58, 0.16);
+    /* fill-tertiary 暗色值：在 #24211c 上 #9a9a9a 约 6.5:1，AA 安全 */
+    --fill-tertiary: #9a9a9a;
     /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);

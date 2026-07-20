@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
+import ErrorBanner from '../../ui/ErrorBanner';
+import EmptyState from '../../ui/EmptyState';
 
 interface Contradiction {
   id: number;
@@ -65,14 +67,12 @@ export function LensContradictionView({
   }
   if (loadError) {
     return (
-      <div className="lens-empty lens-load-error">
-        {getString('lens-error-load-failed')}: {loadError}
-      </div>
+      <ErrorBanner message={`${getString('lens-error-load-failed')}: ${loadError}`} />
     );
   }
   if (items.length === 0) {
     return (
-      <div className="lens-empty">{getString('lens-empty-no-contradictions')}</div>
+      <EmptyState desc={getString('lens-empty-no-contradictions')} />
     );
   }
 

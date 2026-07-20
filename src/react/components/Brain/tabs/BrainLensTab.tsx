@@ -3,6 +3,7 @@ import { getString } from '../../../utils/locale';
 import { LensInquirySelector } from '../lens/LensInquirySelector';
 import { LensAggregatesBar } from '../lens/LensAggregatesBar';
 import { LensContradictionView } from '../lens/LensContradictionView';
+import EmptyState from '../../ui/EmptyState';
 
 type Tab = 'consensus' | 'contradictions' | 'open' | 'cross';
 
@@ -17,9 +18,7 @@ export function BrainLensTab(): React.ReactElement {
         <LensInquirySelector selectedId={inquiryId} onSelect={setInquiryId} />
       </div>
       {inquiryId === null ? (
-        <p className="leadero-brain-lens-empty">
-          {getString('lens-empty-no-inquiry')}
-        </p>
+        <EmptyState desc={getString('lens-empty-no-inquiry')} />
       ) : (
         <>
           <LensAggregatesBar

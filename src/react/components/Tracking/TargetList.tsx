@@ -16,6 +16,8 @@ import { trackRequest } from '../../utils/trackingBridge';
 import { onBackendEvent } from '../../utils/bridge';
 import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
+import ErrorBanner from '../ui/ErrorBanner';
+import { Badge } from '../ui/Badge';
 import EmptyState from '../ui/EmptyState';
 import { TintedIcon } from '../ui/TintedIcon';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
@@ -111,14 +113,12 @@ export const TargetList: React.FC<Props> = ({
       </div>
 
       {checkError && (
-        <div className="tracking-check-error-banner" role="alert">
-          {checkError}
-        </div>
+        <ErrorBanner message={checkError} onDismiss={() => setCheckError(null)} />
       )}
 
       <div className="tracking-content-area">
         {loading ? (
-          <EmptyState icon={<div className="leadero-spinner" />} title={getString('common-loading')} />
+          <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
         ) : targets.length === 0 ? (
           <EmptyState
             title={getString('tracking-empty-title')}
@@ -161,9 +161,9 @@ export const TargetList: React.FC<Props> = ({
                       )}
                     </div>
                     <div className="tracking-target-card-actions">
-                      <span className={`tracking-status-badge ${statusClass}`}>
+                      <Badge tone={isActive ? 'success' : 'neutral'}>
                         {getStatusLabel(isActive)}
-                      </span>
+                      </Badge>
                       <Button
                         variant="ghost"
                         size="compact"

@@ -12,11 +12,13 @@
 .leadero-root .hub-home-pane {
   flex: 1;
   min-width: 0;
-  padding: var(--hub-content-pad);
+  /* 与 Hub 其他 pane 内容区一致：上下 space-4、左右 page-content-padding。
+     原 hub-content-pad(space-6) 使 Home 垂直间距比其他视图大，节奏不统一。 */
+  padding: var(--space-4) var(--page-content-padding);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 /* ---- Hero 欢迎区 ---- */
@@ -109,7 +111,8 @@
   height: var(--icon-xl);
   border-radius: var(--radius-md);
   background: var(--leadero-brand);
-  color: var(--fill-primary);
+  /* 品牌红底用白色图标（--text-on-accent），--fill-primary 深色在红底上仅 4.0:1 不达标 */
+  color: var(--text-on-accent);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -126,7 +129,8 @@
 /* ---- 统计卡 ---- */
 .leadero-root .hub-home-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* minmax(0,1fr)：允许列收缩，避免长数字撑宽列导致水平溢出。 */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
 }
 .leadero-root .hub-home-stat {

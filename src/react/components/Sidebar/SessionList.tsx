@@ -6,12 +6,12 @@
  * of sessions without DOM bloat.
  */
 
-import React, { useEffect, useMemo, useRef } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import type { ChatSession, SessionGroupBy } from '../../../types/chat';
-import { SessionItem } from './SessionItem';
-import { SessionGroupHeader } from './SessionGroupHeader';
-import { getString } from '../../utils/locale';
+import React, { useEffect, useMemo, useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import type { ChatSession, SessionGroupBy } from "../../../types/chat";
+import { SessionItem } from "./SessionItem";
+import { SessionGroupHeader } from "./SessionGroupHeader";
+import { getString } from "../../utils/locale";
 
 interface SessionGroup {
   label: string;
@@ -57,22 +57,16 @@ const HEADER_ROW_HEIGHT = 24;
 /** Skeleton row shown during initial load */
 function SkeletonRow({ index }: { index: number }) {
   return (
-    <div
-      className="session-item session-dimmed"
-    >
+    <div className="session-item session-dimmed">
       <span
         className="session-title skeleton-title"
         style={{
           width: `${60 + (index % 3) * 15}%`,
         }}
       >
-        loading
+        {getString("common-loading")}
       </span>
-      <span
-        className="session-meta skeleton-meta"
-      >
-        ...
-      </span>
+      <span className="session-meta skeleton-meta">...</span>
     </div>
   );
 }
@@ -83,8 +77,8 @@ function SkeletonRow({ index }: { index: number }) {
  * a single sequence so the virtualizer can index uniformly.
  */
 type FlatRow =
-  | { kind: 'header'; key: string; label: string }
-  | { kind: 'item'; key: string; session: ChatSession };
+  | { kind: "header"; key: string; label: string }
+  | { kind: "item"; key: string; session: ChatSession };
 
 /**
  * A single virtualized session row. Wraps SessionItem with the dimmed wrapper
@@ -113,7 +107,7 @@ const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
   isActive: boolean;
   isDeleting: boolean;
   /** 'pinning' | 'renaming' | null — shows an overlay hint */
-  operationHint: 'pinning' | 'renaming' | null;
+  operationHint: "pinning" | "renaming" | null;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
   onPin: (id: string) => void;
@@ -124,7 +118,10 @@ const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
   onBatchSelect?: (id: string) => void;
 }) {
   return (
-    <div className={isDeleting ? 'session-dimmed' : undefined} style={{ position: 'relative' }}>
+    <div
+      className={isDeleting ? "session-dimmed" : undefined}
+      style={{ position: "relative" }}
+    >
       <SessionItem
         session={session}
         isActive={isActive}
@@ -138,7 +135,10 @@ const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
         onBatchSelect={onBatchSelect}
       />
       {operationHint && (
-        <div className="session-operation-hint" style={{ position: 'absolute', left: 0, right: 0, top: '100%' }}>
+        <div
+          className="session-operation-hint"
+          style={{ position: "absolute", left: 0, right: 0, top: "100%" }}
+        >
           ...
         </div>
       )}
@@ -158,29 +158,35 @@ function groupSessions(
     return b.updatedAt - a.updatedAt;
   });
 
-  if (groupBy === 'none') {
-    return [{ label: '', sessions: sorted }];
+  if (groupBy === "none") {
+    return [{ label: "", sessions: sorted }];
   }
 
-  if (groupBy === 'soul') {
+  if (groupBy === "soul") {
     const groupsMap = new Map<string, ChatSession[]>();
     for (const session of sorted) {
       const soulName = soulMap?.get(session.soulId) || session.soulId;
       if (!groupsMap.has(soulName)) groupsMap.set(soulName, []);
       groupsMap.get(soulName)!.push(session);
     }
-    return Array.from(groupsMap.entries()).map(([label, sessions]) => ({ label, sessions }));
+    return Array.from(groupsMap.entries()).map(([label, sessions]) => ({
+      label,
+      sessions,
+    }));
   }
 
-  if (groupBy === 'paper') {
+  if (groupBy === "paper") {
     const groupsMap = new Map<string, ChatSession[]>();
     for (const session of sorted) {
       const paperId = session.context?.paperItemId || session.context?.itemId;
-      const paperTitle = paperId ? `Item ${paperId}` : getString('common-all');
+      const paperTitle = paperId ? `Item ${paperId}` : getString("common-all");
       if (!groupsMap.has(paperTitle)) groupsMap.set(paperTitle, []);
       groupsMap.get(paperTitle)!.push(session);
     }
-    return Array.from(groupsMap.entries()).map(([label, sessions]) => ({ label, sessions }));
+    return Array.from(groupsMap.entries()).map(([label, sessions]) => ({
+      label,
+      sessions,
+    }));
   }
 
   // Date grouping (default)
@@ -191,17 +197,20 @@ function groupSessions(
   for (const session of sorted) {
     const daysDiff = Math.floor((now - session.updatedAt) / oneDay);
     let label: string;
-    if (daysDiff === 0) label = getString('common-today');
-    else if (daysDiff === 1) label = getString('common-yesterday');
-    else if (daysDiff < 7) label = getString('chat-sidebar-group-this-week');
-    else if (daysDiff < 30) label = getString('chat-sidebar-group-this-month');
-    else label = getString('chat-sidebar-group-earlier');
+    if (daysDiff === 0) label = getString("common-today");
+    else if (daysDiff === 1) label = getString("common-yesterday");
+    else if (daysDiff < 7) label = getString("chat-sidebar-group-this-week");
+    else if (daysDiff < 30) label = getString("chat-sidebar-group-this-month");
+    else label = getString("chat-sidebar-group-earlier");
 
     if (!groupsMap.has(label)) groupsMap.set(label, []);
     groupsMap.get(label)!.push(session);
   }
 
-  return Array.from(groupsMap.entries()).map(([label, sessions]) => ({ label, sessions }));
+  return Array.from(groupsMap.entries()).map(([label, sessions]) => ({
+    label,
+    sessions,
+  }));
 }
 
 export function SessionList({
@@ -247,8 +256,10 @@ export function SessionList({
     const out: FlatRow[] = [];
     for (let gi = 0; gi < groups.length; gi++) {
       const g = groups[gi];
-      if (g.label) out.push({ kind: 'header', key: `h-${gi}-${g.label}`, label: g.label });
-      for (const s of g.sessions) out.push({ kind: 'item', key: s.id, session: s });
+      if (g.label)
+        out.push({ kind: "header", key: `h-${gi}-${g.label}`, label: g.label });
+      for (const s of g.sessions)
+        out.push({ kind: "item", key: s.id, session: s });
     }
     return out;
   }, [groups]);
@@ -257,7 +268,8 @@ export function SessionList({
   const virtualizer = useVirtualizer({
     count: flatRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (i) => (flatRows[i].kind === 'header' ? HEADER_ROW_HEIGHT : ITEM_ROW_HEIGHT),
+    estimateSize: (i) =>
+      flatRows[i].kind === "header" ? HEADER_ROW_HEIGHT : ITEM_ROW_HEIGHT,
     overscan: 8,
   });
 
@@ -273,7 +285,14 @@ export function SessionList({
     if (last.index >= flatRows.length - 4) {
       onLoadMore();
     }
-  }, [virtualItems, flatRows.length, onLoadMore, hasMore, isLoadingMore, filterQuery]);
+  }, [
+    virtualItems,
+    flatRows.length,
+    onLoadMore,
+    hasMore,
+    isLoadingMore,
+    filterQuery,
+  ]);
 
   // Show skeleton rows during initial load
 
@@ -292,14 +311,24 @@ export function SessionList({
     return (
       <div className="session-empty">
         <div className="empty-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.4 }}>
+          <svg
+            width="48"
+            height="48"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ opacity: 0.4 }}
+          >
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
         </div>
         <div className="empty-text">
           {filterQuery
-            ? getString('chat-sidebar-no-results')
-            : getString('chat-sidebar-empty')}
+            ? getString("chat-sidebar-no-results")
+            : getString("chat-sidebar-empty")}
         </div>
       </div>
     );
@@ -310,21 +339,21 @@ export function SessionList({
       <div
         style={{
           height: virtualizer.getTotalSize(),
-          position: 'relative',
-          width: '100%',
+          position: "relative",
+          width: "100%",
         }}
       >
         {virtualItems.map((virtualItem) => {
           const row = flatRows[virtualItem.index];
-          if (row.kind === 'header') {
+          if (row.kind === "header") {
             return (
               <div
                 key={row.key}
                 style={{
-                  position: 'absolute',
+                  position: "absolute",
                   top: 0,
                   left: 0,
-                  width: '100%',
+                  width: "100%",
                   transform: `translateY(${virtualItem.start}px)`,
                 }}
               >
@@ -340,10 +369,10 @@ export function SessionList({
             <div
               key={row.key}
               style={{
-                position: 'absolute',
+                position: "absolute",
                 top: 0,
                 left: 0,
-                width: '100%',
+                width: "100%",
                 transform: `translateY(${virtualItem.start}px)`,
               }}
             >
@@ -351,7 +380,9 @@ export function SessionList({
                 session={session}
                 isActive={session.id === activeSessionId}
                 isDeleting={isDeleting}
-                operationHint={isPinning ? 'pinning' : isRenaming ? 'renaming' : null}
+                operationHint={
+                  isPinning ? "pinning" : isRenaming ? "renaming" : null
+                }
                 onSelect={onSelect}
                 onDelete={onDelete}
                 onPin={onPin}
@@ -366,9 +397,15 @@ export function SessionList({
         })}
       </div>
       {isLoadingMore && (
-        <div className="session-item session-dimmed" style={{ justifyContent: 'center' }}>
-          <span className="session-title skeleton-title" style={{ width: '40%' }}>
-            {getString('common-loading')}
+        <div
+          className="session-item session-dimmed"
+          style={{ justifyContent: "center" }}
+        >
+          <span
+            className="session-title skeleton-title"
+            style={{ width: "40%" }}
+          >
+            {getString("common-loading")}
           </span>
         </div>
       )}

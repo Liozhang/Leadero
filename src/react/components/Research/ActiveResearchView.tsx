@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import { researchRequest } from './researchRequest';
-import { FlowCard, StageWall } from './active';
+import { FlowCard, StageWall, ConfigCard, DetailPanel } from './active';
 import Button from '../ui/Button';
 
 interface PhaseEventData {
@@ -91,7 +91,8 @@ export function ActiveResearchView({ session, isPaused, isActive = true, progres
   const subIndex = phaseState.latestPhase?.subIndex;
 
   return (
-    <div className="research-dash-active-main">
+    <div className="research-dash-active">
+      <div className="research-dash-active-main">
       {/* 现有：question / subtitle / elapsed */}
       <div className="research-dash-active-question">{session.topicName || session.question}</div>
       {session.topicName && session.question !== session.topicName && (
@@ -196,6 +197,16 @@ export function ActiveResearchView({ session, isPaused, isActive = true, progres
       <div className="research-dash-close-hint">
         {getString('research-close-hint')}
       </div>
+      </div>
+
+      {/* Right aside: session metadata + pipeline config.
+          DetailPanel shows created/elapsed/current-phase; ConfigCard shows
+          model/scope/field/collection/keywords. Both gracefully omit fields
+          they have no data for (ConfigCard returns null entirely when empty). */}
+      <aside className="research-dash-active-aside">
+        <DetailPanel session={session} elapsedLabel={formatElapsed(elapsedMs)} />
+        <ConfigCard session={session} />
+      </aside>
     </div>
   );
 }

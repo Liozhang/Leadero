@@ -5,6 +5,7 @@ import { useDialogFocus } from '../../../hooks/useDialogFocus';
 import { SearchableSelect } from '../../ui/SearchableSelect';
 import Button from '../../ui/Button';
 import ConfirmButton from '../../ui/ConfirmButton';
+import { TabBar } from '../../ui/Tab';
 import {
   GridViewIconSvg, ListViewIconSvg, XIconSvg,
 } from '../../../utils/icons';
@@ -18,6 +19,7 @@ import {
 } from '../shared';
 import { useTypeName } from '../hooks/useTypeName';
 import EmptyState from '../../ui/EmptyState';
+import ErrorBanner from '../../ui/ErrorBanner';
 import { useToast } from '../../ui/Toast';
 
 const PAGE_SIZE = 12;
@@ -224,26 +226,16 @@ export function BrainConceptsTab(): React.ReactElement {
           onChange={v => { setFilterCollectionId(v as number | undefined); setFilterItemId(undefined); setPage(1); }}
           placeholder={getString('brain-filter-collection')}
         />
-        <div className="leadero-brain-view-toggle">
-          <button
-            className={`leadero-brain-view-toggle-btn ${viewMode === 'card' ? 'active' : ''}`}
-            onClick={() => setViewMode('card')}
-            title={getString('brain-view-card')}
-            aria-label={getString('brain-view-card')}
-            aria-pressed={viewMode === 'card'}
-          >
-            <GridViewIconSvg size={ICON.sm} />
-          </button>
-          <button
-            className={`leadero-brain-view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title={getString('brain-view-table')}
-            aria-label={getString('brain-view-table')}
-            aria-pressed={viewMode === 'table'}
-          >
-            <ListViewIconSvg size={ICON.sm} />
-          </button>
-        </div>
+        <TabBar
+          variant="pill"
+          activeId={viewMode}
+          onChange={id => setViewMode(id as 'card' | 'table')}
+          tabs={[
+            { id: 'card', label: <GridViewIconSvg size={ICON.sm} />, icon: undefined },
+            { id: 'table', label: <ListViewIconSvg size={ICON.sm} />, icon: undefined },
+          ]}
+          ariaLabel={getString('brain-view-card')}
+        />
         <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
           <input type="checkbox" checked={showHidden} onChange={e => { setShowHidden(e.target.checked); setPage(1); }} />
           {getString('brain-show-hidden')}
@@ -275,26 +267,45 @@ export function BrainConceptsTab(): React.ReactElement {
         </div>
       )}
       {actionError && (
-        <div className="leadero-brain-action-error" role="alert">
-          {actionError}
-          <button type="button" className="leadero-brain-action-error-dismiss" onClick={() => setActionError(null)}>×</button>
-        </div>
+        <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />
       )}
 
       {loading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} />
+        <EmptyState icon={<div className="leadero-spinner" />} busy />
       ) : items.length === 0 ? (
         <EmptyState title={getString('brain-no-concepts')} desc={getString('brain-no-concepts-desc')} />
       ) : viewMode === 'card' ? (
         /* ── Card View ── */
         <div className="leadero-brain-concept-grid">
           {items.map(c => (
-            <div key={c.id} className={`leadero-brain-concept-card ${c.isHidden ? 'leadero-brain-concept-hidden' : ''}`} onClick={() => openDetail(c)}>
+            <div
+              key={c.id}
+              className={`leadero-brain-concept-card ${c.isHidden ? 'leadero-brain-concept-hidden' : ''}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => openDetail(c)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openDetail(c);
+                }
+              }}
+            >
               <div className="leadero-brain-insights-close" onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
               </div>
               <div className="leadero-brain-concept-header">
                 <span className="leadero-brain-concept-name">{c.concept}</span>
+                {c.confidence != null && (
+                  <span
+                    className="leadero-brain-concept-weight"
+                    title={getString('brain-confidence')}
+                  >
+                    {c.confidence.toFixed(2)}
+                  </span>
+                )}
+              </div>
+              <div className="leadero-brain-concept-tags">
                 <span className={`leadero-brain-concept-level ${c.level || DEFAULT_LEVEL}`} title={LEVEL_TOOLTIPS[c.level || DEFAULT_LEVEL] || c.level}>
                   {c.level || DEFAULT_LEVEL}
                 </span>
@@ -307,11 +318,6 @@ export function BrainConceptsTab(): React.ReactElement {
               {c.description && <div className="leadero-brain-concept-desc">{c.description}</div>}
               <div className="leadero-brain-concept-meta">
                 {c.domain && <span className="leadero-brain-concept-domain">{c.domain}</span>}
-                {c.confidence != null && (
-                  <span className="leadero-brain-concept-confidence">
-                    {getString('brain-confidence')} {(c.confidence * 100).toFixed(0)}%
-                  </span>
-                )}
                 {c.sourceTitle && (
                   <span className="leadero-brain-concept-source">{getString('common-source')}: {c.sourceTitle}</span>
                 )}
@@ -341,7 +347,15 @@ export function BrainConceptsTab(): React.ReactElement {
               <div
                 key={c.id}
                 className={`leadero-brain-cm-row ${selected.has(c.id) ? 'selected' : ''} ${c.isHidden ? 'leadero-brain-concept-hidden' : ''}`}
+                role="button"
+                tabIndex={0}
                 onClick={() => openDetail(c)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openDetail(c);
+                  }
+                }}
               >
                 <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} onClick={e => e.stopPropagation()} />
                 <span className="cm-name">{c.concept}</span>
@@ -356,9 +370,9 @@ export function BrainConceptsTab(): React.ReactElement {
 
       {totalPages > 1 && (
         <div className="leadero-pagination">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</button>
+          <Button variant="outline" size="compact" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{getString('brain-prev-page')}</Button>
           <span className="leadero-pagination-info">{page} / {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</button>
+          <Button variant="outline" size="compact" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>{getString('brain-next-page')}</Button>
         </div>
       )}
 
@@ -422,7 +436,19 @@ export function BrainConceptsTab(): React.ReactElement {
                 </div>
                 <div className="leadero-brain-relation-list">
                   {detailData.relations.map((r: any) => (
-                    <div key={r.id} className="leadero-brain-relation-item" onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })}>
+                    <div
+                      key={r.id}
+                      className="leadero-brain-relation-item"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel })}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openDetail({ id: r.sourceId === detailTarget.id ? r.targetId : r.sourceId, concept: r.conceptName, level: r.conceptLevel });
+                        }
+                      }}
+                    >
                       <span className="leadero-brain-relation-type">{r.relationType?.replace(/_/g, ' ')}</span>
                       <span className="leadero-brain-relation-name">{r.conceptName}</span>
                       {r.conceptLevel && <span className={`leadero-brain-concept-level ${r.conceptLevel} leadero-brain-text-2xs`}>{LEVEL_NAMES(r.conceptLevel)}</span>}
@@ -431,9 +457,7 @@ export function BrainConceptsTab(): React.ReactElement {
                 </div>
               </div>
             ) : !detailLoading && (
-              <div className="leadero-brain-detail-no-relations">
-                {getString('brain-detail-no-relations')}
-              </div>
+              <EmptyState desc={getString('brain-detail-no-relations')} />
             )}
           </div>
         </div>

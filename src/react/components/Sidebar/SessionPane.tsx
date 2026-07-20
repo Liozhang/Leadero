@@ -5,8 +5,14 @@
  * Shares the same Jotai store so data is always consistent.
  */
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
+import { useAtomValue, useSetAtom } from "jotai";
 import {
   sessionsAtom,
   hasMoreSessionsAtom,
@@ -18,23 +24,28 @@ import {
   agentsAtom,
   sidebarChatSessionIdAtom,
   sidebarViewAtom,
-} from '../../atoms/sidebar';
-import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
-import { getString, getSoulName } from '../../utils/locale';
-import { getSoulTags } from '../../utils/soulTags';
-import { PlusIcon, DownloadIcon, ChevronDownIcon, CheckIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
-import Button from '../ui/Button';
-import { createSession } from '../../utils/sessionHelpers';
-import { addToastAtom } from '../../atoms/chat';
-import { SessionList } from './SessionList';
-import { SessionSearch } from './SessionSearch';
-import { useSessionActions } from './useSessionActions';
-import { useBatchOperations } from './useBatchOperations';
+} from "../../atoms/sidebar";
+import { activeSessionIdAtom, activeSoulIdAtom } from "../../atoms/chat";
+import { getString, getSoulName } from "../../utils/locale";
+import { getSoulTags } from "../../utils/soulTags";
+import {
+  PlusIcon,
+  DownloadIcon,
+  ChevronDownIcon,
+  CheckIcon,
+} from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
+import Button from "../ui/Button";
+import { createSession } from "../../utils/sessionHelpers";
+import { addToastAtom } from "../../atoms/chat";
+import { SessionList } from "./SessionList";
+import { SessionSearch } from "./SessionSearch";
+import { useSessionActions } from "./useSessionActions";
+import { useBatchOperations } from "./useBatchOperations";
 
 export interface SessionPaneProps {
-  location?: 'library' | 'reader';
+  location?: "library" | "reader";
   /** Called when a session is selected (for window mode to switch back to chat) */
   onSelectSession?: (id: string) => void;
 }
@@ -65,7 +76,9 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const addToast = useSetAtom(addToastAtom);
   const api = useLeaderoAPI();
 
-  const [agentMap, setAgentMap] = useState<Map<string, { name: string; soulId: string; description?: string }>>(new Map());
+  const [agentMap, setAgentMap] = useState<
+    Map<string, { name: string; soulId: string; description?: string }>
+  >(new Map());
   const soulMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const s of souls) map.set(s.id, getSoulName(s.id, s.name));
@@ -73,14 +86,13 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   }, [souls]);
   const [soulDropdownOpen, setSoulDropdownOpen] = useState(false);
   const soulSelectorRef = useRef<HTMLDivElement>(null);
-  const [jumpValue, setJumpValue] = useState('');
-  const [jumpError, setJumpError] = useState('');
+  const [jumpValue, setJumpValue] = useState("");
+  const [jumpError, setJumpError] = useState("");
   const jumpInputRef = useRef<HTMLInputElement>(null);
 
   // Loading & async operation states
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingBatchDelete, setPendingBatchDelete] = useState(false);
   const [pinningId, setPinningId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -89,7 +101,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   // Batch mode state
   const [batchMode, setBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
+  const [batchProgress, setBatchProgress] = useState<{
+    current: number;
+    total: number;
+  } | null>(null);
   const abortBatchRef = useRef(false);
 
   // Load sessions on mount (first page only; subsequent pages via loadMore)
@@ -105,7 +120,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         setSessionsOffset(items.length);
         setHasMoreSessions(items.length < total);
       } catch {
-        addToast({ message: getString('chat-error-load-sessions'), severity: 'error' });
+        addToast({
+          message: getString("chat-error-load-sessions"),
+          severity: "error",
+        });
       } finally {
         setLoading(false);
       }
@@ -130,10 +148,13 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
     if (!apiRef.current?.chat?.listSessionsPaged) return;
     setIsLoadingMore(true);
     try {
-      const { items, total } = await apiRef.current.chat.listSessionsPaged(undefined, {
-        limit: SESSIONS_PAGE_SIZE,
-        offset: offsetRef.current,
-      });
+      const { items, total } = await apiRef.current.chat.listSessionsPaged(
+        undefined,
+        {
+          limit: SESSIONS_PAGE_SIZE,
+          offset: offsetRef.current,
+        },
+      );
       setSessions((prev) => [...prev, ...items]);
       setSessionsOffset((prev) => prev + items.length);
       setHasMoreSessions(offsetRef.current + items.length < total);
@@ -146,8 +167,16 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
 
   // Build agent name map (soulId -> agent name for display)
   useEffect(() => {
-    const map = new Map<string, { name: string; soulId: string; description?: string }>();
-    for (const a of agents) map.set(a.soulId, { name: getSoulName(a.soulId || a.id, a.name), soulId: a.soulId, description: a.description });
+    const map = new Map<
+      string,
+      { name: string; soulId: string; description?: string }
+    >();
+    for (const a of agents)
+      map.set(a.soulId, {
+        name: getSoulName(a.soulId || a.id, a.name),
+        soulId: a.soulId,
+        description: a.description,
+      });
     setAgentMap(map);
   }, [agents]);
 
@@ -155,18 +184,21 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   useEffect(() => {
     if (!soulDropdownOpen) return;
     function handleClickOutside(e: MouseEvent) {
-      if (soulSelectorRef.current && !soulSelectorRef.current.contains(e.target as Node)) {
+      if (
+        soulSelectorRef.current &&
+        !soulSelectorRef.current.contains(e.target as Node)
+      ) {
         setSoulDropdownOpen(false);
       }
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [soulDropdownOpen]);
 
   async function handleNewSession() {
     try {
       // Create session in memory only — persisted to DB on first message
-      const { id, session } = createSession(activeSoulId || 'default');
+      const { id, session } = createSession(activeSoulId || "default");
       setSessions([session, ...sessions]);
       setActiveSessionId(id);
       if (onSelectSession) {
@@ -175,7 +207,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         setSidebarChatSession(id);
       }
     } catch {
-      addToast({ message: getString('chat-error-create-session'), severity: 'error' });
+      addToast({
+        message: getString("chat-error-create-session"),
+        severity: "error",
+      });
     }
   }
 
@@ -186,8 +221,6 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
     onSelectSession,
     api,
     setDeletingId,
-    setPendingDeleteId,
-    pendingDeleteId,
     setPinningId,
     setRenamingId,
     setSwitchingSoul,
@@ -211,19 +244,24 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   });
 
   const activeAgentInfo = agentMap.get(activeSoulId);
-  const activeSoulName = activeAgentInfo?.name || activeSoulId || getString('settings-default');
+  const activeSoulName =
+    activeAgentInfo?.name || activeSoulId || getString("settings-default");
 
   return (
     <div className="sidebar-container">
       <div className="sidebar-header">
         <span className="sidebar-title">Leadero</span>
         <div className="sidebar-header-actions">
-          <Button variant="subtle" size="compact" onClick={() => setSidebarView('recommend')}>
-            {getString('recommend-panel-button')}
+          <Button
+            variant="subtle"
+            size="compact"
+            onClick={() => setSidebarView("recommend")}
+          >
+            {getString("recommend-panel-button")}
           </Button>
           <Button variant="subtle" size="compact" onClick={handleNewSession}>
             <PlusIcon size={ICON.base} />
-            {getString('chat-sidebar-new-session')}
+            {getString("chat-sidebar-new-session")}
           </Button>
         </div>
       </div>
@@ -233,36 +271,49 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         <div className="sidebar-soul-selector" ref={soulSelectorRef}>
           <div
             className="soul-select-trigger"
-            style={switchingSoul ? { opacity: 0.6, pointerEvents: 'none' } : undefined}
+            style={
+              switchingSoul
+                ? { opacity: 0.6, pointerEvents: "none" }
+                : undefined
+            }
             onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
           >
-            <span className="soul-select-label">{getString('sidebar-agent-label')}</span>
+            <span className="soul-select-label">
+              {getString("sidebar-agent-label")}
+            </span>
             <span className="soul-select-value">{activeSoulName}</span>
-            <ChevronDownIcon size={ICON.sm} className={`soul-select-arrow ${soulDropdownOpen ? 'open' : ''}`} />
+            <ChevronDownIcon
+              size={ICON.sm}
+              className={`soul-select-arrow ${soulDropdownOpen ? "open" : ""}`}
+            />
           </div>
           {soulDropdownOpen && (
             <div className="soul-select-dropdown">
               {agents.map((agent) => (
                 <div
                   key={agent.id}
-                  className={`soul-select-option ${agent.soulId === activeSoulId ? 'selected' : ''}`}
+                  className={`soul-select-option ${agent.soulId === activeSoulId ? "selected" : ""}`}
                   onClick={() => sessionActions.handleAgentSelect(agent.soulId)}
                 >
-                  <span className="soul-option-name">{getSoulName(agent.soulId || agent.id, agent.name)}</span>
+                  <span className="soul-option-name">
+                    {getSoulName(agent.soulId || agent.id, agent.name)}
+                  </span>
                   {(() => {
                     const count = agent.tools?.length ?? 0;
                     const tags = getSoulTags(agent.id);
                     if (!count && !tags) return null;
                     return (
                       <span className="soul-option-tags">
-                        {count ? `(${count})` : ''}
-                        {count && tags ? ' ' : ''}
+                        {count ? `(${count})` : ""}
+                        {count && tags ? " " : ""}
                         {tags}
                       </span>
                     );
                   })()}
                   {agent.description && (
-                    <span className="soul-option-desc">{agent.description}</span>
+                    <span className="soul-option-desc">
+                      {agent.description}
+                    </span>
                   )}
                 </div>
               ))}
@@ -275,25 +326,57 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
 
       <div className="sidebar-actions">
         <div className="sidebar-actions-row">
-          <div className="group-select" onClick={() => {
-            const next = groupBy === 'date' ? 'soul' : groupBy === 'soul' ? 'none' : 'date';
-            setGroupBy(next);
-          }}>
+          <div
+            className="group-select"
+            onClick={() => {
+              const next =
+                groupBy === "date"
+                  ? "soul"
+                  : groupBy === "soul"
+                    ? "none"
+                    : "date";
+              setGroupBy(next);
+            }}
+          >
             <span>
-              {groupBy === 'date' ? getString('chat-sidebar-group-date') : groupBy === 'soul' ? getString('chat-sidebar-group-soul') : getString('common-all')}
+              {groupBy === "date"
+                ? getString("chat-sidebar-group-date")
+                : groupBy === "soul"
+                  ? getString("chat-sidebar-group-soul")
+                  : getString("common-all")}
             </span>
           </div>
           <div className="sidebar-action-btns">
             {!batchMode && (
-              <button className="sidebar-icon-btn" onClick={batchOps.handleToggleBatchMode} title={getString('session-batch-select')} aria-label={getString('session-batch-select')}>
+              <button
+                className="sidebar-icon-btn"
+                onClick={batchOps.handleToggleBatchMode}
+                title={getString("session-batch-select")}
+                aria-label={getString("session-batch-select")}
+              >
                 <CheckIcon size={ICON.sm} />
               </button>
             )}
-            <button className="sidebar-icon-btn" onClick={() => sessionActions.handleExportSession(activeSessionId)} title={getString('sidebar-export-chat')} aria-label={getString('sidebar-export-chat')}>
+            <button
+              className="sidebar-icon-btn"
+              onClick={() =>
+                sessionActions.handleExportSession(activeSessionId)
+              }
+              title={getString("sidebar-export-chat")}
+              aria-label={getString("sidebar-export-chat")}
+            >
               <DownloadIcon size={ICON.sm} />
             </button>
-            <button className="sidebar-icon-btn" onClick={sessionActions.handleAttachItems} title={getString('sidebar-attach-items')} aria-label={getString('sidebar-attach-items')}>
-              <DownloadIcon size={ICON.sm} style={{ transform: 'rotate(180deg)' }} />
+            <button
+              className="sidebar-icon-btn"
+              onClick={sessionActions.handleAttachItems}
+              title={getString("sidebar-attach-items")}
+              aria-label={getString("sidebar-attach-items")}
+            >
+              <DownloadIcon
+                size={ICON.sm}
+                style={{ transform: "rotate(180deg)" }}
+              />
             </button>
           </div>
         </div>
@@ -326,36 +409,49 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       {batchMode && (
         <div className="batch-action-bar">
           <div className="batch-action-left">
-            <button className="batch-action-btn small" onClick={batchOps.handleBatchSelectAll}>
-              {getString('session-batch-select-all')}
+            <button
+              className="batch-action-btn small"
+              onClick={batchOps.handleBatchSelectAll}
+            >
+              {getString("session-batch-select-all")}
             </button>
-            <button className="batch-action-btn small" onClick={batchOps.handleBatchDeselectAll}>
-              {getString('session-batch-deselect-all')}
+            <button
+              className="batch-action-btn small"
+              onClick={batchOps.handleBatchDeselectAll}
+            >
+              {getString("session-batch-deselect-all")}
             </button>
           </div>
           <div className="batch-action-right">
             {batchProgress ? (
               <span className="batch-progress-text">
-                {getString('session-batch-delete-progress', { current: batchProgress.current, total: batchProgress.total })}
+                {getString("session-batch-delete-progress", {
+                  current: batchProgress.current,
+                  total: batchProgress.total,
+                })}
               </span>
             ) : (
               <Button
-                variant="solid" tone="danger"
+                variant="solid"
+                tone="danger"
                 size="compact"
                 disabled={selectedIds.size === 0}
                 onClick={batchOps.handleBatchDelete}
               >
-                {getString('session-batch-delete', { count: selectedIds.size })}
+                {getString("session-batch-delete", { count: selectedIds.size })}
               </Button>
             )}
-            <button className="batch-action-btn small" onClick={() => {
-              if (batchProgress) {
-                abortBatchRef.current = true;
-              } else {
-                batchOps.handleToggleBatchMode();
-              }
-            }}>
-              {getString('btn-cancel')}
+            <button
+              className="batch-action-btn small"
+              onClick={() => {
+                if (batchProgress) {
+                  abortBatchRef.current = true;
+                } else {
+                  batchOps.handleToggleBatchMode();
+                }
+              }}
+            >
+              {getString("btn-cancel")}
             </button>
           </div>
         </div>
@@ -367,29 +463,40 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
           ref={jumpInputRef}
           type="text"
           className="sidebar-jump-input"
-          placeholder={getString('sidebar-jump-placeholder')}
+          placeholder={getString("sidebar-jump-placeholder")}
           value={jumpValue}
-          onChange={(e) => { setJumpValue(e.target.value); setJumpError(''); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') sessionActions.handleJumpToSession(); }}
+          onChange={(e) => {
+            setJumpValue(e.target.value);
+            setJumpError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") sessionActions.handleJumpToSession();
+          }}
         />
-        {jumpError && (
-          <div className="jump-error">
-            {jumpError}
-          </div>
-        )}
+        {jumpError && <div className="jump-error">{jumpError}</div>}
       </div>
 
       {/* Soul footer — 当前 soul 身份持续可见 */}
       {activeAgentInfo && (
-        <div className="sidebar-soul-footer" onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}>
-          <span className="sidebar-soul-footer-avatar">{(activeSoulName || '?').charAt(0)}</span>
+        <div
+          className="sidebar-soul-footer"
+          onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
+        >
+          <span className="sidebar-soul-footer-avatar">
+            {(activeSoulName || "?").charAt(0)}
+          </span>
           <div className="sidebar-soul-footer-info">
             <span className="sidebar-soul-footer-name">{activeSoulName}</span>
             {activeAgentInfo.description && (
-              <span className="sidebar-soul-footer-desc">{activeAgentInfo.description}</span>
+              <span className="sidebar-soul-footer-desc">
+                {activeAgentInfo.description}
+              </span>
             )}
           </div>
-          <ChevronDownIcon size={ICON.sm} className={`sidebar-soul-footer-arrow ${soulDropdownOpen ? 'open' : ''}`} />
+          <ChevronDownIcon
+            size={ICON.sm}
+            className={`sidebar-soul-footer-arrow ${soulDropdownOpen ? "open" : ""}`}
+          />
         </div>
       )}
     </div>

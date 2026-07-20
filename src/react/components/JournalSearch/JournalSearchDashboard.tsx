@@ -16,6 +16,7 @@ import { handleUiError } from '../../utils/errorHandler';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import { TabBar } from '../ui/Tab';
 import JournalMetricCard from './JournalMetricCard';
 import JournalListItemView from './JournalListItem';
 import {
@@ -158,21 +159,15 @@ export function JournalSearchDashboard(): React.ReactElement {
 
   return (
     <div className="journal-search-dashboard">
-      {/* Mode segmented control */}
-      <div className="semantic-mode-segmented journal-mode-segmented" role="tablist" aria-label={getString('hub-search-mode-journal')}>
-        {MODE_OPTIONS.map(opt => (
-          <button
-            key={opt.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === opt.id}
-            className={`semantic-mode-btn${mode === opt.id ? ' is-active' : ''}`}
-            onClick={() => onModeChange(opt.id)}
-          >
-            {getString(opt.labelKey)}
-          </button>
-        ))}
-      </div>
+      {/* Mode segmented control — 共享 TabBar (pill variant) 提供 WAI-ARIA 键盘导航 */}
+      <TabBar
+        variant="pill"
+        activeId={mode}
+        onChange={id => onModeChange(id as any)}
+        tabs={MODE_OPTIONS.map(opt => ({ id: opt.id, label: getString(opt.labelKey) }))}
+        ariaLabel={getString('hub-search-mode-journal')}
+        className="semantic-mode-segmented journal-mode-segmented"
+      />
 
       {/* Input row */}
       <div className="semantic-search-row journal-search-row">
@@ -197,7 +192,7 @@ export function JournalSearchDashboard(): React.ReactElement {
         </Button>
       </div>
 
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} onRetry={onSearch} />}
 
       {/* Results header */}
       {hasSearched && !isMetricMode && list.length > 0 && (
@@ -224,25 +219,19 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Results body */}
       {isLoading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} />
+        <EmptyState icon={<div className="leadero-spinner" />} busy />
       ) : isMetricMode ? (
         metric ? (
           <JournalMetricCard metric={metric} />
         ) : hasSearched ? (
-          <div className="semantic-empty">
-            <div className="leadero-empty-desc">{getString('journal-not-found')}</div>
-          </div>
+          <EmptyState desc={getString('journal-not-found')} />
         ) : (
-          <div className="semantic-empty">
-            <div className="leadero-empty-desc">{getString('journal-empty-hint')}</div>
-          </div>
+          <EmptyState desc={getString('journal-empty-hint')} />
         )
       ) : list.length === 0 ? (
-        <div className="semantic-empty">
-          <div className="leadero-empty-desc">
-            {hasSearched ? getString('journal-no-data') : getString('journal-empty-hint')}
-          </div>
-        </div>
+        <EmptyState
+          desc={hasSearched ? getString('journal-no-data') : getString('journal-empty-hint')}
+        />
       ) : (
         <div className="journal-list">
           {list.map((item, idx) => (

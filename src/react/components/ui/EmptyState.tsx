@@ -5,6 +5,10 @@
  * Use `icon` for SVGs or spinners, `children` for arbitrary extra content
  * (tips, action buttons, etc.) rendered after `desc`.
  *
+ * 语义区分（WAI-ARIA）：默认 = "无数据"（role=status，无 aria-busy）；
+ * 传 `busy` = "加载中"（aria-busy=true，让 AT 正确读作忙碌而非空）。
+ * 此前 loading 用法未标 busy，与"空"语义混淆。
+ *
  * @module react/components/ui/EmptyState
  */
 
@@ -21,6 +25,8 @@ interface EmptyStateProps {
   className?: string;
   /** Arbitrary extra content rendered after desc (tips, buttons, etc.) */
   children?: React.ReactNode;
+  /** 标记为加载中状态（aria-busy=true），用于 spinner 占位场景，区分于"无数据" */
+  busy?: boolean;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -29,8 +35,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   desc,
   className,
   children,
+  busy = false,
 }) => (
-  <div className={`leadero-empty${className ? ` ${className}` : ''}`}>
+  <div
+    className={`leadero-empty${className ? ` ${className}` : ''}`}
+    role="status"
+    aria-busy={busy || undefined}
+  >
     {icon && <div className="leadero-empty-icon">{icon}</div>}
     {title && <div className="leadero-empty-title">{title}</div>}
     {desc && <div className="leadero-empty-desc">{desc}</div>}

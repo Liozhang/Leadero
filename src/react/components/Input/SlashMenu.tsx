@@ -4,17 +4,11 @@
  * - Keyboard navigation (up/down/enter/esc)
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { getString } from '../../utils/locale';
-import { Icon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-
-interface SlashMenuItem {
-  label: string;
-  description?: string;
-  command: string;
-  icon?: string;
-}
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { getString } from "../../utils/locale";
+import { Icon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getMenuCommands, type SlashCommandDef } from "./slashCommands";
 
 interface SlashMenuProps {
   isOpen: boolean;
@@ -24,18 +18,25 @@ interface SlashMenuProps {
   onDismiss: () => void;
 }
 
-function getCommands(): SlashMenuItem[] {
-  return [
-    { label: getString('slash-clear'), description: getString('slash-clear-desc'), command: '/clear', icon: 'broom' },
-    { label: getString('slash-compact'), description: getString('slash-compact-desc'), command: '/compact', icon: 'minus' },
-    { label: getString('slash-undo'), description: getString('slash-undo-desc'), command: '/undo', icon: 'undo' },
-    { label: getString('slash-new-thread'), description: getString('slash-new-thread-desc'), command: '/new', icon: 'plus' },
-    { label: getString('slash-export'), description: getString('slash-export-desc'), command: '/export', icon: 'fileDown' },
-  ];
+/** Resolve a command def into a renderable menu item (labels localized). */
+function toMenuItem(def: SlashCommandDef) {
+  return {
+    label: getString(def.labelKey),
+    description: getString(def.descKey),
+    command: def.command,
+    icon: def.icon,
+  };
+}
+
+function getCommands() {
+  return getMenuCommands().map(toMenuItem);
 }
 
 /** i18n-aware fuzzy match: searches label, description, and command */
-function commandMatches(cmd: SlashMenuItem, q: string): boolean {
+function commandMatches(
+  cmd: ReturnType<typeof getCommands>[number],
+  q: string,
+): boolean {
   const ql = q.toLowerCase();
   return (
     cmd.label.toLowerCase().includes(ql) ||
@@ -55,7 +56,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   const focusedRef = useRef(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const flatItemsRef = useRef<SlashMenuItem[]>([]);
+  const flatItemsRef = useRef<ReturnType<typeof getCommands>>([]);
   const onSelectRef = useRef(onSelect);
   const onDismissRef = useRef(onDismiss);
   onSelectRef.current = onSelect;
@@ -63,9 +64,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
 
   const flatItems = useMemo(() => {
     const all = getCommands();
-    return query
-      ? all.filter(cmd => commandMatches(cmd, query))
-      : all;
+    return query ? all.filter((cmd) => commandMatches(cmd, query)) : all;
   }, [query]);
 
   flatItemsRef.current = flatItems;
@@ -80,39 +79,42 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       if (!isOpen) return;
       const items = flatItemsRef.current;
       switch (e.key) {
-        case 'ArrowDown':
+        case "ArrowDown":
           e.preventDefault();
           e.stopPropagation();
-          focusedRef.current = Math.min(focusedRef.current + 1, items.length - 1);
+          focusedRef.current = Math.min(
+            focusedRef.current + 1,
+            items.length - 1,
+          );
           setFocusedIndex(focusedRef.current);
           break;
-        case 'ArrowUp':
+        case "ArrowUp":
           e.preventDefault();
           e.stopPropagation();
           focusedRef.current = Math.max(focusedRef.current - 1, 0);
           setFocusedIndex(focusedRef.current);
           break;
-        case 'Enter':
+        case "Enter":
           e.preventDefault();
           e.stopPropagation();
           if (items[focusedRef.current]) {
             onSelectRef.current(items[focusedRef.current].command);
           }
           break;
-        case 'Escape':
+        case "Escape":
           e.preventDefault();
           e.stopPropagation();
           onDismissRef.current();
           break;
       }
     }
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [isOpen]);
 
   useEffect(() => {
     const el = menuRef.current?.querySelector('[data-focused="true"]');
-    el?.scrollIntoView({ block: 'nearest' });
+    el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 
   if (!isOpen || flatItems.length === 0) return null;
@@ -126,7 +128,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
       {flatItems.map((cmd, i) => (
         <div
           key={cmd.command}
-          className={`slash-menu-item${i === focusedIndex ? ' focused' : ''}`}
+          className={`slash-menu-item${i === focusedIndex ? " focused" : ""}`}
           data-focused={i === focusedIndex}
           onClick={() => onSelect(cmd.command)}
           onMouseEnter={() => {
@@ -134,7 +136,9 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
             setFocusedIndex(i);
           }}
         >
-          <span className="slash-menu-item-icon"><Icon name={cmd.icon ?? 'message'} size={ICON.base} /></span>
+          <span className="slash-menu-item-icon">
+            <Icon name={cmd.icon ?? "message"} size={ICON.base} />
+          </span>
           <span className="slash-menu-item-label">{cmd.label}</span>
           {cmd.description && (
             <span className="slash-menu-item-desc">{cmd.description}</span>

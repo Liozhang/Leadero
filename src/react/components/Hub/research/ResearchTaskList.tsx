@@ -1,8 +1,8 @@
 /**
  * ResearchTaskList — Hub Sidebar task pane content.
  *
- * Left-nav of the Hub Research pane. Renders header (+ button), filter tabs,
- * and the TaskCard list. All data/handlers come from useResearchHubContext
+ * Left-nav of the Hub Research pane. Renders header (+ button) and the
+ * TaskCard list. All data/handlers come from useResearchHubContext
  * (the store lives at HubRoot via ResearchHubProvider, shared with ResearchPane).
  *
  * Structure reused from ResearchDashboard.tsx:406-445, but classes renamed to

@@ -13,6 +13,8 @@ import { getString } from '../../utils/locale';
 import { highlightText } from '../../utils/highlight';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { SearchResult, getSimilarityColor } from './types';
+import { FileTextIconSvg } from '../../utils/icons';
+import { Badge } from '../ui/Badge';
 
 interface ResultItemProps {
   result: SearchResult;
@@ -21,8 +23,17 @@ interface ResultItemProps {
   onOpenItem: (itemID: number) => void;
 }
 
+/** 格式化 dateAdded 为年份（学术文献惯例显示年份） */
+function formatYear(dateAdded?: string): string {
+  if (!dateAdded) return '';
+  const m = dateAdded.match(/\d{4}/);
+  return m ? m[0] : '';
+}
+
 export function ResultItem({ result, query, onOpenItem }: ResultItemProps): React.ReactElement {
   const open = () => onOpenItem(result.itemID);
+  const year = formatYear(result.dateAdded);
+  const similarityPct = (result.similarity * 100).toFixed(0);
   return (
     <div
       className="semantic-result-item"
@@ -36,26 +47,36 @@ export function ResultItem({ result, query, onOpenItem }: ResultItemProps): Reac
         }
       }}
     >
-      <div className="semantic-result-main">
-        <span className="semantic-result-title">{result.title || `Item ${result.itemID}`}</span>
-        {result.type && <span className="semantic-result-type">{result.type}</span>}
-        {result.sectionName && (
-          <span className="semantic-result-section">{result.sectionName}</span>
+      {/* 论文图标缩略图（对齐 mockup 的 result-thumb） */}
+      <span className="semantic-result-thumb" aria-hidden="true">
+        <FileTextIconSvg />
+      </span>
+      <div className="semantic-result-content">
+        <div className="semantic-result-main">
+          <span className="semantic-result-title">{result.title || `Item ${result.itemID}`}</span>
+          {/* 匹配分数 badge（对齐 mockup 的 match-score） */}
+          <Badge
+            tone={result.similarity >= 0.85 ? 'success' : result.similarity >= 0.7 ? 'info' : 'neutral'}
+            className="semantic-result-score"
+          >
+            {similarityPct}%
+          </Badge>
+        </div>
+        {/* 元数据行：类型 · 年份 · 章节（仅有数据的才显示，对齐 mockup 的 authors 行） */}
+        {(result.type || year || result.sectionName) && (
+          <div className="semantic-result-meta">
+            {result.type && <span>{result.type}</span>}
+            {year && <span>{year}</span>}
+            {result.sectionName && <span>{result.sectionName}</span>}
+          </div>
         )}
-        <span
-          className="semantic-result-similarity"
-          style={{ color: getSimilarityColor(result.similarity) }}
-          aria-label={getString('semantic-sort-relevance')}
-        >
-          {(result.similarity * 100).toFixed(0)}%
-        </span>
+        {result.snippet && (
+          <div
+            className="semantic-result-snippet"
+            dangerouslySetInnerHTML={{ __html: highlightText(escapeHtml(result.snippet), query ?? '') }}
+          />
+        )}
       </div>
-      {result.snippet && (
-        <div
-          className="semantic-result-snippet"
-          dangerouslySetInnerHTML={{ __html: highlightText(escapeHtml(result.snippet), query ?? '') }}
-        />
-      )}
     </div>
   );
 }

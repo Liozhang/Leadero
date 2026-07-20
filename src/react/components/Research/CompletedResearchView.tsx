@@ -12,6 +12,9 @@ import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { formatDateTime } from '../../utils/format';
 import { toErrorMessage } from '../../utils/error';
+import ErrorBanner from '../ui/ErrorBanner';
+import EmptyState from '../ui/EmptyState';
+import { Badge } from '../ui/Badge';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
@@ -105,14 +108,12 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           <div className="research-dash-report-subtitle">{session.question}</div>
         )}
         {session.error && session.status !== 'completed' && (
-          <div className="research-dash-report-error">
-            {session.error}
-          </div>
+          <ErrorBanner message={session.error} />
         )}
         <div className="research-dash-report-meta">
-          <span className={`research-dash-status-badge research-dash-status-badge-${session.status === 'completed' ? 'completed' : session.status === 'failed' ? 'failed' : 'other'}`}>
+          <Badge tone={session.status === 'completed' ? 'success' : session.status === 'failed' ? 'danger' : 'neutral'}>
             {getString(statusLabel(session.status))}
-          </span>
+          </Badge>
           {getString('research-report-date', { date: formatDateTime(session.updatedAt || session.createdAt) })}
           {report?.confidence != null && (
             <> · {getString('research-report-confidence', { confidence: Math.round(report.confidence * 100) })}</>
@@ -215,11 +216,11 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
 function renderReportTab(report: ResearchReport | null | undefined): React.ReactNode {
   if (!report) {
-    return <div className="research-dash-report-empty">{getString('research-report-empty')}</div>;
+    return <EmptyState desc={getString('research-report-empty')} />;
   }
   const content = report.fullContent || report.summary || '';
   if (!content) {
-    return <div className="research-dash-report-empty">{getString('research-report-empty')}</div>;
+    return <EmptyState desc={getString('research-report-empty')} />;
   }
   return <MarkdownRenderer content={content} />;
 }
@@ -257,7 +258,7 @@ function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onO
 
 function renderBibliographyTab(report: ResearchReport | null | undefined, onOpenItem: (itemId: number) => void): React.ReactNode {
   if (!report?.bibliography?.length) {
-    return <div className="research-dash-report-empty">{getString('research-bibliography-empty')}</div>;
+    return <EmptyState desc={getString('research-bibliography-empty')} />;
   }
   return (
     <ol className="research-dash-bibliography-list">

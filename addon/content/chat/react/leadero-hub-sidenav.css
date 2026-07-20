@@ -39,7 +39,8 @@
   background: var(--gradient-brand);
   display: grid;
   place-items: center;
-  color: var(--fill-primary);
+  /* 品牌红渐变底用白色字（--text-on-accent），--fill-primary 在红底上对比度不足 */
+  color: var(--text-on-accent);
   font-family: var(--font-display);
   font-weight: var(--font-weight-bold);
   font-size: var(--text-md);

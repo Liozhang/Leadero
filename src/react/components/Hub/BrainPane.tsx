@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
 import { bridgeRequest } from '../../utils/bridge';
+import { Badge } from '../ui/Badge';
 import {
   NAV_ITEMS,
   bridge,
@@ -80,30 +81,26 @@ export function BrainPane({ isActive }: { isActive?: boolean }): React.ReactElem
   return (
     <ErrorBoundary>
       <div className="hub-brain-pane">
-        <TabBar
-          variant="underline"
-          activeId={view}
-          onChange={(id) => setView(id as ViewType)}
-          tabs={NAV_ITEMS.filter(item => item.id !== 'insights').map(item => ({
-            id: item.id,
-            label: getString(item.labelKey),
-            icon: item.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>,
-          }))}
-          className="hub-brain-tabs"
-          trailing={
-            <>
-              <div className="hub-brain-tabs-spacer" />
-              {extractionStatus === 'running' && (
-                <span className="hub-brain-tabs-extraction-badge">
-                  <div className="leadero-spinner leadero-spinner-sm" />
-                  {extractionProgress.total > 0
-                    ? `${extractionProgress.done}/${extractionProgress.total}`
-                    : getString('common-loading')}
-                </span>
-              )}
-            </>
-          }
-        />
+        <div className="hub-brain-tabs-row">
+          <TabBar
+            variant="underline"
+            activeId={view}
+            onChange={(id) => setView(id as ViewType)}
+            tabs={NAV_ITEMS.filter(item => item.id !== 'insights').map(item => ({
+              id: item.id,
+              label: getString(item.labelKey),
+              icon: item.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>,
+            }))}
+            className="hub-brain-tabs"
+          />
+          {extractionStatus === 'running' && (
+            <Badge tone="info" spinner pulse>
+              {extractionProgress.total > 0
+                ? `${extractionProgress.done}/${extractionProgress.total}`
+                : getString('common-loading')}
+            </Badge>
+          )}
+        </div>
 
         {statsError && (
           <ErrorBanner message={statsError} onDismiss={() => setStatsError(null)} />

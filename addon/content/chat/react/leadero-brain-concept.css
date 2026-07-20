@@ -54,18 +54,40 @@
   gap: var(--space-2);
 }
 
+/* 权重 pill（对齐 mockup 的 concept-wt：品牌红圆角 pill，显示置信度小数） */
+.leadero-root .leadero-brain-concept-weight {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--leadero-brand);
+  background: var(--leadero-brand-bg);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+}
+
+/* 标签行（level + type badge 独立一行，对齐 mockup） */
+.leadero-root .leadero-brain-concept-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .leadero-root .leadero-brain-concept-name {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
   line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
 }
 
 .leadero-root .leadero-brain-concept-level {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-bold);
   padding: var(--btn-padding-compact);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
@@ -81,7 +103,7 @@
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   padding: var(--btn-padding-compact);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 .leadero-root .leadero-brain-concept-type.type-method,
@@ -164,13 +186,13 @@
 }
 
 .leadero-root .leadero-brain-seed-chip:hover {
-  background: var(--accent-caramel-light);
-  color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .leadero-brain-seed-chip.selected {
-  background: var(--accent-caramel-light);
-  color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-weight: var(--font-weight-medium);
 }
 
@@ -186,7 +208,7 @@
 
 .leadero-root .leadero-brain-seed-count {
   font-size: var(--text-xs);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -205,9 +227,11 @@
 }
 
 .leadero-root .leadero-brain-digest-content {
-  background: var(--material-sidepane);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
   padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
@@ -319,7 +343,7 @@
 }
 
 .leadero-root .leadero-brain-cm-row.selected {
-  background: var(--accent-caramel-light);
+  background: var(--leadero-brand-bg);
 }
 
 .leadero-root .leadero-brain-cm-row .cm-name {
@@ -354,9 +378,11 @@
 /* ── Extraction Panel ── */
 .leadero-root .leadero-brain-extraction-panel {
   margin-top: var(--space-4);
-  background: var(--material-sidepane);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
   padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .leadero-brain-extraction-header {
@@ -368,8 +394,9 @@
 
 .leadero-root .leadero-brain-extraction-header h3 {
   margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
 }
 
@@ -396,12 +423,12 @@
 }
 
 .leadero-root .leadero-brain-extraction-mode.active {
-  background: var(--accent-caramel-light);
-  color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .leadero-brain-extraction-mode input[type="radio"] {
-  accent-color: var(--accent-caramel);
+  accent-color: var(--leadero-brand);
   margin: 0;
 }
 
@@ -425,7 +452,7 @@
 
 .leadero-root .leadero-brain-extraction-mode.active .leadero-brain-extraction-count {
   background: var(--brain-extract-count-bg);
-  color: var(--accent-caramel);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .leadero-brain-extraction-collections {
@@ -454,11 +481,11 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item.selected {
-  background: var(--accent-caramel-light);
+  background: var(--leadero-brand-bg);
 }
 
 .leadero-root .leadero-brain-extraction-collection-item input[type="checkbox"] {
-  accent-color: var(--accent-caramel);
+  accent-color: var(--leadero-brand);
   margin: 0;
   flex-shrink: 0;
 }
@@ -481,7 +508,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item.selected .leadero-brain-collection-stats {
-  color: var(--accent-caramel);
+  color: var(--leadero-brand);
 }
 
 .leadero-root .leadero-brain-extraction-empty {
@@ -504,7 +531,7 @@
 
 .leadero-root .leadero-brain-extraction-progress-fill {
   height: 100%;
-  background: var(--accent-caramel);
+  background: var(--leadero-brand);
   border-radius: var(--radius-pill);
   transition: width var(--transition-normal);
 }
@@ -551,7 +578,7 @@
   padding: var(--space-px) var(--space-1-5);
   border-radius: var(--radius-xs);
   background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   text-transform: capitalize;
   white-space: nowrap;
 }

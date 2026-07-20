@@ -120,7 +120,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
   return (
     <div className="usage-tab-panel" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {loading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} />
+        <EmptyState icon={<div className="leadero-spinner" />} busy />
       ) : error ? (
         <EmptyState
           title={getString('reading-load-error')}

@@ -90,6 +90,87 @@
 }
 
 /* ── Heatmap（卡片化：暖纸 elevated + 边框 + 阴影，浮于页面之上） ── */
+/* ── 按模型分布环形图卡片（对齐 mockup 的 donut + legend）── */
+.leadero-root .usage-model-donut-card {
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--card-radius);
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-sm);
+}
+.leadero-root .usage-model-donut-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .usage-model-donut-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+.leadero-root .usage-model-donut-total {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+}
+.leadero-root .usage-model-donut-total-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+.leadero-root .usage-model-donut-legend {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .usage-model-donut-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+.leadero-root .usage-model-donut-swatch {
+  width: var(--space-2-5);
+  height: var(--space-2-5);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.leadero-root .usage-model-donut-legend-label {
+  flex: 1;
+  color: var(--fill-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .usage-model-donut-legend-pct {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+
+/* ── 统计卡 spark 迷你柱（对齐 mockup）── */
+.leadero-root .usage-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 24px;
+  margin-top: var(--space-2);
+}
+.leadero-root .usage-spark-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-xs);
+  opacity: 0.75;
+}
+
 .leadero-root .usage-heatmap-section {
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
@@ -257,7 +338,9 @@
 .leadero-root .usage-model-thead,
 .leadero-root .usage-model-trow {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  /* minmax(0,...)：允许列宽收缩到内容宽度以下，让长模型名触发 ellipsis，
+     否则首列 auto 撑开把最右侧 total 列挤出可视区（被 overflow:hidden 裁切）。 */
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-3);
   align-items: center;
@@ -472,8 +555,10 @@
 }
 .leadero-root .profile-loaded-title {
   margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
 }
 .leadero-root .profile-loaded-actions {
   display: flex;

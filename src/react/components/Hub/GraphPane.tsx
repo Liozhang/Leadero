@@ -438,7 +438,12 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   onClick={() => setSelectedNodeId(n.id)}
                   title={n.label}
                 >
-                  {n.label}
+                  <span className="hub-graph-nav-item-name">{n.label}</span>
+                  {n.layer && (
+                    <span className="hub-graph-nav-item-type">
+                      {getString(LAYERS.find(l => l.key === n.layer)?.labelKey ?? 'hub-graph-layer-concept')}
+                    </span>
+                  )}
                 </button>
               ))}
               {(selectedNode ? relatedNodes : recentNodes).length === 0 && (

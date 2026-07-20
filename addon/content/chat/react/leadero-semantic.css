@@ -9,19 +9,6 @@
   height: 100%;
 }
 
-/* Tab bar */
-.leadero-root .semantic-tabs {
-  display: flex;
-  gap: var(--space-1-5);
-  flex-shrink: 0;
-}
-
-.leadero-root .semantic-tabs .semantic-tab.active {
-  font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue);
-  background: var(--accent-blue-bg);
-}
-
 /* ── Search Section ── */
 .leadero-root .semantic-search-section {
   display: flex;
@@ -29,35 +16,14 @@
   gap: var(--space-2-5);
 }
 
-/* Mode segmented control — switches the unified input between search /
-   find-similar / duplicate-scan. */
+/* Mode segmented control — 现使用共享 TabBar (variant="pill")。
+   容器外壳由 .leadero-tabbar--pill 提供，此处仅保留 align-self 调整。 */
 .leadero-root .semantic-mode-segmented {
-  display: inline-flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--fill-quinary);
-  border-radius: var(--radius-md);
   align-self: flex-start;
 }
 
-.leadero-root .semantic-mode-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-family: var(--font-display);
-  color: var(--fill-secondary);
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.leadero-root .semantic-mode-btn:hover {
-  color: var(--fill-primary);
-}
-
-.leadero-root .semantic-mode-btn.is-active {
+/* pill variant 默认 active 是 material-sidepane 底；语义搜索模式切换统一品牌红 */
+.leadero-root .semantic-mode-segmented .leadero-tab.active {
   background: var(--leadero-brand-bg);
   color: var(--leadero-brand);
   font-weight: var(--font-weight-semibold);
@@ -130,7 +96,7 @@
 
 .leadero-root .semantic-build-progress {
   font-size: var(--text-xs);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
 }
 
 .leadero-root .semantic-build-result {
@@ -191,15 +157,38 @@
 
 .leadero-root .semantic-result-item {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-2-5);
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2-5) var(--space-3);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   cursor: pointer;
   background: var(--hub-bg-elev);
   transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+/* 论文图标缩略图（对齐 mockup 的 result-thumb） */
+.leadero-root .semantic-result-thumb {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--hub-bg-hover);
+  color: var(--fill-tertiary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.leadero-root .semantic-result-thumb svg {
+  width: var(--icon-base);
+  height: var(--icon-base);
+}
+/* 内容区（标题行 + 元数据 + 摘要）纵向堆叠 */
+.leadero-root .semantic-result-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .leadero-root .semantic-result-item:hover {
@@ -216,11 +205,25 @@
 
 .leadero-root .semantic-result-title {
   flex: 1;
-  font-weight: var(--font-weight-medium);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-base);
+  color: var(--fill-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 匹配分数 badge 跟随 Badge 组件样式，此处仅微调 */
+.leadero-root .semantic-result-score {
+  flex-shrink: 0;
+}
+/* 元数据行（类型 · 年份 · 章节，对齐 mockup 的 authors 行） */
+.leadero-root .semantic-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .semantic-result-type {
@@ -308,7 +311,7 @@
   gap: var(--space-2-5);
   padding: var(--space-3);
   font-size: var(--text-base);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
 }
 
 .leadero-root .semantic-duplicate-list {
@@ -334,7 +337,7 @@
 .leadero-root .semantic-duplicate-main {
   font-weight: var(--font-weight-semibold);
   font-size: var(--text-base);
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

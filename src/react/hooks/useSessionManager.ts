@@ -4,8 +4,8 @@
  * Extracted from ChatPane.tsx to isolate all session/message management logic.
  */
 
-import { useEffect, useState, useMemo } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useEffect, useState, useMemo } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
 import {
   messagesAtom,
   activeSessionIdAtom,
@@ -14,10 +14,14 @@ import {
   inputTextAtom,
   progressStepsAtom,
   addToastAtom,
-} from '../atoms/chat';
-import { executionStateAtom } from '../atoms/agent';
-import { researchStateAtom, researchProgressAtom } from '../atoms/research';
-import { searchResultsAtom, searchMatchIndexAtom, searchErrorAtom } from '../atoms/search';
+} from "../atoms/chat";
+import { executionStateAtom } from "../atoms/agent";
+import { researchStateAtom, researchProgressAtom } from "../atoms/research";
+import {
+  searchResultsAtom,
+  searchMatchIndexAtom,
+  searchErrorAtom,
+} from "../atoms/search";
 import {
   sessionsAtom,
   hasMoreSessionsAtom,
@@ -29,20 +33,19 @@ import {
   selectedAgentIdAtom,
   selectedPromptIdAtom,
   promptTemplatesAtom,
-} from '../atoms/sidebar';
-import { resetMessageUIStateAtom } from '../atoms/messageUIState';
-import { readerItemAtom } from '../atoms/reader';
-import { useLeaderoAPI } from './useLeaderoAPI';
-import type { LeaderoAPI } from '../../bridge/types';
-import { useClipboard } from './useClipboard';
-import { sendToBackend, onBackendEvent } from '../utils/bridge';
-import { createSession } from '../utils/sessionHelpers';
-import { getStore } from '../store';
-import { getString, friendlyErrorMessage } from '../utils/locale';
-import { toErrorMessage } from '../../utils/error';
-import { truncate } from '../../utils/truncate';
+} from "../atoms/sidebar";
+import { resetMessageUIStateAtom } from "../atoms/messageUIState";
+import { readerItemAtom } from "../atoms/reader";
+import { useLeaderoAPI } from "./useLeaderoAPI";
+import { useClipboard } from "./useClipboard";
+import { sendToBackend, onBackendEvent } from "../utils/bridge";
+import { createSession } from "../utils/sessionHelpers";
+import { getStore } from "../store";
+import { getString, friendlyErrorMessage } from "../utils/locale";
+import { toErrorMessage } from "../../utils/error";
+import { truncate } from "../../utils/truncate";
 
-import type { ChatMessage, SendOptions } from '../../types/chat';
+import type { ChatMessage, SendOptions } from "../../types/chat";
 
 /** Number of sessions fetched per page (must match SessionPane's page size). */
 const SESSIONS_PAGE_SIZE = 100;
@@ -50,7 +53,7 @@ const SESSIONS_PAGE_SIZE = 100;
 export interface UseSessionManagerProps {
   sessionId: string;
   soulId: string;
-  location?: 'library' | 'reader';
+  location?: "library" | "reader";
   onClose?: () => void;
   /** Stable ref callback for showing paused research (wired from useResearchWorkflow) */
   showPausedResearchRef?: React.MutableRefObject<() => void>;
@@ -62,7 +65,7 @@ export interface UseSessionManagerReturn {
   isExecuting: boolean;
   activeSession: string;
   activeSoul: string;
-  chatMode: 'agent';
+  chatMode: "agent";
   sidebarVisible: boolean;
   sessions: ReturnType<typeof useAtomValue<typeof sessionsAtom>>;
   souls: ReturnType<typeof useAtomValue<typeof soulsAtom>>;
@@ -102,7 +105,9 @@ export interface UseSessionManagerReturn {
   handleClose: () => void;
 }
 
-export function useSessionManager(props: UseSessionManagerProps): UseSessionManagerReturn | null {
+export function useSessionManager(
+  props: UseSessionManagerProps,
+): UseSessionManagerReturn | null {
   const { sessionId, soulId, onClose, showPausedResearchRef } = props;
   const api = useLeaderoAPI();
   const { copy } = useClipboard();
@@ -115,7 +120,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   const isExecuting = useAtomValue(isExecutingAtom);
   const activeSession = useAtomValue(activeSessionIdAtom);
   const activeSoul = useAtomValue(activeSoulIdAtom);
-  const chatMode = 'agent' as const;
+  const chatMode = "agent" as const;
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
   const souls = useAtomValue(soulsAtom);
@@ -134,7 +139,7 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
 
   // Local state
   const [noChatModel, setNoChatModel] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
@@ -166,13 +171,19 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         const msgs = await api.chat.getMessages(activeSession);
         if (!cancelled) setMessages(msgs);
       } catch {
-        if (!cancelled) getStore().set(addToastAtom, { message: getString('chat-error-load-messages'), severity: 'error' });
+        if (!cancelled)
+          getStore().set(addToastAtom, {
+            message: getString("chat-error-load-messages"),
+            severity: "error",
+          });
       } finally {
         if (!cancelled) setLoadingMessages(false);
       }
     };
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [activeSession, api, setMessages]);
 
   // Load sessions for sidebar/ThreadListView (initial mount — first page only)
@@ -187,7 +198,10 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         setSessionsOffset(items.length);
         setHasMoreSessions(items.length < total);
       } catch {
-        getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
+        getStore().set(addToastAtom, {
+          message: getString("chat-error-load-sessions"),
+          severity: "error",
+        });
       }
     };
     load();
@@ -210,11 +224,16 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         }
       } catch {
         if (!cancelled) {
-          getStore().set(addToastAtom, { message: getString('chat-error-load-sessions'), severity: 'error' });
+          getStore().set(addToastAtom, {
+            message: getString("chat-error-load-sessions"),
+            severity: "error",
+          });
         }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [sidebarVisible, api, setSessions, setSessionsOffset, setHasMoreSessions]);
 
   // Load souls and agents
@@ -238,10 +257,12 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   useEffect(() => {
     const check = async () => {
       try {
-        const modelForChat = await api.config.getModelForFeature('chat');
+        const modelForChat = await api.config.getModelForFeature("chat");
         if (!modelForChat) setNoChatModel(true);
       } catch (e) {
-        Zotero.debug('[Leadero] useSessionManager: check chat model config failed: ' + e);
+        Zotero.debug(
+          "[Leadero] useSessionManager: check chat model config failed: " + e,
+        );
         setNoChatModel(true);
       }
     };
@@ -250,30 +271,48 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
 
   // Status bar error from progress events + compact feedback
   useEffect(() => {
-    const unsub = onBackendEvent('progress', (detail: any) => {
-      if (detail.type === 'error' && detail.error) {
+    const unsub = onBackendEvent("progress", (detail: any) => {
+      if (detail.type === "error" && detail.error) {
         setErrorMessage(friendlyErrorMessage(detail.error));
-      } else if (detail.type === 'compact_too_short') {
-        handleSystemMessage(getString('chat-compact-too-short'));
-      } else if (detail.type === 'compact_done' && detail.count) {
-        handleSystemMessage(getString('chat-compact-done').replace('{ $count }', String(detail.count)).replace('{ $count}', String(detail.count)));
+      } else if (detail.type === "compact_too_short") {
+        handleSystemMessage(getString("chat-compact-too-short"));
+      } else if (detail.type === "compact_done" && detail.count) {
+        handleSystemMessage(
+          getString("chat-compact-done")
+            .replace("{ $count }", String(detail.count))
+            .replace("{ $count}", String(detail.count)),
+        );
         // Refresh messages to reflect compacted state (old messages removed)
-        api.chat.getMessages(activeSession).then(setMessages).catch(() => {});
-      } else if (detail.type === 'compact_failed') {
-        handleSystemMessage(getString('chat-compact-failed').replace('{ $error }', detail.error || '').replace('{ $error}', detail.error || ''));
+        api.chat
+          .getMessages(activeSession)
+          .then(setMessages)
+          .catch(() => {});
+      } else if (detail.type === "compact_failed") {
+        handleSystemMessage(
+          getString("chat-compact-failed")
+            .replace("{ $error }", detail.error || "")
+            .replace("{ $error}", detail.error || ""),
+        );
       } else {
-        setErrorMessage('');
+        setErrorMessage("");
       }
     });
-    return () => { unsub(); };
+    return () => {
+      unsub();
+    };
   }, []);
 
   // ==================== Handlers ====================
 
   const handleSystemMessage = (content: string) => {
-    api.chat.addMessage(activeSession, activeSoul, 'system', content).then((msg) => {
-      setMessages((prev) => [...prev, msg]);
-    }).catch(() => { /* system message best-effort */ });
+    api.chat
+      .addMessage(activeSession, activeSoul, "system", content)
+      .then((msg) => {
+        setMessages((prev) => [...prev, msg]);
+      })
+      .catch(() => {
+        /* system message best-effort */
+      });
   };
 
   const handleContextInfo = () => {
@@ -282,33 +321,47 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         const info = await (api as any).context.getInfo(activeSession);
         if (!info) return;
         const pct = info.usagePercent;
-        const bar = pct == null ? '⚪' : pct > 80 ? '\u{1F534}' : pct > 50 ? '\u{1F7E1}' : '\u{1F7E2}';
-        const ctxLabel = info.contextWindow != null ? formatNumber(info.contextWindow) : getString('context-unknown');
+        // Textual level tag replaces the previous emoji bar (⚪🔴🟡🟢) — the emoji
+        // set rendered inconsistently across fonts/themes and clashed with the
+        // academic tone. Empty string when pct is unknown so the line stays clean.
+        const level =
+          pct == null
+            ? ""
+            : pct > 80
+              ? getString("context-usage-critical")
+              : pct > 50
+                ? getString("context-usage-high")
+                : getString("context-usage-low");
+        const ctxLabel =
+          info.contextWindow != null
+            ? formatNumber(info.contextWindow)
+            : getString("context-unknown");
         const lines = [
-          `**${getString('context-report-title')}**`,
-          `**${getString('context-model')}**: ${info.model || '?'}`,
-          `**${getString('context-window')}**: ${ctxLabel}`,
+          `**${getString("context-report-title")}**`,
+          `**${getString("context-model")}**: ${info.model || "?"}`,
+          `**${getString("context-window")}**: ${ctxLabel}`,
           ``,
-          `**${getString('context-composition')}** (${getString('context-estimated')}):`,
-          ...info.sections.map((s: any) =>
-            `  - ${s.label}: ~${formatNumber(s.tokens)} tok (${formatNumber(s.chars)} chars)`
+          `**${getString("context-composition")}** (${getString("context-estimated")}):`,
+          ...info.sections.map(
+            (s: any) =>
+              `  - ${s.label}: ~${formatNumber(s.tokens)} tok (${formatNumber(s.chars)} chars)`,
           ),
           ``,
-          `${bar} **${getString('context-usage')}**: ${pct != null ? `${pct}%` : getString('context-unknown')}`,
-          `  - ${getString('context-actual-input')}: ${formatNumber(info.actualInputTokens)}`,
-          `  - ${getString('context-actual-output')}: ${formatNumber(info.actualOutputTokens)}`,
-          `  - ${getString('context-remaining')}: ${info.remaining != null ? `~${formatNumber(info.remaining)}` : getString('context-unknown')}`,
+          `${level ? `${level} ` : ""}**${getString("context-usage")}**: ${pct != null ? `${pct}%` : getString("context-unknown")}`,
+          `  - ${getString("context-actual-input")}: ${formatNumber(info.actualInputTokens)}`,
+          `  - ${getString("context-actual-output")}: ${formatNumber(info.actualOutputTokens)}`,
+          `  - ${getString("context-remaining")}: ${info.remaining != null ? `~${formatNumber(info.remaining)}` : getString("context-unknown")}`,
         ];
-        handleSystemMessage(lines.join('\n'));
+        handleSystemMessage(lines.join("\n"));
       } catch {
-        handleSystemMessage(getString('context-error'));
+        handleSystemMessage(getString("context-error"));
       }
     })();
   };
 
   const formatNumber = (n: number): string => {
-    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+    if (n >= 1000) return (n / 1000).toFixed(1) + "K";
     return String(n);
   };
 
@@ -323,37 +376,43 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     const trimmed = content.trim();
     if (!trimmed) return;
 
-    if (trimmed.startsWith('/')) {
-      const cmd = trimmed.split(' ')[0].toLowerCase();
+    if (trimmed.startsWith("/")) {
+      const cmd = trimmed.split(" ")[0].toLowerCase();
       switch (cmd) {
-        case '/help':
-        case '/?':
-          handleSystemMessage(getString('chat-help-text'));
+        case "/help":
+        case "/?":
+          handleSystemMessage(getString("chat-help-text"));
           return;
-        case '/clear':
+        case "/clear":
           handleClearMessages();
           return;
-        case '/new':
+        case "/new":
           handleNewSession();
           return;
-        case '/export':
-          sendToBackend('exportChat', { sessionId: activeSession, format: 'markdown' });
+        case "/export":
+          sendToBackend("exportChat", {
+            sessionId: activeSession,
+            format: "markdown",
+          });
           return;
-        case '/undo':
-          sendToBackend('executeUndo', { sessionId: activeSession });
+        case "/undo":
+          sendToBackend("executeUndo", { sessionId: activeSession });
           return;
-        case '/compact':
-          handleSystemMessage(getString('chat-compact-starting'));
-          sendToBackend('compactSession', { sessionId: activeSession });
+        case "/compact":
+          handleSystemMessage(getString("chat-compact-starting"));
+          sendToBackend("compactSession", { sessionId: activeSession });
           return;
-        case '/context':
+        case "/context":
           handleContextInfo();
           return;
-        case '/research': {
-          const question = trimmed.replace(/^\/research\s*/, '').trim();
+        case "/research": {
+          const question = trimmed.replace(/^\/research\s*/, "").trim();
           if (question) {
-            getStore().set(researchStateAtom, { phase: 'executing', question });
-            sendToBackend('researchStart', { config: { question }, sessionId: activeSession });
+            getStore().set(researchStateAtom, { phase: "executing", question });
+            sendToBackend("researchStart", {
+              config: { question },
+              sessionId: activeSession,
+            });
           } else {
             // Call showPausedResearch via ref (set by useResearchWorkflow)
             showPausedResearchRef?.current();
@@ -369,13 +428,13 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     let customInstructions: string | undefined;
     if (selectedPromptId) {
       const templates = getStore().get(promptTemplatesAtom);
-      const template = templates.find(t => t.id === selectedPromptId);
+      const template = templates.find((t) => t.id === selectedPromptId);
       if (template?.content) {
         customInstructions = template.content;
       }
     }
 
-    sendToBackend('sendMessage', {
+    sendToBackend("sendMessage", {
       content: trimmed,
       sessionId: activeSession,
       attachments: options?.attachments,
@@ -386,35 +445,47 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
   };
 
   const handleCancel = () => {
-    sendToBackend('cancelExecution');
+    sendToBackend("cancelExecution");
   };
 
   const handleSteer = (content: string) => {
-    sendToBackend('steeringMessage', { content, sessionId: activeSession });
+    sendToBackend("steeringMessage", { content, sessionId: activeSession });
   };
 
   const handleClearMessages = async () => {
     try {
       await api.chat.clearSessionMessages(activeSession);
       setMessages([]);
-      handleSystemMessage(getString('chat-cleared'));
-    } catch (e) { setErrorMessage(getString('chat-error-clear-messages') + ': ' + (e as Error).message); }
+      handleSystemMessage(getString("chat-cleared"));
+    } catch (e) {
+      setErrorMessage(
+        getString("chat-error-clear-messages") + ": " + (e as Error).message,
+      );
+    }
   };
 
   const handleNewSession = async () => {
     try {
       const store = getStore();
-      const readerItemId = props.location === 'reader' ? store.get(readerItemAtom) : undefined;
+      const readerItemId =
+        props.location === "reader" ? store.get(readerItemAtom) : undefined;
 
       // Create session in memory only — persisted to DB on first message
-      const { id, session } = createSession(activeSoul, readerItemId ? { itemId: readerItemId } : undefined);
+      const { id, session } = createSession(
+        activeSoul,
+        readerItemId ? { itemId: readerItemId } : undefined,
+      );
       setActiveSession(id);
       setMessages([]);
       setSessions([session, ...sessions]);
       store.set(sidebarChatSessionIdAtom, id);
       // Sync bridge sessionId so progress events route correctly
-      sendToBackend('loadSession', { sessionId: id });
-    } catch (e) { setErrorMessage(getString('chat-error-create-session') + ': ' + (e as Error).message); }
+      sendToBackend("loadSession", { sessionId: id });
+    } catch (e) {
+      setErrorMessage(
+        getString("chat-error-create-session") + ": " + (e as Error).message,
+      );
+    }
   };
 
   const handleCopyMessage = async (messageId: string) => {
@@ -426,24 +497,25 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
       let cleanContent = msg.content;
 
       if (markers.length > 0 && api) {
-        // Batch-resolve up to 20 distinct item IDs
-        const uniqueIds = [...new Set(markers.map(m => Number(m[1])))].slice(0, 20);
+        // Batch-resolve up to 20 distinct item IDs via the bridge
+        const uniqueIds = [...new Set(markers.map((m) => Number(m[1])))].slice(
+          0,
+          20,
+        );
         const resolved = new Map<number, string>();
         await Promise.all(
           uniqueIds.map(async (id) => {
             try {
-              // FIXME: api.graph.getItemInfo is not in LeaderoAPI type — backend
-              // method missing; this branch is effectively dead (throws → caught
-              // below, marker left unresolved). Typed via local cast until API added.
-              const info = await (api as LeaderoAPI & {
-                graph?: { getItemInfo(id: number): Promise<{ date?: string; firstCreator?: string; title?: string } | null> };
-              }).graph?.getItemInfo(id);
+              const info = await api.zotero.getItemInfo(id);
               if (info) {
                 const year = (info.date || "").match(/\d{4}/)?.[0] || "";
-                const author = info.firstCreator || info.title?.slice(0, 30) || `Item ${id}`;
+                const author =
+                  info.firstCreator || info.title?.slice(0, 30) || `Item ${id}`;
                 resolved.set(id, `(${author}${year ? ", " + year : ""})`);
               }
-            } catch { /* skip unresolvable items */ }
+            } catch {
+              /* skip unresolvable items */
+            }
           }),
         );
         cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, (match) => {
@@ -452,17 +524,26 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
         });
       } else {
         // No API or no markers — strip as before
-        cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, '');
+        cleanContent = msg.content.replace(/\[\[itemId:\d+\]\]/g, "");
       }
 
       const ok = await copy(cleanContent);
       if (ok) {
-        getStore().set(addToastAtom, { message: getString('copy-success'), severity: 'success' });
+        getStore().set(addToastAtom, {
+          message: getString("copy-success"),
+          severity: "success",
+        });
       } else {
-        getStore().set(addToastAtom, { message: getString('copy-failed'), severity: 'error' });
+        getStore().set(addToastAtom, {
+          message: getString("copy-failed"),
+          severity: "error",
+        });
       }
     } catch {
-      getStore().set(addToastAtom, { message: getString('copy-failed'), severity: 'error' });
+      getStore().set(addToastAtom, {
+        message: getString("copy-failed"),
+        severity: "error",
+      });
     }
   };
 
@@ -477,13 +558,21 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     try {
       if (api.chat.updateMessage) {
         await api.chat.updateMessage(messageId, newContent);
-        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, content: newContent } : m)));
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, content: newContent } : m,
+          ),
+        );
       }
-    } catch (e) { setErrorMessage(getString('chat-error-edit-message') + ': ' + (e as Error).message); }
+    } catch (e) {
+      setErrorMessage(
+        getString("chat-error-edit-message") + ": " + (e as Error).message,
+      );
+    }
   };
 
   const handleRegenerateMessage = (messageId: string) => {
-    sendToBackend('regenerateMessage', { messageId, sessionId: activeSession });
+    sendToBackend("regenerateMessage", { messageId, sessionId: activeSession });
   };
 
   const handleSaveAsNote = async (messageId: string) => {
@@ -492,31 +581,45 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     try {
       if (api.zotero.saveNote) {
         await api.zotero.saveNote(msg.content);
-        getStore().set(addToastAtom, { message: getString('save-note-success'), severity: 'success' });
+        getStore().set(addToastAtom, {
+          message: getString("save-note-success"),
+          severity: "success",
+        });
       }
     } catch (e) {
-      getStore().set(addToastAtom, { message: getString('chat-error-save-note'), severity: 'error' });
+      getStore().set(addToastAtom, {
+        message: getString("chat-error-save-note"),
+        severity: "error",
+      });
     }
   };
 
   const handleSelectSession = async (id: string) => {
     // Cancel any in-flight execution before switching session
     if (isExecuting) {
-      sendToBackend('cancelExecution');
+      sendToBackend("cancelExecution");
       // Also cancel research if active — orchestrator.cancelRequested must be set
       // so it treats the cancellation as intentional (paused) rather than an error
-      sendToBackend('researchCancel');
+      sendToBackend("researchCancel");
     }
     // Reset execution state to prevent stale "generating" UI
     const store = getStore();
     store.set(isExecutingAtom, false);
-    store.set(executionStateAtom, 'idle');
+    store.set(executionStateAtom, "idle");
     store.set(progressStepsAtom, []);
     store.set(researchStateAtom, null);
-    store.set(researchProgressAtom, { version: 0, phaseEvents: [], latestDetail: '', stage: '', dimensions: [], sections: [], toolCallCount: 0 });
+    store.set(researchProgressAtom, {
+      version: 0,
+      phaseEvents: [],
+      latestDetail: "",
+      stage: "",
+      dimensions: [],
+      sections: [],
+      toolCallCount: 0,
+    });
 
     setActiveSession(id);
-    sendToBackend('loadSession', { sessionId: id });
+    sendToBackend("loadSession", { sessionId: id });
     try {
       const msgs = await api.chat.getMessages(id);
       if (getStore().get(activeSessionIdAtom) === id) {
@@ -532,16 +635,28 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     try {
       await api.chat.deleteSession(id);
       setSessions((prev) => prev.filter((s) => s.id !== id));
-      getStore().set(addToastAtom, { message: getString('session-batch-delete-success', { count: 1 }), severity: 'success' });
-    } catch (e) { setErrorMessage(getString('chat-error-delete-session') + ': ' + (e as Error).message); }
+      getStore().set(addToastAtom, {
+        message: getString("session-batch-delete-success", { count: 1 }),
+        severity: "success",
+      });
+    } catch (e) {
+      setErrorMessage(
+        getString("chat-error-delete-session") + ": " + (e as Error).message,
+      );
+    }
   };
 
   const handleRenameSession = async (id: string, title: string) => {
     try {
       await api.chat.updateSessionTitle(id, title);
-      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)));
+      setSessions((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, title } : s)),
+      );
     } catch {
-      getStore().set(addToastAtom, { message: getString('chat-error-rename-session'), severity: 'error' });
+      getStore().set(addToastAtom, {
+        message: getString("chat-error-rename-session"),
+        severity: "error",
+      });
     }
   };
 
@@ -549,18 +664,25 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     try {
       const pinned = await api.session.toggleSessionPin(id);
       if (pinned !== undefined) {
-        setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, pinned } : s)));
+        setSessions((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, pinned } : s)),
+        );
       }
     } catch {
-      getStore().set(addToastAtom, { message: getString('chat-error-toggle-pin'), severity: 'error' });
+      getStore().set(addToastAtom, {
+        message: getString("chat-error-toggle-pin"),
+        severity: "error",
+      });
     }
   };
 
   const handleSearch = async (query: string) => {
     try {
-      const messages = await api.chat.searchMessages(activeSession, query) || [];
+      const messages =
+        (await api.chat.searchMessages(activeSession, query)) || [];
       // Map ChatMessage[] → SearchResult[] (the atom/ResultList shape).
-      const sessionTitle = sessions.find((s) => s.id === activeSession)?.title || '';
+      const sessionTitle =
+        sessions.find((s) => s.id === activeSession)?.title || "";
       const results = (Array.isArray(messages) ? messages : []).map((m) => ({
         sessionId: m.sessionId,
         sessionTitle,
@@ -576,16 +698,16 @@ export function useSessionManager(props: UseSessionManagerProps): UseSessionMana
     } catch (e: any) {
       setSearchResults([]);
       setMatchIndex(-1);
-      setSearchError(toErrorMessage(e) || getString('chat-error-generic'));
+      setSearchError(toErrorMessage(e) || getString("chat-error-generic"));
     }
   };
 
   const handleSearchNavigate = (messageId: string) => {
     const el = document.querySelector(`[data-message-id="${messageId}"]`);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('search-highlight');
-      setTimeout(() => el.classList.remove('search-highlight'), 2000);
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("search-highlight");
+      setTimeout(() => el.classList.remove("search-highlight"), 2000);
     }
   };
 

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
+import { TabBar } from '../../ui/Tab';
+import ErrorBanner from '../../ui/ErrorBanner';
 
 type Tab = 'consensus' | 'contradictions' | 'open' | 'cross';
 
@@ -51,24 +53,25 @@ export function LensAggregatesBar({
 
   if (loadError) {
     return (
-      <div className="lens-aggregates-bar lens-load-error">
-        {getString('lens-error-load-failed')}: {loadError}
-      </div>
+      <ErrorBanner message={`${getString('lens-error-load-failed')}: ${loadError}`} />
     );
   }
 
   return (
     <div className="lens-aggregates-bar">
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          className={`lens-aggregate-tab ${active === t.id ? 'active' : ''}`}
-          onClick={() => onChange(t.id)}
-        >
-          {getString(t.labelKey)} · {t.count}
-        </button>
-      ))}
+      {/* 共享 TabBar (pill variant) 提供完整 WAI-ARIA 键盘导航。
+          label 含计数（ReactNode 支持）。 */}
+      <TabBar
+        variant="pill"
+        activeId={active}
+        onChange={id => onChange(id as Tab)}
+        tabs={tabs.map(t => ({
+          id: t.id,
+          label: `${getString(t.labelKey)} · ${t.count}`,
+        }))}
+        ariaLabel={getString('lens-tab-title')}
+        className="lens-aggregates-tabs"
+      />
     </div>
   );
 }

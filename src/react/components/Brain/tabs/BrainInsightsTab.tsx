@@ -11,6 +11,7 @@ import {
 } from '../shared';
 import { useTypeName } from '../hooks/useTypeName';
 import EmptyState from '../../ui/EmptyState';
+import ErrorBanner from '../../ui/ErrorBanner';
 
 const DIGEST_PAGE_SIZE = 50;
 
@@ -213,7 +214,7 @@ export function BrainInsightsTab(): React.ReactElement {
         </Button>
       </div>
       {digestError && (
-        <div className="leadero-brain-error-banner-custom">{digestError}</div>
+        <ErrorBanner message={digestError} onDismiss={() => setDigestError('')} />
       )}
       {digestLoading ? (
         <div className="leadero-brain-digest-loading"><div className="leadero-spinner" /></div>

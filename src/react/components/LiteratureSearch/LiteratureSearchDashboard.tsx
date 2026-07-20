@@ -14,6 +14,10 @@ import { semanticRequest } from '../../utils/semanticBridge';
 import Button from '../ui/Button';
 import ErrorBanner from '../ui/ErrorBanner';
 import EmptyState from '../ui/EmptyState';
+import { useConfirm } from '../ui/ConfirmDialog';
+import { Badge } from '../ui/Badge';
+import { Chip } from '../ui/Chip';
+import { useToast } from '../ui/Toast';
 import {
   ArticleResult,
   ImportResult,
@@ -22,6 +26,8 @@ import {
 } from './types';
 
 export function LiteratureSearchDashboard(): React.ReactElement {
+  const confirm = useConfirm();
+  const toast = useToast();
   // Search state
   const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -43,7 +49,6 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [importingIds, setImportingIds] = useState<Set<string>>(new Set());
   const [importResults, setImportResults] = useState<Map<string, ImportResult>>(new Map());
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Expand + translate state (per-article, keyed by stable article identity)
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
@@ -58,16 +63,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     r.doi || r.title || `idx-${i}`;
 
   const requestId = useRef(0);
-  const toastTimerRef = useRef<number | null>(null);
   // 批量导入重入守卫：位置映射（keys[i]↔data[i]）要求单批顺序响应，并发批会错乱
   const importingRef = useRef(false);
-
-  // Clean up pending toast timer on unmount
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
 
   // Derived: use all sources if none selected
   const activeSources = selectedSources.length > 0 ? selectedSources : undefined;
@@ -232,18 +229,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     }
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-      toastTimerRef.current = null;
-    }, 4000);
-  }, []);
-
   const handleImport = useCallback(async (article: ArticleResult, key: string) => {
     if (!article.doi) {
-      showToast(getString('lit-import-no-doi'));
+      toast.warning(getString('lit-import-no-doi'));
       return;
     }
 
@@ -262,7 +250,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       if (result) {
         setImportResults(prev => new Map(prev).set(key, result));
         if (result.imported) {
-          showToast(getString('lit-import-success', { args: { title: article.title.slice(0, 40) } }));
+          toast.success(getString('lit-import-success', { args: { title: article.title.slice(0, 40) } }));
         }
       }
     } catch (e: unknown) {
@@ -276,7 +264,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
         return next;
       });
     }
-  }, [showToast]);
+  }, [toast]);
 
   const handleBatchImport = useCallback(async () => {
     if (importingRef.current) return;
@@ -292,7 +280,13 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
     if (keyArticlePairs.length === 0) { importingRef.current = false; return; }
 
-    if (!confirm(getString('lit-batch-import-confirm', { args: { count: keyArticlePairs.length } }))) {
+    // 原生 confirm() 在 Hub iframe 内焦点割裂；改用共享 useConfirm（ConfirmDialog）。
+    const ok = await confirm({
+      message: getString('lit-batch-import-confirm', { args: { count: keyArticlePairs.length } }),
+      confirmLabel: getString('lit-import-btn'),
+      cancelLabel: getString('btn-cancel'),
+    });
+    if (!ok) {
       importingRef.current = false;
       return;
     }
@@ -316,14 +310,14 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       setImportResults(resultsMap);
 
       const successCount = data?.filter((r: ImportResult) => r.imported).length ?? 0;
-      showToast(getString('lit-batch-import-done', { args: { count: successCount, total: dois.length } }));
+      toast.success(getString('lit-batch-import-done', { args: { count: successCount, total: dois.length } }));
     } catch (e: unknown) {
-      showToast(getString('lit-batch-import-error', { args: { error: friendlyErrorMessage(toErrorMessage(e)) } }));
+      toast.error(getString('lit-batch-import-error', { args: { error: friendlyErrorMessage(toErrorMessage(e)) } }));
     } finally {
       setImportingIds(new Set());
       importingRef.current = false;
     }
-  }, [selectedIds, results, importResults, showToast]);
+  }, [selectedIds, results, importResults, toast]);
 
   const selectedCount = selectedIds.size;
   const importCount = Array.from(importResults.values()).filter(r => r.imported).length;
@@ -395,15 +389,13 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             <label className="leadero-form-label">{getString('lit-filter-sources')}</label>
             <div className="lit-source-chips">
               {AVAILABLE_SOURCES.map(s => (
-                <button
-                  type="button"
+                <Chip
                   key={s.value}
-                  className={`lit-source-chip ${selectedSources.includes(s.value) ? 'active' : ''}`}
-                  aria-pressed={selectedSources.includes(s.value)}
+                  selected={selectedSources.includes(s.value)}
                   onClick={() => toggleSource(s.value)}
                 >
                   {getString(s.labelKey)}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -447,13 +439,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       {/* Error banner */}
       {searchError && (
-        <ErrorBanner message={searchError} onDismiss={() => setSearchError(null)} />
+        <ErrorBanner message={searchError} onDismiss={() => setSearchError(null)} onRetry={handleSearch} />
       )}
 
-      {/* Toast */}
-      {toastMessage && (
-        <div className="lit-toast">{toastMessage}</div>
-      )}
 
       {/* Results header + actions */}
       {searchPerformed && results.length > 0 && (
@@ -489,7 +477,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       {/* Search results */}
       {isSearching ? (
-        <EmptyState icon={<div className="leadero-spinner" />} />
+        <EmptyState icon={<div className="leadero-spinner" />} busy />
       ) : results.length === 0 && searchPerformed ? (
         <EmptyState desc={getString('lit-no-results')} />
       ) : results.length > 0 ? (
@@ -628,7 +616,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                   </div>
                   <div className="lit-result-action">
                     {isImported ? (
-                      <span className="lit-imported-badge">{getString('lit-imported')}</span>
+                      <Badge tone="success">{getString('lit-imported')}</Badge>
                     ) : isImporting ? (
                       <Button variant="outline" size="compact" disabled>
                         <span className="leadero-spinner-sm" />

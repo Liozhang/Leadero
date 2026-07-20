@@ -22,8 +22,10 @@
   flex-direction: column;
   gap: var(--space-2-5);
   padding: var(--space-3);
-  background: var(--fill-quinary);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .journal-metric-header {
@@ -58,7 +60,8 @@
   flex-direction: column;
   gap: var(--space-1-5);
   padding: var(--space-2) var(--space-2-5);
-  background: var(--fill-secondary);
+  /* 原 --fill-secondary 是文字色被误用为背景，导致内部文字不可见。改 hub-bg-elev。 */
+  background: var(--hub-bg-elev);
   border-radius: var(--radius-sm);
 }
 
@@ -173,8 +176,9 @@
 }
 
 .leadero-root .journal-risk-badge.is-warning {
-  background: var(--accent-orange-bg);
-  color: var(--accent-orange);
+  /* --accent-orange 文字不达 AA；warning 语义统一用 -yellow-text */
+  background: var(--accent-yellow-bg);
+  color: var(--accent-yellow-text);
 }
 
 .leadero-root .journal-risk-badge.is-predatory {
@@ -189,7 +193,7 @@
 
 .leadero-root .journal-homepage-link {
   font-size: var(--text-sm);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   text-decoration: none;
   word-break: break-all;
 }
@@ -216,7 +220,7 @@
 
 .leadero-root .journal-source-badge.is-openalex {
   background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
 }
 
 /* ── List items (modes 'discover' / 'library') ── */
@@ -233,13 +237,16 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-2-5);
   border-radius: var(--radius-sm);
-  background: var(--fill-quinary);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   cursor: pointer;
-  transition: background var(--transition-fast);
+  transition: background var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
 .leadero-root .journal-list-item:hover {
-  background: var(--fill-quaternary);
+  background: var(--hub-bg-hover);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .leadero-root .journal-list-item-main {

@@ -2,10 +2,11 @@
  * SessionSearch — Search input with debounced filtering.
  */
 
-import React, { useState } from 'react';
-import { SearchIcon, CloseIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
+import React, { useState } from "react";
+import { SearchIcon, CloseIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
 
 export interface SessionSearchProps {
   value: string;
@@ -13,7 +14,15 @@ export interface SessionSearchProps {
   placeholder?: string;
 }
 
-export function SessionSearch({ value, onChange, placeholder = 'Search sessions...' }: SessionSearchProps) {
+export function SessionSearch({
+  value,
+  onChange,
+  placeholder,
+}: SessionSearchProps) {
+  // Resolve placeholder lazily so getString() reads the populated locale cache
+  // (module-top evaluation would run before the iframe locale cache is filled).
+  const resolvedPlaceholder =
+    placeholder ?? getString("chat-sidebar-search-placeholder");
   const [localValue, setLocalValue] = useState(value);
   const debouncedOnChange = useDebouncedCallback(onChange, 300);
 
@@ -24,8 +33,8 @@ export function SessionSearch({ value, onChange, placeholder = 'Search sessions.
   }
 
   function handleClear() {
-    setLocalValue('');
-    onChange('');
+    setLocalValue("");
+    onChange("");
   }
 
   return (
@@ -36,7 +45,7 @@ export function SessionSearch({ value, onChange, placeholder = 'Search sessions.
         type="text"
         value={localValue}
         onChange={handleChange}
-        placeholder={placeholder}
+        placeholder={resolvedPlaceholder}
       />
       {localValue && (
         <span className="sidebar-search-clear" onClick={handleClear}>

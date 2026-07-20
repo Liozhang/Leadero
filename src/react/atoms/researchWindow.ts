@@ -8,9 +8,6 @@ import type { ResearchReport } from '../../core/research/types';
 /** Dashboard view modes */
 export type ResearchDashView = 'empty' | 'new' | 'active' | 'completed';
 
-/** Filter tabs for task list */
-export type ResearchDashFilter = 'all' | 'running' | 'paused' | 'completed';
-
 /** Research session summary (from orchestrator.listSessions) */
 export interface ResearchSessionSummary {
   sessionId: string;

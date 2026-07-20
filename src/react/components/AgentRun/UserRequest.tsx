@@ -8,22 +8,28 @@
  *   - MessageAttachmentChip — image / zotero-item / file attachment chip
  */
 
-import type { ChatMessage } from '../../../types/chat';
-import { CopyIcon, FileTextIcon, ImageIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
-import { getString } from '../../utils/locale';
-import { QuoteChip } from '../Input/QuoteChip';
-import type { QuoteData } from '../../hooks/useReaderTextSelection';
-import { sendToBackend } from '../../utils/bridge';
-import Button from '../ui/Button';
+import type { ChatMessage } from "../../../types/chat";
+import { CopyIcon, FileTextIcon, ImageIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
+import { getString } from "../../utils/locale";
+import { QuoteChip } from "../Input/QuoteChip";
+import type { QuoteData } from "../../hooks/useReaderTextSelection";
+import { sendToBackend } from "../../utils/bridge";
+import Button from "../ui/Button";
 
 /* ==================== UserRequestView ==================== */
 
-export function UserRequestView({ message, searchQuery }: { message: ChatMessage; searchQuery?: string }) {
+export function UserRequestView({
+  message,
+  searchQuery,
+}: {
+  message: ChatMessage;
+  searchQuery?: string;
+}) {
   const attachments = message.metadata?.attachments || [];
-  const quoteAtts = attachments.filter((a) => a.type === 'quote');
-  const otherAtts = attachments.filter((a) => a.type !== 'quote');
+  const quoteAtts = attachments.filter((a) => a.type === "quote");
+  const otherAtts = attachments.filter((a) => a.type !== "quote");
 
   return (
     <>
@@ -43,7 +49,10 @@ export function UserRequestView({ message, searchQuery }: { message: ChatMessage
           </div>
         )}
         <div className="leadero-user-request-content">
-          <MarkdownRenderer content={message.content} searchQuery={searchQuery} />
+          <MarkdownRenderer
+            content={message.content}
+            searchQuery={searchQuery}
+          />
         </div>
       </div>
     </>
@@ -52,20 +61,30 @@ export function UserRequestView({ message, searchQuery }: { message: ChatMessage
 
 /* ==================== MessageQuoteChip (reuses QuoteChip, read-only) ==================== */
 
-export function MessageQuoteChip({ attachment }: { attachment: { type: string; content: string; name?: string } }) {
+export function MessageQuoteChip({
+  attachment,
+}: {
+  attachment: { type: string; content: string; name?: string };
+}) {
   let quote: QuoteData | null = null;
-  try { quote = JSON.parse(attachment.content); } catch { /* corrupted data — show fallback */ }
+  try {
+    quote = JSON.parse(attachment.content);
+  } catch {
+    /* corrupted data — show fallback */
+  }
   if (!quote?.text) {
     return (
       <div className="msg-att-chip quote-att-chip">
-        <span className="msg-att-chip-text">{attachment.name || 'Quote'}</span>
+        <span className="msg-att-chip-text">
+          {attachment.name || getString("attachment-quote")}
+        </span>
       </div>
     );
   }
 
   const handleNavigate = (q: QuoteData) => {
     if (!q.itemId) return;
-    sendToBackend('navigateToPdf', { itemId: q.itemId, pageLabel: q.page });
+    sendToBackend("navigateToPdf", { itemId: q.itemId, pageLabel: q.page });
   };
 
   return <QuoteChip quote={quote} onNavigate={handleNavigate} />;
@@ -73,21 +92,33 @@ export function MessageQuoteChip({ attachment }: { attachment: { type: string; c
 
 /* ==================== MessageAttachmentChip (non-quote types) ==================== */
 
-export function MessageAttachmentChip({ attachment }: { attachment: { type: string; content: string; name?: string } }) {
-  if (attachment.type === 'image') {
+export function MessageAttachmentChip({
+  attachment,
+}: {
+  attachment: { type: string; content: string; name?: string };
+}) {
+  if (attachment.type === "image") {
     return (
       <div className="msg-att-chip image-att-chip">
-        <span className="msg-att-chip-icon"><ImageIcon size={ICON.xs} /></span>
-        <span className="msg-att-chip-text">{attachment.name || 'Image'}</span>
+        <span className="msg-att-chip-icon">
+          <ImageIcon size={ICON.xs} />
+        </span>
+        <span className="msg-att-chip-text">
+          {attachment.name || getString("attachment-image")}
+        </span>
       </div>
     );
   }
 
-  if (attachment.type === 'zotero-item') {
+  if (attachment.type === "zotero-item") {
     return (
       <div className="msg-att-chip item-att-chip">
-        <span className="msg-att-chip-icon"><FileTextIcon size={ICON.xs} /></span>
-        <span className="msg-att-chip-text">{attachment.name || 'Zotero Item'}</span>
+        <span className="msg-att-chip-icon">
+          <FileTextIcon size={ICON.xs} />
+        </span>
+        <span className="msg-att-chip-text">
+          {attachment.name || getString("attachment-zotero-item")}
+        </span>
       </div>
     );
   }
@@ -95,8 +126,12 @@ export function MessageAttachmentChip({ attachment }: { attachment: { type: stri
   // file, pdf, text-file
   return (
     <div className="msg-att-chip file-att-chip">
-      <span className="msg-att-chip-icon"><FileTextIcon size={ICON.xs} /></span>
-      <span className="msg-att-chip-text">{attachment.name || attachment.type}</span>
+      <span className="msg-att-chip-icon">
+        <FileTextIcon size={ICON.xs} />
+      </span>
+      <span className="msg-att-chip-text">
+        {attachment.name || getString("attachment-unknown")}
+      </span>
     </div>
   );
 }
@@ -108,16 +143,23 @@ interface UserRequestActionsProps {
   onAction: (messageId: string, action: string) => void;
 }
 
-export function UserRequestActions({ message, onAction }: UserRequestActionsProps) {
+export function UserRequestActions({
+  message,
+  onAction,
+}: UserRequestActionsProps) {
   return (
-    <div className="leadero-user-request-actions" role="toolbar" aria-label="Message actions">
+    <div
+      className="leadero-user-request-actions"
+      role="toolbar"
+      aria-label="Message actions"
+    >
       <Button
         variant="ghost"
         className="action-btn"
-        tooltip={getString('chat-action-copy-markdown')}
-        ariaLabel={getString('chat-action-copy-markdown')}
+        tooltip={getString("chat-action-copy-markdown")}
+        ariaLabel={getString("chat-action-copy-markdown")}
         icon={<CopyIcon size={ICON.sm} />}
-        onClick={() => onAction(message.id, 'copy')}
+        onClick={() => onAction(message.id, "copy")}
       />
     </div>
   );

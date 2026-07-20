@@ -13,7 +13,7 @@
   height: 100%;
   min-height: 0;
   padding: var(--space-4) var(--page-content-padding) var(--page-content-padding);
-  background: var(--material-sidepane);
+  background: transparent;
   color: var(--fill-primary);
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -67,15 +67,20 @@
 }
 
 .leadero-root .tracking-target-card {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
   padding: var(--space-3) var(--space-3-5);
   cursor: pointer;
-  transition: background var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 .leadero-root .tracking-target-card:hover,
 .leadero-root .tracking-target-card:focus-visible {
-  background: var(--fill-quarternary);
+  background: var(--hub-bg-hover);
+  border-color: var(--leadero-brand-light);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
   outline: none;
 }
 
@@ -98,7 +103,7 @@
 /* ── TintedIcon item variant + 右侧 stats(TargetList) ── */
 .leadero-root .leadero-tinted-icon-item {
   background: var(--accent-blue-bg);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   font-size: var(--text-md);
 }
 .leadero-root .tracking-target-stats {
@@ -118,7 +123,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-green);
+  color: var(--accent-green-dark);
 }
 .leadero-root .tracking-target-unread {
   font-size: var(--text-2xs);
@@ -171,16 +176,16 @@
   text-transform: uppercase;
 }
 .leadero-root .tracking-status-badge.active {
-  color: var(--accent-green);
+  color: var(--accent-green-dark);
 }
 .leadero-root .tracking-status-badge.paused {
   color: var(--fill-secondary);
 }
 .leadero-root .tracking-status-badge.error {
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
 }
 .leadero-root .tracking-status-badge.checking {
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
 }
 
 /* ─── Card action buttons ─── */
@@ -205,7 +210,7 @@
   cursor: not-allowed;
 }
 .leadero-root .tracking-card-delete-btn.confirming {
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   background: var(--accent-red-bg);
   font-weight: var(--font-weight-semibold);
 }
@@ -239,68 +244,6 @@
   background: var(--accent-red-bg);
 }
 
-/* ─── Add target form ─── */
-.leadero-root .tracking-add-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 560px;
-  padding: var(--space-6) 0;
-}
-
-.leadero-root .tracking-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-.leadero-root .tracking-required {
-  color: var(--accent-red);
-}
-
-/* Frequency radio group */
-.leadero-root .tracking-frequency-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-2);
-  padding: 0;
-  margin: 0;
-}
-.leadero-root .tracking-freq-option {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  padding: var(--space-2) var(--space-2-5);
-  border-radius: var(--radius-md);
-  background: var(--fill-quinary);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-.leadero-root .tracking-freq-option.selected {
-  background: var(--accent-caramel-bg);
-}
-.leadero-root .tracking-freq-option input[type="radio"] {
-  margin: 0;
-}
-.leadero-root .tracking-freq-label {
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
-}
-.leadero-root .tracking-freq-hint {
-  font-size: var(--text-2xs);
-  color: var(--fill-secondary);
-}
-
-.leadero-root .tracking-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
 /* ─── Detail view ─── */
 .leadero-root .tracking-detail-error {
   margin-bottom: var(--space-3);
@@ -310,8 +253,10 @@
 .leadero-root .tracking-changes-section {
   margin-bottom: var(--space-6);
   padding: var(--space-3-5) var(--space-4);
-  background: var(--fill-quinary);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Overview section container (used by TargetDetail) */
@@ -325,8 +270,10 @@
 
 .leadero-root .tracking-section-title {
   margin: 0 0 var(--space-2-5);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
   color: var(--fill-primary);
 }
 
@@ -353,7 +300,7 @@
   padding: 0;
   text-align: left;
   cursor: pointer;
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   text-decoration: underline dotted;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -413,7 +360,7 @@
   z-index: var(--z-base);
 }
 .leadero-root .tracking-timeline-dot.major { background: var(--accent-red); }
-.leadero-root .tracking-timeline-dot.minor { background: var(--accent-caramel); }
+.leadero-root .tracking-timeline-dot.minor { background: var(--leadero-brand); }
 .leadero-root .tracking-timeline-dot.trivial { background: var(--fill-tertiary); }
 
 .leadero-root .tracking-timeline-content {
@@ -433,7 +380,7 @@
   width: var(--space-1);
   height: var(--space-1);
   border-radius: 50%;
-  background: var(--accent-caramel);
+  background: var(--leadero-brand);
 }
 
 .leadero-root .tracking-timeline-desc {
@@ -449,8 +396,8 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
-.leadero-root .tracking-stat-added { color: var(--accent-green); }
-.leadero-root .tracking-stat-removed { color: var(--accent-red); }
+.leadero-root .tracking-stat-added { color: var(--accent-green-dark); }
+.leadero-root .tracking-stat-removed { color: var(--accent-red-strong); }
 
 .leadero-root .tracking-timeline-footer {
   display: flex;
@@ -476,28 +423,6 @@
   padding: var(--space-2) var(--space-3) 0;
   border-bottom: 1px solid var(--fill-quinary);
 }
-.leadero-root .tracking-view-tab {
-  padding: var(--space-1) var(--space-3);
-  border: none;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--fill-secondary);
-  cursor: pointer;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-.leadero-root .tracking-view-tab:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
-}
-.leadero-root .tracking-view-tab.active {
-  color: var(--leadero-brand);
-  border-bottom-color: var(--leadero-brand);
-}
 
 /* ─── Change log: clickable target name (jumps to target detail) ─── */
 .leadero-root .tracking-timeline-target {
@@ -507,7 +432,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue);
+  color: var(--accent-blue-dark);
   cursor: pointer;
   text-align: left;
   max-width: 100%;

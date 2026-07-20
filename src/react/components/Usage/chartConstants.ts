@@ -1,13 +1,22 @@
-/** Heatmap color palette (user-selectable) */
+/**
+ * Heatmap color palette (user-selectable).
+ * 使用 CSS var() 字符串而非硬编码 hex：inline style 接受 var()，
+ * 运行时解析为当前主题的语义色 token（CLAUDE.md：禁止硬编码颜色），
+ * 并自动适配亮/暗主题。
+ */
 export const HEATMAP_COLORS = [
-  { id: 'green', color: '#39d353', labelKey: 'usage-color-green' },
-  { id: 'blue', color: '#2ea8e5', labelKey: 'usage-color-blue' },
-  { id: 'purple', color: '#8b5cf6', labelKey: 'usage-color-purple' },
-  { id: 'orange', color: '#f97316', labelKey: 'usage-color-orange' },
-  { id: 'red', color: '#ef4444', labelKey: 'usage-color-red' },
+  { id: 'green', color: 'var(--accent-green)', labelKey: 'usage-color-green' },
+  { id: 'blue', color: 'var(--accent-blue)', labelKey: 'usage-color-blue' },
+  { id: 'purple', color: 'var(--accent-purple)', labelKey: 'usage-color-purple' },
+  { id: 'orange', color: 'var(--accent-orange)', labelKey: 'usage-color-orange' },
+  { id: 'red', color: 'var(--accent-red)', labelKey: 'usage-color-red' },
 ] as const;
 
-/** Summary bar segment palette (10-color rotating) */
+/**
+ * Summary bar segment palette (10-color rotating).
+ * 数据可视化色板：分段统计图需 10 个高区分度色相，无现成语义 token 对应。
+ * 刻意定制（非品牌色），用于 by-model/by-feature 等分布条形图的段区分。
+ */
 export const SUMMARY_PALETTE = [
   '#2c3e50', '#8e6f3e', '#2e6b5b', '#6b3a5b', '#3a5b6b',
   '#5b6b3a', '#6b5b3a', '#3a6b5b', '#5b3a6b', '#3a3a6b',

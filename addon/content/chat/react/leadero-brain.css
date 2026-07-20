@@ -84,8 +84,9 @@
 
 /* ── Activity List ── */
 .leadero-root .leadero-brain-activity-section h3 {
+  font-family: var(--font-display);
   font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
   margin: 0 0 var(--space-3) 0;
   color: var(--fill-primary);
 }
@@ -169,7 +170,7 @@
 }
 
 .leadero-root .leadero-brain-search-input:focus {
-  border-color: var(--accent-blue);
+  border-color: var(--accent-blue-dark);
   box-shadow: var(--focus-ring);
 }
 
@@ -229,8 +230,8 @@
   /* border removed - spacing only */
 }
 .leadero-root .leadero-brain-view-toggle-btn.active {
-  background: var(--accent-caramel-bg);
-  color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
 }
 .leadero-root .leadero-brain-view-toggle-btn:hover:not(.active) {
   background: var(--fill-senary);
@@ -313,7 +314,7 @@
 
 /* Error banner for digest errors */
 .leadero-root .leadero-brain-error-banner-custom {
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   padding: var(--space-3);
   margin: var(--space-2) 0;
 }
@@ -350,10 +351,12 @@
 }
 
 .leadero-root .leadero-brain-lens-title {
+  font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
   margin: 0;
+  letter-spacing: var(--tracking-tight);
 }
 
 .leadero-root .leadero-brain-lens-empty {
@@ -379,43 +382,32 @@
 
 .leadero-root .lens-inquiry-create-btn {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--accent-caramel);
+  border: 1px solid var(--leadero-brand);
   border-radius: var(--radius-md);
-  background: var(--accent-caramel-bg);
-  color: var(--accent-caramel);
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   font-size: var(--text-base);
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 
 .leadero-root .lens-inquiry-create-btn:hover {
-  background: var(--accent-caramel);
-  color: var(--material-background);
+  background: var(--leadero-brand);
+  /* 原 --material-background 是背景 token 被误用为前景；品牌红底应用 --text-on-accent(白) */
+  color: var(--text-on-accent);
 }
 
+/* lens aggregates 现使用共享 TabBar (variant="pill")。
+   容器外壳由 .leadero-tabbar--pill 提供，此处仅保留下边距。 */
 .leadero-root .lens-aggregates-bar {
-  display: flex;
-  gap: var(--space-2);
   padding-bottom: var(--space-3);
 }
 
-.leadero-root .lens-aggregate-tab {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.leadero-root .lens-aggregate-tab:hover {
-  background: var(--fill-senary);
-}
-
-.leadero-root .lens-aggregate-tab.active {
-  background: var(--accent-caramel-light);
-  color: var(--accent-caramel);
+/* pill variant 默认 active 是 material-sidepane 底；lens 聚合切换统一品牌红 */
+.leadero-root .lens-aggregates-bar .leadero-tab.active {
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
+  font-weight: var(--font-weight-semibold);
 }
 
 .leadero-root .lens-contradiction-list {
@@ -430,7 +422,7 @@
 .leadero-root .lens-contradiction-card {
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--material-background);
+  background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   box-shadow: var(--shadow-sm);
 }
@@ -491,7 +483,7 @@
 .leadero-root .lens-load-error {
   padding: var(--space-4);
   text-align: center;
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   font-size: var(--text-sm);
 }
 
@@ -504,14 +496,14 @@
   margin-top: var(--space-2);
   border-radius: var(--radius-md);
   background: var(--accent-red-bg);
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   font-size: var(--text-sm);
 }
 .leadero-root .leadero-brain-action-error-dismiss {
   margin-left: auto;
   background: none;
   border: none;
-  color: var(--accent-red);
+  color: var(--accent-red-strong);
   cursor: pointer;
   font-size: var(--text-base);
   line-height: var(--leading-none);
@@ -530,5 +522,3 @@
 }
 
 /* ==================== Responsive ==================== */
-@media (max-width: 1024px) {
-}

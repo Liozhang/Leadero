@@ -13,51 +13,65 @@
  *   │   └── ThreadListView overlay (backdrop + panel)
  */
 
-import React, { useRef, useState, useEffect } from 'react';
-import { researchStateAtom } from '../../atoms/research';
-import { messagesAtom } from '../../atoms/chat';
-import { useAtomValue } from 'jotai';
-import { useProgressEvents } from '../../hooks/useProgressEvents';
-import { useSessionManager } from '../../hooks/useSessionManager';
-import { useResearchWorkflow } from '../../hooks/useResearchWorkflow';
-import { sendToBackend } from '../../utils/bridge';
-import { prefsGetDynamic } from '../../utils/prefsHelpers';
-import { getStore } from '../../store';
-import { getString } from '../../utils/locale';
+import React, { useRef, useState, useEffect } from "react";
+import { researchStateAtom } from "../../atoms/research";
+import { messagesAtom } from "../../atoms/chat";
+import { useAtomValue } from "jotai";
+import { useProgressEvents } from "../../hooks/useProgressEvents";
+import { useSessionManager } from "../../hooks/useSessionManager";
+import { useResearchWorkflow } from "../../hooks/useResearchWorkflow";
+import { sendToBackend } from "../../utils/bridge";
+import { prefsGetDynamic } from "../../utils/prefsHelpers";
+import { getStore } from "../../store";
+import { getString } from "../../utils/locale";
+import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
+import Button from "../ui/Button";
 
-import Header from '../Header';
-import HomePage from '../HomePage';
-import { SessionPane } from './SessionPane';
-import { SearchBar } from '../Search/SearchBar';
-import { SearchResults } from '../Search/SearchResults';
-import { MessageList } from '../MessageList/MessageList';
-import { ChatInput } from '../Input/ChatInput';
-import { Toolbar } from '../Input/Toolbar';
-import { ModelQuickSwitch } from '../Input/ModelQuickSwitch';
-import { ResearchResumeCard } from '../Cards/ResearchResumeCard';
-import { TaskListPanel } from '../Agent/TaskListPanel';
+import Header from "../Header";
+import HomePage from "../HomePage";
+import { SessionPane } from "./SessionPane";
+import { SearchBar } from "../Search/SearchBar";
+import { SearchResults } from "../Search/SearchResults";
+import { MessageList } from "../MessageList/MessageList";
+import { ChatInput } from "../Input/ChatInput";
+import { Toolbar } from "../Input/Toolbar";
+import { ModelQuickSwitch } from "../Input/ModelQuickSwitch";
+import { ResearchResumeCard } from "../Cards/ResearchResumeCard";
+import { TaskListPanel } from "../Agent/TaskListPanel";
+import { GlobeSpinner } from "../ui/GlobeSpinner";
 
 export interface ChatPaneProps {
   sessionId: string;
   soulId: string;
   isWindow?: boolean;
   /** Sidebar location context (library or reader) */
-  location?: 'library' | 'reader';
+  location?: "library" | "reader";
   /** Callback when user clicks back/close button. If not provided, button is hidden in sidebar mode. */
   onClose?: () => void;
 }
 
-export function ChatPane({ sessionId, soulId, isWindow = false, location, onClose }: ChatPaneProps) {
+export function ChatPane({
+  sessionId,
+  soulId,
+  isWindow = false,
+  location,
+  onClose,
+}: ChatPaneProps) {
   // Stable ref to wire research hook's showPausedResearch into session manager
   const showPausedResearchRef = useRef<() => void>(() => {});
+
+  // API for the "open settings" CTA in the no-model banner
+  const api = useLeaderoAPI();
 
   // Read globe animation pref (default true until loaded)
   const [globeAnimated, setGlobeAnimated] = useState(true);
   useEffect(() => {
     // Non-critical visual pref — bridge failure keeps default (animated)
-    prefsGetDynamic('ui.globeAnimated').then((val) => {
-      if (typeof val === 'boolean') setGlobeAnimated(val);
-    }).catch(() => {});
+    prefsGetDynamic("ui.globeAnimated")
+      .then((val) => {
+        if (typeof val === "boolean") setGlobeAnimated(val);
+      })
+      .catch(() => {});
   }, []);
 
   // Research workflow hook — self-contained, no dependency on session manager
@@ -79,33 +93,97 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
   research.setHandleSend(sm?.handleSend ?? (() => {}));
 
   // Subscribe to progress events
-  useProgressEvents(sm?.activeSession ?? '');
+  useProgressEvents(sm?.activeSession ?? "");
 
   const messages = useAtomValue(messagesAtom);
 
-  // Don't render until API is ready
-  if (!sm) return null;
+  // Don't render until API is ready — show a branded loading state instead of
+  // a blank panel (reader-mode auto-init takes ~300ms before sm becomes non-null).
+  if (!sm) {
+    return (
+      <div className="leadero-chat-root leadero-chat-loading bg-sidepane h-full w-full display-flex flex-col">
+        <div className="leadero-homepage-spacer" />
+        <div className="leadero-globe-wrapper">
+          <GlobeSpinner
+            size={location === "reader" ? 100 : 180}
+            animated={globeAnimated}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="leadero-chat-root bg-sidepane h-full w-full min-w-0 display-flex flex-col" {...(isWindow ? { 'data-window': '' } : {})}>
+    <div
+      className="leadero-chat-root bg-sidepane h-full w-full min-w-0 display-flex flex-col"
+      {...(isWindow ? { "data-window": "" } : {})}
+    >
       {/* Header */}
       <Header
         onNewSession={sm.handleNewSession}
-        onToggleSearch={() => { sm.setSidebarVisible(false); sm.setShowSearch((v) => !v); }}
-        onToggleHistory={() => { sm.setShowSearch(false); sm.setSidebarVisible(true); }}
+        onToggleSearch={() => {
+          sm.setSidebarVisible(false);
+          sm.setShowSearch((v) => !v);
+        }}
+        onToggleHistory={() => {
+          sm.setShowSearch(false);
+          sm.setSidebarVisible(true);
+        }}
       />
 
+      {/* No-model banner — persistent across empty/chat states so the user can
+          always reach Settings even after sending the first message. Mirrors
+          the previous HomePage banner (CSS class reused). */}
+      {sm.noChatModel && (
+        <div className="leadero-no-model-banner">
+          <div className="leadero-no-model-banner-text">
+            {getString("no-model-banner-desc")}
+          </div>
+          <Button
+            variant="outline"
+            size="md"
+            type="button"
+            onClick={() => {
+              try {
+                api?.config?.openPreferences?.();
+              } catch {
+                /* best-effort */
+              }
+            }}
+          >
+            {getString("no-model-banner-open-settings")}
+          </Button>
+        </div>
+      )}
+
       {/* Content area */}
-      <div className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden" data-state={sm.isEmpty ? 'empty' : sm.showLoading ? 'loading' : 'chat'}>
+      <div
+        className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden"
+        data-state={sm.isEmpty ? "empty" : sm.showLoading ? "loading" : "chat"}
+      >
         {sm.showLoading ? (
           <div className="leadero-homepage">
             <div className="leadero-homepage-scroll scrollbar">
               <div className="leadero-homepage-spacer" />
-              <div className="leadero-greeting" style={{ color: 'var(--fill-tertiary)' }}>{getString('common-loading')}</div>
+              <div
+                className="leadero-greeting"
+                style={{ color: "var(--fill-tertiary)" }}
+              >
+                {getString("common-loading")}
+              </div>
               <div className="leadero-agent-run-shimmer">
-                <div className="leadero-shimmer-line" style={{ width: '80%' }} />
-                <div className="leadero-shimmer-line" style={{ width: '60%' }} />
-                <div className="leadero-shimmer-line" style={{ width: '70%' }} />
+                <div
+                  className="leadero-shimmer-line"
+                  style={{ width: "80%" }}
+                />
+                <div
+                  className="leadero-shimmer-line"
+                  style={{ width: "60%" }}
+                />
+                <div
+                  className="leadero-shimmer-line"
+                  style={{ width: "70%" }}
+                />
               </div>
             </div>
           </div>
@@ -115,7 +193,6 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
             onCancel={sm.handleCancel}
             location={location}
             globeAnimated={globeAnimated}
-            noChatModel={sm.noChatModel}
           />
         ) : (
           <>
@@ -124,11 +201,20 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
               onSendMessage={sm.handleSend}
               onMessageAction={(messageId, action) => {
                 switch (action) {
-                  case 'copy': sm.handleCopyMessage(messageId); break;
-                  case 'quote': sm.handleQuoteMessage(messageId); break;
-                  case 'regenerate': sm.handleRegenerateMessage(messageId); break;
-                  case 'saveAsNote': sm.handleSaveAsNote(messageId); break;
-                  case 'toggleSource': break;
+                  case "copy":
+                    sm.handleCopyMessage(messageId);
+                    break;
+                  case "quote":
+                    sm.handleQuoteMessage(messageId);
+                    break;
+                  case "regenerate":
+                    sm.handleRegenerateMessage(messageId);
+                    break;
+                  case "saveAsNote":
+                    sm.handleSaveAsNote(messageId);
+                    break;
+                  case "toggleSource":
+                    break;
                 }
               }}
             />
@@ -178,20 +264,28 @@ export function ChatPane({ sessionId, soulId, isWindow = false, location, onClos
       )}
 
       {/* Research workflow cards */}
-      {research.researchState?.phase === 'paused' && research.pausedSessions.length > 0 && (
-        <ResearchResumeCard
-          sessions={research.pausedSessions}
-          onResume={(sid) => sendToBackend('resumeResearch', { sessionId: sid, chatSessionId: sm.activeSession })}
-          onDiscard={(sid) => {
-            sendToBackend('deleteResearchSession', { sessionId: sid });
-            research.setPausedSessions((prev) => prev.filter((s) => s.sessionId !== sid));
-          }}
-          onNewResearch={() => {
-            research.setPausedSessions([]);
-            getStore().set(researchStateAtom, null);
-          }}
-        />
-      )}
+      {research.researchState?.phase === "paused" &&
+        research.pausedSessions.length > 0 && (
+          <ResearchResumeCard
+            sessions={research.pausedSessions}
+            onResume={(sid) =>
+              sendToBackend("resumeResearch", {
+                sessionId: sid,
+                chatSessionId: sm.activeSession,
+              })
+            }
+            onDiscard={(sid) => {
+              sendToBackend("deleteResearchSession", { sessionId: sid });
+              research.setPausedSessions((prev) =>
+                prev.filter((s) => s.sessionId !== sid),
+              );
+            }}
+            onNewResearch={() => {
+              research.setPausedSessions([]);
+              getStore().set(researchStateAtom, null);
+            }}
+          />
+        )}
     </div>
   );
 }

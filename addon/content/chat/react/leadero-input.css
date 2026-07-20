@@ -293,6 +293,24 @@
   gap: var(--space-1);
 }
 
+/* Character counter — mirrors .chat-input-float at bottom-left, only shown
+   past 80% of MAX_INPUT_LENGTH (see ChatInput.tsx). pointer-events:none so
+   it never steals textarea clicks. */
+.leadero-root .chat-input-counter {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-1-5);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+.leadero-root .chat-input-counter.at-limit {
+  color: var(--accent-red-strong);
+  font-weight: var(--font-weight-semibold);
+}
+
 .leadero-root .attachment-btn {
   flex-shrink: 0; width: 1.75rem; height: 1.75rem; display: flex; align-items: center;
   justify-content: center; border-radius: var(--radius-sm); color: var(--fill-tertiary);

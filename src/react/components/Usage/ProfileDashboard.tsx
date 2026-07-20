@@ -5,6 +5,7 @@ import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult, ProfileExtractResult } from '../../../types/memory';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
 import { usageRequest } from './usageRequest';
 
 /* ── Constants ── */
@@ -105,7 +106,7 @@ export function ProfileDashboard(): React.ReactElement {
   }, []);
 
   if (phase === 'loading') {
-    return <EmptyState icon={<div className="leadero-spinner" />} />;
+    return <EmptyState icon={<div className="leadero-spinner" />} busy />;
   }
 
   const dimensions = model?.dimensions || EMPTY_DIMS;
@@ -140,14 +141,12 @@ export function ProfileDashboard(): React.ReactElement {
         </div>
       </div>
 
-      {/* Error banner */}
+      {/* Error banner — 用 ErrorBanner（自带 onRetry 按钮，替代手写 error-card） */}
       {phase === 'error' && errorMsg && (
-        <div className="profile-error-card" role="alert">
-          <div className="profile-error-text">
-            {getString('profile-extraction-failed', { args: { error: errorMsg } })}
-          </div>
-          <Button size="md" variant="outline" onClick={handleExtract}>{getString('btn-retry')}</Button>
-        </div>
+        <ErrorBanner
+          message={getString('profile-extraction-failed', { args: { error: errorMsg } })}
+          onRetry={handleExtract}
+        />
       )}
 
       {/* Clear confirm dialog */}

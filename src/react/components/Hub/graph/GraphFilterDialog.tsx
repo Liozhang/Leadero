@@ -16,6 +16,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { useDialogFocus } from '../../../hooks/useDialogFocus';
 import Button from '../../ui/Button';
+import { Chip } from '../../ui/Chip';
 import { getEntityTypeLabel } from '../../Discovery/constants';
 import type { GraphLayer, UnifiedGraphData } from './unifiedGraphTypes';
 import {
@@ -363,20 +364,10 @@ function FilterChip({
   dot?: string;
   onClick: () => void;
 }): React.ReactElement {
+  // 用共享 Chip（dotColor/selected/onClick）替代手写 hub-graph-filter-chip。
   return (
-    <button
-      type="button"
-      className={`hub-graph-filter-chip${active ? ' active' : ''}`}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      {dot && (
-        <span
-          className="hub-graph-filter-chip-dot"
-          style={{ '--chip-dot': dot } as React.CSSProperties}
-        />
-      )}
+    <Chip dotColor={dot} selected={active} onClick={onClick}>
       {label}
-    </button>
+    </Chip>
   );
 }

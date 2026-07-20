@@ -22,6 +22,7 @@ import { getString } from '../../utils/locale';
 import Button from '../ui/Button';
 import ConfirmButton from '../ui/ConfirmButton';
 import EmptyState from '../ui/EmptyState';
+import { TabBar, type TabConfig } from '../ui/Tab';
 import { SemanticSearchState } from './useSemanticSearchState';
 import ResultItem from './ResultItem';
 import DuplicateGroupItem from './DuplicateGroupItem';
@@ -100,21 +101,16 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
 
   return (
     <div className="semantic-search-section">
-      {/* Mode switcher */}
-      <div className="semantic-mode-segmented" role="tablist" aria-label={getString('semantic-tab-search')}>
-        {MODE_OPTIONS.map(opt => (
-          <button
-            key={opt.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === opt.id}
-            className={`semantic-mode-btn${mode === opt.id ? ' is-active' : ''}`}
-            onClick={() => setMode(opt.id)}
-          >
-            {getString(opt.labelKey)}
-          </button>
-        ))}
-      </div>
+      {/* Mode switcher — 共享 TabBar (pill variant) 提供完整 WAI-ARIA：
+          roving tabindex + 方向键/Home/End 导航 + aria-selected */}
+      <TabBar
+        variant="pill"
+        activeId={mode}
+        onChange={id => setMode(id as SearchMode)}
+        tabs={MODE_OPTIONS.map(opt => ({ id: opt.id, label: getString(opt.labelKey) }))}
+        ariaLabel={getString('semantic-tab-search')}
+        className="semantic-mode-segmented"
+      />
 
       {/* Unified input row */}
       <div className="semantic-search-row">
@@ -291,7 +287,7 @@ function SearchResultsBody({
   onOpenItem: (itemID: number) => void;
 }): React.ReactElement | null {
   if (isLoading) {
-    return <EmptyState icon={<div className="leadero-spinner" />} />;
+    return <EmptyState icon={<div className="leadero-spinner" />} busy />;
   }
   if (results.length === 0) {
     // search mode: distinguish "not yet searched" (hint) from "searched, no hits" (no-results).
@@ -300,9 +296,7 @@ function SearchResultsBody({
       ? (hasSearched ? 'semantic-no-results' : 'semantic-empty-hint')
       : 'common-no-selection';
     return (
-      <div className="semantic-empty">
-        <div className="leadero-empty-desc">{getString(emptyKey)}</div>
-      </div>
+      <EmptyState desc={getString(emptyKey)} />
     );
   }
   return (
@@ -347,18 +341,10 @@ function DuplicatesBody({
     );
   }
   if (!isScanning && duplicateResults.length === 0 && !hasScanned) {
-    return (
-      <div className="semantic-empty">
-        <div className="leadero-empty-desc">{getString('semantic-scan-desc')}</div>
-      </div>
-    );
+    return <EmptyState desc={getString('semantic-scan-desc')} />;
   }
   if (!isScanning && duplicateResults.length === 0 && hasScanned) {
-    return (
-      <div className="semantic-empty">
-        <div className="leadero-empty-desc">{getString('semantic-no-duplicates')}</div>
-      </div>
-    );
+    return <EmptyState desc={getString('semantic-no-duplicates')} />;
   }
   return (
     <div className="semantic-duplicate-list">

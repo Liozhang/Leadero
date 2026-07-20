@@ -3,11 +3,12 @@
  * Supports pinning, hover actions, inline title editing.
  */
 
-import React, { useState, useRef, useEffect } from 'react';
-import type { ChatSession } from '../../../types/chat';
-import { CloseIcon, PinIcon, CheckIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { formatRelativeTime, getString } from '../../utils/locale';
+import React, { useState, useRef, useEffect } from "react";
+import type { ChatSession } from "../../../types/chat";
+import { CloseIcon, PinIcon, CheckIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { formatRelativeTime, getString } from "../../utils/locale";
+import { useConfirm } from "../ui/ConfirmDialog";
 
 export interface SessionItemProps {
   session: ChatSession;
@@ -35,6 +36,7 @@ export function SessionItemImpl({
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(session.title);
   const inputRef = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -67,22 +69,28 @@ export function SessionItemImpl({
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       e.preventDefault();
       handleSave();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setIsEditing(false);
     }
   }
 
   return (
     <div
-      className={`session-item${isActive ? ' active' : ''}${session.pinned ? ' pinned' : ''}${selected ? ' batch-selected' : ''}`}
+      className={`session-item${isActive ? " active" : ""}${session.pinned ? " pinned" : ""}${selected ? " batch-selected" : ""}`}
       onClick={handleClick}
       onDoubleClick={batchMode ? undefined : handleDoubleClick}
     >
       {batchMode && (
-        <span className={`batch-checkbox${selected ? ' checked' : ''}`} onClick={(e) => { e.stopPropagation(); onBatchSelect?.(session.id); }}>
+        <span
+          className={`batch-checkbox${selected ? " checked" : ""}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onBatchSelect?.(session.id);
+          }}
+        >
           {selected && <CheckIcon size={12} />}
         </span>
       )}
@@ -116,19 +124,27 @@ export function SessionItemImpl({
           className="session-action-btn delete-btn"
           role="button"
           tabIndex={0}
-          aria-label={getString('btn-delete')}
-          onClick={(e) => {
+          aria-label={getString("btn-delete")}
+          onClick={async (e) => {
             e.stopPropagation();
-            onDelete(session.id);
+            const ok = await confirm({
+              message: getString("cd-session-delete-confirm"),
+              danger: true,
+            });
+            if (ok) onDelete(session.id);
           }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+          onKeyDown={async (e) => {
+            if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               e.stopPropagation();
-              onDelete(session.id);
+              const ok = await confirm({
+                message: getString("cd-session-delete-confirm"),
+                danger: true,
+              });
+              if (ok) onDelete(session.id);
             }
           }}
-          title={getString('btn-delete')}
+          title={getString("btn-delete")}
         >
           <CloseIcon size={ICON.sm} />
         </span>

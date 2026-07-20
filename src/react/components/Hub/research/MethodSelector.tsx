@@ -16,12 +16,20 @@ import { getString } from '../../../utils/locale';
 import { useResearchHubContext } from './ResearchHubContext';
 import { NewResearchForm } from '../../Research/NewResearchForm';
 import type { ResearchMethod } from './methodBadge';
+import {
+  FlaskIconSvg,
+  FileTextIconSvg,
+  ShareNetworkIconSvg,
+  BrainIconSvg,
+} from '../../../utils/icons';
 
-const METHODS: { id: ResearchMethod; labelKey: string; descKey: string; enabled: boolean }[] = [
-  { id: 'research-task', labelKey: 'hub-research-method-research', descKey: 'hub-research-method-research-desc', enabled: true },
-  { id: 'literature-scan', labelKey: 'hub-research-method-scan', descKey: 'hub-research-method-scan-desc', enabled: false },
-  { id: 'citation-trace', labelKey: 'hub-research-method-cite', descKey: 'hub-research-method-cite-desc', enabled: false },
-  { id: 'gap-analysis', labelKey: 'hub-research-method-gap', descKey: 'hub-research-method-gap-desc', enabled: false },
+type MethodIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
+
+const METHODS: { id: ResearchMethod; labelKey: string; descKey: string; enabled: boolean; icon: MethodIcon; iconColor: string }[] = [
+  { id: 'research-task', labelKey: 'hub-research-method-research', descKey: 'hub-research-method-research-desc', enabled: true, icon: FlaskIconSvg, iconColor: 'var(--leadero-brand)' },
+  { id: 'literature-scan', labelKey: 'hub-research-method-scan', descKey: 'hub-research-method-scan-desc', enabled: false, icon: FileTextIconSvg, iconColor: 'var(--accent-blue)' },
+  { id: 'citation-trace', labelKey: 'hub-research-method-cite', descKey: 'hub-research-method-cite-desc', enabled: false, icon: ShareNetworkIconSvg, iconColor: 'var(--accent-green)' },
+  { id: 'gap-analysis', labelKey: 'hub-research-method-gap', descKey: 'hub-research-method-gap-desc', enabled: false, icon: BrainIconSvg, iconColor: 'var(--accent-purple)' },
 ];
 
 export function MethodSelector({ initialQuestion }: { initialQuestion?: string }): React.ReactElement {
@@ -33,18 +41,24 @@ export function MethodSelector({ initialQuestion }: { initialQuestion?: string }
         {METHODS.map(m => {
           // Disabled methods: greyed card with "Coming soon" badge, non-interactive.
           if (!m.enabled) {
+            const DisabledIcon = m.icon;
             return (
-              <div
+              <button
                 key={m.id}
+                type="button"
                 className="hub-research-method-card is-disabled"
-                aria-disabled="true"
+                disabled
               >
+                <span className="hub-research-method-icon" style={{ background: m.iconColor }}>
+                  <DisabledIcon />
+                </span>
                 <span className="hub-research-method-name">{getString(m.labelKey)}</span>
                 <span className="hub-research-method-desc">{getString(m.descKey)}</span>
                 <span className="hub-research-method-badge">{getString('hub-research-method-coming-soon')}</span>
-              </div>
+              </button>
             );
           }
+          const EnabledIcon = m.icon;
           return (
             <button
               type="button"
@@ -52,6 +66,9 @@ export function MethodSelector({ initialQuestion }: { initialQuestion?: string }
               className={`hub-research-method-card${method === m.id ? ' active' : ''}`}
               onClick={() => setMethod(m.id)}
             >
+              <span className="hub-research-method-icon" style={{ background: m.iconColor }}>
+                <EnabledIcon />
+              </span>
               <span className="hub-research-method-name">{getString(m.labelKey)}</span>
               <span className="hub-research-method-desc">{getString(m.descKey)}</span>
             </button>

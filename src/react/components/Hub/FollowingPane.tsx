@@ -98,7 +98,7 @@ function DomainFollowingSection({ isActive, onSwitchFunc }: { isActive: boolean;
 
   return (
     <div className="hub-following-domain-content">
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} onRetry={fetchDomains} />}
       {loading ? (
         <div className="leadero-spinner" style={{ margin: 'var(--space-4) auto' }} />
       ) : domains.length === 0 ? (
