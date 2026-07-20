@@ -29,6 +29,7 @@ import { agentEvents } from "./AgentEventBus";
 import { CitationVerifier } from "../verification/CitationVerifier";
 import { ClaimSourceVerifier } from "../verification/ClaimSourceVerifier";
 import { MetadataVerifier } from "../verification/MetadataVerifier";
+import type { MetadataMismatch } from "../verification/MetadataVerifier";
 
 import { AgentApprovalManager } from "./AgentApprovalManager";
 import { AgentStateMachine } from "./AgentStateMachine";
@@ -891,8 +892,10 @@ class AgentEngine {
 
             this.updateState({ status: "idle" });
 
+            const verified = await this.verifyContent(finalContent, actions, this.resolveVerificationFlags(input));
             return {
-              content: await this.verifyContent(finalContent, actions, !!input.disableVerification),
+              content: verified.content,
+              metadataMismatches: verified.metadataMismatches,
               actions,
               iterations: currentIteration,
               soulId,
@@ -951,8 +954,10 @@ class AgentEngine {
 
       this.updateState({ status: "idle" });
 
+      const verified = await this.verifyContent(finalContent, actions, this.resolveVerificationFlags(input));
       return {
-        content: await this.verifyContent(finalContent, actions, !!input.disableVerification),
+        content: verified.content,
+        metadataMismatches: verified.metadataMismatches,
         actions,
         thinkingSteps,
         iterations: currentIteration,
@@ -985,8 +990,10 @@ class AgentEngine {
     const rawHardLimitContent = lastContent
       ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
       : getString("agent-max-iterations-reached");
+    const verifiedHardLimit = await this.verifyContent(rawHardLimitContent, actions, this.resolveVerificationFlags(input));
     return {
-      content: await this.verifyContent(rawHardLimitContent, actions, !!input.disableVerification),
+      content: verifiedHardLimit.content,
+      metadataMismatches: verifiedHardLimit.metadataMismatches,
       actions,
       thinkingSteps,
       iterations: currentIteration,
@@ -1059,25 +1066,82 @@ class AgentEngine {
    * Apply post-hoc verification (citation, claim-source, metadata) to AI output.
    * Verification failure must not break output — returns original content on error.
    */
-  private async verifyContent(content: string, actions: AgentAction[], skip: boolean = false): Promise<string> {
-    if (!content || actions.length === 0 || skip) return content;
+  /**
+   * Resolve AgentInput's verification flags into per-layer skip booleans.
+   *
+   * Granular flags (disableCitationVerification / disableClaimVerification /
+   * disableMetadataVerification) take precedence when explicitly defined;
+   * otherwise fall back to the aggregate disableVerification. This keeps
+   * backward compatibility (a caller setting only disableVerification=true
+   * still skips all three) while allowing pipelines to selectively enable a
+   * single layer (e.g. deep research keeps metadata verification ON).
+   */
+  private resolveVerificationFlags(input: AgentInput): {
+    skipCitation: boolean;
+    skipClaim: boolean;
+    skipMetadata: boolean;
+  } {
+    const agg = input.disableVerification === true;
+    return {
+      skipCitation: input.disableCitationVerification ?? agg,
+      skipClaim: input.disableClaimVerification ?? agg,
+      skipMetadata: input.disableMetadataVerification ?? agg,
+    };
+  }
+
+  /**
+   * Run post-hoc verification layers on the final agent output.
+   *
+   * Per-layer control via VerificationFlags (each flag is the resolved "skip"
+   * boolean for that layer — callers compute these from AgentInput's granular
+   * disable* flags + the aggregate disableVerification).
+   *
+   * Layer 1 (CitationVerifier) and Layer 2 (ClaimSourceVerifier) mutate content
+   * in place (annotate/strip). Layer 3 (MetadataVerifier) is read-only and
+   * returns mismatches which we surface back to the caller via the return
+   * object so it can render them as warnings.
+   *
+   * Short-circuits when content is empty, no actions were collected, or ALL
+   * three layers are skipped (mirrors the legacy single-skip behavior).
+   */
+  private async verifyContent(
+    content: string,
+    actions: AgentAction[],
+    flags: { skipCitation: boolean; skipClaim: boolean; skipMetadata: boolean },
+  ): Promise<{ content: string; metadataMismatches: MetadataMismatch[] }> {
+    const noActions = actions.length === 0;
+    const allSkipped = flags.skipCitation && flags.skipClaim && flags.skipMetadata;
+    if (!content || noActions || allSkipped) {
+      return { content, metadataMismatches: [] };
+    }
     try {
       let verified = content;
-      // V1: Citation verification
-      const citationResult = CitationVerifier.verify(verified, actions);
-      verified = citationResult.annotatedContent;
-      // V2: Claim-source verification (async: Jaccard + optional embedding cosine)
-      if (this.claimVerifier) {
+      // V1: Citation verification (mutates content — annotates/strips invalid citations)
+      if (!flags.skipCitation) {
+        const citationResult = CitationVerifier.verify(verified, actions);
+        verified = citationResult.annotatedContent;
+      }
+      // V2: Claim-source verification (async: Jaccard + optional embedding cosine; mutates)
+      if (!flags.skipClaim && this.claimVerifier) {
         const claimResult = await this.claimVerifier.verify(verified);
         verified = claimResult.annotatedContent;
       }
-      // V3: Metadata verification (informational — does not modify content)
-      MetadataVerifier.verify(verified);
-      return verified;
+      // V3: Metadata verification (read-only — returns mismatches, does NOT modify content).
+      // Previously the return value was discarded, which meant title/year fabrication
+      // detection never surfaced anywhere. Capture it now so callers can warn the user.
+      let metadataMismatches: MetadataMismatch[] = [];
+      if (!flags.skipMetadata) {
+        const mdResult = MetadataVerifier.verify(verified);
+        metadataMismatches = mdResult.mismatches;
+      }
+      return { content: verified, metadataMismatches };
     } catch {
       // Append a visible warning so the user knows the output was not verified.
       // Verification covers: citation accuracy, claim-source matching, metadata integrity.
-      return `${content}\n\n---\n> ⚠️ **${getString('chat-verification-failed')}**\n> ${getString('chat-verification-failed-detail')}`;
+      return {
+        content: `${content}\n\n---\n> ⚠️ **${getString('chat-verification-failed')}**\n> ${getString('chat-verification-failed-detail')}`,
+        metadataMismatches: [],
+      };
     }
   }
 }

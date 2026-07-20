@@ -125,8 +125,16 @@ export interface PhaseDefinition {
   fallbackPrompt: string;
   /** Disable force synthesis at 95% context limit (research phases want this) */
   disableForceSynthesis?: boolean;
-  /** Disable AgentEngine's built-in citation verification (research preset needs its own) */
+  /** Disable AgentEngine's built-in citation verification (research preset needs its own).
+   *
+   * Aggregate kill-switch: when true, all three verification layers are skipped.
+   * Granular per-layer overrides below take precedence when defined; otherwise
+   * fall back to this aggregate. Mirrors AgentInput's semantics. */
   disableVerification?: boolean;
+  /** Per-layer overrides forwarded to AgentEngine. See AgentInput docs. */
+  disableCitationVerification?: boolean;
+  disableClaimVerification?: boolean;
+  disableMetadataVerification?: boolean;
   /** Idle timeout override in ms (default: 600000 = 10min for pipeline phases) */
   idleTimeoutMs?: number;
   /** Whether this phase has sequential sub-tasks (dimensions, sections, papers) */

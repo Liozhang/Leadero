@@ -557,6 +557,17 @@ class PipelineEngine {
       (state.mutable as any)._phaseStartTimes ??= {};
       (state.mutable as any)._phaseStartTimes[phase.id] = Date.now();
 
+      // Persist currentPhaseIndex so listSessions/DetailPanel can show which
+      // phase is active. Single write per phase entry (merged into pauseBefore's
+      // existing saveSession below when that path is taken, avoiding a double
+      // write in the pause case).
+      if (!phase.pauseBefore) {
+        await saveSession(state.sessionId, {
+          currentPhaseIndex: i,
+          updatedAt: Date.now(),
+        });
+      }
+
       this.emitPhase(state, phase, i, definition.phases.length);
       state.report(
         `Phase ${i + 1}/${definition.phases.length}: ${phase.label}`,
@@ -568,6 +579,7 @@ class PipelineEngine {
           await savePhaseState(state.sessionId, state, i, 0);
           await saveSession(state.sessionId, {
             status: "paused",
+            currentPhaseIndex: i,
             updatedAt: Date.now(),
           });
           state.onProgress?.({
@@ -630,6 +642,7 @@ class PipelineEngine {
           await savePhaseState(state.sessionId, state, i, 0);
           await saveSession(state.sessionId, {
             status: "paused",
+            currentPhaseIndex: i,
             updatedAt: Date.now(),
             result: partialReport
               ? {
@@ -862,6 +875,9 @@ class PipelineEngine {
           await savePhaseState(state.sessionId, state, i + 1, 0);
           await saveSession(state.sessionId, {
             status: "paused",
+            // Reflect the upcoming phase so the UI doesn't show the just-completed
+            // one as "current" while paused awaiting confirmation.
+            currentPhaseIndex: i + 1,
             updatedAt: Date.now(),
           });
           state.onProgress?.({
@@ -1173,6 +1189,13 @@ class PipelineEngine {
       customInstructions: systemPrompt,
       disableForceSynthesis: phase.disableForceSynthesis ?? false,
       disableVerification: phase.disableVerification ?? true,
+      // Forward per-layer verification overrides (undefined → falls back to
+      // disableVerification inside AgentEngine). Lets a phase keep one layer
+      // on while disabling the others (e.g. deep research review phase keeps
+      // metadata verification on for fabrication detection).
+      disableCitationVerification: phase.disableCitationVerification,
+      disableClaimVerification: phase.disableClaimVerification,
+      disableMetadataVerification: phase.disableMetadataVerification,
       idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
       preserveCancel: true,
       allowedTools: phase.allowedTools,
@@ -1212,6 +1235,17 @@ class PipelineEngine {
     this.checkCancel(state.sessionId);
 
     const content = result.content || "";
+    // Capture metadata mismatches (fabricated titles/years detected by
+    // MetadataVerifier when metadata verification is enabled for this phase).
+    // Accumulated on mutable so buildResult can surface them as warnings.
+    // Multiple phases could in principle emit mismatches, so we append rather
+    // than overwrite. Non-blocking: missing field → nothing to warn about.
+    if (result.metadataMismatches && result.metadataMismatches.length > 0) {
+      if (!Array.isArray(state.mutable._metadataMismatches)) {
+        state.mutable._metadataMismatches = [];
+      }
+      (state.mutable._metadataMismatches as any[]).push(...result.metadataMismatches);
+    }
     const truncated = !!(result as any).truncated || result.needsMore;
 
     if (truncated) {
@@ -1288,6 +1322,9 @@ class PipelineEngine {
         customInstructions: systemPrompt,
         disableForceSynthesis: phase.disableForceSynthesis ?? false,
         disableVerification: phase.disableVerification ?? true,
+        disableCitationVerification: phase.disableCitationVerification,
+        disableClaimVerification: phase.disableClaimVerification,
+        disableMetadataVerification: phase.disableMetadataVerification,
         idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
         preserveCancel: true,
         allowedTools: phase.allowedTools,
@@ -1424,6 +1461,9 @@ class PipelineEngine {
             customInstructions: loopSystemPrompt,
             disableForceSynthesis: phase.disableForceSynthesis ?? false,
             disableVerification: phase.disableVerification ?? true,
+            disableCitationVerification: phase.disableCitationVerification,
+            disableClaimVerification: phase.disableClaimVerification,
+            disableMetadataVerification: phase.disableMetadataVerification,
             idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
             preserveCancel: true,
             allowedTools: phase.allowedTools,

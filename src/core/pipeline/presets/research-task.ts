@@ -225,7 +225,16 @@ export const researchTaskPreset: PipelinePreset = {
         systemPromptKey: 'research-review',
         fallbackPrompt: FALLBACK_REVIEW_PROMPT,
         disableForceSynthesis: false,
+        // Citation/Claim verification stay disabled: the pipeline runs its own
+        // verifyCitations() in buildResult (3-tier R9/P1/R10), which is more
+        // pipeline-aware than AgentEngine's generic CitationVerifier.
         disableVerification: true,
+        // Metadata verification stays ON: it's the ONLY layer that catches
+        // fabricated paper titles/years near [[itemId:N]] citations. It's
+        // synchronous, read-only, sub-millisecond, and zero LLM cost — there
+        // is no good reason to skip it. Mismatches surface as warnings in
+        // buildResult via state.mutable._metadataMismatches.
+        disableMetadataVerification: false,
       },
     ],
   },
@@ -1094,6 +1103,45 @@ export const researchTaskPreset: PipelinePreset = {
       revisionWarnings.push(revisionInstructions.trim());
     }
 
+    // ── Metadata verification warnings ──
+    // MetadataVerifier (run during the review phase because
+    // disableMetadataVerification: false) flags paper titles/years near
+    // [[itemId:N]] citations that look fabricated (trigram similarity in the
+    // 0.1–0.7 band vs. the real Zotero record, or year differing by > 1).
+    // Each mismatch becomes a user-visible warning so the user can spot
+    // AI-invented bibliographic data at a glance.
+    const metadataWarnings: string[] = [];
+    const metadataMismatches = (state.mutable as any)._metadataMismatches as
+      | Array<{ itemId: number; field: 'title' | 'year'; aiSaid: string; zoteroSays: string; similarity?: number }>
+      | undefined;
+    if (metadataMismatches && metadataMismatches.length > 0) {
+      for (const m of metadataMismatches) {
+        if (m.field === 'title') {
+          const simSuffix = m.similarity != null ? ` (similarity ${m.similarity.toFixed(2)})` : '';
+          metadataWarnings.push(
+            getString('research-warning-metadata-title-mismatch', {
+              args: {
+                itemId: m.itemId,
+                aiSaid: m.aiSaid,
+                zoteroSays: m.zoteroSays,
+                detail: simSuffix,
+              },
+            }),
+          );
+        } else if (m.field === 'year') {
+          metadataWarnings.push(
+            getString('research-warning-metadata-year-mismatch', {
+              args: {
+                itemId: m.itemId,
+                aiSaid: m.aiSaid,
+                zoteroSays: m.zoteroSays,
+              },
+            }),
+          );
+        }
+      }
+    }
+
     return {
       sessionId,
       pipelineType: 'research-task',
@@ -1120,6 +1168,7 @@ export const researchTaskPreset: PipelinePreset = {
             ...hypothesisWarnings,
             ...beliefConflictWarnings,
             ...revisionWarnings,
+            ...metadataWarnings,
           ],
         },
       },
@@ -1133,6 +1182,7 @@ export const researchTaskPreset: PipelinePreset = {
         ...hypothesisWarnings,
         ...beliefConflictWarnings,
         ...revisionWarnings,
+        ...metadataWarnings,
       ],
       completedAt: Date.now(),
     };

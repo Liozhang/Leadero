@@ -31,8 +31,21 @@ export interface AgentInput {
   idleTimeoutMs?: number;
   /** Research mode: disable force synthesis at 95% context, let AI decide when to stop */
   disableForceSynthesis?: boolean;
-  /** Skip post-hoc citation/claim verification annotations (research mode) */
+  /** Skip post-hoc citation/claim verification annotations (research mode).
+   *
+   * Aggregate kill-switch: when true, ALL three verification layers are skipped.
+   * For per-layer control, use the granular flags below (they take precedence
+   * over this aggregate when explicitly set). When a granular flag is undefined,
+   * it falls back to this aggregate's value. */
   disableVerification?: boolean;
+  /** Per-layer overrides. When defined (true/false), takes precedence over
+   *  disableVerification for that layer. When undefined, falls back to
+   *  disableVerification. Useful for pipelines that want to keep metadata
+   *  fabrication detection ON while disabling the (more expensive or
+   *  pipeline-redundant) citation/claim layers. */
+  disableCitationVerification?: boolean;
+  disableClaimVerification?: boolean;
+  disableMetadataVerification?: boolean;
   /** Images for vision requests (base64 data URLs) */
   images?: Array<{ type: "image_url"; dataUrl: string }>;
   /** Manually trigger context compression regardless of threshold */
@@ -90,6 +103,19 @@ export interface AgentOutput {
   error?: string;  // Optional error message
   needsMore?: boolean;  // Agent reached iteration limit, awaiting user prompt to continue
   cancelled?: boolean;  // User cancelled the execution
+  /** Metadata mismatches detected by MetadataVerifier (titles/years that look
+   *  fabricated vs. Zotero records). Populated only when metadata verification
+   *  is enabled (the default unless disableMetadataVerification=true or
+   *  disableVerification=true). Empty array when nothing flagged or when the
+   *  layer was skipped. Callers (e.g. PipelineEngine.buildResult) surface these
+   *  as user-visible warnings. */
+  metadataMismatches?: Array<{
+    itemId: number;
+    field: "title" | "year";
+    aiSaid: string;
+    zoteroSays: string;
+    similarity?: number;
+  }>;
   usage?: {
     promptTokens: number;
     completionTokens: number;
