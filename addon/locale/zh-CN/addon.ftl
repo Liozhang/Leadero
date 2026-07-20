@@ -30,6 +30,7 @@ common-untitled = 无标题
 common-all = 全部
 common-name = 名称
 common-overview = 概览
+common-other = 其他
 common-evidence = 证据
 common-doi = DOI
 common-url = 网址
@@ -191,6 +192,7 @@ chat-compact-summary-label = [对话历史摘要]
 chat-compact-done = 已压缩 { $count } 条历史消息为 1 条摘要。
 chat-compact-failed = 压缩失败: { $error }
 chat-compact-auto = 上下文压缩在长对话中自动运行，无需手动操作。
+chat-compact-busy = Agent 运行中，无法压缩上下文。
 context-warning-compact = 上下文即将耗尽，建议使用 /compact 压缩
 context-report-title = 上下文报告
 context-model = 模型
@@ -198,6 +200,9 @@ context-window = 上下文窗口
 context-composition = 组成
 context-estimated = 估算值
 context-usage = 用量
+context-usage-critical = [危急]
+context-usage-high = [偏高]
+context-usage-low = [充足]
 context-actual-input = 实际输入 token
 context-actual-output = 实际输出 token
 context-remaining = 剩余
@@ -244,6 +249,10 @@ chat-input-attach-zotero-item = 附加 Zotero 条目
 chat-input-clear = 清空
 chat-input-send = 发送 (Enter)
 chat-input-pick-data-file = 选择数据文件（CSV/JSON/TXT）
+attachment-quote = 引用
+attachment-image = 图片
+attachment-zotero-item = Zotero 条目
+attachment-unknown = 附件
 quote-page-label = 第 { $page } 页
 collection-chip-label = 文献集
 collection-chip-items-count = { $count } 篇文献
@@ -991,6 +1000,8 @@ research-warning-correction-skipped = 修正计划生成失败（{ $detail }）�
 research-warning-evidence-restore-failed = 证据链恢复失败（{ $detail }），信念修正（BeliefRevisor）可能不完整
 research-warning-fallback-report = 报告由分节草稿拼装（审查阶段未完成）。引用校验：{ $invalid } 条无效、{ $unverified } 条未读、{ $lowSim } 条低相似度已移除。置信度反映的是未经审查的草稿。
 research-warning-report-note-save-failed = 报告 Note 保存失败（{ $detail }），报告内容已显示在下方
+research-warning-metadata-title-mismatch = itemId:{ $itemId } 附近疑似捏造标题：AI 写的是"{ $aiSaid }"，但 Zotero 记录为"{ $zoteroSays }"{ $detail }
+research-warning-metadata-year-mismatch = itemId:{ $itemId } 附近疑似捏造年份：AI 写的是 { $aiSaid }，但 Zotero 记录为 { $zoteroSays }
 search-error-serper-quota = Serper credits/quota 耗尽，请在设置中切换 web search provider（如 duckduckgo/bing-html 免费 scrape）
 pipeline-warning-quality-gate-failed = 质量检查未完成（{ $detail }），部分质量指标未评估
 
@@ -1507,6 +1518,7 @@ header-new = 新建
 header-agent-mode = 智能体模式
 header-chat-mode = 聊天模式
 header-export-chat = 导出对话
+header-settings = 设置
 export-success = 对话导出成功
 export-error = 导出对话失败
 export-filename = leadero-chat-{ $date }.md
@@ -1852,19 +1864,7 @@ batch-result-success = 所有操作已成功完成。
 
 # Search Result
 
-# Slash Menu Commands
-slash-summarize = 总结
-slash-notes = 笔记
-slash-explain = 解释
-slash-translate-desc = 翻译文本
-slash-find = 查找
-slash-find-desc = 搜索学术文献
-slash-import = 导入
-slash-import-desc = 通过 DOI/URL 导入文献
-slash-find-pdf = 查找 PDF
-slash-find-pdf-desc = 查找并附加 PDF
-slash-bibtex = BibTeX
-slash-bibtex-desc = 导出 BibTeX
+# Slash Menu Commands — keep in sync with src/react/components/Input/slashCommands.ts
 slash-research = 研究
 slash-research-desc = 开始深度研究
 slash-help = 帮助
@@ -1879,6 +1879,8 @@ slash-new-thread = 新会话
 slash-new-thread-desc = 开始新会话
 slash-export = 导出
 slash-export-desc = 导出对话
+slash-context = 上下文
+slash-context-desc = 显示上下文窗口用量
 slash-group-shortcuts = 快捷操作
 slash-group-commands = 命令
 slash-group-other = 其他
@@ -2133,6 +2135,7 @@ brain-filter-collection = 按集合筛选
 searchable-select-no-match = 无匹配条目
 brain-group-by-level = 按层级
 brain-group-by-domain = 按领域
+brain-group-by-type = 按类型
 
 # Brain concept detail
 brain-detail-title = 概念详情
@@ -2368,6 +2371,7 @@ lit-select-all = 全选
 lit-clear-selection = 清除选择
 lit-import-selected = 导入选中 ({ $count })
 lit-imported-count = 已导入 { $count } 篇
+lit-import-failed-count = { $count } 个条目导入失败。
 
 # Advanced filters
 lit-advanced-show = 高级筛选
@@ -2535,6 +2539,7 @@ brain-nav-lens = 领域透视
 lens-tab-title = 领域透视
 lens-inquiry-question = 研究问题
 lens-inquiry-create = 新建透视
+lens-inquiry-create-failed = 创建透视失败
 lens-inquiry-scope = 数据源
 lens-inquiry-status-pending = 待处理
 lens-inquiry-status-running = 进行中
