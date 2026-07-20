@@ -148,7 +148,7 @@ export async function handleCompactSession(
     ctx.notify("progress", {
       type: "error",
       sessionId,
-      error: "Cannot compact while agent is running.",
+      error: getString("chat-compact-busy"),
     });
     return;
   }

@@ -38,6 +38,21 @@ import {
   validateMarkdown,
 } from "../core/protocol/MarkdownPipelineParser";
 
+/**
+ * Module-level sync guard for research.start / research.resume.
+ *
+ * buildLeaderoAPI() returns a fresh object per call (called from sidebar.ts,
+ * localeHelpers.ts, servicesInit.ts), so an instance field cannot prevent
+ * concurrent starts across different API instances. A module-level boolean
+ * closes the TOCTOU window between the async `engine.isRunning()` check and
+ * `startPipeline` actually claiming the engine — two rapid start clicks could
+ * both pass isRunning() before either registers. Mirrors the same pattern used
+ * by HubWindowBridge._researchInProgress.
+ *
+ * Entry sets true synchronously; every exit (success/error/rejected) clears.
+ */
+let _researchInProgress = false;
+
 export function buildLeaderoAPI(): LeaderoAPI {
   return {
     chat: {
@@ -142,7 +157,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
     research: {
       start: async (config: any, onProgress?: any) => {
         const engine = PipelineEngine.getInstance();
-        if (engine.isRunning()) {
+        // Double gate: sync flag + async isRunning(). The sync flag closes the
+        // TOCTOU window between two rapid calls both observing isRunning()==false
+        // before either has claimed the engine. Entry sets true synchronously;
+        // every exit clears. HubWindowBridge uses the same pattern.
+        if (_researchInProgress || engine.isRunning()) {
           return {
             sessionId: "",
             report: null,
@@ -151,6 +170,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
             rejected: "already_running",
           };
         }
+        _researchInProgress = true;
         try {
           const { researchTaskPreset } =
             await import("../core/pipeline/presets/research-task");
@@ -174,23 +194,41 @@ export function buildLeaderoAPI(): LeaderoAPI {
             paused: false,
             rejected: "error",
           };
+        } finally {
+          _researchInProgress = false;
         }
       },
       cancel: (sessionId?: string) => {
         PipelineEngine.getInstance().cancel(sessionId);
       },
       resume: async (sessionId: string, onProgress?: any) => {
-        const result = await PipelineEngine.getInstance().resumePipeline(
-          sessionId,
-          onProgress,
-        );
-        return {
-          sessionId: result.sessionId,
-          report: result.data?.report || null,
-          critique: null,
-          paused: result.paused ?? false,
-          rejected: result.rejected ? "rejected" : undefined,
-        };
+        // Same double-gate as start(). resume can also be triggered twice in
+        // the isRunning() async window.
+        if (_researchInProgress) {
+          return {
+            sessionId: "",
+            report: null,
+            critique: null,
+            paused: false,
+            rejected: "already_running",
+          };
+        }
+        _researchInProgress = true;
+        try {
+          const result = await PipelineEngine.getInstance().resumePipeline(
+            sessionId,
+            onProgress,
+          );
+          return {
+            sessionId: result.sessionId,
+            report: result.data?.report || null,
+            critique: null,
+            paused: result.paused ?? false,
+            rejected: result.rejected ? "rejected" : undefined,
+          };
+        } finally {
+          _researchInProgress = false;
+        }
       },
       listPausedSessions: async () => {
         const sessions = await listSessions("research-task");
@@ -412,6 +450,23 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }
         await note.saveTx();
         return { id: note.id };
+      },
+      /** Fetch lightweight metadata for a single item by ID.
+       *  Used by handleCopyMessage to resolve [[itemId:N]] markers. */
+      getItemInfo: async (
+        id: number,
+      ): Promise<{
+        title: string;
+        firstCreator: string;
+        date: string;
+      } | null> => {
+        const item = await Zotero.Items.getAsync(id);
+        if (!item) return null;
+        return {
+          title: item.getDisplayTitle(),
+          firstCreator: item.getField("firstCreator"),
+          date: item.getField("date"),
+        };
       },
       searchLibrary: async (query: string, maxResults = 20) => {
         const s = new Zotero.Search();
