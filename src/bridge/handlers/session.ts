@@ -105,7 +105,7 @@ export async function handleExportChat(
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,
-      error: `Export failed: ${err.message}`,
+      error: getString("chat-error-export", { args: { error: err.message } }),
     });
   }
 }
@@ -125,11 +125,11 @@ export async function handleEditMessage(
       type: "messages_updated",
       sessionId: ctx.getState().sessionId,
     });
-  } catch (err: any) {
+  } catch (_err: any) {
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,
-      error: `Edit failed: ${err.message}`,
+      error: getString("chat-error-edit-message"),
     });
   }
 }

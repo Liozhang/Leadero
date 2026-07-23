@@ -147,6 +147,42 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
 
+/**
+ * Append metadata-mismatch warnings to chat content when MetadataVerifier
+ * flagged fabricated titles/years near citations. Mirrors how
+ * verifyContent appends `chat-verification-failed` on error — surfacing the
+ * result inline so chat users see fabrication warnings (previously the field
+ * was populated by AgentEngine but silently discarded here).
+ *
+ * Returns the original content unchanged when there are no mismatches.
+ * Caps the listed entries at 5 to avoid flooding a chat reply; the rest are
+ * summarized by count in the banner.
+ */
+function appendMetadataWarnings(
+  content: string,
+  mismatches: Array<{ itemId: number; field: 'title' | 'year'; aiSaid: string; zoteroSays: string; similarity?: number }> | undefined,
+): string {
+  if (!mismatches || mismatches.length === 0) return content;
+  const shown = mismatches.slice(0, 5);
+  const lines = [
+    '',
+    '---',
+    getString('chat-metadata-mismatch-banner', { args: { count: mismatches.length } }),
+    '',
+    ...shown.map(m => {
+      if (m.field === 'title') {
+        const simSuffix = m.similarity != null ? ` (similarity ${m.similarity.toFixed(2)})` : '';
+        return `- itemId:${m.itemId} — AI wrote "${m.aiSaid}" but Zotero has "${m.zoteroSays}"${simSuffix}`;
+      }
+      return `- itemId:${m.itemId} — AI wrote ${m.aiSaid} but Zotero has ${m.zoteroSays}`;
+    }),
+  ];
+  if (mismatches.length > shown.length) {
+    lines.push(`- …and ${mismatches.length - shown.length} more`);
+  }
+  return `${content}\n${lines.join('\n')}`;
+}
+
 /** Handle sendMessage action */
 export async function handleSendMessage(ctx: BridgeContext, payload: any): Promise<void> {
   const { content, sessionId: sid, attachments, options, customInstructions, agentId } = payload;
@@ -394,6 +430,11 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     if (!saveContent && hasToolActions && !isCancelled) {
       saveContent = getString('agent-tool-only-response');
     }
+    // Surface metadata fabrication warnings inline (MetadataVerifier result).
+    // Skipped on cancel/empty to avoid appending to a placeholder.
+    if (saveContent && !isCancelled) {
+      saveContent = appendMetadataWarnings(saveContent, (result as any)?.metadataMismatches);
+    }
     if (saveContent) {
       const timeline = buildTimeline(result!.actions ?? [], result!.thinkingSteps ?? []);
       const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
@@ -548,7 +589,9 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
         status: t.status,
         subTimeline: t._subTimeline,
       }));
-      await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', result.content, {
+      // Surface metadata fabrication warnings inline (same as main send path).
+      const contentWithWarnings = appendMetadataWarnings(result.content, (result as any)?.metadataMismatches);
+      await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', contentWithWarnings, {
         model: result.modelId || undefined,
         tokens: result.usage ? {
           prompt: result.usage.promptTokens,

@@ -57,11 +57,11 @@ export async function handleSaveAsNote(
     if (!msg || msg.role !== "assistant") return;
     await api.zotero.saveNote(msg.content);
     await ctx.addSystemMessage(getString("action-save-note-success"));
-  } catch (err: any) {
+  } catch (_err: any) {
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,
-      error: `Save as note failed: ${err.message}`,
+      error: getString("chat-error-save-note"),
     });
   }
 }
@@ -112,7 +112,7 @@ export async function handleImportArticles(
     }
     if (imported > 0) {
       await ctx.addSystemMessage(
-        getString("lit-imported-count", { args: { count: imported } }),
+        getString("lit-imported-to-zotero", { args: { count: imported } }),
       );
     }
     if (failed > 0) {
@@ -124,7 +124,7 @@ export async function handleImportArticles(
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,
-      error: `Import failed: ${err.message}`,
+      error: getString("chat-error-import", { args: { error: err.message } }),
     });
   }
 }
@@ -205,7 +205,9 @@ export async function handleNavigateToPdf(
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,
-      error: `Failed to open PDF: ${toErrorMessage(e)}`,
+      error: getString("chat-error-open-pdf", {
+        args: { error: toErrorMessage(e) },
+      }),
     });
   }
 }
@@ -233,7 +235,9 @@ export async function handleNavigateToChat(
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,
-      error: `Failed to load session: ${toErrorMessage(e)}`,
+      error: getString("chat-error-load-session", {
+        args: { error: toErrorMessage(e) },
+      }),
     });
   }
 }
@@ -305,7 +309,7 @@ export async function handleListNoteVersions(
   payload: any,
 ): Promise<any> {
   const { noteId, limit } = payload || {};
-  if (!noteId) throw new Error("noteId is required");
+  if (!noteId) throw new Error(getString("chat-error-note-id-required"));
 
   const versions = await noteVersionStore.listVersions(noteId, limit || 20);
   return versions.map((v) => ({
@@ -325,10 +329,10 @@ export async function handleRestoreNoteVersion(
   payload: any,
 ): Promise<any> {
   const { versionId } = payload || {};
-  if (!versionId) throw new Error("versionId is required");
+  if (!versionId) throw new Error(getString("chat-error-version-id-required"));
 
   const success = await noteVersionStore.restoreVersion(versionId);
-  if (!success) throw new Error("Version not found or note not available");
+  if (!success) throw new Error(getString("chat-error-version-not-found"));
 
   ctx.notify("progress", {
     type: "note_version_restored",
