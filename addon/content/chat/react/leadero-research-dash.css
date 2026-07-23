@@ -322,7 +322,7 @@
 .leadero-root .research-stage-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .leadero-root .research-stage-tag { font-size: var(--text-2xs); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-pill); background: var(--fill-quinary); color: var(--fill-secondary); }
 .leadero-root .research-stage-progress { height: 3px; border-radius: 2px; background: var(--fill-quarternary); overflow: hidden; }
-.leadero-root .research-stage-progress-fill { height: 100%; background: var(--leadero-brand); }
+.leadero-root .research-stage-progress-fill { height: 100%; background: var(--leadero-brand); transition: width var(--transition-normal); }
 .leadero-root .research-stage-progress-text { font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-stage-trail { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-secondary); padding: var(--space-1) var(--space-2); background: var(--fill-quinary); border-radius: var(--radius-pill); }
 

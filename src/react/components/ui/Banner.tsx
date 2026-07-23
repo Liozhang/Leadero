@@ -12,6 +12,7 @@
  */
 
 import React from 'react';
+import { getString } from '../../utils/locale';
 
 export type BannerTone = 'success' | 'error' | 'info';
 
@@ -22,6 +23,8 @@ interface BannerProps {
   tone?: BannerTone;
   /** 提供则渲染关闭按钮，点击调此回调 */
   onDismiss?: () => void;
+  /** 提供则渲染重试按钮（如加载失败时重新拉取） */
+  onRetry?: () => void;
   /** 额外 className */
   className?: string;
 }
@@ -30,6 +33,7 @@ export const Banner: React.FC<BannerProps> = ({
   children,
   tone = 'info',
   onDismiss,
+  onRetry,
   className,
 }) => (
   <div
@@ -38,6 +42,15 @@ export const Banner: React.FC<BannerProps> = ({
     aria-live={tone === 'error' ? 'assertive' : 'polite'}
   >
     <span className="leadero-banner-message">{children}</span>
+    {onRetry && (
+      <button
+        type="button"
+        className="leadero-banner-retry"
+        onClick={onRetry}
+      >
+        {getString('btn-retry')}
+      </button>
+    )}
     {onDismiss && (
       <button
         type="button"

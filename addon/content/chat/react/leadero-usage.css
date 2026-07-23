@@ -16,7 +16,7 @@
   font-size: var(--text-base);
   color: var(--fill-primary);
   background: transparent;
-  overflow-y: auto;
+  overflow-y: auto; scrollbar-width: thin;
   padding: var(--page-content-padding);
   gap: var(--space-6);
 }
@@ -95,7 +95,8 @@
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
-  padding: var(--space-4) var(--space-5);
+  /* padding 与相邻 heatmap-section 一致（space-5 四周），原 16/20 不对称 */
+  padding: var(--space-5);
   box-shadow: var(--shadow-sm);
 }
 .leadero-root .usage-model-donut-title {
@@ -162,13 +163,24 @@
   align-items: flex-end;
   gap: 2px;
   height: 24px;
-  margin-top: var(--space-2);
+  /* margin-top 与 stat-card 内部 gap（space-1）一致，原 space-2 是双倍间距 */
+  margin-top: var(--space-1);
 }
 .leadero-root .usage-spark-bar {
   flex: 1;
   min-width: 0;
   border-radius: var(--radius-xs);
   opacity: 0.75;
+  /* 入场：从底部生长（原静态，stats 加载后瞬现） */
+  animation: usage-spark-grow var(--transition-normal) var(--ease-decelerate);
+  transform-origin: bottom;
+}
+@keyframes usage-spark-grow {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .usage-spark-bar { animation: none; }
 }
 
 .leadero-root .usage-heatmap-section {

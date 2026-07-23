@@ -33,7 +33,9 @@ function formatYear(dateAdded?: string): string {
 export function ResultItem({ result, query, onOpenItem }: ResultItemProps): React.ReactElement {
   const open = () => onOpenItem(result.itemID);
   const year = formatYear(result.dateAdded);
-  const similarityPct = (result.similarity * 100).toFixed(0);
+  // similarity 可能缺失（某些搜索模式不带相似度），防 NaN%
+  const similarity = typeof result.similarity === 'number' ? result.similarity : 0;
+  const similarityPct = (similarity * 100).toFixed(0);
   return (
     <div
       className="semantic-result-item"
@@ -56,7 +58,7 @@ export function ResultItem({ result, query, onOpenItem }: ResultItemProps): Reac
           <span className="semantic-result-title">{result.title || `Item ${result.itemID}`}</span>
           {/* 匹配分数 badge（对齐 mockup 的 match-score） */}
           <Badge
-            tone={result.similarity >= 0.85 ? 'success' : result.similarity >= 0.7 ? 'info' : 'neutral'}
+            tone={similarity >= 0.85 ? 'success' : similarity >= 0.7 ? 'info' : 'neutral'}
             className="semantic-result-score"
           >
             {similarityPct}%

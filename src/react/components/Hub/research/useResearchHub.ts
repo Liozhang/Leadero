@@ -358,5 +358,6 @@ export function useResearchHub() {
     handleTaskClick, handleNewResearch, handleStartResearch,
     handleCancel, handleResume, handleDelete, handleRetry, handleCopy, handleExport,
     dismissNotification, cancelNew,
+    reload: loadSessions,
   };
 }

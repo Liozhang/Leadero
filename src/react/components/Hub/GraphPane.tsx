@@ -570,7 +570,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
               <div className="hub-graph-detail-header">
                 <span className="hub-graph-detail-label">{selectedNode.label}</span>
                 <span className="hub-graph-detail-layer">
-                  {getString('hub-graph-layer-' + selectedNode.layer)}
+                  {getString('hub-graph-layer-' + (selectedNode.layer || 'concept'))}
                 </span>
               </div>
               <div className="hub-graph-detail-meta">

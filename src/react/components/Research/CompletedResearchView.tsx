@@ -231,8 +231,8 @@ function renderReportTab(report: ResearchReport | null | undefined): React.React
  * that opens the item via bridge (zotero:// doesn't work in iframe).
  */
 function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onOpenItem: (itemId: number) => void }): React.ReactElement {
-  const md = entry.citation;
-  const match = md.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+  const md = entry.citation || '';
+  const match = md ? md.match(/^\[([^\]]+)\]\(([^)]+)\)$/) : null;
 
   if (match && match[2].startsWith('zotero://select?itemId=') && entry.itemId) {
     const text = match[1];
@@ -282,7 +282,8 @@ function renderBibliographyTab(report: ResearchReport | null | undefined, onOpen
  * buildResult emits citations like "[Title](zotero://select?itemId=N)" or
  * "[Title](https://...)"; for plain-text citations the whole string is the title.
  */
-function extractCitationTitle(citation: string): string {
+function extractCitationTitle(citation: string | undefined | null): string {
+  if (!citation) return '';
   const match = citation.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
   return match ? match[1] : citation;
 }

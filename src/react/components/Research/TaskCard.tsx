@@ -12,7 +12,8 @@ import { XIconSvg, CheckIconSvg, Icon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { TintedIcon } from '../ui/TintedIcon';
 import ConfirmButton from '../ui/ConfirmButton';
-import { methodBadgeClass, methodLabelKey, methodShortLabel } from '../Hub/research/methodBadge';
+import { methodBadgeClass, methodBadgeTone, methodLabelKey, methodShortLabel } from '../Hub/research/methodBadge';
+import { Badge } from '../ui/Badge';
 
 interface TaskCardProps {
   session: ResearchSessionSummary;
@@ -89,12 +90,13 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
           <span className="research-dash-task-status-text">{getString(statusLabel(status))}</span>
         </span>
         {session.pipelineType && (
-          <span
-            className={`leadero-badge leadero-badge-compact ${methodBadgeClass(session.pipelineType)}`}
+          <Badge
+            tone={methodBadgeTone(session.pipelineType)}
+            size="sm"
             title={getString(methodLabelKey(session.pipelineType))}
           >
             {methodShortLabel(session.pipelineType)}
-          </span>
+          </Badge>
         )}
         {isRunning && session.currentPhaseIndex != null && (() => {
           const phaseIdx = Math.max(0, Math.min(session.currentPhaseIndex! - 1, PHASE_ORDER.length - 1));

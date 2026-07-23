@@ -116,6 +116,8 @@ export const PlayFillIconSvg: React.FC<SvgProps> = ({ size = 16, color, classNam
   </svg>
 );
 export const StopCircleIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></Svg>;
+export const EyeIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></Svg>;
+export const EyeOffIconSvg: React.FC<SvgProps> = (p) => <Svg {...p}><path d="M10.733 5.076a10.944 10.944 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.947 10.947 0 0 1-1.444 2.49"/><path d="M14.484 14.329A3 3 0 0 1 9.67 9.516"/><path d="M17.355 19.6A10.944 10.944 0 0 1 12 21c-5.05 0-9.423-3.434-10.938-8.304a1 1 0 0 1 0-.696A10.947 10.947 0 0 1 4.84 5.16"/><path d="m2 2 20 20"/></Svg>;
 
 // --- Icon name → component registry ---
 

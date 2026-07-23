@@ -1,17 +1,25 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import {
   forceSimulation,
   forceLink,
   forceManyBody,
   forceCenter,
   forceCollide,
-} from 'd3-force';
-import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-force';
-import { yearToColor } from '../../../core/citation/CitationGraphBuilder';
-import type { PaperNode, PaperEdge, YearColorScale } from '../../../core/citation/CitationGraphBuilder';
-import { getString } from '../../utils/locale';
-import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
-import { useForceGraphInteraction } from '../../hooks/useForceGraphInteraction';
+} from "d3-force";
+import type {
+  Simulation,
+  SimulationNodeDatum,
+  SimulationLinkDatum,
+} from "d3-force";
+import { yearToColor } from "../../../core/citation/CitationGraphBuilder";
+import type {
+  PaperNode,
+  PaperEdge,
+  YearColorScale,
+} from "../../../core/citation/CitationGraphBuilder";
+import { getString } from "../../utils/locale";
+import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../graphConstants";
+import { useForceGraphInteraction } from "../../hooks/useForceGraphInteraction";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -43,49 +51,77 @@ const COMPACT_LINK_DIST = 80;
 /** Lazy CSS variable resolver — reads from .leadero-root where design tokens are defined. */
 function cssVar(varName: string): string {
   try {
-    const root = document.querySelector('.leadero-root') as HTMLElement | null;
+    const root = document.querySelector(".leadero-root") as HTMLElement | null;
     const el = root || document.documentElement;
     return getComputedStyle(el).getPropertyValue(varName).trim();
-  } catch { return ''; }
+  } catch {
+    return "";
+  }
 }
 
-const accentBlue = () => cssVar('--accent-blue');
-const accentRed  = () => cssVar('--accent-red');
-const accentGreen = () => cssVar('--accent-green');
-const edgeGray   = () => cssVar('--fill-quarternary');
+const accentBlue = () => cssVar("--accent-blue");
+const accentRed = () => cssVar("--accent-red");
+const accentGreen = () => cssVar("--accent-green");
+const edgeGray = () => cssVar("--fill-quarternary");
 
-function getEdgeStyle(type: string): { color: string; dash: string; directed: boolean } {
+function getEdgeStyle(type: string): {
+  color: string;
+  dash: string;
+  directed: boolean;
+} {
   switch (type) {
-    case 'cites':      return { color: accentBlue(), dash: '',    directed: true };
-    case 'cited-by':   return { color: accentRed(),  dash: '',    directed: true };
-    case 'similar':     return { color: edgeGray(),   dash: '4,4', directed: false };
-    default:            return { color: edgeGray(),   dash: '',    directed: false };
+    case "cites":
+      return { color: accentBlue(), dash: "", directed: true };
+    case "cited-by":
+      return { color: accentRed(), dash: "", directed: true };
+    case "similar":
+      return { color: edgeGray(), dash: "4,4", directed: false };
+    default:
+      return { color: edgeGray(), dash: "", directed: false };
   }
 }
 
 // ── Helpers ────────────────────────────────────────────────────────
 
 function trunc(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n - 2) + '..' : s;
+  return s.length > n ? s.slice(0, n - 2) + ".." : s;
 }
 
-function nodeRadius(citationCount: number, maxCitations: number, minR: number, maxR: number): number {
+function nodeRadius(
+  citationCount: number,
+  maxCitations: number,
+  minR: number,
+  maxR: number,
+): number {
   if (maxCitations <= 0) return minR + 4;
   const t = Math.sqrt(citationCount / maxCitations); // sqrt scale for visual balance
   return minR + t * (maxR - minR);
 }
 
 function lineEndpoints(
-  s: SimPaperNode, t: SimPaperNode, r1: number, r2: number, arrow: boolean,
+  s: SimPaperNode,
+  t: SimPaperNode,
+  r1: number,
+  r2: number,
+  arrow: boolean,
 ): { x1: number; y1: number; x2: number; y2: number } {
-  const sx = s.x ?? 0, sy = s.y ?? 0;
-  const tx = t.x ?? 0, ty = t.y ?? 0;
-  const dx = tx - sx, dy = ty - sy;
+  const sx = s.x ?? 0,
+    sy = s.y ?? 0;
+  const tx = t.x ?? 0,
+    ty = t.y ?? 0;
+  const dx = tx - sx,
+    dy = ty - sy;
   const d = Math.sqrt(dx * dx + dy * dy);
   if (d < 1) return { x1: sx, y1: sy, x2: tx, y2: ty };
-  const ux = dx / d, uy = dy / d;
+  const ux = dx / d,
+    uy = dy / d;
   const gap = arrow ? r2 + 6 : r2;
-  return { x1: sx + ux * r1, y1: sy + uy * r1, x2: tx - ux * gap, y2: ty - uy * gap };
+  return {
+    x1: sx + ux * r1,
+    y1: sy + uy * r1,
+    x2: tx - ux * gap,
+    y2: ty - uy * gap,
+  };
 }
 
 // ── Component ──────────────────────────────────────────────────────
@@ -98,7 +134,13 @@ interface Props {
   compact?: boolean;
 }
 
-export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClick, compact = false }: Props): React.ReactElement {
+export default function PaperGraph({
+  nodes,
+  edges,
+  onNodeClick,
+  onNodeDoubleClick,
+  compact = false,
+}: Props): React.ReactElement {
   const simRef = useRef<Simulation<SimPaperNode, SimPaperLink> | null>(null);
   const nodesRef = useRef<SimPaperNode[]>([]);
   const linksRef = useRef<SimPaperLink[]>([]);
@@ -113,55 +155,99 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
 
   // Compute year range + max citation count for scaling (memoized)
   const { minYear, maxYear, maxCitations } = useMemo(() => {
-    const years = nodes.map(n => n.year).filter(y => y > 0);
+    const years = nodes.map((n) => n.year).filter((y) => y > 0);
     return {
       minYear: years.length > 0 ? Math.min(...years) : 2000,
       maxYear: years.length > 0 ? Math.max(...years) : 2025,
-      maxCitations: Math.max(1, ...nodes.map(n => n.citationCount)),
+      maxCitations: Math.max(1, ...nodes.map((n) => n.citationCount)),
     };
   }, [nodes]);
 
   const {
-    containerRef, svgRef, sizeRef,
-    transform, setTransform, size,
-    hovered, setHovered, dragging,
-    handleBgDown, handleNodeDown, handleMouseMove, handleMouseUp,
-    handleNodeClick, handleNodeDoubleClick,
-    zoomBy, scheduleRender,
-    neighborIds, hoveredNode, tooltipPos,
+    containerRef,
+    svgRef,
+    sizeRef,
+    transform,
+    setTransform,
+    size,
+    hovered,
+    setHovered,
+    dragging,
+    handleBgDown,
+    handleNodeDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleNodeClick,
+    handleNodeDoubleClick,
+    zoomBy,
+    scheduleRender,
+    neighborIds,
+    hoveredNode,
+    tooltipPos,
   } = useForceGraphInteraction<SimPaperNode, SimPaperLink, number>({
-    simRef, nodesRef, linksRef,
-    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
-    onSimulationTick: () => setTick(t => t + 1),
-    onDragTick: () => setTick(t => t + 1),
-    onNodeClick, onNodeDoubleClick,
+    simRef,
+    nodesRef,
+    linksRef,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    onSimulationTick: () => setTick((t) => t + 1),
+    onDragTick: () => setTick((t) => t + 1),
+    onNodeClick,
+    onNodeDoubleClick,
   });
 
   // ── Simulation ──
   useEffect(() => {
     simRef.current?.stop();
 
-    const sn: SimPaperNode[] = nodes.map(n => ({ ...n }));
-    const sl: SimPaperLink[] = edges.map(e => ({
-      source: e.source, target: e.target,
-      type: e.type, strength: e.strength,
+    const sn: SimPaperNode[] = nodes.map((n) => ({ ...n }));
+    const sl: SimPaperLink[] = edges.map((e) => ({
+      source: e.source,
+      target: e.target,
+      type: e.type,
+      strength: e.strength,
     }));
     nodesRef.current = sn;
     linksRef.current = sl;
 
     const sim = forceSimulation<SimPaperNode>(sn)
-      .force('link', forceLink<SimPaperNode, SimPaperLink>(sl).id(d => d.id).distance(linkDist))
-      .force('charge', forceManyBody().strength(CHARGE))
-      .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
-      .force('collide', forceCollide<SimPaperNode>().radius(d => nodeRadius(d.citationCount, maxCitations, nodeR, nodeRMax) + 6))
+      .force(
+        "link",
+        forceLink<SimPaperNode, SimPaperLink>(sl)
+          .id((d) => d.id)
+          .distance(linkDist),
+      )
+      .force("charge", forceManyBody().strength(CHARGE))
+      .force(
+        "center",
+        forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2),
+      )
+      .force(
+        "collide",
+        forceCollide<SimPaperNode>().radius(
+          (d) => nodeRadius(d.citationCount, maxCitations, nodeR, nodeRMax) + 6,
+        ),
+      )
       .alphaDecay(0.02)
-      .on('tick', scheduleRender);
+      .on("tick", scheduleRender);
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => { sim.stop(); };
+    return () => {
+      sim.stop();
+    };
     // deps: nodes/edges — force simulation restart triggers on topology change
-  }, [nodes, edges, linkDist, maxCitations, nodeR, nodeRMax, sizeRef, setTransform, scheduleRender]);
+  }, [
+    nodes,
+    edges,
+    linkDist,
+    maxCitations,
+    nodeR,
+    nodeRMax,
+    sizeRef,
+    setTransform,
+    scheduleRender,
+  ]);
 
   // ── Render ──
   void tick;
@@ -178,26 +264,31 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
   };
 
   // Year gradient legend stops (skip in compact)
-  const yearStops = compact ? [] : (() => {
-    const stops: Array<{ year: number; color: string }> = [];
-    const range = maxYear - minYear || 1;
-    for (let i = 0; i <= 10; i++) {
-      const y = minYear + Math.round((range * i) / 10);
-      stops.push({ year: y, color: yearToColor(y, minYear, maxYear, yearColors) });
-    }
-    return stops;
-  })();
+  const yearStops = compact
+    ? []
+    : (() => {
+        const stops: Array<{ year: number; color: string }> = [];
+        const range = maxYear - minYear || 1;
+        for (let i = 0; i <= 10; i++) {
+          const y = minYear + Math.round((range * i) / 10);
+          stops.push({
+            year: y,
+            color: yearToColor(y, minYear, maxYear, yearColors),
+          });
+        }
+        return stops;
+      })();
 
-  const citesEdges = edges.filter(e => e.type === "cites").length;
-  const citedByEdges = edges.filter(e => e.type === "cited-by").length;
-  const similarEdges = edges.filter(e => e.type === "similar").length;
+  const citesEdges = edges.filter((e) => e.type === "cites").length;
+  const citedByEdges = edges.filter((e) => e.type === "cited-by").length;
+  const similarEdges = edges.filter((e) => e.type === "similar").length;
 
   const labelTruncLen = compact ? 10 : 16;
 
   return (
     <div
       ref={containerRef}
-      className={`leadero-brain-force-container${compact ? ' compact' : ''}`}
+      className={`leadero-brain-force-container${compact ? " compact" : ""}`}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
@@ -205,17 +296,34 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
       {/* Toolbar (hidden in compact) */}
       {!compact && (
         <div className="leadero-brain-force-toolbar leadero-brain-force-toolbar-wrap">
-          <button className="leadero-brain-force-btn" onClick={() => zoomBy(1.3)}>+</button>
-          <button className="leadero-brain-force-btn" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
-          <button className="leadero-brain-force-btn" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
-          <span className="leadero-brain-force-info">{nodes.length} papers &middot; {edges.length} edges</span>
+          <button
+            className="leadero-brain-force-btn"
+            onClick={() => zoomBy(1.3)}
+          >
+            +
+          </button>
+          <button
+            className="leadero-brain-force-btn"
+            onClick={() => zoomBy(1 / 1.3)}
+          >
+            {"−"}
+          </button>
+          <button
+            className="leadero-brain-force-btn"
+            onClick={() => setTransform({ x: 0, y: 0, k: 1 })}
+          >
+            1:1
+          </button>
+          <span className="leadero-brain-force-info">
+            {nodes.length} papers &middot; {edges.length} edges
+          </span>
           {/* Year legend */}
           <div className="leadero-brain-force-year-legend">
             <span className="leadero-brain-force-year-label">{minYear}</span>
             <div
               className="leadero-brain-force-year-bar"
               style={{
-                background: `linear-gradient(to right, ${yearStops.map(s => s.color).join(', ')})`,
+                background: `linear-gradient(to right, ${yearStops.map((s) => s.color).join(", ")})`,
               }}
             />
             <span className="leadero-brain-force-year-label">{maxYear}</span>
@@ -223,8 +331,12 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
           {/* Edge legend */}
           <div className="leadero-brain-force-edge-legend">
             <span style={{ color: accentBlue() }}>— cites ({citesEdges})</span>
-            <span style={{ color: accentRed() }}>— cited-by ({citedByEdges})</span>
-            <span style={{ color: edgeGray() }}>- - similar ({similarEdges})</span>
+            <span style={{ color: accentRed() }}>
+              — cited-by ({citedByEdges})
+            </span>
+            <span style={{ color: edgeGray() }}>
+              - - similar ({similarEdges})
+            </span>
           </div>
         </div>
       )}
@@ -237,10 +349,26 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
         onMouseDown={handleBgDown}
       >
         <defs>
-          <marker id="arrow-cites" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <marker
+            id="arrow-cites"
+            viewBox="0 0 10 10"
+            refX="10"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
             <path d="M 0 1 L 10 5 L 0 9 z" fill={accentBlue()} />
           </marker>
-          <marker id="arrow-cited-by" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <marker
+            id="arrow-cited-by"
+            viewBox="0 0 10 10"
+            refX="10"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
             <path d="M 0 1 L 10 5 L 0 9 z" fill={accentRed()} />
           </marker>
         </defs>
@@ -252,17 +380,32 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
             const t = link.target as SimPaperNode;
             if (s.x == null || t.x == null) return null;
             const cfg = getEdgeStyle(link.type);
-            const lit = hovered !== null && (s.id === hovered || t.id === hovered);
+            const lit =
+              hovered !== null && (s.id === hovered || t.id === hovered);
             const dim = hovered !== null && !lit;
-            const r1 = nodeRadius(s.citationCount, maxCitations, nodeR, nodeRMax);
-            const r2 = nodeRadius(t.citationCount, maxCitations, nodeR, nodeRMax);
+            const r1 = nodeRadius(
+              s.citationCount,
+              maxCitations,
+              nodeR,
+              nodeRMax,
+            );
+            const r2 = nodeRadius(
+              t.citationCount,
+              maxCitations,
+              nodeR,
+              nodeRMax,
+            );
             const ep = lineEndpoints(s, t, r1, r2, cfg.directed);
             const markerEnd = cfg.directed
               ? `url(#arrow-${link.type})`
               : undefined;
             return (
-              <line key={`e${i}`}
-                x1={ep.x1} y1={ep.y1} x2={ep.x2} y2={ep.y2}
+              <line
+                key={`e${i}`}
+                x1={ep.x1}
+                y1={ep.y1}
+                x2={ep.x2}
+                y2={ep.y2}
                 stroke={cfg.color}
                 strokeWidth={lit ? 2.5 : Math.max(0.8, link.strength * 2)}
                 strokeDasharray={cfg.dash || undefined}
@@ -273,35 +416,62 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
           })}
 
           {/* Nodes */}
-          {sn.map(node => {
+          {sn.map((node) => {
             if (node.x == null) return null;
-            const color = yearToColor(node.year || minYear, minYear, maxYear, yearColors);
-            const r = nodeRadius(node.citationCount, maxCitations, nodeR, nodeRMax);
+            const color = yearToColor(
+              node.year || minYear,
+              minYear,
+              maxYear,
+              yearColors,
+            );
+            const r = nodeRadius(
+              node.citationCount,
+              maxCitations,
+              nodeR,
+              nodeRMax,
+            );
             const isHov = hovered === node.id;
             const isNb = neighborIds.has(node.id);
             const dim = hovered !== null && !isHov && !isNb;
             return (
-              <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
-                onMouseDown={e => handleNodeDown(e, node.id)}
+              <g
+                key={`n${node.id}`}
+                transform={`translate(${node.x},${node.y})`}
+                onMouseDown={(e) => handleNodeDown(e, node.id)}
                 onClick={(e) => handleNodeClick(e, node.id)}
                 onDoubleClick={() => handleNodeDoubleClick(node.id)}
                 onMouseEnter={() => setHovered(node.id)}
                 onMouseLeave={() => setHovered(null)}
-                style={{ cursor: dragging === node.id ? 'grabbing' : 'pointer' }}
+                style={{
+                  cursor: dragging === node.id ? "grabbing" : "pointer",
+                }}
               >
-                {isHov && <circle r={r + 4} fill="none" stroke={color} strokeWidth={2} strokeOpacity={0.35} />}
-                <circle r={r}
+                {isHov && (
+                  <circle
+                    r={r + 4}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2}
+                    strokeOpacity={0.35}
+                  />
+                )}
+                <circle
+                  r={r}
                   fill={color}
                   fillOpacity={dim ? 0.2 : 0.9}
                   stroke={color}
                   strokeWidth={isHov ? 2 : 0.5}
                   strokeOpacity={dim ? 0.3 : 1}
                 />
-                <text textAnchor="middle" dy={r + 12}
+                <text
+                  textAnchor="middle"
+                  dy={r + 12}
                   fontSize="var(--text-xs)"
                   fontWeight={isHov ? 600 : 400}
                   className="leadero-brain-force-node-label"
-                  style={{ fill: dim ? 'var(--fill-tertiary)' : 'var(--fill-primary)' }}
+                  style={{
+                    fill: dim ? "var(--fill-tertiary)" : "var(--fill-primary)",
+                  }}
                 >
                   {trunc(node.title, labelTruncLen)}
                 </text>
@@ -313,15 +483,21 @@ export default function PaperGraph({ nodes, edges, onNodeClick, onNodeDoubleClic
 
       {/* Tooltip */}
       {hoveredNode && (
-        <div className="leadero-brain-force-tooltip"
+        <div
+          className="leadero-brain-force-tooltip"
           style={{
             left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
             top: Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
           }}
         >
-          <div className="leadero-brain-force-tooltip-title">{hoveredNode.title}</div>
+          <div className="leadero-brain-force-tooltip-title">
+            {hoveredNode.title}
+          </div>
           <div className="leadero-brain-force-tooltip-meta">
-            {hoveredNode.year || '?'} &middot; {hoveredNode.citationCount} {getString('paper-graph-citations' as any)}
+            {hoveredNode.year || "?"} &middot;{" "}
+            {getString("paper-graph-citations", {
+              count: hoveredNode.citationCount,
+            })}
           </div>
         </div>
       )}

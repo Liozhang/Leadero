@@ -93,7 +93,6 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   // Loading & async operation states
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [pendingBatchDelete, setPendingBatchDelete] = useState(false);
   const [pinningId, setPinningId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [switchingSoul, setSwitchingSoul] = useState(false);
@@ -235,12 +234,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
     activeSessionId,
     api,
     selectedIds,
-    pendingBatchDelete,
     abortBatchRef,
     setBatchMode,
     setSelectedIds,
     setBatchProgress,
-    setPendingBatchDelete,
   });
 
   const activeAgentInfo = agentMap.get(activeSoulId);

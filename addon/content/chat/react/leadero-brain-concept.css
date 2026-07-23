@@ -60,7 +60,8 @@
   font-weight: var(--font-weight-bold);
   color: var(--leadero-brand);
   background: var(--leadero-brand-bg);
-  padding: var(--space-0-5) var(--space-1-5);
+  /* padding 与 level/type badge 一致（btn-padding-compact），原 space-0-5/space-1-5 偏紧 */
+  padding: var(--btn-padding-compact);
   border-radius: var(--radius-pill);
   white-space: nowrap;
   flex-shrink: 0;
@@ -148,9 +149,10 @@
 
 .leadero-root .leadero-brain-concept-domain {
   font-size: var(--text-xs);
-  background: var(--fill-senary);
-  padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-sm);
+  background: var(--hub-bg-hover);
+  /* padding/radius 与其他 badge 一致（btn-padding-compact + pill） */
+  padding: var(--btn-padding-compact);
+  border-radius: var(--radius-pill);
   color: var(--fill-tertiary);
 }
 

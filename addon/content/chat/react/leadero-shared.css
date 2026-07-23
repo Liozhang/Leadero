@@ -311,6 +311,19 @@
 .leadero-root .leadero-banner-info {
   background: var(--accent-blue-strong);
 }
+.leadero-root .leadero-banner-retry {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-0-5) var(--space-1-5);
+  flex-shrink: 0;
+  transition: opacity var(--transition-fast);
+}
+.leadero-root .leadero-banner-retry:hover { opacity: var(--opacity-secondary); }
 .leadero-root .leadero-banner-close {
   background: none;
   border: none;
@@ -949,6 +962,20 @@
   animation: leadero-toast-in var(--transition-normal) ease-out;
 }
 .leadero-root .leadero-toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* action 按钮（如 Retry）：在 message 和 close 之间，品牌色文字按钮 */
+.leadero-root .leadero-toast-action {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-0-5) var(--space-1-5);
+  flex-shrink: 0;
+  transition: opacity var(--transition-fast);
+}
+.leadero-root .leadero-toast-action:hover { opacity: var(--opacity-secondary); }
 .leadero-root .leadero-toast-close {
   background: none;
   border: none;
@@ -994,6 +1021,8 @@
               border-color var(--transition-fast);
 }
 .leadero-root .leadero-tab:hover { color: var(--fill-primary); }
+/* 按压反馈：点击瞬间轻微降透明度，给"按下"触感（适用所有 tab variant） */
+.leadero-root .leadero-tab:active { opacity: var(--opacity-secondary); }
 .leadero-root .leadero-tab:disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
 .leadero-root .leadero-tab svg { width: var(--icon-base); height: var(--icon-base); flex-shrink: 0; }
 
@@ -1216,7 +1245,11 @@
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
-  transition: width var(--transition-normal), padding var(--transition-normal), border-left-width var(--transition-normal);
+  /* width/padding/border 都触发 layout reflow（影响旁边 canvas）。
+     用 transition-fast 缩短持续时间 + will-change 提示浏览器优化合成层。
+     根治需改 canvas 在面板动画期间暂停 d3 simulation（画布层改动，留后续）。 */
+  transition: width var(--transition-fast), padding var(--transition-fast), border-left-width var(--transition-fast);
+  will-change: width;
 }
 .leadero-root .leadero-detail-panel.open {
   width: var(--pg-right-width);

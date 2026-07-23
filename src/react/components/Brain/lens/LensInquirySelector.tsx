@@ -3,6 +3,7 @@ import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 import { useToast } from '../../ui/Toast';
+import Button from '../../ui/Button';
 
 interface Inquiry {
   id: number;
@@ -20,6 +21,8 @@ export function LensInquirySelector({
 }): React.ReactElement {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const toast = useToast();
+  const [creating, setCreating] = useState(false);
+  const [inputValue, setInputValue] = useState('');
 
   useEffect(() => {
     brainRequest<{ items: Inquiry[] }>('lens.listInquiries', {}).then(
@@ -29,7 +32,7 @@ export function LensInquirySelector({
   }, []);
 
   async function handleCreate() {
-    const question = window.prompt(getString('lens-inquiry-question'));
+    const question = inputValue.trim();
     if (!question) return;
     try {
       const res = await brainRequest<{ id: number }>('lens.createInquiry', {
@@ -37,8 +40,6 @@ export function LensInquirySelector({
         scopeType: 'mixed',
         scope: {},
       });
-      // bridgeRequest may return null when the bridge is unavailable or the
-      // response carries no data — treat as a creation failure.
       if (!res) {
         throw new Error(getString('lens-inquiry-create') + ': no id returned');
       }
@@ -48,9 +49,9 @@ export function LensInquirySelector({
         {},
       );
       setInquiries(refreshed?.items ?? []);
+      setCreating(false);
+      setInputValue('');
     } catch (e) {
-      // CLAUDE.md: 用户操作必须有反馈。用 toast.error 替代原 window.alert
-      // （alert 在 Hub iframe 内不一致且阻塞，toast 与其他 Hub 组件反馈模式统一）。
       toast.error(`${getString('lens-inquiry-create-failed')}: ${toErrorMessage(e)}`);
     }
   }
@@ -71,13 +72,32 @@ export function LensInquirySelector({
           </option>
         ))}
       </select>
-      <button
-        type="button"
-        className="lens-inquiry-create-btn"
-        onClick={handleCreate}
-      >
-        + {getString('lens-inquiry-create')}
-      </button>
+      {creating ? (
+        <div className="lens-inquiry-create-inline">
+          <input
+            className="leadero-form-input lens-inquiry-create-input"
+            type="text"
+            placeholder={getString('lens-inquiry-question')}
+            value={inputValue}
+            autoFocus
+            onChange={e => setInputValue(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') { e.preventDefault(); handleCreate(); }
+              if (e.key === 'Escape') { setCreating(false); setInputValue(''); }
+            }}
+          />
+          <Button size="compact" variant="solid" onClick={handleCreate} disabled={!inputValue.trim()}>
+            {getString('common-done')}
+          </Button>
+          <Button size="compact" variant="ghost" onClick={() => { setCreating(false); setInputValue(''); }}>
+            {getString('btn-cancel')}
+          </Button>
+        </div>
+      ) : (
+        <Button size="compact" variant="outline" onClick={() => setCreating(true)}>
+          + {getString('lens-inquiry-create')}
+        </Button>
+      )}
     </div>
   );
 }

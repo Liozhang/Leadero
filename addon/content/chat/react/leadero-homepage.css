@@ -88,6 +88,13 @@
   min-height: 0;
 }
 
+/* Loading state spacer — mirrors .leadero-homepage-spacer but kept separate so
+   HomePage layout changes don't accidentally affect ChatPane's loading screen. */
+.leadero-root .leadero-chat-loading-spacer {
+  flex: 1;
+  min-height: 0;
+}
+
 /* No-model banner — lightweight inline notice shown when no chat model is configured */
 .leadero-root .leadero-no-model-banner {
   display: flex;

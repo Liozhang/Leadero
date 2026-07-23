@@ -65,14 +65,10 @@ export function DetailPanel({ session, elapsedLabel }: DetailPanelProps): React.
             <div className="research-detail-value">{currentPhaseLabel}</div>
           </div>
         )}
-        {session.researchCollectionId != null && (
-          <div className="research-detail-field">
-            <div className="research-detail-label">{getString('research-open-collection')}</div>
-            <div className="research-detail-value research-detail-value-mono">
-              #{session.researchCollectionId}
-            </div>
-          </div>
-        )}
+        {/* The output collection is exposed as a clickable link in the action
+            bar below (research-dash-collection-link), so we intentionally do
+            NOT duplicate it here as a non-clickable ID — that would mislead
+            users into expecting an action and clutter the metadata panel. */}
       </div>
     </div>
   );

@@ -46,6 +46,7 @@ export function ResearchPane({
     handleExport,
     handleNewResearch,
     dismissNotification,
+    reload,
   } = useResearchHubContext();
 
   // seed 消费：仅当处于 new 视图（MethodSelector 显示中）时把 seed 交给表单预填，
@@ -61,7 +62,11 @@ export function ResearchPane({
   return (
     <div className="hub-research-pane">
       {notification && (
-        <Banner tone={notification.type} onDismiss={dismissNotification}>
+        <Banner
+          tone={notification.type}
+          onDismiss={dismissNotification}
+          onRetry={notification.type === 'error' ? reload : undefined}
+        >
           {notification.message}
         </Banner>
       )}

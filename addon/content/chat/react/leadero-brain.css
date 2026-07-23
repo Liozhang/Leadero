@@ -380,21 +380,17 @@
   font-size: var(--text-base);
 }
 
-.leadero-root .lens-inquiry-create-btn {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--leadero-brand);
-  border-radius: var(--radius-md);
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-  font-size: var(--text-base);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
+/* 内联创建输入区（替代原 window.prompt）：input + 确认/取消横排 */
+.leadero-root .lens-inquiry-create-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
 }
-
-.leadero-root .lens-inquiry-create-btn:hover {
-  background: var(--leadero-brand);
-  /* 原 --material-background 是背景 token 被误用为前景；品牌红底应用 --text-on-accent(白) */
-  color: var(--text-on-accent);
+.leadero-root .lens-inquiry-create-input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* lens aggregates 现使用共享 TabBar (variant="pill")。

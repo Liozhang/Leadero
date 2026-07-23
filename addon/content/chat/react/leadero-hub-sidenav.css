@@ -18,8 +18,9 @@
   border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
-  padding: var(--space-3-5) var(--space-2-5) var(--space-2-5);
-  overflow-y: auto;
+  /* 统一四周内边距（原 14/10/10 不对称），避免 brand 区双 padding 口袋 */
+  padding: var(--space-2-5);
+  overflow-y: auto; scrollbar-width: thin;
   min-height: 0;
 }
 
@@ -28,7 +29,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2-5);
-  padding: var(--space-1-5) var(--space-2-5) var(--space-3-5);
+  /* 不再加独立 padding：由 sidenav 根的 space-2-5 统一提供左右内边距。
+     仅留 padding-bottom + border + margin 分隔品牌区与导航项。 */
+  padding: 0 0 var(--space-2-5);
   border-bottom: 1px solid var(--fill-quinary);
   margin-bottom: var(--space-2-5);
 }
@@ -98,6 +101,10 @@
 .leadero-root .hub-sidenav-item:hover {
   background: var(--hub-bg-hover);
   color: var(--fill-primary);
+}
+/* 按压反馈：点击时背景加深，给"按下"的触感（原无 :active 点击无反馈） */
+.leadero-root .hub-sidenav-item:active {
+  background: var(--fill-quinary);
 }
 .leadero-root .hub-sidenav-item:focus-visible {
   outline: 2px solid var(--leadero-brand);

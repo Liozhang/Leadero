@@ -161,7 +161,8 @@
   /* Academia 签名:arch-top 拱顶(顶部 radius-xl 区别于其他 dashboard 卡片的全 radius-md)*/
   border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
   padding: var(--space-3) var(--space-4);
-  transition: background var(--transition-fast), border-left-color var(--transition-fast), box-shadow var(--transition-fast);
+  /* 补全 transition：原缺 border-color 和 transform，hover 时边框/lift 会瞬跳 */
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
 .leadero-root .lit-result-card:hover {

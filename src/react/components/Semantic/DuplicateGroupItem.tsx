@@ -25,7 +25,7 @@ export function DuplicateGroupItem({ group, onOpenItem }: DuplicateGroupItemProp
           args: { title: group.title, count: group.duplicateIDs.length },
         })}
         <span className="semantic-duplicate-confidence">
-          {(group.confidence * 100).toFixed(0)}%
+          {(typeof group.confidence === 'number' ? group.confidence * 100 : 0).toFixed(0)}%
         </span>
       </span>
       <span className="semantic-duplicate-ids">

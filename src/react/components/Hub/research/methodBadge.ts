@@ -24,6 +24,16 @@ export function methodBadgeClass(pipelineType: string | undefined): string {
   }
 }
 
+/** pipelineType → Badge tone（用于 Badge 组件，替代手写 class） */
+export function methodBadgeTone(pipelineType: string | undefined): 'brand' | 'info' | 'neutral' | 'warning' {
+  switch (pipelineType) {
+    case 'research-task': return 'brand';
+    case 'literature-scan': return 'info';
+    case 'gap-analysis': return 'warning';
+    default: return 'neutral';
+  }
+}
+
 /** pipelineType → i18n key (short method label; FTL added in Task 7) */
 export function methodLabelKey(pipelineType: string | undefined): string {
   switch (pipelineType) {

@@ -152,7 +152,8 @@
 .leadero-root .semantic-results-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  /* 有边框的结果卡需要足够间距分明，原 space-0-5(2) 让边框几乎相接、显拥挤 */
+  gap: var(--space-2);
 }
 
 .leadero-root .semantic-result-item {

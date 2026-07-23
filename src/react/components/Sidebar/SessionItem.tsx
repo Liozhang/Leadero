@@ -125,23 +125,28 @@ export function SessionItemImpl({
           role="button"
           tabIndex={0}
           aria-label={getString("btn-delete")}
-          onClick={async (e) => {
+          onClick={(e) => {
             e.stopPropagation();
-            const ok = await confirm({
+            // Fire-and-forget the modal promise — onClick handlers should not
+            // be async to avoid swallowing unhandled rejections in some AT.
+            confirm({
               message: getString("cd-session-delete-confirm"),
               danger: true,
+            }).then((ok) => {
+              if (ok) onDelete(session.id);
             });
-            if (ok) onDelete(session.id);
           }}
-          onKeyDown={async (e) => {
+          onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               e.stopPropagation();
-              const ok = await confirm({
+              // Same pattern as onClick — sync handler, async confirm via .then.
+              confirm({
                 message: getString("cd-session-delete-confirm"),
                 danger: true,
+              }).then((ok) => {
+                if (ok) onDelete(session.id);
               });
-              if (ok) onDelete(session.id);
             }
           }}
           title={getString("btn-delete")}

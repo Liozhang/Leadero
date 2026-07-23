@@ -250,7 +250,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       if (result) {
         setImportResults(prev => new Map(prev).set(key, result));
         if (result.imported) {
-          toast.success(getString('lit-import-success', { args: { title: article.title.slice(0, 40) } }));
+          toast.success(getString('lit-import-success', { args: { title: (article.title || '').slice(0, 40) } }));
         }
       }
     } catch (e: unknown) {
@@ -523,10 +523,10 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                         <span className="lit-expand-icon">{isExpanded ? <Icon name="chevronDown" size={12} /> : <Icon name="chevronRight" size={12} />}</span>
                       )}
                     </div>
-                    <div className="lit-result-authors">{article.authors}</div>
+                    <div className="lit-result-authors">{article.authors || '—'}</div>
                     <div className="lit-result-meta">
-                      <span className="lit-result-journal">{article.journal}</span>
-                      <span className="lit-result-year">({article.year})</span>
+                      <span className="lit-result-journal">{article.journal || '—'}</span>
+                      {article.year && <span className="lit-result-year">({article.year})</span>}
                       {article.jif != null && (
                         <span className="lit-result-if">
                           {getString('lit-if-label')} <strong>{article.jif}</strong>

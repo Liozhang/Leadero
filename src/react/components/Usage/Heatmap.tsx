@@ -1,6 +1,6 @@
-import React from 'react';
-import { getString } from '../../utils/locale';
-import { HEATMAP_COLORS, HEATMAP_CELL_PX } from './chartConstants';
+import React from "react";
+import { getString } from "../../utils/locale";
+import { HEATMAP_COLORS, HEATMAP_CELL_PX } from "./chartConstants";
 
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
 export interface HeatmapDatum {
@@ -68,12 +68,17 @@ const Heatmap = React.memo(function Heatmap({
     return 4;
   };
 
-  const cells: Array<{ date: string; level: number; value: number; count: number }> = [];
+  const cells: Array<{
+    date: string;
+    level: number;
+    value: number;
+    count: number;
+  }> = [];
   const current = new Date(startDate);
   while (current <= endDate) {
     const y = current.getFullYear();
-    const m = String(current.getMonth() + 1).padStart(2, '0');
-    const d = String(current.getDate()).padStart(2, '0');
+    const m = String(current.getMonth() + 1).padStart(2, "0");
+    const d = String(current.getDate()).padStart(2, "0");
     const dateStr = `${y}-${m}-${d}`;
     const entry = dayMap.get(dateStr);
     cells.push({
@@ -91,28 +96,45 @@ const Heatmap = React.memo(function Heatmap({
     const cellDate = new Date(cells[i].date);
     const month = cellDate.getMonth();
     if (month !== lastMonth) {
-      monthPositions.push({ label: monthLabels[month], col: Math.floor(i / 7) });
+      monthPositions.push({
+        label: monthLabels[month],
+        col: Math.floor(i / 7),
+      });
       lastMonth = month;
     }
   }
 
   const totalValueSum = cells.reduce((s, c) => s + c.value, 0);
-  const activeDays = cells.filter(c => c.value > 0).length;
+  const activeDays = cells.filter((c) => c.value > 0).length;
   const titleText = getString(labels.titleKey);
-  const unitText = labels.unitLabelKey ? getString(labels.unitLabelKey) : '';
-  const countText = getString(labels.countLabelKey);
-  const heatmapAriaLabel = `${titleText}: ${formatValue(totalValueSum)}${unitText ? ` ${unitText}` : ''}, ${activeDays} ${countText}`;
+  // unitLabelKey / countLabelKey are Fluent selectors keyed on $count; pass the
+  // real totals so they resolve to a concrete phrase (e.g. "5 tokens", "3 calls")
+  // instead of a broken empty branch.
+  const unitText = labels.unitLabelKey
+    ? getString(labels.unitLabelKey, { count: totalValueSum })
+    : "";
+  const countText = getString(labels.countLabelKey, { count: activeDays });
+  const heatmapAriaLabel = `${titleText}: ${unitText || formatValue(totalValueSum)}, ${countText}`;
 
   const handleColorKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    const idx = HEATMAP_COLORS.findIndex(c => c.id === activeColorId);
+    const idx = HEATMAP_COLORS.findIndex((c) => c.id === activeColorId);
     if (idx < 0) return;
     let nextIdx: number;
     switch (e.key) {
-      case 'ArrowRight': nextIdx = (idx + 1) % HEATMAP_COLORS.length; break;
-      case 'ArrowLeft': nextIdx = (idx - 1 + HEATMAP_COLORS.length) % HEATMAP_COLORS.length; break;
-      case 'Home': nextIdx = 0; break;
-      case 'End': nextIdx = HEATMAP_COLORS.length - 1; break;
-      default: return;
+      case "ArrowRight":
+        nextIdx = (idx + 1) % HEATMAP_COLORS.length;
+        break;
+      case "ArrowLeft":
+        nextIdx = (idx - 1 + HEATMAP_COLORS.length) % HEATMAP_COLORS.length;
+        break;
+      case "Home":
+        nextIdx = 0;
+        break;
+      case "End":
+        nextIdx = HEATMAP_COLORS.length - 1;
+        break;
+      default:
+        return;
     }
     e.preventDefault();
     const next = HEATMAP_COLORS[nextIdx];
@@ -120,7 +142,8 @@ const Heatmap = React.memo(function Heatmap({
     // Move focus to the newly selected swatch.
     const root = e.currentTarget.parentElement;
     if (root) {
-      const targetBtn = root.querySelectorAll<HTMLButtonElement>('.usage-color-dot')[nextIdx];
+      const targetBtn =
+        root.querySelectorAll<HTMLButtonElement>(".usage-color-dot")[nextIdx];
       if (targetBtn) targetBtn.focus();
     }
   };
@@ -129,11 +152,15 @@ const Heatmap = React.memo(function Heatmap({
     <div className="usage-heatmap-section">
       <div className="usage-heatmap-header">
         <span>{titleText}</span>
-        <div className="usage-color-picker" role="radiogroup" aria-label={titleText}>
-          {HEATMAP_COLORS.map(c => (
+        <div
+          className="usage-color-picker"
+          role="radiogroup"
+          aria-label={titleText}
+        >
+          {HEATMAP_COLORS.map((c) => (
             <button
               key={c.id}
-              className={`usage-color-dot ${activeColorId === c.id ? 'active' : ''}`}
+              className={`usage-color-dot ${activeColorId === c.id ? "active" : ""}`}
               style={{ background: c.color }}
               onClick={() => onColorChange(c.id)}
               onKeyDown={handleColorKeyDown}
@@ -150,39 +177,48 @@ const Heatmap = React.memo(function Heatmap({
       <div className="usage-heatmap">
         <div className="usage-heatmap-months">
           {monthPositions.map((m, i) => (
-            <span key={i} style={{ position: 'absolute', left: m.col * HEATMAP_CELL_PX }}>
+            <span
+              key={i}
+              style={{ position: "absolute", left: m.col * HEATMAP_CELL_PX }}
+            >
               {m.label}
             </span>
           ))}
         </div>
         <div className="usage-heatmap-body">
           <div className="usage-heatmap-labels">
-            {dayLabels.map((label, i) => <span key={i}>{label}</span>)}
+            {dayLabels.map((label, i) => (
+              <span key={i}>{label}</span>
+            ))}
           </div>
-          <div className="usage-heatmap-grid" role="img" aria-label={heatmapAriaLabel}>
+          <div
+            className="usage-heatmap-grid"
+            role="img"
+            aria-label={heatmapAriaLabel}
+          >
             {cells.map((cell, i) => (
               <div
                 key={i}
                 className="usage-heatmap-cell"
                 data-level={cell.level}
-                title={`${cell.date}: ${formatValue(cell.value)}${unitText ? ` ${unitText}` : ''}${cell.count > 0 ? ` (${cell.count} ${countText})` : ''}`}
+                title={`${cell.date}: ${formatValue(cell.value)}${unitText ? ` ${unitText}` : ""}${cell.count > 0 ? ` (${cell.count} ${countText})` : ""}`}
               />
             ))}
           </div>
         </div>
         <div className="usage-heatmap-legend">
-          <span>{getString('common-legend-less')}</span>
-          {[0, 1, 2, 3, 4].map(level => (
+          <span>{getString("common-legend-less")}</span>
+          {[0, 1, 2, 3, 4].map((level) => (
             <div
               key={level}
               className="usage-heatmap-legend-cell"
               style={{
-                background: level === 0 ? 'var(--fill-quinary)' : color,
+                background: level === 0 ? "var(--fill-quinary)" : color,
                 opacity: level === 0 ? 1 : level * 0.25 || 0.25,
               }}
             />
           ))}
-          <span>{getString('common-legend-more')}</span>
+          <span>{getString("common-legend-more")}</span>
         </div>
       </div>
     </div>

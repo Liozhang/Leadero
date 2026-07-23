@@ -102,6 +102,11 @@
   color: var(--leadero-brand);
   transform: translateY(-1px);
 }
+/* 按压：回原位 + 加深背景，给"按下"触感 */
+.leadero-root .hub-home-qa:active {
+  transform: translateY(0);
+  background: var(--leadero-brand-light);
+}
 .leadero-root .hub-home-qa:focus-visible {
   outline: 2px solid var(--leadero-brand);
   outline-offset: 2px;
@@ -172,7 +177,12 @@
     var(--fill-quinary) 100%
   );
   background-size: 200% 100%;
-  animation: hub-home-skeleton-shimmer 1.4s ease-in-out infinite;
+  /* 用 transition-pulse token（与 hub-skeleton-row 一致），原硬编码 1.4s */
+  animation: hub-home-skeleton-shimmer var(--transition-pulse) var(--ease-standard) infinite;
+}
+/* reduced-motion：停止 shimmer（与 hub-skeleton-row 一致，原无本地覆盖） */
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .hub-home-skeleton-bar { animation: none; }
 }
 @keyframes hub-home-skeleton-shimmer {
   0% { background-position: 200% 0; }

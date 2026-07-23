@@ -26,16 +26,23 @@ export interface ToastOptions {
   message: string;
   /** Auto-dismiss ms. Default: success/info/warning=3000, error=5000. 0=no auto-dismiss. */
   duration?: number;
+  /** Optional action button (e.g. Retry). When provided, renders a clickable
+   *  button after the message. Toast auto-dismisses as usual unless duration=0. */
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 interface ToastEntry extends Required<Pick<ToastOptions, 'tone' | 'message' | 'duration'>> {
   id: number;
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastApi {
   show: (opts: ToastOptions) => void;
   success: (message: string, duration?: number) => void;
-  error: (message: string, duration?: number) => void;
+  error: (message: string, duration?: number, action?: ToastOptions['action']) => void;
   info: (message: string, duration?: number) => void;
   warning: (message: string, duration?: number) => void;
 }
@@ -83,7 +90,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
     const tone = opts.tone ?? 'info';
     const id = ++idRef.current;
     const duration = opts.duration ?? DEFAULT_DURATION[tone];
-    setToasts(prev => [...prev, { id, tone, message: opts.message, duration }]);
+    setToasts(prev => [...prev, { id, tone, message: opts.message, duration, action: opts.action }]);
     if (duration > 0) {
       const timer = setTimeout(() => dismiss(id), duration);
       timersRef.current.set(id, timer);
@@ -102,7 +109,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
   const api: ToastApi = React.useMemo(() => ({
     show,
     success: (message, duration) => show({ tone: 'success', message, duration }),
-    error: (message, duration) => show({ tone: 'error', message, duration }),
+    error: (message, duration, action) => show({ tone: 'error', message, duration, action }),
     info: (message, duration) => show({ tone: 'info', message, duration }),
     warning: (message, duration) => show({ tone: 'warning', message, duration }),
   }), [show]);
@@ -119,11 +126,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
   );
 }
 
-/** Single toast item with slide-in animation + dismiss button. */
+/** Single toast item with slide-in animation + dismiss button + optional action. */
 function ToastItem({ entry, onDismiss }: { entry: ToastEntry; onDismiss: () => void }): React.ReactElement {
   return (
     <div className={`leadero-toast ${TONE_CLASS[entry.tone]}`} role="alert">
       <span className="leadero-toast-message">{entry.message}</span>
+      {entry.action && (
+        <button
+          type="button"
+          className="leadero-toast-action"
+          onClick={() => { entry.action!.onClick(); onDismiss(); }}
+        >
+          {entry.action.label}
+        </button>
+      )}
       <button
         type="button"
         className="leadero-toast-close"

@@ -102,7 +102,7 @@ export function ChatPane({
   if (!sm) {
     return (
       <div className="leadero-chat-root leadero-chat-loading bg-sidepane h-full w-full display-flex flex-col">
-        <div className="leadero-homepage-spacer" />
+        <div className="leadero-chat-loading-spacer" />
         <div className="leadero-globe-wrapper">
           <GlobeSpinner
             size={location === "reader" ? 100 : 180}

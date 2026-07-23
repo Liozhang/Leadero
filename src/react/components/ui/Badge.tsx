@@ -24,6 +24,8 @@ interface BadgeProps {
   spinner?: boolean;
   /** Optional pulse animation class hook (for active/mining states). */
   pulse?: boolean;
+  /** Optional tooltip title attribute. */
+  title?: string;
   className?: string;
   children: React.ReactNode;
 }
@@ -42,19 +44,21 @@ export const Badge: React.FC<BadgeProps> = ({
   size = 'sm',
   spinner = false,
   pulse = false,
+  title,
   className = '',
   children,
 }) => {
   const classes = [
     'leadero-badge',
     TONE_CLASS[tone],
+    size === 'sm' ? 'leadero-badge-compact' : '',
     size === 'md' ? 'leadero-badge-md' : '',
     pulse ? 'leadero-badge-pulse' : '',
     className,
   ].filter(Boolean).join(' ');
 
   return (
-    <span className={classes}>
+    <span className={classes} title={title}>
       {spinner && <Spinner size={size === 'md' ? 12 : 10} />}
       {children}
     </span>
