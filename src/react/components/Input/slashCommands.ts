@@ -112,9 +112,9 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
  */
 export function findSlashCommand(text: string): SlashCommandDef | undefined {
   if (!text.startsWith("/")) return undefined;
-  // `\/[a-z]*` covers bare commands; the trailing `(\s|$)` ensures we don't
-  // match partial words like `/clearing`.
-  const match = text.match(/^\/([a-z]*)(\s|$)/);
+  // `\/[a-z?]*` covers bare commands (letters) plus the `/?` alias; the
+  // trailing `(\s|$)` ensures we don't match partial words like `/clearing`.
+  const match = text.match(/^\/([a-z?]*)(\s|$)/);
   if (!match) return undefined;
   const token = `/${match[1]}`;
   return SLASH_COMMANDS.find((c) => c.command === token);
