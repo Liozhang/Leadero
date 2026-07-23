@@ -1828,6 +1828,14 @@ chat-error-clear-messages = Failed to clear messages
 chat-error-create-session = Failed to create session
 chat-error-edit-message = Failed to edit message
 chat-error-save-note = Failed to save note
+chat-error-export = Export failed: { $error }
+chat-error-import = Import failed: { $error }
+chat-error-open-pdf = Failed to open PDF: { $error }
+chat-error-load-session = Failed to load session: { $error }
+chat-error-research-resume = Research resume failed: { $error }
+chat-error-note-id-required = noteId is required
+chat-error-version-id-required = versionId is required
+chat-error-version-not-found = Version not found or note not available
 copy-success = Copy Successful
 copy-success-desc = Copied { $count } file(s)
 copy-no-pdf = No PDF Files
@@ -1853,6 +1861,7 @@ chat-verification-failed = Content verification failed
 chat-execution-cancelled = Execution cancelled. Any generated content has not been saved.
 chat-error-with-detail = Error: { $error }
 chat-verification-failed-detail = This output was not verified for citation accuracy, claim-source matching, or metadata integrity. Please review key claims and references carefully.
+chat-metadata-mismatch-banner = ⚠️ Metadata check flagged { $count } possible fabrication(s) — titles or years near citations that don't match your Zotero records. Details below.
 chat-export-success = Chat exported to clipboard
 chat-export-clipboard-failed = Export failed: clipboard unavailable
 action-save-note-success = Saved as Zotero note
@@ -2390,6 +2399,7 @@ lit-select-all = Select All
 lit-clear-selection = Clear Selection
 lit-import-selected = Import Selected ({ $count })
 lit-imported-count = Imported { $count }
+lit-imported-to-zotero = Imported { $count } article(s) to Zotero.
 lit-import-failed-count = { $count } item(s) failed to import.
 
 # Advanced filters
@@ -2687,6 +2697,7 @@ hub-graph-info-close = Close
 hub-flow-more = More actions
 hub-tab-stats = Stats
 hub-tab-brain = Knowledge
+hub-tab-settings = Settings
 hub-search-mode-literature = Literature
 hub-search-mode-journal = Journal
 hub-placeholder-pending = { $name } — to be integrated in later phases
@@ -2768,3 +2779,110 @@ pg-related-count-selected = { $title } — { $count } related
 pg-related-count-overview = { $papers } papers · { $relations } relations
 pg-related-no-direct = No direct relations
 pg-related-item-meta = { $year } · { $count } citations
+
+# === Hub Settings (Phase 1) ===
+# Section titles in SettingsPane. Field-level labels reuse pref-* keys from preferences.ftl.
+hub-settings-section-apikeys = API Keys
+hub-settings-section-ai-models = AI Models
+hub-settings-section-global = Global Parameters
+hub-settings-section-providers = Providers
+hub-settings-section-models = Models
+hub-settings-section-features = Feature → Model Mapping
+hub-settings-tab-apikeys = API Keys
+hub-settings-tab-ai-models = AI Models
+hub-settings-copilot-oauth-hint = OAuth login requires the Zotero preferences panel (Phase 3 will bring it to Hub).
+hub-settings-no-models = No models configured yet. Add one in the Zotero preferences panel for now.
+hub-settings-no-providers = No providers configured.
+hub-settings-oauth-connected = OAuth connected
+hub-settings-oauth-disconnected = OAuth not connected
+hub-settings-bad-ascii = Value contains non-ASCII characters which will cause HTTP errors.
+hub-settings-delete-confirm = Delete { $name }? This cannot be undone.
+hub-settings-removed = Removed.
+
+# === Hub Settings redesign (R1+) ===
+hub-settings-nav-section-config = Configuration
+hub-settings-search-placeholder = Search settings…
+hub-settings-search-no-results = No settings match "{ $query }"
+hub-settings-group-configured = { $configured }/{ $total } configured
+hub-settings-saved = Saved
+hub-settings-save-failed = Save failed
+hub-settings-refresh = Refresh
+hub-settings-soul-active = Active
+hub-settings-no-tools = No tools available
+hub-settings-no-templates = No templates loaded
+hub-settings-no-souls = No souls available
+hub-settings-backup-success = Backup successful ({ $tables } tables)
+hub-settings-institutional-logout-confirm = Are you sure you want to log out from this institutional access?
+hub-settings-key-mask-placeholder = Add key…
+hub-settings-key-empty = Not configured
+hub-settings-key-show = Show
+hub-settings-key-hide = Hide
+hub-settings-key-copy = Copy
+hub-settings-key-clear = Clear
+hub-settings-model-detail-back = Back to models
+hub-settings-provider-api-key = API Key
+hub-settings-provider-models-count = { $count } models
+hub-settings-feature-default-model = Default { $feature } model
+
+# === Hub Settings Part A bug fixes ===
+hub-settings-delete = Delete
+hub-settings-reset-to-default = Reset to default
+hub-settings-need-restart = Requires Zotero restart to take effect.
+pref-model-display-name-label = Display name
+pref-model-supports-vision-label = Supports vision input
+
+# === Hub Settings Part B1: section titles ===
+hub-settings-section-chat = Chat
+hub-settings-section-translation = Translation
+hub-settings-section-pdf2zh = PDFMathTranslate
+hub-settings-section-agent = Agent
+hub-settings-section-advanced-pdf = Advanced PDF Analysis
+hub-settings-section-advanced = Advanced
+hub-settings-section-item-columns = Item List Columns
+hub-settings-section-custom-pdf-sources = Custom PDF Sources
+hub-settings-section-scihub = Sci-Hub
+hub-settings-section-pdf-download = PDF Download
+hub-settings-section-discovery = Discovery
+hub-settings-tab-chat = Chat
+hub-settings-tab-pdf = PDF Processing
+hub-settings-tab-pdf-download = PDF Download
+hub-settings-tab-system = System
+hub-settings-section-institutional = Institutional Access
+hub-settings-section-blacklist = Blacklist
+hub-settings-section-soul = Active Soul
+hub-settings-section-pdf2zh-env = Python Environment
+hub-settings-cleared = History cleared.
+hub-settings-exported = Exported to { $path }.
+hub-settings-export-cancelled = Export cancelled.
+hub-settings-instutional-status-in = Logged in
+hub-settings-instutional-status-out = Not logged in
+hub-settings-instutional-login-failed = Login failed: { $reason }
+
+# === Hub Settings Part B2: section titles + missing keys ===
+hub-settings-section-mineru = MinerU
+hub-settings-section-auto-analysis = Auto Analysis
+hub-settings-section-auto-scan = Auto Scan
+hub-settings-section-auto-actions = Auto Actions
+hub-settings-section-brain = Brain
+hub-settings-section-prompt-templates = Prompt Templates
+hub-settings-section-tools = Tools
+hub-settings-tab-automation = Automation
+pref-prompt-dir = Select directory…
+pref-prompt-templates-title = Prompt Templates
+pref-tools-title = Tools
+pref-tools-enable-all = Enable all
+pref-tools-disable-all = Disable all
+
+# === Hub Settings Part B3: shortcuts/security/backup ===
+hub-settings-section-shortcuts = Shortcuts
+hub-settings-section-security = Security
+hub-settings-section-backup = WebDAV Backup
+hub-settings-shortcut-not-set = Not set
+hub-settings-shortcut-edit = Edit
+hub-settings-shortcut-capture-prompt = Press a key combination…
+hub-settings-shortcut-capture-hint = Some combos (Ctrl+W, Ctrl+N) are intercepted by the browser and cannot be captured.
+hub-settings-shortcut-cancel = Cancel
+hub-settings-tab-security-shortcuts = Security & Shortcuts
+
+# === Hub Settings B4 ===
+hub-settings-section-about = About

@@ -1806,6 +1806,14 @@ chat-error-clear-messages = 清空訊息失敗
 chat-error-create-session = 建立會話失敗
 chat-error-edit-message = 編輯訊息失敗
 chat-error-save-note = 儲存筆記失敗
+chat-error-export = 匯出失敗：{ $error }
+chat-error-import = 匯入失敗：{ $error }
+chat-error-open-pdf = 開啟 PDF 失敗：{ $error }
+chat-error-load-session = 載入會話失敗：{ $error }
+chat-error-research-resume = 恢復研究失敗：{ $error }
+chat-error-note-id-required = 缺少 noteId
+chat-error-version-id-required = 缺少 versionId
+chat-error-version-not-found = 找不到版本或筆記不可用
 copy-success = 已複製到剪貼簿
 copy-success-desc = 已複製 { $count } 個檔案
 copy-no-pdf = 無 PDF 檔案
@@ -1831,6 +1839,7 @@ chat-verification-failed = 內容驗證失敗
 chat-execution-cancelled = 執行已取消，生成的內容未保存。
 chat-error-with-detail = 錯誤：{ $error }
 chat-verification-failed-detail = 此段輸出未經過引用準確性、聲明來源和元資料完整性驗證。請仔細審查其中的關鍵聲明和引用。
+chat-metadata-mismatch-banner = ⚠️ 元資料校驗發現 { $count } 處疑似捏造——引用附近的標題或年份與 Zotero 記錄不符。詳情見下方。
 chat-export-success = 聊天已複製到剪貼板
 chat-export-clipboard-failed = 匯出失敗：剪貼板不可用
 action-save-note-success = 已儲存為 Zotero 筆記
@@ -2314,6 +2323,7 @@ lit-select-all = 全選
 lit-clear-selection = 清除選擇
 lit-import-selected = 匯入選中 ({ $count })
 lit-imported-count = 已匯入 { $count } 篇
+lit-imported-to-zotero = 已匯入 { $count } 篇文獻到 Zotero。
 lit-import-failed-count = { $count } 個條目匯入失敗。
 
 # Advanced filters
@@ -2665,6 +2675,7 @@ hub-graph-info-close = 關閉
 hub-flow-more = 更多操作
 hub-tab-stats = 統計
 hub-tab-brain = 知識庫
+hub-tab-settings = 設定
 hub-search-mode-literature = 文獻搜尋
 hub-search-mode-journal = 期刊
 hub-placeholder-pending = { $name } — 待後續階段接入
@@ -2746,3 +2757,110 @@ pg-related-count-selected = { $title } — { $count } 條關聯
 pg-related-count-overview = { $papers } 篇論文 · { $relations } 條關係
 pg-related-no-direct = 該節點無直接關聯
 pg-related-item-meta = { $year } · { $count } 次引用
+
+# === Hub 設定（Phase 1） ===
+# SettingsPane 的區段標題。欄位級標籤沿用 preferences.ftl 中的 pref-* 鍵。
+hub-settings-section-apikeys = API 金鑰
+hub-settings-section-ai-models = AI 模型
+hub-settings-section-global = 全域參數
+hub-settings-section-providers = 供應商
+hub-settings-section-models = 模型
+hub-settings-section-features = 功能 → 模型對應
+hub-settings-tab-apikeys = API 金鑰
+hub-settings-tab-ai-models = AI 模型
+hub-settings-copilot-oauth-hint = OAuth 登入需前往 Zotero 偏好面板（Phase 3 將遷入 Hub）。
+hub-settings-no-models = 尚無模型。請先在 Zotero 偏好面板中新增。
+hub-settings-no-providers = 尚無供應商。
+hub-settings-oauth-connected = OAuth 已連結
+hub-settings-oauth-disconnected = OAuth 未連結
+hub-settings-bad-ascii = 值含非 ASCII 字元，會導致 HTTP 錯誤。
+hub-settings-delete-confirm = 刪除 { $name }？此操作無法復原。
+hub-settings-removed = 已刪除。
+
+# === Hub 設定重設計（R1+） ===
+hub-settings-nav-section-config = 設定
+hub-settings-search-placeholder = 搜尋設定…
+hub-settings-search-no-results = 沒有符合「{ $query }」的設定
+hub-settings-group-configured = 已設定 { $configured }/{ $total }
+hub-settings-saved = 已儲存
+hub-settings-save-failed = 儲存失敗
+hub-settings-refresh = 重新整理
+hub-settings-soul-active = 目前
+hub-settings-no-tools = 暫無可用工具
+hub-settings-no-templates = 未載入範本
+hub-settings-no-souls = 暫無可用 Soul
+hub-settings-backup-success = 備份成功（{ $tables } 張資料表）
+hub-settings-institutional-logout-confirm = 確定要登出此機構存取嗎？
+hub-settings-key-mask-placeholder = 新增金鑰…
+hub-settings-key-empty = 未設定
+hub-settings-key-show = 顯示
+hub-settings-key-hide = 隱藏
+hub-settings-key-copy = 複製
+hub-settings-key-clear = 清除
+hub-settings-model-detail-back = 返回模型列表
+hub-settings-provider-api-key = API 金鑰
+hub-settings-provider-models-count = { $count } 個模型
+hub-settings-feature-default-model = { $feature } 預設模型
+
+# === Hub Settings Part A bug 修復 ===
+hub-settings-delete = 刪除
+hub-settings-reset-to-default = 還原預設
+hub-settings-need-restart = 需要重啟 Zotero 才能生效。
+pref-model-display-name-label = 顯示名稱
+pref-model-supports-vision-label = 支援視覺輸入
+
+# === Hub Settings Part B1: section 標題 ===
+hub-settings-section-chat = 聊天
+hub-settings-section-translation = 翻譯
+hub-settings-section-pdf2zh = PDFMathTranslate
+hub-settings-section-agent = Agent
+hub-settings-section-advanced-pdf = 進階 PDF 分析
+hub-settings-section-advanced = 進階
+hub-settings-section-item-columns = 條目列表欄
+hub-settings-section-custom-pdf-sources = 自訂 PDF 來源
+hub-settings-section-scihub = Sci-Hub
+hub-settings-section-pdf-download = PDF 下載
+hub-settings-section-discovery = Discovery
+hub-settings-tab-chat = 聊天
+hub-settings-tab-pdf = PDF 處理
+hub-settings-tab-pdf-download = PDF 下載
+hub-settings-tab-system = 系統
+hub-settings-section-institutional = 機構存取
+hub-settings-section-blacklist = 黑名單
+hub-settings-section-soul = 當前人格
+hub-settings-section-pdf2zh-env = Python 環境
+hub-settings-cleared = 歷史已清空。
+hub-settings-exported = 已匯出到 { $path }。
+hub-settings-export-cancelled = 匯出已取消。
+hub-settings-instutional-status-in = 已登入
+hub-settings-instutional-status-out = 未登入
+hub-settings-instutional-login-failed = 登入失敗：{ $reason }
+
+# === Hub Settings Part B2: section 標題 + 缺失 key ===
+hub-settings-section-mineru = MinerU
+hub-settings-section-auto-analysis = 自動分析
+hub-settings-section-auto-scan = 自動掃描
+hub-settings-section-auto-actions = 自動動作
+hub-settings-section-brain = Brain
+hub-settings-section-prompt-templates = Prompt 模板
+hub-settings-section-tools = 工具
+hub-settings-tab-automation = 自動化
+pref-prompt-dir = 選擇目錄…
+pref-prompt-templates-title = Prompt 模板
+pref-tools-title = 工具
+pref-tools-enable-all = 全部啟用
+pref-tools-disable-all = 全部停用
+
+# === Hub Settings Part B3: shortcuts/security/backup ===
+hub-settings-section-shortcuts = 快捷鍵
+hub-settings-section-security = 安全
+hub-settings-section-backup = WebDAV 備份
+hub-settings-shortcut-not-set = 未設定
+hub-settings-shortcut-edit = 編輯
+hub-settings-shortcut-capture-prompt = 請按組合鍵…
+hub-settings-shortcut-capture-hint = 部分組合鍵（Ctrl+W、Ctrl+N）會被瀏覽器攔截，無法捕獲。
+hub-settings-shortcut-cancel = 取消
+hub-settings-tab-security-shortcuts = 安全與快捷鍵
+
+# === Hub Settings B4 ===
+hub-settings-section-about = 關於

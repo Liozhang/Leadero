@@ -1804,6 +1804,14 @@ chat-error-clear-messages = 清空消息失败
 chat-error-create-session = 创建会话失败
 chat-error-edit-message = 编辑消息失败
 chat-error-save-note = 保存笔记失败
+chat-error-export = 导出失败：{ $error }
+chat-error-import = 导入失败：{ $error }
+chat-error-open-pdf = 打开 PDF 失败：{ $error }
+chat-error-load-session = 加载会话失败：{ $error }
+chat-error-research-resume = 恢复研究失败：{ $error }
+chat-error-note-id-required = 缺少 noteId
+chat-error-version-id-required = 缺少 versionId
+chat-error-version-not-found = 未找到版本或笔记不可用
 copy-success = 复制成功
 copy-success-desc = 已复制 { $count } 个文件
 copy-no-pdf = 无 PDF 文件
@@ -1829,6 +1837,7 @@ chat-verification-failed = 内容验证失败
 chat-execution-cancelled = 执行已取消，生成的内容未保存。
 chat-error-with-detail = 错误：{ $error }
 chat-verification-failed-detail = 此段输出未经过引用准确性、声明来源和元数据完整性验证。请仔细审查其中的关键声明和引用。
+chat-metadata-mismatch-banner = ⚠️ 元数据校验发现 { $count } 处疑似捏造——引用附近的标题或年份与 Zotero 记录不符。详情见下方。
 chat-export-success = 聊天已复制到剪贴板
 chat-export-clipboard-failed = 导出失败：剪贴板不可用
 action-save-note-success = 已保存为 Zotero 笔记
@@ -2371,6 +2380,7 @@ lit-select-all = 全选
 lit-clear-selection = 清除选择
 lit-import-selected = 导入选中 ({ $count })
 lit-imported-count = 已导入 { $count } 篇
+lit-imported-to-zotero = 已导入 { $count } 篇文献到 Zotero。
 lit-import-failed-count = { $count } 个条目导入失败。
 
 # Advanced filters
@@ -2669,6 +2679,7 @@ hub-graph-info-close = 关闭
 hub-flow-more = 更多操作
 hub-tab-stats = 统计
 hub-tab-brain = 学术脑
+hub-tab-settings = 设置
 hub-search-mode-literature = 文献搜索
 hub-search-mode-journal = 期刊
 hub-placeholder-pending = { $name } — 待后续阶段接入
@@ -2750,3 +2761,110 @@ pg-related-count-selected = { $title } — { $count } 条关联
 pg-related-count-overview = { $papers } 篇论文 · { $relations } 条关系
 pg-related-no-direct = 该节点无直接关联
 pg-related-item-meta = { $year } · { $count } 次引用
+
+# === Hub 设置（Phase 1） ===
+# SettingsPane 的区段标题。字段级标签复用 preferences.ftl 里的 pref-* 键。
+hub-settings-section-apikeys = API 密钥
+hub-settings-section-ai-models = AI 模型
+hub-settings-section-global = 全局参数
+hub-settings-section-providers = 提供商
+hub-settings-section-models = 模型
+hub-settings-section-features = 功能 → 模型映射
+hub-settings-tab-apikeys = API 密钥
+hub-settings-tab-ai-models = AI 模型
+hub-settings-copilot-oauth-hint = OAuth 登录需要前往 Zotero 偏好面板（Phase 3 将迁入 Hub）。
+hub-settings-no-models = 暂无模型。请先在 Zotero 偏好面板中添加。
+hub-settings-no-providers = 暂无提供商。
+hub-settings-oauth-connected = OAuth 已连接
+hub-settings-oauth-disconnected = OAuth 未连接
+hub-settings-bad-ascii = 值含非 ASCII 字符，会导致 HTTP 错误。
+hub-settings-delete-confirm = 删除 { $name }？该操作无法撤销。
+hub-settings-removed = 已删除。
+
+# === Hub 设置重设计（R1+） ===
+hub-settings-nav-section-config = 配置
+hub-settings-search-placeholder = 搜索设置…
+hub-settings-search-no-results = 没有匹配 "{ $query }" 的设置
+hub-settings-group-configured = 已配置 { $configured }/{ $total }
+hub-settings-saved = 已保存
+hub-settings-save-failed = 保存失败
+hub-settings-refresh = 刷新
+hub-settings-soul-active = 当前
+hub-settings-no-tools = 暂无可用工具
+hub-settings-no-templates = 未加载模板
+hub-settings-no-souls = 暂无可用 Soul
+hub-settings-backup-success = 备份成功（{ $tables } 张表）
+hub-settings-institutional-logout-confirm = 确定要退出此机构访问吗？
+hub-settings-key-mask-placeholder = 添加密钥…
+hub-settings-key-empty = 未配置
+hub-settings-key-show = 显示
+hub-settings-key-hide = 隐藏
+hub-settings-key-copy = 复制
+hub-settings-key-clear = 清除
+hub-settings-model-detail-back = 返回模型列表
+hub-settings-provider-api-key = API 密钥
+hub-settings-provider-models-count = { $count } 个模型
+hub-settings-feature-default-model = { $feature } 默认模型
+
+# === Hub Settings Part A bug 修复 ===
+hub-settings-delete = 删除
+hub-settings-reset-to-default = 恢复默认
+hub-settings-need-restart = 需要重启 Zotero 才能生效。
+pref-model-display-name-label = 显示名称
+pref-model-supports-vision-label = 支持视觉输入
+
+# === Hub Settings Part B1: section 标题 ===
+hub-settings-section-chat = 聊天
+hub-settings-section-translation = 翻译
+hub-settings-section-pdf2zh = PDFMathTranslate
+hub-settings-section-agent = Agent
+hub-settings-section-advanced-pdf = 高级 PDF 分析
+hub-settings-section-advanced = 高级
+hub-settings-section-item-columns = 条目列表列
+hub-settings-section-custom-pdf-sources = 自定义 PDF 源
+hub-settings-section-scihub = Sci-Hub
+hub-settings-section-pdf-download = PDF 下载
+hub-settings-section-discovery = Discovery
+hub-settings-tab-chat = 聊天
+hub-settings-tab-pdf = PDF 处理
+hub-settings-tab-pdf-download = PDF 下载
+hub-settings-tab-system = 系统
+hub-settings-section-institutional = 机构访问
+hub-settings-section-blacklist = 黑名单
+hub-settings-section-soul = 当前人格
+hub-settings-section-pdf2zh-env = Python 环境
+hub-settings-cleared = 历史已清空。
+hub-settings-exported = 已导出到 { $path }。
+hub-settings-export-cancelled = 导出已取消。
+hub-settings-instutional-status-in = 已登录
+hub-settings-instutional-status-out = 未登录
+hub-settings-instutional-login-failed = 登录失败：{ $reason }
+
+# === Hub Settings Part B2: section 标题 + 缺失 key ===
+hub-settings-section-mineru = MinerU
+hub-settings-section-auto-analysis = 自动分析
+hub-settings-section-auto-scan = 自动扫描
+hub-settings-section-auto-actions = 自动动作
+hub-settings-section-brain = Brain
+hub-settings-section-prompt-templates = Prompt 模板
+hub-settings-section-tools = 工具
+hub-settings-tab-automation = 自动化
+pref-prompt-dir = 选择目录…
+pref-prompt-templates-title = Prompt 模板
+pref-tools-title = 工具
+pref-tools-enable-all = 全部启用
+pref-tools-disable-all = 全部禁用
+
+# === Hub Settings Part B3: shortcuts/security/backup ===
+hub-settings-section-shortcuts = 快捷键
+hub-settings-section-security = 安全
+hub-settings-section-backup = WebDAV 备份
+hub-settings-shortcut-not-set = 未设置
+hub-settings-shortcut-edit = 编辑
+hub-settings-shortcut-capture-prompt = 请按组合键…
+hub-settings-shortcut-capture-hint = 部分组合键（Ctrl+W、Ctrl+N）会被浏览器拦截，无法捕获。
+hub-settings-shortcut-cancel = 取消
+hub-settings-tab-security-shortcuts = 安全与快捷键
+
+# === Hub Settings B4 ===
+hub-settings-section-about = 关于
