@@ -7,8 +7,8 @@
  * 毛玻璃：背景用 --hub-backdrop-frost（克制使用，仅此处），叠在
  * --hub-bg-elev 半透明底色上，营造顶栏悬浮感。
  *
- * 注：不放置通知/设置按钮——Hub 不接管这些功能（通知无后端、设置在
- * Zotero 偏好），避免成为空头支票。
+ * 注：不放置通知按钮——通知无后端，避免成为空头支票。设置入口由左导航
+ * 的 settings 功能区承载（Phase 1 起迁移自 Zotero 偏好面板）。
  *
  * @module react/components/Hub/HubTopBar
  */
@@ -27,6 +27,7 @@ const CRUMB_LABEL: Record<HubFunc, FluentMessageId> = {
   research: 'hub-tab-research',
   following: 'hub-tab-following',
   stats: 'hub-tab-stats',
+  settings: 'hub-tab-settings',
 };
 
 export interface HubTopBarProps {

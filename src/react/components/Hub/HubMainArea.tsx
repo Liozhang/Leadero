@@ -7,6 +7,7 @@ import { UsageDashboard } from '../Usage/UsageDashboard';
 import { FollowingPane } from './FollowingPane';
 import { BrainPane } from './BrainPane';
 import { HomePane } from './HomePane';
+import { SettingsPane } from './SettingsPane';
 import ErrorBoundary from '../ui/ErrorBoundary';
 
 export function HubMainArea({
@@ -60,6 +61,7 @@ export function HubMainArea({
         {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard isActive={func === 'stats'} /></div>)}
         {mounted.has('following') && slot(func === 'following', <FollowingPane isActive={func === 'following'} onSwitchFunc={onSwitchFunc} />)}
         {mounted.has('brain') && slot(func === 'brain', <BrainPane isActive={func === 'brain'} />)}
+        {mounted.has('settings') && slot(func === 'settings', <SettingsPane isActive={func === 'settings'} />)}
       </div>
     </main>
   );

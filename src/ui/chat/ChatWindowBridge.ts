@@ -775,4 +775,16 @@ export class ChatWindowBridge {
       }
     }
   }
+
+  /**
+   * sendNotifyToIframe 适配器：让 ChatWindowBridge 暴露与 BaseWindowBridge 一致的接口，
+   * 使 broadcastPrefChanged 能向 Chat iframe 推送 'leadero:prefChanged' 等通用事件。
+   *
+   * Chat 的 sendNotification 签名要求 channel: "progress" | "stream"（强类型），
+   * 而广播机制传任意 event 字符串。这里用类型断言绕开，内部走 sendNotification。
+   */
+  sendNotifyToIframe(event: string, payload: any): void {
+    // sendNotification 内部已处理 iframeWin 为 null / 销毁的情况
+    (this as any).sendNotification(event as any, payload);
+  }
 }

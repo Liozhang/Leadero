@@ -16,6 +16,7 @@
 import React from 'react';
 import type { HubFunc } from './hubTypes';
 import { getString } from '../../utils/locale';
+import { Badge } from '../ui/Badge';
 import {
   HomeIconSvg,
   ShareNetworkIconSvg,
@@ -24,6 +25,7 @@ import {
   FlaskIconSvg,
   RssIconSvg,
   BarChartIconSvg,
+  SettingsIconSvg,
 } from '../../utils/icons';
 import type { FluentMessageId } from '../../../../typings/i10n';
 
@@ -72,6 +74,12 @@ const GROUPS: NavGroup[] = [
       { func: 'stats', labelKey: 'hub-tab-stats', icon: BarChartIconSvg },
     ],
   },
+  {
+    // Settings 独立分组（无标题），作为最后一级入口。原生偏好面板作 fallback 保留。
+    items: [
+      { func: 'settings', labelKey: 'hub-tab-settings', icon: SettingsIconSvg },
+    ],
+  },
 ];
 
 export interface HubSideNavProps {
@@ -109,9 +117,9 @@ export function HubSideNav({ active, onChange }: HubSideNavProps): React.ReactEl
                 <Icon className="hub-sidenav-item-icon" />
                 <span className="hub-sidenav-item-label">{getString(item.labelKey)}</span>
                 {item.badge && (
-                  <span className={`hub-sidenav-item-badge tone-${item.badgeTone ?? 'brand'}`}>
+                  <Badge tone={item.badgeTone === 'muted' ? 'neutral' : 'brand'}>
                     {item.badge}
-                  </span>
+                  </Badge>
                 )}
               </button>
             );

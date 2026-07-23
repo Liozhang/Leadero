@@ -6,6 +6,7 @@
  * 模式参考：src/ui/tracking/TrackingWindowBridge.ts
  */
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
+import { cancelPendingHealthCheck } from '../../bridge/hubPrefWriter';
 import { runFullLibraryBuild } from '../../core/search/runFullLibraryBuild';
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import {
@@ -177,6 +178,9 @@ export class HubWindowBridge extends BaseWindowBridge {
     this.cancelGeneration = this.buildGeneration;
     this.activeResearchSessionId = null;
     this._researchInProgress = false;
+    // 清理 hubPrefWriter 挂起的 health check debounce timer，避免 Hub 关闭后
+    // 500ms 触发无意义的 runAllTests 网络请求。
+    cancelPendingHealthCheck();
     super.destroy();
   }
 
@@ -1149,6 +1153,358 @@ export class HubWindowBridge extends BaseWindowBridge {
           const chatWindowManager = (await import('../chat/ChatWindowManager')).default;
           chatWindowManager.openChat();
           result = { opened: true };
+          break;
+        }
+
+        // === Settings（聚合 ChatWindowBridge settings + HubPrefWriter 副作用层） ===
+        // Phase 1：通用 pref 读写 + config.* 扩展 + settings.* 写入触发副作用。
+        // 读取：prefs.getDynamic / config.getAllProvidersFull 等。
+        // 写入：统一走 settings.* → hubPrefWriter（health check / PDF 缓存清理 / 广播）。
+        case 'prefs.get':
+        case 'prefs.getDynamic':
+        case 'prefs.setDynamic':
+        case 'config.getAllProviders':
+        case 'config.getAllProvidersFull':
+        case 'config.getModelsByProvider':
+        case 'config.getAllModelsFull':
+        case 'config.getModelForFeature':
+        case 'config.getModelsByCapability':
+        case 'config.setModelForFeature':
+        case 'config.testApiKey':
+        case 'config.setApiKeyForProvider':
+        case 'config.removeModel':
+        case 'config.removeProvider':
+        case 'config.openPreferences':
+        case 'settings.setApiKey':
+        case 'settings.setProviderApiKey':
+        case 'settings.setGlobalParam':
+        case 'settings.setModelParam':
+        case 'settings.setFeatureModel':
+        case 'settings.embedding.listDownloaded':
+        case 'chat.clearAllHistory':
+        case 'chat.exportAllHistory':
+        case 'soul.list':
+        case 'soul.getActive':
+        case 'soul.switchSoul':
+        case 'pdf2zh.detect':
+        case 'pdf2zh.test':
+        case 'institutional.isLoggedIn':
+        case 'institutional.login':
+        case 'institutional.logout':
+        case 'settings.setAutoAnalyzerParam':
+        case 'settings.setAutoActionsParam':
+        case 'settings.setBrainParam':
+        case 'settings.setPromptDir':
+        case 'settings.setToolsDisabled':
+        case 'prompts.list':
+        case 'prompts.browseDir':
+        case 'tools.list':
+        case 'tools.reload':
+        case 'shortcuts.list':
+        case 'shortcuts.updateKey':
+        case 'shortcuts.resetOne':
+        case 'shortcuts.resetAll':
+        case 'backup.getStatus':
+        case 'backup.listGroups':
+        case 'backup.now':
+        case 'backup.restore':
+        case 'backup.delete': {
+          const api = buildLeaderoAPI();
+          switch (method) {
+            case 'prefs.get':
+              result = api.prefs.get(payload?.key);
+              break;
+            case 'prefs.getDynamic':
+              result = api.prefs.getDynamic(payload?.key);
+              break;
+            case 'prefs.setDynamic':
+              // 通用 pref 写入（不触发 health check；Hub Settings 内场景应优先用 settings.*）
+              api.prefs.setDynamic(payload?.key, payload?.value);
+              result = { success: true };
+              break;
+            case 'config.getAllProviders':
+              result = await api.config.getAllProviders();
+              break;
+            case 'config.getAllProvidersFull':
+              result = await api.config.getAllProvidersFull();
+              break;
+            case 'config.getModelsByProvider':
+              result = await api.config.getModelsByProvider(payload?.providerId);
+              break;
+            case 'config.getAllModelsFull':
+              result = await api.config.getAllModelsFull();
+              break;
+            case 'config.getModelForFeature':
+              result = api.config.getModelForFeature(payload?.feature);
+              break;
+            case 'config.getModelsByCapability':
+              result = await api.config.getModelsByCapability(payload?.feature);
+              break;
+            case 'config.setModelForFeature':
+              // 直接写入（不含副作用广播）；Hub UI 应优先走 settings.setFeatureModel
+              api.config.setModelForFeature(payload?.feature, payload?.modelId);
+              result = { success: true };
+              break;
+            case 'config.testApiKey':
+              result = await api.config.testApiKey(payload?.providerId, payload?.apiKey);
+              break;
+            case 'config.setApiKeyForProvider':
+              api.config.setApiKeyForProvider(payload?.providerId, payload?.apiKey);
+              result = { success: true };
+              break;
+            case 'config.removeModel':
+              api.config.removeModel(payload?.modelId);
+              result = { success: true };
+              break;
+            case 'config.removeProvider':
+              api.config.removeProvider(payload?.providerId);
+              result = { success: true };
+              break;
+            case 'config.openPreferences':
+              api.config.openPreferences();
+              result = { success: true };
+              break;
+            case 'settings.setApiKey':
+              result = await api.settings.setApiKey({
+                group: payload?.group,
+                key: payload?.key,
+                value: payload?.value,
+                clearsPdfCache: payload?.clearsPdfCache,
+              });
+              break;
+            case 'settings.setProviderApiKey':
+              result = await api.settings.setProviderApiKey({
+                providerId: payload?.providerId,
+                apiKey: payload?.apiKey,
+              });
+              break;
+            case 'settings.setGlobalParam':
+              result = api.settings.setGlobalParam(payload?.key, payload?.value);
+              break;
+            case 'settings.setModelParam':
+              result = api.settings.setModelParam({
+                modelId: payload?.modelId,
+                field: payload?.field,
+                value: payload?.value,
+              });
+              break;
+            case 'settings.setFeatureModel':
+              result = await api.settings.setFeatureModel({
+                feature: payload?.feature,
+                modelId: payload?.modelId,
+              });
+              break;
+            case 'settings.embedding.listDownloaded':
+              result = await api.settings.embedding.listDownloadedModels();
+              break;
+            case 'chat.clearAllHistory':
+              result = await api.chat.clearAllHistory();
+              break;
+            case 'chat.exportAllHistory':
+              result = await api.chat.exportAllHistory();
+              break;
+            case 'soul.list':
+              result = await api.soul.list();
+              break;
+            case 'soul.getActive':
+              result = api.soul.getActive();
+              break;
+            case 'soul.switchSoul':
+              result = api.soul.switchSoul(payload?.id);
+              break;
+            case 'pdf2zh.detect':
+            case 'pdf2zh.test': {
+              const { default: PythonEnvManager } = await import('../../core/pdf/pdf2zh/PythonEnvManager');
+              try {
+                const status = await PythonEnvManager.checkReady();
+                result = {
+                  success: status.ready,
+                  message: status.ready
+                    ? `pdf2zh ${status.pdf2zhVersion ?? ''} ready`.trim()
+                    : (status.error || 'Not ready'),
+                };
+              } catch (e: any) {
+                result = { success: false, message: e?.message || String(e) };
+              }
+              break;
+            }
+            case 'institutional.isLoggedIn': {
+              const { default: institutionalManager } = await import('../../core/metadata/PDFFinderInstitutional');
+              result = institutionalManager.isLoggedIn(payload?.type);
+              break;
+            }
+            case 'institutional.login': {
+              const { default: institutionalManager } = await import('../../core/metadata/PDFFinderInstitutional');
+              try {
+                const cfg = {
+                  school: payload?.webvpnSchool ?? '',
+                  idp: payload?.carsiIdp ?? '',
+                  url: payload?.ezproxyUrl ?? '',
+                };
+                const res = await institutionalManager.startLogin(payload?.type, cfg);
+                result = res;
+              } catch (e: any) {
+                result = { success: false, reason: e?.message || String(e) };
+              }
+              break;
+            }
+            case 'institutional.logout': {
+              const { default: institutionalManager } = await import('../../core/metadata/PDFFinderInstitutional');
+              try {
+                const cfg = {
+                  school: payload?.webvpnSchool ?? '',
+                  idp: payload?.carsiIdp ?? '',
+                  url: payload?.ezproxyUrl ?? '',
+                };
+                await institutionalManager.logout(payload?.type, cfg);
+                result = { success: true };
+              } catch (e: any) {
+                result = { success: false, reason: e?.message || String(e) };
+              }
+              break;
+            }
+            case 'settings.setAutoAnalyzerParam':
+              result = api.settings.setAutoAnalyzerParam(payload?.key, payload?.value);
+              break;
+            case 'settings.setAutoActionsParam':
+              result = api.settings.setAutoActionsParam(payload?.key, payload?.value);
+              break;
+            case 'settings.setBrainParam':
+              result = api.settings.setBrainParam(payload?.key, payload?.value);
+              break;
+            case 'settings.setPromptDir':
+              result = await api.settings.setPromptDir(payload?.path);
+              break;
+            case 'settings.setToolsDisabled':
+              result = api.settings.setToolsDisabled(payload?.disabledIds ?? []);
+              break;
+            case 'prompts.list': {
+              const { default: promptTemplateManager } = await import('../../core/prompt/PromptTemplateManager');
+              result = promptTemplateManager.listTemplates().map((t: any) => ({
+                id: t.id, name: t.name, category: t.category, description: t.description,
+              }));
+              break;
+            }
+            case 'prompts.browseDir': {
+              const { selectFolder } = await import('../../utils/filePicker');
+              result = await selectFolder(payload?.title || 'Select prompts directory');
+              break;
+            }
+            case 'tools.list': {
+              const { default: toolManager } = await import('../../core/tool/ToolManager');
+              await toolManager.initialize();
+              result = toolManager.listTools().map((t: any) => ({
+                id: t.id, name: t.name, category: t.category, description: t.description,
+                // ToolConfig 没有 source 字段（仅 isPreset），派生一个语义标签
+                source: t.isPreset ? 'builtin' : 'custom',
+              }));
+              break;
+            }
+            case 'tools.reload': {
+              const { default: toolManager } = await import('../../core/tool/ToolManager');
+              await toolManager.reload();
+              result = { success: true };
+              break;
+            }
+            case 'shortcuts.list': {
+              const mod = await import('../../ui/shortcuts/ShortcutManager');
+              // 防御性：如果主窗口尚未 registerDefaultShortcuts（早开 Hub 场景），补注册一次（幂等）。
+              if (typeof mod.registerDefaultShortcuts === 'function') {
+                mod.registerDefaultShortcuts();
+              }
+              const shortcutManager = mod.default;
+              result = shortcutManager.getAllShortcuts()
+                .filter((s: any) => s.customizable)
+                .map((s: any) => ({
+                  id: s.id,
+                  name: s.name,
+                  description: s.description,
+                  category: s.category,
+                  defaultKey: s.defaultKey,
+                  currentKey: s.currentKey,
+                  enabled: s.enabled,
+                }));
+              break;
+            }
+            case 'shortcuts.updateKey':
+              result = await api.settings.updateShortcut(payload?.id, payload?.newKey);
+              break;
+            case 'shortcuts.resetOne':
+              result = await api.settings.resetShortcut(payload?.id);
+              break;
+            case 'shortcuts.resetAll':
+              result = await api.settings.resetAllShortcuts();
+              break;
+            case 'backup.getStatus': {
+              // 读 backup.lastStatus pref（JSON 字符串）
+              const raw = api.prefs.getDynamic('backup.lastStatus');
+              try { result = typeof raw === 'string' ? JSON.parse(raw) : null; }
+              catch { result = null; }
+              break;
+            }
+            case 'backup.listGroups': {
+              const { TABLE_GROUPS } = await import('../../core/sync/WebDAVBackupManager');
+              result = Object.keys(TABLE_GROUPS).map(id => ({ id }));
+              break;
+            }
+            case 'backup.now': {
+              const { default: manager } = await import('../../core/sync/WebDAVBackupManager');
+              try {
+                const groups: string[] = Array.isArray(payload?.groups) ? payload.groups : undefined;
+                const res = await manager.backup({
+                  groups,
+                  progressCallback: (stage: string, msg: string) => {
+                    // WebDAVBackupManager 的 ProgressCallback 签名是 (phase, detail)，无 pct。
+                    // 基于 phase 估算百分比（prepare≈10 / export≈30 / upload≈70 / commit≈95 / done≈100）。
+                    const phasePct: Record<string, number> = {
+                      prepare: 10, export: 30, upload: 70, commit: 95, done: 100,
+                    };
+                    const pct = phasePct[stage];
+                    this.sendNotifyToIframe('backup.progress', { stage, msg, pct });
+                  },
+                });
+                result = { success: true, ...res };
+              } catch (e: any) {
+                result = { success: false, error: e?.message || String(e) };
+              }
+              break;
+            }
+            case 'backup.restore': {
+              const { default: manager } = await import('../../core/sync/WebDAVBackupManager');
+              try {
+                const groups: string[] = Array.isArray(payload?.groups) ? payload.groups : undefined;
+                await manager.restore({
+                  groups,
+                  progressCallback: (stage: string, msg: string) => {
+                    // WebDAVBackupManager 的 ProgressCallback 签名是 (phase, detail)，无 pct。
+                    // 基于 phase 估算百分比（prepare≈10 / export≈30 / upload≈70 / commit≈95 / done≈100）。
+                    const phasePct: Record<string, number> = {
+                      prepare: 10, export: 30, upload: 70, commit: 95, done: 100,
+                    };
+                    const pct = phasePct[stage];
+                    this.sendNotifyToIframe('backup.progress', { stage, msg, pct });
+                  },
+                });
+                result = { success: true };
+              } catch (e: any) {
+                result = { success: false, error: e?.message || String(e) };
+              }
+              break;
+            }
+            case 'backup.delete': {
+              const { default: manager } = await import('../../core/sync/WebDAVBackupManager');
+              try {
+                await manager.deleteRemoteBackup();
+                result = { success: true };
+              } catch (e: any) {
+                result = { success: false, error: e?.message || String(e) };
+              }
+              break;
+            }
+            default:
+              // unreachable：外层 case 已限定 method 集合
+              break;
+          }
           break;
         }
 

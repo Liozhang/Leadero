@@ -58,6 +58,10 @@ export interface LeaderoAPI {
       itemId: number,
       soulId?: string,
     ): Promise<ChatSession | null>;
+    /** 清空全部聊天历史（Hub Settings Chat section 用）。 */
+    clearAllHistory(): Promise<{ success: boolean }>;
+    /** 导出全部聊天历史到本地文件（host 侧 saveFile 写盘）。 */
+    exportAllHistory(): Promise<{ success: boolean; path?: string; cancelled?: boolean }>;
   };
   agent: {
     execute(input: any): Promise<AgentOutput>;
@@ -119,6 +123,41 @@ export interface LeaderoAPI {
     ): Promise<{ success: boolean; error?: string }>;
     setApiKeyForProvider(providerId: string, apiKey: string): void;
     openPreferences(): void;
+    // === Hub Settings Phase 1 extensions ===
+    getAllProvidersFull(): Promise<
+      Array<{
+        id: string;
+        name: string;
+        adapter: string;
+        baseUrl: string;
+        apiKey: string;
+        isPreset: boolean;
+        authMode?: string;
+        recommendedModels?: string[];
+      }>
+    >;
+    getAllModelsFull(): Promise<
+      Array<{
+        id: string;
+        name: string;
+        modelId: string;
+        providerId: string;
+        temperature: number;
+        contextWindow: number;
+        thinkingEnabled: boolean;
+        thinkingModel: string;
+        maxOutputTokens?: number;
+        supportsVision?: boolean;
+        capabilities?: string[];
+      }>
+    >;
+    getModelsByCapability(
+      feature: string,
+    ): Promise<
+      Array<{ id: string; name: string; modelId: string; providerId: string }>
+    >;
+    removeModel(modelId: string): void;
+    removeProvider(providerId: string): void;
   };
   model: {
     list(): Promise<
@@ -180,6 +219,45 @@ export interface LeaderoAPI {
     get(key: string): any;
     setDynamic(key: string, value: any): void;
     getDynamic(key: string): any;
+  };
+  /**
+   * settings — Hub Settings 专用写入命名空间。
+   * 所有写入都触发对应副作用（health check / 缓存清理 / 跨窗口广播）。
+   * 读取走 prefs.getDynamic 或 config.* 即可。
+   */
+  settings: {
+    setApiKey(payload: {
+      group: string;
+      key: string;
+      value: string;
+      clearsPdfCache?: boolean;
+    }): Promise<{ success: boolean; error?: string }>;
+    setProviderApiKey(payload: {
+      providerId: string;
+      apiKey: string;
+    }): Promise<{ success: boolean; error?: string }>;
+    setGlobalParam(key: string, value: any): { success: boolean; error?: string };
+    setModelParam(payload: {
+      modelId: string;
+      field: string;
+      value: any;
+    }): { success: boolean; error?: string };
+    setFeatureModel(payload: {
+      feature: string;
+      modelId: string;
+    }): Promise<{ success: boolean; error?: string }>;
+    // === B2 batch：需 reload 触发的 section ===
+    setAutoAnalyzerParam(key: string, value: any): { success: boolean; error?: string };
+    setAutoActionsParam(key: string, value: any): { success: boolean; error?: string };
+    setBrainParam(key: string, value: any): { success: boolean; error?: string };
+    setPromptDir(path: string): Promise<{ success: boolean; error?: string }>;
+    setToolsDisabled(disabledIds: string[]): { success: boolean; error?: string };
+    updateShortcut(id: string, newKey: string): Promise<{ success: boolean; error?: string }>;
+    resetShortcut(id: string): Promise<{ success: boolean; error?: string }>;
+    resetAllShortcuts(): Promise<{ success: boolean; error?: string }>;
+    embedding: {
+      listDownloadedModels(): Promise<string[]>;
+    };
   };
   cost: {
     getTotal(

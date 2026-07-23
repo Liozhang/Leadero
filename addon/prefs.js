@@ -219,6 +219,7 @@ pref("search.web.searxng.instanceUrl", "");
 pref("ui.collapsedCategories", "{}");
 pref("ui.collapsedApiGroups", "{}");
 pref("ui.collapsedSections", "{}");
+pref("ui.collapsedProviders", "{}");
 
 // Other missing prefs
 pref("brain.excludedConcepts", "");

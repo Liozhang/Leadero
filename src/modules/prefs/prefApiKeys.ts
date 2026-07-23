@@ -1,9 +1,21 @@
 // ==================== API Key Bindings ====================
+//
+// ⚠ Phase 1 起本 section 同时由 Hub Settings 渲染（settings/ApiKeysSection.tsx）。
+// 两端共享单一真相源 src/utils/apiKeySchema.ts。本文件保留原生 Zotero 偏好面板
+// 的 DOM 绑定（作为 fallback）。pref 系统是进程内单例，两端写同一 key 不会冲突
+// （最后写者生效）。
 
 import { setPrefDynamic, getPrefDynamic } from "../../utils/prefs";
 import { PREFIX } from "./prefUtils";
+import { API_KEY_GROUPS } from "../../utils/apiKeySchema";
 
-/** API key field groups. Single source of truth — shared with prefEvents.ts for counting. */
+/**
+ * API key field groups（旧字段名 fieldIds/prefKeys）。
+ *
+ * 单一真相源是 src/utils/apiKeySchema.ts 的 API_KEY_GROUPS（含 labelKey / placeholderKey
+ * 等供 React 端使用）；这里把它的 fields 数组拆成旧的 fieldIds/prefKeys 形态，让
+ * 现有 prefEvents.ts / bindApiKeyEvents 无改动继续工作。
+ */
 export interface ApiKeyFieldGroup {
   /** Group identifier used in data-api-group attributes and count badges. */
   groupId: "web-search" | "academic" | "tdm" | "patent";
@@ -13,55 +25,12 @@ export interface ApiKeyFieldGroup {
   prefKeys: string[];
 }
 
-/**
- * Single source of truth for all API key field bindings and group counts.
- * Adding a new API key field here automatically wires it up for both:
- *   - bindApiKeyEvents (input binding)
- *   - updateApiGroupCounts in prefEvents.ts (configured/total badge)
- */
-export const API_KEY_FIELDS: ApiKeyFieldGroup[] = [
-  {
-    groupId: "web-search",
-    fieldIds: [
-      "search-web-serpapi", "search-web-serper", "search-web-brave", "search-web-tavily",
-      "search-web-google", "search-web-google-cx", "search-web-perplexity", "search-web-exa",
-      "search-web-bing", "search-web-searxng",
-    ],
-    prefKeys: [
-      "search.web.serpapi.apiKey", "search.web.serper.apiKey", "search.web.brave.apiKey",
-      "search.web.tavily.apiKey", "search.web.google.apiKey", "search.web.google.cx",
-      "search.web.perplexity.apiKey", "search.web.exa.apiKey", "search.web.bing.apiKey",
-      "search.web.searxng.instanceUrl",
-    ],
-  },
-  {
-    groupId: "academic",
-    fieldIds: [
-      "apis-core-apiKey", "apis-semanticscholar-apiKey", "apis-openalex-apiKey",
-      "apis-dimensions-apiKey", "apis-pubmed-apiKey", "apis-github-token", "apis-orcid-accessToken",
-    ],
-    prefKeys: [
-      "apis.core.apiKey", "apis.semanticScholar.apiKey", "apis.openalex.apiKey",
-      "apis.dimensions.apiKey", "apis.pubmed.apiKey", "apis.github.token", "apis.orcid.accessToken",
-    ],
-  },
-  {
-    groupId: "patent",
-    fieldIds: [
-      "apis-uspto-apiKey", "apis-epo-consumerKey", "apis-epo-consumerSecret",
-      "apis-lens-token", "apis-pqai-token", "apis-jpo-apiKey", "apis-kipris-apiKey",
-    ],
-    prefKeys: [
-      "apis.uspto.apiKey", "apis.epo.consumerKey", "apis.epo.consumerSecret",
-      "apis.lens.token", "apis.pqai.token", "apis.jpo.apiKey", "apis.kipris.apiKey",
-    ],
-  },
-  {
-    groupId: "tdm",
-    fieldIds: ["apis-elsevier-apiKey", "apis-wiley-tdmToken"],
-    prefKeys: ["apis.elsevier.apiKey", "apis.wiley.tdmToken"],
-  },
-];
+/** 从共享 schema 派生旧形态（fieldIds + prefKeys）。保持向后兼容 prefEvents.ts。 */
+export const API_KEY_FIELDS: ApiKeyFieldGroup[] = API_KEY_GROUPS.map(g => ({
+  groupId: g.groupId,
+  fieldIds: g.fields.map(f => f.fieldId),
+  prefKeys: g.fields.map(f => f.prefKey),
+}));
 
 /** Bind a password/text input to a dynamic pref, setting value on load and syncing on change.
  *  onChangeExtra（可选）在 change 提交后额外执行（如清 PDFCache）。 */

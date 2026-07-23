@@ -152,6 +152,7 @@ declare namespace _ZoteroTypes {
       "ui.collapsedCategories": string;
       "ui.collapsedApiGroups": string;
       "ui.collapsedSections": string;
+      "ui.collapsedProviders": string;
       "brain.excludedConcepts": string;
       "discovery.whitelist": string;
       "search.qualityMemory": string;

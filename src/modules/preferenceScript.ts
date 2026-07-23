@@ -13,6 +13,10 @@ import { bindApiKeyEvents } from "./prefs/prefApiKeys";
 import { bindPdfDownloadPrefs } from "./prefs/prefPdfDownload";
 import { getString } from "../utils/locale";
 import { initToolApprovalUI } from "./prefs/prefToolApproval";
+import {
+  registerDynamicPrefObserver,
+  unregisterDynamicPrefObserver,
+} from "./prefs/prefDynamicSync";
 
 const P = `zotero-prefpane-${config.addonRef}`;
 
@@ -28,6 +32,11 @@ export async function registerPrefsScripts(_window: Window) {
       _healthDirty: false,
     };
   } else {
+    // 重开面板前先清理上次的动态字段 observer（避免重复注册累积）
+    if (addon.data.prefs._dynamicSyncObserver) {
+      unregisterDynamicPrefObserver(addon.data.prefs._dynamicSyncObserver);
+      addon.data.prefs._dynamicSyncObserver = null;
+    }
     addon.data.prefs.window = _window;
     addon.data.prefs._healthDirty = false; // 每次面板打开重置脏标记
   }
@@ -45,6 +54,11 @@ export async function registerPrefsScripts(_window: Window) {
     bindPdfDownloadPrefs(doc);
     initCollapsiblePanels(doc);
     bindListFilters(doc);
+
+    // 注册动态字段反向同步 observer：Hub 改 pref 后，没带 preference= 属性的
+    // 动态字段（API Keys / MinerU / PDF Download / discovery blacklist 等）自动刷新。
+    // 带 preference= 属性的字段由 Zotero 框架的内置 observer 处理，无需此机制。
+    addon.data.prefs!._dynamicSyncObserver = registerDynamicPrefObserver(doc);
   }
 }
 

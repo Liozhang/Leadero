@@ -61,6 +61,16 @@ async function onPrefsEvent(type: string, data: { [key: string]: any }) {
           });
         });
       }
+      // 清理动态字段反向同步 observer（与 registerPrefsScripts 末尾的注册配对）
+      if (addon.data.prefs?._dynamicSyncObserver) {
+        try {
+          const { unregisterDynamicPrefObserver } = await import("../modules/prefs/prefDynamicSync");
+          unregisterDynamicPrefObserver(addon.data.prefs._dynamicSyncObserver);
+        } catch (e) {
+          Zotero.debug(`[Leadero] unregister dynamic pref observer failed: ${e}`);
+        }
+        addon.data.prefs._dynamicSyncObserver = null;
+      }
       addon.data.prefs = undefined;
       break;
     }

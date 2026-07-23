@@ -27,6 +27,8 @@ class Addon {
       rows?: any[];
       /** 关闭 prefs 面板时是否需要重新跑 provider 健康检查（API key 变更后置脏） */
       _healthDirty?: boolean;
+      /** 动态字段反向同步 observer 的 unregister symbol（unload 时用） */
+      _dynamicSyncObserver?: symbol | null;
     };
   };
   public hooks: typeof hooks;

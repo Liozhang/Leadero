@@ -12,6 +12,8 @@ import progressTracker from "../core/progress/ProgressTracker";
 import { getPrefDynamic, setPrefDynamic } from "../utils/prefs";
 import { formatRelativeTime } from "../utils/locale";
 import ConfigManager from "../utils/config/ConfigManager";
+import * as hubPrefWriter from "./hubPrefWriter";
+import { fetchItemInfo } from "./itemInfo";
 import agentEngineFactory from "../core/agent/AgentEngineFactory";
 import PipelineEngine from "../core/pipeline/PipelineEngine";
 import {
@@ -122,6 +124,30 @@ export function buildLeaderoAPI(): LeaderoAPI {
       findLatestSessionByItemId: async (itemId: number, soulId?: string) => {
         await chatHistoryStore.initialize();
         return chatHistoryStore.findLatestSessionByItemId(itemId, soulId);
+      },
+      clearAllHistory: async () => {
+        await chatHistoryStore.initialize();
+        await chatHistoryStore.clearAllHistory();
+        return { success: true };
+      },
+      exportAllHistory: async () => {
+        await chatHistoryStore.initialize();
+        // 返回 JSON 字符串让 React 端走 FileSaver 或复用 host saveFile bridge。
+        // 注：原生实现（prefsEventHandler.ts:88）直接在 host 侧调 saveFile + putContentsAsync，
+        // 这里也保留 host 侧写盘逻辑，直接返回成功/失败。
+        const { saveFile } = await import('../utils/filePicker');
+        const exported = await chatHistoryStore.exportAllSessions('', 'json');
+        const filePath = await saveFile({
+          title: getString('pref-chat-export-history' as FluentMessageId),
+          defaultName: `leadero-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
+          filters: [{ name: 'JSON', extensions: ['json'] }],
+        });
+        if (filePath) {
+          const output = (Zotero as any).File.pathToFile(filePath as string);
+          await (Zotero as any).File.putContentsAsync(output, exported);
+          return { success: true, path: filePath as string };
+        }
+        return { success: false, cancelled: true };
       },
     },
     agent: {
@@ -349,6 +375,48 @@ export function buildLeaderoAPI(): LeaderoAPI {
       openPreferences: () => {
         (Zotero as any).Utilities.Internal.openPreferences("leadero-prefs");
       },
+      // === Hub Settings Phase 1 extensions ===
+      getAllProvidersFull: async () => {
+        return ConfigManager.getAllProviders().map((p) => ({
+          id: p.id,
+          name: p.name,
+          adapter: p.adapter as string,
+          baseUrl: p.baseUrl,
+          apiKey: p.apiKey,
+          isPreset: p.isPreset,
+          authMode: p.authMode as string | undefined,
+          recommendedModels: p.recommendedModels,
+        }));
+      },
+      getAllModelsFull: async () => {
+        return ConfigManager.getAllModels().map((m) => ({
+          id: m.id,
+          name: m.name,
+          modelId: m.modelId,
+          providerId: m.providerId,
+          temperature: m.temperature,
+          contextWindow: m.contextWindow,
+          thinkingEnabled: m.thinkingEnabled,
+          thinkingModel: m.thinkingModel,
+          maxOutputTokens: m.maxOutputTokens,
+          supportsVision: m.supportsVision,
+          capabilities: m.capabilities,
+        }));
+      },
+      getModelsByCapability: async (feature: string) => {
+        return ConfigManager.getModelsByCapability(feature as any).map((m) => ({
+          id: m.id,
+          name: m.name,
+          modelId: m.modelId,
+          providerId: m.providerId,
+        }));
+      },
+      removeModel: (modelId: string) => {
+        ConfigManager.removeModel(modelId);
+      },
+      removeProvider: (providerId: string) => {
+        ConfigManager.removeProvider(providerId);
+      },
     },
     model: {
       list: async () => {
@@ -452,22 +520,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return { id: note.id };
       },
       /** Fetch lightweight metadata for a single item by ID.
-       *  Used by handleCopyMessage to resolve [[itemId:N]] markers. */
-      getItemInfo: async (
-        id: number,
-      ): Promise<{
-        title: string;
-        firstCreator: string;
-        date: string;
-      } | null> => {
-        const item = await Zotero.Items.getAsync(id);
-        if (!item) return null;
-        return {
-          title: item.getDisplayTitle(),
-          firstCreator: item.getField("firstCreator"),
-          date: item.getField("date"),
-        };
-      },
+       *  Used by handleCopyMessage to resolve [[itemId:N]] markers.
+       *  Delegates to fetchItemInfo (src/bridge/itemInfo.ts) for testability. */
+      getItemInfo: (id: number) => fetchItemInfo(id, Zotero.Items),
       searchLibrary: async (query: string, maxResults = 20) => {
         const s = new Zotero.Search();
         s.addCondition("quicksearch-titleCreatorYear", "contains", query);
@@ -499,6 +554,49 @@ export function buildLeaderoAPI(): LeaderoAPI {
       get: (key: string) => getPrefDynamic(key),
       setDynamic: (key: string, value: any) => setPrefDynamic(key, value),
       getDynamic: (key: string) => getPrefDynamic(key),
+    },
+    /**
+     * settings — Hub Settings 专用命名空间。
+     *
+     * 把 Hub 里 pref 写入的副作用（health check / PDF 缓存清理 / ConfigManager
+     * 内存刷新 / 跨窗口广播）收拢在 hubPrefWriter 模块，避免 HubWindowBridge
+     * case 堆砌业务逻辑。读取操作走 prefs.getDynamic / config.* 即可。
+     */
+    settings: {
+      setApiKey: (payload: {
+        group: string;
+        key: string;
+        value: string;
+        clearsPdfCache?: boolean;
+      }) => hubPrefWriter.setApiKey(payload),
+      setProviderApiKey: (payload: { providerId: string; apiKey: string }) =>
+        hubPrefWriter.setProviderApiKey(payload),
+      setGlobalParam: (key: string, value: any) =>
+        hubPrefWriter.setGlobalParam(key, value),
+      setModelParam: (payload: {
+        modelId: string;
+        field: string;
+        value: any;
+      }) => hubPrefWriter.setModelParam(payload),
+      setFeatureModel: (payload: { feature: string; modelId: string }) =>
+        hubPrefWriter.setFeatureModel(payload),
+      setAutoAnalyzerParam: (key: string, value: any) =>
+        hubPrefWriter.setAutoAnalyzerParam(key, value),
+      setAutoActionsParam: (key: string, value: any) =>
+        hubPrefWriter.setAutoActionsParam(key, value),
+      setBrainParam: (key: string, value: any) =>
+        hubPrefWriter.setBrainParam(key, value),
+      setPromptDir: (path: string) => hubPrefWriter.setPromptDir(path),
+      setToolsDisabled: (disabledIds: string[]) =>
+        hubPrefWriter.setToolsDisabled(disabledIds),
+      updateShortcut: (id: string, newKey: string) =>
+        hubPrefWriter.updateShortcut(id, newKey),
+      resetShortcut: (id: string) => hubPrefWriter.resetShortcut(id),
+      resetAllShortcuts: () => hubPrefWriter.resetAllShortcuts(),
+      embedding: {
+        listDownloadedModels: () =>
+          hubPrefWriter.listDownloadedEmbeddingModels(),
+      },
     },
     cost: {
       getTotal: (sessionId: string) => {

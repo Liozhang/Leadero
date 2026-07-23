@@ -1,0 +1,347 @@
+/**
+ * PrefFields — Hub Settings 通用字段组件库（B1+ 批 section 共享）。
+ *
+ * 设计目的：避免每个 section 手写"拉 pref → 渲染 input → 写 pref → 反馈"的样板。
+ * 所有字段组件统一：
+ *  - 通过 prefsGetDynamic/prefsSetDynamic（hubRequest 走 host）读写 pref
+ *  - 写入走 usePref 响应式 hook，自动跨窗口同步
+ *  - 复用 .hub-settings-form-* CSS 类（已在 leadero-hub.css 定义）
+ *  - 支持 useSettingsSearch 注入高亮（label 命中搜索词时）
+ *
+ * 字段写入语义：
+ *  - 所有字段都用 hubRequest('settings.setGlobalParam') 触发 HubPrefWriter 的跨窗口广播
+ *    （B1 全是 A 类消费时机，无需 reload，但需要广播让其他窗口 React 同步）
+ *  - Toggle/TextField/TextArea/Select：onChange 即时写入（轻量，单次操作）
+ *  - NumberField：本地 draft + onBlur/Enter 提交（避免数字逐键广播抖动）
+ *  - 所有写入经 usePrefWriter 包 try/catch + toast.error
+ *
+ * @module react/components/Hub/settings/PrefFields
+ */
+import React, { useCallback, useEffect, useState } from "react";
+import { getString } from "../../../utils/locale";
+import { usePref } from "../../../hooks/usePref";
+import { hubRequest } from "../../../utils/hubBridge";
+import { useToast } from "../../ui/Toast";
+import { Toggle } from "../../ui/Toggle";
+import { useSettingsSearch } from "../SettingsPane";
+
+/** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
+export type PrefWriteCase =
+  | "settings.setGlobalParam" // 默认：裸 setPrefDynamic + 广播
+  | "settings.setAutoAnalyzerParam" // AutoAnalyzer.reloadFromPrefs
+  | "settings.setAutoActionsParam" // AutoActions.reloadFromPrefs
+  | "settings.setBrainParam" // Brain：仅广播
+  | "settings.setToolsDisabled"; // Tools.disabled：JSON 数组写入
+
+/** 内部工具：写 pref（走指定 HubPrefWriter case 触发对应副作用）。 */
+function usePrefWriter(writeCase: PrefWriteCase = "settings.setGlobalParam") {
+  const toast = useToast();
+  return useCallback(
+    async (key: string, value: any) => {
+      try {
+        await hubRequest(writeCase, { key, value });
+      } catch (e: any) {
+        toast.error(e?.message || "Save failed");
+      }
+    },
+    [toast, writeCase],
+  );
+}
+
+/** 字符串安全 getString：缺失 key 时返回 key 本身，对外 fallback 空串。 */
+function safeText(key: string): string {
+  const v = getString(key);
+  return v === key ? "" : v;
+}
+
+// ==================== ToggleField（checkbox 字段）====================
+
+export interface ToggleFieldProps {
+  /** Dynamic pref key（不含 prefsPrefix）。 */
+  prefKey: string;
+  /** Fluent message id for label。 */
+  labelKey: string;
+  /** 默认值（pref 未设置时）。 */
+  defaultValue?: boolean;
+  /** 可选描述（label 下方次要文本）。 */
+  descKey?: string;
+  /** 父开关关闭时禁用（gating 子项用）。 */
+  disabled?: boolean;
+  /** 写入路径（默认 setGlobalParam；改走 reload 触发用 setAutoAnalyzerParam 等）。 */
+  writeCase?: PrefWriteCase;
+}
+
+export function ToggleField({
+  prefKey,
+  labelKey,
+  defaultValue = false,
+  descKey,
+  disabled = false,
+  writeCase,
+}: ToggleFieldProps): React.ReactElement {
+  const [value] = usePref<boolean>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+  return (
+    <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
+      <span className="hub-settings-form-label">
+        {highlight(label)}
+        {descKey && (
+          <span className="hub-settings-form-desc">{getString(descKey)}</span>
+        )}
+      </span>
+      <Toggle
+        checked={!!value}
+        onChange={(v) => write(prefKey, v)}
+        disabled={disabled}
+        ariaLabel={label}
+      />
+    </label>
+  );
+}
+
+// ==================== NumberField ====================
+
+export interface NumberFieldProps {
+  prefKey: string;
+  labelKey: string;
+  defaultValue?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  descKey?: string;
+  disabled?: boolean;
+  writeCase?: PrefWriteCase;
+}
+
+export function NumberField({
+  prefKey,
+  labelKey,
+  defaultValue = 0,
+  min,
+  max,
+  step,
+  descKey,
+  disabled,
+  writeCase,
+}: NumberFieldProps): React.ReactElement {
+  const [prefValue] = usePref<number>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+
+  // 本地受控 draft：编辑期间只更新本地 state，失焦/回车时才提交 pref。
+  // 原因：pref 写入会触发 broadcastPrefChanged 跨窗口广播 + usePref 回读，
+  // 若每个按键都写（onChange），数字 "2000" 会触发 4 次广播 + 远程回读抖动。
+  // clamp 也只在提交时执行，避免输入中间态（如清空到 ""）被强制 clamp。
+  const [draft, setDraft] = useState<string>(String(prefValue ?? defaultValue));
+  // pref 远端变更（如其他窗口改了同一 pref）同步回 draft
+  useEffect(() => {
+    setDraft(String(prefValue ?? defaultValue));
+  }, [prefValue, defaultValue]);
+
+  const commit = useCallback(() => {
+    const v = Number(draft);
+    if (Number.isNaN(v)) return; // 空串或非法输入，放弃提交（draft 保留待用户修正）
+    let clamped = v;
+    if (typeof min === "number") clamped = Math.max(min, clamped);
+    if (typeof max === "number") clamped = Math.min(max, clamped);
+    if (clamped !== v) setDraft(String(clamped)); // 回显 clamp 后的值
+    write(prefKey, clamped);
+  }, [draft, min, max, prefKey, write]);
+
+  return (
+    <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
+      <span className="hub-settings-form-label">
+        {highlight(label)}
+        {descKey && (
+          <span className="hub-settings-form-desc">{getString(descKey)}</span>
+        )}
+      </span>
+      <input
+        className="hub-settings-form-input hub-settings-form-input--sm"
+        type="number"
+        value={draft}
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+      />
+    </label>
+  );
+}
+
+// ==================== TextField（含 ASCII 校验选项）====================
+
+export interface TextFieldProps {
+  prefKey: string;
+  labelKey: string;
+  defaultValue?: string;
+  placeholderKey?: string;
+  /** password 模式（含 ASCII 校验提示）。 */
+  password?: boolean;
+  /** 是否做 ASCII 校验（password 字段默认 true）。 */
+  asciiCheck?: boolean;
+  disabled?: boolean;
+  /** 宽度：full 撑满 / sm 100px。 */
+  width?: "full" | "sm";
+  writeCase?: PrefWriteCase;
+}
+
+export function TextField({
+  prefKey,
+  labelKey,
+  defaultValue = "",
+  placeholderKey,
+  password = false,
+  asciiCheck = false,
+  disabled,
+  width = "full",
+  writeCase,
+}: TextFieldProps): React.ReactElement {
+  const [value] = usePref<string>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+  const placeholder = placeholderKey ? safeText(placeholderKey) : "";
+  const doAsciiCheck = asciiCheck || password;
+  const badAscii = doAsciiCheck && !!value && /[^\x20-\x7E]/.test(value);
+  return (
+    <label
+      className={`hub-settings-form-row${disabled ? " is-disabled" : ""}${badAscii ? " is-invalid" : ""}`}
+    >
+      <span className="hub-settings-form-label">{highlight(label)}</span>
+      <input
+        className={`hub-settings-form-input${width === "sm" ? " hub-settings-form-input--sm" : ""}`}
+        type={password ? "password" : "text"}
+        value={value ?? ""}
+        placeholder={placeholder}
+        spellCheck={false}
+        autoComplete="off"
+        disabled={disabled}
+        onChange={(e) => write(prefKey, e.target.value)}
+      />
+      {badAscii && (
+        <span className="hub-api-key-warn">
+          {getString("hub-settings-bad-ascii")}
+        </span>
+      )}
+    </label>
+  );
+}
+
+// ==================== TextAreaField（含 JSON 校验选项）====================
+
+export interface TextAreaFieldProps {
+  prefKey: string;
+  labelKey: string;
+  defaultValue?: string;
+  placeholderKey?: string;
+  rows?: number;
+  /** 是否做 JSON 校验（如 pdfFinder.customSources / discovery.blacklist）。 */
+  jsonValidate?: boolean;
+  disabled?: boolean;
+  writeCase?: PrefWriteCase;
+}
+
+export function TextAreaField({
+  prefKey,
+  labelKey,
+  defaultValue = "",
+  placeholderKey,
+  rows = 3,
+  jsonValidate = false,
+  disabled,
+  writeCase,
+}: TextAreaFieldProps): React.ReactElement {
+  const [value] = usePref<string>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+  const placeholder = placeholderKey ? safeText(placeholderKey) : "";
+  const badJson =
+    jsonValidate &&
+    !!value &&
+    (() => {
+      try {
+        JSON.parse(value);
+        return false;
+      } catch {
+        return true;
+      }
+    })();
+  return (
+    <label
+      className={`hub-settings-form-field${disabled ? " is-disabled" : ""}${badJson ? " is-invalid" : ""}`}
+    >
+      <span className="hub-settings-form-label">{highlight(label)}</span>
+      <textarea
+        className="hub-settings-form-textarea"
+        rows={rows}
+        value={value ?? ""}
+        placeholder={placeholder}
+        spellCheck={false}
+        disabled={disabled}
+        onChange={(e) => write(prefKey, e.target.value)}
+      />
+      {badJson && <span className="hub-api-key-warn">Invalid JSON</span>}
+    </label>
+  );
+}
+
+// ==================== SelectField（menulist）====================
+
+export interface SelectOption {
+  value: string;
+  /** 显示标签（可以是 FTL key 或直接文本）。 */
+  label: string;
+}
+
+export interface SelectFieldProps {
+  prefKey: string;
+  labelKey: string;
+  defaultValue?: string;
+  options: SelectOption[];
+  disabled?: boolean;
+  writeCase?: PrefWriteCase;
+}
+
+export function SelectField({
+  prefKey,
+  labelKey,
+  defaultValue = "",
+  options,
+  disabled,
+  writeCase,
+}: SelectFieldProps): React.ReactElement {
+  const [value] = usePref<string>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+  return (
+    <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
+      <span className="hub-settings-form-label">{highlight(label)}</span>
+      <select
+        className="hub-settings-form-select"
+        value={value ?? defaultValue}
+        disabled={disabled}
+        onChange={(e) => write(prefKey, e.target.value)}
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

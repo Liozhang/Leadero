@@ -8,7 +8,11 @@
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });"
   onunload="Zotero.__addonInstance__.hooks.onPrefsEvent('unload', { window });">
 
-  <!-- ========== Category: Models ========== -->
+  <!-- ========== Category: Models ==========
+       Phase 1: 该分类的 API Keys / AI Models 子集已迁移到 Hub Settings
+       （src/react/components/Hub/settings/）。本面板保留作 fallback，pref 系统
+       为进程内单例，两端写同一 key 不冲突（最后写者生效）。
+       新增字段请同时改 src/utils/apiKeySchema.ts（共享真相源）。 -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
          data-action="toggle-category" data-category="models" role="button" tabindex="0">
@@ -901,7 +905,9 @@
     </html:div>
   </html:div>
 
-  <!-- ========== Category: API Keys ========== -->
+  <!-- ========== Category: API Keys ==========
+       Phase 1: 已迁移到 Hub Settings（API Keys 子区，完整迁移）。
+       本面板保留作 fallback，字段定义见 src/utils/apiKeySchema.ts。 -->
   <html:div class="pref-category">
     <html:div class="pref-category-header"
          data-action="toggle-category" data-category="apikeys" role="button" tabindex="0">
