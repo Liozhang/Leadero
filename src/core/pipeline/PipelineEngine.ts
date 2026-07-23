@@ -876,8 +876,11 @@ class PipelineEngine {
           await saveSession(state.sessionId, {
             status: "paused",
             // Reflect the upcoming phase so the UI doesn't show the just-completed
-            // one as "current" while paused awaiting confirmation.
-            currentPhaseIndex: i + 1,
+            // one as "current" while paused awaiting confirmation. Clamp to the
+            // last valid index: if pauseAfter is on the final phase, i+1 would
+            // equal phases.length (out of range) — DetailPanel guards against
+            // this but persisting an invalid index is still wrong.
+            currentPhaseIndex: Math.min(i + 1, definition.phases.length - 1),
             updatedAt: Date.now(),
           });
           state.onProgress?.({
@@ -1238,13 +1241,25 @@ class PipelineEngine {
     // Capture metadata mismatches (fabricated titles/years detected by
     // MetadataVerifier when metadata verification is enabled for this phase).
     // Accumulated on mutable so buildResult can surface them as warnings.
-    // Multiple phases could in principle emit mismatches, so we append rather
-    // than overwrite. Non-blocking: missing field → nothing to warn about.
+    //
+    // Resume dedup (mirrors _qualityGateLoggedPhases at :830): on resume, a
+    // phase re-executes and MetadataVerifier re-emits the same mismatches for
+    // the same content. Without this guard, every pause→resume during the
+    // review phase would double the metadata warnings in the final report.
+    // Track logged phase indices (array, not Set — mutable must be JSON-
+    // serializable for checkpoints) and only push when this phase hasn't
+    // already contributed its mismatches.
     if (result.metadataMismatches && result.metadataMismatches.length > 0) {
-      if (!Array.isArray(state.mutable._metadataMismatches)) {
-        state.mutable._metadataMismatches = [];
+      if (!Array.isArray(state.mutable._metadataMismatchLoggedPhases)) {
+        state.mutable._metadataMismatchLoggedPhases = [];
       }
-      (state.mutable._metadataMismatches as any[]).push(...result.metadataMismatches);
+      if (!state.mutable._metadataMismatchLoggedPhases.includes(phaseIndex)) {
+        state.mutable._metadataMismatchLoggedPhases.push(phaseIndex);
+        if (!Array.isArray(state.mutable._metadataMismatches)) {
+          state.mutable._metadataMismatches = [];
+        }
+        (state.mutable._metadataMismatches as any[]).push(...result.metadataMismatches);
+      }
     }
     const truncated = !!(result as any).truncated || result.needsMore;
 

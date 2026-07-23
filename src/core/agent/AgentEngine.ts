@@ -30,6 +30,10 @@ import { CitationVerifier } from "../verification/CitationVerifier";
 import { ClaimSourceVerifier } from "../verification/ClaimSourceVerifier";
 import { MetadataVerifier } from "../verification/MetadataVerifier";
 import type { MetadataMismatch } from "../verification/MetadataVerifier";
+import { resolveVerificationFlags } from "./resolveVerificationFlags";
+// Re-export so existing callers importing from AgentEngine still work, and
+// to keep a single canonical home for the helper.
+export { resolveVerificationFlags } from "./resolveVerificationFlags";
 
 import { AgentApprovalManager } from "./AgentApprovalManager";
 import { AgentStateMachine } from "./AgentStateMachine";
@@ -1068,25 +1072,15 @@ class AgentEngine {
    */
   /**
    * Resolve AgentInput's verification flags into per-layer skip booleans.
-   *
-   * Granular flags (disableCitationVerification / disableClaimVerification /
-   * disableMetadataVerification) take precedence when explicitly defined;
-   * otherwise fall back to the aggregate disableVerification. This keeps
-   * backward compatibility (a caller setting only disableVerification=true
-   * still skips all three) while allowing pipelines to selectively enable a
-   * single layer (e.g. deep research keeps metadata verification ON).
+   * Delegates to the exported `resolveVerificationFlags` pure function so the
+   * linchpin logic is unit-testable without instantiating AgentEngine.
    */
   private resolveVerificationFlags(input: AgentInput): {
     skipCitation: boolean;
     skipClaim: boolean;
     skipMetadata: boolean;
   } {
-    const agg = input.disableVerification === true;
-    return {
-      skipCitation: input.disableCitationVerification ?? agg,
-      skipClaim: input.disableClaimVerification ?? agg,
-      skipMetadata: input.disableMetadataVerification ?? agg,
-    };
+    return resolveVerificationFlags(input);
   }
 
   /**
