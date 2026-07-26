@@ -66,7 +66,7 @@ const handlers = {
     }
   },
 
-  async getUserMemory(args?: Record<string, never>): Promise<{
+  async getUserMemory(_args?: Record<string, never>): Promise<{
     facts: Array<{ id: string; key: string; content: string }>;
     profile: Record<string, string[]>;
   }> {

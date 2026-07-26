@@ -7,7 +7,7 @@ import { getPref, setPref } from "../../utils/prefs";
 import { getString } from "../../utils/locale";
 import { formatBytes } from "../../utils/format";
 import { formatTimestamp } from "../../utils/formatTime";
-import manager, {
+import _manager, {
   type BackupStatus,
   TABLE_GROUPS,
 } from "../../core/sync/WebDAVBackupManager";
@@ -96,7 +96,7 @@ function getLastStatusFromPref(): BackupStatus {
   };
 }
 
-export function getSelectedGroups(doc: Document): string[] {
+export function getSelectedGroups(_doc: Document): string[] {
   const savedGroups = (getPref("backup.selectedGroups") as string) || DEFAULT_GROUPS.join(",");
   return savedGroups.split(",").filter(Boolean);
 }

@@ -103,6 +103,7 @@ export function ChatInput({
       }
     };
     fetchUndo();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, isExecuting]);
 
   // Clear all attachments on session switch
@@ -122,6 +123,7 @@ export function ChatInput({
       attachments.zoteroSelBufferRef.current = [];
       prevSessionRef.current = sessionId;
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
   // Auto-resize on text change
@@ -310,12 +312,9 @@ export function ChatInput({
               <SparklesIcon size={ICON.sm} />
             </span>
             <span className="prompt-chip-name">{activeTemplate.name}</span>
-            <span
-              className="attachment-remove"
-              onClick={() => setSelectedPromptId(undefined)}
-            >
+            <button type="button" className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
               <CloseIcon size={ICON.xs} />
-            </span>
+            </button>
           </div>
         </div>
       )}
@@ -400,7 +399,7 @@ export function ChatInput({
       </div>
       {/* First-use slash hint — shows once, auto-dismisses */}
       {showSlashHint && (
-        <div className="cmd-slash-hint" onClick={dismissSlashHint}>
+        <div className="cmd-slash-hint" onClick={dismissSlashHint} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
           <span className="cmd-slash-hint-text">
             {getString("cmd-slash-hint")}
           </span>

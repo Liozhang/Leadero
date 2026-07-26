@@ -261,7 +261,7 @@ const citations = {
     let referencesWithDOI = 0;
     let doiMatched = 0;
     let titleMatched = 0;
-    const titleSkipped = 0;
+    const _titleSkipped = 0;
     let totalLinked = 0;
     let totalUnmatched = 0;
 

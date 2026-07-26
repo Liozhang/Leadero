@@ -387,6 +387,7 @@ export function initCollapsiblePanels(doc: Document) {
             prefs[sectionName] = isCollapsed;
             setPrefDynamic("ui.collapsedSections", JSON.stringify(prefs));
           } catch (e) { Zotero.debug("leadero: [prefs] persist section collapsed state failed: " + (e ?? "")); }
+           
         }
       }
     };

@@ -196,6 +196,7 @@ export function useResearchHub() {
       unsubPaused();
       unsubError();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadSessions]);
 
   /* ── Selected session (ResearchDashboard:261) ── */

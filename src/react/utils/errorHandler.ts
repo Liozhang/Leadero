@@ -30,7 +30,7 @@
 
 import { getStore } from '../store';
 import { addToastAtom } from '../atoms/chat';
-import { getString, friendlyErrorMessage } from '../utils/locale';
+import { friendlyErrorMessage } from '../utils/locale';
 
 export interface HandleUiErrorOptions {
   /** Custom toast message (default: friendlyErrorMessage of the error) */

@@ -28,7 +28,7 @@ export class BridgeTransport {
    * NOT IMPLEMENTED: sidebar mode uses synchronous window.leaderoAPI instead.
    * Throws immediately to fail fast rather than silently timing out after 30s.
    */
-  request<T = any>(type: string, payload?: any, timeoutMs = 30000): Promise<T> {
+  request<T = any>(type: string, payload?: any, _timeoutMs = 30000): Promise<T> {
     return Promise.reject(new Error(
       `BridgeTransport.request("${type}") is not supported. ` +
       `Sidebar mode uses synchronous window.leaderoAPI — no async bridge needed.`

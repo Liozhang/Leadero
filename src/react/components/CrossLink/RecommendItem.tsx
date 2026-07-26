@@ -23,7 +23,7 @@ export function RecommendItem({ paper }: RecommendItemProps) {
   return (
     <div
       className={`recommend-item ${isClickable ? 'clickable' : ''}`}
-      onClick={isClickable ? handleClick : undefined}
+      onClick={isClickable ? handleClick : undefined} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
       title={paper.doi ? `DOI: ${paper.doi}` : undefined}
     >
       <div className="recommend-item-title">

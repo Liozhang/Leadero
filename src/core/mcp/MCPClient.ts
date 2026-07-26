@@ -7,7 +7,7 @@
  * MCP Specification: https://spec.modelcontextprotocol.io/
  */
 
-import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 interface MCPClientConfig {
@@ -129,7 +129,7 @@ class MCPClient {
       throw new Error(`SSE transport requires URL for ${config.name}`);
     }
 
-    const response = await Zotero.HTTP.request("GET", config.url, {
+    const _response = await Zotero.HTTP.request("GET", config.url, {
       responseType: "text",
       headers: {
         Accept: "text/event-stream",

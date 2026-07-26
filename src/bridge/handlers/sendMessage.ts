@@ -185,7 +185,7 @@ function appendMetadataWarnings(
 
 /** Handle sendMessage action */
 export async function handleSendMessage(ctx: BridgeContext, payload: any): Promise<void> {
-  const { content, sessionId: sid, attachments, options, customInstructions, agentId } = payload;
+  const { content, sessionId: sid, attachments, _options, customInstructions, agentId } = payload;
   const api = ctx.getApi();
   if (!api) return;
 

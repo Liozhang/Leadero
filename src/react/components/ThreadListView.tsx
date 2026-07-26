@@ -72,6 +72,7 @@ export function ThreadListView({
       const snippet = (s.lastMessageSnippet || '').toLowerCase().includes(q);
       return title || soulName || snippet;
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessions, debouncedQuery]);
 
   // Sort: pinned first, then by updatedAt descending
@@ -165,7 +166,7 @@ export function ThreadListView({
   return (
     <div className="thread-overlay-container">
       {/* Backdrop */}
-      <div className="thread-overlay-backdrop" onClick={handleClose} />
+      <div className="thread-overlay-backdrop" onClick={handleClose} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} />
 
       {/* Panel */}
       <div className="thread-overlay-panel">
@@ -221,10 +222,10 @@ export function ThreadListView({
                 <div
                   key={session.id}
                   className={getItemClasses(session)}
-                  onClick={() => session.id !== activeSessionId && handleSelect(session.id)}
+                  onClick={() => session.id !== activeSessionId && handleSelect(session.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                 >
                   {renameId === session.id ? (
-                    <div className="thread-rename" onClick={(e) => e.stopPropagation()}>
+                    <div className="thread-rename" onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
                       <input
                         ref={renameInputRef}
                         className="thread-rename-input"

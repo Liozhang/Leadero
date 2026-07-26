@@ -409,7 +409,7 @@ export function BrainConceptsTab(): React.ReactElement {
             >
               <div
                 className="leadero-brain-insights-close"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
                 <input
                   type="checkbox"
@@ -463,7 +463,7 @@ export function BrainConceptsTab(): React.ReactElement {
               </div>
               <div
                 className="leadero-brain-concept-actions"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
                 <Button
                   size="md"

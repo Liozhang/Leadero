@@ -155,7 +155,7 @@ class ReadingTimeTracker {
     event: string,
     type: string,
     ids: (string | number)[],
-    extraData: { [key: string]: any },
+    _extraData: { [key: string]: any },
   ): void {
     if (type !== "tab" || event !== "select") return;
     if (ids.length === 0) return;

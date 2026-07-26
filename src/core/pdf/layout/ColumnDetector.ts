@@ -14,7 +14,7 @@ import type { PdfTextBlock, BBox, ColumnLayout } from "../PdfIR";
 // ─── Configuration ───────────────────────────────────────────────────
 
 const GUTTER_REGION_RATIO = 0.2; // Middle 20% of page width
-const MIN_COLUMN_WIDTH_RATIO = 0.25; // Each column >= 25% of page width
+const _MIN_COLUMN_WIDTH_RATIO = 0.25; // Each column >= 25% of page width
 const MIN_GUTTER_WIDTH_PTS = 15; // Minimum gutter width in PDF points
 const CONFIDENCE_THRESHOLD = 0.5;
 const HISTOGRAM_BINS = 30;
@@ -99,7 +99,7 @@ function detectGutter(
 function groupByColumn(
   blocks: PdfTextBlock[],
   gutter: { startX: number; endX: number },
-  pageWidth: number,
+  _pageWidth: number,
 ): ColumnCandidate[] {
   const leftBlocks: PdfTextBlock[] = [];
   const rightBlocks: PdfTextBlock[] = [];

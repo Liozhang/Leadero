@@ -26,6 +26,7 @@ const handlers = {
     let embeddingAvailable = true;
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.question);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       embeddingAvailable = false;
     }
@@ -41,6 +42,7 @@ const handlers = {
     let stored: Awaited<ReturnType<typeof EmbeddingStore.getEmbeddingsForItems>> = [];
     try {
       stored = await EmbeddingStore.getEmbeddingsForItems(childIds, model);
+     
     } catch (e: any) {
       Zotero.debug(`[Leadero] synthesis getEmbeddingsForItems failed, falling back to keyword: ${e}`);
     }
@@ -107,6 +109,7 @@ const handlers = {
           }
         }
       } catch (e) {
+       
         Zotero.debug('[Leadero] synthesis: getAnnotations for item ' + itemId + ' failed: ' + e);
       }
     }

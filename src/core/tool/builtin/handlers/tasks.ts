@@ -177,7 +177,7 @@ const handlers = {
     }
   },
 
-  async taskStats(args: unknown): Promise<any> {
+  async taskStats(_args: unknown): Promise<any> {
     try {
       const { default: TaskManager } = await import("../../../task/TaskManager");
 

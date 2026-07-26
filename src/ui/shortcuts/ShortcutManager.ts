@@ -13,6 +13,7 @@ declare const Components: any;
 
 import chatWindowManager from "../chat/ChatWindowManager";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { registerShortcutManager } from "../../bridge/shortcutBridge";
 
 function logError(...args: any[]) {
   Zotero.debug(`[Leadero Shortcut] ${args.map(String).join(" ")}`, 1);
@@ -379,6 +380,7 @@ class ShortcutManager {
 }
 
 const shortcutManager = new ShortcutManager();
+registerShortcutManager(shortcutManager);
 
 export const defaultShortcuts: ShortcutConfig[] = [
   {

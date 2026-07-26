@@ -517,7 +517,7 @@ class NoteTemplateManager {
         aiKeywords: aiData.keywords,
         aiKeyPoints: [], // Not currently stored in aiData
       };
-    } catch (e) {
+    } catch (_e) {
       return {};
     }
   }

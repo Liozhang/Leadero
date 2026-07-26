@@ -6,7 +6,7 @@
  */
 
 import { getPrefDynamic } from "../../utils/prefs";
-import type { PDFFinderResult } from "./PDFFinder";
+import type { PDFFinderResult } from "./types";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 /**

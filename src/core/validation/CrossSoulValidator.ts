@@ -8,7 +8,7 @@
  * Integration point: research-task.ts review phase onPhaseComplete.
  */
 
-import type { ReviewResult } from './types';
+import type {} from './types';
 import { buildReviewMessage } from './reviewPrompt';
 import { parseReviewResult, reviewToWarnings } from './parseReview';
 import type { RunState } from '../pipeline/types';

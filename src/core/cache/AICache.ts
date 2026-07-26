@@ -191,7 +191,7 @@ class AICacheManager {
     if (this.persistentCache) {
       try {
         await this.persistentCache.set("leadero-ai-cache", key, entry);
-      } catch (e) {
+      } catch (_e) {
         // Silently fail if persistent cache is not available
       }
     }
@@ -404,6 +404,7 @@ class AICacheManager {
       // (lruNode has circular prev/next refs that would break JSON.stringify.)
       const cacheObj: Record<string, any> = {};
       for (const [key, entry] of this.cache.entries()) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { lruNode, ...serializable } = entry;
         cacheObj[key] = serializable;
       }
@@ -450,12 +451,12 @@ class AICacheManager {
 // ============================================================================
 
 export const CacheKeys = {
-  analysis: (itemID: number) => `ai:analysis:${itemID}`,
+  analysis: (itemID: number, model: string) => `ai:analysis:${itemID}:${model}`,
   embedding: (itemID: number, model: string) => `ai:embedding:${itemID}:${model}`,
-  summary: (itemID: number) => `ai:summary:${itemID}`,
-  keywords: (itemID: number) => `ai:keywords:${itemID}`,
+  summary: (itemID: number, model: string) => `ai:summary:${itemID}:${model}`,
+  keywords: (itemID: number, model: string) => `ai:keywords:${itemID}:${model}`,
   search: (query: string) => `ai:search:${btoa(unescape(encodeURIComponent(query)))}`,
-  related: (itemID: number) => `ai:related:${itemID}`,
+  related: (itemID: number, model: string) => `ai:related:${itemID}:${model}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
   odlMarkdown: (itemID: number) => `content:odl:${itemID}`,
   nativeMarkdown: (itemID: number) => `content:nativemd:${itemID}`,
@@ -465,21 +466,26 @@ export const CacheKeys = {
 export async function cacheAIAnalysis(
   itemID: number,
   result: AIAnalysisResult,
+  model: string,
   ttl?: number
 ): Promise<void> {
-  await cache.set(CacheKeys.analysis(itemID), result, ttl);
+  await cache.set(CacheKeys.analysis(itemID, model), result, ttl);
 }
 
-export async function getAIAnalysis(itemID: number): Promise<AIAnalysisResult | null> {
-  return await cache.get<AIAnalysisResult>(CacheKeys.analysis(itemID));
+export async function getAIAnalysis(
+  itemID: number,
+  model: string
+): Promise<AIAnalysisResult | null> {
+  return await cache.get<AIAnalysisResult>(CacheKeys.analysis(itemID, model));
 }
 
 export async function getOrComputeAIAnalysis(
   itemID: number,
   compute: () => Promise<AIAnalysisResult>,
+  model: string,
   ttl?: number
 ): Promise<AIAnalysisResult> {
-  return await cache.getOrCompute(CacheKeys.analysis(itemID), compute, ttl);
+  return await cache.getOrCompute(CacheKeys.analysis(itemID, model), compute, ttl);
 }
 
 export async function cacheEmbedding(
@@ -509,7 +515,7 @@ export async function storeEmbedding(
   model: string = 'text-embedding-3-small',
   ttl?: number
 ): Promise<void> {
-  const id = typeof key === 'number' ? `embedding:${key}` : `embedding:${key}`;
+  const _id = typeof key === 'number' ? `embedding:${key}` : `embedding:${key}`;
   const cacheKey = CacheKeys.embedding(
     typeof key === 'number' ? key : parseInt(key) || 0,
     model
@@ -602,15 +608,28 @@ export async function getFulltext(itemID: number): Promise<string | null> {
 }
 
 export async function invalidateItem(itemID: number): Promise<void> {
-  cache.delete(CacheKeys.analysis(itemID));
-  cache.delete(CacheKeys.summary(itemID));
-  cache.delete(CacheKeys.keywords(itemID));
-  cache.delete(CacheKeys.related(itemID));
+  // Old-format keys (model-less) — delete exact matches for backward compat.
+  cache.delete(`ai:analysis:${itemID}`);
+  cache.delete(`ai:summary:${itemID}`);
+  cache.delete(`ai:keywords:${itemID}`);
+  cache.delete(`ai:related:${itemID}`);
   cache.delete(CacheKeys.fulltext(itemID));
   cache.delete(CacheKeys.odlMarkdown(itemID));
   cache.delete(CacheKeys.nativeMarkdown(itemID));
   cache.delete(CacheKeys.paperStructure(itemID, "heading"));
   cache.delete(CacheKeys.paperStructure(itemID, "ai"));
+
+  // New-format keys (with model dimension) — delete all model variants.
+  for (const key of cache.cache.keys()) {
+    if (
+      key.startsWith(`ai:analysis:${itemID}:`) ||
+      key.startsWith(`ai:summary:${itemID}:`) ||
+      key.startsWith(`ai:keywords:${itemID}:`) ||
+      key.startsWith(`ai:related:${itemID}:`)
+    ) {
+      cache.delete(key);
+    }
+  }
 
   // Invalidate embeddings (multiple models)
   for (const key of cache.cache.keys()) {

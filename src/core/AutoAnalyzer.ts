@@ -103,7 +103,7 @@ class AutoAnalyzer {
     }
   }
 
-  private scheduleAnalysis(itemID: number, reason: string): void {
+  private scheduleAnalysis(itemID: number, _reason: string): void {
     this.pendingAnalyses.add(itemID);
     this.analysisQueue.add(itemID);
 
@@ -135,7 +135,7 @@ class AutoAnalyzer {
     this.isAnalysisProcessing = false;
   }
 
-  private async executeAnalysis(itemID: number, reason: string): Promise<void> {
+  private async executeAnalysis(itemID: number, _reason: string): Promise<void> {
     this.pendingAnalyses.delete(itemID);
     this.timers.delete(`analysis-${itemID}`);
 
@@ -170,7 +170,7 @@ class AutoAnalyzer {
       // AI concept extraction → store to memory (non-blocking)
       this.extractConceptsToMemory(itemID).catch(() => {});
 
-    } catch (e) {
+    } catch (_e) {
       setItemAIStatus(itemID, "error");
     }
   }

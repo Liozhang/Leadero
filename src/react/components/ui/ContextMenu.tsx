@@ -113,7 +113,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
   return (
     <>
-      <div className="leadero-context-overlay" onClick={onClose} />
+      <div className="leadero-context-overlay" onClick={onClose} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} />
       <div
         ref={menuRef}
         className="leadero-context-menu"

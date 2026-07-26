@@ -18,7 +18,7 @@ const HEADING_SIZE_RATIO = 1.2;
 /** Minimum font size for a block to be a heading candidate (absolute) */
 const MIN_HEADING_FONT_SIZE = 11;
 /** Text blocks per page needed for reliable body font size estimation */
-const MIN_BLOCKS_FOR_STATS = 4;
+const _MIN_BLOCKS_FOR_STATS = 4;
 
 // ─── Section heading patterns (multilingual) ─────────────────────────
 

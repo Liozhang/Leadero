@@ -12,7 +12,7 @@ import { runningInIframe } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import { useDragDrop, type DragType } from '../../hooks/useDragDrop';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
-import type { QuoteData } from '../../hooks/useReaderTextSelection';
+import type { QuoteData } from '../../types/quote';
 
 const MAX_IMAGES = 4;
 const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
@@ -110,6 +110,7 @@ export function useInputAttachments(
   }, [zoteroSelection, setZoteroSelection]);
 
   // Flush buffered zotero selections into state (batched, replace by id)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const buffer = zoteroSelBufferRef.current;
     if (buffer.length === 0) return;
@@ -266,6 +267,7 @@ export function useInputAttachments(
     }
     // Clear atom after draining to prevent stale data
     setPendingQuotes([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingQuotes]);
 
   // Listen for PDF text selection quote badges

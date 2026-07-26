@@ -73,7 +73,7 @@ async function getTableColumns(tableName: string): Promise<string[]> {
  * Parse column aliases from a SELECT column list.
  * Handles: `col1, col2`, `COUNT(*) as cnt`, `expr AS alias`.
  */
-function parseSelectColumns(colPart: string): string[] {
+function _parseSelectColumns(colPart: string): string[] {
   return colPart.split(',').map(c => {
     const trimmed = c.trim();
     const asMatch = trimmed.match(/(?:\bAS\s+)?(\w+)\s*$/i);

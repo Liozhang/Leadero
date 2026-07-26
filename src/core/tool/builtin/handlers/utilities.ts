@@ -3,20 +3,20 @@
 import { getString } from "../../../../utils/locale";
 import { getPrefDynamic } from "../../../../utils/prefs";
 import modelRouter from "../../../ai/ModelRouter";
-import { executeTool } from "../registry";
 import ConfigManager from "../../../../utils/config/ConfigManager";
 import { ClipboardManager } from "../../../utils/ClipboardManager";
 import { truncate } from "../../../../utils/truncate";
+import languageHandlers from "../handlers/language";
 
 const handlers = {
-  async clipboardRead(args: { format?: "plain" | "html" }): Promise<any> {
+  async clipboardRead(_args: { format?: "plain" | "html" }): Promise<any> {
     const clipboard = ClipboardManager.getInstance();
 
     if (!clipboard?.isReady()) {
       // Lazy initialization if not ready
       try {
         await clipboard.initialize();
-      } catch (error) {
+      } catch (_error) {
         return {
           success: false,
           error: "clipboard-init-failed",
@@ -95,7 +95,7 @@ const handlers = {
       ? (getString(`language-${sourceLanguage}` as any) || sourceLanguage)
       : getString("language-auto");
 
-    const targetLangDesc = executeTool.getLanguageName(targetLanguage);
+    const targetLangDesc = languageHandlers.getLanguageName(targetLanguage);
 
     const systemPrompt = `Translate the following text from ${sourceLangDesc} to ${targetLangDesc}. Output ONLY the translated text.`;
 

@@ -169,6 +169,7 @@ async function onShutdown(): Promise<void> {
       unregisterStyleSheet(win);
     }
   } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+   
 
   _globalThis.addon.data.dialog?.window?.close();
   _globalThis.addon.data.alive = false;

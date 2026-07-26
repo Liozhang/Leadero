@@ -73,6 +73,17 @@ export interface RenderOptions {
    * and passes the same buffer across pages.
    */
   cjkFontBytes?: ArrayBuffer | Uint8Array;
+  /**
+   * Original source PDF bytes — when provided, the renderer LOADS the source PDF
+   * and overlays the translation on the matching page (drawn over white masks that
+   * cover the original text). This preserves ALL original vector content (figures,
+   * charts, table grid lines, backgrounds) at full fidelity — no rasterization.
+   * When omitted, falls back to the white-page mode (text only, figures lost).
+   *
+   * `sourcePageIndex` (0-indexed) selects which page of the source to overlay.
+   */
+  sourcePdfBytes?: ArrayBuffer | Uint8Array;
+  sourcePageIndex?: number;
 }
 
 export interface RenderResult {
@@ -83,6 +94,9 @@ export interface RenderResult {
     paragraphsRendered: number;
     formulasDropped: number;
     overflowed: number;
+    /** Raster images composited back onto the page (ODL path only). */
+    imagesRendered: number;
+    imagesDropped: number;
   };
 }
 
@@ -106,7 +120,14 @@ export async function renderLayoutPreserving(
   const { targetLanguage, pageWidth, pageHeight } = options;
   const lineHeight = LANG_LINEHEIGHT_MAP[targetLanguage.toLowerCase()] ?? 1.1;
 
-  const pdfDoc = await PDFDocument.create();
+  // Document creation: when sourcePdfBytes is provided, LOAD the original PDF so
+  // the translated page overlays the source — preserving all vector content
+  // (figures, charts, table lines, backgrounds) at full fidelity. Otherwise fall
+  // back to creating a fresh white-page document (text + composited images only).
+  const overlayMode = !!options.sourcePdfBytes;
+  const pdfDoc = overlayMode
+    ? await PDFDocument.load(options.sourcePdfBytes as any)
+    : await PDFDocument.create();
 
   // Font selection: prefer the injected CJK font (covers full glyph range, so the
   // sanitizeForFont fallback below becomes a no-op). Fall back to Standard Helvetica
@@ -130,8 +151,22 @@ export async function renderLayoutPreserving(
     font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   }
 
-  const page = pdfDoc.addPage([pageWidth, pageHeight]);
-  const stats = { paragraphsRendered: 0, formulasDropped: 0, overflowed: 0 };
+  // In overlay mode, pick the matching source page; otherwise create a fresh page.
+  let page: ReturnType<PDFDocument["addPage"]>;
+  if (overlayMode) {
+    const pages = pdfDoc.getPages();
+    const idx = Math.min(options.sourcePageIndex ?? 0, pages.length - 1);
+    page = pages[idx];
+  } else {
+    page = pdfDoc.addPage([pageWidth, pageHeight]);
+  }
+  const stats = {
+    paragraphsRendered: 0,
+    formulasDropped: 0,
+    overflowed: 0,
+    imagesRendered: 0,
+    imagesDropped: 0,
+  };
 
   for (
     let i = 0;
@@ -149,8 +184,144 @@ export async function renderLayoutPreserving(
     text = stripped.text;
     if (!text.trim()) continue;
 
+    // In overlay mode, cover the original text with a white rectangle so the
+    // source text doesn't bleed through under the translation. In white-page
+    // mode the page is already blank — no mask needed.
+    if (overlayMode) {
+      page.drawRectangle({
+        x: p.x0 - 1,
+        y: page.getHeight() - p.y1 - 1,
+        width: (p.x1 - p.x0) + 2,
+        height: (p.y1 - p.y0) + 2,
+        color: rgb(1, 1, 1),
+      });
+    }
+
     renderParagraph(page, font, p, text, lineHeight, useCJK, stats);
     stats.paragraphsRendered++;
+  }
+
+  // Composite raster images back onto the page (white-page mode only). In overlay
+  // mode the original images are already in the source PDF — skip to avoid
+  // double-drawing and wasted embed work.
+  if (!overlayMode && assembly.images && assembly.images.length > 0) {
+    for (const img of assembly.images) {
+      try {
+        const embedded = await embedDataUri(pdfDoc, img.dataUri);
+        if (!embedded) {
+          stats.imagesDropped++;
+          continue;
+        }
+        page.drawImage(embedded, {
+          x: img.bbox.x,
+          y: img.bbox.y,
+          width: img.bbox.width,
+          height: img.bbox.height,
+        });
+        stats.imagesRendered++;
+      } catch {
+        // Bad data URI / unsupported format — degrade gracefully, keep going.
+        stats.imagesDropped++;
+      }
+    }
+  }
+
+  const bytes = await pdfDoc.save();
+  return { bytes, stats };
+}
+
+// ─── Overlay mode: translate all pages in one source document ─────────
+
+/**
+ * Overlay-mode batch renderer: LOADS the source PDF once, overlays translated
+ * text on every page (white masks over original text + translated text drawn on
+ * top), preserving ALL original vector content (figures, charts, table lines,
+ * backgrounds) at full fidelity. Saves once → returns the complete document.
+ *
+ * This is the high-fidelity path: no rasterization, text stays selectable,
+ * output size ≈ source size. Use this when sourcePdfBytes is available;
+ * fall back to per-page renderLayoutPreserving (white-page mode) otherwise.
+ *
+ * @param assemblies Per-page geometry + texts (from odlAnalysisToAssembly).
+ * @param translatedSets Per-page translated text arrays, aligned with assemblies.
+ */
+export async function renderOverlayTranslated(
+  sourcePdfBytes: ArrayBuffer | Uint8Array,
+  assemblies: AssemblyResult[],
+  translatedSets: string[][],
+  options: {
+    targetLanguage: string;
+    cjkFontBytes?: ArrayBuffer | Uint8Array;
+  },
+): Promise<{ bytes: Uint8Array; stats: RenderResult["stats"] }> {
+  const lineHeight =
+    LANG_LINEHEIGHT_MAP[options.targetLanguage.toLowerCase()] ?? 1.1;
+
+  // Normalize to a clean Uint8Array (handles ArrayBuffer, byteOffset views,
+  // and cross-realm typed arrays that confuse pdf-lib's type checks).
+  const cleanBytes =
+    sourcePdfBytes instanceof Uint8Array
+      ? sourcePdfBytes.byteOffset === 0 &&
+        sourcePdfBytes.byteLength === sourcePdfBytes.buffer.byteLength
+        ? sourcePdfBytes
+        : sourcePdfBytes.slice()
+      : new Uint8Array(sourcePdfBytes);
+  const pdfDoc = await PDFDocument.load(cleanBytes);
+
+  let font: PDFFont;
+  let useCJK = false;
+  if (options.cjkFontBytes) {
+    pdfDoc.registerFontkit(fontkit);
+    try {
+      font = await pdfDoc.embedFont(options.cjkFontBytes as any, {
+        subset: true,
+      });
+      useCJK = true;
+    } catch {
+      font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    }
+  } else {
+    font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  }
+
+  const pages = pdfDoc.getPages();
+  const stats = {
+    paragraphsRendered: 0,
+    formulasDropped: 0,
+    overflowed: 0,
+    imagesRendered: 0,
+    imagesDropped: 0,
+  };
+
+  for (let i = 0; i < assemblies.length && i < pages.length; i++) {
+    const assembly = assemblies[i];
+    const translated = translatedSets[i] ?? [];
+    const page = pages[i];
+
+    for (
+      let j = 0;
+      j < assembly.paragraphs.length && j < translated.length;
+      j++
+    ) {
+      const p = assembly.paragraphs[j];
+      let text = translated[j];
+      if (!text) continue;
+      const stripped = stripFormulaPlaceholders(text);
+      if (stripped.dropped > 0) stats.formulasDropped += stripped.dropped;
+      text = stripped.text;
+      if (!text.trim()) continue;
+
+      // White mask over the original text so it doesn't bleed through.
+      page.drawRectangle({
+        x: p.x0 - 1,
+        y: page.getHeight() - p.y1 - 1,
+        width: p.x1 - p.x0 + 2,
+        height: p.y1 - p.y0 + 2,
+        color: rgb(1, 1, 1),
+      });
+      renderParagraph(page, font, p, text, lineHeight, useCJK, stats);
+      stats.paragraphsRendered++;
+    }
   }
 
   const bytes = await pdfDoc.save();
@@ -260,6 +431,31 @@ function stripFormulaPlaceholders(text: string): {
     text: text.replace(re, "").trim(),
     dropped: matches ? matches.length : 0,
   };
+}
+
+/**
+ * Embed a `data:image/...;base64,...` URI into the pdf document, picking the
+ * right embedder by MIME. Returns null on an unparseable/unsupported URI so the
+ * caller can count it as dropped without aborting the whole page render.
+ *
+ * pdf-lib only exposes `embedPng` and `embedJpg`; other formats (gif/webp/svg)
+ * are not supported and fall through to null.
+ */
+async function embedDataUri(
+  pdfDoc: PDFDocument,
+  dataUri: string,
+): Promise<ReturnType<PDFDocument["embedPng"]> | null> {
+  const match = dataUri.match(/^data:image\/([a-z+]+);base64,(.+)$/i);
+  if (!match) return null;
+  const [, mimeRaw, b64] = match;
+  const mime = mimeRaw.toLowerCase();
+  // atob is available in both Zotero's chrome realm (window) and Node test env.
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  if (mime === "png") return await pdfDoc.embedPng(bytes);
+  if (mime === "jpeg" || mime === "jpg") return await pdfDoc.embedJpg(bytes);
+  return null;
 }
 
 /**

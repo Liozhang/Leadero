@@ -13,7 +13,7 @@
  */
 
 import type { PdfPageAnalysis, RawTextItem } from "./PdfIR";
-import type { PdfTextBlock } from "./PdfIR";
+import type {} from "./PdfIR";
 import { classifyBlock } from "./layout/SectionDetector";
 import { analyzePdf } from "./PdfAnalyzerPipeline";
 import { getPref } from "../../utils/prefs";

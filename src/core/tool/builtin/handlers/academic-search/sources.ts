@@ -257,6 +257,7 @@ export async function searchOpenAlex(args: {
       source: "openalex",
       articles,
     };
+   
   } catch (e: any) {
     return { error: `OpenAlex search failed: ${e.message}`, total: 0, articles: [], source: "openalex" };
   }
@@ -291,6 +292,7 @@ export async function searchOpenAlexByAuthor(args: {
 
     const articles = results.map((work: any) => mapOpenAlexWork(work));
     return { articles, total: data.meta?.count || results.length, source: "openalex" };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (e: any) {
     return { articles: [], total: 0, source: "openalex" };
   }
@@ -325,6 +327,7 @@ export async function searchOpenAlexWorksByInstitution(args: {
 
     const articles = results.map((work: any) => mapOpenAlexWork(work));
     return { articles, total: data.meta?.count || results.length, source: "openalex" };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (e: any) {
     return { articles: [], total: 0, source: "openalex" };
   }
@@ -418,6 +421,7 @@ export async function searchArxiv(args: { query: string; maxResults?: number; au
       source: "arxiv",
       articles,
     };
+   
   } catch (e: any) {
     return { error: `arXiv search failed: ${e.message}`, total: 0, articles: [], source: "arxiv" };
   }
@@ -492,6 +496,7 @@ export async function searchBiorxiv(args: { query: string; maxResults?: number }
       source: "biorxiv",
       articles,
     };
+   
   } catch (e: any) {
     return { error: `bioRxiv search failed: ${e.message}`, total: 0, articles: [], source: "biorxiv" };
   }
@@ -581,6 +586,7 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
         source: "core",
         articles,
       };
+     
     } catch (e: any) {
       lastError = e.message;
     }
@@ -653,6 +659,7 @@ export async function searchEuropePMC(args: { query: string; maxResults?: number
       source: "europe-pmc",
       articles,
     };
+   
   } catch (e: any) {
     return { error: `Europe PMC search failed: ${e.message}`, total: 0, articles: [], source: "europe-pmc" };
   }
@@ -715,6 +722,7 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
     }));
 
     return { total: docs.length, returned: articles.length, source: "dimensions", articles };
+   
   } catch (e: any) {
     return { error: `Dimensions search failed: ${e.message}`, total: 0, articles: [], source: "dimensions" };
   }
@@ -841,6 +849,7 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
       source: "pubmed",
       articles,
     };
+   
   } catch (e: any) {
     return { error: `PubMed search failed: ${e.message}`, total: 0, articles: [], source: "pubmed" };
   }
@@ -901,6 +910,7 @@ export async function searchGithub(query: string, year?: string, limit?: number)
       source: "github",
       articles,
     };
+   
   } catch (e: any) {
     return { error: toErrorMessage(e, "GitHub search failed"), total: 0, source: "github", articles: [] };
   }
@@ -1043,6 +1053,7 @@ export async function searchOpenAlexSources(args: {
       source: 'openalex',
       journals,
     };
+   
   } catch (e: any) {
     return { total: 0, returned: 0, source: 'openalex', journals: [], error: `OpenAlex /sources failed: ${e.message}` };
   }

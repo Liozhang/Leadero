@@ -56,9 +56,9 @@ export function AttachmentPreview({
         <div key={`img-${i}`} className="attachment-chip image-chip">
           <img src={img.dataUrl} alt={img.name} className="attachment-thumb" />
           {onRemoveImage && (
-            <span className="attachment-remove" onClick={() => onRemoveImage(i)}>
+            <button type="button" className="attachment-remove" onClick={() => onRemoveImage(i)}>
               <CloseIcon size={ICON.xs} />
-            </span>
+            </button>
           )}
         </div>
       ))}
@@ -66,9 +66,9 @@ export function AttachmentPreview({
         <div key={`item-${item.id}`} className="attachment-chip item-chip">
           <span className="attachment-item-title">{item.title}</span>
           {onRemoveItem && (
-            <span className="attachment-remove" onClick={() => onRemoveItem(item.id)}>
+            <button type="button" className="attachment-remove" onClick={() => onRemoveItem(item.id)}>
               <CloseIcon size={ICON.xs} />
-            </span>
+            </button>
           )}
         </div>
       ))}
@@ -85,9 +85,9 @@ export function AttachmentPreview({
             </span>
           )}
           {onRemoveFile && (
-            <span className="attachment-remove" onClick={() => onRemoveFile(i)}>
+            <button type="button" className="attachment-remove" onClick={() => onRemoveFile(i)}>
               <CloseIcon size={ICON.xs} />
-            </span>
+            </button>
           )}
         </div>
       ))}

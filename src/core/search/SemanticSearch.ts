@@ -7,7 +7,7 @@
  * @module core/search/SemanticSearch
  */
 
-import EmbeddingsManager, { type SimilarItem } from '../ai/EmbeddingsManager';
+import EmbeddingsManager from '../ai/EmbeddingsManager';
 import { truncate } from '../../utils/truncate';
 import EmbeddingStore from './EmbeddingStore';
 import PdfChunkStore from './PdfChunkStore';

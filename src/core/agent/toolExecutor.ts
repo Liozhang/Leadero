@@ -1,4 +1,4 @@
-import type { AgentEngine } from "./AgentEngine";
+import type { IAgentEngine } from "./agentTypes";
 import progressTracker from "../progress/ProgressTracker";
 import permissionManager, { PermissionManager } from "../security/PermissionManager";
 import { ToolManager } from "../tool/ToolManager";
@@ -40,7 +40,7 @@ function truncateToolResult(result: string, toolName: string): string {
  * of waiting for the entire batch to complete.
  */
 export async function runToolCallsConcurrently(
-  engine: AgentEngine,
+  engine: IAgentEngine,
   toolCalls: Array<{ id: string; name: string; arguments: string }>,
   concurrency: number,
   execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any; _subTimeline?: any }>,

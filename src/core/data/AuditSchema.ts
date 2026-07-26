@@ -21,7 +21,7 @@ export default createSchema({
     const snapOk = await tableExists("leadero_datasource_snapshots");
     return !(logOk && snapOk);
   },
-  up: (from, to) => {
+  up: (from, _to) => {
     const steps: (() => Promise<unknown>)[] = [];
     if (from < 1) {
       steps.push(

@@ -17,19 +17,7 @@ import { queryWileyTDM } from "./WileyTDMClient";
 import type { CustomPDFSource } from "../../types/pdf";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 import { sleep } from "../../utils/sleep";
-
-export interface PDFFinderResult {
-  url: string;
-  source: string;
-  headers?: Record<string, string>;
-}
-
-export interface FindPDFOptions {
-  doi?: string;
-  arxivId?: string;
-  title?: string;
-  includeSciHub?: boolean; // default: true
-}
+import type { PDFFinderResult, FindPDFOptions } from "./types";
 
 /**
  * Verify a URL actually serves a PDF.
@@ -571,4 +559,4 @@ class PDFFinder {
 const pdfFinder = new PDFFinder();
 
 export default pdfFinder;
-export { PDFFinder };
+export { PDFFinder, type PDFFinderResult, type FindPDFOptions };

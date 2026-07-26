@@ -7,10 +7,10 @@
  */
 import { BaseWindowBridge } from '../../bridge/BaseWindowBridge';
 import { cancelPendingHealthCheck } from '../../bridge/hubPrefWriter';
+import { getShortcutManager } from '../../bridge/shortcutBridge';
 import { runFullLibraryBuild } from '../../core/search/runFullLibraryBuild';
 import { buildLeaderoAPI } from '../../bridge/LeaderoAPI';
 import {
-  extractSessionReport,
   toResearchSessionSummary,
 } from '../../core/pipeline/sessionAdapters';
 import type { TrackedItem } from '../../core/tracking/types';
@@ -1407,12 +1407,15 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             }
             case 'shortcuts.list': {
-              const mod = await import('../../ui/shortcuts/ShortcutManager');
-              // 防御性：如果主窗口尚未 registerDefaultShortcuts（早开 Hub 场景），补注册一次（幂等）。
-              if (typeof mod.registerDefaultShortcuts === 'function') {
-                mod.registerDefaultShortcuts();
+              const shortcutManager = getShortcutManager();
+              if (!shortcutManager) {
+                result = [];
+                break;
               }
-              const shortcutManager = mod.default;
+              // 防御性：如果主窗口尚未 registerDefaultShortcuts（早开 Hub 场景），补注册一次（幂等）。
+              if (typeof shortcutManager.registerDefaultShortcuts === 'function') {
+                shortcutManager.registerDefaultShortcuts();
+              }
               result = shortcutManager.getAllShortcuts()
                 .filter((s: any) => s.customizable)
                 .map((s: any) => ({

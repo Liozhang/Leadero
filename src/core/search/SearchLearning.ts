@@ -6,7 +6,7 @@
  * discovery of new search terms from high-quality papers.
  */
 
-import type { FusionPaper } from "./SearchPipeline";
+import type { FusionPaper } from "./searchTypes";
 import MemoryStore from "../memory/MemoryStore";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { parseJsonFromMarkdown } from "../../utils/json";
@@ -268,7 +268,7 @@ ${Array.from(this.getHighQualityDomains().entries())
       for (const entry of toKeep) {
         const key = `${KEY_PREFIX}${entry.query}`;
         const id = `${SOUL_ID}:${key}`;
-        const now = Date.now();
+        const _now = Date.now();
 
         const existing = await MemoryStore.getByKey(SOUL_ID, key, TIER);
         if (existing) {

@@ -299,7 +299,7 @@ function extractAuthors(text: string): string | undefined {
 function extractSource(text: string): string | undefined {
   // Remove leading reference number
   const cleaned = stripRefNumber(text).trim();
-  const cjkClass = "[A-Z\u4e00-\u9fff]";
+  const _cjkClass = "[A-Z\u4e00-\u9fff]";
 
   // Pattern 0: Chinese references — "期刊名, 年份" or "期刊名, 年, 卷(期): 页码"
   const chineseJournal = cleaned.match(
@@ -386,7 +386,7 @@ function resplitLongLines(fullText: string): string[] {
  */
 export function extractReferences(
   fullText: string,
-  pageSeparator: string = "\n\n--- PAGE ---\n\n",
+  _pageSeparator: string = "\n\n--- PAGE ---\n\n",
 ): ExtractedReference[] {
   let lines = fullText.split("\n");
   let bibStart = findBibliographyStart(lines);

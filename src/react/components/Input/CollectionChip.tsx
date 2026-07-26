@@ -27,9 +27,9 @@ export function CollectionChip({ name, itemCount, onRemove }: CollectionChipProp
       </span>
       <span className="collection-chip-name">{name}</span>
       <span className="collection-chip-count">{countText}</span>
-      <span className="attachment-remove" onClick={onRemove}>
+      <button type="button" className="attachment-remove" onClick={onRemove}>
         <CloseIcon size={ICON.xs} />
-      </span>
+      </button>
     </div>
   );
 }

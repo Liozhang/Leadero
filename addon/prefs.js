@@ -99,6 +99,13 @@ pref("pdfParser.opendataloader.timeout", 300);
 pref("pdfParser.opendataloader.autoWatch", false);
 pref("pdfParser.opendataloader.useStructTree", false);
 
+// OpenDataLoader-driven split-view translation (separate gate from the parser:
+// the parser feeds AI analysis; this gate enables the translate→split menu).
+// When true, a "翻译并分屏 (OpenDataLoader)" item appears in the reader context
+// menu. Requires pdfParser.opendataloader.enabled + a configured translation
+// model + Java 11+. Default off until the user opts in.
+pref("opendataloader.translate.enabled", false);
+
 // Native PDF Parser (Built-in)
 pref("pdfParser.native.enabled", true);
 

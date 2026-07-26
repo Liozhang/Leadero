@@ -1,5 +1,4 @@
 import type { AIMessage } from "../../types/ai";
-import type { AgentEngine } from "./AgentEngine";
 import contextCompactor from "./ContextTruncator";
 import { buildCompactBoundary } from "./ContextTruncator";
 import { generateResearchSummary } from "./ConversationCompactor";
@@ -16,7 +15,7 @@ import { KEEP_RECENT_ROUNDS, MESSAGES_PER_ROUND } from "./constants";
  * Falls back to hard truncation (keep only recent messages) if AI summarization fails.
  */
 export async function emergencyCompact(
-  engine: AgentEngine,
+  iteration: number,
   messages: AIMessage[],
   question: string,
 ): Promise<AIMessage[] | null> {
@@ -32,7 +31,7 @@ export async function emergencyCompact(
   const summary = await summarizeConversation(question, oldMessages);
   if (summary) {
     // F2: Build compact boundary for emergency compress
-    const boundaryMeta = buildCompactBoundary(oldMessages, "emergency_compress", engine.getIteration());
+    const boundaryMeta = buildCompactBoundary(oldMessages, "emergency_compress", iteration);
 
     const compacted = [
       systemMsg,
@@ -54,7 +53,7 @@ export async function emergencyCompact(
   }
 
   // F2: Build compact boundary for hard truncation fallback
-  const fallbackBoundary = buildCompactBoundary(oldMessages, "emergency_compress", engine.getIteration());
+  const fallbackBoundary = buildCompactBoundary(oldMessages, "emergency_compress", iteration);
 
   // Fallback: hard truncation — keep only recent messages (better than failing)
   const fallback = [

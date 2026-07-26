@@ -146,7 +146,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
 
   return (
     <div className="item-picker-overlay">
-      <div className="item-picker-backdrop" onClick={onClose} />
+      <div className="item-picker-backdrop" onClick={onClose} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} />
       <div className="item-picker-panel" onKeyDown={handleKeyDown}>
         {/* Header */}
         <div className="item-picker-header">
@@ -185,7 +185,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
                 key={item.id}
                 className={`item-picker-item${isSelected ? ' selected' : ''}${isFocused ? ' focused' : ''}`}
                 data-picker-focused={isFocused}
-                onClick={() => toggleItem(item.id)}
+                onClick={() => toggleItem(item.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                 onMouseEnter={() => setFocusedIndex(i)}
               >
                 <span className={`item-picker-checkbox${isSelected ? ' checked' : ''}`}>

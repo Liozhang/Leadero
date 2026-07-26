@@ -8,7 +8,7 @@
  */
 
 import DuplicateAdapter from "../../zotero/duplicateAdapter";
-import type { DuplicateSet } from "../../../types/duplicates";
+import type {} from "../../../types/duplicates";
 import { getString } from "../../../utils/locale";
 
 type ToolResult = { success: boolean; data?: any; error?: string };

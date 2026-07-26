@@ -38,7 +38,7 @@ class ReadingScheduler {
 
       const suggestions = await this.rankWithAI(candidates, count);
       return suggestions;
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -144,7 +144,7 @@ class ReadingScheduler {
           relevanceScore: 0.5,
         }));
       }
-    } catch (e) {
+    } catch (_e) {
       return candidates.slice(0, count).map((c) => ({
         itemId: c.itemId,
         title: Zotero.Items.get(c.itemId)?.getField("title") || "Untitled",

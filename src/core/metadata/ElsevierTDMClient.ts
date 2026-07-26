@@ -7,7 +7,7 @@
  */
 
 import { getPrefDynamic } from "../../utils/prefs";
-import type { PDFFinderResult } from "./PDFFinder";
+import type { PDFFinderResult } from "./types";
 
 export async function queryElsevierTDM(doi: string): Promise<PDFFinderResult | null> {
   const key = getPrefDynamic("apis.elsevier.apiKey") as string;

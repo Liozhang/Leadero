@@ -42,7 +42,7 @@ class PendingRefStore {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const currentVersion =
+    const _currentVersion =
       (Zotero.Prefs.get(PREF_KEY, true) as number) ?? 0;
 
     try {

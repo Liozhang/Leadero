@@ -82,6 +82,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
     const readingTimeTracker = (await import("../core/reading/ReadingTimeTracker")).default;
     readingTimeTracker.destroyWindow(win);
   } catch (e) { Zotero.debug("[Leadero] ReadingTimeTracker window cleanup error: " + e); }
+   
   unregisterSidebar(win);
   unregisterReaderSections();
   unregisterToolbarButton(win);

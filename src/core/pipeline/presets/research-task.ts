@@ -51,8 +51,6 @@ import { truncate } from '../../../utils/truncate';
 import { writingHooks } from './research-task/writing-hooks';
 import { reviewHooks } from './research-task/review-hooks';
 import {
-  findBestDimensionMatch,
-  buildCitationUniverse,
   linkClaimsToEvidence,
   MAX_DIMENSIONS,
 } from './research-task/shared-helpers';
@@ -211,7 +209,7 @@ export const researchTaskPreset: PipelinePreset = {
         loop: {
           level: 'subtask' as const,
           maxIterations: 1,
-          shouldContinue: (draftOutput: string, _subTask: SubTaskDef, mutable: Record<string, any>) => {
+          shouldContinue: (draftOutput: string, _subTask: SubTaskDef, _mutable: Record<string, any>) => {
             if (draftOutput.length < 300) return true;
             if (!draftOutput.match(/\[\[itemId:\d+\]\]/)) return true;
             return false;

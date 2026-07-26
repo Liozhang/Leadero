@@ -216,6 +216,7 @@ export function useForceGraphInteraction<
     } else if (isPanning.current) {
       setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transform.k, nodesRef]);
 
   const handleMouseUp = useCallback(() => {

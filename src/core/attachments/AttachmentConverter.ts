@@ -185,7 +185,7 @@ class AttachmentConverter {
 
   private async convertManually(
     attachmentID: number,
-    options: ConversionOptions
+    _options: ConversionOptions
   ): Promise<ConversionResult> {
 
     const attachment = Zotero.Items.get(attachmentID);
@@ -275,7 +275,7 @@ class AttachmentConverter {
       }
 
       return embeddedIDs;
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -295,7 +295,7 @@ class AttachmentConverter {
           const size = await this.getFileSize(path);
           totalSize += size;
         }
-      } catch (e) {
+      } catch (_e) {
         // Skip files we can't access
       }
     }

@@ -7,8 +7,6 @@
  * @module core/tool/builtin/handlers/tracking
  */
 
-import { ChangeTracker } from '../../../tracking/ChangeTracker';
-import * as Store from '../../../tracking/TrackingStore';
 import type {
   TrackItemInput,
   ListTrackedItemsFilter,
@@ -74,6 +72,7 @@ export const trackingHandlers = {
         };
       }
 
+      const { ChangeTracker } = await import('../../../tracking/ChangeTracker');
       const track = await ChangeTracker.trackItem({
         itemId: args.itemId,
         mode: args.mode,
@@ -104,6 +103,7 @@ export const trackingHandlers = {
       return { success: false, error: 'itemId (number) is required' };
     }
     try {
+      const { ChangeTracker } = await import('../../../tracking/ChangeTracker');
       const removed = await ChangeTracker.untrackItem(args.itemId);
       return {
         success: true,
@@ -121,6 +121,7 @@ export const trackingHandlers = {
     args: ListTrackedItemsFilter = {},
   ): Promise<ToolResult> {
     try {
+      const Store = await import('../../../tracking/TrackingStore');
       const tracks = await Store.listAllTracks();
 
       // Apply mode filter.
@@ -194,6 +195,7 @@ export const trackingHandlers = {
     args: ListItemChangesFilter = {},
   ): Promise<ToolResult> {
     try {
+      const Store = await import('../../../tracking/TrackingStore');
       const events = await Store.listEvents({
         itemId: args.itemId,
         changeType: args.changeType,
@@ -229,6 +231,7 @@ export const trackingHandlers = {
       return { success: false, error: 'itemId (number) is required' };
     }
     try {
+      const { ChangeTracker } = await import('../../../tracking/ChangeTracker');
       const event = await ChangeTracker.checkItem(args.itemId, {
         manual: true,
       });

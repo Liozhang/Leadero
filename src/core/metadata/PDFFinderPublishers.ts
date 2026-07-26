@@ -1,4 +1,4 @@
-import { verifyPdfUrl, type PDFFinderResult } from "./PDFFinder";
+import { verifyPdfUrl, type PDFFinderResult } from "./types";
 
 export type PublisherAccess = "oa_only" | "mixed" | "subscription_only";
 

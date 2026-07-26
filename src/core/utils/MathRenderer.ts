@@ -47,7 +47,7 @@ export class MathRenderer {
       // Option A: Import from node_modules (bundled)
       this.katex = await import("katex");
       this.isInitialized = true;
-    } catch (error) {
+    } catch (_error) {
       // Option B: Dynamic CDN load (fallback)
       await this.loadFromCDN();
       this.isInitialized = true;

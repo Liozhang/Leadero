@@ -229,7 +229,7 @@ class AgentEngine {
       resetIdleTimer();
 
       // === Feature-based provider selection ===
-      const mode: AgentMode = input.mode || "agent";
+      const _mode: AgentMode = input.mode || "agent";
       const feature: AIFeature = "agent";
       const modelId = ConfigManager.getModelForFeature(feature);
       const registry = AIProviderRegistry;
@@ -497,7 +497,7 @@ class AgentEngine {
               status: "executing",
               lastError: `Context overflow — compressing (attempt ${this.emergencyCompactCount}/${AgentEngine.MAX_EMERGENCY_COMPACTS})`,
             });
-            const compacted = await emergencyCompact(this, messages, input.message);
+            const compacted = await emergencyCompact(this.getIteration(), messages, input.message);
             if (compacted) {
               messages = compacted;
               continue;
@@ -626,7 +626,7 @@ class AgentEngine {
         // Track per-tool completions for real-time progress updates
         const iterationThinking = (response.content || response.reasoning || undefined);
         const completedTools: Array<{ name: string; arguments: any; success: boolean; result: string }> = [];
-        const totalToolCount = response.toolCalls.length;
+        const _totalToolCount = response.toolCalls.length;
 
         const toolResults = await runToolCallsConcurrently(
           this,
@@ -1031,7 +1031,7 @@ class AgentEngine {
   private triggerSessionReflection(
     sessionId: string,
     messages: AIMessage[],
-    actions: AgentAction[],
+    _actions: AgentAction[],
   ): void {
     if (this.pendingSessionReflection) return;
     this.pendingSessionReflection = true;

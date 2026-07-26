@@ -22,13 +22,13 @@ import AgentSessionManager from "../core/agent/AgentSessionManager";
 import providerHealthChecker from "../core/search/ProviderHealthChecker";
 import mcpClient from "../core/mcp/MCPClient";
 import { MCPManager } from "../core/mcp/MCPManager";
-import FulltextSearch from "../core/search/FulltextSearch";
+import _FulltextSearch from "../core/search/FulltextSearch";
 import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
-import pdfRecognizer from "../core/pdf/PDFRecognizer";
-import readerStateManager from "../core/reader/ReaderState";
-import attachmentConverter from "../core/attachments/AttachmentConverter";
-import citeManager from "../core/citation/CiteManager";
+import _pdfRecognizer from "../core/pdf/PDFRecognizer";
+import _readerStateManager from "../core/reader/ReaderState";
+import _attachmentConverter from "../core/attachments/AttachmentConverter";
+import _citeManager from "../core/citation/CiteManager";
 import agentRouter from "../core/routing/AgentRouter";
 import cronScheduler from "../core/cron/CronScheduler";
 import { registerPrefs, registerNotifier } from "../modules/basic";
@@ -38,16 +38,17 @@ import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
 import { zoteroPdfRasterizer, disposeRasterizer } from "../core/pdf/translation/ZoteroPdfRasterizer";
 import { DocLayoutOnnxDetector } from "../core/pdf/layout/DocLayoutOnnxDetector";
-import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu, registerPdf2zhMenu } from "../core/pdf/splitview/splitViewFactory";
+import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu, registerOpenDataLoaderMenu } from "../core/pdf/splitview/splitViewFactory";
 import { orchestrateSplitTranslate, registerSplitTranslateMenu } from "../core/pdf/translation/splitTranslateOrchestrator";
 import { translateAndSplitWithPdf2zh } from "../core/pdf/translation/pdf2zhAdapter";
+import { translateAndSplitWithOpenDataLoader } from "../core/pdf/translation/opendataloaderSplitAdapter";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
 import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import ProtocolStore from "../core/protocol/ProtocolStore";
 import PipelineStore from "../core/protocol/PipelineStore";
 import { getPref, getPrefDynamic } from "../utils/prefs";
-import { entityTracker } from "../core/entityTracking";
+import {} from "../core/entityTracking";
 
 export async function servicesInit(): Promise<void> {
 
@@ -68,7 +69,7 @@ export async function servicesInit(): Promise<void> {
   }
 
   // AppState is initialized automatically on import
-  const initialState = appStateManager.app.getState();
+  const _initialState = appStateManager.app.getState();
 
   // === Phase 1: Independent DB + store initialization (parallel) ===
   const phase1Names = [
@@ -381,6 +382,7 @@ export async function servicesInit(): Promise<void> {
         );
       }
     } catch (e) { Zotero.debug("[Leadero] Bealls data import failed: " + e); }
+     
   })();
 
   // 1.0.1 Background: detect stale facts (fire-and-forget)
@@ -392,6 +394,7 @@ export async function servicesInit(): Promise<void> {
         Zotero.debug(`[Leadero] DriftDetector: ${result.markedStale} facts marked stale`);
       }
     } catch (e) { Zotero.debug("[Leadero] DriftDetector startup failed: " + e); }
+     
   })();
 
   // 1.1.1 Background: extract missing session summaries (fire-and-forget)
@@ -403,6 +406,7 @@ export async function servicesInit(): Promise<void> {
         Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
       }
     } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
+     
   })();
 
   // 1.0.2 Background: prune audit log + snapshots (fire-and-forget)
@@ -415,6 +419,7 @@ export async function servicesInit(): Promise<void> {
         Zotero.debug(`[Leadero] Audit cleanup: ${sp.deleted} snapshots, ${ap.deleted} log entries pruned`);
       }
     } catch (e) { Zotero.debug("[Leadero] Audit cleanup failed: " + e); }
+     
   })();
 
   // 1.1.2 Background: initialize Brain triggers (fire-and-forget)
@@ -423,6 +428,7 @@ export async function servicesInit(): Promise<void> {
       const { default: brainTriggers } = await import("../core/brain/BrainTriggers");
       await brainTriggers.initialize();
     } catch (e) { Zotero.debug("[Leadero] BrainTriggers startup failed: " + e); }
+     
   })();
 
   // 2. AI Providers are now dynamically managed via ConfigManager
@@ -616,6 +622,7 @@ export async function servicesInit(): Promise<void> {
   (_globalThis as any).addon.splitTranslate = {
     orchestrateSplitTranslate,
     translateAndSplitWithPdf2zh,
+    translateAndSplitWithOpenDataLoader,
     getPythonEnvManager: async () => {
       const m = await import("../core/pdf/pdf2zh/PythonEnvManager");
       return m.default;
@@ -627,9 +634,20 @@ export async function servicesInit(): Promise<void> {
   // here rather than in per-window onMainWindowLoad.
   try {
     registerSplitViewMenu();
-    registerSplitTranslateMenu();
-    // pdf2zh menu: register separately so users see it when pdf2zh.enabled
-    registerPdf2zhMenu();
+    // ORT/DocLayout-YOLO path (registerSplitTranslateMenu) is DISABLED — it
+    // depends on onnxruntime-web which cannot load in Zotero's SpiderMonkey
+    // (architectural blocker, unresolved). The OpenDataLoader overlay path now
+    // replaces it. To re-enable: uncomment the line below.
+    // registerSplitTranslateMenu();
+    // OpenDataLoader path: the DEFAULT translation path (no ORT, no Python,
+    // no external runtime beyond Java + the Leadero-configured model).
+    registerOpenDataLoaderMenu();
+    // pdf2zh menu registration DISABLED — the ODL path now replaces pdf2zh as
+    // the split-view translation implementation. The pdf2zh source
+    // (PythonEnvManager/Pdf2zhRunner/pdf2zhAdapter) is retained in the tree as
+    // a recoverable fallback but no longer wired to any user-visible entry.
+    // To re-enable: uncomment the line below.
+    // registerPdf2zhMenu();
   } catch (e) {
     Zotero.debug("[Leadero] split-view menu registration failed: " + e);
   }

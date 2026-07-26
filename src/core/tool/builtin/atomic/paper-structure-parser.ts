@@ -173,7 +173,7 @@ function heuristicSplit(markdown: string, totalPages: number): PaperSection[] {
   const lines = markdown.split("\n");
   const totalChars = markdown.length;
   const totalWords = markdown.split(/\s+/).filter(Boolean).length;
-  const wordsPerPage = Math.max(1, Math.round(totalWords / totalPages));
+  const _wordsPerPage = Math.max(1, Math.round(totalWords / totalPages));
 
   // Heuristic: first ~5% is abstract, last ~15% is references, rest split evenly
   const abstractEnd = Math.min(Math.round(totalWords * 0.05), 500);

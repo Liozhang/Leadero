@@ -766,7 +766,7 @@ if (!this.languageModel) {
       };
       this.recordTokenUsage(request, objResult.usage);
       return objResult;
-    } catch (error: any) {
+    } catch (_error: any) {
       // Fallback: even with structuredOutputs=true, the API might reject it.
       return this.generateObjectViaPrompt(request, schema);
     }
@@ -805,7 +805,7 @@ if (!this.languageModel) {
     try {
       const jsonSchema = zodToJsonSchema(schema, { $refStrategy: "none" });
       // Strip $schema meta-key for brevity
-      const { $schema, ...clean } = jsonSchema as any;
+      const { $schema: _, ...clean } = jsonSchema as any;
       schemaDescription = JSON.stringify(clean, null, 2);
     } catch {
       schemaDescription = "object";
@@ -1171,7 +1171,7 @@ class AIProviderRegistry {
    * Clear all provider caches (used for cleanup on exit)
    */
   clearAll(): void {
-    for (const [id, provider] of this.providers) {
+    for (const [_id, provider] of this.providers) {
       try {
         if (typeof (provider as any).destroy === "function") {
           (provider as any).destroy();

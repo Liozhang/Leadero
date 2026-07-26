@@ -386,7 +386,7 @@ function cellsToTables(cells: CellBBox[]): CellBBox[][] {
  * Create virtual horizontal edges from text row alignment.
  * Each row of text produces a top-edge and bottom-edge.
  */
-function wordsToEdgesH(
+function _wordsToEdgesH(
   blocks: PdfTextBlock[],
   minBlocks: number = MIN_BLOCKS_HORIZONTAL,
 ): Edge[] {
@@ -420,7 +420,7 @@ function wordsToEdgesH(
  * Create virtual vertical edges from text column alignment.
  * Looks at left-edge, right-edge, and center alignment.
  */
-function wordsToEdgesV(
+function _wordsToEdgesV(
   blocks: PdfTextBlock[],
   minBlocks: number = MIN_BLOCKS_VERTICAL,
 ): Edge[] {

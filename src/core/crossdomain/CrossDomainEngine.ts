@@ -10,7 +10,7 @@
  */
 
 import { CrossDomainSession, PipelineProgress, ConceptAbstraction,
-         CrossDomainCandidate, ReasoningStep, AnalysisError } from '../../types/crossdomain';
+         CrossDomainCandidate, ReasoningStep } from '../../types/crossdomain';
 import { ConceptAbstractor } from './ConceptAbstractor';
 import { CrossDomainMatcher, MatchingResult } from './CrossDomainMatcher';
 import { MigrationAssessor } from './MigrationAssessor';
@@ -359,7 +359,7 @@ ${reportSummary}
         structureType: parsed.structureType || 'custom',
         constraints: Array.isArray(parsed.constraints) ? parsed.constraints : [],
       };
-    } catch (e) {
+    } catch (_e) {
       // Fallback: return empty abstraction
       return { problemStatement: '', conceptTags: [], structureType: 'custom', constraints: [] };
     }
@@ -372,7 +372,7 @@ ${reportSummary}
       if (!jsonMatch) throw new Error('No JSON array found in response');
       const candidates = JSON.parse(jsonMatch[0]) as CrossDomainCandidate[];
       return { candidates: candidates.slice(0, 5), reasoningChain: [] };
-    } catch (e) {
+    } catch (_e) {
       return { candidates: [], reasoningChain: [] };
     }
   }
@@ -397,7 +397,7 @@ ${reportSummary}
           feasibilitySummary: a?.feasibilitySummary || '未评估',
         };
       });
-    } catch (e) {
+    } catch (_e) {
       return candidates.map(c => ({ ...c, assessmentNotes: '评估失败', feasibilitySummary: '评估失败' }));
     }
   }

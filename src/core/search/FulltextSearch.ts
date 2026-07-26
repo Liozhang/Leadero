@@ -100,7 +100,7 @@ class FulltextSearch {
       }
 
       return results.slice(0, maxResults);
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -194,7 +194,7 @@ class FulltextSearch {
       }
 
       return results;
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -206,7 +206,7 @@ class FulltextSearch {
       if (!attId) return null;
       const result = await getPdfFullText(attId, null);
       return result?.text || null;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -215,7 +215,7 @@ class FulltextSearch {
     try {
       const content = await this.getItemContent(itemID);
       return !!content;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }

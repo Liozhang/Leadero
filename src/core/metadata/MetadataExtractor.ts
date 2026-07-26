@@ -557,7 +557,7 @@ class MetadataExtractor {
 
       await item.saveTx();
       return item.id;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -596,7 +596,7 @@ class MetadataExtractor {
 
       await item.saveTx();
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }

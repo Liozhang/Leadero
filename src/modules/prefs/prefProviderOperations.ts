@@ -2,7 +2,7 @@ import { getString } from "../../utils/locale";
 import ConfigManager from "../../utils/config/ConfigManager";
 import type { ProviderConfig, ModelConfig, AdapterType } from "../../types/provider";
 import { generateProviderId, generateModelId, PRESET_PROVIDERS } from "../../types/provider";
-import { clearTestStatus, createXUL, showConnectionResultGeneric, migrateFeatureAssignments, NULL_WIN } from "./prefUtils";
+import { clearTestStatus, showConnectionResultGeneric, migrateFeatureAssignments, NULL_WIN } from "./prefUtils";
 import { ALL_FEATURES } from "./prefProviderConstants";
 import { providerModelState } from "./prefProviderState";
 import { updateAuthSectionVisibility } from "./prefProviderAuth";

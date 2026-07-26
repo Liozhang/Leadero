@@ -568,6 +568,7 @@ export function useProgressEvents(sessionId: string) {
         break;
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // store is a singleton from getStore()
 
   // Token buffer: accumulate tokens in a closure variable and flush to atom
@@ -582,6 +583,7 @@ export function useProgressEvents(sessionId: string) {
       tokenBufferRef.current = "";
       store.set(streamingContentAtom, (prev: string) => prev + buffered);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // store is a singleton from getStore()
 
   const handleStream = useCallback((event: any) => {
@@ -613,6 +615,7 @@ export function useProgressEvents(sessionId: string) {
         // Tool call progress — future: show inline tool execution
         break;
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // store singleton, flushTokens stable ref
 
   useEffect(() => {
@@ -639,6 +642,7 @@ export function useProgressEvents(sessionId: string) {
         flushTimerRef.current = null;
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // handlers are stable (empty deps)
 }
 

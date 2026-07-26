@@ -140,7 +140,7 @@ function parseDocxXml(xml: string): string {
     const doc = parser.parseFromString(xml, "application/xml");
 
     // Collect all <w:t> text nodes (Office Open XML text elements)
-    const textNodes = doc.getElementsByTagName("w:t");
+    const _textNodes = doc.getElementsByTagName("w:t");
     const paragraphs: string[] = [];
     let currentPara: string[] = [];
 

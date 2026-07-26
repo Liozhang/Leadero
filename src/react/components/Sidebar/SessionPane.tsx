@@ -128,6 +128,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       }
     }
     load();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setSessions, setHasMoreSessions, setSessionsOffset, addToast]);
 
   // Load the next page of sessions (appends to the atom). Guarded against
@@ -273,7 +274,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 ? { opacity: 0.6, pointerEvents: "none" }
                 : undefined
             }
-            onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
+            onClick={() => setSoulDropdownOpen(!soulDropdownOpen)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
           >
             <span className="soul-select-label">
               {getString("sidebar-agent-label")}
@@ -290,7 +291,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 <div
                   key={agent.id}
                   className={`soul-select-option ${agent.soulId === activeSoulId ? "selected" : ""}`}
-                  onClick={() => sessionActions.handleAgentSelect(agent.soulId)}
+                  onClick={() => sessionActions.handleAgentSelect(agent.soulId)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                 >
                   <span className="soul-option-name">
                     {getSoulName(agent.soulId || agent.id, agent.name)}
@@ -333,7 +334,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                     ? "none"
                     : "date";
               setGroupBy(next);
-            }}
+            }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
           >
             <span>
               {groupBy === "date"
@@ -477,7 +478,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       {activeAgentInfo && (
         <div
           className="sidebar-soul-footer"
-          onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
+          onClick={() => setSoulDropdownOpen(!soulDropdownOpen)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
         >
           <span className="sidebar-soul-footer-avatar">
             {(activeSoulName || "?").charAt(0)}

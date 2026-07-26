@@ -19,6 +19,16 @@ export interface OpenDataLoaderPdfConfig {
   readingOrder: string;
   useStructTree: boolean;
   timeout: number; // seconds
+  /**
+   * Image output mode passed to the jar's `--image-output` flag.
+   *   - "off": no images
+   *   - "embedded": base64 data URIs inline in JSON (required for the
+   *     translate→split pipeline to composite figures back onto the page)
+   *   - "external": file references (default; not useful in-process)
+   * Default "off" — the pure heuristic engine emits no image elements anyway,
+   * so this only matters when a hybrid AI backend is configured.
+   */
+  imageOutput: "off" | "embedded" | "external";
 }
 
 export interface OpenDataLoaderPdfParseOptions {
@@ -26,6 +36,13 @@ export interface OpenDataLoaderPdfParseOptions {
   endPage?: number;
   format?: "markdown" | "json";
   signal?: AbortSignal;
+  /**
+   * Override the configured `--image-output` mode for this call. When omitted,
+   * the pref-derived default (pdfParser.opendataloader.returnImages) is used.
+   * The translate→split pipeline passes "embedded" so figures are composited
+   * back onto the translated page regardless of the parser's global setting.
+   */
+  imageOutput?: "off" | "embedded" | "external";
 }
 
 export interface OpenDataLoaderPdfParseResult {
@@ -70,6 +87,12 @@ function loadConfig(): OpenDataLoaderPdfConfig {
     useStructTree:
       (getPref("pdfParser.opendataloader.useStructTree") as boolean) ?? false,
     timeout: (getPref("pdfParser.opendataloader.timeout") as number) ?? 300,
+    // returnImages pref now drives the jar's --image-output flag. When true,
+    // emit base64 data URIs inline (so the JSON adapter can pick them up into
+    // PdfChartArea.imageDataUri for downstream rendering).
+    imageOutput: (getPref("pdfParser.opendataloader.returnImages") as boolean)
+      ? "embedded"
+      : "off",
   };
 }
 
@@ -631,6 +654,13 @@ async function runOpenDataLoader(
       config.readingOrder,
       "--table-method",
       config.tableMethod,
+      // Control raster image embedding. "embedded" puts base64 data URIs in the
+      // JSON so the translate pipeline can composite figures back; "off" skips
+      // them (the default — the heuristic engine emits no image elements).
+      "--image-output",
+      // Caller can override the pref-derived default (e.g. the translate
+      // pipeline always wants "embedded" so figures are recovered).
+      options?.imageOutput ?? config.imageOutput,
     ];
 
     if (config.useStructTree) {

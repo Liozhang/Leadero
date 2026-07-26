@@ -111,7 +111,7 @@ class SoulManager {
           Zotero.debug("[Leadero] Soul JSON parse error: " + e);
         }
       }
-    } catch (e) {
+    } catch (_e) {
       // Table might not exist yet, that's OK
     }
   }

@@ -100,7 +100,7 @@ function detectFromTextBlocks(
     else confidence = 0.5;
 
     // Determine if display or inline
-    const isDisplay = block.bbox.width > 200 || block.fontSize > 14;
+    const _isDisplay = block.bbox.width > 200 || block.fontSize > 14;
 
     candidates.push({
       text: block.text,

@@ -89,7 +89,7 @@ class CollectionIndexer {
               abstractText,
               "abstract",
             );
-          } catch (e) {
+          } catch (_e) {
             errors++;
           }
         }
@@ -118,7 +118,7 @@ class CollectionIndexer {
 
                 const annId = annotation.id;
                 // Use composite key for annotation embeddings
-                const embedId = `ann_${annId}`;
+                const _embedId = `ann_${annId}`;
                 const existing = await EmbeddingStore.getEmbedding(
                   annId,
                   EmbeddingsManager.getModelInfo().name,
@@ -134,17 +134,17 @@ class CollectionIndexer {
                   annotationText,
                   "annotation",
                 );
-              } catch (e) {
+              } catch (_e) {
                 errors++;
               }
             }
-          } catch (e) {
+          } catch (_e) {
             errors++;
           }
         }
 
         processed++;
-      } catch (e) {
+      } catch (_e) {
         errors++;
       }
 

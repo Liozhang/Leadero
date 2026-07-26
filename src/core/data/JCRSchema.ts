@@ -17,7 +17,7 @@ export default createSchema({
   // Self-heal: if pref claims migrated but table is missing, force re-creation.
   // This protects against DB reset / manual DROP / profile pref/DB desync.
   selfHeal: async () => !(await tableExists("leadero_impact_factors")),
-  up: (from, to) => {
+  up: (from, _to) => {
     const steps: (() => Promise<unknown>)[] = [];
     if (from < 1) {
       steps.push(

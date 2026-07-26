@@ -16,7 +16,7 @@ export const reviewHooks = {
   buildMessage: (ctx: PhaseContext, _subTask?: SubTaskDef): string => {
     const { config, phaseOutputs, subTaskOutputs, evidenceManifest, mutable } = ctx;
     const outline = phaseOutputs["outline"] || "";
-    const writingOutputs = subTaskOutputs["section-writing"] || {};
+    const _writingOutputs = subTaskOutputs["section-writing"] || {};
     const draftNoteIds = (mutable._sectionDraftNoteIds || []) as number[];
 
     const parts: string[] = [

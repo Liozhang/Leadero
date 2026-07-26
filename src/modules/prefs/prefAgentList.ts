@@ -6,7 +6,6 @@ import { getString } from "../../utils/locale";
 import { createXUL } from "./prefUtils";
 import * as AgentStore from "../../core/routing/AgentStore";
 import { getCurrentAgentId, setCurrentAgentId } from "./prefAgentState";
-import { handleCloneAgent, handleDeleteAgent } from "./prefAgentActions";
 
 // ==================== Level Helpers ====================
 
@@ -63,7 +62,12 @@ export function toggleSection(doc: Document, sectionEl: HTMLElement) {
 
 // ==================== Agent List ====================
 
-export async function renderAgentList(doc: Document) {
+export interface AgentListHandlers {
+  handleCloneAgent?: (doc: Document, agentId: string) => Promise<void>;
+  handleDeleteAgent?: (doc: Document, agentId: string) => Promise<void>;
+}
+
+export async function renderAgentList(doc: Document, handlers?: AgentListHandlers) {
   const list = doc.getElementById("leadero-agent-list");
   if (!list) return;
 
@@ -131,9 +135,11 @@ export async function renderAgentList(doc: Document) {
     if (level !== "system") {
       cloneSpan.textContent = "\u2398";
       cloneSpan.className = "list-row-clone";
-      cloneSpan.addEventListener("click", (e: Event) => {
+      cloneSpan.addEventListener("click", async (e: Event) => {
         e.stopPropagation();
-        handleCloneAgent(doc, agent.id);
+        if (handlers?.handleCloneAgent) {
+          await handlers.handleCloneAgent(doc, agent.id);
+        }
       });
     }
     cloneSpan.style.cssText = "width: 30px; text-align: center;";
@@ -143,9 +149,11 @@ export async function renderAgentList(doc: Document) {
     if (level === "custom") {
       deleteSpan.textContent = "\u00d7";
       deleteSpan.className = "list-row-delete";
-      deleteSpan.addEventListener("click", (e: Event) => {
+      deleteSpan.addEventListener("click", async (e: Event) => {
         e.stopPropagation();
-        handleDeleteAgent(doc, agent.id);
+        if (handlers?.handleDeleteAgent) {
+          await handlers.handleDeleteAgent(doc, agent.id);
+        }
       });
     }
     deleteSpan.style.cssText = "width: 30px; text-align: center; flex-shrink: 0;";

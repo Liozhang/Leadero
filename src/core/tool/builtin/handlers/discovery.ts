@@ -53,6 +53,7 @@ const handlers = {
       }));
 
       return { success: true, results: formatted, totalFound: formatted.length };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       return { success: false, results: [], totalFound: 0 };
     }
@@ -80,6 +81,7 @@ const handlers = {
       );
       const summary = `Analyzed ${papers.length} results. Key findings:\n${summaries.join('\n\n')}`;
       return { success: true, summary, hintCount: papers.length };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       return { success: false, summary: '', hintCount: 0 };
     }
@@ -137,6 +139,7 @@ const handlers = {
       }
 
       return { success: true, entity };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -167,6 +170,7 @@ const handlers = {
         evidence: args.evidence,
       });
       return { success: true, relation };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -182,6 +186,7 @@ const handlers = {
       const { default: store } = await import("../../../discovery/DomainEntityStore");
       const results = await store.checkLibrary(args.entityNames, args.entityType as EntityType);
       return { success: true, results };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       return { success: false, results: [] };
     }
@@ -214,6 +219,7 @@ const handlers = {
         entityCounts,
         recentActivities: activities.items,
       };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -234,6 +240,7 @@ const handlers = {
         results = entities.filter(e => e.entity_type === args.entityType);
       }
       return { success: true, entities: results };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       return { success: false, entities: [] };
     }
@@ -262,6 +269,7 @@ const handlers = {
 
       await store.updateEntity(args.entityId, patch);
       return { success: true };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -301,6 +309,7 @@ const handlers = {
       });
 
       return { success: true, evidence };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -316,6 +325,7 @@ const handlers = {
       const { suggestMerges } = await import("../../../discovery/EntityMerger");
       const candidates = await suggestMerges(args.domainId, args.minSimilarity || 0.6);
       return { success: true, candidates };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -342,6 +352,7 @@ const handlers = {
         relatedEntityIds: args.relatedEntityIds || [],
       });
       return { success: true, activity };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -374,6 +385,7 @@ const handlers = {
         await registry.mergeAndSave(domainId, [proposal]);
       }
       return { success: true, dimension: proposal };
+     
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }

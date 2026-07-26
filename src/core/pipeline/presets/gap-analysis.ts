@@ -177,7 +177,7 @@ const reportHooks: PhaseHooks = {
     const { phaseOutputs } = ctx;
     const validationOutput = phaseOutputs["online-validation"] || "";
     const crossAnalysis = phaseOutputs["cross-analysis"] || "";
-    const methodMap = phaseOutputs["method-map"] || "";
+    const _methodMap = phaseOutputs["method-map"] || "";
 
     const parts = ["Generate a structured research gap analysis report."];
     if (crossAnalysis) {

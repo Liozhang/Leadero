@@ -422,7 +422,9 @@ export function unregisterSplitViewMenu(): void {
 /**
  * Register a "Translate & Split (pdf2zh)" item in the reader's context menu.
  * This drives the pdf2zh (Python subprocess) translation path — appears only
- * when pdf2zh.enabled pref is true.
+ * when pdf2zh.enabled pref is true. Retained as a high-fidelity fallback to the
+ * OpenDataLoader path (pdf2zh injects content streams into the original PDF,
+ * preserving figures, while ODL renders text on fresh pages).
  */
 export function registerPdf2zhMenu(): void {
   const Reader = (Zotero as any).Reader;
@@ -439,7 +441,7 @@ export function registerPdf2zhMenu(): void {
         if (!getPrefDynamic("pdf2zh.enabled")) return;
 
         append({
-          label: "Translate & Split (pdf2zh)",
+          label: "Translate & Split (pdf2zh, 高保真备选)",
           onCommand: async () => {
             const sourceItemID: number = reader?.itemID;
             if (!sourceItemID) return;
@@ -464,6 +466,7 @@ export function registerPdf2zhMenu(): void {
                     /* best-effort */
                   }
                 },
+                openSplitView,
               });
 
               try {
@@ -493,6 +496,126 @@ export function registerPdf2zhMenu(): void {
     );
   } catch (e) {
     Zotero.debug("[Leadero pdf2zh] menu registration error: " + e);
+  }
+}
+
+/**
+ * Convert raw OpenDataLoader translation error messages to user-friendly Chinese.
+ * Distinct from friendlyPdf2zhError because the failure modes differ (JVM vs
+ * Python, no subprocess exit codes).
+ */
+function friendlyOdlError(msg: string): string {
+  const m = msg.toLowerCase();
+  if (
+    m.includes("java") ||
+    m.includes("jvm") ||
+    m.includes("需要安装 java")
+  )
+    return (
+      "需要安装 Java 11+ 才能使用 OpenDataLoader 翻译。\n" +
+      "请从 https://adoptium.net 下载安装后重试，或在设置中启用 pdf2zh 备选方案。"
+    );
+  if (m.includes("jar") || m.includes("opendataloader-pdf-cli"))
+    return "OpenDataLoader 解析组件缺失（jar 文件未找到）。请重新安装插件。";
+  if (
+    m.includes("网络") ||
+    m.includes("network") ||
+    m.includes("timeout") ||
+    m.includes("连接")
+  )
+    return (
+      "翻译服务网络错误：" +
+      msg.slice(0, 100) +
+      "\n请检查网络连接或 AI 模型配置。"
+    );
+  if (m.includes("翻译未配置") || m.includes("未配置"))
+    return "未配置翻译模型。请在 Leadero 设置 → AI 模型 中为「翻译」功能选择一个模型。";
+  if (m.includes("解析未返回") || m.includes("未提取到任何文本"))
+    return msg + "\n（该 PDF 可能是扫描件或纯图片，OpenDataLoader 无法解析）";
+  if (msg.length > 200) return msg.slice(0, 200) + "…";
+  return msg;
+}
+
+/**
+ * Register a "Translate & Split (OpenDataLoader)" item in the reader's context
+ * menu. This is the DEFAULT translation path (no ORT dependency, no Python —
+ * only needs Java + the Leadero-configured translation model). Appears only
+ * when opendataloader.translate.enabled pref is true.
+ */
+export function registerOpenDataLoaderMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.registerEventListener !== "function") return;
+  const pluginID = (globalThis as any).addon?.data?.config?.addonID;
+
+  try {
+    Reader.registerEventListener(
+      "createViewContextMenu",
+      (event: any) => {
+        const { reader, append } = event;
+        if (!append) return;
+        // Gate: only show when the ODL translation feature is enabled.
+        if (!getPrefDynamic("opendataloader.translate.enabled")) return;
+
+        append({
+          label: "翻译并分屏 (OpenDataLoader)",
+          onCommand: async () => {
+            const sourceItemID: number = reader?.itemID;
+            if (!sourceItemID) return;
+            const sourceItem = (Zotero as any).Items.get(sourceItemID);
+            if (!sourceItem) return;
+
+            let progress: any = null;
+            try {
+              progress = new (Zotero as any).ProgressWindow();
+              progress.changeHeadline("Leadero: OpenDataLoader 翻译中…");
+              progress.addDescription("准备…");
+              progress.show();
+
+              const { translateAndSplitWithOpenDataLoader } = await import(
+                "../translation/opendataloaderSplitAdapter"
+              );
+              const result = await translateAndSplitWithOpenDataLoader({
+                sourceItem,
+                onProgress: (msg: string) => {
+                  try {
+                    progress.addDescription(msg);
+                  } catch {
+                    /* best-effort */
+                  }
+                },
+                openSplitView,
+              });
+
+              try {
+                progress.addDescription(
+                  `完成：已分屏打开（attachment ${result.translatedAttachmentId}）`,
+                );
+                progress.startCloseTimer?.(4000);
+              } catch {
+                /* ignore */
+              }
+            } catch (e: any) {
+              Zotero.debug("[Leadero odl] failed: " + e);
+              const rawMsg = e?.message || String(e);
+              const friendly = friendlyOdlError(rawMsg);
+              try {
+                progress?.addDescription("✗ " + friendly);
+                progress?.startCloseTimer?.(10000);
+              } catch {
+                /* ignore */
+              }
+              (Zotero as any).alert?.(
+                "翻译并分屏 (OpenDataLoader)",
+                friendly,
+              );
+            }
+          },
+        });
+      },
+      pluginID,
+    );
+  } catch (e) {
+    Zotero.debug("[Leadero odl] menu registration error: " + e);
   }
 }
 

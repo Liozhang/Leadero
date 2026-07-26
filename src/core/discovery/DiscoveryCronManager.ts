@@ -94,7 +94,7 @@ export class DiscoveryCronManager {
       const { default: domainManager } = await import('./DomainManager');
       try {
         await domainManager.setCronConfig(domainId, true, cronExpr);
-      } catch (cfgErr) {
+      } catch (_cfgErr) {
         try {
           const created = await DiscoveryCronManager.findDomainJob(domainId);
           if (created) await scheduler.removeJob(created.id);
@@ -106,6 +106,7 @@ export class DiscoveryCronManager {
       DiscoveryCronManager.ensureTickLoop();
 
       return job;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       return null;
     }
@@ -211,6 +212,7 @@ export class DiscoveryCronManager {
             Zotero.debug(`[Leadero] Reset stale mining status for ${domainId} (exceeded ${STALE_MINING_MS}ms)`);
             DiscoveryCronManager.pendingJobs.delete(domainId);
           } catch (e) {
+           
             Zotero.debug('[Leadero] DiscoveryCronManager: stale reset failed: ' + e);
           }
         }
@@ -265,6 +267,7 @@ export class DiscoveryCronManager {
           }
         });
       } catch (e) {
+       
         Zotero.debug(`[Leadero] cron mining trigger failed for ${domainId}: ${e}`);
         DiscoveryCronManager.pendingJobs.delete(domainId);
       }

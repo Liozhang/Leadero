@@ -1,7 +1,7 @@
 /** Extracted from ChatInput.tsx */
 import { useCallback } from 'react';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
-import type { QuoteData } from '../../hooks/useReaderTextSelection';
+import type { QuoteData } from '../../types/quote';
 import type { SendOptions } from '../../../types/chat';
 import type { ZoteroCollectionContext } from '../../atoms/chat';
 

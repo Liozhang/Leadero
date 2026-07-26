@@ -404,6 +404,7 @@ Output JSON format:
       factors,
       method: "ai",
     };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (e: any) {
     // Fallback to heuristic on AI failure
     return heuristicScorePaper(itemId);

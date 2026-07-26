@@ -27,7 +27,7 @@ const MENU_ITEMS: CollectionMenuItemDef[] = [
 
       try {
         const { default: CollectionIndexer } = await import("../core/search/CollectionIndexer");
-        const result = await CollectionIndexer.buildIndex(
+        const _result = await CollectionIndexer.buildIndex(
           collection.id,
           (current, total, fileName) => {
             if (handle.isCancelled()) return;

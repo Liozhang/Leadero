@@ -286,7 +286,7 @@ const handlers = {
       }
     } else if (specSource) {
       // Predefined template
-      const { loadFormatSpec, getCslStyleId } = await import("../../atomic/format-spec-loader");
+      const { loadFormatSpec } = await import("../../atomic/format-spec-loader");
       specText = (await loadFormatSpec(specSource)) || "";
       if (!specText) {
         return {

@@ -299,6 +299,7 @@ export function GraphPane({
   // reqIdRef 守卫保证若用户切走期间数据没变化也不会重复覆盖。
   useEffect(() => {
     if (isActive) void fetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
   // 节点列表变化后清空选中：旧 id 可能不在新图里，避免详情面板悬空。

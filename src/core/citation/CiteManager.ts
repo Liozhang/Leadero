@@ -90,7 +90,7 @@ class CiteManager {
       } finally {
         cslEngine.free();
       }
-    } catch (e) {
+    } catch (_e) {
       return this.formatCitationFallback(item, style);
     }
   }
@@ -178,7 +178,7 @@ class CiteManager {
         default:
           return this.formatAuthorDate(citationData);
       }
-    } catch (e) {
+    } catch (_e) {
       return "";
     }
   }
@@ -221,7 +221,7 @@ class CiteManager {
       this.stylesCacheTimestamp = Date.now();
 
       return this.stylesCache;
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -242,7 +242,7 @@ class CiteManager {
       }
 
       return ["html", "text"];
-    } catch (e) {
+    } catch (_e) {
       return ["html", "text"];
     }
   }
@@ -289,7 +289,7 @@ class CiteManager {
       }
 
       return false;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -314,7 +314,7 @@ class CiteManager {
       }
 
       return false;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -338,7 +338,7 @@ class CiteManager {
       }
 
       return false;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -373,7 +373,7 @@ class CiteManager {
       } finally {
         cslEngine.free();
       }
-    } catch (e) {
+    } catch (_e) {
       return this.formatCitationFallback(item, style);
     }
   }
@@ -532,7 +532,7 @@ class CiteManager {
       }
 
       return false;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -556,7 +556,7 @@ class CiteManager {
       }
 
       return false;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -727,7 +727,7 @@ class CiteManager {
         default: // APA
           return `${authors} (${year}). ${title}.`;
       }
-    } catch (e) {
+    } catch (_e) {
       return "";
     }
   }

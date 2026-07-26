@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { getString } from "../../utils/locale";
 import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
-import { PREFIX, NULL_WIN, clearTestStatus } from "./prefUtils";
+import { PREFIX, NULL_WIN } from "./prefUtils";
 import type { DownloadProgress } from "../../core/embedding/ModelDownloadManager";
 
 // ---------- Visibility & Status ----------
@@ -41,6 +41,7 @@ export async function refreshEmbeddingStatus(doc: Document) {
       statusEl.className = downloaded ? "connection-status success" : "connection-status";
     }
   } catch (e) { Zotero.debug("leadero: [embedding] check local model download status failed: " + (e ?? "")); }
+   
 }
 
 /** Sync Embedding Configuration UI to current prefs (for modal open). */
@@ -86,6 +87,7 @@ export function initEmbeddingConfigUI(doc: Document) {
           await PdfChunkStore.initialize();
           await PdfChunkStore.deleteChunksByModel(prevModel);
         } catch (e) { Zotero.debug("leadero: [embedding] delete chunks by old local model failed: " + (e ?? "")); }
+         
         if (messageEl) {
           messageEl.textContent = getString("pref-embedding-local-reindex-done");
           messageEl.className = "connection-message success";
@@ -137,6 +139,7 @@ export function initEmbeddingConfigUI(doc: Document) {
       const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
       populateFeatureConfigGrid(doc);
     } catch (e) { Zotero.debug("leadero: [embedding] refresh feature config grid after download failed: " + (e ?? "")); }
+     
   });
 
   // Delete button
@@ -163,6 +166,7 @@ export function initEmbeddingConfigUI(doc: Document) {
       const { populateFeatureConfigGrid } = require("./prefProviderFeatureConfig");
       populateFeatureConfigGrid(doc);
     } catch (e) { Zotero.debug("leadero: [embedding] refresh feature config grid after delete failed: " + (e ?? "")); }
+     
   });
 
   // Initial status refresh

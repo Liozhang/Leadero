@@ -1,6 +1,6 @@
 import { getString } from "../../utils/locale";
 import shortcutManager from "../../ui/shortcuts/ShortcutManager";
-import { PREFIX, createXUL, renderGroupedList } from "./prefUtils";
+import { PREFIX, renderGroupedList } from "./prefUtils";
 
 export function updateShortcutsUI(doc: Document) {
   const shortcutsList = doc.getElementById(`${PREFIX}-shortcuts-list`);

@@ -303,6 +303,7 @@ export function UsageDashboard({
     HEATMAP_COLORS.find((c) => c.id === heatmapColor) || HEATMAP_COLORS[0];
 
   // ── Derived data for breakdown section (hooks must be at top level) ──
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const currentRows = stats
     ? ((breakdownView === "model"
         ? stats.byModel

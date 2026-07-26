@@ -24,7 +24,7 @@ import domainManager from '../../discovery/DomainManager';
 import { buildIncrementalContext, syncToBrain } from '../../discovery/IncrementalAnalyzer';
 import dimensionRegistry from '../DimensionRegistry';
 import type { PipelinePreset, PipelineResult, RunState, PhaseHooks, PhaseContext, SubTaskDef } from '../types';
-import type { DimensionProposal } from '../types';
+import type {} from '../types';
 
 // ── Constants ──
 

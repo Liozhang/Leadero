@@ -111,9 +111,9 @@ function letterbox(
   const padW = (newW - resizedW) % stride;
   const padH = (newH - resizedH) % stride;
   const top = Math.floor(padH / 2);
-  const bottom = padH - top;
+  const _bottom = padH - top;
   const left = Math.floor(padW / 2);
-  const right = padW - left;
+  const _right = padW - left;
 
   const out = new Uint8Array(newH * newW * 3).fill(PAD_FILL);
   // Copy resized image into the padded canvas at (left, top) offset

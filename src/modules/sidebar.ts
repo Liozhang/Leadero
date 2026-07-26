@@ -352,7 +352,7 @@ function hideNativeChildren(win: Window, containerId: string, paneId: string): v
 }
 
 /** Restore display of only the Zotero-native children that were hidden, using saved values */
-function restoreNativeChildren(win: Window, containerId: string, paneId: string): void {
+function restoreNativeChildren(win: Window, containerId: string, _paneId: string): void {
   const container = win.document.getElementById(containerId);
   if (!container) return;
 

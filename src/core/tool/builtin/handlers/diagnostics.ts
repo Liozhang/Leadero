@@ -126,7 +126,6 @@ const handlers = {
 
   async smokeTestTools(_args: Record<string, never>): Promise<any> {
     const { builtinToolDefinitions } = await import("../definitions");
-    const { executeTool } = await import("../registry");
     const startTime = Date.now();
 
     const results: Array<{
@@ -149,7 +148,7 @@ const handlers = {
       }
 
       const args = buildSafeArgs(skill.parameters || []);
-      const handler = (executeTool as any)[skill.handler];
+      const handler = (this as any)[skill.handler];
 
       if (typeof handler !== "function") {
         results.push({
@@ -162,7 +161,7 @@ const handlers = {
 
       const t0 = Date.now();
       try {
-        const wrapped = withTimeout(handler.call(executeTool, args), TOOL_TIMEOUT_MS);
+        const wrapped = withTimeout(handler.call(this, args), TOOL_TIMEOUT_MS);
         const outcome = await wrapped;
         const duration = Date.now() - t0;
 

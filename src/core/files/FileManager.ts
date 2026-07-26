@@ -146,7 +146,7 @@ class FileManager {
       const file = this.pathToFile(filePath);
       if (!file) return false;
       return file.exists();
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -163,7 +163,7 @@ class FileManager {
       file.remove(false);
 
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -182,7 +182,7 @@ class FileManager {
 
       // If sync fails, return null (async would require different API usage)
       return null;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -200,7 +200,7 @@ class FileManager {
       }
 
       return item.getFilePath() || null;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -223,7 +223,7 @@ class FileManager {
         size: file.fileSize ?? 0,
         lastModified: file.lastModifiedTime ?? 0,
       };
-    } catch (e) {
+    } catch (_e) {
       return {
         path: filePath,
         exists: false,
@@ -243,7 +243,7 @@ class FileManager {
       dir.create((globalThis as any).Ci.nsIFile.DIRECTORY_TYPE, 0o755);
 
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -264,7 +264,7 @@ class FileManager {
       }
 
       return result;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -280,7 +280,7 @@ class FileManager {
       if (!result) return [];
       if (Array.isArray(result)) return result;
       return [result];
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -296,7 +296,7 @@ class FileManager {
         defaultName,
         filters || [FileFilters.Text, FileFilters.Markdown, FileFilters.JSON]
       );
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -305,7 +305,7 @@ class FileManager {
     try {
       const { selectFolder } = await import("../../utils/filePicker");
       return await selectFolder(title);
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -328,7 +328,7 @@ class FileManager {
         filePath: result,
         content,
       };
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -352,7 +352,7 @@ class FileManager {
       await this.putContentsAsync(result, content);
 
       return result;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -368,7 +368,7 @@ class FileManager {
 
     try {
       return JSON.parse(result.content) as T;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }

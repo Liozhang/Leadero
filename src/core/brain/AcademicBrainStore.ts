@@ -177,7 +177,7 @@ class AcademicBrainStore {
         [id],
       );
       return rows?.[0] ? this.rowToKnowledge(rows[0]) : null;
-    } catch (e) {
+    } catch (_e) {
       return null;
     }
   }
@@ -326,7 +326,7 @@ class AcademicBrainStore {
         page,
         pageSize,
       };
-    } catch (e) {
+    } catch (_e) {
       return { items: [], total: 0, page, pageSize };
     }
   }
@@ -435,7 +435,7 @@ class AcademicBrainStore {
         [id, id],
       );
       return (rows || []).map((r: any) => this.rowToRelation(r));
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -702,7 +702,7 @@ class AcademicBrainStore {
         [itemId, sourceType],
       );
       return (rows?.length ?? 0) > 0;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -1052,7 +1052,7 @@ class AcademicBrainStore {
         byLevel,
         byKnowledgeType,
       };
-    } catch (e) {
+    } catch (_e) {
       return {
         totalKnowledge: 0,
         totalRelations: 0,
@@ -1074,7 +1074,7 @@ class AcademicBrainStore {
         `SELECT DISTINCT domain FROM leadero_academic_knowledge WHERE domain IS NOT NULL ORDER BY domain`,
       );
       return (rows || []).map((r: any) => r.domain);
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -1088,7 +1088,7 @@ class AcademicBrainStore {
         [limit],
       );
       return (rows || []).map((r: any) => this.rowToKnowledge(r));
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -1153,7 +1153,7 @@ class AcademicBrainStore {
         )
         .join("\n");
       return header + body;
-    } catch (e) {
+    } catch (_e) {
       // Return empty CSV header on error instead of JSON '[]'
       return "id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n";
     }
@@ -1173,7 +1173,7 @@ class AcademicBrainStore {
         [Date.now() - olderThanDays * 24 * 60 * 60 * 1000],
       );
       return (result as any)?.changes ?? 0;
-    } catch (e) {
+    } catch (_e) {
       return 0;
     }
   }

@@ -100,11 +100,34 @@ export interface FormulaGroup {
 // ─── Assembly result (A-stage output) ─────────────────────────────────
 
 /**
+ * One raster image to be placed back onto the rendered page, at its original
+ * coordinates. Source: OpenDataLoader JSON `image`/`chart` elements whose
+ * `data` field carries a base64 data URI (only present when the jar is run
+ * with `--image-output embedded`).
+ *
+ * NOTE: with `--image-output embedded` (which the translate adapter forces),
+ * the ODL jar emits `image` elements with bbox + base64 data for every
+ * embedded raster figure. Vector charts are captured as text structure, not
+ * images, and are not recoverable as raster. The renderer treats a
+ * missing/empty `images` as "no images to place" (e.g. a text-only page).
+ */
+export interface PlacedImage {
+  /** Placement rectangle in PDF user space (origin bottom-left, y up, points). */
+  bbox: { x: number; y: number; width: number; height: number };
+  /** base64 data URI, e.g. `data:image/png;base64,iVBOR...`. */
+  dataUri: string;
+}
+
+/**
  * Output of paragraph assembly (converter.py A stage). The six parallel
  * structures mirror converter.py's sstk/pstk/var/varl/varf/vlen/lstk.
  *
  * Contract: `paragraphs[i]` and `texts[i]` describe the same paragraph.
  * `texts[i]` may contain `{vn}` placeholders indexing into `formulas`.
+ *
+ * `images` is an optional addition (used by the OpenDataLoader adapter path):
+ * the original converter.py/ORT pipeline never populates it. When present,
+ * the C-stage renderer composites each image onto the page at `bbox`.
  */
 export interface AssemblyResult {
   /** Paragraph texts, possibly containing `{vn}` formula placeholders. */
@@ -115,6 +138,8 @@ export interface AssemblyResult {
   formulas: FormulaGroup[];
   /** Global (non-formula) lines for re-rendering. */
   globalLines: LtLineLike[];
+  /** Optional raster images to composite onto the page (ODL path only). */
+  images?: PlacedImage[];
 }
 
 // ─── Layout classification array (converter.py high_level.py:134-159) ─

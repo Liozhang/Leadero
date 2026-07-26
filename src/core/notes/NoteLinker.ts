@@ -139,7 +139,7 @@ class NoteLinker {
       }
 
       return links.sort((a, b) => b.similarity - a.similarity).slice(0, maxResults);
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
@@ -169,7 +169,7 @@ class NoteLinker {
       await note2.saveTx();
 
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }

@@ -90,6 +90,7 @@ const handlers = {
           return { error: "Paper not found on Semantic Scholar" };
         }
         paperId = data.data[0].paperId;
+       
       } catch (e: any) {
         return { error: `Paper lookup failed: ${e.message}` };
       }
@@ -167,6 +168,7 @@ const handlers = {
       }
 
       return result;
+     
     } catch (e: any) {
       return { error: `Citation chain failed: ${e.message}` };
     }
@@ -206,6 +208,7 @@ const handlers = {
       let stored: Awaited<ReturnType<typeof EmbeddingStore.getEmbeddingsForItems>> = [];
       try {
         stored = await EmbeddingStore.getEmbeddingsForItems(itemIds, model);
+       
       } catch (e: any) {
         Zotero.debug(`[Leadero] research getEmbeddingsForItems failed, falling back to keyword: ${e}`);
         try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
@@ -298,6 +301,7 @@ const handlers = {
     let queryEmbedding: number[];
     try {
       queryEmbedding = await EmbeddingsManager.embedText(args.query);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);

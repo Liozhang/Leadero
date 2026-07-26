@@ -130,7 +130,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
           key={cmd.command}
           className={`slash-menu-item${i === focusedIndex ? " focused" : ""}`}
           data-focused={i === focusedIndex}
-          onClick={() => onSelect(cmd.command)}
+          onClick={() => onSelect(cmd.command)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
           onMouseEnter={() => {
             focusedRef.current = i;
             setFocusedIndex(i);

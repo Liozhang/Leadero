@@ -306,6 +306,7 @@ export function useSessionManager(
     return () => {
       unsub();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Derived: soul id → name lookup map. Must be the LAST hook call — all
@@ -612,7 +613,7 @@ export function useSessionManager(
           severity: "success",
         });
       }
-    } catch (e) {
+    } catch (_e) {
       getStore().set(addToastAtom, {
         message: getString("chat-error-save-note"),
         severity: "error",

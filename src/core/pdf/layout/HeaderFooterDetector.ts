@@ -165,7 +165,7 @@ export function detectHeadersAndFooters(
 
   // Step 3: Find groups that repeat enough
   const repeatedElements: RepeatedElement[] = [];
-  const blocksToRemove = new Set<PdfTextBlock>();
+  const _blocksToRemove = new Set<PdfTextBlock>();
 
   for (const group of groups.values()) {
     if (group.occurrences.length < minOccurrences) continue;

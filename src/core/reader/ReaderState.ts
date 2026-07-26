@@ -47,7 +47,7 @@ class ReaderStateManager {
 
       this.stateCache.set(readerInstanceID, newState);
       return true;
-    } catch (e) {
+    } catch (_e) {
       this.stateCache.set(readerInstanceID, updates as ExtendedTabInfo);
       return false;
     }
@@ -195,7 +195,7 @@ class ReaderStateManager {
       const state = JSON.parse(stateJSON) as ExtendedTabInfo;
       this.stateCache.set(readerInstanceID, state);
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }

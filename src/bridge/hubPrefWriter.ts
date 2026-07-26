@@ -19,6 +19,7 @@
 import { setPrefDynamic, getPrefDynamic } from "../utils/prefs";
 import ConfigManager from "../utils/config/ConfigManager";
 import { broadcastPrefChanged } from "./broadcastPrefChanged";
+import { getShortcutManager } from "./shortcutBridge";
 
 /** Provider/model 写入结果。 */
 export interface PrefWriteResult {
@@ -358,8 +359,7 @@ export async function updateShortcut(
   newKey: string,
 ): Promise<PrefWriteResult> {
   try {
-    const mod: any = await import("../ui/shortcuts/ShortcutManager");
-    const mgr = mod?.default;
+    const mgr = getShortcutManager();
     if (!mgr || typeof mgr.updateKey !== "function") {
       return { success: false, error: "ShortcutManager unavailable" };
     }
@@ -377,8 +377,7 @@ export async function updateShortcut(
  */
 export async function resetShortcut(id: string): Promise<PrefWriteResult> {
   try {
-    const mod: any = await import("../ui/shortcuts/ShortcutManager");
-    const mgr = mod?.default;
+    const mgr = getShortcutManager();
     if (!mgr || typeof mgr.resetToDefault !== "function") {
       return { success: false, error: "ShortcutManager unavailable" };
     }
@@ -396,8 +395,7 @@ export async function resetShortcut(id: string): Promise<PrefWriteResult> {
  */
 export async function resetAllShortcuts(): Promise<PrefWriteResult> {
   try {
-    const mod: any = await import("../ui/shortcuts/ShortcutManager");
-    const mgr = mod?.default;
+    const mgr = getShortcutManager();
     if (!mgr || typeof mgr.resetAllToDefaults !== "function") {
       return { success: false, error: "ShortcutManager unavailable" };
     }

@@ -6,7 +6,7 @@
  *   try { HTTP.request → JSON.parse → extract pdfURL → verifyPdfUrl } catch { return null }
  */
 
-import { verifyPdfUrl, type PDFFinderResult } from "./PDFFinder";
+import { verifyPdfUrl, type PDFFinderResult } from "./types";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 import { getPrefDynamic } from "../../utils/prefs";
 

@@ -140,7 +140,7 @@ class CitationNetwork {
       }));
 
       return { lineage, summary: result.content };
-    } catch (e) {
+    } catch (_e) {
       return { lineage: [], summary: "Analysis failed" };
     }
   }

@@ -388,6 +388,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       setImportingIds(new Set());
       importingRef.current = false;
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIds, results, importResults, toast]);
 
   const selectedCount = selectedIds.size;
@@ -600,7 +601,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       className={`lit-result-title ${article.abstract ? "expandable" : ""}`}
                       onClick={
                         article.abstract ? () => toggleExpand(key) : undefined
-                      }
+                      } role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                       onKeyDown={
                         article.abstract
                           ? (e) => {

@@ -212,7 +212,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
             paused: result.paused ?? false,
             rejected: result.rejected ? "rejected" : undefined,
           };
-        } catch (e) {
+        } catch (_e) {
           return {
             sessionId: "",
             report: null,

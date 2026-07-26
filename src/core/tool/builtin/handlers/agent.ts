@@ -15,9 +15,6 @@
  * tests can import the typed entry point directly.
  */
 
-import { getDefaultOrchestrator } from '../../../agent/AgentOrchestrator';
-import taskRegistry from '../../../agent/TaskRegistry';
-import agentRouter from '../../../routing/AgentRouter';
 import type { AgentConfig } from '../../../routing/types';
 import type { ToolExecutionResult } from '../../../../types/tool';
 import { toErrorMessage } from '../../../../utils/error';
@@ -51,7 +48,7 @@ export async function executeAgentTool(
   args: AgentToolArgs,
   context: AgentToolContext,
 ): Promise<ToolExecutionResult> {
-  const { description, prompt, subagent_type, system_prompt, tools, temperature } = args;
+  const { description, prompt, subagent_type, system_prompt } = args;
   const parentSessionId = context.sessionId ?? '__main__';
 
   if (!prompt || typeof prompt !== 'string') {
@@ -76,7 +73,7 @@ export async function executeAgentTool(
   // Resolve AgentConfig from args
   let agentConfig: AgentConfig;
   try {
-    agentConfig = resolveAgentConfig(args, context.soulId);
+    agentConfig = await resolveAgentConfig(args, context.soulId);
   } catch (e: unknown) {
     return {
       success: false,
@@ -86,6 +83,8 @@ export async function executeAgentTool(
     };
   }
 
+  const { getDefaultOrchestrator } = await import('../../../agent/AgentOrchestrator');
+  const { default: taskRegistry } = await import('../../../agent/TaskRegistry');
   const orchestrator = getDefaultOrchestrator(taskRegistry);
   const beforePending = orchestrator['queue'].pendingCount();
 
@@ -137,7 +136,8 @@ export async function executeAgentTool(
 }
 
 /** Convert LLM-supplied args into a fully-formed AgentConfig. */
-function resolveAgentConfig(args: AgentToolArgs, fallbackSoulId?: string): AgentConfig {
+async function resolveAgentConfig(args: AgentToolArgs, fallbackSoulId?: string): Promise<AgentConfig> {
+  const { default: agentRouter } = await import('../../../routing/AgentRouter');
   // Mode 1: preset reference
   if (args.subagent_type) {
     const preset = agentRouter.getAgent(args.subagent_type);

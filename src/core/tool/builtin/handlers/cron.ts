@@ -1,6 +1,5 @@
 /** Cron skill handlers — manage scheduled tasks. */
 
-import cronScheduler from "../../../cron/CronScheduler";
 import type { CronSchedule, CronPayload } from "../../../cron/types";
 
 /** Parse a human-friendly schedule string into CronSchedule */
@@ -25,6 +24,7 @@ const handlers = {
     id: string; name: string; enabled: boolean; schedule: string;
     nextRunAt?: number; lastRunAt?: number; lastStatus?: string;
   }> }> {
+    const { default: cronScheduler } = await import("../../../cron/CronScheduler");
     const jobs = await cronScheduler.listJobs();
     return {
       jobs: jobs.map(j => ({
@@ -44,6 +44,7 @@ const handlers = {
   async cronCreateJob(args: {
     name: string; schedule: string; message: string; enabled?: boolean;
   }): Promise<{ success: boolean; job?: { id: string; name: string } }> {
+    const { default: cronScheduler } = await import("../../../cron/CronScheduler");
     const scheduleParsed = parseSchedule(args.schedule);
     const payload: CronPayload = { kind: "agentTurn", message: args.message };
 
@@ -60,6 +61,7 @@ const handlers = {
   async cronUpdateJob(args: {
     id: string; name?: string; schedule?: string; message?: string; enabled?: boolean;
   }): Promise<{ success: boolean }> {
+    const { default: cronScheduler } = await import("../../../cron/CronScheduler");
     const patch: Record<string, any> = {};
     if (args.name !== undefined) patch.name = args.name;
     if (args.schedule !== undefined) patch.schedule = parseSchedule(args.schedule);
@@ -73,11 +75,13 @@ const handlers = {
   },
 
   async cronDeleteJob(args: { id: string }): Promise<{ success: boolean }> {
+    const { default: cronScheduler } = await import("../../../cron/CronScheduler");
     await cronScheduler.removeJob(args.id);
     return { success: true };
   },
 
   async cronRunJob(args: { id: string }): Promise<{ success: boolean; content?: string; error?: string; durationMs: number }> {
+    const { default: cronScheduler } = await import("../../../cron/CronScheduler");
     return await cronScheduler.runJob(args.id);
   },
 };

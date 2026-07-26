@@ -65,7 +65,7 @@ export interface IncrementalContext {
  * Gathers existing entity state, identifies gaps, and fetches new Brain concepts.
  */
 export async function buildIncrementalContext(domain: ResearchDomain): Promise<IncrementalContext> {
-  const config = JSON.parse(domain.config || '{}') || {};
+  const _config = JSON.parse(domain.config || '{}') || {};
   const lastMiningAt = domain.last_mining_at || domain.created_at;
   const daysSinceLastRun = Math.max(1, Math.floor((Date.now() - lastMiningAt) / (1000 * 60 * 60 * 24)));
 

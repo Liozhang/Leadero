@@ -13,7 +13,6 @@ import {
 } from "./prefs/prefEvents";
 import { initEmbeddingConfigUI } from "./prefs/prefEmbedding";
 import { bindPdfParserAndDiscoveryEvents } from "./prefs/prefPdfParser";
-import { bindPdf2zhEvents } from "./prefs/prefPdf2zh";
 import { bindApiKeyEvents } from "./prefs/prefApiKeys";
 import { bindPdfDownloadPrefs } from "./prefs/prefPdfDownload";
 import { getString } from "../utils/locale";
@@ -54,7 +53,10 @@ export async function registerPrefsScripts(_window: Window) {
   bindActionButtons();
   if (doc) {
     bindPdfParserAndDiscoveryEvents(doc);
-    bindPdf2zhEvents(doc);
+    // pdf2zh settings panel has been removed (split-view translation now uses
+    // OpenDataLoader). bindPdf2zhEvents is a no-op when the panel elements are
+    // absent, but we skip it entirely to avoid needless DOM lookups.
+    // bindPdf2zhEvents(doc);
     bindApiKeyEvents(doc);
     bindPdfDownloadPrefs(doc);
     initCollapsiblePanels(doc);

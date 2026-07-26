@@ -23,7 +23,7 @@ export default createSchema({
     const metricsOk = v < 2 || (await tableExists("leadero_bealls_metrics"));
     return !(journalsOk && publishersOk && metricsOk);
   },
-  up: (from, to) => {
+  up: (from, _to) => {
     const steps: (() => Promise<unknown>)[] = [];
     if (from < 1) {
       steps.push(

@@ -275,7 +275,7 @@ export function createInvestigationHooks(options?: {
         | undefined;
       const dimLabel =
         dimension?.label || subTask?.payload?.dimension || "General Analysis";
-      const dimId = dimension?.id || "";
+      const _dimId = dimension?.id || "";
       const dimSubTypes = dimension?.subTypes?.join(", ") || "";
       const dimIndex = (mutable._currentDimensionIndex as number) ?? -1;
       const dimTotal =

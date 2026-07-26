@@ -10,7 +10,7 @@ import type { RunState } from "../../types";
 import { EvidenceChain } from "../../../research/EvidenceChain";
 import { parseClaimEvidenceLinks } from "../../../research/ClaimEvidenceLinkParser";
 import { hashClaim } from "../../../research/claimIdHash";
-import { toErrorMessage } from "../../../../utils/error";
+import {} from "../../../../utils/error";
 
 // ── Constants ──
 
@@ -107,7 +107,7 @@ export function linkClaimsToEvidence(output: string, state: RunState): void {
         link.relation,
       );
     }
-  } catch (e) {
+  } catch (_e) {
     // Non-blocking — pipeline must not break on linking failure
   }
 }

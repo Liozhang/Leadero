@@ -360,111 +360,18 @@
       </html:div>
     </groupbox>
 
-    <!-- ==================== PDFMathTranslate (pdf2zh) ==================== -->
-    <groupbox aria-label="PDFMathTranslate">
-      <label><html:h2 class="groupbox-title" data-l10n-id="pref-pdf2zh-title"></html:h2></label>
-      <html:p data-l10n-id="pref-pdf2zh-desc" class="pref-description"></html:p>
-
-      <html:div class="form-grid">
-        <html:label class="pref-checkbox">
-          <html:input type="checkbox"
-            id="zotero-prefpane-__addonRef__-pdf2zh-enabled"
-            preference="extensions.zotero.leadero.pdf2zh.enabled" />
-          <html:span data-l10n-id="pref-pdf2zh-enabled"></html:span>
-        </html:label>
-      </html:div>
-
-      <html:div class="pref-sub-settings" id="zotero-prefpane-__addonRef__-pdf2zh-gated">
-
-        <!-- ── 翻译服务 ── -->
-        <html:h3 data-l10n-id="pref-pdf2zh-section-service"></html:h3>
-        <html:p data-l10n-id="pref-pdf2zh-service-hint" class="pref-description"></html:p>
-        <html:div class="form-grid">
-          <html:label data-l10n-id="pref-pdf2zh-service"></html:label>
-          <menulist id="zotero-prefpane-__addonRef__-pdf2zh-service" native="true"
-            preference="extensions.zotero.leadero.pdf2zh.service">
-            <menupopup>
-              <menuitem label="Bing (免费，无需配置)" value="bing" />
-              <menuitem label="Google (免费，需翻墙)" value="google" />
-              <menuitem label="OpenAI / 兼容 API" value="openai" />
-              <menuitem label="DeepL" value="deepl" />
-              <menuitem label="DeepSeek" value="deepseek" />
-              <menuitem label="Ollama (本地)" value="ollama" />
-              <menuitem label="Gemini" value="gemini" />
-              <menuitem label="硅基流动" value="silicon" />
-              <menuitem label="智谱" value="zhipu" />
-            </menupopup>
-          </menulist>
-
-          <html:label data-l10n-id="pref-pdf2zh-model"></html:label>
-          <html:input type="text"
-            id="zotero-prefpane-__addonRef__-pdf2zh-model"
-            preference="extensions.zotero.leadero.pdf2zh.model"
-            placeholder="gpt-4o-mini (可选)" />
-
-          <html:label data-l10n-id="pref-pdf2zh-api-key"></html:label>
-          <html:input type="password"
-            id="zotero-prefpane-__addonRef__-pdf2zh-api-key"
-            preference="extensions.zotero.leadero.pdf2zh.apiKey" />
-
-          <html:label data-l10n-id="pref-pdf2zh-base-url"></html:label>
-          <html:input type="text"
-            id="zotero-prefpane-__addonRef__-pdf2zh-base-url"
-            preference="extensions.zotero.leadero.pdf2zh.baseUrl"
-            placeholder="https://api.openai.com/v1 (可选)" />
-        </html:div>
-
-        <!-- ── 语言对 ── -->
-        <html:h3 data-l10n-id="pref-pdf2zh-section-lang"></html:h3>
-        <html:div class="form-grid">
-          <html:label data-l10n-id="pref-pdf2zh-lang-in"></html:label>
-          <menulist id="zotero-prefpane-__addonRef__-pdf2zh-lang-in" native="true"
-            preference="extensions.zotero.leadero.pdf2zh.langIn">
-            <menupopup>
-              <menuitem label="English" value="en" />
-              <menuitem label="Auto" value="auto" />
-            </menupopup>
-          </menulist>
-
-          <html:label data-l10n-id="pref-pdf2zh-lang-out"></html:label>
-          <menulist id="zotero-prefpane-__addonRef__-pdf2zh-lang-out" native="true"
-            preference="extensions.zotero.leadero.pdf2zh.langOut">
-            <menupopup>
-              <menuitem label="中文" value="zh" />
-              <menuitem label="日本語" value="ja" />
-              <menuitem label="한국어" value="ko" />
-              <menuitem label="Français" value="fr" />
-              <menuitem label="Deutsch" value="de" />
-              <menuitem label="Español" value="es" />
-            </menupopup>
-          </menulist>
-        </html:div>
-
-        <!-- ── 环境管理 ── -->
-        <html:h3 data-l10n-id="pref-pdf2zh-section-env"></html:h3>
-        <html:p data-l10n-id="pref-pdf2zh-env-hint" class="pref-description"></html:p>
-        <html:div class="form-grid">
-          <html:label data-l10n-id="pref-pdf2zh-pypi-mirror"></html:label>
-          <html:input type="text"
-            id="zotero-prefpane-__addonRef__-pdf2zh-pypi-mirror"
-            preference="extensions.zotero.leadero.pdf2zh.pypiMirror"
-            placeholder="https://pypi.org/simple/" />
-        </html:div>
-
-        <html:div class="pref-action-row" style="margin-top:8px;">
-          <button class="pref-action-link"
-            id="zotero-prefpane-__addonRef__-pdf2zh-detect-btn"
-            data-l10n-id="pref-pdf2zh-detect" />
-          <button class="pref-action-link"
-            id="zotero-prefpane-__addonRef__-pdf2zh-install-btn"
-            data-l10n-id="pref-pdf2zh-install" />
-          <button class="pref-action-link"
-            id="zotero-prefpane-__addonRef__-pdf2zh-test-btn"
-            data-l10n-id="pref-pdf2zh-test" />
-        </html:div>
-        <html:span id="zotero-prefpane-__addonRef__-pdf2zh-status" class="connection-status"></html:span>
-        <html:span id="zotero-prefpane-__addonRef__-pdf2zh-message" class="connection-message"></html:span>
-      </html:div>
+    <!-- ==================== PDFMathTranslate (pdf2zh) — REMOVED ====================
+         The split-view translation feature now uses OpenDataLoader (Java jar +
+         Leadero's configured translation model) as its implementation. The pdf2zh
+         (Python subprocess) path has been replaced. Its source files remain in the
+         tree (src/core/pdf/pdf2zh/, src/core/pdf/translation/pdf2zhAdapter.ts) as a
+         recoverable fallback but are no longer wired to any UI. The pdf2zh.* prefs
+         are retained for backward compatibility but have no effect.
+         To restore: re-add this groupbox and uncomment registerPdf2zhMenu() in
+         src/hooks/servicesInit.ts. -->
+    <groupbox aria-label="PDFMathTranslate (removed)" collapsed="true" hidden="true">
+      <label><html:h2 class="groupbox-title">PDFMathTranslate (已移除)</html:h2></label>
+      <html:p class="pref-description">分屏翻译已改用 OpenDataLoader 实现，此面板已停用。</html:p>
     </groupbox>
 
     <!-- ==================== Agent Configuration ==================== -->

@@ -484,7 +484,7 @@ const handlers = {
 
   async libraryHealthReport(args: { libraryID?: number; skipRetraction?: boolean }): Promise<any> {
     const libraryID = args.libraryID ?? 0;
-    const skipRetraction = args.skipRetraction ?? true;
+    const _skipRetraction = args.skipRetraction ?? true;
 
     try {
       // 1. Gather library stats

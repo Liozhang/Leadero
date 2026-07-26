@@ -8,7 +8,7 @@
  * Cu.Sandbox compatible: no Buffer, no crypto.subtle, no AbortController.
  */
 
-import type { PDFFinderResult } from "./PDFFinder";
+import type { PDFFinderResult } from "./types";
 
 interface CacheEntry {
   result: PDFFinderResult;

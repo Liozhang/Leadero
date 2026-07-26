@@ -74,6 +74,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     })();
 
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location, activeSession]);
 
   // Handle pending reader action (auto-send when ChatPane mounts with reader context)

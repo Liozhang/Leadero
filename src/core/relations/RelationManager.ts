@@ -95,7 +95,7 @@ class RelationManager {
       });
 
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }
@@ -138,7 +138,7 @@ class RelationManager {
 
       this.cache.set(cacheKey, relationMap);
       return relationMap;
-    } catch (e) {
+    } catch (_e) {
       return new Map();
     }
   }
@@ -240,7 +240,7 @@ class RelationManager {
       }
 
       return true;
-    } catch (e) {
+    } catch (_e) {
       return false;
     }
   }

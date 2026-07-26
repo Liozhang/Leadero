@@ -444,7 +444,7 @@ export class EvidenceStore {
 
       try {
         const text = p.fullText;
-        const title = escapeHtml(p.title || "Untitled");
+        const _title = escapeHtml(p.title || "Untitled");
         const domain = escapeHtml(p.primaryDomain || "Unknown");
         const score = Math.round(p.fusedScore);
         const doiLink = p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi)}">DOI</a>` : "";

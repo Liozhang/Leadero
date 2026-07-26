@@ -60,6 +60,7 @@ declare namespace _ZoteroTypes {
       "pdfParser.opendataloader.timeout": number;
       "pdfParser.opendataloader.autoWatch": boolean;
       "pdfParser.opendataloader.useStructTree": boolean;
+      "opendataloader.translate.enabled": boolean;
       "pdfParser.native.enabled": boolean;
       "pdfAnalysis.enabled": boolean;
       "pdfAnalysis.columnDetection": boolean;

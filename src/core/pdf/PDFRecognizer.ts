@@ -109,7 +109,7 @@ class PDFRecognizer {
   private async recognizeWithZotero8(
     itemID: number,
     RecognizePDF: any,
-    options: RecognitionOptions
+    _options: RecognitionOptions
   ): Promise<RecognitionResult> {
     const recognized = await RecognizePDF.recognize(itemID);
 

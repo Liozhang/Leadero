@@ -95,7 +95,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           <div
             key={index}
             className="review-card-row"
-            onClick={() => toggleSelect(index)}
+            onClick={() => toggleSelect(index)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
           >
             <div
               className="review-checkbox"

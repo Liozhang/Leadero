@@ -80,7 +80,7 @@ export function SessionItemImpl({
   return (
     <div
       className={`session-item${isActive ? " active" : ""}${session.pinned ? " pinned" : ""}${selected ? " batch-selected" : ""}`}
-      onClick={handleClick}
+      onClick={handleClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
       onDoubleClick={batchMode ? undefined : handleDoubleClick}
     >
       {batchMode && (

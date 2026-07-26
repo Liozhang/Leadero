@@ -9,7 +9,7 @@ import React, { useEffect, useRef } from 'react';
 import { CloseIcon, QuoteIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
-import type { QuoteData } from '../../hooks/useReaderTextSelection';
+import type { QuoteData } from '../../types/quote';
 
 export interface QuoteChipProps {
   quote: QuoteData;
@@ -54,7 +54,7 @@ export function QuoteChip({ quote, isNew, onRemove, onNavigate }: QuoteChipProps
         ref={chipRef}
         className={`attachment-chip quote-chip clickable${isNew ? ' quote-arrived' : ''}`}
         title={`${quote.text}\n${titleSuffix}\n(Click to navigate)`}
-        onClick={() => onNavigate(quote)}
+        onClick={() => onNavigate(quote)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
       >
         {chipContent}
       </div>

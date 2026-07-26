@@ -7,7 +7,7 @@ import type { ParsedTool, ToolFrontmatter, Workflow, WorkflowArgument } from "..
  * Handles key: value, booleans, quoted strings, and simple arrays (- item).
  * Does NOT handle nested objects or multi-line strings.
  */
-function parseRawYaml(raw: string): Record<string, any> {
+function _parseRawYaml(raw: string): Record<string, any> {
   const result: Record<string, any> = {};
   let currentArrayKey: string | null = null;
   let currentArray: any[] = [];

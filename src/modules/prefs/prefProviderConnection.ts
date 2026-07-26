@@ -4,7 +4,7 @@ import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
 import ConfigManager from "../../utils/config/ConfigManager";
 import { showConnectionResultGeneric, NULL_WIN } from "./prefUtils";
-import { providerModelState } from "./prefProviderState";
+import {} from "./prefProviderState";
 import { getProviderAuthMode } from "./prefProviderAuth";
 import { renderUnifiedModelList } from "./prefProviderList";
 
@@ -19,7 +19,7 @@ function alertError(message: string): never {
 
 export async function testProviderConnection(doc: Document) {
   try {
-    const adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || "openai";
+    const _adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || "openai";
     const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim();
     const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim();
 
@@ -80,6 +80,7 @@ export async function testProviderConnection(doc: Document) {
     ConfigManager.updateProvider(provider);
     renderUnifiedModelList(doc);
   } catch (error: any) {
+   
     // Outer catch: only alert, do NOT re-throw via alertError
     // (alertError already alerted if it was the source of the throw)
     if (!error?._alerted) {
@@ -155,6 +156,7 @@ export async function testProviderConnectivity(
     return true;
 
   } catch (error: any) {
+   
     const errorMsg = error?.message || String(error);
     throw new Error(errorMsg, { cause: error });
   }
@@ -273,7 +275,7 @@ export async function testModelConnection(
 
     showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
     return true;
-  } catch (e: any) {
+  } catch (__e: any) {
     return false;
   }
 }

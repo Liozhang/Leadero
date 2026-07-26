@@ -16,6 +16,7 @@ export function initProviderModelUI(doc: Document) {
   try { renderUnifiedModelList(doc); } catch (e) { logError("renderUnifiedModelList", e); }
   try { populatePresetProviderSelect(doc); } catch (e) { logError("populatePresetProviderSelect", e); }
   try { populateFeatureConfigGrid(doc); } catch (e) { logError("populateFeatureConfigGrid", e); }
+   
   bindUnifiedEvents(doc);
 }
 

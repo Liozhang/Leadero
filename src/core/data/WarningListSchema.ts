@@ -16,7 +16,7 @@ export default createSchema({
   version: SCHEMA_VERSION,
   prefKey: PREF_KEY,
   selfHeal: async () => !(await tableExists("leadero_journal_warnings")),
-  up: (from, to) => {
+  up: (from, _to) => {
     const steps: (() => Promise<unknown>)[] = [];
     if (from < 1) {
       steps.push(

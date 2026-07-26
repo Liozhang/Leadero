@@ -5,8 +5,8 @@
  * 3-step flow: esearch (DOI → PMC ID) → construct PDF URL.
  */
 
-import type { PDFFinderResult } from "./PDFFinder";
-import { verifyPdfUrl } from "./PDFFinder";
+import type { PDFFinderResult } from "./types";
+import { verifyPdfUrl } from "./types";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
 /**

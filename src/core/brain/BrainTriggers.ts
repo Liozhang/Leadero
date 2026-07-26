@@ -376,7 +376,7 @@ class BrainTriggers {
       throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
     }
 
-    const total = itemIds.length;
+    const _total = itemIds.length;
     let done = 0;
     let processed = 0;
     let failed = 0;

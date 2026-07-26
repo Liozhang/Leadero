@@ -9,7 +9,7 @@
  * @module core/data/schemaBase
  */
 
-import { tableExists } from "./utils/schema";
+import {} from "./utils/schema";
 
 /**
  * Schema definition passed to createSchema().

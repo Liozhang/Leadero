@@ -99,8 +99,8 @@ export const analysisShortcuts: Record<string, ShortcutHandler> = {
     await new Promise(r => setTimeout(r, 500));
     let graphMsg = `**Relationship Graph** (${result.totalNodes} nodes, ${result.totalEdges} edges)\n\n`;
     // Generate Mermaid diagram
-    const typeColors: Record<string, string> = { item: "", author: "((...))", tag: "{{...}}", journal: "[[...]]", publisher: "[...]" };
-    const typeStyles: Record<string, string> = {
+    const _typeColors: Record<string, string> = { item: "", author: "((...))", tag: "{{...}}", journal: "[[...]]", publisher: "[...]" };
+    const _typeStyles: Record<string, string> = {
       item: "", author: "fill:#bbf,stroke:#333,stroke-width:1px",
       tag: "fill:#f9f,stroke:#333,stroke-width:1px",
       journal: "fill:#fdb,stroke:#333,stroke-width:1px",

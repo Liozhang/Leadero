@@ -48,7 +48,7 @@ export function SessionSearch({
         placeholder={resolvedPlaceholder}
       />
       {localValue && (
-        <span className="sidebar-search-clear" onClick={handleClear}>
+        <span className="sidebar-search-clear" onClick={handleClear} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClear(); } }}>
           <CloseIcon size={ICON.sm} />
         </span>
       )}

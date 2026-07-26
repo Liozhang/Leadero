@@ -13,7 +13,7 @@
  * @module core/citation/PendingRefMatcher
  */
 
-import pendingRefStore, { type PendingRefRow } from "./PendingRefStore";
+import pendingRefStore from "./PendingRefStore";
 
 // ── Debounce state ─────────────────────────────────────────────
 

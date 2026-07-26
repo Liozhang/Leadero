@@ -10,7 +10,7 @@
  * @module core/state/AppStateManager
  */
 
-import { createStore, Store, clearState, clearAllState } from "./AppState";
+import { createStore, Store, clearState } from "./AppState";
 import type { AppState, AIState, ChatState, UIState } from "./AppState";
 import { defaultState } from "./AppState";
 
@@ -307,7 +307,7 @@ class AppStateManager {
 
   reset(): void {
     // We need to access the internal setState, so we'll use the store directly
-    const currentState = this.app.getState();
+    const _currentState = this.app.getState();
     this.app.setState(() => defaultState);
   }
 

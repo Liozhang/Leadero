@@ -123,7 +123,7 @@ const handlers = {
         if (types.includes("relation")) {
           try {
             const rels = item.getRelations();
-            for (const [pred, objs] of Object.entries(rels)) {
+            for (const [_pred, objs] of Object.entries(rels)) {
               for (const obj of objs as string[]) {
                 const match = obj.match(/items\/([A-Z0-9]+)/);
                 if (match) {

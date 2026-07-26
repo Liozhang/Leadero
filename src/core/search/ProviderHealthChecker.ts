@@ -292,7 +292,7 @@ const PROVIDER_TESTS: ProviderTestConfig[] = [
     category: "patent",
     label: "EPO OPS",
     prefKeys: ["apis.epo.consumerKey", "apis.epo.consumerSecret"],
-    test: async (keys) => {
+    test: async (_keys) => {
       // Test = OAuth token exchange + minimal search
       const { getEpoAccessToken } = await import("../patent/EpoOAuthClient");
       const token = await getEpoAccessToken();

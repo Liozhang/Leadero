@@ -21,6 +21,7 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapter";
 import { scoreAcademicArticle, prefetchMetrics } from "./scoring/academic-scorer";
 import { SearchLearning } from "./SearchLearning";
+import type { FusionPaper } from "./searchTypes";
 import { SAFE_BATCH_SIZE } from "../../utils/constants";
 import { parseJsonFromMarkdown } from "../../utils/json";
 
@@ -38,48 +39,7 @@ export interface SearchPipelineConfig {
   abortSignal?: AbortSignal;   // for cancellation support
 }
 
-export interface FusionPaper {
-  title: string;
-  authors: string;
-  year: number | string;
-  doi: string;
-  abstract: string;
-  citationCount: number;
-  source: string;
-  containerTitle?: string;
-  journalName?: string;
-  issn?: string;
-  volume?: string;
-  issue?: string;
-  pages?: string;
-  publicationType?: string;
-  publisher?: string;
-  url: string;
-  pdfUrl?: string;
-  oaUrl?: string;
-  // Scoring fields
-  heuristicScore: number;
-  aiScore: number;
-  fusedScore: number;
-  // Pipeline metadata
-  round: number;
-  searchSources: string[];
-  fullTextAvailable: boolean;
-  // AI evaluation fields
-  paperType: string;
-  isRoundup: boolean;
-  isBreakthrough: boolean;
-  frontierScore: number;
-  primaryDomain: string;
-  tags: string[];
-  relevanceReason: string;
-  keyContribution: string;
-  additions: string[];
-  deductions: string[];
-  queryOrigin: string;
-  /** Full text content (post-cleaned), available when fetchFullText succeeded */
-  fullText?: string;
-}
+export { FusionPaper } from "./searchTypes";
 
 export interface PipelineResult {
   papers: FusionPaper[];

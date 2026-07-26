@@ -14,7 +14,7 @@ import { ICON } from "../../utils/iconSizes";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
 import { getString } from "../../utils/locale";
 import { QuoteChip } from "../Input/QuoteChip";
-import type { QuoteData } from "../../hooks/useReaderTextSelection";
+import type { QuoteData } from "../../types/quote";
 import { sendToBackend } from "../../utils/bridge";
 import Button from "../ui/Button";
 

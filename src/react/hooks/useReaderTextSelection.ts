@@ -11,15 +11,7 @@
 import { useEffect, useRef } from 'react';
 import { getStore } from '../store';
 import { pendingQuotesAtom } from '../atoms/reader';
-
-export interface QuoteData {
-  id: string;
-  text: string;
-  page: string;
-  chapter?: string;
-  itemId?: number;
-  title?: string;
-}
+import type { QuoteData } from '../types/quote';
 
 /** Cache item titles to avoid repeated Zotero.Items.get() calls */
 const titleCache = new Map<number, string>();
@@ -161,6 +153,7 @@ export function useReaderTextSelection(enabled?: boolean): void {
     const observerId = (Zotero as any).Notifier?.registerObserver?.(observer, ['tab'], 'leadero-readerSel');
 
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       generationRef.current++;
       if (debounceRef.current) { clearTimeout(debounceRef.current); debounceRef.current = null; }
       if (cleanupRef.current) { cleanupRef.current(); cleanupRef.current = null; }

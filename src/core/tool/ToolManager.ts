@@ -11,7 +11,7 @@ import { parseWorkflow } from "./ToolParser";
 import { executeTool, TOOL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
 import { getPref, setPref, getPrefDynamic } from "../../utils/prefs";
-import progressTracker from "../progress/ProgressTracker";
+import _progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { AIFeature } from "../../types/config";

@@ -133,7 +133,7 @@ class CitationAdvisor {
           };
         });
       }
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }

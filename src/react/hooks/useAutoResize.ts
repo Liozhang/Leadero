@@ -3,7 +3,7 @@
  * Resets to single line when empty, caps at maxHeight.
  */
 
-import { useCallback, type RefObject } from 'react';
+import { useCallback } from 'react';
 
 export function useAutoResize(maxHeight: number = 200) {
   const resize = useCallback(

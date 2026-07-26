@@ -209,7 +209,7 @@ export class EntityTracker {
   /**
    * Create DomainActivity entries for new papers.
    */
-  private async createActivities(entity: any, papers: TrackedPaper[], maxDate: string): Promise<void> {
+  private async createActivities(entity: any, papers: TrackedPaper[], _maxDate: string): Promise<void> {
     const importance = papers.length >= 3 ? 'high' : 'medium';
 
     const domain = await domainEntityStore.getDomain(entity.domain_id);

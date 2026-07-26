@@ -20,7 +20,6 @@
 
 import { translatePdfWithPdf2zh } from "../pdf2zh/Pdf2zhRunner";
 import { importTranslatedBytes } from "./translatedAttachment";
-import { openSplitView } from "../splitview/splitViewFactory";
 import { getPrefDynamic } from "../../../utils/prefs";
 
 // ─── Service env var mapping ──────────────────────────────────────────
@@ -41,6 +40,7 @@ const SERVICE_ENV_KEYS: Record<string, string[]> = {
 export interface Pdf2zhSplitOptions {
   sourceItem: any;
   onProgress?: (msg: string) => void;
+  openSplitView?: (win: any, item: any, att: any) => Promise<string | null>;
 }
 
 export interface Pdf2zhSplitResult {
@@ -57,9 +57,9 @@ export interface Pdf2zhSplitResult {
 export async function translateAndSplitWithPdf2zh(
   opts: Pdf2zhSplitOptions,
 ): Promise<Pdf2zhSplitResult> {
-  const { sourceItem } = opts;
+  const { sourceItem, openSplitView: openSplitViewFn } = opts;
   const IOUtils = (globalThis as any).IOUtils;
-  const { join } = (globalThis as any).PathUtils;
+  const { _join } = (globalThis as any).PathUtils;
 
   // 1. Get source PDF path
   const inputPdfPath = sourceItem.getFilePath?.();
@@ -166,7 +166,7 @@ export async function translateAndSplitWithPdf2zh(
     // 6. Open split view
     opts.onProgress?.("打开分屏…");
     const win = (Zotero as any).getMainWindow();
-    const splitTabID = await openSplitView(win, sourceItem, translatedAtt);
+    const splitTabID = await openSplitViewFn!(win, sourceItem, translatedAtt);
     if (!splitTabID) throw new Error("分屏打开失败");
 
     return {

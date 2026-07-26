@@ -289,7 +289,7 @@ export const feedTools = {
             title: title || undefined,
             type,
           });
-        } catch (e) {
+        } catch (_e) {
           // Skip invalid URLs
           continue;
         }

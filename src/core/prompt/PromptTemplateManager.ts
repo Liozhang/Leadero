@@ -90,7 +90,7 @@ class PromptTemplateManager {
             source: "builtin",
           });
         }
-      } catch (e) {
+      } catch (_e) {
         // Silently skip unreadable files
       }
     }
@@ -123,12 +123,12 @@ class PromptTemplateManager {
                 filePath: filePath,  // Store file path for external editing
               });
             }
-          } catch (e) {
+          } catch (_e) {
             // Silently skip unparseable files
           }
         }
       }
-    } catch (e) {
+    } catch (_e) {
       // Silently skip unreadable directory
     }
   }

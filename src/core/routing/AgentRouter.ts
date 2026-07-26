@@ -11,7 +11,7 @@
 import type { AgentConfig, RouteBinding, RouteInput, ResolvedRoute } from "./types";
 import * as AgentStore from "./AgentStore";
 import SoulManager from "../soul/SoulManager";
-import { getPref, getPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic } from "../../utils/prefs";
 import providerHealthChecker from "../search/ProviderHealthChecker";
 
 /**

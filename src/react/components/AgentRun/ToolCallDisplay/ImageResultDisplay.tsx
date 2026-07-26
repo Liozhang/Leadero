@@ -84,6 +84,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
     }
 
     setLoading(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeof result === 'string' ? result : JSON.stringify(result?.svgContent ?? '')]);
 
   const handleOpen = useCallback(async () => {

@@ -47,7 +47,7 @@ class RelationBuilder {
           );
           stored++;
         }
-      } catch (e) {
+      } catch (_e) {
         // Continue on individual failure
       }
     }
@@ -154,7 +154,7 @@ Only include relations that are well-established in the academic literature.`,
       }
 
       return stored;
-    } catch (e) {
+    } catch (_e) {
       return 0;
     }
   }

@@ -52,17 +52,20 @@ function monitorSelection({ notify, getSessionId, addCleanup }: ZoteroMonitorDep
           info: { items },
         });
       } catch (e) { Zotero.debug(`${TAG} selection error: ${e}`); }
+       
     };
 
     itemsView.onSelect.addListener(notifySelection);
     addCleanup(() => {
       try { itemsView.onSelect.removeListener(notifySelection); }
       catch (e) { Zotero.debug(`${TAG} selection removeListener error: ${e}`); }
+       
     });
 
     // Emit initial selection state so chips appear for already-selected items
     notifySelection();
   } catch (e) { Zotero.debug(`${TAG} itemsView setup error: ${e}`); }
+   
 }
 
 // ── Collection ────────────────────────────────────────
@@ -88,6 +91,7 @@ function monitorCollection({ notify, getSessionId, addCleanup }: ZoteroMonitorDe
           },
         });
       } catch (e) { Zotero.debug(`${TAG} collection error: ${e}`); }
+       
     };
 
     if (zp.collectionsView?.onSelect) {
@@ -101,4 +105,5 @@ function monitorCollection({ notify, getSessionId, addCleanup }: ZoteroMonitorDe
     // Emit initial collection state so chip appears for already-selected collection
     notifyCollection();
   } catch (e) { Zotero.debug(`${TAG} collection monitor setup error: ${e}`); }
+   
 }

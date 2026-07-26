@@ -108,6 +108,7 @@ export function TranslatePanel(_props: TranslatePanelProps) {
     }
     return () => { abortRef.current?.abort(); };
     // Only run on mount
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleCopy = useCallback(async () => {

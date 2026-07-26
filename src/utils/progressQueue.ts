@@ -55,7 +55,7 @@ export function createProgressQueue(
     });
 
     return queueId;
-  } catch (e) {
+  } catch (_e) {
     return createFallbackQueue(title, totalSteps);
   }
 }

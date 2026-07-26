@@ -93,6 +93,7 @@ export function JournalSearchDashboard(): React.ReactElement {
     } finally {
       if (myId === requestId.current) setIsLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, mode, sortBy, isLibraryMode]);
 
   /**

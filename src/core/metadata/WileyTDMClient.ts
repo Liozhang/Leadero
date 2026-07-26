@@ -7,7 +7,7 @@
  */
 
 import { getPrefDynamic } from "../../utils/prefs";
-import type { PDFFinderResult } from "./PDFFinder";
+import type { PDFFinderResult } from "./types";
 
 export async function queryWileyTDM(doi: string): Promise<PDFFinderResult | null> {
   const token = getPrefDynamic("apis.wiley.tdmToken") as string;

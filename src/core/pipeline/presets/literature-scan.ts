@@ -134,7 +134,7 @@ const extractHooks: PhaseHooks = {
 
 const relateHooks: PhaseHooks = {
   buildMessage: (ctx: PhaseContext): string => {
-    const { config, phaseOutputs, subTaskOutputs } = ctx;
+    const { config, subTaskOutputs } = ctx;
     const extractOutputs = subTaskOutputs["extract"] || {};
     const count = Object.keys(extractOutputs).length;
     const parts = [`Analyze relationships among ${count} extracted papers.`];

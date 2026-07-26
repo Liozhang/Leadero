@@ -61,7 +61,7 @@ class ProgressWindowManager {
       this.activeWindows.set(windowID, progressWindow);
 
       return windowID;
-    } catch (e) {
+    } catch (_e) {
       return 0;
     }
   }

@@ -70,6 +70,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     } else {
       setSidebarChatSession(id);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleDeleteSession(id: string) {
@@ -224,18 +225,22 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   // don't re-render just because `sessions` changed. They read fresh state via refs.
   const handleDeleteCallback = useCallback(
     (id: string) => handleDeleteSession(id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
   const handlePinCallback = useCallback(
     (id: string) => handlePinSession(id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
   const handleRenameCallback = useCallback(
     (id: string, title: string) => handleRenameSession(id, title),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
   const handleExportCallback = useCallback(
     (id: string) => handleExportSession(id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

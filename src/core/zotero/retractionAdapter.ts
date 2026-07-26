@@ -154,7 +154,7 @@ class RetractionAdapterClass {
    * @returns RetractionScanResult with list of retracted items
    */
   async scanLibrary(
-    libraryID = 0,
+    _libraryID = 0,
     progressCallback?: (current: number, total: number, message: string) => void
   ): Promise<RetractionScanResult> {
     await this.ensureReady();

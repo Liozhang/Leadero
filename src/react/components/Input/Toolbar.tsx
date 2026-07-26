@@ -173,9 +173,8 @@ export function Toolbar(_props: ToolbarProps) {
         <div className="toolbar-select" ref={dropdownRef}>
           <div
             className={`toolbar-select-trigger${selectedAgentId ? ' agent-selected' : ''}`}
-            onClick={(e) => { e.stopPropagation(); setDropdownOpen(!dropdownOpen); }}
+            onClick={(e) => { e.stopPropagation(); setDropdownOpen(!dropdownOpen); }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
             title={getString('toolbar-agent-trigger-desc', { name: triggerLabel })}
-          >
             <SettingsIcon size={ICON.sm} />
             <span className="toolbar-agent-name">{triggerLabel}</span>
             <ChevronDownIcon size={ICON.xs} />
@@ -186,7 +185,7 @@ export function Toolbar(_props: ToolbarProps) {
               {/* ===== Agents Section ===== */}
               <div
                 className={`toolbar-accordion-header${expandedSection === 'agents' ? ' expanded' : ''}`}
-                onClick={() => toggleSection('agents')}
+                onClick={() => toggleSection('agents')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
                 <span className="toolbar-accordion-chevron">
                   {expandedSection === 'agents' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
@@ -198,7 +197,7 @@ export function Toolbar(_props: ToolbarProps) {
                   {/* Auto-route option */}
                   <div
                     className={`toolbar-option${!selectedAgentId ? ' active' : ''}`}
-                    onClick={() => handleAgentSelect(null)}
+                    onClick={() => handleAgentSelect(null)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                     title={getString('toolbar-agent-auto-desc')}
                   >
                     {getString('toolbar-agent-auto')}
@@ -207,7 +206,7 @@ export function Toolbar(_props: ToolbarProps) {
                     <div
                       key={agent.id}
                       className={`toolbar-option${selectedAgentId === agent.id ? ' active' : ''}`}
-                      onClick={() => handleAgentSelect(agent)}
+                      onClick={() => handleAgentSelect(agent)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                       title={[
                         agent.description || agent.id,
                         agent.tools?.length ? `(${agent.tools.length})` : '',
@@ -227,7 +226,7 @@ export function Toolbar(_props: ToolbarProps) {
                   <div className="toolbar-divider" />
                   <div
                     className={`toolbar-accordion-header${expandedSection === 'tools' ? ' expanded' : ''}`}
-                    onClick={() => toggleSection('tools')}
+                    onClick={() => toggleSection('tools')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                   >
                     <span className="toolbar-accordion-chevron">
                       {expandedSection === 'tools' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
@@ -243,7 +242,7 @@ export function Toolbar(_props: ToolbarProps) {
                             <div
                               key={tool.id}
                               className={`toolbar-option${tool.enabled === false ? ' disabled' : ''}`}
-                              onClick={() => handleToolSelect(tool)}
+                              onClick={() => handleToolSelect(tool)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                               title={tool.enabled === false
                                 ? `${tool.description} (${getString('toolbar-tool-disabled')})`
                                 : tool.description}
@@ -269,7 +268,7 @@ export function Toolbar(_props: ToolbarProps) {
                   <div className="toolbar-divider" />
                   <div
                     className={`toolbar-accordion-header${expandedSection === 'templates' ? ' expanded' : ''}`}
-                    onClick={() => toggleSection('templates')}
+                    onClick={() => toggleSection('templates')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                   >
                     <span className="toolbar-accordion-chevron">
                       {expandedSection === 'templates' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
@@ -285,7 +284,7 @@ export function Toolbar(_props: ToolbarProps) {
                             <div
                               key={tpl.id}
                               className={`toolbar-option${selectedPromptId === tpl.id ? ' active' : ''}`}
-                              onClick={() => handlePromptSelect(tpl)}
+                              onClick={() => handlePromptSelect(tpl)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                               title={tpl.description}
                             >
                               {tpl.name}

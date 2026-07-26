@@ -171,3 +171,106 @@ export const zoteroPdfRasterizer: PageRasterizer = async ({
 export function disposeRasterizer(): void {
   /* nothing to dispose — reader iframe is owned by Zotero */
 }
+
+// ─── Region rasterization (formula-figure OCR path) ──────────────────
+
+/**
+ * Render fn for region cropping. Renders the full page to one canvas, then blits
+ * the bbox sub-rectangle (PDF user space, y-up) onto a second canvas and returns
+ * a PNG data URL. Coordinates are converted from PDF y-up to canvas y-down here.
+ *
+ * bbox is { x, y, width, height } in PDF points (x=left, y=bottom, y-up), matching
+ * the PdfIR BBox + the ODL/odlToAssembly output. The `scale` multiplies PDF points
+ * to pixels (e.g. 2 for retina-quality crops fed to a vision model).
+ */
+const REGION_RENDER_FN_SOURCE = `
+(function(pageNum, bx, by, bw, bh, scale) {
+  var app = window.PDFViewerApplication;
+  if (!app || !app.pdfViewer) {
+    throw new Error("PDFViewerApplication not ready in reader iframe");
+  }
+  var pdfDocument = app.pdfViewer.pdfDocument || app.pdfDocument;
+  if (!pdfDocument) throw new Error("reader has no pdfDocument loaded");
+  return pdfDocument.getPage(pageNum).then(function(page) {
+    var viewport = page.getViewport({ scale: scale });
+    var fullW = Math.floor(viewport.width);
+    var fullH = Math.floor(viewport.height);
+    var full = document.createElement("canvas");
+    full.width = fullW; full.height = fullH;
+    var fctx = full.getContext("2d");
+    fctx.fillStyle = "#ffffff";
+    fctx.fillRect(0, 0, fullW, fullH);
+    return page.render({ canvasContext: fctx, viewport: viewport }).promise.then(function() {
+      // bbox y-up → canvas y-down: top of the box in pixels.
+      var sx = Math.max(0, Math.floor(bx * scale));
+      var sy = Math.max(0, Math.floor((viewport.height - (by + bh) ) * scale));
+      var sw = Math.min(fullW - sx, Math.ceil(bw * scale));
+      var sh = Math.min(fullH - sy, Math.ceil(bh * scale));
+      if (sw <= 0 || sh <= 0) throw new Error("region crop is empty");
+      var crop = document.createElement("canvas");
+      crop.width = sw; crop.height = sh;
+      var cctx = crop.getContext("2d");
+      cctx.fillStyle = "#ffffff";
+      cctx.fillRect(0, 0, sw, sh);
+      cctx.drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+      return crop.toDataURL("image/png");
+    });
+  });
+})
+`;
+
+/** bbox rectangle in PDF user space (points, y-up). */
+export interface RegionBBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Rasterize a sub-region of a PDF page to a PNG data URL, for vision-model OCR
+ * (e.g. extracting LaTeX from a formula crop). Reuses the reader's live pdf.js,
+ * same as the full-page rasterizer. Requires the PDF open in a reader tab.
+ *
+ * @param scale pixels-per-point (2 = good balance for vision models; higher = sharper
+ *   but larger payload). The base viewport scales PDF points → pixels.
+ */
+export async function rasterizeRegionToDataURL(args: {
+  attachmentId: number;
+  pageNum: number; // 1-indexed, like the full-page rasterizer
+  bbox: RegionBBox;
+  scale?: number;
+}): Promise<string> {
+  const { attachmentId, pageNum, bbox } = args;
+  const scale = args.scale ?? 2;
+
+  const reader = findReaderForAttachment(attachmentId);
+  if (!reader) {
+    throw new Error(
+      `rasterizeRegionToDataURL: no open reader for attachment ${attachmentId}.`,
+    );
+  }
+  const iframeWin = getReaderIframeWin(reader);
+  if (!iframeWin) {
+    throw new Error("rasterizeRegionToDataURL: reader has no iframe contentWindow");
+  }
+
+  const factory = iframeWin.eval(REGION_RENDER_FN_SOURCE);
+  if (typeof factory !== "function") {
+    throw new Error("rasterizeRegionToDataURL: failed to define render fn");
+  }
+
+  const dataUrl: string = await factory.call(
+    iframeWin,
+    pageNum,
+    bbox.x,
+    bbox.y,
+    bbox.width,
+    bbox.height,
+    scale,
+  );
+  if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+    throw new Error("rasterizeRegionToDataURL: reader returned no image data URL");
+  }
+  return dataUrl;
+}

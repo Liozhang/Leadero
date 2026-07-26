@@ -22,8 +22,6 @@ import {
   WidthType,
   BorderStyle,
   ExternalHyperlink,
-  TabStopPosition,
-  TabStopType,
   ShadingType,
 } from "docx";
 
@@ -54,9 +52,9 @@ class MarkdownToDocConverter {
     const tokens = marked.lexer(markdown) as TokenWithDepth[];
     const children: (Paragraph | Table)[] = [];
 
-    const inCodeBlock = false;
-    const codeBlockLines: string[] = [];
-    const codeBlockLang = "";
+    const _inCodeBlock = false;
+    const _codeBlockLines: string[] = [];
+    const _codeBlockLang = "";
 
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];

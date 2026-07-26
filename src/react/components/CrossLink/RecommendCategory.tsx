@@ -34,7 +34,7 @@ export function RecommendCategory({ category }: RecommendCategoryProps) {
     <div className="recommend-category">
       <div
         className="recommend-category-header"
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => setExpanded(!expanded)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
       >
         <span className="recommend-category-arrow">
           {expanded ? '\u25BC' : '\u25B6'}

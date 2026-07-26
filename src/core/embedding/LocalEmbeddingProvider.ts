@@ -21,7 +21,6 @@
 
 import type { EmbeddingProvider } from "./EmbeddingProvider";
 import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from "./EmbeddingProvider";
-import type { Pipeline } from "@xenova/transformers";
 import { getPrefDynamic } from "../../utils/prefs";
 import { toErrorMessage } from "../../utils/error";
 import ModelDownloadManager from "./ModelDownloadManager";
@@ -42,7 +41,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
    * - The configured model name changes (forces reload)
    * - dispose() is called
    */
-  private cachedPipeline: Pipeline | null = null;
+  private cachedPipeline: any = null;
   private currentModelName = "";
 
   /**
@@ -57,16 +56,16 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
 
   async embed(text: string): Promise<number[]> {
     // Step 1: lazy-load transformers.js (optional peer dep)
-    let pipelineFn: typeof import("@xenova/transformers").pipeline;
-    let env: typeof import("@xenova/transformers").env;
+    let pipelineFn: typeof import("@huggingface/transformers").pipeline;
+    let env: typeof import("@huggingface/transformers").env;
     try {
-      const transformers = await import("@xenova/transformers");
+      const transformers = await import("@huggingface/transformers");
       pipelineFn = transformers.pipeline;
       env = transformers.env;
     } catch (e: any) {
       throw new Error(
-        "LocalEmbeddingProvider requires @xenova/transformers. " +
-          "Run `npm install @xenova/transformers` in the plugin source, rebuild, " +
+        "LocalEmbeddingProvider requires @huggingface/transformers. " +
+          "Run `npm install @huggingface/transformers` in the plugin source, rebuild, " +
           "then restart Zotero. Original error: " + (toErrorMessage(e)),
         { cause: e },
       );

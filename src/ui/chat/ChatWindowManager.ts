@@ -7,7 +7,7 @@
  */
 
 // Declare Components for TypeScript
-declare const Components: {
+declare const _Components: {
   classes: any;
   interfaces: any;
 };
@@ -87,7 +87,7 @@ class ChatWindowManager {
       // those belong to sidebar/reader mode. Only pass generic context fields.
       if (context) {
         const ctx = context as Record<string, any>;
-        const { itemId, selectedItems, selectedText, ...generic } = ctx;
+        const { _itemId, _selectedItems, _selectedText, ...generic } = ctx;
         pendingContext = Object.keys(generic).length > 0 ? generic : undefined;
       }
     }
@@ -143,6 +143,7 @@ class ChatWindowManager {
               bridge.sendInitialPrompt(initialPrompt);
             }
           } catch (e) { Zotero.debug("[Leadero] initialPrompt dispatch error: " + e); }
+           
         };
 
         // If iframe bridge is already ready, dispatch immediately

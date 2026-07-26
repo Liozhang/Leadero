@@ -97,7 +97,7 @@ const handlers = {
     if (format === "csv") {
       const header = "Item,Title,Type,Color,Page,Text,Comment,Tags";
       const rows = [header];
-      for (const [key, anns] of groups) {
+      for (const [_key, anns] of groups) {
         for (const ann of anns) {
           rows.push([
             String(ann.itemId),

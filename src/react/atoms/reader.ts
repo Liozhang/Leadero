@@ -10,7 +10,7 @@
  */
 
 import { atom } from 'jotai';
-import type { QuoteData } from '../hooks/useReaderTextSelection';
+import type { QuoteData } from '../types/quote';
 
 /** Action dispatched from PDF reader context menu (explain, summarize, ask) */
 export interface ReaderAction {

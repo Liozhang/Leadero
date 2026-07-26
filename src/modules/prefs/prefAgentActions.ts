@@ -6,7 +6,6 @@ import * as AgentStore from "../../core/routing/AgentStore";
 import type { AgentConfig } from "../../core/routing/types";
 import { getString } from "../../utils/locale";
 import { NULL_WIN, showFeedback, PREFIX } from "./prefUtils";
-import { renderAgentList, toggleSection } from "./prefAgentList";
 import {
   readSelectedTools,
   readSoulEditor,
@@ -23,7 +22,8 @@ import {
 export async function initAgentUI(doc: Document) {
   // Ensure DB table exists (prefs window may open before main startup completes)
   await AgentStore.initialize();
-  await renderAgentList(doc);
+  const { renderAgentList } = await import("./prefAgentList");
+  await renderAgentList(doc, { handleCloneAgent, handleDeleteAgent });
   bindAgentEvents(doc);
 }
 
@@ -126,7 +126,8 @@ export async function handleAgentConfirm(doc: Document) {
   }
 
   showFeedback(doc, `${PREFIX}-feedback-agent`, getString("pref-agent-saved"), false);
-  await renderAgentList(doc);
+  const { renderAgentList } = await import("./prefAgentList");
+  await renderAgentList(doc, { handleCloneAgent, handleDeleteAgent });
   hideAgentDetail(doc);
 }
 
@@ -152,7 +153,8 @@ export async function handleDeleteAgent(doc: Document, agentId: string) {
   if (getCurrentAgentId() === agentId) {
     setCurrentAgentId(null);
   }
-  await renderAgentList(doc);
+  const { renderAgentList } = await import("./prefAgentList");
+  await renderAgentList(doc, { handleCloneAgent, handleDeleteAgent });
   hideAgentDetail(doc);
 }
 
@@ -182,7 +184,8 @@ export async function handleCloneAgent(doc: Document, sourceAgentId: string) {
   await AgentStore.saveAgent(cloned);
   showFeedback(doc, `${PREFIX}-feedback-agent`, getString("pref-agent-cloned"), false);
   setCurrentAgentId(cloned.id);
-  await renderAgentList(doc);
+  const { renderAgentList } = await import("./prefAgentList");
+  await renderAgentList(doc, { handleCloneAgent, handleDeleteAgent });
 
   // Open the cloned agent for editing
   showAgentDetail(doc, cloned.id);
@@ -289,7 +292,8 @@ function bindAgentEvents(doc: Document) {
   if (soulSection) {
     const toggle = soulSection.querySelector('[data-action="toggle-section"]');
     if (toggle) {
-      toggle.addEventListener("click", () => {
+      toggle.addEventListener("click", async () => {
+        const { toggleSection } = await import("./prefAgentList");
         toggleSection(doc, soulSection as HTMLElement);
       });
     }

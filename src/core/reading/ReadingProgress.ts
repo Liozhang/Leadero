@@ -120,7 +120,7 @@ class ReadingProgressManager {
   }
 
   async markUnread(itemId: number): Promise<void> {
-    const existing = await this.getEntry(itemId);
+    const _existing = await this.getEntry(itemId);
     await (Zotero as any).DB.queryAsync(
       "INSERT OR REPLACE INTO " + TABLE +
         " (item_id, status, progress, last_page, total_pages, priority, started_at, finished_at, updated_at, total_reading_time_ms, last_read_at, reading_sessions)" +

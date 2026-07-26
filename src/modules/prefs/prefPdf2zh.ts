@@ -7,7 +7,7 @@
  * @module modules/prefs/prefPdf2zh
  */
 
-import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
 import { PREFIX, showConnectionResultGeneric, clearTestStatus } from "./prefUtils";
 
 const P = PREFIX; // "zotero-prefpane-leadero"
