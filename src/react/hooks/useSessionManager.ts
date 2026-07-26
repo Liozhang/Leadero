@@ -4,7 +4,7 @@
  * Extracted from ChatPane.tsx to isolate all session/message management logic.
  */
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import {
   messagesAtom,
@@ -44,6 +44,7 @@ import { getStore } from "../store";
 import { getString, friendlyErrorMessage } from "../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { truncate } from "../../utils/truncate";
+import { RESEARCH_TREE } from "../../core/grill/questionTrees";
 
 import type { ChatMessage, SendOptions } from "../../types/chat";
 
@@ -145,6 +146,14 @@ export function useSessionManager(
 
   const resetMessageUIState = useSetAtom(resetMessageUIStateAtom);
 
+  // Lightweight alignment state for /research pre-research interview
+  const alignmentRef = useRef<{
+    active: boolean;
+    topic: string;
+    stepIndex: number;
+    answers: Record<string, string>;
+  } | null>(null);
+
   // NOTE: `api` may be null on first render (iframe bridge not ready yet).
   // Historically this did `if (!api) return null;` here, but that early
   // return sat ABOVE several useEffect/useMemo calls below, violating the
@@ -162,6 +171,7 @@ export function useSessionManager(
   // Reset UI state on session change (clear expansion states)
   useEffect(() => {
     resetMessageUIState();
+    alignmentRef.current = null;
   }, [activeSession, resetMessageUIState]);
 
   // Load messages when active session changes
@@ -342,6 +352,33 @@ export function useSessionManager(
       });
   };
 
+  /** Build structured alignment output from a completed interview */
+  const buildAlignment = (state: {
+    topic: string;
+    answers: Record<string, string>;
+    tree: typeof RESEARCH_TREE;
+  }): Record<string, any> => {
+    const qaPairs = state.tree.steps.map((step) => ({
+      id: step.id,
+      question: step.question,
+      answer: state.answers[step.id] || "",
+      recommendedAnswer: step.recommendedAnswer,
+    }));
+
+    const summaryLines = qaPairs.map((qa, i) => {
+      const snippet =
+        qa.answer.length > 120 ? qa.answer.slice(0, 120) + "..." : qa.answer;
+      return `${i + 1}. ${qa.question}\n   Answer: ${snippet}`;
+    });
+
+    return {
+      topic: state.topic,
+      qaPairs,
+      summary: summaryLines.join("\n\n"),
+      completedAt: Date.now(),
+    };
+  };
+
   const handleContextInfo = () => {
     (async () => {
       try {
@@ -433,22 +470,111 @@ export function useSessionManager(
           handleContextInfo();
           return;
         case "/research": {
-          const question = trimmed.replace(/^\/research\s*/, "").trim();
-          if (question) {
-            getStore().set(researchStateAtom, { phase: "executing", question });
+          const topic = trimmed.replace(/^\/research\s*/, "").trim();
+
+          // If alignment is already active, /research acts as "skip alignment"
+          if (alignmentRef.current?.active) {
+            const state = alignmentRef.current;
+            alignmentRef.current = null;
+            getStore().set(researchStateAtom, { phase: "executing", question: state.topic });
             sendToBackend("researchStart", {
-              config: { question },
+              config: { question: state.topic } as any,
               sessionId: activeSession,
             });
+            return;
+          }
+
+          if (topic) {
+            // Initialize alignment state and push Q1
+            alignmentRef.current = {
+              active: true,
+              topic,
+              stepIndex: 0,
+              answers: {},
+            };
+
+            const first = RESEARCH_TREE.steps[0];
+            if (first && api) {
+              const questionText = `Q1: ${first.question}\n\nRecommended answer: ${first.recommendedAnswer}`;
+              api.chat
+                .addMessage(activeSession, activeSoul, "assistant", questionText)
+                .then((msg) => {
+                  setMessages((prev) => [...prev, msg]);
+                })
+                .catch(() => {
+                  /* question push best-effort */
+                });
+            }
           } else {
             // Call showPausedResearch via ref (set by useResearchWorkflow)
             showPausedResearchRef?.current();
           }
           return;
         }
+        case "/grill":
+        case "/grill-agent": {
+          const topic = trimmed.replace(/^\/(grill|grill-agent)\s*/, "").trim();
+          sendToBackend("grillStart", {
+            topic,
+            mode: cmd === "/grill" ? "plan" : "agent",
+            sessionId: activeSession,
+          });
+          return;
+        }
+        case "/grill-end":
+          sendToBackend("grillEnd", { sessionId: activeSession });
+          return;
         default:
           break;
       }
+    }
+
+    // If a research-alignment session is active, route normal chat messages
+    // into the interview flow instead of sending them to the agent.
+    if (alignmentRef.current?.active && api) {
+      const state = alignmentRef.current;
+      const tree = RESEARCH_TREE;
+      const currentStep = tree.steps[state.stepIndex];
+
+      if (currentStep) {
+        // Record answer for the current question
+        state.answers[currentStep.id] = trimmed;
+        state.stepIndex += 1;
+
+        const nextIndex = state.stepIndex;
+        if (nextIndex < tree.steps.length) {
+          // More questions remaining — push the next one
+          const nextStep = tree.steps[nextIndex];
+          const questionText = `Q${nextIndex + 1}: ${nextStep.question}\n\nRecommended answer: ${nextStep.recommendedAnswer}`;
+          api.chat
+            .addMessage(activeSession, activeSoul, "assistant", questionText)
+            .then((msg) => {
+              setMessages((prev) => [...prev, msg]);
+            })
+            .catch(() => {
+              /* question push best-effort */
+            });
+        } else {
+          // Alignment complete — build structured output and start research
+          const alignment = buildAlignment({
+            topic: state.topic,
+            answers: state.answers,
+            tree,
+          });
+          alignmentRef.current = null;
+
+          getStore().set(researchStateAtom, { phase: "executing", question: state.topic });
+          sendToBackend("researchStart", {
+            config: {
+              question: state.topic,
+              topicName: state.topic,
+              params: { alignment },
+            } as any,
+            sessionId: activeSession,
+          });
+        }
+      }
+      return;
     }
 
     const selectedPromptId = getStore().get(selectedPromptIdAtom);

@@ -1910,6 +1910,12 @@ tool-record-profile-dimension-desc = 記錄關於用戶偏好、研究興趣、�
 # Slash Menu Commands — keep in sync with src/react/components/Input/slashCommands.ts
 slash-research = 研究
 slash-research-desc = 開始深度研究
+slash-grill = 拷問
+slash-grill-desc = 壓力測試一個計畫或想法
+slash-grill-agent = 拷問 Agent
+slash-grill-agent-desc = 審問一個 Soul 或 Agent 輸出
+slash-grill-end = 結束拷問
+slash-grill-end-desc = 結束目前拷問作業
 slash-help = 說明
 slash-help-desc = 顯示可用命令
 slash-clear = 清空
@@ -1943,6 +1949,15 @@ soul-name-lab-senior = 資深實驗導師
 soul-name-design-advisor = 研究設計顧問
 soul-name-translation-bridge = 翻譯橋樑
 soul-name-organization-master = 文獻管理大師
+soul-name-interrogator = 審問者
+
+# ── Grill / Alignment ──
+grill-already-running = 已有一個拷問作業階段，請先結束或取消目前階段。
+grill-no-active-session = 目前沒有活躍的拷問作業。
+grill-intro-plan = 我將逐題壓力測試這個計畫。
+grill-intro-agent = 我將逐題审查目前 Agent / 輸出的弱假設與風險。
+grill-question-placeholder = Q1（佔位）：這個計畫中最關鍵的假設是什麼？如果它不成立，整個方案會如何失效？
+grill-summary-placeholder = 拷問作業已結束。此骨架版本暫不生成摘要。
 
 # ── Research Dashboard UI ──
 research-dash-title = 深度研究

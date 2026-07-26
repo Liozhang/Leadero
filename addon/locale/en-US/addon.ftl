@@ -1900,6 +1900,12 @@ batch-result-success = All operations completed successfully.
 # Slash Menu Commands — keep in sync with src/react/components/Input/slashCommands.ts
 slash-research = Research
 slash-research-desc = Start deep research
+slash-grill = Grill
+slash-grill-desc = Stress-test a plan or idea
+slash-grill-agent = Grill Agent
+slash-grill-agent-desc = Interrogate a soul or agent output
+slash-grill-end = End Grill
+slash-grill-end-desc = End the active grill session
 slash-help = Help
 slash-help-desc = Show available commands
 slash-clear = Clear
@@ -1934,6 +1940,15 @@ soul-name-lab-senior = Lab Senior
 soul-name-design-advisor = Design Advisor
 soul-name-translation-bridge = Translation Bridge
 soul-name-organization-master = Organization Master
+soul-name-interrogator = Interrogator
+
+# ── Grill / Alignment ──
+grill-already-running = A grill session is already running. Finish or cancel it before starting a new one.
+grill-no-active-session = No active grill session.
+grill-intro-plan = I'll stress-test this plan. One question at a time.
+grill-intro-agent = I'll interrogate the current agent/output for weak assumptions and risks. One question at a time.
+grill-question-placeholder = Q1 (placeholder): What is the single most important assumption in this plan that, if false, would invalidate the whole approach?
+grill-summary-placeholder = Grill session ended. Summary generation is not implemented in this skeleton.
 
 # ── Research Dashboard UI ──
 research-dash-title = Deep Research

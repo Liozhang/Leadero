@@ -1876,6 +1876,12 @@ batch-result-success = 所有操作已成功完成。
 # Slash Menu Commands — keep in sync with src/react/components/Input/slashCommands.ts
 slash-research = 研究
 slash-research-desc = 开始深度研究
+slash-grill = 拷问
+slash-grill-desc = 压力测试一个计划或想法
+slash-grill-agent = 拷问 Agent
+slash-grill-agent-desc = 审问一个 Soul 或 Agent 输出
+slash-grill-end = 结束拷问
+slash-grill-end-desc = 结束当前拷问会话
 slash-help = 帮助
 slash-help-desc = 显示可用命令
 slash-clear = 清空
@@ -1910,6 +1916,15 @@ soul-name-lab-senior = 资深实验导师
 soul-name-design-advisor = 研究设计顾问
 soul-name-translation-bridge = 翻译桥梁
 soul-name-organization-master = 文献管理大师
+soul-name-interrogator = 审问者
+
+# ── Grill / Alignment ──
+grill-already-running = 已有一个拷问会话正在进行，请先结束或取消当前会话。
+grill-no-active-session = 当前没有活跃的拷问会话。
+grill-intro-plan = 我将逐个提问来压力测试这个计划。
+grill-intro-agent = 我将逐个提问来审查当前 Agent/输出的关键假设与风险。
+grill-question-placeholder = Q1（占位）：这个计划中最关键的假设是什么？如果它不成立，整个方案会如何失效？
+grill-summary-placeholder = 拷问会话已结束。本骨架版本暂不生成摘要。
 
 # ── Research Dashboard UI ──
 research-dash-title = 深度研究

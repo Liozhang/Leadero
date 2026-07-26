@@ -72,6 +72,7 @@ class SoulManager {
       "translation-bridge.md", "organization-master.md",
       "design-advisor.md",
       "datasource-manager.md",
+      "interrogator.md",
     ];
 
     for (const filename of presetFiles) {

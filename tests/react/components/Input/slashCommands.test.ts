@@ -30,9 +30,9 @@ const SESSION_MANAGER_PATH = join(
 function extractHandlerCases(source: string): Set<string> {
   const cases = new Set<string>();
   // Match `case "/token":` or `case "/token":` (single/double quotes, optional whitespace)
-  const re = /case\s+["']\/[a-z?]*["']\s*:/g;
+  const re = /case\s+["']\/[a-z?-]*["']\s*:/g;
   for (const m of source.matchAll(re)) {
-    const token = m[0].match(/["']\/[a-z?]*["']/)?.[0]?.replace(/["']/g, "");
+    const token = m[0].match(/["']\/[a-z?-]*["']/)?.[0]?.replace(/["']/g, "");
     if (token) cases.add(token);
   }
   return cases;

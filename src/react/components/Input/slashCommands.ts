@@ -91,6 +91,26 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
     icon: "microscope",
     acceptsArgument: true,
   },
+  {
+    command: "/grill",
+    labelKey: "slash-grill",
+    descKey: "slash-grill-desc",
+    icon: "microscope",
+    acceptsArgument: true,
+  },
+  {
+    command: "/grill-agent",
+    labelKey: "slash-grill-agent",
+    descKey: "slash-grill-agent-desc",
+    icon: "microscope",
+    acceptsArgument: true,
+  },
+  {
+    command: "/grill-end",
+    labelKey: "slash-grill-end",
+    descKey: "slash-grill-end-desc",
+    icon: "square",
+  },
   /** Alias for /help — recognized by handleSend but hidden from the menu. */
   {
     command: "/?",
