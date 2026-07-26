@@ -34,28 +34,28 @@ describe('LensExternalSourceAdapter', function () {
   });
 
   it('ingests external text without throwing', async function () {
-    // NOTE: In test environment without LLM API key configured, ConceptExtractor
-    // will fail and adapter returns processed=false with reason='extractor_error'.
-    // That's a valid outcome — the test verifies the adapter doesn't throw and
-    // returns a well-formed IngestResult. Behavior with live LLM is verified
-    // manually.
+    // Diagnostic: verify addExternalSource round-trip before adapter.ingest
     const sourceId = await store.addExternalSource({
       sourceKind: 'pasted_text',
       title: `${TEST_PREFIX} input`,
       rawText: 'Transformers use self-attention mechanism for sequence modeling.',
     });
+    const directSource = await store.getExternalSource(sourceId);
+    Zotero.debug(`[DIAG adapter] sourceId=${sourceId} directSource=${directSource ? 'found' : 'null'}`);
+    window.assert(directSource, 'direct getExternalSource should find the source');
+
     const result = await adapter.ingest(sourceId);
-    expect(result).to.be.an('object');
-    expect(result).to.have.property('tokensUsed');
-    expect(result).to.have.property('conceptsExtracted');
-    // Either processed=true (LLM available) or reason='extractor_error' (no LLM).
-    // Both are valid outcomes in test environment.
+    window.expect(result, 'adapter.ingest should return an object').to.be.an('object');
+    window.expect(result).to.have.property('tokensUsed');
+    window.expect(result).to.have.property('conceptsExtracted');
     const validOutcome =
       result.processed === true || result.reason === 'extractor_error';
-    expect(
-      validOutcome,
-      `unexpected result: ${JSON.stringify(result)}`,
-    ).to.equal(true);
+    window
+      .expect(
+        validOutcome,
+        `unexpected result: ${JSON.stringify(result)}`,
+      )
+      .to.equal(true);
   });
 
   it('returns processed=false for empty text', async function () {

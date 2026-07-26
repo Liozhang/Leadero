@@ -8,13 +8,12 @@
  * @module react/components/Semantic/ResultItem
  */
 
-import React from 'react';
-import { getString } from '../../utils/locale';
-import { highlightText } from '../../utils/highlight';
-import { escapeHtml } from '../../../utils/escapeHtml';
-import { SearchResult, getSimilarityColor } from './types';
-import { FileTextIconSvg } from '../../utils/icons';
-import { Badge } from '../ui/Badge';
+import React from "react";
+import { highlightText } from "../../utils/highlight";
+import { escapeHtml } from "../../../utils/escapeHtml";
+import { SearchResult } from "./types";
+import { FileTextIconSvg } from "../../utils/icons";
+import { Badge } from "../ui/Badge";
 
 interface ResultItemProps {
   result: SearchResult;
@@ -25,16 +24,21 @@ interface ResultItemProps {
 
 /** 格式化 dateAdded 为年份（学术文献惯例显示年份） */
 function formatYear(dateAdded?: string): string {
-  if (!dateAdded) return '';
+  if (!dateAdded) return "";
   const m = dateAdded.match(/\d{4}/);
-  return m ? m[0] : '';
+  return m ? m[0] : "";
 }
 
-export function ResultItem({ result, query, onOpenItem }: ResultItemProps): React.ReactElement {
+export function ResultItem({
+  result,
+  query,
+  onOpenItem,
+}: ResultItemProps): React.ReactElement {
   const open = () => onOpenItem(result.itemID);
   const year = formatYear(result.dateAdded);
   // similarity 可能缺失（某些搜索模式不带相似度），防 NaN%
-  const similarity = typeof result.similarity === 'number' ? result.similarity : 0;
+  const similarity =
+    typeof result.similarity === "number" ? result.similarity : 0;
   const similarityPct = (similarity * 100).toFixed(0);
   return (
     <div
@@ -43,7 +47,7 @@ export function ResultItem({ result, query, onOpenItem }: ResultItemProps): Reac
       tabIndex={0}
       onClick={open}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           open();
         }
@@ -55,10 +59,18 @@ export function ResultItem({ result, query, onOpenItem }: ResultItemProps): Reac
       </span>
       <div className="semantic-result-content">
         <div className="semantic-result-main">
-          <span className="semantic-result-title">{result.title || `Item ${result.itemID}`}</span>
+          <span className="semantic-result-title">
+            {result.title || `Item ${result.itemID}`}
+          </span>
           {/* 匹配分数 badge（对齐 mockup 的 match-score） */}
           <Badge
-            tone={similarity >= 0.85 ? 'success' : similarity >= 0.7 ? 'info' : 'neutral'}
+            tone={
+              similarity >= 0.85
+                ? "success"
+                : similarity >= 0.7
+                  ? "info"
+                  : "neutral"
+            }
             className="semantic-result-score"
           >
             {similarityPct}%
@@ -75,7 +87,9 @@ export function ResultItem({ result, query, onOpenItem }: ResultItemProps): Reac
         {result.snippet && (
           <div
             className="semantic-result-snippet"
-            dangerouslySetInnerHTML={{ __html: highlightText(escapeHtml(result.snippet), query ?? '') }}
+            dangerouslySetInnerHTML={{
+              __html: highlightText(escapeHtml(result.snippet), query ?? ""),
+            }}
           />
         )}
       </div>

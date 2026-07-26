@@ -145,11 +145,13 @@ export function useSessionManager(
 
   const resetMessageUIState = useSetAtom(resetMessageUIStateAtom);
 
-  // Don't render until API is ready — all hooks have been called above.
-  // Placed here (after all hooks) so `api` narrows to non-null for every
-  // downstream effect, closure, and handler below. The const cannot be
-  // reassigned, so TS preserves the narrowing into nested functions.
-  if (!api) return null;
+  // NOTE: `api` may be null on first render (iframe bridge not ready yet).
+  // Historically this did `if (!api) return null;` here, but that early
+  // return sat ABOVE several useEffect/useMemo calls below, violating the
+  // Rules of Hooks and corrupting React's hook-call order. The return is
+  // now deferred to AFTER the last hook (see bottom of this function), and
+  // every effect/handler that dereferences `api` guards with `if (!api)`.
+  // This matches the original intent documented above the hooks.
 
   // Set session/soul on mount
   useEffect(() => {
@@ -164,6 +166,7 @@ export function useSessionManager(
 
   // Load messages when active session changes
   useEffect(() => {
+    if (!api) return;
     let cancelled = false;
     setLoadingMessages(true);
     const load = async () => {
@@ -188,6 +191,7 @@ export function useSessionManager(
 
   // Load sessions for sidebar/ThreadListView (initial mount — first page only)
   useEffect(() => {
+    if (!api) return;
     const load = async () => {
       try {
         const { items, total } = await api.chat.listSessionsPaged(undefined, {
@@ -209,7 +213,7 @@ export function useSessionManager(
 
   // Refresh sessions when sidebar opens to avoid stale data (reset to first page)
   useEffect(() => {
-    if (!sidebarVisible) return;
+    if (!api || !sidebarVisible) return;
     let cancelled = false;
     (async () => {
       try {
@@ -238,6 +242,7 @@ export function useSessionManager(
 
   // Load souls and agents
   useEffect(() => {
+    if (!api) return;
     const load = async () => {
       try {
         const [soulList, agentList] = await Promise.all([
@@ -255,6 +260,7 @@ export function useSessionManager(
 
   // Check whether a chat model is configured; if not, surface a lightweight banner.
   useEffect(() => {
+    if (!api) return;
     const check = async () => {
       try {
         const modelForChat = await api.config.getModelForFeature("chat");
@@ -283,7 +289,7 @@ export function useSessionManager(
             .replace("{ $count}", String(detail.count)),
         );
         // Refresh messages to reflect compacted state (old messages removed)
-        api.chat
+        api?.chat
           .getMessages(activeSession)
           .then(setMessages)
           .catch(() => {});
@@ -302,9 +308,29 @@ export function useSessionManager(
     };
   }, []);
 
+  // Derived: soul id → name lookup map. Must be the LAST hook call — all
+  // hooks (useState/useAtom*/useEffect/useMemo) now run unconditionally above
+  // this point, satisfying the Rules of Hooks.
+  const soulMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of souls) map.set(s.id, s.name);
+    return map;
+  }, [souls]);
+
+  // Don't render until the API is ready. Placed AFTER every hook so the
+  // hook-call order is stable across renders; `api` is narrowed to non-null
+  // for all handlers/closures below.
+  if (!api) return null;
+
+  // Derived state
+  const hasMessages = messages.length > 0;
+  const showLoading = loadingMessages && !hasMessages;
+  const isEmpty = !hasMessages && !isExecuting && !loadingMessages;
+
   // ==================== Handlers ====================
 
   const handleSystemMessage = (content: string) => {
+    if (!api) return;
     api.chat
       .addMessage(activeSession, activeSoul, "system", content)
       .then((msg) => {
@@ -718,17 +744,6 @@ export function useSessionManager(
       window.close();
     }
   };
-
-  // Derived state
-  const hasMessages = messages.length > 0;
-  const showLoading = loadingMessages && !hasMessages;
-  const isEmpty = !hasMessages && !isExecuting && !loadingMessages;
-
-  const soulMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of souls) map.set(s.id, s.name);
-    return map;
-  }, [souls]);
 
   return {
     // Read state

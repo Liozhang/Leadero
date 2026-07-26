@@ -28,7 +28,10 @@
  * @module core/pdf/translation/splitTranslateOrchestrator
  */
 
-import { translatePdfPage, formulaPreservingPrompt } from "./translatePdfLayout";
+import {
+  translatePdfPage,
+  formulaPreservingPrompt,
+} from "./translatePdfLayout";
 import type { ParagraphTranslator } from "./translateParagraphs";
 import { zoteroPdfRasterizer } from "./ZoteroPdfRasterizer";
 import { DocLayoutOnnxDetector } from "../layout/DocLayoutOnnxDetector";
@@ -55,7 +58,8 @@ function assetCandidatePaths(filename: string): string[] {
   const candidates: string[] = [];
   try {
     const dataDir = (Zotero as any).DataDirectory?.dir;
-    if (dataDir) candidates.push(`${dataDir}/leadero/translation-assets/${filename}`);
+    if (dataDir)
+      candidates.push(`${dataDir}/leadero/translation-assets/${filename}`);
   } catch {
     /* ignore */
   }
@@ -92,20 +96,32 @@ async function readAssetBytes(filename: string): Promise<ArrayBuffer | null> {
 // ─── Translator (bypasses translateText for formula-preserving prompt) ──
 
 const LANG_NAMES: Record<string, string> = {
-  "zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese",
-  "en-US": "English", "ja-JP": "Japanese", "ko-KR": "Korean",
-  "fr-FR": "French", "de-DE": "German", "es-ES": "Spanish",
+  "zh-CN": "Simplified Chinese",
+  "zh-TW": "Traditional Chinese",
+  "en-US": "English",
+  "ja-JP": "Japanese",
+  "ko-KR": "Korean",
+  "fr-FR": "French",
+  "de-DE": "German",
+  "es-ES": "Spanish",
 };
 
-function makeTranslator(targetLanguage: string, sourceLanguage?: string): ParagraphTranslator {
+function makeTranslator(
+  targetLanguage: string,
+  sourceLanguage?: string,
+): ParagraphTranslator {
   return async (text, _tgt, _src) => {
     const { default: modelRouter } = await import("../../ai/ModelRouter");
     const provider = modelRouter.resolve("translate.reader");
     if (!provider) {
-      throw new Error("翻译未配置（请在 Leadero 设置里配置 AI 模型的翻译功能）");
+      throw new Error(
+        "翻译未配置（请在 Leadero 设置里配置 AI 模型的翻译功能）",
+      );
     }
     const targetDesc = LANG_NAMES[targetLanguage] || targetLanguage;
-    const sourceDesc = sourceLanguage ? LANG_NAMES[sourceLanguage] || sourceLanguage : "auto-detect";
+    const sourceDesc = sourceLanguage
+      ? LANG_NAMES[sourceLanguage] || sourceLanguage
+      : "auto-detect";
     const systemPrompt = formulaPreservingPrompt(targetDesc, sourceDesc);
     const model = modelRouter.resolveModelId?.("translate.reader") || "";
     const result = await provider.execute({
@@ -211,7 +227,9 @@ export async function orchestrateSplitTranslate(
   let reader: any = await (Zotero as any).Reader.open(attachmentId);
   if (!reader) {
     // open() returns undefined when already open — find existing.
-    reader = (Zotero as any).Reader._readers?.find((r: any) => r.itemID === attachmentId);
+    reader = (Zotero as any).Reader._readers?.find(
+      (r: any) => r.itemID === attachmentId,
+    );
   }
   if (!reader) throw new Error("无法打开原文 reader");
   await waitForReaderPdf(reader);
@@ -227,19 +245,37 @@ export async function orchestrateSplitTranslate(
   try {
     await detector.load(modelPath);
   } catch (e: any) {
-    try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
-      "ORT LOAD FAILED: " + (e?.message || String(e)) + "\nSTACK: " + (e?.stack || "") + "\n"); } catch {}
+    try {
+      (globalThis as any).IOUtils?.writeUTF8?.(
+        "D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+        "ORT LOAD FAILED: " +
+          (e?.message || String(e)) +
+          "\nSTACK: " +
+          (e?.stack || "") +
+          "\n",
+      );
+    } catch (_e) {
+      /* best-effort: ignore */
+    }
     throw e;
   }
   // ORT loaded OK — now translate each page
   try {
-    (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
-      "ORT OK, starting pages. total=" + total + "\n");
-  } catch {}
+    (globalThis as any).IOUtils?.writeUTF8?.(
+      "D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+      "ORT OK, starting pages. total=" + total + "\n",
+    );
+  } catch (_e) {
+    /* best-effort: ignore */
+  }
   const pageBytes: Uint8Array[] = [];
   try {
     for (let pageNum = 1; pageNum <= total; pageNum++) {
-      opts.onProgress?.({ page: pageNum, total, message: `翻译第 ${pageNum}/${total} 页…` });
+      opts.onProgress?.({
+        page: pageNum,
+        total,
+        message: `翻译第 ${pageNum}/${total} 页…`,
+      });
       const result = await translatePdfPage({
         attachmentId,
         pageNum,
@@ -253,8 +289,18 @@ export async function orchestrateSplitTranslate(
       pageBytes.push(result.bytes);
     }
   } catch (e: any) {
-    try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
-      "PAGE LOOP FAILED: " + (e?.message || String(e)) + "\nSTACK: " + (e?.stack || "") + "\n"); } catch {}
+    try {
+      (globalThis as any).IOUtils?.writeUTF8?.(
+        "D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
+        "PAGE LOOP FAILED: " +
+          (e?.message || String(e)) +
+          "\nSTACK: " +
+          (e?.stack || "") +
+          "\n",
+      );
+    } catch (_e) {
+      /* best-effort: ignore */
+    }
     throw e;
   } finally {
     detector.dispose();
@@ -271,7 +317,11 @@ export async function orchestrateSplitTranslate(
   }
   opts.onProgress?.({ page: total, total, message: "保存译文…" });
   const title = `Translated (${targetLanguage})`;
-  const translatedAtt = await importTranslatedBytes(merged, parentItemID, title);
+  const translatedAtt = await importTranslatedBytes(
+    merged,
+    parentItemID,
+    title,
+  );
 
   // ── 6. Open split view ──
   opts.onProgress?.({ page: total, total, message: "打开分屏…" });
@@ -343,7 +393,9 @@ export function registerSplitTranslateMenu(): void {
               });
 
               try {
-                progress.addDescription(`完成：${result.pagesTranslated} 页已翻译`);
+                progress.addDescription(
+                  `完成：${result.pagesTranslated} 页已翻译`,
+                );
                 (progress as any).startCloseTimer?.(4000);
               } catch {
                 /* ignore */
@@ -357,7 +409,10 @@ export function registerSplitTranslateMenu(): void {
               } catch {
                 /* ignore */
               }
-              (Zotero as any).alert?.("Translate & Split", "翻译分屏失败: " + msg);
+              (Zotero as any).alert?.(
+                "Translate & Split",
+                "翻译分屏失败: " + msg,
+              );
             }
           },
         });

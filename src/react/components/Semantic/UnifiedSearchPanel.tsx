@@ -17,23 +17,23 @@
  * @module react/components/Semantic/UnifiedSearchPanel
  */
 
-import React, { useMemo, useState } from 'react';
-import { getString } from '../../utils/locale';
-import Button from '../ui/Button';
-import ConfirmButton from '../ui/ConfirmButton';
-import EmptyState from '../ui/EmptyState';
-import { TabBar, type TabConfig } from '../ui/Tab';
-import { SemanticSearchState } from './useSemanticSearchState';
-import ResultItem from './ResultItem';
-import DuplicateGroupItem from './DuplicateGroupItem';
-import { SECTION_OPTIONS } from './types';
+import React, { useMemo, useState } from "react";
+import { getString } from "../../utils/locale";
+import Button from "../ui/Button";
+import ConfirmButton from "../ui/ConfirmButton";
+import EmptyState from "../ui/EmptyState";
+import { TabBar } from "../ui/Tab";
+import { SemanticSearchState } from "./useSemanticSearchState";
+import ResultItem from "./ResultItem";
+import DuplicateGroupItem from "./DuplicateGroupItem";
+import { SECTION_OPTIONS } from "./types";
 
-type SearchMode = 'search' | 'similar' | 'duplicates';
+type SearchMode = "search" | "similar" | "duplicates";
 
 const MODE_OPTIONS: { id: SearchMode; labelKey: string }[] = [
-  { id: 'search', labelKey: 'semantic-tab-search' },
-  { id: 'similar', labelKey: 'semantic-tab-similar' },
-  { id: 'duplicates', labelKey: 'semantic-tab-duplicates' },
+  { id: "search", labelKey: "semantic-tab-search" },
+  { id: "similar", labelKey: "semantic-tab-similar" },
+  { id: "duplicates", labelKey: "semantic-tab-duplicates" },
 ];
 
 interface UnifiedSearchPanelProps {
@@ -43,14 +43,18 @@ interface UnifiedSearchPanelProps {
   state: SemanticSearchState;
 }
 
-export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React.ReactElement {
-  const [mode, setMode] = useState<SearchMode>('search');
-  const [sortBy, setSortBy] = useState<'relevance' | 'date' | 'title'>('relevance');
+export function UnifiedSearchPanel({
+  state: s,
+}: UnifiedSearchPanelProps): React.ReactElement {
+  const [mode, setMode] = useState<SearchMode>("search");
+  const [sortBy, setSortBy] = useState<"relevance" | "date" | "title">(
+    "relevance",
+  );
 
   // Which mode currently has in-flight results — drives the results area.
-  const isSearchMode = mode === 'search';
-  const isSimilarMode = mode === 'similar';
-  const isDuplicatesMode = mode === 'duplicates';
+  const isSearchMode = mode === "search";
+  const isSimilarMode = mode === "similar";
+  const isDuplicatesMode = mode === "duplicates";
 
   // Loading flag per mode (so each mode shows its own spinner).
   const isLoading = isSearchMode
@@ -69,21 +73,21 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
   // search mode: editable with the normal placeholder.
   // similar / duplicates: disabled with an anchor hint explaining why.
   const placeholderKey = isSearchMode
-    ? 'semantic-placeholder'
+    ? "semantic-placeholder"
     : isSimilarMode
-      ? 'semantic-similar-anchor-hint'
-      : 'semantic-duplicate-anchor-hint';
+      ? "semantic-similar-anchor-hint"
+      : "semantic-duplicate-anchor-hint";
 
   // search-mode sort over its own result set.
   const sortedSearchResults = useMemo(() => {
     if (!isSearchMode) return s.searchResults;
     const arr = [...s.searchResults];
-    if (sortBy === 'relevance') {
+    if (sortBy === "relevance") {
       arr.sort((a, b) => b.similarity - a.similarity);
-    } else if (sortBy === 'date') {
-      arr.sort((a, b) => (b.dateAdded ?? '').localeCompare(a.dateAdded ?? ''));
+    } else if (sortBy === "date") {
+      arr.sort((a, b) => (b.dateAdded ?? "").localeCompare(a.dateAdded ?? ""));
     } else {
-      arr.sort((a, b) => (a.title ?? '').localeCompare(b.title ?? ''));
+      arr.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
     }
     return arr;
   }, [isSearchMode, s.searchResults, sortBy]);
@@ -94,7 +98,10 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
     ? s.isSearching || !s.searchQuery.trim()
     : isLoading;
 
-  const hasIndex = !!(s.indexStatus && (s.indexStatus.metadataCount > 0 || s.indexStatus.chunkCount > 0));
+  const hasIndex = !!(
+    s.indexStatus &&
+    (s.indexStatus.metadataCount > 0 || s.indexStatus.chunkCount > 0)
+  );
 
   // search-mode full-text scope controls are only meaningful in search mode.
   const showSearchScope = isSearchMode;
@@ -106,23 +113,27 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
       <TabBar
         variant="pill"
         activeId={mode}
-        onChange={id => setMode(id as SearchMode)}
-        tabs={MODE_OPTIONS.map(opt => ({ id: opt.id, label: getString(opt.labelKey) }))}
-        ariaLabel={getString('semantic-tab-search')}
+        onChange={(id) => setMode(id as SearchMode)}
+        tabs={MODE_OPTIONS.map((opt) => ({
+          id: opt.id,
+          label: getString(opt.labelKey),
+        }))}
+        ariaLabel={getString("semantic-tab-search")}
         className="semantic-mode-segmented"
       />
 
       {/* Unified input row */}
       <div className="semantic-search-row">
         <input
-          className={`leadero-form-input semantic-search-input${isSearchMode ? '' : ' is-anchor-mode'}`}
+          className={`leadero-form-input semantic-search-input${isSearchMode ? "" : " is-anchor-mode"}`}
           type="text"
           placeholder={getString(placeholderKey)}
-          value={isSearchMode ? s.searchQuery : ''}
+          value={isSearchMode ? s.searchQuery : ""}
           disabled={!isSearchMode}
-          onChange={e => s.setSearchQuery(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !s.isSearching && isSearchMode) s.handleSearch();
+          onChange={(e) => s.setSearchQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !s.isSearching && isSearchMode)
+              s.handleSearch();
           }}
         />
         <Button
@@ -132,14 +143,14 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
           onClick={onSubmit}
         >
           {isLoading
-            ? getString('common-searching')
+            ? getString("common-searching")
             : isDuplicatesMode
-              ? getString('semantic-scan-btn')
-              : getString('common-search')}
+              ? getString("semantic-scan-btn")
+              : getString("common-search")}
         </Button>
         {isSearchMode && (
           <Button variant="outline" size="md" onClick={s.handleClear}>
-            {getString('semantic-btn-clear')}
+            {getString("semantic-btn-clear")}
           </Button>
         )}
       </div>
@@ -151,18 +162,20 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
             <input
               type="checkbox"
               checked={s.useFullText}
-              onChange={e => s.setUseFullText(e.target.checked)}
+              onChange={(e) => s.setUseFullText(e.target.checked)}
             />
-            {getString('semantic-scope-fulltext')}
+            {getString("semantic-scope-fulltext")}
           </label>
           {s.useFullText && (
             <select
               className="leadero-form-select semantic-section-select"
-              value={s.sectionCategory ?? ''}
-              onChange={e => s.setSectionCategory(e.target.value || undefined)}
+              value={s.sectionCategory ?? ""}
+              onChange={(e) =>
+                s.setSectionCategory(e.target.value || undefined)
+              }
             >
-              {SECTION_OPTIONS.map(o => (
-                <option key={o.value ?? 'any'} value={o.value ?? ''}>
+              {SECTION_OPTIONS.map((o) => (
+                <option key={o.value ?? "any"} value={o.value ?? ""}>
                   {getString(o.labelKey)}
                 </option>
               ))}
@@ -178,21 +191,21 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
             variant="outline"
             size="md"
             disabled={s.isBuilding}
-            confirmMessage={getString('semantic-build-confirm')}
-            confirmLabel={getString('semantic-build-confirm-label')}
-            cancelLabel={getString('btn-cancel')}
+            confirmMessage={getString("semantic-build-confirm")}
+            confirmLabel={getString("semantic-build-confirm-label")}
+            cancelLabel={getString("btn-cancel")}
             onConfirm={s.handleBuildIndex}
           >
-            {getString('semantic-build-index')}
+            {getString("semantic-build-index")}
           </ConfirmButton>
           {s.buildProgress && (
             <span className="semantic-build-progress">
-              {getString('semantic-building', { args: s.buildProgress })}
+              {getString("semantic-building", { args: s.buildProgress })}
             </span>
           )}
           {s.isBuilding && (
             <Button variant="outline" size="md" onClick={s.handleCancelBuild}>
-              {getString('btn-cancel')}
+              {getString("btn-cancel")}
             </Button>
           )}
         </div>
@@ -201,17 +214,17 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
       {/* Model stale warning — search mode only (build controls live here) */}
       {isSearchMode && s.modelInfo?.hasStaleChunks && (
         <div className="semantic-model-warning">
-          <span>{getString('semantic-model-changed-warning')}</span>
+          <span>{getString("semantic-model-changed-warning")}</span>
           <ConfirmButton
             variant="outline"
             size="md"
             disabled={s.isBuilding}
-            confirmMessage={getString('semantic-build-confirm')}
-            confirmLabel={getString('semantic-rebuild-confirm-label')}
-            cancelLabel={getString('btn-cancel')}
+            confirmMessage={getString("semantic-build-confirm")}
+            confirmLabel={getString("semantic-rebuild-confirm-label")}
+            cancelLabel={getString("btn-cancel")}
             onConfirm={s.handleRebuildIndex}
           >
-            {getString('semantic-rebuild')}
+            {getString("semantic-rebuild")}
           </ConfirmButton>
         </div>
       )}
@@ -230,21 +243,29 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
             <select
               className="leadero-form-select semantic-sort-select"
               value={sortBy}
-              onChange={e => setSortBy(e.target.value as 'relevance' | 'date' | 'title')}
-              aria-label={getString('semantic-sort-label')}
+              onChange={(e) =>
+                setSortBy(e.target.value as "relevance" | "date" | "title")
+              }
+              aria-label={getString("semantic-sort-label")}
             >
-              <option value="relevance">{getString('semantic-sort-relevance')}</option>
-              <option value="date">{getString('semantic-sort-date')}</option>
-              <option value="title">{getString('semantic-sort-title')}</option>
+              <option value="relevance">
+                {getString("semantic-sort-relevance")}
+              </option>
+              <option value="date">{getString("semantic-sort-date")}</option>
+              <option value="title">{getString("semantic-sort-title")}</option>
             </select>
           )}
         </div>
       )}
       {isSimilarMode && (
-        <div className="semantic-results-header">{getString('semantic-results-header-similar')}</div>
+        <div className="semantic-results-header">
+          {getString("semantic-results-header-similar")}
+        </div>
       )}
       {isDuplicatesMode && (
-        <div className="semantic-results-header">{getString('semantic-results-header-duplicates')}</div>
+        <div className="semantic-results-header">
+          {getString("semantic-results-header-duplicates")}
+        </div>
       )}
 
       {/* Results body — per mode */}
@@ -260,7 +281,9 @@ export function UnifiedSearchPanel({ state: s }: UnifiedSearchPanelProps): React
         <SearchResultsBody
           isLoading={isLoading}
           results={isSearchMode ? sortedSearchResults : s.similarResults}
-          hasSearched={isSearchMode ? !!s.resultsHeader : s.similarResults.length > 0}
+          hasSearched={
+            isSearchMode ? !!s.resultsHeader : s.similarResults.length > 0
+          }
           mode={mode}
           query={s.searchQuery}
           onOpenItem={s.handleOpenItem}
@@ -280,7 +303,7 @@ function SearchResultsBody({
   onOpenItem,
 }: {
   isLoading: boolean;
-  results: React.ComponentProps<typeof ResultItem>['result'][];
+  results: React.ComponentProps<typeof ResultItem>["result"][];
   hasSearched: boolean;
   mode: SearchMode;
   query: string;
@@ -292,17 +315,23 @@ function SearchResultsBody({
   if (results.length === 0) {
     // search mode: distinguish "not yet searched" (hint) from "searched, no hits" (no-results).
     // similar mode: there's no input, so any empty state just means "select an item first".
-    const emptyKey = mode === 'search'
-      ? (hasSearched ? 'semantic-no-results' : 'semantic-empty-hint')
-      : 'common-no-selection';
-    return (
-      <EmptyState desc={getString(emptyKey)} />
-    );
+    const emptyKey =
+      mode === "search"
+        ? hasSearched
+          ? "semantic-no-results"
+          : "semantic-empty-hint"
+        : "common-no-selection";
+    return <EmptyState desc={getString(emptyKey)} />;
   }
   return (
     <div className="semantic-results-list">
-      {results.map(r => (
-        <ResultItem key={r.itemID} result={r} query={mode === 'search' ? query : undefined} onOpenItem={onOpenItem} />
+      {results.map((r) => (
+        <ResultItem
+          key={r.itemID}
+          result={r}
+          query={mode === "search" ? query : undefined}
+          onOpenItem={onOpenItem}
+        />
       ))}
     </div>
   );
@@ -318,7 +347,7 @@ function DuplicatesBody({
 }: {
   isScanning: boolean;
   scanProgress: { current: number; total: number } | null;
-  duplicateResults: React.ComponentProps<typeof DuplicateGroupItem>['group'][];
+  duplicateResults: React.ComponentProps<typeof DuplicateGroupItem>["group"][];
   hasScanned: boolean;
   onOpenItem: (itemID: number) => void;
 }): React.ReactElement | null {
@@ -327,13 +356,16 @@ function DuplicatesBody({
       <div className="semantic-scan-progress">
         <div className="leadero-spinner" />
         <span>
-          {getString('semantic-scanning', {
+          {getString("semantic-scanning", {
             args: {
               current: scanProgress.current,
               total: scanProgress.total,
-              percent: scanProgress.total > 0
-                ? ((scanProgress.current / scanProgress.total) * 100).toFixed(0)
-                : '0',
+              percent:
+                scanProgress.total > 0
+                  ? ((scanProgress.current / scanProgress.total) * 100).toFixed(
+                      0,
+                    )
+                  : "0",
             },
           })}
         </span>
@@ -341,18 +373,24 @@ function DuplicatesBody({
     );
   }
   if (!isScanning && duplicateResults.length === 0 && !hasScanned) {
-    return <EmptyState desc={getString('semantic-scan-desc')} />;
+    return <EmptyState desc={getString("semantic-scan-desc")} />;
   }
   if (!isScanning && duplicateResults.length === 0 && hasScanned) {
-    return <EmptyState desc={getString('semantic-no-duplicates')} />;
+    return <EmptyState desc={getString("semantic-no-duplicates")} />;
   }
   return (
     <div className="semantic-duplicate-list">
       <div className="semantic-duplicate-count">
-        {getString('semantic-duplicate-groups', { args: { count: duplicateResults.length } })}
+        {getString("semantic-duplicate-groups", {
+          args: { count: duplicateResults.length },
+        })}
       </div>
-      {duplicateResults.map(group => (
-        <DuplicateGroupItem key={group.itemID} group={group} onOpenItem={onOpenItem} />
+      {duplicateResults.map((group) => (
+        <DuplicateGroupItem
+          key={group.itemID}
+          group={group}
+          onOpenItem={onOpenItem}
+        />
       ))}
     </div>
   );

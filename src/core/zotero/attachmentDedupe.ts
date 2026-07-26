@@ -211,7 +211,9 @@ export async function scanDuplicatePdfsInItem(
       const removePdfs = pick.remove.map((r) => r.item);
 
       // 收集 keep 现有的标注位置集合(用于冲突检测)
-      const keepAnnotations = keep.getAnnotations(false);
+      // reload 以确保拿到最新标注（avoid stale cache after saveTx）
+      const keepItem = await Zotero.Items.getAsync(keep.id);
+      const keepAnnotations = keepItem ? keepItem.getAnnotations(false) : [];
       const keepPositions = new Set<string>(
         (keepAnnotations || []).map(
           (a) => a.annotationPosition || "",
@@ -220,7 +222,9 @@ export async function scanDuplicatePdfsInItem(
 
       // 每个 remove PDF 单独成 set(因为标注归属不同 PDF)
       for (const removePdf of removePdfs) {
-        const anns = removePdf.getAnnotations(false);
+        // reload 以确保拿到最新标注（avoid stale cache after saveTx）
+        const removeItem = await Zotero.Items.getAsync(removePdf.id);
+        const anns = removeItem ? removeItem.getAnnotations(false) : [];
         const candidates = (anns || []).map((a) => ({
           id: a.id,
           position: a.annotationPosition || "",
@@ -229,6 +233,19 @@ export async function scanDuplicatePdfsInItem(
           candidates,
           keepPositions,
         );
+
+        // 诊断：写文件查看标注情况
+        try {
+          if (typeof IOUtils !== "undefined" && IOUtils.writeUTF8) {
+            IOUtils.writeUTF8(
+              "D:\\github_code\\leadero\\.scaffold\\dedupe-diag.txt",
+              `keep=${keep.id} keepAnns=${keepAnnotations.length} keepPositions=${[...keepPositions].join(",")}
+remove=${removePdf.id} anns=${anns.length} candidates=${candidates.map(c => `${c.id}:${c.position}`).join(",")}
+migrated=${migrated.length} skipped=${skipped.length}
+`,
+            );
+          }
+        } catch { /* ignore */ }
 
         // 通过 id 还原回 Zotero.Item
         const findById = (arr: Array<{ id: number; position: string }>) =>

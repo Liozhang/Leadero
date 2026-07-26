@@ -52,7 +52,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   'Extract PDF Tables': 'tool-label-pdf-tables',
   'Get PDF Body Text': 'tool-label-pdf-body',
   'Parse Paper Structure': 'tool-label-structure',
-  'Parse PDF to Markdown (MinerU)': 'tool-label-parse-pdf',
+  'Parse PDF to Markdown (OpenDataLoader PDF)': 'tool-label-parse-pdf',
   'Extract Paper Images': 'tool-label-images',
   'Extract Paper Keywords': 'tool-label-keywords',
   'Extract Paper References': 'tool-label-references',

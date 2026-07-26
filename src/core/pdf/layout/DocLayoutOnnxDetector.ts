@@ -207,16 +207,27 @@ export class DocLayoutOnnxDetector {
     // Fix: (1) set document.currentScript to a valid chrome:// URL before ORT init,
     //      (2) provide wasmPaths so ORT knows where .wasm/.mjs files are,
     //      (3) numThreads=1 (chrome:// lacks COOP/COEP for SharedArrayBuffer).
+    //
+    // IMPORTANT: this chrome:// patching is Zotero-only. Under Node/vitest there
+    // is no `globalThis.addon` and ORT resolves its wasm files from node_modules
+    // by default — setting `wasmPaths` to a `chrome://` URL makes ORT try to
+    // fetch that URL via the ESM loader, which throws
+    // `ERR_UNSUPPORTED_ESM_URL_SCHEME: ... protocol 'chrome:'`. So we gate the
+    // whole block on a real Zotero plugin context (globalThis.addon present).
     try {
-      const addonRef = (globalThis as any).addon?.data?.config?.addonRef || "leadero";
-      const base = `chrome://${addonRef}/content/scripts/ort-wasm/`;
-      // Patch document.currentScript so Emscripten can derive the script dir.
-      const doc = (globalThis as any).document;
-      if (doc && !doc.currentScript) {
-        doc.currentScript = { src: `${base}ort-wasm-simd-threaded.mjs` };
+      const addon = (globalThis as any).addon;
+      if (addon?.data?.config?.addonRef) {
+        const addonRef = addon.data.config.addonRef;
+        const base = `chrome://${addonRef}/content/scripts/ort-wasm/`;
+        // Patch document.currentScript so Emscripten can derive the script dir.
+        const doc = (globalThis as any).document;
+        if (doc && !doc.currentScript) {
+          doc.currentScript = { src: `${base}ort-wasm-simd-threaded.mjs` };
+        }
+        ort.env.wasm.wasmPaths = base; // string form — ORT prefixes file names
+        ort.env.wasm.numThreads = 1;
       }
-      ort.env.wasm.wasmPaths = base; // string form — ORT prefixes file names
-      ort.env.wasm.numThreads = 1;
+      // else: Node/vitest — leave ORT defaults so wasm resolves from node_modules.
     } catch {
       /* best-effort */
     }
@@ -259,7 +270,8 @@ export class DocLayoutOnnxDetector {
     width: number,
     imgsz = DEFAULT_IMGSZ,
   ): Promise<DocLayoutResult> {
-    if (!this.loaded) throw new Error("DocLayoutOnnxDetector not loaded — call load() first");
+    if (!this.loaded)
+      throw new Error("DocLayoutOnnxDetector not loaded — call load() first");
     const { session, classNames } = this.loaded;
 
     // Preprocess: letterbox → NCHW → normalize to [0,1] (doclayout.py:205-208)
@@ -277,7 +289,12 @@ export class DocLayoutOnnxDetector {
 
     const inputName = session.inputNames[0]; // typically "images"
     const ortForTensor = await getOrt();
-    const inputTensor = new ortForTensor.Tensor("float32", chw, [1, 3, imgsz, imgsz]);
+    const inputTensor = new ortForTensor.Tensor("float32", chw, [
+      1,
+      3,
+      imgsz,
+      imgsz,
+    ]);
     const outputName = session.outputNames[0]; // typically "output0"
     const outputs = await session.run({ [inputName]: inputTensor });
     const out: any = outputs[outputName];

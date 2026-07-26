@@ -10,6 +10,7 @@
 
 import { analyzePdf } from "../../../pdf/PdfAnalyzerPipeline";
 import type { PdfDocumentAnalysis, AnalyzeOptions } from "../../../pdf/PdfIR";
+import { getPref } from "../../../../utils/prefs";
 
 export interface StructureAnalysisResult {
   success: boolean;
@@ -60,7 +61,11 @@ export async function analyzePdfStructure(
   includeMarkdown?: boolean,
 ): Promise<StructureAnalysisResult> {
   try {
-    const analysis: PdfDocumentAnalysis = await analyzePdf(itemId, options);
+    const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
+    const analysis: PdfDocumentAnalysis = await analyzePdf(itemId, {
+      ...options,
+      source: options?.source ?? (useOdl ? "opendataloader" : "pdfjs"),
+    });
 
     if (analysis.totalPages === 0) {
       return {

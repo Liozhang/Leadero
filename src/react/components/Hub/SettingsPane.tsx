@@ -35,7 +35,7 @@ import { CustomPdfSourcesSection } from './settings/CustomPdfSourcesSection';
 import { ScihubSection } from './settings/ScihubSection';
 import { PdfDownloadSection } from './settings/PdfDownloadSection';
 import { DiscoverySection } from './settings/DiscoverySection';
-import { MinerUSection } from './settings/MinerUSection';
+import { OpenDataLoaderPdfSection } from './settings/OpenDataLoaderPdfSection';
 import { AutoAnalysisSection } from './settings/AutoAnalysisSection';
 import { AutoScanSection } from './settings/AutoScanSection';
 import { AutoActionsSection } from './settings/AutoActionsSection';
@@ -73,7 +73,7 @@ export type SettingsCategoryId =
   | 'chat' | 'translation' | 'pdf2zh' | 'agent'
   | 'advanced-pdf' | 'advanced' | 'item-columns'
   | 'custom-pdf-sources' | 'scihub' | 'pdf-download' | 'discovery'
-  | 'mineru' | 'auto-analysis' | 'auto-scan' | 'auto-actions'
+  | 'opendataloader-pdf' | 'auto-analysis' | 'auto-scan' | 'auto-actions'
   | 'brain' | 'prompt-templates' | 'tools'
   | 'shortcuts' | 'security' | 'backup'
   | 'mcp' | 'about';
@@ -128,7 +128,7 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
     labelKey: 'hub-settings-tab-pdf',
     items: [
       { id: 'pdf2zh', labelKey: 'hub-settings-section-pdf2zh', icon: FileTextIconSvg },
-      { id: 'mineru', labelKey: 'hub-settings-section-mineru', icon: FileTextIconSvg },
+      { id: 'opendataloader-pdf', labelKey: 'hub-settings-section-opendataloader-pdf', icon: FileTextIconSvg },
       { id: 'advanced-pdf', labelKey: 'hub-settings-section-advanced-pdf', icon: TerminalIconSvg },
       { id: 'pdf-download', labelKey: 'hub-settings-tab-pdf-download', icon: DownloadIconSvg },
       { id: 'custom-pdf-sources', labelKey: 'hub-settings-section-custom-pdf-sources', icon: MicroscopeIconSvg },
@@ -169,7 +169,7 @@ const SECTION_RENDERERS: {
   { id: 'discovery', Comp: DiscoverySection },
   { id: 'item-columns', Comp: ItemColumnsSection },
   { id: 'advanced', Comp: AdvancedSection },
-  { id: 'mineru', Comp: MinerUSection },
+  { id: 'opendataloader-pdf', Comp: OpenDataLoaderPdfSection },
   { id: 'auto-analysis', Comp: AutoAnalysisSection },
   { id: 'auto-scan', Comp: AutoScanSection },
   { id: 'auto-actions', Comp: AutoActionsSection },

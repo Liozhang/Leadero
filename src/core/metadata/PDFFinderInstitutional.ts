@@ -48,7 +48,11 @@ export function deserializeCookies(raw: string): SerializedCookie[] | null {
   if (!Array.isArray(parsed)) return null;
   const result: SerializedCookie[] = [];
   for (const c of parsed) {
-    if (typeof c?.name !== "string" || typeof c?.value !== "string" || typeof c?.domain !== "string") {
+    if (
+      typeof c?.name !== "string" ||
+      typeof c?.value !== "string" ||
+      typeof c?.domain !== "string"
+    ) {
       return null;
     }
     result.push({
@@ -73,7 +77,11 @@ export function deserializeCookies(raw: string): SerializedCookie[] | null {
  * - CARSI: SP-init —— 传 doi 时查出版商表得 loginUrl（institutional-login 端点），
  *   无 doi 或未知出版商时 fallback 到 ds.carsi.edu.cn（IdP 直登，仅供测试）。
  */
-export function buildLoginUrl(type: LoginType, config: InstitutionalConfig, doi?: string): string {
+export function buildLoginUrl(
+  type: LoginType,
+  config: InstitutionalConfig,
+  doi?: string,
+): string {
   switch (type) {
     case "webvpn":
       return `https://webvpn.${config.school || ""}.edu.cn/`;
@@ -93,7 +101,10 @@ export function buildLoginUrl(type: LoginType, config: InstitutionalConfig, doi?
   }
 }
 
-export function keychainUsername(type: LoginType, config: InstitutionalConfig): string {
+export function keychainUsername(
+  type: LoginType,
+  config: InstitutionalConfig,
+): string {
   switch (type) {
     case "webvpn":
       return `webvpn:${config.school || ""}`;
@@ -148,10 +159,17 @@ export function detectLoginSuccess(p: {
       return cookies.some((c) => c.name.startsWith("wengine_vpn_ticket"));
     case "carsi": {
       // scansci browser_login.py: on_publisher and not on_login
-      const onPublisher = (publisherDomains ?? []).some((d) => urlLower.includes(d.toLowerCase()));
-      const onLogin = ["login", "institutional", "wayf", "saml", "cas", "idp"].some((x) =>
-        urlLower.includes(x),
+      const onPublisher = (publisherDomains ?? []).some((d) =>
+        urlLower.includes(d.toLowerCase()),
       );
+      const onLogin = [
+        "login",
+        "institutional",
+        "wayf",
+        "saml",
+        "cas",
+        "idp",
+      ].some((x) => urlLower.includes(x));
       return onPublisher && !onLogin;
     }
     case "ezproxy":
@@ -184,7 +202,10 @@ function cookieHostFor(
 }
 
 /** 从 cookie context 读指定 host 的 cookies（for-of 范式，参考 mendeleyAPIUtils:207）。 */
-function readCookies(ctx: { getCookies: (host: string) => Iterable<{ name: string }> }, host: string): any[] {
+function readCookies(
+  ctx: { getCookies: (host: string) => Iterable<{ name: string }> },
+  host: string,
+): any[] {
   if (!host) return [];
   try {
     const out: any[] = [];
@@ -193,7 +214,9 @@ function readCookies(ctx: { getCookies: (host: string) => Iterable<{ name: strin
   } catch (e) {
     try {
       (Zotero as any).debug?.(`[Leadero] readCookies(${host}) failed: ${e}`);
-    } catch {}
+    } catch (_e) {
+      /* best-effort: ignore */
+    }
     return [];
   }
 }
@@ -223,9 +246,14 @@ export class InstitutionalLoginManager {
     this.clearActiveContext();
 
     const publisherDomains =
-      type === "carsi" && opts.doi ? findCarsiConfig(opts.doi)?.domains : undefined;
+      type === "carsi" && opts.doi
+        ? findCarsiConfig(opts.doi)?.domains
+        : undefined;
     const loginUrl = buildLoginUrl(type, config, opts.doi);
-    return this._startLoginWithUrl(loginUrl, type, config, { ...opts, publisherDomains });
+    return this._startLoginWithUrl(loginUrl, type, config, {
+      ...opts,
+      publisherDomains,
+    });
   }
 
   /**
@@ -240,11 +268,18 @@ export class InstitutionalLoginManager {
     loginUrl: string,
     type: LoginType,
     config: InstitutionalConfig,
-    opts: { doi?: string; timeoutMs?: number; publisherDomains?: string[] } = {},
+    opts: {
+      doi?: string;
+      timeoutMs?: number;
+      publisherDomains?: string[];
+    } = {},
   ): Promise<{ success: true } | { success: false; reason: string }> {
     const timeoutMs = opts.timeoutMs ?? 300000;
     const publisherDomains =
-      opts.publisherDomains ?? (type === "carsi" && opts.doi ? findCarsiConfig(opts.doi)?.domains : undefined);
+      opts.publisherDomains ??
+      (type === "carsi" && opts.doi
+        ? findCarsiConfig(opts.doi)?.domains
+        : undefined);
     const ctx = (Zotero as any).HTTP.newCookieContext();
 
     // Promise executor 内变量需先声明再用（避免 TDZ）
@@ -264,14 +299,20 @@ export class InstitutionalLoginManager {
         if (progressListener && browser?.webProgress) {
           browser.webProgress.removeProgressListener(progressListener);
         }
-      } catch {}
+      } catch (_e) {
+        /* best-effort: ignore */
+      }
       try {
         if (wmListener) (Services as any).wm.removeListener(wmListener);
-      } catch {}
+      } catch (_e) {
+        /* best-effort: ignore */
+      }
     };
 
     return new Promise((resolve) => {
-      const done = (result: { success: true } | { success: false; reason: string }) => {
+      const done = (
+        result: { success: true } | { success: false; reason: string },
+      ) => {
         if (settled) return;
         settled = true;
         cleanup();
@@ -288,12 +329,17 @@ export class InstitutionalLoginManager {
         } else {
           try {
             ctx.dispose();
-          } catch {}
+          } catch (_e) {
+            /* best-effort: ignore */
+          }
         }
         resolve(result);
       };
 
-      timer = setTimeout(() => done({ success: false, reason: "timeout" }), timeoutMs);
+      timer = setTimeout(
+        () => done({ success: false, reason: "timeout" }),
+        timeoutMs,
+      );
 
       try {
         // 用户关窗检测：必须在 openInViewer 之前注册 wmListener（browserRequest.js:180-185
@@ -304,7 +350,8 @@ export class InstitutionalLoginManager {
             openedXulWin ??= xulWin;
           },
           onCloseWindow: (xulWin: any) => {
-            if (xulWin === openedXulWin) done({ success: false, reason: "cancelled" });
+            if (xulWin === openedXulWin)
+              done({ success: false, reason: "cancelled" });
           },
         };
         (Services as any).wm.addListener(wmListener);
@@ -325,7 +372,9 @@ export class InstitutionalLoginManager {
           }
           try {
             (Zotero as any).Utilities?.Internal?.activate?.(win);
-          } catch {}
+          } catch (_e) {
+            /* best-effort: ignore */
+          }
 
           progressListener = {
             QueryInterface: (ChromeUtils as any).generateQI([
@@ -335,8 +384,13 @@ export class InstitutionalLoginManager {
             onLocationChange: () => {
               const url: string = browser.currentURI?.spec || "";
               lastUrl = url;
-              const cookies = readCookies(ctx, cookieHostFor(type, config, url, publisherDomains));
-              if (detectLoginSuccess({ type, url, cookies, publisherDomains })) {
+              const cookies = readCookies(
+                ctx,
+                cookieHostFor(type, config, url, publisherDomains),
+              );
+              if (
+                detectLoginSuccess({ type, url, cookies, publisherDomains })
+              ) {
                 done({ success: true });
               }
             },
@@ -359,10 +413,16 @@ export class InstitutionalLoginManager {
     }
     try {
       const username = keychainUsername(type, config);
-      const logins = (Services as any).logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM) as any[];
+      const logins = (Services as any).logins.findLogins(
+        KEYCHAIN_ORIGIN,
+        null,
+        KEYCHAIN_REALM,
+      ) as any[];
       const match = logins.find((l: any) => l.username === username);
       if (match) (Services as any).logins.removeLogin(match);
-    } catch {}
+    } catch (_e) {
+      /* best-effort: ignore */
+    }
     this.clearPdfCache();
   }
 
@@ -373,7 +433,10 @@ export class InstitutionalLoginManager {
    *
    * ⚠️ 重启续登需手动测验证（Zotero 无现成范式，Mendeley 不持久化）。
    */
-  async restoreFromKeychain(type: LoginType, config: InstitutionalConfig): Promise<boolean> {
+  async restoreFromKeychain(
+    type: LoginType,
+    config: InstitutionalConfig,
+  ): Promise<boolean> {
     const cookies = await loadPersistedCookies(type, config);
     if (!cookies || cookies.length === 0) return false;
 
@@ -403,11 +466,17 @@ export class InstitutionalLoginManager {
       }
     } catch (e) {
       try {
-        (Zotero as any).debug?.(`[Leadero] restoreFromKeychain cookies.add failed: ${e}`);
-      } catch {}
+        (Zotero as any).debug?.(
+          `[Leadero] restoreFromKeychain cookies.add failed: ${e}`,
+        );
+      } catch (_e) {
+        /* best-effort: ignore */
+      }
       try {
         ctx.dispose();
-      } catch {}
+      } catch (_e) {
+        /* best-effort: ignore */
+      }
       return false;
     }
 
@@ -419,7 +488,9 @@ export class InstitutionalLoginManager {
   private clearActiveContext(): void {
     try {
       this.activeContext?.dispose();
-    } catch {}
+    } catch (_e) {
+      /* best-effort: ignore */
+    }
     this.activeContext = null;
     this.activeType = null;
   }
@@ -431,7 +502,9 @@ export class InstitutionalLoginManager {
       .catch((e: any) => {
         try {
           (Zotero as any).debug?.(`[Leadero] clearPdfCache failed: ${e}`);
-        } catch {}
+        } catch (_e) {
+          /* best-effort: ignore */
+        }
       });
   }
 }
@@ -439,7 +512,12 @@ export class InstitutionalLoginManager {
 export const institutionalManager = new InstitutionalLoginManager();
 export default institutionalManager;
 
-function makeLoginInfo(origin: string, realm: string, username: string, password: string): any {
+function makeLoginInfo(
+  origin: string,
+  realm: string,
+  username: string,
+  password: string,
+): any {
   const Ctor = (Components as any).Constructor(
     "@mozilla.org/login-manager/loginInfo;1",
     (Components as any).interfaces.nsILoginInfo,
@@ -461,10 +539,19 @@ export async function persistCookies(
   const payload = serializeCookies(cookies);
   const encrypted = await (Zotero as any).OSKeyStore.encrypt(payload);
   const username = keychainUsername(type, config);
-  const newInfo = makeLoginInfo(KEYCHAIN_ORIGIN, KEYCHAIN_REALM, username, encrypted);
+  const newInfo = makeLoginInfo(
+    KEYCHAIN_ORIGIN,
+    KEYCHAIN_REALM,
+    username,
+    encrypted,
+  );
   // findLogins（sync，syncLocal.js 范式）—— searchLoginsAsync 的 matchData 字段名
   // （origin vs hostname）在 Gecko 各版本不一致，positional findLogins 更可靠。
-  const existing = (Services as any).logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM) as any[];
+  const existing = (Services as any).logins.findLogins(
+    KEYCHAIN_ORIGIN,
+    null,
+    KEYCHAIN_REALM,
+  ) as any[];
   const match = existing.find((l: any) => l.username === username);
   if (match) {
     (Services as any).logins.modifyLogin(match, newInfo);
@@ -479,7 +566,11 @@ export async function loadPersistedCookies(
   config: InstitutionalConfig,
 ): Promise<SerializedCookie[] | null> {
   const username = keychainUsername(type, config);
-  const logins = (Services as any).logins.findLogins(KEYCHAIN_ORIGIN, null, KEYCHAIN_REALM) as any[];
+  const logins = (Services as any).logins.findLogins(
+    KEYCHAIN_ORIGIN,
+    null,
+    KEYCHAIN_REALM,
+  ) as any[];
   const entry = logins.find((l: any) => l.username === username);
   if (!entry) return null;
   try {

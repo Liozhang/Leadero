@@ -19,20 +19,23 @@
  * @module core/search/JournalSearchService
  */
 
-import JCRStore from '../data/JCRStore';
-import CASSStore from '../data/CASSStore';
-import WarningListStore from '../data/WarningListStore';
-import BeallsListStore from '../data/BeallsListStore';
-import OpenAlexJournalCacheStore from '../data/OpenAlexJournalCacheStore';
-import { normalizeJournalName } from '../data/utils/normalize';
-import { searchOpenAlexSources, type OpenAlexJournal } from '../tool/builtin/handlers/academic-search/sources';
+import JCRStore from "../data/JCRStore";
+import CASSStore from "../data/CASSStore";
+import WarningListStore from "../data/WarningListStore";
+import BeallsListStore from "../data/BeallsListStore";
+import OpenAlexJournalCacheStore from "../data/OpenAlexJournalCacheStore";
+import { normalizeJournalName } from "../data/utils/normalize";
+import {
+  searchOpenAlexSources,
+  type OpenAlexJournal,
+} from "../tool/builtin/handlers/academic-search/sources";
 import type {
   JournalListItem,
   JournalMetric,
   JournalSearchPayload,
   JournalSearchResult,
   JournalSortBy,
-} from '../../types/journalSearch';
+} from "../../types/journalSearch";
 
 /** ISSN pattern: 8 digits with optional dash and X check digit. */
 const ISSN_RE = /^\d{4}-?\d{3}[\dXx]$/;
@@ -47,11 +50,11 @@ class JournalSearchService {
    */
   async search(payload: JournalSearchPayload): Promise<JournalSearchResult> {
     switch (payload.mode) {
-      case 'metric':
+      case "metric":
         return this.searchMetric(payload);
-      case 'discover':
+      case "discover":
         return this.searchDiscover(payload);
-      case 'library':
+      case "library":
         return this.searchLibrary(payload);
       default:
         return { mode: payload.mode, metric: null, list: [] };
@@ -60,12 +63,14 @@ class JournalSearchService {
 
   // ─── mode 'metric' ────────────────────────────────────────────────
 
-  private async searchMetric(payload: JournalSearchPayload): Promise<JournalSearchResult> {
-    const raw = (payload.query ?? '').trim();
-    if (!raw) return { mode: 'metric', metric: null };
+  private async searchMetric(
+    payload: JournalSearchPayload,
+  ): Promise<JournalSearchResult> {
+    const raw = (payload.query ?? "").trim();
+    if (!raw) return { mode: "metric", metric: null };
 
     const metric = await this.aggregateJournalMetric(raw);
-    return { mode: 'metric', metric };
+    return { mode: "metric", metric };
   }
 
   /**
@@ -73,14 +78,16 @@ class JournalSearchService {
    * tables in parallel; if any hits, returns a local-sourced metric. If all
    * miss, falls back to OpenAlex /sources by ISSN (preferred) or name search.
    */
-  private async aggregateJournalMetric(query: string): Promise<JournalMetric | null> {
+  private async aggregateJournalMetric(
+    query: string,
+  ): Promise<JournalMetric | null> {
     const input = query.trim();
     const inputIsISSN = isISSN(input);
 
     // First pass: JCR/CASS by ISSN-or-name, plus Warning/Bealls by name.
     // (Warning table has no ISSN column; Bealls matches by title — so when the
     //  user typed an ISSN, we can't probe them until JCR/CASS gives us a name.)
-    let [jcr, cass] = await Promise.all([
+    const [jcr, cass] = await Promise.all([
       JCRStore.lookup({
         issn: inputIsISSN ? input : undefined,
         eissn: inputIsISSN ? input : undefined,
@@ -96,15 +103,20 @@ class JournalSearchService {
     // Resolve the journal name to use for Warning/Bealls: the typed name, or
     // (for ISSN input) the name from the matched JCR/CASS record.
     const nameForRiskLookup = inputIsISSN
-      ? (jcr?.journal_name || cass?.journal_name || null)
+      ? jcr?.journal_name || cass?.journal_name || null
       : input;
 
-    let warning: Awaited<ReturnType<typeof WarningListStore.lookup>>[number] | null = null;
-    let bealls: Awaited<ReturnType<typeof BeallsListStore.checkItem>> | null = null;
+    let warning:
+      | Awaited<ReturnType<typeof WarningListStore.lookup>>[number]
+      | null = null;
+    let bealls: Awaited<ReturnType<typeof BeallsListStore.checkItem>> | null =
+      null;
     if (nameForRiskLookup) {
       [warning, bealls] = await Promise.all([
-        WarningListStore.lookup(nameForRiskLookup).then(r => r[0] ?? null),
-        BeallsListStore.checkItem(nameForRiskLookup).then(r => (r.isPredatory ? r : null)),
+        WarningListStore.lookup(nameForRiskLookup).then((r) => r[0] ?? null),
+        BeallsListStore.checkItem(nameForRiskLookup).then((r) =>
+          r.isPredatory ? r : null,
+        ),
       ]);
     }
 
@@ -114,7 +126,7 @@ class JournalSearchService {
     // resolve the exact source even when the user typed a name.
     const issnForLookup = inputIsISSN
       ? input
-      : (jcr?.issn || jcr?.eissn || cass?.issn || cass?.eissn || undefined);
+      : jcr?.issn || jcr?.eissn || cass?.issn || cass?.eissn || undefined;
 
     // OpenAlex is the ONLY source for topics / country / APC / OA / academic
     // indices, so we always fetch it (best-effort) to enrich the metric card —
@@ -135,9 +147,12 @@ class JournalSearchService {
         issn: issnForLookup,
         search: issnForLookup ? undefined : input,
         limit: 1,
-        sortBy: 'relevance',
+        sortBy: "relevance",
       });
-      oaSrc = (!openalex.error && openalex.journals.length > 0) ? openalex.journals[0] : null;
+      oaSrc =
+        !openalex.error && openalex.journals.length > 0
+          ? openalex.journals[0]
+          : null;
       // Persist the fresh ISSN-keyed result for next time.
       if (oaSrc && (oaSrc.issn || oaSrc.issnL)) {
         void OpenAlexJournalCacheStore.upsert(oaSrc);
@@ -149,19 +164,30 @@ class JournalSearchService {
 
     // If local missed but OpenAlex hit, re-probe local by the ISSN / name
     // OpenAlex returned (handles name-spelling mismatches).
-    let finalJcr = jcr, finalCass = cass, finalWarn = warning, finalBealls = bealls;
+    let finalJcr = jcr,
+      finalCass = cass,
+      finalWarn = warning,
+      finalBealls = bealls;
     if (!hasLocalHit && oaSrc) {
       const oaIssn = oaSrc.issn || oaSrc.issnL;
       const probes: Promise<unknown>[] = [];
       if (oaIssn) {
         probes.push(
-          JCRStore.lookup({ issn: oaIssn, eissn: oaIssn }).then(r => { finalJcr = r; }),
-          CASSStore.lookup({ issn: oaIssn, eissn: oaIssn }).then(r => { finalCass = r; }),
+          JCRStore.lookup({ issn: oaIssn, eissn: oaIssn }).then((r) => {
+            finalJcr = r;
+          }),
+          CASSStore.lookup({ issn: oaIssn, eissn: oaIssn }).then((r) => {
+            finalCass = r;
+          }),
         );
       }
       probes.push(
-        WarningListStore.lookup(oaSrc.displayName).then(r => { finalWarn = r[0] ?? null; }),
-        BeallsListStore.checkItem(oaSrc.displayName).then(r => { finalBealls = r.isPredatory ? r : null; }),
+        WarningListStore.lookup(oaSrc.displayName).then((r) => {
+          finalWarn = r[0] ?? null;
+        }),
+        BeallsListStore.checkItem(oaSrc.displayName).then((r) => {
+          finalBealls = r.isPredatory ? r : null;
+        }),
       );
       await Promise.all(probes);
     }
@@ -189,7 +215,11 @@ class JournalSearchService {
     query: string;
     jcr: Awaited<ReturnType<typeof JCRStore.lookup>>;
     cass: Awaited<ReturnType<typeof CASSStore.lookup>>;
-    warning: { warning_level?: string | null; warning_reason?: string | null; warning_reason_en?: string | null } | null;
+    warning: {
+      warning_level?: string | null;
+      warning_reason?: string | null;
+      warning_reason_en?: string | null;
+    } | null;
     bealls: Awaited<ReturnType<typeof BeallsListStore.checkItem>> | null;
     issnForLookup?: string;
     oaSrc?: OpenAlexJournal | null;
@@ -197,9 +227,19 @@ class JournalSearchService {
     const { jcr, cass, warning, bealls, oaSrc } = args;
     const hasLocal = !!(jcr || cass || warning || bealls);
     return {
-      source: hasLocal ? 'local' : 'openalex',
-      name: jcr?.journal_name || cass?.journal_name || oaSrc?.displayName || args.query,
-      issn: jcr?.issn || cass?.issn || args.issnForLookup || oaSrc?.issn || oaSrc?.issnL || undefined,
+      source: hasLocal ? "local" : "openalex",
+      name:
+        jcr?.journal_name ||
+        cass?.journal_name ||
+        oaSrc?.displayName ||
+        args.query,
+      issn:
+        jcr?.issn ||
+        cass?.issn ||
+        args.issnForLookup ||
+        oaSrc?.issn ||
+        oaSrc?.issnL ||
+        undefined,
       eissn: jcr?.eissn || cass?.eissn || undefined,
       publisher: jcr?.publisher ?? undefined,
       // JCR metrics — local only.
@@ -215,12 +255,15 @@ class JournalSearchService {
       cassCategory: cass?.major_category,
       cassCategoryEn: cass?.major_category_en ?? undefined,
       cassIsTop: cass?.is_top,
-      cassMinorCategories: cass?.minor_categories?.map(m => ({
-        name: m.n, nameCn: m.nc, quartile: m.q,
+      cassMinorCategories: cass?.minor_categories?.map((m) => ({
+        name: m.n,
+        nameCn: m.nc,
+        quartile: m.q,
       })),
       // Risk flags — local only.
       warningLevel: warning?.warning_level ?? undefined,
-      warningReason: warning?.warning_reason_en ?? warning?.warning_reason ?? undefined,
+      warningReason:
+        warning?.warning_reason_en ?? warning?.warning_reason ?? undefined,
       isPredatory: bealls?.isPredatory || undefined,
       predatoryCategory: bealls?.journals[0]?.category,
       // OpenAlex supplementary — always from OpenAlex when available.
@@ -235,34 +278,40 @@ class JournalSearchService {
       isOpenAccess: oaSrc?.isOpenAccess,
       isInDoaj: oaSrc?.isInDoaj,
       firstPublicationYear: oaSrc?.firstPublicationYear,
-      topics: oaSrc?.topics?.map(t => ({ displayName: t.displayName, field: t.field, count: t.count })),
+      topics: oaSrc?.topics?.map((t) => ({
+        displayName: t.displayName,
+        field: t.field,
+        count: t.count,
+      })),
     };
   }
 
   // ─── mode 'discover' ──────────────────────────────────────────────
 
-  private async searchDiscover(payload: JournalSearchPayload): Promise<JournalSearchResult> {
-    const keyword = (payload.query ?? '').trim();
-    if (!keyword) return { mode: 'discover', list: [], total: 0 };
+  private async searchDiscover(
+    payload: JournalSearchPayload,
+  ): Promise<JournalSearchResult> {
+    const keyword = (payload.query ?? "").trim();
+    if (!keyword) return { mode: "discover", list: [], total: 0 };
 
     const limit = Math.min(Math.max(payload.limit ?? 25, 1), 25);
-    const oaSortMap: Record<JournalSortBy, 'relevance' | 'works' | 'h5'> = {
-      relevance: 'relevance',
-      jif: 'works',     // OpenAlex has no JIF; 'works' as a sensible default for IF sort
-      works: 'works',
-      h5: 'h5',
-      library: 'works',
+    const oaSortMap: Record<JournalSortBy, "relevance" | "works" | "h5"> = {
+      relevance: "relevance",
+      jif: "works", // OpenAlex has no JIF; 'works' as a sensible default for IF sort
+      works: "works",
+      h5: "h5",
+      library: "works",
     };
 
     const oa = await searchOpenAlexSources({
       search: keyword,
       limit,
-      sortBy: oaSortMap[payload.sortBy ?? 'relevance'],
+      sortBy: oaSortMap[payload.sortBy ?? "relevance"],
     });
-    if (oa.error) return { mode: 'discover', list: [], total: 0 };
+    if (oa.error) return { mode: "discover", list: [], total: 0 };
 
-    const items: JournalListItem[] = oa.journals.map(j => ({
-      source: 'openalex' as const,
+    const items: JournalListItem[] = oa.journals.map((j) => ({
+      source: "openalex" as const,
       name: j.displayName,
       issn: j.issn || j.issnL,
       worksCount: j.worksCount,
@@ -272,23 +321,25 @@ class JournalSearchService {
     await this.batchEnrichLocalMetrics(items);
 
     // Client-side re-sort if the user asked for JIF (OpenAlex can't sort by it).
-    if ((payload.sortBy ?? 'relevance') === 'jif') {
+    if ((payload.sortBy ?? "relevance") === "jif") {
       items.sort((a, b) => (b.jif ?? -1) - (a.jif ?? -1));
     }
 
-    return { mode: 'discover', list: items, total: oa.total };
+    return { mode: "discover", list: items, total: oa.total };
   }
 
   // ─── mode 'library' ───────────────────────────────────────────────
 
-  private async searchLibrary(payload: JournalSearchPayload): Promise<JournalSearchResult> {
+  private async searchLibrary(
+    payload: JournalSearchPayload,
+  ): Promise<JournalSearchResult> {
     const limit = Math.min(Math.max(payload.limit ?? 50, 1), 200);
 
     const counts = await this.computeLibraryJournalCounts();
     const top = counts.slice(0, limit);
 
     const items: JournalListItem[] = top.map(([name, count]) => ({
-      source: 'local' as const,
+      source: "local" as const,
       name,
       libraryCount: count,
     }));
@@ -296,14 +347,14 @@ class JournalSearchService {
     await this.batchEnrichLocalMetrics(items);
 
     // Re-sort if requested.
-    const sortBy = payload.sortBy ?? 'library';
-    if (sortBy === 'jif') {
+    const sortBy = payload.sortBy ?? "library";
+    if (sortBy === "jif") {
       items.sort((a, b) => (b.jif ?? -1) - (a.jif ?? -1));
     }
     // 'library' sort is already the default order from computeLibraryJournalCounts.
     // 'works'/'h5'/'relevance' don't apply to library mode meaningfully — keep as-is.
 
-    return { mode: 'library', list: items, total: counts.length };
+    return { mode: "library", list: items, total: counts.length };
   }
 
   /**
@@ -311,10 +362,12 @@ class JournalSearchService {
    * Reimplements the small scan loop locally (analyzeLibraryJournals in
    * analysis/metadata.ts is unexported and capped at top-10).
    */
-  private async computeLibraryJournalCounts(): Promise<Array<[string, number]>> {
+  private async computeLibraryJournalCounts(): Promise<
+    Array<[string, number]>
+  > {
     try {
       const s = new (Zotero as any).Search();
-      s.addCondition('itemType', 'is', 'journalArticle');
+      s.addCondition("itemType", "is", "journalArticle");
       const ids: number[] = await s.search();
       if (!ids || ids.length === 0) return [];
 
@@ -322,7 +375,7 @@ class JournalSearchService {
       const items = await (Zotero as any).Items.getAsync(ids);
       for (const item of items) {
         if (!item) continue;
-        const title = item.getField('publicationTitle');
+        const title = item.getField("publicationTitle");
         if (!title) continue;
         const key = normalizeJournalName(title);
         counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -332,14 +385,17 @@ class JournalSearchService {
       const firstSeen = new Map<string, string>();
       for (const item of items) {
         if (!item) continue;
-        const title = item.getField('publicationTitle');
+        const title = item.getField("publicationTitle");
         if (!title) continue;
         const key = normalizeJournalName(title);
         if (!firstSeen.has(key)) firstSeen.set(key, title);
       }
 
       return Array.from(counts.entries())
-        .map(([key, count]) => [firstSeen.get(key) ?? key, count] as [string, number])
+        .map(
+          ([key, count]) =>
+            [firstSeen.get(key) ?? key, count] as [string, number],
+        )
         .sort((a, b) => b[1] - a[1]);
     } catch {
       return [];
@@ -355,21 +411,29 @@ class JournalSearchService {
    * Uses batch lookups for JCR/CASS/Warning; Bealls has no batch API so it
    * falls back to per-item checkItem (its in-memory index makes this cheap).
    */
-  private async batchEnrichLocalMetrics(items: JournalListItem[]): Promise<void> {
+  private async batchEnrichLocalMetrics(
+    items: JournalListItem[],
+  ): Promise<void> {
     if (items.length === 0) return;
 
-    const issns = items.map(i => i.issn).filter((x): x is string => !!x);
-    const names = items.map(i => i.name).filter(Boolean);
+    const issns = items.map((i) => i.issn).filter((x): x is string => !!x);
+    const names = items.map((i) => i.name).filter(Boolean);
 
     const [jcrMap, cassMap, warnMap] = await Promise.all([
-      issns.length ? JCRStore.batchLookupByIssn(issns) : Promise.resolve(new Map()),
-      issns.length ? CASSStore.batchLookupByIssn(issns) : Promise.resolve(new Map()),
-      names.length ? WarningListStore.batchLookupWarnings(names) : Promise.resolve(new Map()),
+      issns.length
+        ? JCRStore.batchLookupByIssn(issns)
+        : Promise.resolve(new Map()),
+      issns.length
+        ? CASSStore.batchLookupByIssn(issns)
+        : Promise.resolve(new Map()),
+      names.length
+        ? WarningListStore.batchLookupWarnings(names)
+        : Promise.resolve(new Map()),
     ]);
 
     // Bealls: per-item (no batch API). Run after the batch lookups to overlap
     // the awaits with the name->warning map build.
-    const beallsPromises = items.map(async i => {
+    const beallsPromises = items.map(async (i) => {
       if (!i.name) return undefined;
       const r = await BeallsListStore.checkItem(i.name);
       return r.isPredatory ? r : undefined;
@@ -381,7 +445,9 @@ class JournalSearchService {
       const issn = item.issn;
       const jcr = issn ? jcrMap.get(issn) : undefined;
       const cass = issn ? cassMap.get(issn) : undefined;
-      const warn = item.name ? warnMap.get(normalizeJournalName(item.name)) : undefined;
+      const warn = item.name
+        ? warnMap.get(normalizeJournalName(item.name))
+        : undefined;
       const bealls = beallsResults[i];
 
       if (jcr) {

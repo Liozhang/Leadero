@@ -63,10 +63,17 @@ function hasFixture(): boolean {
  * Node 报错（见 PdfJsEngine.ts:48）。生产代码在 Zotero 里用 pdf.js；本 Node 切片
  * 用 PyMuPDF 提取等价数据，验证 A→B→C 算法逻辑正确性，pdf.js 集成留给 §13.4。
  */
-function extractViaPyMuPDF(pageNum: number, targetWidth: number): {
-  rgb: Uint8Array; imgW: number; imgH: number;
-  pageW: number; pageH: number;
-  items: RawTextItem[]; lines: LineSegment[];
+function extractViaPyMuPDF(
+  pageNum: number,
+  targetWidth: number,
+): {
+  rgb: Uint8Array;
+  imgW: number;
+  imgH: number;
+  pageW: number;
+  pageH: number;
+  items: RawTextItem[];
+  lines: LineSegment[];
 } {
   const script = `
 import fitz, base64, json
@@ -110,12 +117,18 @@ print(json.dumps({
 }))
 doc.close()
 `;
-  const out = execFileSync("python", ["-c", script], { maxBuffer: 200 * 1024 * 1024 });
+  const out = execFileSync("python", ["-c", script], {
+    maxBuffer: 200 * 1024 * 1024,
+  });
   const r = JSON.parse(out.toString());
   return {
     rgb: new Uint8Array(Buffer.from(r.rgb, "base64")),
-    imgW: r.imgW, imgH: r.imgH, pageW: r.pageW, pageH: r.pageH,
-    items: r.items as RawTextItem[], lines: r.lines as LineSegment[],
+    imgW: r.imgW,
+    imgH: r.imgH,
+    pageW: r.pageW,
+    pageH: r.pageH,
+    items: r.items as RawTextItem[],
+    lines: r.lines as LineSegment[],
   };
 }
 
@@ -125,14 +138,39 @@ doc.close()
  * 字体嵌入的核心验证点。不调真实 AI，翻译质量由真实模型在集成测试验证。
  */
 const ZH_MAP: Record<string, string> = {
-  the: "该", a: "一个", an: "一个", of: "的", and: "与", in: "在", to: "至",
-  is: "是", are: "是", for: "用于", with: "带有", on: "关于", by: "通过",
-  this: "本文", we: "我们", our: "我们的", that: "该", model: "模型",
-  data: "数据", result: "结果", method: "方法", algorithm: "算法",
-  figure: "图", table: "表", section: "节", abstract: "摘要",
-  introduction: "引言", conclusion: "结论", references: "参考文献",
+  the: "该",
+  a: "一个",
+  an: "一个",
+  of: "的",
+  and: "与",
+  in: "在",
+  to: "至",
+  is: "是",
+  are: "是",
+  for: "用于",
+  with: "带有",
+  on: "关于",
+  by: "通过",
+  this: "本文",
+  we: "我们",
+  our: "我们的",
+  that: "该",
+  model: "模型",
+  data: "数据",
+  result: "结果",
+  method: "方法",
+  algorithm: "算法",
+  figure: "图",
+  table: "表",
+  section: "节",
+  abstract: "摘要",
+  introduction: "引言",
+  conclusion: "结论",
+  references: "参考文献",
 };
-const stubTranslator: ParagraphTranslator = async (text: string): Promise<string> => {
+const stubTranslator: ParagraphTranslator = async (
+  text: string,
+): Promise<string> => {
   // 保留 {vn} 占位符原样（formulaPreservingPrompt 已强调，这里 stub 也遵守）
   const placeholders: string[] = [];
   const protected_ = text.replace(/\{\s*v[\d\s]+\}/gi, (m) => {
@@ -148,6 +186,7 @@ const stubTranslator: ParagraphTranslator = async (text: string): Promise<string
       return ZH_MAP[lower] ?? `「${tok}」`;
     })
     .join("");
+  // eslint-disable-next-line no-control-regex -- \x00 delimiters are intentional placeholder markers
   return zh.replace(/\x00(\d+)\x00/g, (_, i) => placeholders[Number(i)]);
 };
 
@@ -162,36 +201,51 @@ function loadCjkFont(): ArrayBuffer | Uint8Array | undefined {
   }
 }
 
-describe.skipIf(!hasModel() || !hasFixture())("PDF 布局保留翻译 — 端到端切片", () => {
-  // 模型加载 + 栅格化 + 推理 + 渲染，每用例给足时间（vitest 用 it 第三参传 timeout）
+describe.skipIf(!hasModel() || !hasFixture())(
+  "PDF 布局保留翻译 — 端到端切片",
+  () => {
+    // 模型加载 + 栅格化 + 推理 + 渲染，每用例给足时间（vitest 用 it 第三参传 timeout）
 
-  it(
-    "应跑通 A→B→C 并产出有效的译文 PDF",
-    async () => {
+    it("应跑通 A→B→C 并产出有效的译文 PDF", async () => {
       // 用 PyMuPDF 提取文本+栅格化+线条（绕过 pdf.js 的 Node DOM 依赖）
       const extracted = extractViaPyMuPDF(1, Math.round(612)); // ~US Letter 宽
 
       // ── layout 检测（DocLayout-YOLO）──
       const detector = new DocLayoutOnnxDetector();
       await detector.load(MODEL_PATH);
-      const detection = await detector.predict(extracted.rgb, extracted.imgH, extracted.imgW);
+      const detection = await detector.predict(
+        extracted.rgb,
+        extracted.imgH,
+        extracted.imgW,
+      );
       detector.dispose();
 
       const layout = buildLayoutArray(
-        detection, extracted.imgW, extracted.imgH, extracted.pageW, extracted.pageH,
+        detection,
+        extracted.imgW,
+        extracted.imgH,
+        extracted.pageW,
+        extracted.pageH,
       );
 
       // ── A: 组装段落 ──
       const assembly = assembleParagraphs(
-        extracted.items, layout, extracted.pageW, extracted.lines,
+        extracted.items,
+        layout,
+        extracted.pageW,
+        extracted.lines,
       );
       expect(assembly.paragraphs.length, "应组装出段落").toBeGreaterThan(0);
 
       // ── B: 翻译（stub）──
       const { results: translated, status } = await translateParagraphs(
-        assembly.texts, stubTranslator, "zh-CN",
+        assembly.texts,
+        stubTranslator,
+        "zh-CN",
       );
-      expect(status.filter((s) => s.failed).length, "stub 翻译不应失败").toBe(0);
+      expect(status.filter((s) => s.failed).length, "stub 翻译不应失败").toBe(
+        0,
+      );
 
       // ── C: 排版渲染（带 CJK 字体）──
       const cjkFont = loadCjkFont();
@@ -204,17 +258,27 @@ describe.skipIf(!hasModel() || !hasFixture())("PDF 布局保留翻译 — 端到
 
       // 输出是有效 PDF
       expect(render.bytes.byteLength, "译文 PDF 应非空").toBeGreaterThan(1000);
-      const reloaded = await PDFDocument.load(render.bytes as any, { ignoreEncryption: true });
+      const reloaded = await PDFDocument.load(render.bytes as any, {
+        ignoreEncryption: true,
+      });
       expect(reloaded.getPageCount(), "切片应产出 1 页").toBe(1);
       // CJK 字体嵌入后，PDF 应包含嵌入字体对象（非 Standard Helvetica）
-      const hasEmbeddedFont = reloaded.context.enumerateIndirectObjects().some(([, obj]) => {
-        const s = obj.toString();
-        return s.includes("FontFile") || s.includes("NotoSans") || s.includes("CIDFont");
-      });
+      const hasEmbeddedFont = reloaded.context
+        .enumerateIndirectObjects()
+        .some(([, obj]) => {
+          const s = obj.toString();
+          return (
+            s.includes("FontFile") ||
+            s.includes("NotoSans") ||
+            s.includes("CIDFont")
+          );
+        });
       if (cjkFont) {
         expect(hasEmbeddedFont, "应嵌入 CJK 字体").toBe(true);
       }
-      expect(render.stats.paragraphsRendered, "应渲染了段落").toBeGreaterThan(0);
+      expect(render.stats.paragraphsRendered, "应渲染了段落").toBeGreaterThan(
+        0,
+      );
 
       // 诊断（切片质量本就粗粝，打日志便于人工审视）
       // eslint-disable-next-line no-console
@@ -233,7 +297,13 @@ describe.skipIf(!hasModel() || !hasFixture())("PDF 布局保留翻译 — 端到
       // 存盘：把译文 PDF 写到 fixtures，方便人工打开审视版面保留效果。
       // 文字是 stub 伪中文（"the"→"该"、未命中词「xxx」），但段落坐标/字号/版面
       // 重建是真实的——对照原文 a.pdf 能看出译文落在了原文段落的位置上。
-      const outPath = path.join(__dirname, "..", "test", "fixtures", "translated-output.pdf");
+      const outPath = path.join(
+        __dirname,
+        "..",
+        "test",
+        "fixtures",
+        "translated-output.pdf",
+      );
       try {
         fs.writeFileSync(outPath, render.bytes);
         // eslint-disable-next-line no-console
@@ -242,25 +312,24 @@ describe.skipIf(!hasModel() || !hasFixture())("PDF 布局保留翻译 — 端到
         // eslint-disable-next-line no-console
         console.log("[slice output] 存盘失败: " + e);
       }
-    },
-    180000,
-  );
+    }, 180000);
 
-  it("formulaPreservingPrompt 应包含明确的 {vn} 保留指令", () => {
-    const prompt = formulaPreservingPrompt("Simplified Chinese", "English");
-    expect(prompt).toMatch(/\{v0\}/);
-    expect(prompt.toLowerCase()).toContain("preserve");
-    expect(prompt.toLowerCase()).toContain("only the translated text");
-  });
+    it("formulaPreservingPrompt 应包含明确的 {vn} 保留指令", () => {
+      const prompt = formulaPreservingPrompt("Simplified Chinese", "English");
+      expect(prompt).toMatch(/\{v0\}/);
+      expect(prompt.toLowerCase()).toContain("preserve");
+      expect(prompt.toLowerCase()).toContain("only the translated text");
+    });
 
-  it("stub 翻译器应保留 {vn} 占位符并产出中文", async () => {
-    const out = await stubTranslator("The value {v0} is given by {v1}");
-    expect(out).toContain("{v0}");
-    expect(out).toContain("{v1}");
-    expect(out).toContain("该"); // "the" → "该"
-    expect(out).toContain("「value」"); // 未命中词被中文括号包裹
-  });
-});
+    it("stub 翻译器应保留 {vn} 占位符并产出中文", async () => {
+      const out = await stubTranslator("The value {v0} is given by {v1}");
+      expect(out).toContain("{v0}");
+      expect(out).toContain("{v1}");
+      expect(out).toContain("该"); // "the" → "该"
+      expect(out).toContain("「value」"); // 未命中词被中文括号包裹
+    });
+  },
+);
 
 // 单独测 stub 翻译器逻辑（不依赖模型，始终运行）
 describe("stub translator 占位符保留", () => {

@@ -22,7 +22,7 @@ interface AutoAnalyzerConfig {
   delay: number;
   autoScan: boolean;
   autoScanCreateNote: boolean;
-  autoMinerU: boolean;
+  autoOpenDataLoaderPdf: boolean;
 }
 
 class AutoAnalyzer {
@@ -33,7 +33,7 @@ class AutoAnalyzer {
     delay: 2000,
     autoScan: false,
     autoScanCreateNote: true,
-    autoMinerU: false,
+    autoOpenDataLoaderPdf: false,
   };
 
   private pendingAnalyses: Set<number> = new Set();
@@ -42,8 +42,8 @@ class AutoAnalyzer {
   private isAnalysisProcessing: boolean = false;
   private scanQueue: number[] = [];
   private isScanning: boolean = false;
-  private minerUQueue: number[] = [];
-  private isMinerUProcessing: boolean = false;
+  private odlQueue: number[] = [];
+  private isOdlProcessing: boolean = false;
 
   updateConfig(config: Partial<AutoAnalyzerConfig>): void {
     this.config = { ...this.config, ...config };
@@ -59,7 +59,7 @@ class AutoAnalyzer {
       delay: getPref("autoAnalyze.delay") ?? 2000,
       autoScan: (getPref("autoScan.enabled") ?? false) as boolean,
       autoScanCreateNote: (getPref("autoScan.createNote") ?? false) as boolean,
-      autoMinerU: (getPref("pdfParser.mineru.autoWatch") ?? false) as boolean,
+      autoOpenDataLoaderPdf: (getPref("pdfParser.opendataloader.autoWatch") ?? false) as boolean,
     });
   }
 
@@ -78,9 +78,9 @@ class AutoAnalyzer {
       }
     }
 
-    if (this.config.autoMinerU) {
+    if (this.config.autoOpenDataLoaderPdf) {
       for (const id of ids) {
-        this.scheduleMinerU(id);
+        this.scheduleOpenDataLoaderPdf(id);
       }
     }
   }
@@ -367,13 +367,13 @@ Respond in JSON format:
     return false;
   }
 
-  private hasMinerUNote(item: Zotero.Item): boolean {
+  private hasOdlNote(item: Zotero.Item): boolean {
     const noteIDs = item.getNotes();
     for (const noteID of noteIDs) {
       const note = Zotero.Items.get(noteID);
       if (!note || !note.isNote()) continue;
       const tags: Array<{ tag: string }> = (note as any).getTags?.() || [];
-      if (tags.some(t => t.tag === "MinerU-Parsed")) return true;
+      if (tags.some(t => t.tag === "OpenDataLoader-Parsed")) return true;
     }
     return false;
   }
@@ -393,33 +393,33 @@ Respond in JSON format:
 
   // ==================== End Auto-Scan ====================
 
-  // ==================== MinerU Auto-Watch ====================
+  // ==================== OpenDataLoader PDF Auto-Watch ====================
 
-  private scheduleMinerU(itemID: number): void {
-    const key = `mineru-${itemID}`;
+  private scheduleOpenDataLoaderPdf(itemID: number): void {
+    const key = `odl-${itemID}`;
     if (this.timers.has(key)) {
       clearTimeout(this.timers.get(key)!);
     }
     const timer = (globalThis as any).setTimeout(() => {
-      this.minerUQueue.push(itemID);
-      this.processMinerUQueue();
+      this.odlQueue.push(itemID);
+      this.processOdlQueue();
     }, 10000);
     this.timers.set(key, timer);
   }
 
-  private async processMinerUQueue(): Promise<void> {
-    if (this.isMinerUProcessing || this.minerUQueue.length === 0) return;
-    this.isMinerUProcessing = true;
+  private async processOdlQueue(): Promise<void> {
+    if (this.isOdlProcessing || this.odlQueue.length === 0) return;
+    this.isOdlProcessing = true;
 
-    while (this.minerUQueue.length > 0) {
-      const itemID = this.minerUQueue.shift()!;
-      await this.executeMinerUParse(itemID);
+    while (this.odlQueue.length > 0) {
+      const itemID = this.odlQueue.shift()!;
+      await this.executeOdlParse(itemID);
     }
 
-    this.isMinerUProcessing = false;
+    this.isOdlProcessing = false;
   }
 
-  private async executeMinerUParse(itemID: number, attempt: number = 0): Promise<void> {
+  private async executeOdlParse(itemID: number, attempt: number = 0): Promise<void> {
     const MAX_ATTEMPTS = 5;
     const BACKOFF_BASE = 5000;
 
@@ -430,10 +430,10 @@ Respond in JSON format:
       const AICache = (await import("./cache/AICache")).default;
       const { CacheKeys } = await import("./cache/AICache");
 
-      const existing = await AICache.get<string>(CacheKeys.mineruMarkdown(itemID));
+      const existing = await AICache.get<string>(CacheKeys.odlMarkdown(itemID));
       if (existing) return;
 
-      const enabled = getPref("pdfParser.mineru.enabled") as boolean;
+      const enabled = getPref("pdfParser.opendataloader.enabled") as boolean;
       if (!enabled) return;
 
       const { getFirstPdfAttachment } = await import('./pdf/PdfTextProvider');
@@ -443,9 +443,9 @@ Respond in JSON format:
       if (!pdfAttachment) {
         if (attempt < MAX_ATTEMPTS) {
           const delay = Math.min(60000, BACKOFF_BASE * Math.pow(2, attempt));
-          const key = `mineru-retry-${itemID}`;
+          const key = `odl-retry-${itemID}`;
           const timer = (globalThis as any).setTimeout(() => {
-            this.executeMinerUParse(itemID, attempt + 1);
+            this.executeOdlParse(itemID, attempt + 1);
           }, delay);
           this.timers.set(key, timer);
           return;
@@ -453,29 +453,29 @@ Respond in JSON format:
         return;
       }
 
-      const { parseItemPdfToMarkdown } = await import("./tool/builtin/atomic/mineru-pdf-parser");
+      const { parseItemPdfToMarkdown } = await import("./tool/builtin/atomic/opendataloader-pdf-parser");
       const result = await parseItemPdfToMarkdown(itemID);
 
       if (result.success && result.markdown) {
         const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
-        await AICache.set(CacheKeys.mineruMarkdown(itemID), result.markdown, SEVEN_DAYS);
+        await AICache.set(CacheKeys.odlMarkdown(itemID), result.markdown, SEVEN_DAYS);
 
         // Create a visible Zotero note with the parsed Markdown
-        if (!this.hasMinerUNote(item)) {
+        if (!this.hasOdlNote(item)) {
           const note = new Zotero.Item("note");
           note.libraryID = item.libraryID;
           note.parentID = item.id;
-          note.setNote(`<h1>MinerU Parsed Content</h1><p><em>${escapeHtml(item.getField('title') || 'Untitled')}</em></p><hr>${markdownToHtml(result.markdown)}`);
-          note.addTag("MinerU-Parsed");
+          note.setNote(`<h1>OpenDataLoader Parsed Content</h1><p><em>${escapeHtml(item.getField('title') || 'Untitled')}</em></p><hr>${markdownToHtml(result.markdown)}`);
+          note.addTag("OpenDataLoader-Parsed");
           await note.saveTx();
         }
       }
     } catch {
-      // MinerU auto-watch should never crash the plugin
+      // OpenDataLoader PDF auto-watch should never crash the plugin
     }
   }
 
-  // ==================== End MinerU Auto-Watch ====================
+  // ==================== End OpenDataLoader PDF Auto-Watch ====================
 
   cancelAnalysis(itemID: number): void {
     const key = `analysis-${itemID}`;
@@ -497,8 +497,8 @@ Respond in JSON format:
     this.isAnalysisProcessing = false;
     this.scanQueue.length = 0;
     this.isScanning = false;
-    this.minerUQueue.length = 0;
-    this.isMinerUProcessing = false;
+    this.odlQueue.length = 0;
+    this.isOdlProcessing = false;
   }
 
   getPending(): number[] {

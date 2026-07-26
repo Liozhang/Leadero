@@ -102,6 +102,22 @@ interface ContentSegment {
   priority: number;
 }
 
+// ─── Helpers ──────────────────────────────────────────────────────────
+
+function splitIntoPages(text: string, totalPages: number): Array<{ pageNumber: number; text: string }> {
+  const charsPerPage = text.length / totalPages;
+  const pages: Array<{ pageNumber: number; text: string }> = [];
+  for (let i = 0; i < totalPages; i++) {
+    const start = Math.floor(i * charsPerPage);
+    const end = Math.min(Math.floor((i + 1) * charsPerPage), text.length);
+    const pageText = text.slice(start, end).trim();
+    if (pageText.length > 0 || i < totalPages) {
+      pages.push({ pageNumber: i + 1, text: pageText });
+    }
+  }
+  return pages;
+}
+
 // ─── ConceptExtractor ────────────────────────────────────────────────
 
 class ConceptExtractor {
@@ -111,12 +127,12 @@ class ConceptExtractor {
    * Extract concepts from a Zotero paper item.
    * Gathers ALL available content and extracts in one or more AI calls.
    */
-  async extractFromPaper(itemId: number): Promise<ExtractResult> {
+  async extractFromPaper(itemId: number, signal?: AbortSignal): Promise<ExtractResult> {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return { concepts: [], relations: [], tokensUsed: 0 };
 
     // 1. Gather all content from all sources
-    const { segments, metadataText, diag } = await this.gatherAllContent(itemId);
+    const { segments, metadataText, diag } = await this.gatherAllContent(itemId, signal);
 
     if (segments.length === 0) {
       return { concepts: [], relations: [], tokensUsed: 0, _diagnostic: `no content [${diag.join(',')}]` } as ExtractResult & { _diagnostic?: string };
@@ -158,7 +174,7 @@ class ConceptExtractor {
    * Gather ALL available text content for an item from all sources.
    * No arbitrary truncation — each source returns its full text.
    */
-  private async gatherAllContent(itemId: number): Promise<{
+  private async gatherAllContent(itemId: number, signal?: AbortSignal): Promise<{
     segments: ContentSegment[];
     metadataText: string;
     diag: string[];
@@ -232,39 +248,69 @@ class ConceptExtractor {
 
     // 4. PDF full text (priority=5) — all pages, grouped in 5-page chunks
     try {
-      const { getPdfFullText, getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
-      const attId = getFirstPdfAttachment(itemId);
-      if (attId) {
-        const pdfResult = await getPdfFullText(attId, null); // null = all pages
-        if (pdfResult?.text && pdfResult.text.trim().length > 50) {
-          const pages = pdfResult.pages || [];
-          if (pages.length > 0) {
-            // Group pages into 5-page chunks
-            const PAGES_PER_CHUNK = 5;
-            for (let i = 0; i < pages.length; i += PAGES_PER_CHUNK) {
-              const chunk = pages.slice(i, i + PAGES_PER_CHUNK);
-              const pageRange = `pp.${chunk[0].pageNumber}-${chunk[chunk.length - 1].pageNumber}`;
-              const text = `PDF Content (${pageRange}):\n${chunk.map((p: any) => p.text).join('\n')}`;
-              segments.push({
-                source: 'pdf',
-                text,
-                charCount: text.length,
-                priority: 5,
-              });
-            }
-          } else {
-            // No page structure — use full text as single segment
+      const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
+      let pdfTextSource: "odl" | "pdfprovider" = "pdfprovider";
+      let fullText = "";
+      let odlTotalPages = 0;
+
+      if (useOdl) {
+        try {
+          const { analyzePdf } = await import('../pdf/PdfAnalyzerPipeline');
+          const analysis = await analyzePdf(itemId, {
+            source: "opendataloader",
+            maxPages: 100,
+            signal,
+          });
+          if (analysis.filteredText && analysis.filteredText.trim().length > 50) {
+            fullText = analysis.filteredText;
+            pdfTextSource = "odl";
+            odlTotalPages = analysis.totalPages;
+            diag.push(`pdf:odl:${fullText.length}chars/${analysis.totalPages || '?'}pages`);
+          }
+        } catch {
+          diag.push('pdf:odl:fail');
+        }
+      }
+
+      if (!fullText) {
+        const { getPdfFullText, getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
+        const attId = getFirstPdfAttachment(itemId);
+        if (attId) {
+          const pdfResult = await getPdfFullText(attId, null); // null = all pages
+          if (pdfResult?.text && pdfResult.text.trim().length > 50) {
+            fullText = pdfResult.text;
+            diag.push(`pdf:${pdfResult.text.length}chars/${pdfResult.totalPages || '?'}pages`);
+          }
+        } else {
+          diag.push('pdf:err(No PDF attachment found)');
+        }
+      }
+
+      if (fullText) {
+        const totalPages = pdfTextSource === "odl" ? odlTotalPages : undefined;
+
+        if (totalPages && totalPages > 1) {
+          const PAGES_PER_CHUNK = 5;
+          const pages = splitIntoPages(fullText, totalPages);
+          for (let i = 0; i < pages.length; i += PAGES_PER_CHUNK) {
+            const chunk = pages.slice(i, i + PAGES_PER_CHUNK);
+            const pageRange = `pp.${chunk[0].pageNumber}-${chunk[chunk.length - 1].pageNumber}`;
+            const text = `PDF Content (${pageRange}):\n${chunk.map((p: any) => p.text).join('\n')}`;
             segments.push({
               source: 'pdf',
-              text: `PDF Content:\n${pdfResult.text}`,
-              charCount: pdfResult.text.length,
+              text,
+              charCount: text.length,
               priority: 5,
             });
           }
-          diag.push(`pdf:${pdfResult.text.length}chars/${pdfResult.totalPages || '?'}pages`);
+        } else {
+          segments.push({
+            source: 'pdf',
+            text: `PDF Content:\n${fullText}`,
+            charCount: fullText.length,
+            priority: 5,
+          });
         }
-      } else {
-        diag.push('pdf:err(No PDF attachment found)');
       }
     } catch { diag.push('pdf:fail'); }
 
@@ -749,7 +795,7 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
         }));
 
       return { concepts, relations };
-    } catch (e) {
+    } catch {
       return { concepts: [], relations: [] };
     }
   }

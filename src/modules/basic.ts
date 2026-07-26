@@ -65,86 +65,76 @@ export function registerNotifier() {
         }
       }
 
-      // ─── Item delete cleanup (fire-and-forget) ─────────
+      // ─── Item delete cleanup ────────────────────────────────
       if (type === "item" && event === "delete") {
         const itemIDs = ids
           .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
           .filter((id) => !isNaN(id));
         if (itemIDs.length > 0) {
-          (async () => {
-            try {
-              const { default: embeddingStore } = await import("../core/search/EmbeddingStore");
-              const { default: readingProgress } = await import("../core/reading/ReadingProgress");
-              const { default: tokenUsageStore } = await import("../core/ai/TokenUsageStore");
-              const { default: readingTimeStore } = await import("../core/reading/ReadingTimeStore");
-              const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
-              const { default: noteLinker } = await import("../core/notes/NoteLinker");
-              const { default: pendingRefStore } = await import("../core/citation/PendingRefStore");
-              const { default: domainEntityStore } = await import("../core/discovery/DomainEntityStore");
-              const { removeItemFromContext } = await import("../core/memory/chat/SessionRepo");
+          const { default: embeddingStore } = await import("../core/search/EmbeddingStore");
+          const { default: readingProgress } = await import("../core/reading/ReadingProgress");
+          const { default: tokenUsageStore } = await import("../core/ai/TokenUsageStore");
+          const { default: readingTimeStore } = await import("../core/reading/ReadingTimeStore");
+          const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
+          const { default: noteLinker } = await import("../core/notes/NoteLinker");
+          const { default: pendingRefStore } = await import("../core/citation/PendingRefStore");
+          const { default: domainEntityStore } = await import("../core/discovery/DomainEntityStore");
+          const { removeItemFromContext } = await import("../core/memory/chat/SessionRepo");
 
-              await Promise.allSettled([
-                ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
-                ...itemIDs.map((id) => readingProgress.deleteEntry(id).catch(() => {})),
-                tokenUsageStore.clearItemIds(itemIDs),
-                readingTimeStore.clearItemIds(itemIDs),
-                brainStore.cleanupForItems(itemIDs),
-                ...itemIDs.map((id) => noteLinker.deleteLinksForItem(id).catch(() => {})),
-                ...itemIDs.map((id) => pendingRefStore.deleteBySourceItemId(id).catch(() => {})),
-                domainEntityStore.removeItemReferences(itemIDs),
-                domainEntityStore.clearParentItemIds(itemIDs),
-                removeItemFromContext(itemIDs),
-              ]);
-            } catch (e) {
-              Zotero.debug(`[Leadero] Item cleanup failed: ${e}`);
-            }
-          })();
+          await Promise.allSettled([
+            ...itemIDs.map((id) => embeddingStore.deleteEmbeddingsByItemId(id).catch(() => {})),
+            ...itemIDs.map((id) => readingProgress.deleteEntry(id).catch(() => {})),
+            tokenUsageStore.clearItemIds(itemIDs),
+            readingTimeStore.clearItemIds(itemIDs),
+            brainStore.cleanupForItems(itemIDs),
+            ...itemIDs.map((id) => noteLinker.deleteLinksForItem(id).catch(() => {})),
+            ...itemIDs.map((id) => pendingRefStore.deleteBySourceItemId(id).catch(() => {})),
+            domainEntityStore.removeItemReferences(itemIDs),
+            domainEntityStore.clearParentItemIds(itemIDs),
+            removeItemFromContext(itemIDs),
+          ]);
         }
       }
 
-      // ─── Note version cleanup on item delete (fire-and-forget) ─────────
+      // ─── Note version cleanup on item delete ────────────────
       if (type === "item" && event === "delete") {
         const itemIDs = ids
           .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))
           .filter((id) => !isNaN(id));
         if (itemIDs.length > 0) {
-          (async () => {
+          const { default: noteVersionStore } = await import("../core/notes/NoteVersionStore");
+          for (const id of itemIDs) {
             try {
-              const { default: noteVersionStore } = await import("../core/notes/NoteVersionStore");
-              for (const id of itemIDs) {
-                try {
-                  const item = await Zotero.Items.getAsync(id);
-                  if (item) {
-                    if (item.isRegularItem()) {
-                      for (const noteId of item.getNotes()) {
-                        await noteVersionStore.deleteVersionsForNote(noteId);
-                      }
-                    }
-                    if (item.isNote()) {
-                      await noteVersionStore.deleteVersionsForNote(id);
-                    }
+              const item = await Zotero.Items.getAsync(id);
+              if (item) {
+                if (item.isRegularItem()) {
+                  for (const noteId of item.getNotes()) {
+                    await noteVersionStore.deleteVersionsForNote(noteId);
                   }
-                } catch { /* item may be unloaded on delete */ }
-              }
-              // ─── Orphan sweep: covers timing-race failures from per-note loop ───
-              // Zotero deletes child notes BEFORE firing parent's delete notification,
-              // so getNotes() returns empty and per-note cleanup silently skips.
-              try {
-                const removed = await noteVersionStore.deleteOrphans();
-                if (removed > 0) {
-                  Zotero.debug(`[Leadero] note version orphan sweep removed ${removed} rows`);
                 }
-              } catch (e) {
-                Zotero.debug(`[Leadero] note version orphan sweep failed: ${e}`);
+                if (item.isNote()) {
+                  await noteVersionStore.deleteVersionsForNote(id);
+                }
               }
-            } catch (e) {
-              Zotero.debug(`[Leadero] NoteVersion cleanup failed: ${e}`);
+            } catch {
+              // item may be unloaded on delete
             }
-          })();
+          }
+          // ─── Orphan sweep: covers timing-race failures from per-note loop ───
+          // Zotero deletes child notes BEFORE firing parent's delete notification,
+          // so getNotes() returns empty and per-note cleanup silently skips.
+          try {
+            const removed = await noteVersionStore.deleteOrphans();
+            if (removed > 0) {
+              Zotero.debug("[Leadero] note version orphan sweep removed " + removed + " rows");
+            }
+          } catch (e) {
+            Zotero.debug("[Leadero] note version orphan sweep failed: " + e);
+          }
         }
       }
 
-      // ─── Collection delete cleanup (fire-and-forget) ─────────
+// ─── Collection delete cleanup (fire-and-forget) ─────────
       if (type === "collection" && event === "delete") {
         const collectionIDs = ids
           .map((id) => (typeof id === "number" ? id : parseInt(id as string, 10)))

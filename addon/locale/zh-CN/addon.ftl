@@ -2841,7 +2841,7 @@ hub-settings-instutional-status-out = 未登录
 hub-settings-instutional-login-failed = 登录失败：{ $reason }
 
 # === Hub Settings Part B2: section 标题 + 缺失 key ===
-hub-settings-section-mineru = MinerU
+hub-settings-section-opendataloader-pdf = OpenDataLoader PDF
 hub-settings-section-auto-analysis = 自动分析
 hub-settings-section-auto-scan = 自动扫描
 hub-settings-section-auto-actions = 自动动作

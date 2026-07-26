@@ -1,46 +1,61 @@
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
 
-const buildFile = '.scaffold/build/addon/content/scripts/leadero.js';
+const buildFile = ".scaffold/build/addon/content/scripts/leadero.js";
 
-console.log('Fixing console calls and removing problematic code in leadero.js...');
+console.log(
+  "Fixing console calls and removing problematic code in leadero.js...",
+);
 
-let content = fs.readFileSync(buildFile, 'utf8');
+let content = fs.readFileSync(buildFile, "utf8");
 
 // Polyfill structuredClone for Zotero's SpiderMonkey sandbox (mermaid needs it)
 // JSON round-trip handles plain objects/configs used by mermaid internally
-if (!content.includes('if (typeof structuredClone ===')) {
-  content = 'if (typeof structuredClone === "undefined") { globalThis.structuredClone = (v) => JSON.parse(JSON.stringify(v)); }\n' + content;
-  console.log('✓ structuredClone polyfill added');
+if (!content.includes("if (typeof structuredClone ===")) {
+  content =
+    'if (typeof structuredClone === "undefined") { globalThis.structuredClone = (v) => JSON.parse(JSON.stringify(v)); }\n' +
+    content;
+  console.log("✓ structuredClone polyfill added");
 } else {
-  console.log('⚠ structuredClone polyfill already exists');
+  console.log("⚠ structuredClone polyfill already exists");
 }
 
 // Replace problematic console calls
 // These cause "console is not defined" errors in Zotero's SpiderMonkey
 
 // Pattern 1: window$1.console.log(e) -> Zotero.debug(String(e))
-content = content.replace(/window\$1\.console\.log\(e\)/g, 'Zotero.debug(String(e))');
+content = content.replace(
+  /window\$1\.console\.log\(e\)/g,
+  "Zotero.debug(String(e))",
+);
 
 // Pattern 2: else console.error(e) -> else {}
-content = content.replace(/else\s+console\.error\(e\);/g, 'else {}');
+content = content.replace(/else\s+console\.error\(e\);/g, "else {}");
 
 // Pattern 3: Any remaining console.log -> Zotero.debug
-content = content.replace(/\.console\.log\(/g, '.Zotero.debug(');
+content = content.replace(/\.console\.log\(/g, ".Zotero.debug(");
 
 // Pattern 4: Any remaining console.error -> Zotero.logError
-content = content.replace(/\.console\.error\(/g, '.Zotero.logError(');
+content = content.replace(/\.console\.error\(/g, ".Zotero.logError(");
 
 // Pattern 5: Any remaining console.warn -> Zotero.debug
-content = content.replace(/\.console\.warn\(/g, '.Zotero.debug(');
+content = content.replace(/\.console\.warn\(/g, ".Zotero.debug(");
 
 // Remove problematic React/ReactDOM require calls
 // These try to use Zotero's internal React which doesn't exist in our context
-content = content.replace(/this\.React\s*=\s*_require\("react"\);?\s*/g, '');
-content = content.replace(/this\.ReactDOM\s*=\s*_require\("react-dom"\);?\s*/g, '');
-content = content.replace(/this\.VirtualizedTable\s*=\s*_require\("components\/virtualized-table"\);?\s*/g, '');
-content = content.replace(/this\.IntlProvider\s*=\s*_require\("react-intl"\)\.IntlProvider;?\s*/g, '');
-content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, '');
+content = content.replace(/this\.React\s*=\s*_require\("react"\);?\s*/g, "");
+content = content.replace(
+  /this\.ReactDOM\s*=\s*_require\("react-dom"\);?\s*/g,
+  "",
+);
+content = content.replace(
+  /this\.VirtualizedTable\s*=\s*_require\("components\/virtualized-table"\);?\s*/g,
+  "",
+);
+content = content.replace(
+  /this\.IntlProvider\s*=\s*_require\("react-intl"\)\.IntlProvider;?\s*/g,
+  "",
+);
+content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, "");
 
 // Fix DOMPurify v3 / mermaid v11 in Zotero sandbox.
 //
@@ -74,35 +89,57 @@ content = content.replace(/const\s+_require\s*=\s*win\.require;?\s*/g, '');
 // which runs AFTER this script and patches the file it just generated.
 const purifyPattern = /(return\s+)(\w+)(\.isSupported=!1,\2;)/g;
 const purifyReplacement = (match, ret, v, rest) =>
-  ret + v + '.sanitize=' + v + '.sanitize||function(d){return d},' +
-  v + '.addHook=' + v + '.addHook||function(){},' +
-  v + '.removeHook=' + v + '.removeHook||function(){},' +
-  v + '.removeAllHooks=' + v + '.removeAllHooks||function(){},' +
-  v + rest;
+  ret +
+  v +
+  ".sanitize=" +
+  v +
+  ".sanitize||function(d){return d}," +
+  v +
+  ".addHook=" +
+  v +
+  ".addHook||function(){}," +
+  v +
+  ".removeHook=" +
+  v +
+  ".removeHook||function(){}," +
+  v +
+  ".removeAllHooks=" +
+  v +
+  ".removeAllHooks||function(){}," +
+  v +
+  rest;
 const patchedCount = (content.match(purifyPattern) || []).length;
 content = content.replace(purifyPattern, (match, ret, v, rest) =>
-  purifyReplacement(match, ret, v, rest)
+  purifyReplacement(match, ret, v, rest),
 );
 if (patchedCount > 0) {
-  console.log(`✓ DOMPurify v3/mermaid sandbox compatibility patched (leadero.js: ${patchedCount} site)`);
+  console.log(
+    `✓ DOMPurify v3/mermaid sandbox compatibility patched (leadero.js: ${patchedCount} site)`,
+  );
 } else {
   // Expected: mermaid lives in its own bundle (mermaid-standalone.js), patched
   // by build-mermaid.cjs. leadero.js has no DOMPurify code — nothing to do here.
-  console.log('  ℹ DOMPurify not in leadero.js (mermaid is bundled separately — patched by build-mermaid.cjs)');
+  console.log(
+    "  ℹ DOMPurify not in leadero.js (mermaid is bundled separately — patched by build-mermaid.cjs)",
+  );
 }
 
-fs.writeFileSync(buildFile, content, 'utf8');
+fs.writeFileSync(buildFile, content, "utf8");
 
 // Validate XML files for common errors (unescaped &, etc.)
-const xmlFiles = ['addon/content/preferences.xhtml'];
+const xmlFiles = ["addon/content/preferences.xhtml"];
 for (const file of xmlFiles) {
-  const xmlContent = fs.readFileSync(file, 'utf8');
-  const lines = xmlContent.split('\n');
+  const xmlContent = fs.readFileSync(file, "utf8");
+  const lines = xmlContent.split("\n");
   let hasError = false;
   lines.forEach((line, i) => {
-    const matches = line.match(/&(?!(amp|lt|gt|quot|apos|#\d+;|#[xX][0-9a-fA-F]+;|[a-zA-Z]+;))/g);
+    const matches = line.match(
+      /&(?!(amp|lt|gt|quot|apos|#\d+;|#[xX][0-9a-fA-F]+;|[a-zA-Z]+;))/g,
+    );
     if (matches) {
-      console.error(`✗ XML error in ${file}:${i + 1} — unescaped &: ${line.trim().substring(0, 80)}`);
+      console.error(
+        `✗ XML error in ${file}:${i + 1} — unescaped &: ${line.trim().substring(0, 80)}`,
+      );
       hasError = true;
     }
   });
@@ -111,4 +148,4 @@ for (const file of xmlFiles) {
   }
 }
 
-console.log('✓ Console calls fixed, React requires removed successfully');
+console.log("✓ Console calls fixed, React requires removed successfully");

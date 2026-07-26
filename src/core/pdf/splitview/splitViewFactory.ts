@@ -25,6 +25,7 @@
 
 import type { SplitTabState, ReaderPaneAdapter, SplitSide } from "./types";
 import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
+import { getPrefDynamic } from "../../../utils/prefs";
 
 // ─── Module state: one entry per open split-view tab ──────────────────
 
@@ -43,7 +44,11 @@ function addTrackedListener(
   state.eventListeners.push({ target, type, listener, options });
 }
 
-function trackTimeout(state: SplitTabState, fn: () => void, ms: number): number {
+function trackTimeout(
+  state: SplitTabState,
+  fn: () => void,
+  ms: number,
+): number {
   const id = (state.win as any).setTimeout(fn, ms);
   state.timeoutIds.push(id);
   return id;
@@ -95,13 +100,21 @@ async function buildSplitPanes(
   const newContainer = container.cloneNode(false);
   container.parentNode?.replaceChild(newContainer, container);
   (newContainer as any).setContextPaneOpen = function (open: boolean) {
-    this.dispatchEvent(new win.CustomEvent("tab-context-pane-toggle", { detail: { open } }));
+    this.dispatchEvent(
+      new win.CustomEvent("tab-context-pane-toggle", { detail: { open } }),
+    );
   };
   (newContainer as any).setBottomPlaceholderHeight = function (height: number) {
-    this.dispatchEvent(new win.CustomEvent("tab-bottom-placeholder-resize", { detail: { height } }));
+    this.dispatchEvent(
+      new win.CustomEvent("tab-bottom-placeholder-resize", {
+        detail: { height },
+      }),
+    );
   };
   (newContainer as any).onTabSelectionChanged = function (selected: boolean) {
-    this.dispatchEvent(new win.CustomEvent("tab-selection-change", { detail: { selected } }));
+    this.dispatchEvent(
+      new win.CustomEvent("tab-selection-change", { detail: { selected } }),
+    );
   };
   newContainer.style.display = "flex";
   newContainer.style.flexDirection = "row";
@@ -198,9 +211,13 @@ function installResizer(state: SplitTabState): void {
     state.resizer.classList.remove("dragging");
     // Resume sync after a short delay, resetting the scroll baseline so the
     // pause-time delta doesn't surge through.
-    trackTimeout(state, () => {
-      state.syncPaused = false;
-    }, 200);
+    trackTimeout(
+      state,
+      () => {
+        state.syncPaused = false;
+      },
+      200,
+    );
   };
 
   addTrackedListener(state, state.resizer, "mousedown", onMouseDown);
@@ -264,7 +281,10 @@ function startViewStateSync(state: SplitTabState): void {
       lastPageIndex = leftState.pageIndex;
       lastSyncTime = now;
       state.rightAdapter?.applyPreciseState(leftState);
-    } else if (rightState.pageIndex !== lastPageIndex && lastSource !== "left") {
+    } else if (
+      rightState.pageIndex !== lastPageIndex &&
+      lastSource !== "left"
+    ) {
       // Right changed → sync left
       lastSource = "right";
       lastPageIndex = rightState.pageIndex;
@@ -283,11 +303,25 @@ function startViewStateSync(state: SplitTabState): void {
  */
 function friendlyPdf2zhError(msg: string): string {
   const m = msg.toLowerCase();
-  if (m.includes("未安装") || m.includes("not installed") || m.includes("not ready"))
+  if (
+    m.includes("未安装") ||
+    m.includes("not installed") ||
+    m.includes("not ready")
+  )
     return "pdf2zh 未安装。请在 Leadero 设置 → PDFMathTranslate 中点击「创建/安装环境」";
-  if (m.includes("网络") || m.includes("network") || m.includes("timeout") ||
-      m.includes("连接") || m.includes("translate.google") || m.includes("bing"))
-    return "翻译服务网络错误：" + msg.slice(0, 100) + "\n请检查网络连接，或在设置中换一个翻译服务";
+  if (
+    m.includes("网络") ||
+    m.includes("network") ||
+    m.includes("timeout") ||
+    m.includes("连接") ||
+    m.includes("translate.google") ||
+    m.includes("bing")
+  )
+    return (
+      "翻译服务网络错误：" +
+      msg.slice(0, 100) +
+      "\n请检查网络连接，或在设置中换一个翻译服务"
+    );
   if (m.includes("permission") || m.includes("denied"))
     return "权限不足：" + msg.slice(0, 100);
   if (m.includes("exit 1") || m.includes("return code: 1"))
@@ -402,7 +436,6 @@ export function registerPdf2zhMenu(): void {
         const { reader, append } = event;
         if (!append) return;
         // Check if pdf2zh is enabled — only show menu item if so
-        const { getPrefDynamic } = require("../../../utils/prefs");
         if (!getPrefDynamic("pdf2zh.enabled")) return;
 
         append({
@@ -420,20 +453,27 @@ export function registerPdf2zhMenu(): void {
               progress.addDescription("准备…");
               progress.show();
 
-              const { translateAndSplitWithPdf2zh } = await import("../translation/pdf2zhAdapter");
+              const { translateAndSplitWithPdf2zh } =
+                await import("../translation/pdf2zhAdapter");
               const result = await translateAndSplitWithPdf2zh({
                 sourceItem,
                 onProgress: (msg: string) => {
                   try {
                     progress.addDescription(msg);
-                  } catch { /* best-effort */ }
+                  } catch {
+                    /* best-effort */
+                  }
                 },
               });
 
               try {
-                progress.addDescription(`完成：已分屏打开（attachment ${result.translatedAttachmentId}）`);
+                progress.addDescription(
+                  `完成：已分屏打开（attachment ${result.translatedAttachmentId}）`,
+                );
                 progress.startCloseTimer?.(4000);
-              } catch { /* ignore */ }
+              } catch {
+                /* ignore */
+              }
             } catch (e: any) {
               Zotero.debug("[Leadero pdf2zh] failed: " + e);
               const rawMsg = e?.message || String(e);
@@ -441,7 +481,9 @@ export function registerPdf2zhMenu(): void {
               try {
                 progress?.addDescription("✗ " + friendly);
                 progress?.startCloseTimer?.(10000);
-              } catch { /* ignore */ }
+              } catch {
+                /* ignore */
+              }
               (Zotero as any).alert?.("Translate & Split (pdf2zh)", friendly);
             }
           },

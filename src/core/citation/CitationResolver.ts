@@ -13,7 +13,7 @@ import { extractReferences, scanFullTextSupplementary, type ExtractedReference }
 import { analyzePdf } from "../pdf/PdfAnalyzerPipeline";
 import doiIndex from "./DOIIndex";
 import relationManager, { RelationType } from "../relations/RelationManager";
-import { getPrefDynamic } from "../../utils/prefs";
+import { getPrefDynamic, getPref } from "../../utils/prefs";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 import pendingRefStore from "./PendingRefStore";
 
@@ -150,7 +150,8 @@ class CitationResolver {
     // Fetch fullText once (used for supplementary scanning and/or regex fallback)
     let fullText = "";
     try {
-      const analysis = await analyzePdf(itemId);
+      const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
+      const analysis = await analyzePdf(itemId, { source: useOdl ? "opendataloader" : "pdfjs" });
       fullText = analysis.filteredMarkdown || analysis.filteredText || "";
     } catch { /* no full text available */ }
 

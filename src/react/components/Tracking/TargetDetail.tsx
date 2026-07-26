@@ -7,19 +7,19 @@
  * @module react/components/Tracking/TargetDetail
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { getString } from '../../utils/locale';
-import { Icon } from '../../utils/icons';
-import { formatTimeAgo } from '../../utils/formatTime';
-import { trackRequest } from '../../utils/trackingBridge';
-import { onBackendEvent } from '../../utils/bridge';
-import { ChangeTimeline } from './ChangeTimeline';
-import Button from '../ui/Button';
-import ConfirmButton from '../ui/ConfirmButton';
-import EmptyState from '../ui/EmptyState';
-import ErrorBanner from '../ui/ErrorBanner';
-import { Badge } from '../ui/Badge';
-import type { TrackedItem } from '../../../types/tracking';
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { getString } from "../../utils/locale";
+import { Icon } from "../../utils/icons";
+import { formatTimeAgo } from "../../utils/formatTime";
+import { trackRequest } from "../../utils/trackingBridge";
+import { onBackendEvent } from "../../utils/bridge";
+import { ChangeTimeline } from "./ChangeTimeline";
+import Button from "../ui/Button";
+import ConfirmButton from "../ui/ConfirmButton";
+import EmptyState from "../ui/EmptyState";
+import ErrorBanner from "../ui/ErrorBanner";
+import { Badge } from "../ui/Badge";
+import type { TrackedItem } from "../../../types/tracking";
 
 interface Props {
   targetId: string;
@@ -29,12 +29,14 @@ interface Props {
 
 /** Get localized status label without module-top getString. */
 function getStatusLabel(enabled: boolean): string {
-  return enabled
-    ? getString('status-active')
-    : getString('status-paused');
+  return enabled ? getString("status-active") : getString("status-paused");
 }
 
-export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget }) => {
+export const TargetDetail: React.FC<Props> = ({
+  targetId,
+  onBack,
+  onDeleteTarget,
+}) => {
   const [target, setTarget] = useState<TrackedItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,49 +47,73 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const fetchTarget = useCallback(async () => {
     setError(null);
     try {
-      const list = await trackRequest<TrackedItem[]>('tracking.getTargets', undefined, 8000);
+      const list = await trackRequest<TrackedItem[]>(
+        "tracking.getTargets",
+        undefined,
+        8000,
+      );
       if (!mountedRef.current) return;
       if (list && Array.isArray(list)) {
         const found = list.find((t) => String(t.itemId) === targetId) ?? null;
         setTarget(found);
         if (!found) {
-          setError(getString('tracking-target-error'));
+          setError(getString("tracking-target-error"));
         }
       } else {
-        setError(getString('tracking-target-error'));
+        setError(getString("tracking-target-error"));
       }
     } catch (e: any) {
       if (!mountedRef.current) return;
-      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e));
+      setError(
+        typeof e?.message === "string" ? e.message : String(e?.message || e),
+      );
     }
     if (mountedRef.current) setLoading(false);
   }, [targetId]);
 
-  useEffect(() => { fetchTarget(); }, [fetchTarget]);
+  useEffect(() => {
+    fetchTarget();
+  }, [fetchTarget]);
 
   // T-C2: subscribe to async check completion — Bridge responds {started:true}
   // immediately, real completion arrives via tracking.checkComplete / checkError.
   useEffect(() => {
     const expectedId = target?.itemId;
-    const unsubComplete = onBackendEvent('tracking.checkComplete', (payload: { itemId?: number }) => {
-      // Only refresh when the event concerns this target (or no id provided).
-      if (expectedId == null || payload?.itemId == null || payload.itemId === expectedId) {
-        setChecking(false);
-        fetchTarget();
-      }
-    });
-    const unsubError = onBackendEvent('tracking.checkError', (payload: { itemId?: number; error?: string }) => {
-      if (expectedId == null || payload?.itemId == null || payload.itemId === expectedId) {
-        setChecking(false);
-        setError(payload?.error || getString('tracking-check-failed'));
-      }
-    });
+    const unsubComplete = onBackendEvent(
+      "tracking.checkComplete",
+      (payload: { itemId?: number }) => {
+        // Only refresh when the event concerns this target (or no id provided).
+        if (
+          expectedId == null ||
+          payload?.itemId == null ||
+          payload.itemId === expectedId
+        ) {
+          setChecking(false);
+          fetchTarget();
+        }
+      },
+    );
+    const unsubError = onBackendEvent(
+      "tracking.checkError",
+      (payload: { itemId?: number; error?: string }) => {
+        if (
+          expectedId == null ||
+          payload?.itemId == null ||
+          payload.itemId === expectedId
+        ) {
+          setChecking(false);
+          setError(payload?.error || getString("tracking-check-failed"));
+        }
+      },
+    );
     return () => {
       unsubComplete();
       unsubError();
@@ -98,13 +124,18 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     if (!target) return;
     setToggling(true);
     try {
-      const enabled = target.monitoringMode === 'active';
-      await trackRequest('tracking.toggleTarget', { id: target.itemId, enabled });
+      const enabled = target.monitoringMode === "active";
+      await trackRequest("tracking.toggleTarget", {
+        id: target.itemId,
+        enabled,
+      });
       if (!mountedRef.current) return;
       await fetchTarget();
     } catch (e: any) {
       if (!mountedRef.current) return;
-      setError(typeof e?.message === 'string' ? e.message : String(e?.message || e));
+      setError(
+        typeof e?.message === "string" ? e.message : String(e?.message || e),
+      );
     }
     if (mountedRef.current) setToggling(false);
   }, [target, fetchTarget]);
@@ -115,11 +146,11 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
     setError(null);
     try {
       // Bridge responds immediately; refresh happens on tracking.checkComplete.
-      await trackRequest('tracking.checkNow', { targetId: target.itemId });
+      await trackRequest("tracking.checkNow", { targetId: target.itemId });
     } catch (e: any) {
       if (!mountedRef.current) return;
       setChecking(false);
-      setError(typeof e?.message === 'string' ? e.message : String(e));
+      setError(typeof e?.message === "string" ? e.message : String(e));
     }
   }, [target]);
 
@@ -134,7 +165,9 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       } else if ((Zotero as any).launchURL) {
         (Zotero as any).launchURL(url);
       }
-    } catch { /* best-effort */ }
+    } catch {
+      /* best-effort */
+    }
   }, [target]);
 
   if (loading) {
@@ -142,10 +175,14 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       <div className="tracking-dashboard" data-window="">
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
-            <Icon name="arrowLeft" /> {getString('btn-back')}
+            <Icon name="arrowLeft" /> {getString("btn-back")}
           </Button>
         </div>
-        <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
+        <EmptyState
+          icon={<div className="leadero-spinner" />}
+          busy
+          title={getString("common-loading")}
+        />
       </div>
     );
   }
@@ -155,13 +192,13 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
       <div className="tracking-dashboard" data-window="">
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
-            <Icon name="arrowLeft" /> {getString('btn-back')}
+            <Icon name="arrowLeft" /> {getString("btn-back")}
           </Button>
         </div>
         <EmptyState>
           <ErrorBanner message={error} />
           <Button variant="outline" size="md" onClick={fetchTarget}>
-            {getString('btn-refresh')}
+            {getString("btn-refresh")}
           </Button>
         </EmptyState>
       </div>
@@ -170,19 +207,18 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
 
   if (!target) return null;
 
-  const isActive = target.monitoringMode === 'active';
+  const isActive = target.monitoringMode === "active";
   const isPaused = !isActive;
-  const statusClass = isActive ? 'active' : 'paused';
   const changeCount = target.changeCount ?? 0;
 
   return (
     <div className="tracking-dashboard tracking-detail" data-window="">
       <div className="tracking-header">
         <Button variant="ghost" size="compact" onClick={onBack}>
-          <Icon name="arrowLeft" /> {getString('btn-back')}
+          <Icon name="arrowLeft" /> {getString("btn-back")}
         </Button>
         <div className="tracking-header-title">
-          {getString('tracking-title')}
+          {getString("tracking-title")}
         </div>
         <div className="tracking-header-actions">
           <Button
@@ -190,7 +226,7 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             size="compact"
             onClick={handleCheckNow}
             disabled={checking}
-            title={getString('tracking-check-now')}
+            title={getString("tracking-check-now")}
           >
             ⟳
           </Button>
@@ -200,87 +236,88 @@ export const TargetDetail: React.FC<Props> = ({ targetId, onBack, onDeleteTarget
             onClick={handleToggle}
             disabled={toggling}
           >
-            {isPaused ? getString('tracking-resume-target') : getString('tracking-pause-target')}
+            {isPaused
+              ? getString("tracking-resume-target")
+              : getString("tracking-pause-target")}
           </Button>
           {onDeleteTarget && (
             <ConfirmButton
               variant="ghost"
               size="compact"
               className="tracking-card-delete-btn"
-              title={getString('tracking-delete-target')}
-              confirmMessage={getString('tracking-delete-target-confirm')}
-              confirmLabel={getString('tracking-delete-target-confirm')}
-              cancelLabel={getString('btn-cancel')}
+              title={getString("tracking-delete-target")}
+              confirmMessage={getString("tracking-delete-target-confirm")}
+              confirmLabel={getString("tracking-delete-target-confirm")}
+              cancelLabel={getString("btn-cancel")}
               onConfirm={() => onDeleteTarget(String(target.itemId))}
             >
-              {getString('tracking-delete-target')}
+              {getString("tracking-delete-target")}
             </ConfirmButton>
           )}
         </div>
       </div>
 
       <div className="tracking-content-area">
-      {error && (
-        <ErrorBanner message={error} className="tracking-detail-error" />
-      )}
+        {error && (
+          <ErrorBanner message={error} className="tracking-detail-error" />
+        )}
 
-      {/* ── Overview section ── */}
-      <section className="common-overview">
-        <h3 className="tracking-section-title">
-          {getString('common-overview')}
-        </h3>
-        <dl className="tracking-overview-grid">
-          <dt>{getString('common-url')}</dt>
-          <dd>
-            {target.lastSeenUrl ? (
-              <button
-                type="button"
-                className="tracking-url-link"
-                onClick={handleOpenUrl}
-                title={target.lastSeenUrl}
-              >
-                {target.lastSeenUrl}
-              </button>
-            ) : (
-              <span className="tracking-url-link tracking-url-link-empty">—</span>
-            )}
-          </dd>
+        {/* ── Overview section ── */}
+        <section className="common-overview">
+          <h3 className="tracking-section-title">
+            {getString("common-overview")}
+          </h3>
+          <dl className="tracking-overview-grid">
+            <dt>{getString("common-url")}</dt>
+            <dd>
+              {target.lastSeenUrl ? (
+                <button
+                  type="button"
+                  className="tracking-url-link"
+                  onClick={handleOpenUrl}
+                  title={target.lastSeenUrl}
+                >
+                  {target.lastSeenUrl}
+                </button>
+              ) : (
+                <span className="tracking-url-link tracking-url-link-empty">
+                  —
+                </span>
+              )}
+            </dd>
 
-          <dt>
-            {getString(
-              isPaused
-                ? 'status-paused'
-                : 'status-active',
-            )}
-          </dt>
-          <dd>
-            <Badge tone={isActive ? 'success' : 'neutral'}>
-              {getStatusLabel(isActive)}
-            </Badge>
-          </dd>
+            <dt>{getString(isPaused ? "status-paused" : "status-active")}</dt>
+            <dd>
+              <Badge tone={isActive ? "success" : "neutral"}>
+                {getStatusLabel(isActive)}
+              </Badge>
+            </dd>
 
-          <dt>{getString('tracking-frequency-label')}</dt>
-          <dd>{getString(`tracking-frequency-${target.frequency ?? 'daily'}`) || target.frequency}</dd>
+            <dt>{getString("tracking-frequency-label")}</dt>
+            <dd>
+              {getString(`tracking-frequency-${target.frequency ?? "daily"}`) ||
+                target.frequency}
+            </dd>
 
-          <dt>{getString('tracking-changes-count')}</dt>
-          <dd>{changeCount}</dd>
+            <dt>{getString("tracking-changes-count")}</dt>
+            <dd>{changeCount}</dd>
 
-          <dt>{getString('tracking-last-checked')}</dt>
-          <dd>
-            {target.lastChecked
-              ? formatTimeAgo(target.lastChecked)
-              : getString('tracking-never-checked')}
-          </dd>
-        </dl>
-      </section>
+            <dt>{getString("tracking-last-checked")}</dt>
+            <dd>
+              {target.lastChecked
+                ? formatTimeAgo(target.lastChecked)
+                : getString("tracking-never-checked")}
+            </dd>
+          </dl>
+        </section>
 
-      {/* ── Change timeline ── */}
-      <section className="tracking-changes-section">
-        <h3 className="tracking-section-title">
-          {getString('tracking-recent-changes')}
-        </h3>
-        <ChangeTimeline targetId={String(target.itemId)} />
-      </section>
+        {/* ── Change timeline ── */}
+        <section className="tracking-changes-section">
+          <h3 className="tracking-section-title">
+            {getString("tracking-recent-changes")}
+          </h3>
+          <ChangeTimeline targetId={String(target.itemId)} />
+        </section>
       </div>
     </div>
   );

@@ -23,9 +23,9 @@
  * @module react/components/ui/Tab
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
-export type TabVariant = 'solid' | 'underline' | 'pill';
+export type TabVariant = "solid" | "underline" | "pill";
 
 export interface TabConfig {
   id: string;
@@ -52,7 +52,7 @@ interface TabBarProps {
    *   - 'automatic' (default): arrow keys move focus AND immediately activate the tab.
    *   - 'manual': arrow keys move focus only; Enter/Space activates (calls onChange).
    */
-  activationMode?: 'automatic' | 'manual';
+  activationMode?: "automatic" | "manual";
   /** Optional aria-label for the tablist. */
   ariaLabel?: string;
   /** Base id for generating tab element ids (`${tablistId}-${tab.id}`). Required for aria-controls. */
@@ -69,18 +69,21 @@ interface TabBarProps {
  * (only active tab has tabIndex=0, others -1). Focus follows selection.
  */
 export function TabBar({
-  variant = 'underline',
+  variant = "underline",
   activeId,
   tabs,
   onChange,
-  activationMode = 'automatic',
+  activationMode = "automatic",
   ariaLabel,
   tablistId,
-  className = '',
+  className = "",
   trailing,
 }: TabBarProps): React.ReactElement {
   // Dev guard: activeId must correspond to an existing tab.
-  if (process.env.NODE_ENV !== 'production' && !tabs.some(t => t.id === activeId)) {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    !tabs.some((t) => t.id === activeId)
+  ) {
     console.warn(`[TabBar] activeId "${activeId}" does not match any tab id.`);
   }
   const tablistRef = useRef<HTMLDivElement>(null);
@@ -92,56 +95,70 @@ export function TabBar({
   // In manual mode, focus follows the focusedId (arrow keys move focus only).
   useEffect(() => {
     if (!tablistRef.current) return;
-    const targetId = activationMode === 'manual' ? (focusedId ?? activeId) : activeId;
+    const targetId =
+      activationMode === "manual" ? (focusedId ?? activeId) : activeId;
     const activeBtn = tablistRef.current.querySelector<HTMLButtonElement>(
-      `[data-tab-id="${targetId}"]`
+      `[data-tab-id="${targetId}"]`,
     );
     activeBtn?.focus();
   }, [activeId, focusedId, activationMode]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    const enabled = tabs.filter(t => !t.disabled);
-    if (enabled.length === 0) return;
-    // In manual mode, navigate from focusedId; in automatic, from activeId.
-    const currentId = activationMode === 'manual' ? (focusedId ?? activeId) : activeId;
-    const idx = enabled.findIndex(t => t.id === currentId);
-    if (idx === -1) return;
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const enabled = tabs.filter((t) => !t.disabled);
+      if (enabled.length === 0) return;
+      // In manual mode, navigate from focusedId; in automatic, from activeId.
+      const currentId =
+        activationMode === "manual" ? (focusedId ?? activeId) : activeId;
+      const idx = enabled.findIndex((t) => t.id === currentId);
+      if (idx === -1) return;
 
-    // Enter/Space in manual mode = activate the focused tab.
-    if (activationMode === 'manual' && (e.key === 'Enter' || e.key === ' ')) {
+      // Enter/Space in manual mode = activate the focused tab.
+      if (activationMode === "manual" && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        onChange(currentId);
+        return;
+      }
+
+      let nextIdx: number;
+      switch (e.key) {
+        case "ArrowRight":
+          nextIdx = (idx + 1) % enabled.length;
+          break;
+        case "ArrowLeft":
+          nextIdx = (idx - 1 + enabled.length) % enabled.length;
+          break;
+        case "Home":
+          nextIdx = 0;
+          break;
+        case "End":
+          nextIdx = enabled.length - 1;
+          break;
+        default:
+          return;
+      }
       e.preventDefault();
-      onChange(currentId);
-      return;
-    }
-
-    let nextIdx = -1;
-    switch (e.key) {
-      case 'ArrowRight': nextIdx = (idx + 1) % enabled.length; break;
-      case 'ArrowLeft':  nextIdx = (idx - 1 + enabled.length) % enabled.length; break;
-      case 'Home':       nextIdx = 0; break;
-      case 'End':        nextIdx = enabled.length - 1; break;
-      default: return;
-    }
-    e.preventDefault();
-    const nextId = enabled[nextIdx].id;
-    if (activationMode === 'manual') {
-      // Manual: move focus only, don't activate.
-      setFocusedId(nextId);
-    } else {
-      // Automatic: move focus AND activate.
-      onChange(nextId);
-    }
-  }, [activeId, focusedId, tabs, onChange, activationMode]);
+      const nextId = enabled[nextIdx].id;
+      if (activationMode === "manual") {
+        // Manual: move focus only, don't activate.
+        setFocusedId(nextId);
+      } else {
+        // Automatic: move focus AND activate.
+        onChange(nextId);
+      }
+    },
+    [activeId, focusedId, tabs, onChange, activationMode],
+  );
 
   return (
     <div
       ref={tablistRef}
-      className={`leadero-tabbar leadero-tabbar--${variant}${className ? ' ' + className : ''}`}
+      className={`leadero-tabbar leadero-tabbar--${variant}${className ? " " + className : ""}`}
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
     >
-      {tabs.map(tab => {
+      {tabs.map((tab) => {
         const isActive = tab.id === activeId;
         const Icon = tab.icon;
         const tabId = tablistId ? `${tablistId}-${tab.id}` : undefined;
@@ -151,7 +168,7 @@ export function TabBar({
             key={tab.id}
             id={tabId}
             data-tab-id={tab.id}
-            className={`leadero-tab${isActive ? ' active' : ''}`}
+            className={`leadero-tab${isActive ? " active" : ""}`}
             role="tab"
             aria-selected={isActive}
             aria-controls={tab.controlsId}

@@ -149,19 +149,16 @@ describe('DomainEntityStore.clearParentItemIds', function () {
        VALUES ('concept', ?, ?, ?, 'desc', NULL, 0.8, 1, 0, 'ai', ?, ?)`,
       [name, DOMAIN_ID, DOMAIN_NAME, Date.now(), Date.now()],
     );
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT id FROM leadero_domain_entities WHERE name = ? AND domain_id = ?`,
-      [name, DOMAIN_ID],
-    );
-    return rows[0].id;
+    const row = await Zotero.DB.queryAsync(`SELECT last_insert_rowid() AS id`);
+    return row[0].id;
   }
 
   async function insertEvidence(entityId, parentItemId, title = 'ev-title', excerpt = 'ev-excerpt') {
     await Zotero.DB.queryAsync(
       `INSERT INTO leadero_entity_evidence
-        (entity_id, domain_id, evidence_type, source, title, note_id, parent_item_id,
+        (entity_id, domain_id, evidence_type, source, title, parent_item_id,
          excerpt, confidence, mining_run_id, created_at)
-       VALUES (?, ?, 'quote', 'test', ?, NULL, ?, ?, 'medium', NULL, ?)`,
+       VALUES (?, ?, 'quote', 'test', ?, ?, ?, 'medium', NULL, ?)`,
       [entityId, DOMAIN_ID, title, parentItemId, excerpt, Date.now()],
     );
   }
@@ -175,27 +172,31 @@ describe('DomainEntityStore.clearParentItemIds', function () {
   });
 
   it('sets parent_item_id to NULL, preserves excerpt/title', async function () {
-    const entityId = await insertEntityForEvidence('EvEntity1');
-    await insertEvidence(entityId, 66001, 'Title-A', 'Excerpt-A');
-    await insertEvidence(entityId, 66002, 'Title-B', 'Excerpt-B');
-    await insertEvidence(entityId, null, 'Title-C', 'Excerpt-C');
+    const entityId = await insertEntityForEvidence('clear-parent-e2e');
+    const parentItemId = 12345; // arbitrary, doesn't need to exist
+    await insertEvidence(entityId, parentItemId, 'evidence-title', 'evidence-excerpt');
 
-    const { domainEntityStore } = Zotero.Leadero.cleanup;
-    await domainEntityStore.clearParentItemIds([66001, 66002]);
-
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT parent_item_id, title, excerpt FROM leadero_entity_evidence
-       WHERE entity_id = ? ORDER BY title`,
+    // Sanity check: evidence row exists with parent_item_id set
+    const before = await Zotero.DB.queryAsync(
+      `SELECT parent_item_id, title, excerpt FROM leadero_entity_evidence WHERE entity_id = ?`,
       [entityId],
     );
-    expect(rows.length, 'all 3 rows preserved').to.equal(3);
-    const a = rows.find((r) => r.title === 'Title-A');
-    expect(a.parent_item_id, 'A parent NULL').to.be.null;
-    expect(a.excerpt, 'A excerpt preserved').to.equal('Excerpt-A');
-    const b = rows.find((r) => r.title === 'Title-B');
-    expect(b.parent_item_id, 'B parent NULL').to.be.null;
-    const c = rows.find((r) => r.title === 'Title-C');
-    expect(c.parent_item_id, 'C already NULL').to.be.null;
+    expect(before.length, 'evidence row exists').to.equal(1);
+    expect(before[0].parent_item_id, 'parent_item_id set before').to.equal(parentItemId);
+
+    // Run cleanup
+    const { domainEntityStore } = Zotero.Leadero.cleanup;
+    await domainEntityStore.clearParentItemIds([parentItemId]);
+
+    // Verify: parent_item_id NULL, content preserved
+    const after = await Zotero.DB.queryAsync(
+      `SELECT parent_item_id, title, excerpt FROM leadero_entity_evidence WHERE entity_id = ?`,
+      [entityId],
+    );
+    expect(after.length, 'evidence row still exists').to.equal(1);
+    expect(after[0].parent_item_id, 'parent_item_id NULL after cleanup').to.be.null;
+    expect(after[0].title, 'title preserved').to.equal('evidence-title');
+    expect(after[0].excerpt, 'excerpt preserved').to.equal('evidence-excerpt');
   });
 
   it('is a no-op when no evidence matches', async function () {

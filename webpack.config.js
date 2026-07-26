@@ -1,30 +1,30 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
-import webpack from 'webpack';
+import path from "path";
+import { fileURLToPath } from "url";
+import webpack from "webpack";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const __filename = fileURLToPath(import.meta.url);
 
 export default (env, argv) => {
-  const mode = argv.mode || 'production';
+  const mode = argv.mode || "production";
 
   return {
     mode,
-    target: 'web',
+    target: "web",
     cache: {
-      type: 'filesystem',
+      type: "filesystem",
       buildDependencies: {
         config: [__filename],
       },
     },
-    entry: './src/react/index.tsx',
-    devtool: mode === 'development' ? 'inline-source-map' : false,
+    entry: "./src/react/index.tsx",
+    devtool: mode === "development" ? "inline-source-map" : false,
     output: {
-      path: path.resolve(__dirname, '.scaffold', 'build', 'addon', 'content'),
-      filename: 'reactBundle.js',
-      library: 'LeaderoReact',
-      libraryTarget: 'umd',
-      globalObject: 'this',
+      path: path.resolve(__dirname, ".scaffold", "build", "addon", "content"),
+      filename: "reactBundle.js",
+      library: "LeaderoReact",
+      libraryTarget: "umd",
+      globalObject: "this",
       umdNamedDefine: true,
     },
     module: {
@@ -33,32 +33,38 @@ export default (env, argv) => {
           test: /\.(js|jsx|ts|tsx)$/,
           exclude: /node_modules/,
           use: {
-            loader: 'esbuild-loader',
+            loader: "esbuild-loader",
             options: {
-              target: 'firefox115',
-              jsx: 'automatic',
+              target: "firefox115",
+              jsx: "automatic",
               tsconfigRaw: '{ "compilerOptions": { "jsx": "react-jsx" } }',
             },
           },
         },
         {
           test: /\.css$/,
-          type: 'asset/source',
+          type: "asset/source",
           exclude: /katex-bundled\.css$/,
-          use: mode === 'production' ? [
-            {
-              loader: path.resolve(__dirname, 'scripts/css-minify-loader.cjs'),
-            },
-          ] : [],
+          use:
+            mode === "production"
+              ? [
+                  {
+                    loader: path.resolve(
+                      __dirname,
+                      "scripts/css-minify-loader.cjs",
+                    ),
+                  },
+                ]
+              : [],
         },
       ],
     },
     resolve: {
-      extensions: ['.js', '.jsx', '.ts', '.tsx'],
+      extensions: [".js", ".jsx", ".ts", ".tsx"],
     },
     plugins: [
       new webpack.DefinePlugin({
-        'process.env.NODE_ENV': JSON.stringify(mode),
+        "process.env.NODE_ENV": JSON.stringify(mode),
       }),
     ],
   };

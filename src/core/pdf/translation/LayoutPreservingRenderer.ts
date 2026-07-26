@@ -40,8 +40,19 @@ import type { AssemblyResult, Paragraph } from "./translationIR";
 // ─── Line-height presets (converter.py:377-381 LANG_LINEHEIGHT_MAP) ──
 
 const LANG_LINEHEIGHT_MAP: Record<string, number> = {
-  "zh-cn": 1.4, "zh-tw": 1.4, "zh-hans": 1.4, "zh-hant": 1.4, zh: 1.4,
-  ja: 1.1, ko: 1.2, en: 1.2, "en-us": 1.2, ar: 1.0, ru: 0.8, uk: 0.8, ta: 0.8,
+  "zh-cn": 1.4,
+  "zh-tw": 1.4,
+  "zh-hans": 1.4,
+  "zh-hant": 1.4,
+  zh: 1.4,
+  ja: 1.1,
+  ko: 1.2,
+  en: 1.2,
+  "en-us": 1.2,
+  ar: 1.0,
+  ru: 0.8,
+  uk: 0.8,
+  ta: 0.8,
 };
 
 // ─── Public API ──────────────────────────────────────────────────────
@@ -68,7 +79,11 @@ export interface RenderResult {
   /** Bytes of the translated PDF (single page). */
   bytes: Uint8Array;
   /** Diagnostics: how many paragraphs rendered, how many formulas dropped. */
-  stats: { paragraphsRendered: number; formulasDropped: number; overflowed: number };
+  stats: {
+    paragraphsRendered: number;
+    formulasDropped: number;
+    overflowed: number;
+  };
 }
 
 /**
@@ -118,7 +133,11 @@ export async function renderLayoutPreserving(
   const page = pdfDoc.addPage([pageWidth, pageHeight]);
   const stats = { paragraphsRendered: 0, formulasDropped: 0, overflowed: 0 };
 
-  for (let i = 0; i < assembly.paragraphs.length && i < translated.length; i++) {
+  for (
+    let i = 0;
+    i < assembly.paragraphs.length && i < translated.length;
+    i++
+  ) {
     const p = assembly.paragraphs[i];
     let text = translated[i];
     if (!text) continue;
@@ -165,11 +184,12 @@ function renderParagraph(
 
   // pdf-lib measures wrapped lines; iterate shrinking line height to fit (converter.py:513-516)
   let lh = defaultLineHeight;
-  let lines = safe.length === 0
-    ? [safe]
-    : font.widthOfTextAtSize(safe, size) > maxWidth
-      ? wrapText(safe, maxWidth, font, size)
-      : [safe];
+  const lines =
+    safe.length === 0
+      ? [safe]
+      : font.widthOfTextAtSize(safe, size) > maxWidth
+        ? wrapText(safe, maxWidth, font, size)
+        : [safe];
   while (lines.length * size * lh > height && lh >= 1) {
     lh -= 0.05;
   }
@@ -186,7 +206,13 @@ function renderParagraph(
       continue;
     }
     try {
-      page.drawText(line, { x: p.x0, y: baselineY, size, font, color: rgb(0, 0, 0) });
+      page.drawText(line, {
+        x: p.x0,
+        y: baselineY,
+        size,
+        font,
+        color: rgb(0, 0, 0),
+      });
     } catch {
       // Glyph missing in StandardFonts (e.g. CJK) — skip silently; Phase 2 font embedding fixes this.
     }
@@ -224,17 +250,28 @@ function sanitizeForFont(text: string, font: PDFFont): string {
  * even if the translator mangled spacing, we still recognize and drop the token.
  * Phase 1 drops formulas entirely (no vector re-render); Phase 2 will emit them.
  */
-function stripFormulaPlaceholders(text: string): { text: string; dropped: number } {
+function stripFormulaPlaceholders(text: string): {
+  text: string;
+  dropped: number;
+} {
   const re = /\{\s*v[\d\s]+\}/gi;
   const matches = text.match(re);
-  return { text: text.replace(re, "").trim(), dropped: matches ? matches.length : 0 };
+  return {
+    text: text.replace(re, "").trim(),
+    dropped: matches ? matches.length : 0,
+  };
 }
 
 /**
  * Greedy word wrap by measured width. Approximates converter.py's per-glyph
  * advance loop (converter.py:409-497) at coarser (word) granularity.
  */
-function wrapText(text: string, maxWidth: number, font: PDFFont, size: number): string[] {
+function wrapText(
+  text: string,
+  maxWidth: number,
+  font: PDFFont,
+  size: number,
+): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let current = "";

@@ -6,7 +6,6 @@ import { getPdfAttachmentIds } from "../annotationsShared";
 import { toErrorMessage } from "../../../../../utils/error";
 
 const pdf = {
-
   async getAnnotations(args: { itemId: number }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
@@ -45,13 +44,18 @@ const pdf = {
     return { total: annotations.length, annotations };
   },
 
-  async getPdfText(
-    args: { itemId: number; maxPages?: number; goal?: string },
-  ): Promise<any> {
+  async getPdfText(args: {
+    itemId: number;
+    maxPages?: number;
+    goal?: string;
+  }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    const doi = (item.getField("DOI") || "").replace(/^https?:\/\/doi\.org\//, "");
+    const doi = (item.getField("DOI") || "").replace(
+      /^https?:\/\/doi\.org\//,
+      "",
+    );
     const sourceId = doi || `Zotero-${args.itemId}`;
 
     const attachmentIds = getPdfAttachmentIds(item);
@@ -70,7 +74,9 @@ const pdf = {
       const result = await getPdfFullText(att.id, maxPages);
 
       if (!result || !result.text) {
-        return { error: "Full-text content not available. Try re-indexing the PDF." };
+        return {
+          error: "Full-text content not available. Try re-indexing the PDF.",
+        };
       }
 
       const rawText = result.text;
@@ -90,14 +96,20 @@ const pdf = {
           const { z } = await import("zod");
           const extracted = await provider.generateObject!(
             {
-              messages: [{
-                role: "user" as const,
-                content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${text}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
-              }],
+              messages: [
+                {
+                  role: "user" as const,
+                  content: `Extract key evidence and a concise summary from the following document for research goal: "${args.goal || "general research"}".\n\n## Document Content\n${text}\n\n## Instructions\nExtract the most relevant evidence (facts, findings, data points, claims) and provide a concise summary. Focus on information directly related to the research goal. Ignore boilerplate, acknowledgments, and irrelevant sections.`,
+                },
+              ],
             },
             z.object({
-              evidence: z.string().describe("Key evidence extracted from the document"),
-              summary: z.string().describe("Concise summary of the document's relevant content"),
+              evidence: z
+                .string()
+                .describe("Key evidence extracted from the document"),
+              summary: z
+                .string()
+                .describe("Concise summary of the document's relevant content"),
             }),
           );
 
@@ -123,30 +135,36 @@ const pdf = {
     }
   },
 
-  async parsePdfToMarkdown(
-    args: { itemId: number; startPage?: number; endPage?: number },
-  ): Promise<any> {
-    // Try MinerU first (if enabled and configured)
-    const { parseItemPdfToMarkdown } = await import("../../atomic/mineru-pdf-parser");
-    const mineruResult = await parseItemPdfToMarkdown(args.itemId, {
+  async parsePdfToMarkdown(args: {
+    itemId: number;
+    startPage?: number;
+    endPage?: number;
+  }): Promise<any> {
+    // Try OpenDataLoader PDF first (if enabled)
+    const { parseItemPdfToMarkdown } =
+      await import("../../atomic/opendataloader-pdf-parser");
+    const odlResult = await parseItemPdfToMarkdown(args.itemId, {
       startPage: args.startPage,
       endPage: args.endPage,
     });
 
-    if (mineruResult.success) {
+    if (odlResult.success) {
       return {
-        markdown: mineruResult.markdown,
-        imageCount: Object.keys(mineruResult.images).length,
-        source: "mineru",
-        taskId: mineruResult.taskId,
+        markdown: odlResult.markdown,
+        imageCount: Object.keys(odlResult.images).length,
+        source: "opendataloader-pdf",
+        taskId: odlResult.taskId,
       };
     }
 
     // Fallback to native PDF → Markdown converter
     try {
-      const { getFirstPdfAttachment } = await import("../../../../pdf/PdfTextProvider");
-      const { convertPdfToMarkdown } = await import("../../../../pdf/PdfMarkdownConverter");
-      const { default: AICache, CacheKeys } = await import("../../../../cache/AICache");
+      const { getFirstPdfAttachment } =
+        await import("../../../../pdf/PdfTextProvider");
+      const { convertPdfToMarkdown } =
+        await import("../../../../pdf/PdfMarkdownConverter");
+      const { default: AICache, CacheKeys } =
+        await import("../../../../cache/AICache");
 
       const attID = getFirstPdfAttachment(args.itemId);
       if (!attID) {
@@ -166,8 +184,10 @@ const pdf = {
           // Split by page markers: pages[0]=preamble, pages[1]=page1, pages[N]=pageN
           const pages = markdown.split(/\n---\n### Page \d+\n/);
           const startIdx = Math.min(args.startPage, pages.length);
-          const endIdx = args.endPage ? Math.min(args.endPage + 1, pages.length) : pages.length;
-          markdown = pages.slice(startIdx, endIdx).join('\n');
+          const endIdx = args.endPage
+            ? Math.min(args.endPage + 1, pages.length)
+            : pages.length;
+          markdown = pages.slice(startIdx, endIdx).join("\n");
         }
         // Cache the result
         await AICache.set(CacheKeys.nativeMarkdown(args.itemId), markdown);
@@ -183,7 +203,6 @@ const pdf = {
       return { error: toErrorMessage(e, "PDF to Markdown conversion failed") };
     }
   },
-
 };
 
 export default pdf;

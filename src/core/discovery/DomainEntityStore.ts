@@ -93,15 +93,16 @@ function parseSelectColumns(colPart: string): string[] {
  * mozIStorageValueArray (parent of mozIStorageRow).
  */
 async function queryPlain(sql: string, params?: any[]): Promise<any[]> {
-  // Resolve column names before executing the query
+  // Resolve column names before executing the query.
+  // Uses lastIndexOf('FROM') to handle subqueries — the main table is always
+  // the last FROM clause in valid SQL.
   let columns: string[] = [];
-  const selectMatch = sql.trim().match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)/i);
-  if (selectMatch) {
-    const colPart = selectMatch[1].trim();
-    const tableName = selectMatch[2].trim();
-    if (colPart !== '*') {
-      columns = parseSelectColumns(colPart);
-    } else {
+  const trimmed = sql.trim();
+  const fromIndex = trimmed.lastIndexOf('FROM');
+  if (fromIndex !== -1) {
+    const afterFrom = trimmed.slice(fromIndex + 4).trim();
+    const tableName = afterFrom.split(/\s+/)[0].replace(/[^\w]/g, '');
+    if (tableName) {
       columns = await getTableColumns(tableName);
     }
   }
@@ -162,8 +163,8 @@ class DomainEntityStore {
         } catch { /* malformed JSON */ }
         return { ...r, paperCount };
       });
-    } catch {
-      // Table may not exist yet if schema initialization failed silently
+    } catch (e) {
+      Zotero.debug(`[Leadero] listDomains query failed: ${e}`);
       return [];
     }
   }

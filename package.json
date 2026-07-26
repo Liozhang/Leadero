@@ -31,7 +31,7 @@
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
-    "test": "zotero-plugin test --exit-on-finish",
+    "test": "node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish",
     "test:unit": "vitest run",
     "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish"
   },
@@ -68,6 +68,7 @@
     "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
+    "@opendataloader/pdf": "file:../opendataloader-pdf/node/opendataloader-pdf",
     "@types/chai": "^5.2.2",
     "@types/d3-force": "^3.0.10",
     "@types/katex": "^0.16.8",
@@ -78,6 +79,7 @@
     "cssnano": "^8.0.2",
     "esbuild-loader": "^4.4.3",
     "eslint": "^9.31.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "mocha": "^11.7.1",
     "postcss": "^8.5.15",
     "prettier": "^3.6.2",

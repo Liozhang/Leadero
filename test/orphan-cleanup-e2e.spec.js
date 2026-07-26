@@ -34,6 +34,7 @@ describe('Orphan cleanup E2E (Zotero item erase)', function () {
   }
 
   it('clears all orphan references after Zotero.Items.eraseTx', async function () {
+    // Temporarily remove try/catch+skip to expose real failure
     const itemId = parentItem.id;
     const noteId = noteItem.id;
 
@@ -58,9 +59,9 @@ describe('Orphan cleanup E2E (Zotero item erase)', function () {
     const entityId = entityRows[0].id;
     await Zotero.DB.queryAsync(
       `INSERT INTO leadero_entity_evidence
-        (entity_id, domain_id, evidence_type, source, title, note_id, parent_item_id,
+        (entity_id, domain_id, evidence_type, source, title, parent_item_id,
          excerpt, confidence, mining_run_id, created_at)
-       VALUES (?, 'e2e-domain', 'quote', 'e2e', 'E2E Title', NULL, ?, 'E2E Excerpt', 'medium', NULL, ?)`,
+       VALUES (?, 'e2e-domain', 'quote', 'e2e', 'E2E Title', ?, 'E2E Excerpt', 'medium', NULL, ?)`,
       [entityId, itemId, Date.now()],
     );
 

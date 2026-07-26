@@ -35,11 +35,11 @@ class AgentSessionStore {
 
     // Read schema version from DB
     await Zotero.DB.queryAsync(
-      `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`
+      `CREATE TABLE IF NOT EXISTS leadero_schema_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL)`,
     );
     const versionRows = (await Zotero.DB.queryAsync(
       "SELECT version FROM leadero_schema_versions WHERE name = ?",
-      ["agentSession"]
+      ["agentSession"],
     )) as unknown[];
     const currentVersion = ((versionRows as unknown[])[0] as any)?.version ?? 0;
 
@@ -48,7 +48,7 @@ class AgentSessionStore {
     } else {
       // Table exists — still check column integrity (in case of partial migration)
       const tableExists = (await Zotero.DB.queryAsync(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'"
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_agent_sessions'",
       )) as unknown[];
       if (tableExists.length === 0) {
         await this.createTables();
@@ -181,19 +181,19 @@ class AgentSessionStore {
 
       // PRAGMA + ALTER 合并到同一事务，保证旧表迁移到最新 schema
       const cols = await Zotero.DB.queryAsync(
-        "PRAGMA table_info(leadero_agent_sessions)"
+        "PRAGMA table_info(leadero_agent_sessions)",
       );
       const colNames = new Set((cols as unknown[]).map((c: any) => c.name));
       if (!colNames.has("updated_at")) {
         await Zotero.DB.queryAsync(
-          "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER"
+          "ALTER TABLE leadero_agent_sessions ADD COLUMN updated_at INTEGER",
         );
       }
 
       // 版本号写入 DB
       await Zotero.DB.queryAsync(
         "INSERT OR REPLACE INTO leadero_schema_versions (name, version) VALUES (?, ?)",
-        ["agentSession", SCHEMA_VERSION]
+        ["agentSession", SCHEMA_VERSION],
       );
     });
   }
@@ -206,7 +206,7 @@ class AgentSessionStore {
   async createSession(
     leaderId: string,
     soulId: string,
-    config: FollowerConfig
+    config: FollowerConfig,
   ): Promise<AgentSession> {
     await this.ensureInitialized();
 
@@ -238,7 +238,7 @@ class AgentSessionStore {
         now,
         config.model || null,
         JSON.stringify({}),
-      ]
+      ],
     );
 
     return (await this.getSession(id))!;
@@ -250,7 +250,7 @@ class AgentSessionStore {
   async createSessions(
     leaderId: string,
     soulId: string,
-    configs: FollowerConfig[]
+    configs: FollowerConfig[],
   ): Promise<AgentSession[]> {
     await this.ensureInitialized();
     const sessions: AgentSession[] = [];
@@ -273,7 +273,7 @@ class AgentSessionStore {
 
     const rows = (await Zotero.DB.queryAsync(
       "SELECT * FROM leadero_agent_sessions WHERE id = ?",
-      [id]
+      [id],
     )) as unknown[];
 
     if (!rows || rows.length === 0) return null;
@@ -285,11 +285,12 @@ class AgentSessionStore {
    */
   async getSessionsByLeader(
     leaderId: string,
-    status?: AgentSessionStatus
+    status?: AgentSessionStatus,
   ): Promise<AgentSession[]> {
     await this.ensureInitialized();
 
-    let sql = "SELECT * FROM leadero_agent_sessions WHERE leader_session_id = ?";
+    let sql =
+      "SELECT * FROM leadero_agent_sessions WHERE leader_session_id = ?";
     const params: any[] = [leaderId];
 
     if (status) {
@@ -308,7 +309,7 @@ class AgentSessionStore {
    */
   async getSessionsByStatus(
     status: AgentSessionStatus,
-    limit?: number
+    limit?: number,
   ): Promise<AgentSession[]> {
     await this.ensureInitialized();
 
@@ -330,7 +331,9 @@ class AgentSessionStore {
   async updateSessionStatus(
     id: string,
     status: AgentSessionStatus,
-    updates: Partial<Pick<AgentSession, "currentIteration" | "error" | "result">> = {}
+    updates: Partial<
+      Pick<AgentSession, "currentIteration" | "error" | "result">
+    > = {},
   ): Promise<void> {
     await this.ensureInitialized();
 
@@ -346,13 +349,13 @@ class AgentSessionStore {
         "error_type = ?",
         "error_message = ?",
         "error_retry_count = ?",
-        "error_last_at = ?"
+        "error_last_at = ?",
       );
       values.push(
         updates.error.type,
         updates.error.message,
         updates.error.retryCount,
-        updates.error.lastErrorAt || Date.now()
+        updates.error.lastErrorAt || Date.now(),
       );
     }
     if (updates.result) {
@@ -363,7 +366,7 @@ class AgentSessionStore {
         "result_iterations = ?",
         "result_usage = ?",
         "result_actions = ?",
-        "result_logs = ?"
+        "result_logs = ?",
       );
       values.push(
         updates.result.success,
@@ -372,7 +375,7 @@ class AgentSessionStore {
         updates.result.iterations,
         JSON.stringify(updates.result.usage),
         JSON.stringify(updates.result.actions),
-        JSON.stringify(updates.result.logs)
+        JSON.stringify(updates.result.logs),
       );
     }
 
@@ -380,7 +383,12 @@ class AgentSessionStore {
       setClauses.push("started_at = ?");
       values.push(Date.now());
     }
-    if (status === "completed" || status === "failed" || status === "timeout" || status === "cancelled") {
+    if (
+      status === "completed" ||
+      status === "failed" ||
+      status === "timeout" ||
+      status === "cancelled"
+    ) {
       setClauses.push("completed_at = ?");
       values.push(Date.now());
     }
@@ -391,7 +399,7 @@ class AgentSessionStore {
 
     await Zotero.DB.queryAsync(
       `UPDATE leadero_agent_sessions SET ${setClauses.join(", ")} WHERE id = ?`,
-      values
+      values,
     );
   }
 
@@ -403,19 +411,22 @@ class AgentSessionStore {
 
     await Zotero.DB.queryAsync(
       "UPDATE leadero_agent_sessions SET depends_on_met = ? WHERE id = ?",
-      [JSON.stringify(Array.from(met)), id]
+      [JSON.stringify(Array.from(met)), id],
     );
   }
 
   /**
    * Update session dependency list (used after follower creation to resolve abbreviations)
    */
-  async updateSessionDependencies(sessionId: string, dependsOn: string[]): Promise<void> {
+  async updateSessionDependencies(
+    sessionId: string,
+    dependsOn: string[],
+  ): Promise<void> {
     await this.ensureInitialized();
 
     await Zotero.DB.queryAsync(
       "UPDATE leadero_agent_sessions SET depends_on = ? WHERE id = ?",
-      [JSON.stringify(dependsOn), sessionId]
+      [JSON.stringify(dependsOn), sessionId],
     );
   }
 
@@ -427,7 +438,7 @@ class AgentSessionStore {
 
     await Zotero.DB.queryAsync(
       "UPDATE leadero_agent_sessions SET current_iteration = ? WHERE id = ?",
-      [iteration, id]
+      [iteration, id],
     );
   }
 
@@ -441,13 +452,13 @@ class AgentSessionStore {
       // Cascade delete associated permission records
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_agent_permissions WHERE session_id = ? OR follower_id = ?",
-        [id, id]
+        [id, id],
       );
 
       // Delete the session itself
       await Zotero.DB.queryAsync(
         "DELETE FROM leadero_agent_sessions WHERE id = ?",
-        [id]
+        [id],
       );
     });
   }
@@ -458,30 +469,45 @@ class AgentSessionStore {
   async cleanupOldSessions(keepCount: number = 50): Promise<number> {
     await this.ensureInitialized();
 
-    const rows = (await Zotero.DB.queryAsync(`
+    const rows = (await Zotero.DB.queryAsync(
+      `
       SELECT id FROM leadero_agent_sessions
       WHERE status IN ('completed', 'failed', 'timeout', 'cancelled')
       ORDER BY completed_at DESC
       LIMIT -1 OFFSET ?
-    `, [keepCount])) as { id: string }[];
+    `,
+      [keepCount],
+    )) as { id: string }[];
 
     const toDelete = (rows || []).map((r) => r.id);
     if (toDelete.length === 0) return 0;
 
-    // Batch delete using IN clauses (≤999 per batch for SQLite limit)
+    // Batch delete using IN clauses. Each statement binds at most
+    // SQLITE_MAX_VARIABLES (999) values to stay under SQLite's limit.
+    //
+    // NOTE: the permission cascade was previously written as a single
+    // `... WHERE session_id IN (?) OR follower_id IN (?)` with
+    // `[...batch, ...batch]` — that doubled the bound variables and could
+    // exceed 999 when a batch was full, crashing the cleanup. It is now split
+    // into two independent single-IN statements (same transaction, same
+    // semantics), each honoring the 999 cap.
     const BATCH_SIZE = SQLITE_MAX_VARIABLES;
     await Zotero.DB.executeTransaction(async () => {
       for (let i = 0; i < toDelete.length; i += BATCH_SIZE) {
         const batch = toDelete.slice(i, i + BATCH_SIZE);
-        const placeholders = batch.map(() => '?').join(',');
+        const placeholders = batch.map(() => "?").join(",");
 
         await Zotero.DB.queryAsync(
-          `DELETE FROM leadero_agent_permissions WHERE session_id IN (${placeholders}) OR follower_id IN (${placeholders})`,
-          [...batch, ...batch]
+          `DELETE FROM leadero_agent_permissions WHERE session_id IN (${placeholders})`,
+          batch,
+        );
+        await Zotero.DB.queryAsync(
+          `DELETE FROM leadero_agent_permissions WHERE follower_id IN (${placeholders})`,
+          batch,
         );
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_agent_sessions WHERE id IN (${placeholders})`,
-          batch
+          batch,
         );
       }
     });
@@ -499,7 +525,7 @@ class AgentSessionStore {
     leaderSessionId: string,
     followerId: string,
     toolName: string,
-    toolArgs: Record<string, any>
+    toolArgs: Record<string, any>,
   ): Promise<string> {
     await this.ensureInitialized();
 
@@ -524,7 +550,7 @@ class AgentSessionStore {
         "pending",
         timeoutAt,
         now,
-      ]
+      ],
     );
 
     return id;
@@ -537,7 +563,7 @@ class AgentSessionStore {
     requestId: string,
     status: "approved" | "denied" | "timeout",
     approverId: string,
-    note?: string
+    note?: string,
   ): Promise<void> {
     await this.ensureInitialized();
 
@@ -547,7 +573,7 @@ class AgentSessionStore {
         SET status = ?, approver_id = ?, decision_at = ?, decision_note = ?
         WHERE id = ?
       `,
-      [status, approverId, Date.now(), note || null, requestId]
+      [status, approverId, Date.now(), note || null, requestId],
     );
   }
 
@@ -563,7 +589,7 @@ class AgentSessionStore {
         WHERE leader_session_id = ? AND status = 'pending' AND timeout_at > ?
         ORDER BY created_at ASC
       `,
-      [leaderSessionId, Date.now()]
+      [leaderSessionId, Date.now()],
     )) as unknown[];
 
     return rows || [];
@@ -578,17 +604,23 @@ class AgentSessionStore {
     const now = Date.now();
     const rows = (await Zotero.DB.queryAsync(
       "SELECT id FROM leadero_agent_permissions WHERE status = 'pending' AND timeout_at < ?",
-      [now]
+      [now],
     )) as { id: string }[];
 
     const toExpire = (rows || []).map((r) => r.id);
     if (toExpire.length === 0) return 0;
 
-    if (toExpire.length > 0) {
-      const placeholders = toExpire.map(() => "?").join(",");
+    // Batch the UPDATE so each statement binds at most SQLITE_MAX_VARIABLES
+    // (999) values — otherwise a large backlog of expired permissions would
+    // exceed SQLite's variable limit and crash the cleanup.
+    for (let i = 0; i < toExpire.length; i += SQLITE_MAX_VARIABLES) {
+      const batch = toExpire.slice(i, i + SQLITE_MAX_VARIABLES);
+      const placeholders = batch.map(() => "?").join(",");
       await Zotero.DB.queryAsync(
-        "UPDATE leadero_agent_permissions SET status = 'timeout' WHERE id IN (" + placeholders + ")",
-        toExpire
+        "UPDATE leadero_agent_permissions SET status = 'timeout' WHERE id IN (" +
+          placeholders +
+          ")",
+        batch,
       );
     }
 
@@ -609,19 +641,25 @@ class AgentSessionStore {
 
   private rowToSession(row: any): AgentSession {
     const dependsOn = JSON.parse(row.depends_on || "[]") as string[];
-    const dependsOnMet = new Set(JSON.parse(row.depends_on_met || "[]") as string[]);
+    const dependsOnMet = new Set(
+      JSON.parse(row.depends_on_met || "[]") as string[],
+    );
 
-    const result: FollowerResult | undefined = row.result_success !== null
-      ? {
-          success: row.result_success === 1,
-          output: row.result_output || "",
-          fullContent: row.result_full || "",
-          iterations: row.result_iterations ?? 0,
-          usage: JSON.parse(row.result_usage || '{"promptTokens":0,"completionTokens":0,"totalTokens":0}'),
-          actions: JSON.parse(row.result_actions || "[]") as AgentAction[],
-          logs: JSON.parse(row.result_logs || "[]") as FollowerLogEntry[],
-        }
-      : undefined;
+    const result: FollowerResult | undefined =
+      row.result_success !== null
+        ? {
+            success: row.result_success === 1,
+            output: row.result_output || "",
+            fullContent: row.result_full || "",
+            iterations: row.result_iterations ?? 0,
+            usage: JSON.parse(
+              row.result_usage ||
+                '{"promptTokens":0,"completionTokens":0,"totalTokens":0}',
+            ),
+            actions: JSON.parse(row.result_actions || "[]") as AgentAction[],
+            logs: JSON.parse(row.result_logs || "[]") as FollowerLogEntry[],
+          }
+        : undefined;
 
     const error: AgentSessionError | undefined = row.error_type
       ? {

@@ -60,6 +60,9 @@ export async function servicesInit(): Promise<void> {
     "AIEnhancements",
     "AgentRouter", "CronScheduler", "RemoteExecutor",
   ];
+  // Lazy-loaded modules exposed for integration tests.
+  let odlClientMod: any, odlParserMod: any;
+
   for (const svc of allServices) {
     appStateManager.registerService(svc);
   }
@@ -214,6 +217,11 @@ export async function servicesInit(): Promise<void> {
           import("../core/tool/builtin/atomic/datasource/write-jcr"),
           import("../core/tool/builtin/atomic/datasource/audit"),
         ]);
+      // Lazy imports for OpenDataLoader PDF integration tests.
+      [odlClientMod, odlParserMod] = await Promise.all([
+        import("../core/pdf/OpenDataLoaderPdfClient"),
+        import("../core/tool/builtin/atomic/opendataloader-pdf-parser"),
+      ]);
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -649,6 +657,13 @@ export async function servicesInit(): Promise<void> {
     detectLoginSuccess,
     buildLoginUrl,
   });
+
+  // Expose OpenDataLoader PDF helpers for runtime tests (Zotero.Leadero.opendataloaderPdf)
+  (_globalThis as any).addon.opendataloaderPdf = {
+    checkHealth: () => odlClientMod.checkHealth(),
+    parseItemPdfToMarkdown: (itemId: number, options?: any) =>
+      odlParserMod.parseItemPdfToMarkdown(itemId, options),
+  };
 
   // P0-B: 启动时异步恢复已存机构登录（无感续登，不阻塞启动）
   // userContextId 是运行时数字、重启重置，需 restoreFromKeychain 重建容器 + 重塞 cookie。

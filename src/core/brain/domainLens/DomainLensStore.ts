@@ -58,7 +58,15 @@ class DomainLensStore {
       const rows = await Zotero.DB.queryAsync(
         'SELECT last_insert_rowid() AS lid',
       );
-      id = (rows?.[0] as { lid?: number } | undefined)?.lid ?? 0;
+      const row0 = rows?.[0];
+      if (row0) {
+        try {
+          id = Number(row0.getResultByName('lid'));
+        } catch {
+          id = Number((row0 as any).lid ?? 0);
+        }
+      }
+      Zotero.debug(`[Leadero] createInquiry: last_insert_rowid=${id}`);
     });
     return id;
   }
@@ -69,10 +77,21 @@ class DomainLensStore {
         `SELECT * FROM leadero_lens_inquiries WHERE id = ?`,
         [id],
       );
+      Zotero.debug(`[Leadero] getInquiry(${id}) raw rows count=${rows?.length}`);
+      if (rows?.length > 0 && rows[0]) {
+        Zotero.debug(`[Leadero] getInquiry(${id}) raw row keys: id=${rows[0].id}, question=${String(rows[0].question).substring(0, 50)}`);
+      }
       const row = rows?.[0] as Record<string, unknown> | undefined;
-      return row ? this.rowToInquiry(row) : null;
+      if (!row) {
+        Zotero.debug(`[Leadero] getInquiry(${id}) returned null: no row found`);
+        return null;
+      }
+      const result = this.rowToInquiry(row);
+      Zotero.debug(`[Leadero] getInquiry(${id}) success: question=${result.question.substring(0, 50)}`);
+      return result;
     } catch (e) {
-      Zotero.debug(`[Leadero] DomainLensStore.getInquiry failed: ${e}`);
+      const msg = e instanceof Error ? e.message : String(e);
+      Zotero.debug(`[Leadero] DomainLensStore.getInquiry(${id}) failed: ${msg}`);
       return null;
     }
   }
@@ -156,7 +175,15 @@ class DomainLensStore {
       const rows = await Zotero.DB.queryAsync(
         'SELECT last_insert_rowid() AS lid',
       );
-      id = (rows?.[0] as { lid?: number } | undefined)?.lid ?? 0;
+      const row0 = rows?.[0];
+      if (row0) {
+        try {
+          id = Number(row0.getResultByName('lid'));
+        } catch {
+          id = Number((row0 as any).lid ?? 0);
+        }
+      }
+      Zotero.debug(`[Leadero] createInquiry: last_insert_rowid=${id}`);
     });
     return id;
   }
@@ -240,7 +267,15 @@ class DomainLensStore {
       const rows = await Zotero.DB.queryAsync(
         'SELECT last_insert_rowid() AS lid',
       );
-      id = (rows?.[0] as { lid?: number } | undefined)?.lid ?? 0;
+      const row0 = rows?.[0];
+      if (row0) {
+        try {
+          id = Number(row0.getResultByName('lid'));
+        } catch {
+          id = Number((row0 as any).lid ?? 0);
+        }
+      }
+      Zotero.debug(`[Leadero] createInquiry: last_insert_rowid=${id}`);
     });
     return id;
   }
@@ -398,7 +433,15 @@ class DomainLensStore {
       const rows = await Zotero.DB.queryAsync(
         'SELECT last_insert_rowid() AS lid',
       );
-      id = (rows?.[0] as { lid?: number } | undefined)?.lid ?? 0;
+      const row0 = rows?.[0];
+      if (row0) {
+        try {
+          id = Number(row0.getResultByName('lid'));
+        } catch {
+          id = Number((row0 as any).lid ?? 0);
+        }
+      }
+      Zotero.debug(`[Leadero] createInquiry: last_insert_rowid=${id}`);
     });
     return id;
   }

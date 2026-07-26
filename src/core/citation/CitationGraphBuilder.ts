@@ -56,9 +56,9 @@ export interface YearColorScale {
 
 /** 默认色阶（亮色 token 字面值）；core 层保持纯净不依赖 DOM，调用方按需注入暗色值。 */
 const DEFAULT_YEAR_COLORS: YearColorScale = {
-  old: '#2ea8e5',
-  mid: '#16a34a',
-  new: '#dc2626',
+  old: "#2ea8e5",
+  mid: "#16a34a",
+  new: "#dc2626",
 };
 
 /**
@@ -110,7 +110,9 @@ class CitationGraphBuilder {
 
     // BFS from seed — cache citedBy to avoid re-querying in co-citation step
     const visited = new Set<number>();
-    const queue: Array<{ itemId: number; d: number }> = [{ itemId: seedItemId, d: 0 }];
+    const queue: Array<{ itemId: number; d: number }> = [
+      { itemId: seedItemId, d: 0 },
+    ];
     visited.add(seedItemId);
     let qi = 0;
 
@@ -125,7 +127,8 @@ class CitationGraphBuilder {
 
       if (d >= depth) continue;
 
-      const { cites, citedBy } = await relationManager.getCitationRelations(itemId);
+      const { cites, citedBy } =
+        await relationManager.getCitationRelations(itemId);
       // Cache citedBy for co-citation analysis
       citedByCache.set(itemId, new Set(citedBy.keys()));
 
@@ -163,7 +166,10 @@ class CitationGraphBuilder {
    * Build a paper graph for a collection of papers.
    * Runs BFS from each seed, merges nodes and edges.
    */
-  async buildCollectionGraph(seedItemIds: number[], depth = 2): Promise<CollectionGraphData> {
+  async buildCollectionGraph(
+    seedItemIds: number[],
+    depth = 2,
+  ): Promise<CollectionGraphData> {
     const nodeMap = new Map<number, PaperNode>();
     const edgeMap = new Map<string, PaperEdge>();
     const citedByCache = new Map<number, Set<number>>();
@@ -173,7 +179,9 @@ class CitationGraphBuilder {
         nodeMap.set(seedId, this.buildNode(seedId));
       }
 
-      const queue: Array<{ itemId: number; d: number }> = [{ itemId: seedId, d: 0 }];
+      const queue: Array<{ itemId: number; d: number }> = [
+        { itemId: seedId, d: 0 },
+      ];
       const visited = new Set<number>([seedId]);
       let qi = 0;
 
@@ -188,11 +196,12 @@ class CitationGraphBuilder {
 
         if (d >= depth) continue;
 
-        const { cites, citedBy } = await relationManager.getCitationRelations(itemId);
+        const { cites, citedBy } =
+          await relationManager.getCitationRelations(itemId);
         citedByCache.set(itemId, new Set(citedBy.keys()));
 
         for (const [citedId] of cites) {
-          this.addEdge(itemId, citedId, 'cites', 0.8, edgeMap);
+          this.addEdge(itemId, citedId, "cites", 0.8, edgeMap);
           if (!visited.has(citedId)) {
             visited.add(citedId);
             queue.push({ itemId: citedId, d: d + 1 });
@@ -200,7 +209,7 @@ class CitationGraphBuilder {
         }
 
         for (const [citingId] of citedBy) {
-          this.addEdge(citingId, itemId, 'cited-by', 0.8, edgeMap);
+          this.addEdge(citingId, itemId, "cited-by", 0.8, edgeMap);
           if (!visited.has(citingId)) {
             visited.add(citingId);
             queue.push({ itemId: citingId, d: d + 1 });
@@ -227,14 +236,17 @@ class CitationGraphBuilder {
    * 复用 buildCollectionGraph 的 BFS + 共被引逻辑构建关系。
    * 最近入库论文彼此引用稀疏，关系可能很少（数据本质，非 bug）。
    */
-  async buildRecentGraph(days: number, maxNodes: number): Promise<PaperGraphData> {
+  async buildRecentGraph(
+    days: number,
+    maxNodes: number,
+  ): Promise<PaperGraphData> {
     const sinceMs = Date.now() - days * 86_400_000;
     // Zotero.Search 的 dateAdded isAfter 表达式不稳定（feedTools 亦 try/catch 容忍其失败），
     // 改为只按 itemType 搜全部 journalArticle，再用 item.dateAdded 显式过滤
     // （item.dateAdded 是 SQL datetime 字符串，用 sqlToDate 转毫秒，同 concept 层）
     const search = new Zotero.Search();
-    search.addCondition('itemType', 'is', 'journalArticle');
-    let allIds: number[] = [];
+    search.addCondition("itemType", "is", "journalArticle");
+    let allIds: number[];
     try {
       allIds = (await search.search()) as number[];
     } catch {
@@ -249,7 +261,9 @@ class CitationGraphBuilder {
         const d = (Zotero as any).Date.sqlToDate(it.dateAdded, true);
         return d ? { id: it.id, ts: d.getTime() } : null;
       })
-      .filter((x): x is { id: number; ts: number } => x !== null && x.ts >= sinceMs)
+      .filter(
+        (x): x is { id: number; ts: number } => x !== null && x.ts >= sinceMs,
+      )
       .sort((a, b) => b.ts - a.ts);
     const capped = valid.slice(0, maxNodes).map((v) => v.id);
     if (capped.length === 0) return { nodes: [], edges: [], seedId: 0 };

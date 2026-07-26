@@ -3,17 +3,21 @@
  * Shows question text in the body, with status + time in the footer meta row.
  */
 
-import React from 'react';
-import { getString } from '../../utils/locale';
-import { formatTimeAgo } from '../../utils/formatTime';
-import type { ResearchSessionSummary } from '../../atoms/researchWindow';
-import { PHASE_ORDER } from './SubtaskList';
-import { XIconSvg, CheckIconSvg, Icon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { TintedIcon } from '../ui/TintedIcon';
-import ConfirmButton from '../ui/ConfirmButton';
-import { methodBadgeClass, methodBadgeTone, methodLabelKey, methodShortLabel } from '../Hub/research/methodBadge';
-import { Badge } from '../ui/Badge';
+import React from "react";
+import { getString } from "../../utils/locale";
+import { formatTimeAgo } from "../../utils/formatTime";
+import type { ResearchSessionSummary } from "../../atoms/researchWindow";
+import { PHASE_ORDER } from "./SubtaskList";
+import { XIconSvg, CheckIconSvg, Icon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { TintedIcon } from "../ui/TintedIcon";
+import ConfirmButton from "../ui/ConfirmButton";
+import {
+  methodBadgeTone,
+  methodLabelKey,
+  methodShortLabel,
+} from "../Hub/research/methodBadge";
+import { Badge } from "../ui/Badge";
 
 interface TaskCardProps {
   session: ResearchSessionSummary;
@@ -25,51 +29,77 @@ interface TaskCardProps {
 /** Map session status to display label key */
 function statusLabel(status: string): string {
   switch (status) {
-    case 'executing': return 'research-status-running';
-    case 'paused': return 'status-paused';
-    case 'completed': return 'status-completed';
-    case 'failed': return 'research-status-failed';
-    case 'cancelled': return 'status-cancelled';
-    default: return 'research-status-' + status;
+    case "executing":
+      return "research-status-running";
+    case "paused":
+      return "status-paused";
+    case "completed":
+      return "status-completed";
+    case "failed":
+      return "research-status-failed";
+    case "cancelled":
+      return "status-cancelled";
+    default:
+      return "research-status-" + status;
   }
 }
 
 /** Map session status to the CSS color-modifier suffix for the status container. */
 function statusVariant(status: string): string {
   switch (status) {
-    case 'executing': return 'running';
-    case 'paused': return 'paused';
-    case 'completed': return 'completed';
-    case 'failed': return 'failed';
-    case 'cancelled': return 'cancelled';
-    default: return 'pending';
+    case "executing":
+      return "running";
+    case "paused":
+      return "paused";
+    case "completed":
+      return "completed";
+    case "failed":
+      return "failed";
+    case "cancelled":
+      return "cancelled";
+    default:
+      return "pending";
   }
 }
 
-export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardProps): React.ReactElement {
+export function TaskCard({
+  session,
+  isSelected,
+  onClick,
+  onDelete,
+}: TaskCardProps): React.ReactElement {
   const status = session.status;
-  const isRunning = status === 'executing';
-  const isPaused = status === 'paused';
-  const isCompleted = status === 'completed';
-  const isFailed = status === 'failed';
-  const isCancelled = status === 'cancelled';
+  const isRunning = status === "executing";
+  const isPaused = status === "paused";
+  const isCompleted = status === "completed";
+  const isFailed = status === "failed";
+  const isCancelled = status === "cancelled";
 
   return (
     <div
-      className={`research-dash-task${isSelected ? ' selected' : ''}`}
+      className={`research-dash-task${isSelected ? " selected" : ""}`}
       role="button"
       tabIndex={0}
       onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
     >
       <ConfirmButton
         variant="ghost"
         size="compact"
         className="research-dash-task-delete"
-        title={getString('research-delete-session')}
-        confirmMessage={getString(isRunning ? 'research-delete-running-confirm' : 'research-delete-confirm')}
-        confirmLabel={getString('research-delete-session')}
-        cancelLabel={getString('btn-cancel')}
+        title={getString("research-delete-session")}
+        confirmMessage={getString(
+          isRunning
+            ? "research-delete-running-confirm"
+            : "research-delete-confirm",
+        )}
+        confirmLabel={getString("research-delete-session")}
+        cancelLabel={getString("btn-cancel")}
         onConfirm={onDelete}
       >
         <XIconSvg size={ICON.xs} />
@@ -78,16 +108,46 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
         {session.topicName || session.question}
       </div>
       <div className="research-dash-task-meta">
-        <span className={`research-dash-task-status research-dash-task-status-${statusVariant(status)}`}>
-          {isRunning && <TintedIcon variant="running" size={16}><span className="leadero-spinner leadero-spinner-sm" /></TintedIcon>}
-          {isCompleted && <TintedIcon variant="completed" size={16}><CheckIconSvg size={ICON.xs} /></TintedIcon>}
-          {isFailed && <TintedIcon variant="failed" size={16}><XIconSvg size={ICON.xs} /></TintedIcon>}
-          {isPaused && <TintedIcon variant="paused" size={16}>⏸</TintedIcon>}
-          {isCancelled && <TintedIcon variant="failed" size={16}><XIconSvg size={ICON.xs} /></TintedIcon>}
-          {!isRunning && !isPaused && !isCompleted && !isFailed && !isCancelled && (
-            <TintedIcon variant="pending" size={16}><Icon name="clock" size={ICON.xs} /></TintedIcon>
+        <span
+          className={`research-dash-task-status research-dash-task-status-${statusVariant(status)}`}
+        >
+          {isRunning && (
+            <TintedIcon variant="running" size={16}>
+              <span className="leadero-spinner leadero-spinner-sm" />
+            </TintedIcon>
           )}
-          <span className="research-dash-task-status-text">{getString(statusLabel(status))}</span>
+          {isCompleted && (
+            <TintedIcon variant="completed" size={16}>
+              <CheckIconSvg size={ICON.xs} />
+            </TintedIcon>
+          )}
+          {isFailed && (
+            <TintedIcon variant="failed" size={16}>
+              <XIconSvg size={ICON.xs} />
+            </TintedIcon>
+          )}
+          {isPaused && (
+            <TintedIcon variant="paused" size={16}>
+              ⏸
+            </TintedIcon>
+          )}
+          {isCancelled && (
+            <TintedIcon variant="failed" size={16}>
+              <XIconSvg size={ICON.xs} />
+            </TintedIcon>
+          )}
+          {!isRunning &&
+            !isPaused &&
+            !isCompleted &&
+            !isFailed &&
+            !isCancelled && (
+              <TintedIcon variant="pending" size={16}>
+                <Icon name="clock" size={ICON.xs} />
+              </TintedIcon>
+            )}
+          <span className="research-dash-task-status-text">
+            {getString(statusLabel(status))}
+          </span>
         </span>
         {session.pipelineType && (
           <Badge
@@ -98,12 +158,29 @@ export function TaskCard({ session, isSelected, onClick, onDelete }: TaskCardPro
             {methodShortLabel(session.pipelineType)}
           </Badge>
         )}
-        {isRunning && session.currentPhaseIndex != null && (() => {
-          const phaseIdx = Math.max(0, Math.min(session.currentPhaseIndex! - 1, PHASE_ORDER.length - 1));
-          const phaseName = getString(`research-phase-${PHASE_ORDER[phaseIdx]}`);
-          return <span>{getString('research-phase-label', { index: session.currentPhaseIndex, total: PHASE_ORDER.length, name: phaseName })}</span>;
-        })()}
-        <span className="research-dash-task-time">{formatTimeAgo(session.updatedAt || session.createdAt)}</span>
+        {isRunning &&
+          session.currentPhaseIndex != null &&
+          (() => {
+            const phaseIdx = Math.max(
+              0,
+              Math.min(session.currentPhaseIndex! - 1, PHASE_ORDER.length - 1),
+            );
+            const phaseName = getString(
+              `research-phase-${PHASE_ORDER[phaseIdx]}`,
+            );
+            return (
+              <span>
+                {getString("research-phase-label", {
+                  index: session.currentPhaseIndex,
+                  total: PHASE_ORDER.length,
+                  name: phaseName,
+                })}
+              </span>
+            );
+          })()}
+        <span className="research-dash-task-time">
+          {formatTimeAgo(session.updatedAt || session.createdAt)}
+        </span>
       </div>
     </div>
   );

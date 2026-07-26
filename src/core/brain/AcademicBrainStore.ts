@@ -20,9 +20,9 @@ import type {
   BrainLevel,
   BrainKnowledgeType,
   BrainConceptStatus,
-} from '../../types/brain';
+} from "../../types/brain";
 
-import { SAFE_BATCH_SIZE as BATCH_SIZE } from '../../utils/constants';
+import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
 class AcademicBrainStore {
   private initialized = false;
@@ -53,7 +53,7 @@ class AcademicBrainStore {
     try {
       let id = 0;
       const domainVal = entry.domain ?? null;
-      const typeVal = entry.knowledgeType ?? 'method';
+      const typeVal = entry.knowledgeType ?? "method";
       await Zotero.DB.executeTransaction(async () => {
         // Check for existing row with matching concept + domain.
         // SQLite treats NULLs as distinct in UNIQUE constraints, so
@@ -68,27 +68,45 @@ class AcademicBrainStore {
 
         if (old) {
           // Smart merge: preserve better data from either old or new
-          const newDesc = (entry.description?.length ?? 0) > (old.description?.length ?? 0)
-            ? entry.description : old.description;
-          const newLevel = !old.level ? entry.level
-            : !entry.level ? old.level
-            : (parseInt(old.level.slice(1)) >= parseInt(entry.level.slice(1)) ? old.level : entry.level);
+          const newDesc =
+            (entry.description?.length ?? 0) > (old.description?.length ?? 0)
+              ? entry.description
+              : old.description;
+          const newLevel = !old.level
+            ? entry.level
+            : !entry.level
+              ? old.level
+              : parseInt(old.level.slice(1)) >= parseInt(entry.level.slice(1))
+                ? old.level
+                : entry.level;
           const newConf = Math.max(old.confidence ?? 0, entry.confidence);
           let oldKeywordCount = 0;
-          try { oldKeywordCount = old.keywords ? JSON.parse(old.keywords as string).length : 0; } catch { /* corrupted JSON — treat as empty */ }
-          const newKeywords = (entry.keywords?.length ?? 0) > oldKeywordCount
-            ? keywordsJson : old.keywords;
+          try {
+            oldKeywordCount = old.keywords
+              ? JSON.parse(old.keywords as string).length
+              : 0;
+          } catch {
+            /* corrupted JSON — treat as empty */
+          }
+          const newKeywords =
+            (entry.keywords?.length ?? 0) > oldKeywordCount
+              ? keywordsJson
+              : old.keywords;
 
           // Merge knowledge_type: keep existing if it's non-default, otherwise use new
-          const oldType = old.knowledge_type as string || 'method';
-          const newType = entry.knowledgeType || 'method';
-          const mergedType = oldType === 'method' ? newType : oldType;
+          const oldType = (old.knowledge_type as string) || "method";
+          const newType = entry.knowledgeType || "method";
+          const mergedType = oldType === "method" ? newType : oldType;
 
           // Merge source_item_ids: union of old and new
           let mergedItemIds = old.source_item_ids as string | null;
           if (entry.itemId != null) {
             let oldIds: number[];
-            try { oldIds = mergedItemIds ? JSON.parse(mergedItemIds) : []; } catch { oldIds = []; }
+            try {
+              oldIds = mergedItemIds ? JSON.parse(mergedItemIds) : [];
+            } catch {
+              oldIds = [];
+            }
             if (!oldIds.includes(entry.itemId)) {
               oldIds.push(entry.itemId);
               mergedItemIds = JSON.stringify(oldIds);
@@ -100,19 +118,49 @@ class AcademicBrainStore {
              SET description = ?, level = ?, confidence = ?, keywords = ?,
                  metadata = ?, source_item_ids = ?, knowledge_type = ?, updated_at = ?
              WHERE id = ?`,
-            [newDesc, newLevel, newConf, newKeywords, metadataJson, mergedItemIds, mergedType, now, old.id],
+            [
+              newDesc,
+              newLevel,
+              newConf,
+              newKeywords,
+              metadataJson,
+              mergedItemIds,
+              mergedType,
+              now,
+              old.id,
+            ],
           );
           id = old.id;
         } else {
           await Zotero.DB.queryAsync(
             `INSERT INTO leadero_academic_knowledge (concept, description, level, knowledge_type, domain, confidence, keywords, metadata, source_item_ids, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [entry.concept, entry.description, entry.level, typeVal, domainVal, entry.confidence, keywordsJson, metadataJson,
-             entry.itemId != null ? JSON.stringify([entry.itemId]) : null, now, now],
+            [
+              entry.concept,
+              entry.description,
+              entry.level,
+              typeVal,
+              domainVal,
+              entry.confidence,
+              keywordsJson,
+              metadataJson,
+              entry.itemId != null ? JSON.stringify([entry.itemId]) : null,
+              now,
+              now,
+            ],
           );
           // Use last_insert_rowid() instead of re-querying by concept+domain
-          const idRows = await Zotero.DB.queryAsync("SELECT last_insert_rowid() as lid");
-          id = idRows?.[0]?.lid ?? 0;
+          const idRows = await Zotero.DB.queryAsync(
+            "SELECT last_insert_rowid() as lid",
+          );
+          const idRow0 = idRows?.[0];
+          if (idRow0) {
+            try {
+              id = Number(idRow0.getResultByName('lid'));
+            } catch {
+              id = Number((idRow0 as any).lid ?? 0);
+            }
+          }
         }
       });
       return id;
@@ -140,7 +188,7 @@ class AcademicBrainStore {
     try {
       const batches = this.chunkArray(ids, BATCH_SIZE);
       for (const batch of batches) {
-        const placeholders = batch.map(() => '?').join(',');
+        const placeholders = batch.map(() => "?").join(",");
         const rows = await Zotero.DB.queryAsync(
           `SELECT * FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
           batch,
@@ -150,7 +198,9 @@ class AcademicBrainStore {
           result.set(k.id, k);
         }
       }
-    } catch { /* silent */ }
+    } catch {
+      /* silent */
+    }
     return result;
   }
 
@@ -166,11 +216,13 @@ class AcademicBrainStore {
 
       // Text search on concept and description
       if (query.trim()) {
-        conditions.push(`(concept LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR keywords LIKE ? ESCAPE '\\')`);
+        conditions.push(
+          `(concept LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR keywords LIKE ? ESCAPE '\\')`,
+        );
         const escaped = query
-          .replace(/\\/g, '\\\\')
-          .replace(/%/g, '\\%')
-          .replace(/_/g, '\\_');
+          .replace(/\\/g, "\\\\")
+          .replace(/%/g, "\\%")
+          .replace(/_/g, "\\_");
         const likeQuery = `%${escaped}%`;
         params.push(likeQuery, likeQuery, likeQuery);
       }
@@ -215,13 +267,17 @@ class AcademicBrainStore {
               try {
                 const col = Zotero.Collections.get(filters.collectionId!);
                 if (!col) return new Set<number>();
-                return new Set(col.getChildItems().map((i: any) => i.id as number));
-              } catch { return new Set<number>(); }
+                return new Set(
+                  col.getChildItems().map((i: any) => i.id as number),
+                );
+              } catch {
+                return new Set<number>();
+              }
             })()
           : null;
 
       const whereClause =
-        conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+        conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
       // Count
       const countRows = await Zotero.DB.queryAsync(
@@ -232,7 +288,10 @@ class AcademicBrainStore {
 
       // Paginated query — over-fetch to account for post-filter
       const offset = (page - 1) * pageSize;
-      const fetchLimit = (filterByItemId != null || filterByCollectionItemIds) ? pageSize * 5 : pageSize;
+      const fetchLimit =
+        filterByItemId != null || filterByCollectionItemIds
+          ? pageSize * 5
+          : pageSize;
       const rows = await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_academic_knowledge ${whereClause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`,
         [...params, fetchLimit, offset],
@@ -244,11 +303,20 @@ class AcademicBrainStore {
         items = items.filter((_k, idx) => {
           try {
             const row = (rows as unknown[])[idx] as any;
-            const ids: number[] = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
-            if (filterByItemId != null && !ids.includes(filterByItemId)) return false;
-            if (filterByCollectionItemIds && !ids.some((id) => filterByCollectionItemIds!.has(id))) return false;
+            const ids: number[] = row.source_item_ids
+              ? JSON.parse(row.source_item_ids)
+              : [];
+            if (filterByItemId != null && !ids.includes(filterByItemId))
+              return false;
+            if (
+              filterByCollectionItemIds &&
+              !ids.some((id) => filterByCollectionItemIds!.has(id))
+            )
+              return false;
             return true;
-          } catch { return false; }
+          } catch {
+            return false;
+          }
         });
       }
 
@@ -273,14 +341,18 @@ class AcademicBrainStore {
         `UPDATE leadero_academic_knowledge SET last_verified_at = ? WHERE id = ?`,
         [Date.now(), conceptId],
       );
-    } catch { /* best effort */ }
+    } catch {
+      /* best effort */
+    }
   }
 
   /**
    * Get concepts whose last_verified_at is older than threshold_days.
    * Concepts with no last_verified_at are considered stale.
    */
-  async getStaleConcepts(thresholdDays: number = 180): Promise<BrainKnowledge[]> {
+  async getStaleConcepts(
+    thresholdDays: number = 180,
+  ): Promise<BrainKnowledge[]> {
     try {
       const threshold = Date.now() - thresholdDays * 24 * 60 * 60 * 1000;
       const rows = await Zotero.DB.queryAsync(
@@ -302,7 +374,7 @@ class AcademicBrainStore {
     // Delete in batches to respect SQLite variable limit
     for (let i = 0; i < ids.length; i += BATCH_SIZE) {
       const batch = ids.slice(i, i + BATCH_SIZE);
-      const placeholders = batch.map(() => '?').join(',');
+      const placeholders = batch.map(() => "?").join(",");
 
       // Delete relations first, then knowledge — atomic per batch
       await Zotero.DB.executeTransaction(async () => {
@@ -403,7 +475,7 @@ class AcademicBrainStore {
         const nextFrontier = new Set<number>();
 
         for (const batch of idBatches) {
-          const placeholders = batch.map(() => '?').join(',');
+          const placeholders = batch.map(() => "?").join(",");
           const rows = await Zotero.DB.queryAsync(
             `SELECT * FROM leadero_knowledge_relations
              WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
@@ -418,10 +490,16 @@ class AcademicBrainStore {
               strength: row.strength,
             });
 
-            if (!visitedIds.has(row.source_id) && allNodeIds.size + nextFrontier.size < maxNodes) {
+            if (
+              !visitedIds.has(row.source_id) &&
+              allNodeIds.size + nextFrontier.size < maxNodes
+            ) {
               nextFrontier.add(row.source_id);
             }
-            if (!visitedIds.has(row.target_id) && allNodeIds.size + nextFrontier.size < maxNodes) {
+            if (
+              !visitedIds.has(row.target_id) &&
+              allNodeIds.size + nextFrontier.size < maxNodes
+            ) {
               nextFrontier.add(row.target_id);
             }
           }
@@ -490,7 +568,7 @@ class AcademicBrainStore {
     const conceptItems = new Map<number, number[]>(); // concept row id -> source item ids
     const allItemIds = new Set<number>();
     for (const row of rows) {
-      let ids: number[] = [];
+      let ids: number[];
       try {
         ids = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
       } catch {
@@ -502,7 +580,9 @@ class AcademicBrainStore {
     }
 
     // 单次 getAsync 批量取所有来源 item 的 dateAdded
-    const items = (await Zotero.Items.getAsync(Array.from(allItemIds))) as any[];
+    const items = (await Zotero.Items.getAsync(
+      Array.from(allItemIds),
+    )) as any[];
     const valid = Array.isArray(items) ? items : items ? [items] : [];
     const dateMap = new Map<number, number>(); // itemId -> 毫秒时间戳
     for (const it of valid) {
@@ -521,7 +601,8 @@ class AcademicBrainStore {
         const ts = dateMap.get(id);
         if (ts && ts < minDate) minDate = ts;
       }
-      if (minDate !== Infinity && minDate >= sinceMs) candidates.push({ id: conceptId, createdAt: minDate });
+      if (minDate !== Infinity && minDate >= sinceMs)
+        candidates.push({ id: conceptId, createdAt: minDate });
     }
 
     candidates.sort((a, b) => b.createdAt - a.createdAt);
@@ -549,7 +630,7 @@ class AcademicBrainStore {
     const edges: BrainNetworkEdge[] = [];
     const seenEdge = new Set<string>();
     for (const batch of this.chunkArray(topIds, BATCH_SIZE)) {
-      const placeholders = batch.map(() => '?').join(',');
+      const placeholders = batch.map(() => "?").join(",");
       const relRows = (await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_knowledge_relations
          WHERE source_id IN (${placeholders}) OR target_id IN (${placeholders})`,
@@ -557,7 +638,11 @@ class AcademicBrainStore {
       )) as any[];
       for (const r of relRows || []) {
         const key = `${r.source_id}:${r.target_id}:${r.relation_type}`;
-        if (idSet.has(r.source_id) && idSet.has(r.target_id) && !seenEdge.has(key)) {
+        if (
+          idSet.has(r.source_id) &&
+          idSet.has(r.target_id) &&
+          !seenEdge.has(key)
+        ) {
           seenEdge.add(key);
           edges.push({
             source: r.source_id,
@@ -580,7 +665,7 @@ class AcademicBrainStore {
     conceptsExtracted: number,
     relationsExtracted: number,
     tokensUsed: number,
-    status: 'success' | 'partial' | 'failed' = 'success',
+    status: "success" | "partial" | "failed" = "success",
     errorMessage?: string,
   ): Promise<void> {
     try {
@@ -643,16 +728,19 @@ class AcademicBrainStore {
     }
   }
 
-  async getProcessedItemIds(itemIds: number[], sourceType?: BrainSourceType): Promise<Set<number>> {
+  async getProcessedItemIds(
+    itemIds: number[],
+    sourceType?: BrainSourceType,
+  ): Promise<Set<number>> {
     const result = new Set<number>();
     if (itemIds.length === 0) return result;
 
     try {
       for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
         const batch = itemIds.slice(i, i + BATCH_SIZE);
-        const placeholders = batch.map(() => '?').join(',');
+        const placeholders = batch.map(() => "?").join(",");
         const params: (number | string)[] = [...batch];
-        const sourceFilter = sourceType ? ' AND source_type = ?' : '';
+        const sourceFilter = sourceType ? " AND source_type = ?" : "";
         if (sourceType) params.push(sourceType);
         const rows = await Zotero.DB.queryAsync(
           `SELECT DISTINCT item_id FROM leadero_knowledge_processing_log WHERE status = 'success' AND item_id IN (${placeholders})${sourceFilter}`,
@@ -672,7 +760,9 @@ class AcademicBrainStore {
   /**
    * Get extraction stats for a specific collection.
    */
-  async getCollectionStats(collectionId: number): Promise<{ total: number; processed: number; unprocessed: number }> {
+  async getCollectionStats(
+    collectionId: number,
+  ): Promise<{ total: number; processed: number; unprocessed: number }> {
     try {
       const collection = await Zotero.Collections.getAsync(collectionId);
       if (!collection) return { total: 0, processed: 0, unprocessed: 0 };
@@ -680,7 +770,10 @@ class AcademicBrainStore {
       const childItems = collection.getChildItems();
       // Only count regular items (papers), skip attachments/annotations/notes
       const paperIds = childItems
-        .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+        .filter(
+          (item: any) =>
+            !item.isAttachment() && !item.isAnnotation() && !item.isNote(),
+        )
         .map((item: any) => item.id);
 
       const processedIds = await this.getProcessedItemIds(paperIds);
@@ -700,9 +793,19 @@ class AcademicBrainStore {
    * Collects all paper IDs, runs a single getProcessedItemIds call, then distributes results.
    */
   async getBatchCollectionStats(
-    collections: Array<{ id: number; name: string; itemCount: number; parentId: number | null }>,
-  ): Promise<Map<number, { total: number; processed: number; unprocessed: number }>> {
-    const result = new Map<number, { total: number; processed: number; unprocessed: number }>();
+    collections: Array<{
+      id: number;
+      name: string;
+      itemCount: number;
+      parentId: number | null;
+    }>,
+  ): Promise<
+    Map<number, { total: number; processed: number; unprocessed: number }>
+  > {
+    const result = new Map<
+      number,
+      { total: number; processed: number; unprocessed: number }
+    >();
     if (collections.length === 0) return result;
 
     try {
@@ -712,10 +815,16 @@ class AcademicBrainStore {
 
       for (const c of collections) {
         const zoteroCol = await Zotero.Collections.getAsync(c.id);
-        if (!zoteroCol) { collPaperIds.set(c.id, []); continue; }
+        if (!zoteroCol) {
+          collPaperIds.set(c.id, []);
+          continue;
+        }
         const childItems = zoteroCol.getChildItems();
         const paperIds = childItems
-          .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+          .filter(
+            (item: any) =>
+              !item.isAttachment() && !item.isAnnotation() && !item.isNote(),
+          )
           .map((item: any) => item.id);
         collPaperIds.set(c.id, paperIds);
         allPaperIds.push(...paperIds);
@@ -728,7 +837,9 @@ class AcademicBrainStore {
       for (const [colId, paperIds] of collPaperIds) {
         const total = paperIds.length;
         let processed = 0;
-        for (const pid of paperIds) { if (processedIds.has(pid)) processed++; }
+        for (const pid of paperIds) {
+          if (processedIds.has(pid)) processed++;
+        }
         result.set(colId, { total, processed, unprocessed: total - processed });
       }
     } catch {
@@ -748,8 +859,12 @@ class AcademicBrainStore {
     try {
       const collection = await Zotero.Collections.getAsync(collectionId);
       if (!collection) return [];
-      return collection.getChildItems()
-        .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+      return collection
+        .getChildItems()
+        .filter(
+          (item: any) =>
+            !item.isAttachment() && !item.isAnnotation() && !item.isNote(),
+        )
         .map((item: any) => item.id);
     } catch {
       return [];
@@ -769,11 +884,15 @@ class AcademicBrainStore {
         return rows.map((r: any) => r.itemID);
       }
       // Fallback: use Zotero API filtering (full load, but handles edge cases)
-      const items = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID)
-        .catch((): null => null);
+      const items = await Zotero.Items.getAll(
+        Zotero.Libraries.userLibraryID,
+      ).catch((): null => null);
       if (items) {
         return items
-          .filter((item: any) => !item.isAttachment() && !item.isAnnotation() && !item.isNote())
+          .filter(
+            (item: any) =>
+              !item.isAttachment() && !item.isAnnotation() && !item.isNote(),
+          )
           .map((item: any) => item.id);
       }
       return [];
@@ -791,13 +910,15 @@ class AcademicBrainStore {
     try {
       for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
         const batch = itemIds.slice(i, i + BATCH_SIZE);
-        const placeholders = batch.map(() => '?').join(',');
+        const placeholders = batch.map(() => "?").join(",");
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_knowledge_processing_log WHERE status = 'success' AND concepts_extracted = 0 AND item_id IN (${placeholders})`,
           batch,
         );
       }
-    } catch { /* best effort */ }
+    } catch {
+      /* best effort */
+    }
   }
 
   /**
@@ -812,7 +933,7 @@ class AcademicBrainStore {
       // 1. Delete processing_log entries
       for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
         const batch = itemIds.slice(i, i + BATCH_SIZE);
-        const placeholders = batch.map(() => '?').join(',');
+        const placeholders = batch.map(() => "?").join(",");
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_knowledge_processing_log WHERE item_id IN (${placeholders})`,
           batch,
@@ -830,13 +951,20 @@ class AcademicBrainStore {
         const updates: Array<{ id: number; newValue: string | null }> = [];
         for (const row of allRows) {
           try {
-            let ids: number[] = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
+            let ids: number[] = row.source_item_ids
+              ? JSON.parse(row.source_item_ids)
+              : [];
             const before = ids.length;
             ids = ids.filter((id: number) => !idSet.has(id));
             if (ids.length !== before) {
-              updates.push({ id: row.id, newValue: ids.length > 0 ? JSON.stringify(ids) : null });
+              updates.push({
+                id: row.id,
+                newValue: ids.length > 0 ? JSON.stringify(ids) : null,
+              });
             }
-          } catch { /* corrupted JSON — skip */ }
+          } catch {
+            /* corrupted JSON — skip */
+          }
         }
 
         if (updates.length > 0) {
@@ -860,33 +988,42 @@ class AcademicBrainStore {
   async getStats(): Promise<BrainStats> {
     try {
       const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const [knowledgeRows, relationRows, processedRows, libraryRows, recentRows, recentRelationRows, processedWeekRows] =
-        await Promise.all([
-          Zotero.DB.queryAsync(
-            `SELECT domain, level, knowledge_type, COUNT(*) as count FROM leadero_academic_knowledge GROUP BY domain, level, knowledge_type`,
-          ),
-          Zotero.DB.queryAsync(`SELECT COUNT(*) as count FROM leadero_knowledge_relations`),
-          Zotero.DB.queryAsync(
-            `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success'`,
-          ),
-          Zotero.DB.queryAsync(
-            `SELECT COUNT(*) as count FROM items WHERE libraryID = ?
+      const [
+        knowledgeRows,
+        relationRows,
+        processedRows,
+        libraryRows,
+        recentRows,
+        recentRelationRows,
+        processedWeekRows,
+      ] = await Promise.all([
+        Zotero.DB.queryAsync(
+          `SELECT domain, level, knowledge_type, COUNT(*) as count FROM leadero_academic_knowledge GROUP BY domain, level, knowledge_type`,
+        ),
+        Zotero.DB.queryAsync(
+          `SELECT COUNT(*) as count FROM leadero_knowledge_relations`,
+        ),
+        Zotero.DB.queryAsync(
+          `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success'`,
+        ),
+        Zotero.DB.queryAsync(
+          `SELECT COUNT(*) as count FROM items WHERE libraryID = ?
              AND itemTypeID NOT IN (14, 1, 42)`,
-            [Zotero.Libraries.userLibraryID],
-          ),
-          Zotero.DB.queryAsync(
-            `SELECT COUNT(*) as count FROM leadero_academic_knowledge WHERE created_at > ?`,
-            [weekAgo],
-          ),
-          Zotero.DB.queryAsync(
-            `SELECT COUNT(*) as count FROM leadero_knowledge_relations WHERE created_at > ?`,
-            [weekAgo],
-          ),
-          Zotero.DB.queryAsync(
-            `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success' AND processed_at > ?`,
-            [weekAgo],
-          ),
-        ]);
+          [Zotero.Libraries.userLibraryID],
+        ),
+        Zotero.DB.queryAsync(
+          `SELECT COUNT(*) as count FROM leadero_academic_knowledge WHERE created_at > ?`,
+          [weekAgo],
+        ),
+        Zotero.DB.queryAsync(
+          `SELECT COUNT(*) as count FROM leadero_knowledge_relations WHERE created_at > ?`,
+          [weekAgo],
+        ),
+        Zotero.DB.queryAsync(
+          `SELECT COUNT(DISTINCT item_id) as count FROM leadero_knowledge_processing_log WHERE status = 'success' AND processed_at > ?`,
+          [weekAgo],
+        ),
+      ]);
 
       const byDomain: Record<string, number> = {};
       const byLevel = {} as Record<BrainLevel, number>;
@@ -894,11 +1031,11 @@ class AcademicBrainStore {
       let totalKnowledge = 0;
 
       for (const row of knowledgeRows || []) {
-        const domain = row.domain || 'general';
+        const domain = row.domain || "general";
         byDomain[domain] = (byDomain[domain] ?? 0) + row.count;
         const lv = row.level as BrainLevel;
         byLevel[lv] = (byLevel[lv] ?? 0) + row.count;
-        const kt = row.knowledge_type || 'method';
+        const kt = row.knowledge_type || "method";
         byKnowledgeType[kt] = (byKnowledgeType[kt] ?? 0) + row.count;
         totalKnowledge += row.count;
       }
@@ -962,14 +1099,18 @@ class AcademicBrainStore {
     await Zotero.DB.executeTransaction(async () => {
       await Zotero.DB.queryAsync(`DELETE FROM leadero_knowledge_relations`);
       await Zotero.DB.queryAsync(`DELETE FROM leadero_academic_knowledge`);
-      await Zotero.DB.queryAsync(`DELETE FROM leadero_knowledge_processing_log`);
-      await Zotero.DB.queryAsync(`DELETE FROM leadero_embeddings WHERE item_id < 0`);
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_knowledge_processing_log`,
+      );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_embeddings WHERE item_id < 0`,
+      );
     });
   }
 
   async exportKnowledge(
     ids?: number[],
-    format: 'json' | 'csv' = 'json',
+    format: "json" | "csv" = "json",
   ): Promise<string> {
     try {
       let rows: any[];
@@ -978,7 +1119,7 @@ class AcademicBrainStore {
         rows = [];
         for (let i = 0; i < ids.length; i += BATCH_SIZE) {
           const batch = ids.slice(i, i + BATCH_SIZE);
-          const placeholders = batch.map(() => '?').join(',');
+          const placeholders = batch.map(() => "?").join(",");
           const batchRows = await Zotero.DB.queryAsync(
             `SELECT * FROM leadero_academic_knowledge WHERE id IN (${placeholders})`,
             batch,
@@ -993,7 +1134,7 @@ class AcademicBrainStore {
         );
       }
 
-      if (format === 'json') {
+      if (format === "json") {
         return JSON.stringify(
           (rows || []).map((r: any) => this.rowToKnowledge(r)),
           null,
@@ -1003,17 +1144,18 @@ class AcademicBrainStore {
 
       // CSV format
       const items = (rows || []).map((r: any) => this.rowToKnowledge(r));
-      const header = 'id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n';
+      const header =
+        "id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n";
       const body = items
         .map(
           (i) =>
-            `${i.id},"${i.concept.replace(/"/g, '""')}","${i.description.replace(/"/g, '""')}",${i.level},${i.knowledgeType || ''},"${i.domain || ''}",${i.confidence},"${(i.keywords || []).join(';')}",${i.createdAt}`,
+            `${i.id},"${i.concept.replace(/"/g, '""')}","${i.description.replace(/"/g, '""')}",${i.level},${i.knowledgeType || ""},"${i.domain || ""}",${i.confidence},"${(i.keywords || []).join(";")}",${i.createdAt}`,
         )
-        .join('\n');
+        .join("\n");
       return header + body;
     } catch (e) {
       // Return empty CSV header on error instead of JSON '[]'
-      return 'id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n';
+      return "id,concept,description,level,knowledgeType,domain,confidence,keywords,createdAt\n";
     }
   }
 
@@ -1044,13 +1186,15 @@ class AcademicBrainStore {
     // coerce to 'active' so callers always see a valid BrainConceptStatus.
     const rawStatus = row.status as BrainConceptStatus | undefined;
     const status: BrainConceptStatus =
-      rawStatus === 'deprecated' || rawStatus === 'superseded' ? rawStatus : 'active';
+      rawStatus === "deprecated" || rawStatus === "superseded"
+        ? rawStatus
+        : "active";
     return {
       id: row.id,
       concept: row.concept,
       description: row.description,
       level: row.level as BrainLevel,
-      knowledgeType: row.knowledge_type as BrainKnowledgeType || null,
+      knowledgeType: (row.knowledge_type as BrainKnowledgeType) || null,
       domain: row.domain,
       confidence: row.confidence,
       keywords: row.keywords ? JSON.parse(row.keywords) : null,

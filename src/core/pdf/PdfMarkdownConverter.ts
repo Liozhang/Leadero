@@ -2,7 +2,7 @@
  * PdfMarkdownConverter — Self-contained PDF → Markdown conversion using @pdf2md/core.
  *
  * Uses pdf.js internally for text extraction with heuristic heading detection
- * and block grouping. No external service required (unlike MinerU).
+ * and block grouping. No external service required (unlike opendataloader-pdf).
  *
  * Limitations:
  * - 15MB max file size
@@ -15,13 +15,14 @@ import { MAX_FILE_SIZE } from "@pdf2md/core";
 import type { ConvertOptions } from "@pdf2md/core";
 
 import { readAttachmentAsArrayBuffer } from "./PdfJsEngine";
+import { analyzePdf } from "./PdfAnalyzerPipeline";
 import { PREF_PREFIX } from "../../utils/constants";
 import { toErrorMessage } from "../../utils/error";
 
 export interface PdfMarkdownResult {
   success: boolean;
   markdown?: string;
-  source: "native";
+  source: "native" | "opendataloader-pdf";
   stats?: { pageCount: number; wordCount: number; processingMs: number };
   error?: string;
 }
@@ -36,12 +37,51 @@ export function isNativePdfParserEnabled(): boolean {
 
 /**
  * Convert a PDF attachment to Markdown using the built-in converter.
+ *
+ * Strategy:
+ * 1. If `itemId` is provided and OpenDataLoader is enabled, try ODL first.
+ * 2. Fall back to native @pdf2md/core conversion.
  */
 export async function convertPdfToMarkdown(
   attachmentId: number,
-  options?: { maxPages?: number; signal?: AbortSignal },
+  options?: { maxPages?: number; signal?: AbortSignal; itemId?: number },
 ): Promise<PdfMarkdownResult> {
   try {
+    // ------------------------------------------------------------------
+    // Strategy 1: OpenDataLoader (when itemId is available)
+    // ------------------------------------------------------------------
+    if (options?.itemId) {
+      try {
+        const odlAnalysis = await analyzePdf(options.itemId, {
+          source: "opendataloader",
+          maxPages: options.maxPages,
+          signal: options.signal,
+        });
+
+        if (
+          odlAnalysis.filteredMarkdown &&
+          odlAnalysis.filteredMarkdown.length > 100
+        ) {
+          return {
+            success: true,
+            markdown: odlAnalysis.filteredMarkdown,
+            source: "opendataloader-pdf",
+            stats: {
+              pageCount: odlAnalysis.totalPages,
+              wordCount: odlAnalysis.filteredText.split(/\s+/).filter(Boolean).length,
+              processingMs: odlAnalysis.processingMs,
+            },
+          };
+        }
+      } catch {
+        // ODL may fail (Java missing, JAR missing, parse error, etc.)
+        // Fall through to native conversion below.
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Strategy 2: Native @pdf2md/core converter
+    // ------------------------------------------------------------------
     const arrayBuffer = await readAttachmentAsArrayBuffer(attachmentId);
 
     // Size check

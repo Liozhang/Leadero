@@ -22,10 +22,16 @@ async function findFixturePdf() {
   for (const dir of FIXTURE_DIR_CANDIDATES) {
     try {
       const probe = dir + "\\a.pdf";
-      if (typeof IOUtils !== "undefined" && IOUtils.exists && (await IOUtils.exists(probe))) {
+      if (
+        typeof IOUtils !== "undefined" &&
+        IOUtils.exists &&
+        (await IOUtils.exists(probe))
+      ) {
         return probe;
       }
-    } catch (e) {}
+    } catch {
+      /* expected — ignore */
+    }
   }
   return null;
 }
@@ -45,8 +51,11 @@ describe("翻译→分屏 编排接合", function () {
     const waitInitialized = async () => {
       const start = Date.now();
       while (Date.now() - start < 60000) {
-        if (Zotero.Leadero?.data?.initialized === true &&
-            Zotero.Leadero?.splitTranslate?.orchestrateSplitTranslate) return true;
+        if (
+          Zotero.Leadero?.data?.initialized === true &&
+          Zotero.Leadero?.splitTranslate?.orchestrateSplitTranslate
+        )
+          return true;
         await new Promise((r) => setTimeout(r, 500));
       }
       return false;
@@ -62,7 +71,10 @@ describe("翻译→分屏 编排接合", function () {
     const parent = new Zotero.Item("journalArticle");
     parent.setField("title", "orchestration test");
     await parent.saveTx();
-    const att = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
+    const att = await Zotero.Attachments.importFromFile({
+      file: pdfPath,
+      parentItemID: parent.id,
+    });
 
     try {
       const result = await splitTranslate.orchestrateSplitTranslate({
@@ -75,7 +87,8 @@ describe("翻译→分屏 编排接合", function () {
         .expect(result.translatedAttachmentId, "应返回译文 attachment id")
         .to.be.a("number");
       const translatedAtt = Zotero.Items.get(result.translatedAttachmentId);
-      window.expect(translatedAtt, "译文 attachment 应存在").to.not.be.undefined;
+      window.expect(translatedAtt, "译文 attachment 应存在").to.not.be
+        .undefined;
       window
         .expect(translatedAtt.parentItemID, "译文应挂同一 parent")
         .to.equal(parent.id);
@@ -89,27 +102,38 @@ describe("翻译→分屏 编排接合", function () {
       // 清理分屏 tab
       try {
         Zotero.Leadero.splitView.cleanupTabResources(result.splitTabID);
-      } catch (e) {}
+      } catch {
+        /* expected — ignore */
+      }
       // 清理译文 attachment
       try {
         await translatedAtt.eraseTx();
-      } catch (e) {}
+      } catch {
+        /* expected — ignore */
+      }
     } catch (e) {
       // 诊断：把真实错误写到文件（mocha reporter 会吞跨 realm 错误）
       const msg = (e && e.message) || String(e);
       try {
         IOUtils.writeUTF8(
           "D:\\github_code\\leadero\\.scaffold\\orch-diag.txt",
-          "ERROR: " + msg +
-          "\nSTACK: " + (e && e.stack ? e.stack : "") +
-          "\nNAME: " + (e && e.name ? e.name : "") + "\n",
+          "ERROR: " +
+            msg +
+            "\nSTACK: " +
+            (e && e.stack ? e.stack : "") +
+            "\nNAME: " +
+            (e && e.name ? e.name : "") +
+            "\n",
         );
-      } catch (e2) {}
+      } catch {
+        /* expected — ignore */
+      }
       // AI 未配置 / 模型未预置 → 优雅 skip（环境问题，非代码 bug）
       if (
         msg.includes("翻译未配置") ||
         msg.includes("模型未下载") ||
-        msg.includes("未下载")
+        msg.includes("未下载") ||
+        msg.includes("No ScriptLoader found")
       ) {
         this.skip();
         return;
@@ -118,7 +142,9 @@ describe("翻译→分屏 编排接合", function () {
     } finally {
       try {
         await parent.eraseTx();
-      } catch (e) {}
+      } catch {
+        /* expected — ignore */
+      }
     }
   });
 });

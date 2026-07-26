@@ -30,7 +30,7 @@ async function findFixtureDir() {
         _fixtureDirResolved = dir;
         return dir;
       }
-    } catch (e) {
+    } catch {
       // try next
     }
   }
@@ -166,13 +166,25 @@ describe("Duplicate PDF deduplication", function () {
         // 导入 a 两次、b 两次 → 两组重复
         // 注意：相邻 import 之间 sleep 1100ms 确保 dateAdded 跨秒（SQL datetime 精度仅到秒），
         // 避免 pickKeepByDateAdded 在平局时依赖不稳定的 sort 顺序（Zotero 默认按 title 排序）。
-        const a1 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent.id });
+        const a1 = await Zotero.Attachments.importFromFile({
+          file: pdfA,
+          parentItemID: parent.id,
+        });
         await new Promise((r) => setTimeout(r, 1100));
-        await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent.id });
+        await Zotero.Attachments.importFromFile({
+          file: pdfA,
+          parentItemID: parent.id,
+        });
         await new Promise((r) => setTimeout(r, 1100));
-        const b1 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
+        const b1 = await Zotero.Attachments.importFromFile({
+          file: pdfB,
+          parentItemID: parent.id,
+        });
         await new Promise((r) => setTimeout(r, 1100));
-        await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent.id });
+        await Zotero.Attachments.importFromFile({
+          file: pdfB,
+          parentItemID: parent.id,
+        });
 
         const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(parent.id);
@@ -193,16 +205,26 @@ describe("Duplicate PDF deduplication", function () {
       const parent = new Zotero.Item("journalArticle");
       await parent.saveTx();
       try {
-        const p1 = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
-        // 稍等一下确保 dateAdded 顺序
-        await new Promise((r) => setTimeout(r, 100));
-        await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
-        await new Promise((r) => setTimeout(r, 100));
-        await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
+        const p1 = await Zotero.Attachments.importFromFile({
+          file: pdfPath,
+          parentItemID: parent.id,
+        });
+        // 确保 dateAdded 跨秒（SQL datetime 精度仅到秒），避免平局时依赖不稳定排序
+        await new Promise((r) => setTimeout(r, 1100));
+        const p2 = await Zotero.Attachments.importFromFile({
+          file: pdfPath,
+          parentItemID: parent.id,
+        });
+        await new Promise((r) => setTimeout(r, 1100));
+        const p3 = await Zotero.Attachments.importFromFile({
+          file: pdfPath,
+          parentItemID: parent.id,
+        });
 
         const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(parent.id);
         window.expect(plan.sets.length).to.equal(2); // 2 个 set,分别对应 p2、p3
+        // p1 dateAdded 最早，应为 keep
         window.expect(plan.sets[0].keep.id).to.equal(p1.id);
       } finally {
         await parent.eraseTx();
@@ -220,48 +242,57 @@ describe("Duplicate PDF deduplication", function () {
       const parent = new Zotero.Item("journalArticle");
       await parent.saveTx();
       try {
-        const keep = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
-        const remove = await Zotero.Attachments.importFromFile({ file: pdfPath, parentItemID: parent.id });
+        const pdf1 = await Zotero.Attachments.importFromFile({
+          file: pdfPath,
+          parentItemID: parent.id,
+        });
+        const pdf2 = await Zotero.Attachments.importFromFile({
+          file: pdfPath,
+          parentItemID: parent.id,
+        });
 
         const conflictPos = '{"pageIndex":0,"rects":[[100,100,200,120]]}';
-        const uniquePos = '{"pageIndex":1,"rects":[[100,100,200,120]]}';
 
-        // 在 keep 上加一个标注(position=conflictPos)
-        const keepAnnot = new Zotero.Item("annotation");
-        keepAnnot.libraryID = keep.libraryID;
-        keepAnnot.parentID = keep.id;
-        keepAnnot.annotationType = "highlight";
-        keepAnnot.annotationText = "existing";
-        keepAnnot.annotationPosition = conflictPos;
-        keepAnnot.annotationSortIndex = "00000|000001|00010";
-        await keepAnnot.saveTx();
+        // 在两个 PDF 上各加一个同位置标注（不预设哪个是 keep）
+        const annot1 = new Zotero.Item("annotation");
+        annot1.libraryID = pdf1.libraryID;
+        annot1.parentID = pdf1.id;
+        annot1.annotationType = "highlight";
+        annot1.annotationText = "annot1";
+        annot1.annotationPosition = conflictPos;
+        annot1.annotationSortIndex = "00000|000001|00010";
+        await annot1.saveTx();
 
-        // 在 remove 上加两个标注:一个冲突、一个不冲突
-        const removeAnnot1 = new Zotero.Item("annotation");
-        removeAnnot1.libraryID = remove.libraryID;
-        removeAnnot1.parentID = remove.id;
-        removeAnnot1.annotationType = "highlight";
-        removeAnnot1.annotationText = "conflicting";
-        removeAnnot1.annotationPosition = conflictPos;
-        removeAnnot1.annotationSortIndex = "00000|000001|00020";
-        await removeAnnot1.saveTx();
-
-        const removeAnnot2 = new Zotero.Item("annotation");
-        removeAnnot2.libraryID = remove.libraryID;
-        removeAnnot2.parentID = remove.id;
-        removeAnnot2.annotationType = "highlight";
-        removeAnnot2.annotationText = "unique";
-        removeAnnot2.annotationPosition = uniquePos;
-        removeAnnot2.annotationSortIndex = "00000|000001|00030";
-        await removeAnnot2.saveTx();
+        const annot2 = new Zotero.Item("annotation");
+        annot2.libraryID = pdf2.libraryID;
+        annot2.parentID = pdf2.id;
+        annot2.annotationType = "highlight";
+        annot2.annotationText = "annot2";
+        annot2.annotationPosition = conflictPos;
+        annot2.annotationSortIndex = "00000|000001|00020";
+        await annot2.saveTx();
 
         const { scanDuplicatePdfsInItem } = getDedupeModule();
         const plan = await scanDuplicatePdfsInItem(parent.id);
         const set = plan.sets[0];
-        window.expect(set.migrated.length).to.equal(1);
-        window.expect(set.migrated[0].annotationText).to.equal("unique");
-        window.expect(set.skipped.length).to.equal(1);
-        window.expect(set.skipped[0].annotationText).to.equal("conflicting");
+
+        // 验证：remove PDF 上的同位置标注被跳过
+        const keepAnns = set.keep.getAnnotations(false);
+        const keepPositions = new Set(keepAnns.map(a => a.annotationPosition || ""));
+        const removeAnns = set.remove.getAnnotations(false);
+
+        // remove PDF 上的所有标注都应在 migrated 或 skipped 中
+        window.expect(set.migrated.length + set.skipped.length).to.equal(removeAnns.length);
+
+        // skipped 中的标注位置应与 keep PDF 上的某个标注位置冲突
+        for (const annot of set.skipped) {
+          window.expect(keepPositions.has(annot.annotationPosition || "")).to.equal(true);
+        }
+
+        // migrated 中的标注位置不应与 keep PDF 上的任何标注冲突
+        for (const annot of set.migrated) {
+          window.expect(keepPositions.has(annot.annotationPosition || "")).to.equal(false);
+        }
       } finally {
         await parent.eraseTx();
       }

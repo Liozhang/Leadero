@@ -362,10 +362,10 @@ pref-model-filter-label = Filter by provider:
 pref-model-add = + Add
 pref-model-add-text = + Text Model
 pref-model-add-embedding = + Embedding
-pref-model-add-mineru = + MinerU
+pref-model-add-opendataloader-pdf = + OpenDataLoader PDF
 pref-model-tab-text = Text Generation
 pref-model-tab-embedding = Embedding
-pref-model-tab-mineru = MinerU
+pref-model-tab-opendataloader-pdf = OpenDataLoader PDF
 pref-model-name-label = Model ID
 pref-model-provider-label = Provider
 pref-model-id-label = Model ID
@@ -549,27 +549,18 @@ prefs-pdf-analysis-charts = Detect vector charts/diagrams
 prefs-pdf-analysis-header-footer = Filter headers, footers, page numbers
 prefs-pdf-analysis-citations = Detect citation markers
 
-# ========== MinerU PDF Parser ==========
-prefs-mineru-title = MinerU PDF Parser
-prefs-mineru-desc = Parse PDFs using MinerU for better text extraction, formula recognition, and table parsing. Requires a MinerU server.
-prefs-mineru-enable = Enable MinerU
-prefs-mineru-server = Server URL
-prefs-mineru-api-key = API Key
-prefs-mineru-engine = Engine
-prefs-mineru-engine-auto = Auto (hybrid-auto-engine)
-prefs-mineru-engine-pipeline = Pipeline (multilingual)
-prefs-mineru-engine-vlm = VLM Local (high accuracy)
-prefs-mineru-parse-mode = Parse Mode
-prefs-mineru-parse-auto = Auto
-prefs-mineru-parse-text = Text Extraction
-prefs-mineru-parse-ocr = OCR
+# ========== OpenDataLoader PDF ==========
+prefs-opendataloader-pdf-enable = Enable OpenDataLoader PDF
+prefs-opendataloader-pdf-timeout = Timeout (seconds)
+prefs-opendataloader-pdf-table = Table Method
+prefs-opendataloader-pdf-table-default = Default
+prefs-opendataloader-pdf-table-cluster = Cluster (better detection)
+prefs-opendataloader-pdf-images = Extract Images
+prefs-opendataloader-pdf-test = Test OpenDataLoader PDF
 
-
-prefs-mineru-formula = Formula Recognition
-prefs-mineru-table = Table Recognition
-prefs-mineru-images = Extract Images
-prefs-mineru-timeout = Timeout (seconds)
-prefs-mineru-test = Test Connection
+pref-opendataloader-pdf-connected = Connected{ $version }
+pref-opendataloader-pdf-unhealthy = Service unhealthy
+pref-opendataloader-pdf-connect-failed = Connection failed
 
 # ========== Custom PDF Sources ==========
 prefs-custom-pdf-title = Custom PDF Sources
@@ -661,12 +652,6 @@ pref-custom-pdf-placeholder =
 pref-brain-excluded-placeholder =
     .placeholder = One concept per line
 
-# ========== MinerU Test ==========
-pref-mineru-url-required = Please enter the server URL
-pref-mineru-connected = Connected{ $version }
-pref-mineru-unhealthy = Service unhealthy
-pref-mineru-connect-failed = Connection failed
-
 # ========== Temperature Hint ==========
 pref-global-temp-hint = Used as fallback when model and Agent do not specify a temperature
 
@@ -674,8 +659,6 @@ pref-global-temp-hint = Used as fallback when model and Agent do not specify a t
 pref-security-note = API keys are stored locally in the Zotero profile. Ensure your Zotero data directory is protected by system access controls.
 
 # ========== API Key Placeholders ==========
-pref-mineru-api-key-placeholder =
-    .placeholder = Cloud API key (leave empty for local deployment)
 pref-api-key-serper-placeholder =
     .placeholder = https://serper.dev (free 2500 requests/month)
 pref-api-key-perplexity-placeholder =

@@ -1,22 +1,26 @@
-import fs from 'fs';
-import path from 'path';
-import { execSync } from 'child_process';
+import fs from "fs";
+import path from "path";
+import { execSync } from "child_process";
 
-const ADDON_ID = 'leadero@leadero.dev';
-const BUILD_DIR = '.scaffold/build/addon';
-const ZOTERO_PROFILE = process.env.USERPROFILE + '/AppData/Roaming/Zotero/Zotero/Profiles/lel4974k.default';
-const TARGET_DIR = path.join(ZOTERO_PROFILE, 'extensions', ADDON_ID);
-const EXTENSIONS_DIR = path.join(ZOTERO_PROFILE, 'extensions');
-const ZOTERO_LOCAL = process.env.USERPROFILE + '/AppData/Local/Zotero/Zotero';
-const LOCAL_PROFILE = process.env.USERPROFILE + '/AppData/Local/Zotero/Zotero/Profiles/lel4974k.default';
+const ADDON_ID = "leadero@leadero.dev";
+const BUILD_DIR = ".scaffold/build/addon";
+const ZOTERO_PROFILE =
+  process.env.USERPROFILE +
+  "/AppData/Roaming/Zotero/Zotero/Profiles/lel4974k.default";
+const TARGET_DIR = path.join(ZOTERO_PROFILE, "extensions", ADDON_ID);
+const EXTENSIONS_DIR = path.join(ZOTERO_PROFILE, "extensions");
+const ZOTERO_LOCAL = process.env.USERPROFILE + "/AppData/Local/Zotero/Zotero";
+const LOCAL_PROFILE =
+  process.env.USERPROFILE +
+  "/AppData/Local/Zotero/Zotero/Profiles/lel4974k.default";
 
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function deploy() {
-  console.log('📦 Deploying Leadero...');
+  console.log("📦 Deploying Leadero...");
 
   // 1. Copy build files to extension directory (clean slate to avoid stale files)
-  console.log('  → Copying build files...');
+  console.log("  → Copying build files...");
   if (fs.existsSync(TARGET_DIR)) {
     fs.rmSync(TARGET_DIR, { recursive: true, force: true });
   }
@@ -42,11 +46,11 @@ async function deploy() {
   }
 
   copyRecursive(BUILD_DIR, TARGET_DIR);
-  console.log('  ✓ Build files copied');
+  console.log("  ✓ Build files copied");
 
   // 2. Remove stale locale files (old scaffold used unprefixed names like preferences.ftl)
-  console.log('  → Cleaning stale locale files...');
-  const localeDir = path.join(TARGET_DIR, 'locale');
+  console.log("  → Cleaning stale locale files...");
+  const localeDir = path.join(TARGET_DIR, "locale");
   if (fs.existsSync(localeDir)) {
     for (const locale of fs.readdirSync(localeDir)) {
       const localePath = path.join(localeDir, locale);
@@ -54,12 +58,14 @@ async function deploy() {
       for (const file of fs.readdirSync(localePath)) {
         // Old scaffold output: preferences.ftl, mainWindow.ftl, addon.ftl (no leadero- prefix)
         // New scaffold output: leadero-preferences.ftl, leadero-mainWindow.ftl, leadero-addon.ftl
-        if (file.endsWith('.ftl') && !file.startsWith('leadero-')) {
+        if (file.endsWith(".ftl") && !file.startsWith("leadero-")) {
           try {
             fs.unlinkSync(path.join(localePath, file));
             console.log(`  ✓ Removed stale: locale/${locale}/${file}`);
           } catch (e) {
-            console.log(`  ⚠ Could not remove: locale/${locale}/${file} (${e.message})`);
+            console.log(
+              `  ⚠ Could not remove: locale/${locale}/${file} (${e.message})`,
+            );
           }
         }
       }
@@ -67,8 +73,19 @@ async function deploy() {
   }
 
   // 3. Remove stale extension files from extensions/ root (old deploy location)
-  console.log('  → Cleaning stale extension files...');
-  const staleEntries = ['content', 'locale', 'icons', 'manifest.json', 'bootstrap.js', 'prefs.js', 'souls', 'skills', 'chat', 'css'];
+  console.log("  → Cleaning stale extension files...");
+  const staleEntries = [
+    "content",
+    "locale",
+    "icons",
+    "manifest.json",
+    "bootstrap.js",
+    "prefs.js",
+    "souls",
+    "skills",
+    "chat",
+    "css",
+  ];
   for (const entry of staleEntries) {
     const stalePath = path.join(EXTENSIONS_DIR, entry);
     if (fs.existsSync(stalePath)) {
@@ -82,24 +99,24 @@ async function deploy() {
   }
 
   // 3. Clear ALL Zotero caches (comprehensive cleanup)
-  console.log('  → Clearing Zotero caches...');
+  console.log("  → Clearing Zotero caches...");
   const cacheDirs = [
     // Startup cache (Roaming)
-    path.join(ZOTERO_PROFILE, 'startupCache'),
+    path.join(ZOTERO_PROFILE, "startupCache"),
     // HTTP cache
-    path.join(ZOTERO_PROFILE, 'cache2'),
+    path.join(ZOTERO_PROFILE, "cache2"),
     // XUL cache
-    path.join(ZOTERO_PROFILE, 'xul.cache'),
+    path.join(ZOTERO_PROFILE, "xul.cache"),
     // Addon startup cache (critical - caches chrome registration)
-    path.join(ZOTERO_PROFILE, 'addonStartup.json.lz4'),
+    path.join(ZOTERO_PROFILE, "addonStartup.json.lz4"),
     // Additional cache directories
-    path.join(ZOTERO_PROFILE, 'permissions'),
+    path.join(ZOTERO_PROFILE, "permissions"),
     // Startup cache (Local - THIS is where Zotero actually caches compiled JS)
-    path.join(LOCAL_PROFILE, 'startupCache'),
+    path.join(LOCAL_PROFILE, "startupCache"),
     // Debugger profile cache
-    path.join(LOCAL_PROFILE, 'chrome_debugger_profile', 'startupCache'),
+    path.join(LOCAL_PROFILE, "chrome_debugger_profile", "startupCache"),
     // JIT compilation cache
-    path.join(ZOTERO_LOCAL, 'profile.makefile'),
+    path.join(ZOTERO_LOCAL, "profile.makefile"),
   ];
 
   let clearedCount = 0;
@@ -116,34 +133,34 @@ async function deploy() {
   }
 
   if (clearedCount === 0) {
-    console.log('  ℹ No caches found (already clean)');
+    console.log("  ℹ No caches found (already clean)");
   }
 
   // 4. Kill Zotero completely
-  console.log('  → Stopping Zotero...');
+  console.log("  → Stopping Zotero...");
   try {
-    execSync('taskkill /F /IM zotero.exe', { stdio: 'ignore' });
-    console.log('  ✓ Zotero stopped');
-  } catch (e) {
-    console.log('  ℹ Zotero was not running');
+    execSync("taskkill /F /IM zotero.exe", { stdio: "ignore" });
+    console.log("  ✓ Zotero stopped");
+  } catch {
+    console.log("  ℹ Zotero was not running");
   }
 
   // Wait for file handles to release
   await sleep(1500);
 
   // 5. Start Zotero with debug console
-  console.log('  → Starting Zotero with console...');
-  const zoteroPath = 'D:/zotero8/zotero.exe';
-  execSync(`start "" "${zoteroPath}" -jsconsole`, { stdio: 'ignore' });
+  console.log("  → Starting Zotero with console...");
+  const zoteroPath = "D:/zotero8/zotero.exe";
+  execSync(`start "" "${zoteroPath}" -jsconsole`, { stdio: "ignore" });
 
-  console.log('  ✓ Zotero started');
-  console.log('');
-  console.log('✅ Deployment complete! Caches cleared, Zotero restarted.');
-  console.log('');
-  console.log('📌 Next: Test the chat window and check console for errors.');
+  console.log("  ✓ Zotero started");
+  console.log("");
+  console.log("✅ Deployment complete! Caches cleared, Zotero restarted.");
+  console.log("");
+  console.log("📌 Next: Test the chat window and check console for errors.");
 }
 
-deploy().catch(err => {
-  console.error('❌ Deployment failed:', err);
+deploy().catch((err) => {
+  console.error("❌ Deployment failed:", err);
   process.exit(1);
 });

@@ -1,0 +1,390 @@
+ ℹ Building version 0.9.0 to .scaffold/build at 2026-07-26 10:36:57 in test mode.
+   → Preparing static assets
+
+  WARN  Pref key 'ai.temperature' is a number, but is more than 4 bytes, which can be problematic on some OS.
+
+
+  WARN  Pref key 'brain.confidenceThreshold' is a number, but is more than 4 bytes, which can be problematic on some OS.
+
+   → Bundling scripts
+ ✔ Build finished in 2.946 s.
+ ℹ Installed D:\github_code\leadero\.scaffold\build\addon as a temporary add-on
+ ℹ Installed D:\github_code\leadero\.scaffold\test\resource as a temporary add-on
+
+   → AcademicBrainStore.getRecentConceptGraph
+     ✔ 返回来源文章在窗口内的概念 94ms
+     ✔ 窗口外（sinceMs 在未来）不返回概念 85ms
+   → SessionRepo context cleanup
+     ✔ removeItemFromContext deletes itemId, preserves selectedText 27ms
+     ✔ removeItemFromContext deletes paperItemId 20ms
+     ✔ removeCollectionFromContext deletes collectionId 32ms
+     ✔ removes only matching fields, leaves other sessions untouched 28ms
+     ✔ is a no-op when no context references the item 6ms
+   → CitationGraphBuilder.buildRecentGraph
+     ✔ 返回最近 N 天入库的论文节点（PaperGraphData 结构） 49ms
+   → claimIdHash
+     ✔ returns a non-empty string 1ms
+     ✔ is deterministic — same input produces same hash 0ms
+     ✔ normalizes whitespace and case before hashing 0ms
+     ✔ produces different hashes for different claims 0ms
+     ✔ handles empty string without throwing 0ms
+   → planStore
+     ✔ stores and retrieves a plan within TTL 0ms
+     ✔ returns null for expired token 18ms
+     ✔ evicts oldest when map exceeds MAX_ENTRIES 83ms
+   → DatasourceManagerSession
+     ✔ tracks session-scoped approvals 1ms
+     ✔ clear / clear-all / older-overwrite never approved by session scope 0ms
+   → datasource-manager agent integration
+     ✔ agent is registered and retrievable 1ms
+     ✔ main agent phase whitelist includes 4 query tools and excludes writes 2ms
+     ✔ jcr-dry-run + jcr-import-rows planToken flow 1470ms
+     ✔ clear always triggers snapshot + audit 438ms
+     ✔ SUB_AGENT_DISALLOWED_TOOLS prevents recursion 0ms
+     ✔ REGRESSION: jcrClear + restoreSnapshot recovers deleted rows 108ms
+   → datasource files: end-to-end smoke
+     ✔ Bridge.datasource.pickFile is exposed in LeaderoAPI contract 1ms
+     ✔ sendMessage handler is exposed for file-path attachment enrichment 1ms
+     ✔ 4 new data-source tools are registered in ToolManager 0ms
+   → csvParser
+     ✔ parses simple CSV with header 1ms
+     ✔ handles quoted fields with embedded commas 0ms
+     ✔ handles multi-line quoted fields 1ms
+     ✔ auto-detects semicolon delimiter 0ms
+     ✔ auto-detects tab delimiter 0ms
+     ✔ strips UTF-8 BOM 1ms
+     ✔ skips blank lines 0ms
+     ✔ truncates when maxRows exceeded 1ms
+     ✔ returns empty for empty input 0ms
+   → atomic tool: read-file
+     ✔ reads UTF-8 file content 24ms
+     ✔ strips UTF-8 BOM automatically 11ms
+     ✔ fails for non-existent path 1ms
+     ✔ rejects non-absolute paths 0ms
+     ✔ truncates content exceeding maxBytes 4ms
+     ✔ rejects xlsx file extension 0ms
+   → atomic tool: parse-csv
+     ✔ parses a CSV file into structured rows 24ms
+     ✔ respects explicit delimiter override 4ms
+     ✔ rejects non-existent file 0ms
+   → atomic tool: parse-json
+     ✔ parses a flat JSON array 11ms
+     ✔ extracts sub-section via jsonPointer 11ms
+     ✔ fails for malformed JSON 6ms
+   → atomic tool: validate-data
+     ✔ classifies JCR rows into 4 buckets 1ms
+     ✔ rejects malformed year (2026 → suggest 2024) 1ms
+     ✔ unknown target returns error 1ms
+   → datasource round-trip (Plan 1)
+     → Datasource round-trip (export → import)
+       ✔ JCR: export JSON → re-import → identical 125ms
+       ✔ Warning: export CSV → re-import → identical 32ms
+   → datasource stores (Plan 1)
+     → JCRStore new API
+       ✔ insert adds a new record 10ms
+       ✔ insert returns already-exists when key conflicts 17ms
+       ✔ updateByKey modifies content 20ms
+       ✔ deleteByKey removes the record 16ms
+       ✔ clear removes all rows and returns count (WHERE-scoped to test data) 36ms
+       ✔ exportData returns JSON with year metadata 21ms
+       ✔ dryRunImport classifies rows correctly 13ms
+       ✔ importRows bulk-inserts rows 15ms
+       ✔ batchLookupByIssn returns Map keyed by both issn and eissn 13ms
+       ✔ batchLookupByIssn normalizes hyphens and case 13ms
+       ✔ batchLookupByIssn returns empty Map for empty input 0ms
+     → CASSStore new API
+       ✔ insert adds a new record 15ms
+       ✔ insert returns already-exists when key conflicts 19ms
+       ✔ updateByKey modifies content 22ms
+       ✔ deleteByKey removes the record 26ms
+       ✔ clear removes all rows and returns count (WHERE-scoped to test data) 37ms
+       ✔ exportData returns JSON with year metadata 16ms
+       ✔ dryRunImport classifies rows correctly 20ms
+       ✔ importRows bulk-inserts rows 14ms
+       ✔ batchLookupByIssn returns Map with cass fields keyed by issn/eissn 42ms
+       ✔ batchLookupByIssn returns empty Map for empty input 0ms
+     → WarningListStore new API
+       ✔ insert adds a new record 9ms
+       ✔ insert returns already-exists when key conflicts 13ms
+       ✔ updateByKey modifies content 18ms
+       ✔ deleteByKey removes the record 17ms
+       ✔ clear removes all rows and returns count (WHERE-scoped to test data) 30ms
+       ✔ exportData returns JSON with year metadata 13ms
+       ✔ exportData returns CSV with rows 11ms
+       ✔ dryRunImport classifies rows correctly 12ms
+       ✔ importRows bulk-inserts rows 24ms
+     → BeallsListStore new API
+       ✔ insert(table, record) works for each table 32ms
+       ✔ clear(table) only clears one table 36ms
+       ✔ clearAll clears all three tables 66ms
+   → audit utils (Plan 1)
+     → AuditSchema initialization
+       ✔ leadero_audit_log table exists with correct schema 9ms
+       ✔ leadero_datasource_snapshots table exists with correct schema 5ms
+       ✔ audit_log indices exist 1ms
+       ✔ re-initialization is idempotent 0ms
+     → audit utils — writeAuditLog
+       ✔ writes a log entry with all fields 15ms
+       ✔ participates in caller transaction when tx passed 13ms
+     → audit utils — writeSnapshot
+       ✔ writes full-table snapshot when rows not passed 13ms
+       ✔ writes per-row snapshot when rows passed 12ms
+     → audit utils — restoreSnapshot
+       ✔ restores a full-table snapshot by deleting current rows and re-inserting 66ms
+     → audit utils — pruneSnapshots + pruneAuditLog
+       ✔ pruneSnapshots removes entries older than retention window 62ms
+       ✔ pruneAuditLog removes entries older than retention window 27ms
+   → crud utils (Plan 1)
+     → crud utils — insertRecord
+       ✔ inserts a record when key does not exist 15ms
+       ✔ returns already-exists when key exists (no overwrite) 13ms
+     → crud utils — updateRecord
+       ✔ returns not-found when key does not exist 5ms
+       ✔ returns noop when content is identical 7ms
+       ✔ updates when content differs 16ms
+       ✔ returns older-overwrite-warning when incoming year is older than existing 17ms
+     → crud utils — deleteRecord
+       ✔ deletes when key exists 18ms
+       ✔ returns not-found when key does not exist 1ms
+     → crud utils — dryRunImport
+       ✔ classifies rows into insert/update/noop/older-overwrite 2ms
+       ✔ detects older-overwrite when yearColumn is NOT part of keyColumns 5ms
+       ✔ batches queries when rows > 900 (IN clause limit) 26ms
+     → crud utils — importRows
+       ✔ bulk inserts rows atomically in one transaction 16ms
+       ✔ handles IN-clause limit by chunking placeholders (columnCount * rows ≤ 900) 19ms
+       ✔ rollbacks all on failure (atomic) 17ms
+     → crud utils — clearTable
+       ✔ clears all rows and returns count 38ms
+   → DB primitive diagnostic v2
+     ✔ raw queryAsync INSERT returns nothing 26ms
+     ✔ executeTransaction roundtrip 22ms
+   → DB primitive diagnostic
+     ✔ raw queryAsync INSERT returns nothing 27ms
+     ✔ executeTransaction roundtrip 38ms
+   → DB transaction diagnostic
+     ✔ executeTransaction + last_insert_rowid 22ms
+   → DomainEntityStore.getRecentEntityGraph
+     ✔ 返回 created_at 在窗口内的实体 4ms
+     ✔ 窗口外不返回 1ms
+   → DomainEntityStore.removeItemReferences
+     ✔ removes itemID from related_item_ids JSON array 38ms
+     ✔ sets related_item_ids to NULL when array becomes empty 18ms
+     ✔ preserves entity row and all content fields 26ms
+     ✔ is a no-op when no entities reference the item 1ms
+     ✔ handles corrupted JSON gracefully 19ms
+   → DomainEntityStore.clearParentItemIds
+     ℹ sets parent_item_id to NULL, preserves excerpt/title pending
+     ✔ is a no-op when no evidence matches 16ms
+   → LensExternalSourceAdapter
+     ✔ ingests external text without throwing 236ms
+     ✔ returns processed=false for empty text 6ms
+   → LensAggregator
+     ✔ getAggregateCounts returns count by inquiry 11ms
+     ✔ getContradictions lists contradictions scoped by inquiry 9ms
+     ✔ getConsensus returns claims with high support and low contradict 6ms
+     ✔ getCrossDomain returns concepts shared across >=2 domains 12ms
+   → DomainLensStore root-cause
+     ✔ createInquiry diagnostic 22ms
+   → DomainLensStore minimal smoke
+     ✔ createInquiry returns a positive id 8ms
+   → Domain Lens Schema
+     ✔ initializes 4 lens tables 11ms
+     ✔ records schema version in leadero_schema_versions 0ms
+     ✔ is idempotent (re-running initialize does not error) 17ms
+   → DomainLensStore: inquiries + external_sources
+     ✔ creates an inquiry and reads it back 8ms
+     ✔ updates inquiry status 10ms
+     ✔ lists inquiries ordered by createdAt desc 125ms
+     ✔ deletes an inquiry 18ms
+     ✔ adds and fetches an external source 6ms
+     ✔ lists external sources by kind 17ms
+   → DomainLensStore: contradictions + annotations
+     ✔ adds a contradiction and lists it 7ms
+     ✔ filters contradictions by status 8ms
+     ✔ resolves a contradiction 13ms
+     ✔ adds and lists annotations by inquiry 8ms
+     ✔ annotation UNIQUE(inquiry_id, target_type, target_id) replaces on second add 13ms
+   → ContradictionSync
+     ✔ syncs direct contradictions from EvidenceChain records 7ms
+     ✔ maps medium_conflict to medium type 8ms
+     ✔ skips duplicates (same evidence pair already synced) 7ms
+   → Duplicate PDF deduplication
+     → Duplicate PDF detection
+       ✔ scanDuplicatePdfsInItem detects two same-content PDFs 18ms
+       ✔ returns null for item with single PDF 1022ms
+       ✔ executeDedupePlan migrates annotations and trashes new PDF 171ms
+     → Multi-group duplicates
+       ✔ handles multiple groups with different MD5 in same item 10469ms
+       ✔ handles 3+ PDFs with same MD5 4335ms
+     → Annotation conflict skipping
+       ✔ skips annotations that collide with keep PDF's existing position 1899ms
+   → DiscoveryWindowBridge: entityTracker
+     ✔ entityTracker.check handler returns TrackResult 14ms
+     ✔ entityTracker.check handler is registered in bridge switch 860ms
+   → EntityTracker
+     ✔ returns TrackResult with new papers from ORCID 30ms
+     ✔ updates entity metadata.tracking after successful check 21ms
+     ✔ creates DomainActivity for new papers 197ms
+     ✔ returns error when entity has no tracking source 5ms
+   → OpenAlex Author/Institution queries
+     ✔ searchOpenAlexByAuthor applies since date filter 0ms
+     ✔ searchOpenAlexWorksByInstitution builds correct URL 1ms
+     ✔ searchOpenAlexByDoi returns single work 0ms
+   → OpenAlexAuthorClient
+     ✔ fetchWorksByAuthor returns papers since date 2ms
+     ✔ fetchWorksByInstitution returns papers 1ms
+     ✔ enrichByDoi adds metadata to paper 1ms
+   → ORCIDClient
+     ✔ parses works from mock ORCID response 1ms
+     ✔ returns empty array on HTTP error 1ms
+     ✔ includes access token in header when provided 1ms
+   → ClaimEvidenceLinkParser
+     ✔ parses a well-formed claim-evidence block 0ms
+     ✔ returns [] when no claim-evidence block present 0ms
+     ✔ returns [] when JSON is malformed 0ms
+     ✔ filters out invalid items (empty claim, non-numeric itemId, bad relation) 1ms
+     ✔ normalizes relation case (e.g. Supports → supports) 1ms
+     ✔ truncates claim text longer than 200 chars 0ms
+     ✔ deduplicates identical claim+evidence+relation combinations 1ms
+     ✔ uses first block when multiple claim-evidence markers present 1ms
+     ✔ accepts string-encoded evidenceItemId and coerces to number 1ms
+   → EvidenceChain round-trip (M-5)
+     ✔ serialize → deserialize preserves links and contradictions 1ms
+     ✔ deserialize empty/invalid returns false gracefully 1ms
+     ✔ serialize empty chain produces valid JSON 1ms
+   → Leadero addon 全局状态
+     ✔ Zotero.Leadero 已加载 0ms
+     ✔ addon 已标记 initialized 1ms
+     ✔ addon.data.locale.current 已初始化 0ms
+   → cacheSnapshot 完整性
+     ✔ cacheSnapshot 已预热 0ms
+     ✔ cacheSnapshot 含 ≥2000 个 key 0ms
+     ✔ cacheSnapshot 含真实翻译（非 key 本身） 0ms
+   → Localization 实例直接调用
+     ✔ formatMessagesSync 能解析单个 key 1ms
+  formatMessagesSync 2988 keys elapsed: 11ms
+     ✔ formatMessagesSync 批量解析 2290 个 key 性能 < 2s 14ms
+   → SpiderMonkey 类字段初始化验证
+  MockChild 字段初始化: {"destroyed":false,"iframeWindow":null,"progressThrottleTimer":null,"ownKeys":["destroyed","iframeWindow","progressThrottleTimer"]}
+     ✔ SpiderMonkey 类字段初始化验证 2ms
+   → Institutional keychain 真实端到端 (block A)
+     ℹ skipped — OSKeyStore or login manager unavailable in test profile pending
+   → newCookieContext cookie 隔离 (block B)
+     ℹ skipped — cookie storage unavailable in test profile pending
+   → detectLoginSuccess 读真实 nsICookie (block D)
+     ℹ skipped — cookie storage unavailable in test profile pending
+   → Item Tracker
+     ✔ Zotero.Leadero.tracking namespace is exposed 1ms
+     ✔ schema v2: legacy tables dropped, new tables exist 27ms
+     ✔ trackItem creates a TrackedItem row and seeds baseline 8ms
+     ✔ checkItem with isInitial updates lastChecked without firing event 9421ms
+     ✔ listAllTracks returns the tracked item 7ms
+     ✔ countUnreadEvents returns a number 3ms
+     ✔ untrackItem removes tracking state and events 30ms
+     ✔ trackItem rejects Item without URL 171ms
+     ✔ trackItem rejects file:// URLs 126ms
+   → literature search metrics enrichment
+     ✔ attaches jif/quartile/cass/top fields by ISSN 83ms
+     ✔ attaches warningLevel when journal name matches warning list 12ms
+     ✔ silently no-ops when article has no issn and no journalName 1ms
+     ✔ does not throw and leaves article intact when nothing matches 37ms
+   → Mermaid 11 渲染 — Zotero 集成
+     ℹ flowchart 能渲染出有效 SVG 并挂载到 DOM pending
+     ℹ sequenceDiagram 能渲染（对布局测量敏感） pending
+     ℹ gantt 能渲染且 SVG 有尺寸属性（对 layout 测量最敏感） pending
+     ℹ DOMPurify 沙箱补丁生效：中文节点 SVG 不泄漏 stub 函数源码 pending
+   → NoteVersionStore.deleteOrphans
+     ✔ removes versions pointing to non-existent notes 209ms
+     ✔ returns 0 when no orphans exist 28ms
+   → OpenDataLoader PDF 集成
+  [ODL DIAG] fixture item id=29, created=true
+     ✔ 偏好设置键存在 0ms
+     ✔ Java 连接正常 (checkHealth) 524ms
+  [ODL DIAG] parse test started
+  [ODL DIAG] target item id: 29
+  [ODL DIAG] wasEnabled: false
+  [ODL DIAG] calling parseItemPdfToMarkdown...
+  [ODL DIAG] parseItemPdfToMarkdown returned normally
+  [ODL DIAG] parse result: success=true, error=none, markdownLen=2698
+     ✔ parseItemPdfToMarkdown 返回有效 Markdown 1630ms
+  [ODL DIAG] note test started
+  [ODL DIAG] note test target item: 29
+  [ODL DIAG] wasEnabled: false
+  [ODL DIAG] calling parseItemPdfToMarkdown...
+  [ODL DIAG] parseItemPdfToMarkdown returned normally
+  [ODL DIAG] parse result: success=true, error=none, markdownLen=2698
+     ✔ 生成的笔记包含 OpenDataLoader-Parsed 标签 2728ms
+   → Orphan cleanup E2E (Zotero item erase)
+     ℹ clears all orphan references after Zotero.Items.eraseTx pending
+     ✔ does NOT clean up on Zotero.Items.trash (delete-only policy) 10391ms
+   → downloadStandalone 集成
+     ℹ PythonEnvManager.downloadStandalone 下载并解压 standalone 二进制 pending
+     ✔ standalone exe --version 在 Zotero 内可用 1ms
+   → pdf2zh 端到端翻译+分屏
+     ✔ translateAndSplitWithPdf2zh 应翻译 PDF 并分屏打开 19ms
+   → pdf2zh 集成
+     ✔ pdf2zh 命名空间挂载正确 2ms
+     ✔ pdf2zh pref 默认值正确 0ms
+     ✔ 系统 Python 可检测 4ms
+     ✔ venv 路径正确（{DataDir}/leadero/pdf2zh-venv） 0ms
+   → PipelineEngine per-phase duration
+     ℹ emits phase events with phaseStartTime and a phase-complete event with duration pending
+   → Protocol/Pipeline Manager Integration
+     → Schema initialization
+       ✔ protocols table exists and has correct schema 14ms
+       ✔ pipelines table exists and has correct schema 14ms
+       ✔ pipeline_steps table exists and has correct schema 2ms
+       ✔ schema versions table tracks protocol schema version 3ms
+       ✔ initialization is idempotent (re-init succeeds) 2ms
+     → Protocol CRUD
+       ✔ create -> get returns created protocol 29ms
+       ✔ list returns protocols including created one 10ms
+       ✔ update creates version snapshot and updates protocol 22ms
+       ✔ restore previous version recovers old state 37ms
+       ✔ soft delete marks as deleted but preserves record 14ms
+     → Pipeline CRUD + Markdown Parsing
+       ✔ create from markdown parses steps correctly 20ms
+       ✔ get returns pipeline with parsed steps 9ms
+       ✔ list returns pipelines including created one 13ms
+       ✔ update markdown rebuilds steps 24ms
+       ✔ markdown roundtrip: parse -> serialize -> parse produces same steps 18ms
+       ✔ soft delete marks pipeline as deleted 13ms
+     → Version stores
+       → Protocol versions
+         ✔ list versions returns all versions 48ms
+         ✔ getVersion returns specific version snapshot 16ms
+       → Pipeline versions
+         ✔ list versions returns all markdown snapshots 37ms
+         ✔ restore old version recovers old markdown and rebuilds steps 33ms
+   → PDF 栅格化 — Zotero 集成
+     ✔ off-screen iframe 能创建 canvas 并拿到 2d context 7ms
+     ✔ 生产栅格化器 ZoteroPdfRasterizer 能渲染出非空 RGB 像素 4649ms
+   → ReadingTimeStore v2 migration + clearItemIds
+     ✔ schema v2: item_id column is nullable 27ms
+     ✔ clearItemIds sets item_id to NULL, preserves duration 3ms
+     ✔ clearCollectionIds sets collection_id to NULL 24ms
+     ✔ preserves historical SUM (stats stable) 18ms
+   → toResearchSessionSummary — modelId snapshot
+     ✔ maps config.modelId onto the summary 0ms
+     ✔ preserves modelId alongside other config-derived fields 0ms
+     ✔ returns modelId === undefined when config has no modelId (back-compat) 0ms
+     ✔ returns modelId === undefined when session has no config 0ms
+   → 翻译→分屏 编排接合
+     ℹ orchestrateSplitTranslate 端到端产出译文 attachment 并分屏打开 pending
+   → 分屏阅读器 — Zotero 集成
+     ✔ openSplitView 应在 tab 内并排加载两个 reader 6406ms
+     ✔ 页码同步：左 reader 翻页后右 reader 应跟随到同页 14656ms
+     ✔ cleanupTabResources 应清空 state 并销毁 reader 6121ms
+   → TokenUsageStore.clearItemIds (UPDATE NULL)
+     ✔ clearItemIds sets item_id to NULL, preserves row 19ms
+     ✔ clearCollectionIds sets collection_id to NULL 4ms
+     ✔ preserves historical stats (SUM unchanged) 16ms
+     ✔ is a no-op for empty input 0ms
+   → Chat 重复打开 — focus+return 保护
+  [Chat reopen] {"countAfterFirst":1,"countAfterSecond":1,"sameWindowRef":true,"firstBridgeExists":true,"secondBridgeExists":true,"sameBridgeRef":true,"secondWinClosed":false}
+     ✔ Chat 第一次打开后,第二次 openChat 应 focus 而非创建新窗口 1758ms
+  [Chat close+reopen] {"countAfterReopen":1,"reopenedBridgeExists":true}
+     ✔ Chat 窗口 close 后,再次 openChat 应能创建新窗口 909ms
+
+ ✔ Test run completed - 257 passed

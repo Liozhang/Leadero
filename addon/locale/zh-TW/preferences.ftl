@@ -347,10 +347,10 @@ pref-model-filter-label = 篩選供應商：
 pref-model-add = + 新增
 pref-model-add-text = + 文字生成
 pref-model-add-embedding = + Embedding
-pref-model-add-mineru = + MinerU
+pref-model-add-opendataloader-pdf = + OpenDataLoader PDF
 pref-model-tab-text = 文字生成
 pref-model-tab-embedding = Embedding
-pref-model-tab-mineru = MinerU
+pref-model-tab-opendataloader-pdf = OpenDataLoader PDF
 pref-model-name-label = 模型 ID
 pref-model-provider-label = 所屬供應商
 pref-model-id-label = 模型 ID
@@ -534,27 +534,18 @@ prefs-pdf-analysis-charts = 偵測向量圖表
 prefs-pdf-analysis-header-footer = 過濾頁首/頁尾/頁碼
 prefs-pdf-analysis-citations = 識別引用標記
 
-# ========== MinerU PDF 解析 ==========
-prefs-mineru-title = MinerU PDF 解析
-prefs-mineru-desc = 使用 MinerU 解析 PDF，獲得更好的文本提取、公式辨識和表格解析效果。需要 MinerU 服務端。
-prefs-mineru-enable = 啟用 MinerU
-prefs-mineru-server = 服務位址
-prefs-mineru-api-key = API 金鑰
-prefs-mineru-engine = 解析引擎
-prefs-mineru-engine-auto = 自動 (hybrid-auto-engine)
-prefs-mineru-engine-pipeline = Pipeline (多語言)
-prefs-mineru-engine-vlm = VLM 本機 (高精度)
-prefs-mineru-parse-mode = 解析方式
-prefs-mineru-parse-auto = 自動
-prefs-mineru-parse-text = 文本提取
-prefs-mineru-parse-ocr = OCR
+# ========== OpenDataLoader PDF ==========
+prefs-opendataloader-pdf-enable = 啟用 OpenDataLoader PDF
+prefs-opendataloader-pdf-timeout = 逾時（秒）
+prefs-opendataloader-pdf-table = 表格方法
+prefs-opendataloader-pdf-table-default = 預設
+prefs-opendataloader-pdf-table-cluster = 集群（更好的偵測效果）
+prefs-opendataloader-pdf-images = 提取圖片
+prefs-opendataloader-pdf-test = 測試 OpenDataLoader PDF
 
-
-prefs-mineru-formula = 公式辨識
-prefs-mineru-table = 表格辨識
-prefs-mineru-images = 提取圖片
-prefs-mineru-timeout = 逾時（秒）
-prefs-mineru-test = 測試連線
+pref-opendataloader-pdf-connected = 已連線{ $version }
+pref-opendataloader-pdf-unhealthy = 服務異常
+pref-opendataloader-pdf-connect-failed = 連線失敗
 
 # ========== 自訂 PDF 來源 ==========
 prefs-custom-pdf-title = 自訂 PDF 來源
@@ -657,12 +648,6 @@ pref-custom-pdf-placeholder =
 pref-brain-excluded-placeholder =
     .placeholder = 每行一個概念
 
-# ========== MinerU 測試 ==========
-pref-mineru-url-required = 請填寫服務地址
-pref-mineru-connected = 連線成功{ $version }
-pref-mineru-unhealthy = 服務不健康
-pref-mineru-connect-failed = 連線失敗
-
 # ========== 溫度說明 ==========
 pref-global-temp-hint = 當模型和 Agent 未指定溫度時使用此預設值
 
@@ -670,8 +655,6 @@ pref-global-temp-hint = 當模型和 Agent 未指定溫度時使用此預設值
 pref-security-note = API 金鑰儲存在本機 Zotero 設定檔中。請確保 Zotero 資料目錄的存取權限受系統保護。
 
 # ========== API 金鑰佔位提示 ==========
-pref-mineru-api-key-placeholder =
-    .placeholder = 雲端 API 金鑰（本機部署可留空）
 pref-api-key-serper-placeholder =
     .placeholder = https://serper.dev（免費 2500 次/月）
 pref-api-key-perplexity-placeholder =

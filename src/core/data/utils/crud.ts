@@ -377,14 +377,19 @@ export async function clearTable(
   whereClause?: string,
   tx?: any,
 ): Promise<{ deleted: number }> {
-  const sql = whereClause
-    ? `DELETE FROM ${tableName} WHERE ${whereClause}`
-    : `DELETE FROM ${tableName}`;
+  const whereSql = whereClause ? `WHERE ${whereClause}` : '';
 
   const doClear = async () => {
-    await Zotero.DB.queryAsync(sql);
-    const row = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
-    return { deleted: row[0].c ?? 0 };
+    // Count rows before delete. SQLite changes() is unreliable across
+    // Zotero's wrapped connection, so we compute the delta explicitly.
+    const beforeRow = await Zotero.DB.queryAsync(
+      `SELECT COUNT(*) AS c FROM ${tableName} ${whereSql}`,
+    );
+    const beforeCount = Number(beforeRow[0]?.c ?? 0);
+
+    await Zotero.DB.queryAsync(`DELETE FROM ${tableName} ${whereSql}`);
+
+    return { deleted: beforeCount };
   };
 
   if (tx) {

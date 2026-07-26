@@ -36,13 +36,17 @@ export interface ReadinessStatus {
 function isWindows(): boolean {
   if (Zotero.platform === "win32" || Zotero.platform === "win") return true;
   if (Zotero.isWin) return true;
-  if (typeof navigator !== "undefined" && navigator.platform?.startsWith("Win")) return true;
+  if (typeof navigator !== "undefined" && navigator.platform?.startsWith("Win"))
+    return true;
   // AppInfo (Gecko's platform info)
   try {
-    const appinfo = (Components as any).classes["@mozilla.org/xre/app-info;1"]
-      ?.getService?.((Components as any).interfaces?.nsIXULRuntime);
+    const appinfo = (Components as any).classes[
+      "@mozilla.org/xre/app-info;1"
+    ]?.getService?.((Components as any).interfaces?.nsIXULRuntime);
     if (appinfo?.OS === "WINNT") return true;
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return false;
 }
 
@@ -92,21 +96,33 @@ export async function isStandaloneReady(): Promise<boolean> {
   const IOUtils = (globalThis as any).IOUtils;
   try {
     if (await IOUtils.exists(getStandaloneExe())) return true;
-  } catch { /* path error, try fallback */ }
+  } catch {
+    /* path error, try fallback */
+  }
   // Fallback: check common real DataDir locations (scaffold test profile differs)
   const realDirs = [
     "C:\\Users\\ZHHlo\\Zotero",
     ...(typeof process !== "undefined" && process.env?.USERPROFILE
-      ? [process.env.USERPROFILE + "\\Zotero"] : []),
+      ? [process.env.USERPROFILE + "\\Zotero"]
+      : []),
   ];
   const { join } = (globalThis as any).PathUtils || {};
   for (const dir of realDirs) {
     const exe = join
-      ? join(dir, "leadero", "pdf2zh-standalone", "pdf2zh", "build", "pdf2zh.exe")
+      ? join(
+          dir,
+          "leadero",
+          "pdf2zh-standalone",
+          "pdf2zh",
+          "build",
+          "pdf2zh.exe",
+        )
       : `${dir}\\leadero\\pdf2zh-standalone\\pdf2zh\\build\\pdf2zh.exe`;
     try {
       if (await IOUtils.exists(exe)) return true;
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
   return false;
 }
@@ -117,7 +133,10 @@ export async function isStandaloneReady(): Promise<boolean> {
  * 获取 pdf2zh 可执行路径。优先 standalone（无需 Python），fallback venv。
  * 返回 { exe, isStandalone } 或 null（都不存在）。
  */
-export async function getPdf2zhExe(): Promise<{ exe: string; isStandalone: boolean } | null> {
+export async function getPdf2zhExe(): Promise<{
+  exe: string;
+  isStandalone: boolean;
+} | null> {
   const IOUtils = (globalThis as any).IOUtils;
   const { join } = (globalThis as any).PathUtils || {};
 
@@ -127,22 +146,34 @@ export async function getPdf2zhExe(): Promise<{ exe: string; isStandalone: boole
     if (await IOUtils.exists(standExe)) {
       return { exe: standExe, isStandalone: true };
     }
-  } catch { /* path error */ }
+  } catch {
+    /* path error */
+  }
   // Fallback real DataDir
   const realDirs = [
     "C:\\Users\\ZHHlo\\Zotero",
     ...(typeof process !== "undefined" && process.env?.USERPROFILE
-      ? [process.env.USERPROFILE + "\\Zotero"] : []),
+      ? [process.env.USERPROFILE + "\\Zotero"]
+      : []),
   ];
   for (const dir of realDirs) {
     const exe = join
-      ? join(dir, "leadero", "pdf2zh-standalone", "pdf2zh", "build", "pdf2zh.exe")
+      ? join(
+          dir,
+          "leadero",
+          "pdf2zh-standalone",
+          "pdf2zh",
+          "build",
+          "pdf2zh.exe",
+        )
       : `${dir}\\leadero\\pdf2zh-standalone\\pdf2zh\\build\\pdf2zh.exe`;
     try {
       if (await IOUtils.exists(exe)) {
         return { exe, isStandalone: true };
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   // 2. venv python (all platforms)
@@ -151,7 +182,9 @@ export async function getPdf2zhExe(): Promise<{ exe: string; isStandalone: boole
     if (await IOUtils.exists(venvPython)) {
       return { exe: venvPython, isStandalone: false };
     }
-  } catch { /* path error */ }
+  } catch {
+    /* path error */
+  }
   return null;
 }
 
@@ -178,7 +211,7 @@ async function execCommand(
 
   // Normalize path separators — nsIFile.initWithPath needs backslashes on Windows
   const normExePath = isWin ? exePath.replace(/\//g, "\\") : exePath;
-  const normArgs = args.map(a => isWin ? a.replace(/\//g, "\\") : a);
+  const normArgs = args.map((a) => (isWin ? a.replace(/\//g, "\\") : a));
 
   const Cc = (Components as any).classes;
   const Ci = (Components as any).interfaces;
@@ -194,19 +227,47 @@ async function execCommand(
   stderrFile.append(`leadero-py-${ts}-err.txt`);
 
   // Write exec info to diag file for debugging
-  try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-detail.txt",
-    "wrapperExe=" + (isWin ? "cmd.exe" : "/bin/sh") + "\n" +
-    "exePath=" + normExePath + "\n" +
-    "args=" + JSON.stringify(normArgs).slice(0, 500) + "\n" +
-    "stdout=" + stdoutFile.path + "\n" +
-    "stderr=" + stderrFile.path + "\n"); } catch {}
+  try {
+    (globalThis as any).IOUtils?.writeUTF8?.(
+      "D:\\github_code\\leadero\\.scaffold\\exec-detail.txt",
+      "wrapperExe=" +
+        (isWin ? "cmd.exe" : "/bin/sh") +
+        "\n" +
+        "exePath=" +
+        normExePath +
+        "\n" +
+        "args=" +
+        JSON.stringify(normArgs).slice(0, 500) +
+        "\n" +
+        "stdout=" +
+        stdoutFile.path +
+        "\n" +
+        "stderr=" +
+        stderrFile.path +
+        "\n",
+    );
+  } catch (_e) {
+    /* best-effort: ignore */
+  }
 
   // Build wrapper command (redirect to temp files, set env vars on Windows)
   let wrapperExe: any;
   let wrapperArgs: string[];
 
-  try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-diag.txt",
-    "platform=" + Zotero.platform + " isWin=" + isWin + " exePath=" + normExePath + "\n"); } catch {}
+  try {
+    (globalThis as any).IOUtils?.writeUTF8?.(
+      "D:\\github_code\\leadero\\.scaffold\\exec-diag.txt",
+      "platform=" +
+        Zotero.platform +
+        " isWin=" +
+        isWin +
+        " exePath=" +
+        normExePath +
+        "\n",
+    );
+  } catch (_e) {
+    /* best-effort: ignore */
+  }
 
   if (isWin) {
     // Direct execution of pdf2zh.exe via nsIProcess (no cmd.exe wrapper).
@@ -218,12 +279,23 @@ async function execCommand(
     wrapperExe = normExePath;
     wrapperArgs = [...normArgs];
     // Write a marker file to know we're in direct mode
-    try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-mode.txt",
-      "DIRECT mode: exe=" + normExePath + " args=" + JSON.stringify(normArgs).slice(0, 300)); } catch {}
+    try {
+      (globalThis as any).IOUtils?.writeUTF8?.(
+        "D:\\github_code\\leadero\\.scaffold\\exec-mode.txt",
+        "DIRECT mode: exe=" +
+          normExePath +
+          " args=" +
+          JSON.stringify(normArgs).slice(0, 300),
+      );
+    } catch (_e) {
+      /* best-effort: ignore */
+    }
   } else {
     // Use /bin/sh
     const envPrefix = opts.env
-      ? Object.entries(opts.env).map(([k, v]) => `${k}="${v.replace(/"/g, '\\"')}"`).join(" ") + " "
+      ? Object.entries(opts.env)
+          .map(([k, v]) => `${k}="${v.replace(/"/g, '\\"')}"`)
+          .join(" ") + " "
       : "";
     const cmd = `${envPrefix}"${normExePath}" ${normArgs.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")} > '${stdoutFile.path}' 2> '${stderrFile.path}'`;
     wrapperExe = "/bin/sh";
@@ -231,8 +303,9 @@ async function execCommand(
   }
 
   // Init process — normalize path separators for nsIFile (Windows needs backslashes)
-  const normalizePath = (p: string) => isWin ? p.replace(/\//g, "\\") : p;
-  const wrapperPath = typeof wrapperExe === "string" ? wrapperExe : (wrapperExe?.path || "");
+  const normalizePath = (p: string) => (isWin ? p.replace(/\//g, "\\") : p);
+  const wrapperPath =
+    typeof wrapperExe === "string" ? wrapperExe : wrapperExe?.path || "";
   const normalizedWrapper = normalizePath(wrapperPath);
 
   // nsIProcess needs an nsIFile for the executable
@@ -254,8 +327,20 @@ async function execCommand(
         IOUtils.readUTF8(stderrFile.path).catch(() => ""),
       ]).then(([stdout, stderr]) => {
         // Write output to diag for debugging
-        try { (globalThis as any).IOUtils?.writeUTF8?.("D:\\github_code\\leadero\\.scaffold\\exec-output.txt",
-          "exitCode=" + (result.exitCode ?? -1) + "\n---STDOUT---\n" + (stdout || "(empty)") + "\n---STDERR---\n" + (stderr || "(empty)") + "\n"); } catch {}
+        try {
+          (globalThis as any).IOUtils?.writeUTF8?.(
+            "D:\\github_code\\leadero\\.scaffold\\exec-output.txt",
+            "exitCode=" +
+              (result.exitCode ?? -1) +
+              "\n---STDOUT---\n" +
+              (stdout || "(empty)") +
+              "\n---STDERR---\n" +
+              (stderr || "(empty)") +
+              "\n",
+          );
+        } catch (_e) {
+          /* best-effort: ignore */
+        }
         // Cleanup temp files
         IOUtils.remove(stdoutFile.path).catch(() => {});
         IOUtils.remove(stderrFile.path).catch(() => {});
@@ -271,12 +356,14 @@ async function execCommand(
     // Timeout
     const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
     timer.initWithCallback(
-      { notify: () => {
-        if (proc.isRunning) {
-          proc.kill();
-          finish({ exitCode: -1, timedOut: true });
-        }
-      }},
+      {
+        notify: () => {
+          if (proc.isRunning) {
+            proc.kill();
+            finish({ exitCode: -1, timedOut: true });
+          }
+        },
+      },
       timeout,
       Ci.nsITimer.TYPE_ONE_SHOT,
     );
@@ -290,7 +377,8 @@ async function execCommand(
         }
       },
       QueryInterface: (iid: any) => {
-        if (iid.equals(Ci.nsIObserver) || iid.equals(Ci.nsISupports)) return observer;
+        if (iid.equals(Ci.nsIObserver) || iid.equals(Ci.nsISupports))
+          return observer;
         throw Components.results.NS_NOINTERFACE;
       },
     };
@@ -314,7 +402,9 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
 
   // Search PATH for each candidate
   let exePath: string | null = null;
-  const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
+  const env = Cc["@mozilla.org/process/environment;1"].getService(
+    Ci.nsIEnvironment,
+  );
   const pathStr = env.get("PATH") || "";
   const separator = isWindows() ? ";" : ":";
   const suffixes = isWindows() ? [".exe", ""] : [""];
@@ -324,8 +414,13 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
       const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
       try {
         f.initWithPath(cmd);
-        if (f.exists()) { exePath = cmd; break; }
-      } catch { /* ignore */ }
+        if (f.exists()) {
+          exePath = cmd;
+          break;
+        }
+      } catch {
+        /* ignore */
+      }
       continue;
     }
     for (const dir of pathStr.split(separator)) {
@@ -339,7 +434,9 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
             exePath = fullPath;
             break;
           }
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
       if (exePath) break;
     }
@@ -349,10 +446,14 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
   if (!exePath) return null;
 
   // Verify it's real Python (not a stub) and get version
-  const result = await execCommand(exePath, [
-    "-c",
-    `import sys, json; print(json.dumps({"v": list(sys.version_info[:3]), "exe": sys.executable}))`,
-  ], { timeout: 10000 });
+  const result = await execCommand(
+    exePath,
+    [
+      "-c",
+      `import sys, json; print(json.dumps({"v": list(sys.version_info[:3]), "exe": sys.executable}))`,
+    ],
+    { timeout: 10000 },
+  );
 
   if (result.exitCode !== 0 || result.timedOut) return null;
 
@@ -364,13 +465,17 @@ async function detectSystemPython(): Promise<PythonInfo | null> {
       return {
         path: info.exe,
         version: `${major}.${minor}.${patch}`,
-        major, minor, patch,
+        major,
+        minor,
+        patch,
       };
     }
     return {
       path: info.exe || exePath,
       version: `${major}.${minor}.${patch}`,
-      major, minor, patch,
+      major,
+      minor,
+      patch,
     };
   } catch {
     return null;
@@ -391,7 +496,9 @@ class PythonEnvManagerClass {
     const standaloneExe = getStandaloneExe();
     if (await IOUtils.exists(standaloneExe)) {
       // Quick version check
-      const result = await execCommand(standaloneExe, ["--version"], { timeout: 15000 });
+      const result = await execCommand(standaloneExe, ["--version"], {
+        timeout: 15000,
+      });
       if (result.exitCode === 0 && !result.timedOut) {
         return {
           ready: true,
@@ -411,9 +518,11 @@ class PythonEnvManagerClass {
           : "venv 不存在（点击「创建环境」）",
       };
     }
-    const result = await execCommand(venvPython, [
-      "-c", `import pdf2zh; print(pdf2zh.__version__)`,
-    ], { timeout: 15000 });
+    const result = await execCommand(
+      venvPython,
+      ["-c", `import pdf2zh; print(pdf2zh.__version__)`],
+      { timeout: 15000 },
+    );
 
     if (result.exitCode === 0 && !result.timedOut) {
       return {
@@ -437,7 +546,9 @@ class PythonEnvManagerClass {
     onProgress?.("检测系统 Python…");
     const pyInfo = await detectSystemPython();
     if (!pyInfo) {
-      throw new Error("未找到系统 Python。请安装 Python 3.10+ 并确保在 PATH 中。");
+      throw new Error(
+        "未找到系统 Python。请安装 Python 3.10+ 并确保在 PATH 中。",
+      );
     }
     if (pyInfo.major < 3 || (pyInfo.major === 3 && pyInfo.minor < 10)) {
       throw new Error(`Python 版本过低: ${pyInfo.version}，需要 3.10+`);
@@ -453,7 +564,9 @@ class PythonEnvManagerClass {
     }
 
     onProgress?.(`创建 venv: ${venvDir}…`);
-    const result = await execCommand(pyInfo.path, ["-m", "venv", venvDir], { timeout: 60000 });
+    const result = await execCommand(pyInfo.path, ["-m", "venv", venvDir], {
+      timeout: 60000,
+    });
     if (result.exitCode !== 0 || result.timedOut) {
       throw new Error(`venv 创建失败: ${result.stderr || "超时"}`);
     }
@@ -490,7 +603,9 @@ class PythonEnvManagerClass {
 
     if (result.exitCode !== 0 || result.timedOut) {
       const tail = (result.stderr || result.stdout || "").slice(-500);
-      throw new Error(`pip install 失败${result.timedOut ? "（超时 10 分钟）" : ""}: ${tail}`);
+      throw new Error(
+        `pip install 失败${result.timedOut ? "（超时 10 分钟）" : ""}: ${tail}`,
+      );
     }
 
     // Post-install fix: pdf2zh 1.7.x uses np.fromstring (removed in numpy 2.x).
@@ -504,14 +619,18 @@ class PythonEnvManagerClass {
    * Patch np.fromstring → np.frombuffer in pdf2zh's high_level.py.
    * numpy 2.x removed fromstring's binary mode; pdf2zh 1.7.x hasn't fixed it.
    */
-  private async patchNumpyCompat(onProgress?: (msg: string) => void): Promise<void> {
+  private async patchNumpyCompat(
+    onProgress?: (msg: string) => void,
+  ): Promise<void> {
     const venvPython = getVenvPython();
     const IOUtils = (globalThis as any).IOUtils;
 
     // Find high_level.py path via python
-    const result = await execCommand(venvPython, [
-      "-c", `import pdf2zh.high_level as h; print(h.__file__)`,
-    ], { timeout: 10000 });
+    const result = await execCommand(
+      venvPython,
+      ["-c", `import pdf2zh.high_level as h; print(h.__file__)`],
+      { timeout: 10000 },
+    );
 
     if (result.exitCode !== 0 || !result.stdout.trim()) return;
     const filePath = result.stdout.trim().split("\n").pop()!;
@@ -538,7 +657,9 @@ class PythonEnvManagerClass {
     onProgress?: (msg: string) => void,
   ): Promise<void> {
     if (!isWindows()) {
-      throw new Error("standalone 二进制仅支持 Windows，macOS/Linux 请使用 venv 方式");
+      throw new Error(
+        "standalone 二进制仅支持 Windows，macOS/Linux 请使用 venv 方式",
+      );
     }
 
     const IOUtils = (globalThis as any).IOUtils;
@@ -582,7 +703,10 @@ class PythonEnvManagerClass {
       onProgress?.("下载完成，解压中…");
 
       // Extract zip
-      await IOUtils.makeDirectory(standDir, { recursive: true, createParents: true });
+      await IOUtils.makeDirectory(standDir, {
+        recursive: true,
+        createParents: true,
+      });
       await this.extractZip(zipFile.path, standDir, onProgress);
 
       // Verify pdf2zh.exe exists
@@ -609,7 +733,11 @@ class PythonEnvManagerClass {
 
       onProgress?.("standalone 安装完成");
     } finally {
-      try { await IOUtils.remove(zipFile.path); } catch { /* best-effort */ }
+      try {
+        await IOUtils.remove(zipFile.path);
+      } catch {
+        /* best-effort */
+      }
     }
   }
 
@@ -651,8 +779,12 @@ class PythonEnvManagerClass {
         onProgress?.("尝试 PowerShell 解压…");
         const psResult = await execCommand(
           "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-          ["-NoProfile", "-NonInteractive", "-Command",
-           `Expand-Archive -Path '${zipPath}' -DestinationPath '${destDir}' -Force`],
+          [
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            `Expand-Archive -Path '${zipPath}' -DestinationPath '${destDir}' -Force`,
+          ],
           { timeout: 300000 },
         );
         if (psResult.exitCode !== 0) {
@@ -675,7 +807,9 @@ class PythonEnvManagerClass {
     await this.installPdf2zh(mirror, onProgress);
     // Also set HF_ENDPOINT to hf-mirror for model downloads in CN
     // (pdf2zh downloads DocLayout-YOLO model from HuggingFace on first run)
-    onProgress?.("提示：首次翻译时 pdf2zh 会自动下载 DocLayout-YOLO 模型 (~72MB)");
+    onProgress?.(
+      "提示：首次翻译时 pdf2zh 会自动下载 DocLayout-YOLO 模型 (~72MB)",
+    );
     return this.checkReady();
   }
 }

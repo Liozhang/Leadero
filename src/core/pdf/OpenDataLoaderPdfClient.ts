@@ -1,0 +1,776 @@
+/**
+ * OpenDataLoaderPdfClient — Local PDF → Markdown via opendataloader-pdf CLI (JVM).
+ *
+ * Uses opendataloader-pdf CLI (JVM) for local PDF parsing.
+ * Uses nsIProcess.runwAsync to spawn `java -jar opendataloader-pdf-cli.jar`.
+ *
+ * Output contract:
+ *  - format: "markdown"
+ *  - imageOutput: "embedded" (base64 data URIs inline)
+ *  - markdown is read from the output directory after the JVM exits
+ */
+
+import { getPref } from "../../utils/prefs";
+
+// ─── Types ────────────────────────────────────────────────────────────────
+
+export interface OpenDataLoaderPdfConfig {
+  tableMethod: string;
+  readingOrder: string;
+  useStructTree: boolean;
+  timeout: number; // seconds
+}
+
+export interface OpenDataLoaderPdfParseOptions {
+  startPage?: number;
+  endPage?: number;
+  format?: "markdown" | "json";
+  signal?: AbortSignal;
+}
+
+export interface OpenDataLoaderPdfParseResult {
+  success: boolean;
+  markdown: string;
+  json?: any;
+  images: Record<string, string>; // filename → data:image/... base64
+  source: "opendataloader-pdf";
+  taskId?: string;
+  error?: string;
+}
+
+export interface OpenDataLoaderJsonParseResult {
+  success: boolean;
+  data: any; // parsed JSON root (schema.json shape)
+  source: "opendataloader-pdf";
+  taskId?: string;
+  error?: string;
+}
+
+interface HealthResult {
+  healthy: boolean;
+  version?: string;
+  error?: string;
+}
+
+// ─── Config loader ────────────────────────────────────────────────────────
+
+function loadConfig(): OpenDataLoaderPdfConfig {
+  const rawTable = getPref("pdfParser.opendataloader.tableEnable");
+  let tableMethod: string;
+  if (typeof rawTable === "boolean") {
+    // backward compatibility: old prefs stored true/false
+    tableMethod = rawTable ? "cluster" : "default";
+  } else {
+    tableMethod = (rawTable as string) === "cluster" ? "cluster" : "default";
+  }
+
+  return {
+    tableMethod,
+    readingOrder: "xycut",
+    useStructTree:
+      (getPref("pdfParser.opendataloader.useStructTree") as boolean) ?? false,
+    timeout: (getPref("pdfParser.opendataloader.timeout") as number) ?? 300,
+  };
+}
+
+// ─── Health check ─────────────────────────────────────────────────────────
+
+/**
+ * Check whether Java is available on PATH.
+ */
+export async function checkHealth(): Promise<HealthResult> {
+  const javaExe = resolveJavaExecutable();
+  if (!javaExe) {
+    return {
+      healthy: false,
+      error:
+        "Java runtime not found. Please install Java 11+ and add it to PATH.",
+    };
+  }
+
+  // Run `java -version` directly (NOT through the JAR) to verify Java works.
+  // execJava() prepends `-jar <jarPath>` which would pass `-version` to the
+  // opendataloader-pdf CLI and cause a non-zero exit.
+  const result = await runProcess(javaExe, ["-version"], 10000);
+  if (result.exitCode !== 0) {
+    return { healthy: false, error: result.stderr || "java -version failed" };
+  }
+
+  // Parse version from stderr (e.g., "openjdk version \"17.0.1\"")
+  const versionMatch =
+    result.stderr.match(/version "([^"]+)"/) ||
+    result.stderr.match(/Java\(TM\) SE Runtime Environment.*"([^"]+)"/);
+  const version = versionMatch ? versionMatch[1] : undefined;
+
+  return { healthy: true, version };
+}
+
+// ─── Executable resolution ────────────────────────────────────────────────
+
+/**
+ * Resolve the `java` executable using the same PATH search as CodeExecutor.
+ */
+function resolveJavaExecutable(): string | null {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  const Services = (globalThis as any).Services as any;
+
+  const createFile = (path: string) => {
+    try {
+      const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      file.initWithPath(path);
+      return file;
+    } catch {
+      return null;
+    }
+  };
+
+  const isWindows = (
+    Services.appinfo?.OS?.toUpperCase?.() ||
+    (navigator as any)?.platform ||
+    ""
+  ).startsWith("WIN");
+  const extensions = isWindows ? [".exe", ".cmd", ".bat", ""] : [""];
+  const separator = isWindows ? ";" : ":";
+
+  // 1. Absolute path fallback (common install locations)
+  const absoluteCandidates = isWindows
+    ? [
+        "D:\\IGV_2.17.3\\jdk-17\\bin\\java.exe",
+        "C:\\Program Files\\Java\\jdk-17\\bin\\java.exe",
+        "C:\\Program Files\\Eclipse Adoptium\\jdk-17\\bin\\java.exe",
+        "C:\\Program Files\\Eclipse Adoptium\\jdk-11\\bin\\java.exe",
+      ]
+    : ["/usr/bin/java", "/usr/local/bin/java", "/opt/homebrew/bin/java"];
+
+  for (const candidate of absoluteCandidates) {
+    const file = createFile(candidate);
+    if (file && file.exists() && file.isExecutable()) return candidate;
+  }
+
+  // 2. Search PATH
+  const env = Cc["@mozilla.org/process/environment;1"]?.getService(
+    Ci.nsIEnvironment,
+  );
+  const pathStr = env?.get("PATH") || "";
+
+  for (const dir of pathStr.split(separator)) {
+    const dirTrimmed = dir.trim();
+    if (!dirTrimmed) continue;
+
+    for (const ext of extensions) {
+      const candidate = dirTrimmed + (isWindows ? "\\" : "/") + "java" + ext;
+      const file = createFile(candidate);
+      if (file && file.exists() && file.isExecutable()) return candidate;
+    }
+  }
+
+  return null;
+}
+
+// ─── Process execution ────────────────────────────────────────────────────
+
+interface ExecResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+}
+
+async function execJava(
+  args: string[],
+  timeoutMs: number,
+): Promise<ExecResult> {
+  const javaExe = resolveJavaExecutable();
+  if (!javaExe) {
+    return {
+      exitCode: -1,
+      stdout: "",
+      stderr: "java executable not found",
+      timedOut: false,
+    };
+  }
+
+  const jarPath = await getJarPath();
+  const commandArgs = [
+    "-Djava.awt.headless=true",
+    "-Dapple.awt.UIElement=true",
+    "-jar",
+    jarPath,
+    ...args,
+  ];
+
+  return runProcess(javaExe, commandArgs, timeoutMs);
+}
+
+async function getJarPath(): Promise<string> {
+  // Resolve relative to this file: src/core/pdf/lib/opendataloader-pdf-cli.jar
+  // Note: zotero-plugin-scaffold strips the leading `src/` from build output,
+  // so in the deployed extension the JAR lives at `core/pdf/lib/...`.
+  const { join } = (globalThis as any).PathUtils || {};
+  const baseDir =
+    (Zotero as any).getAddonDirectory?.("leadero") ||
+    (Zotero as any).getAddon?.().getInstallPath?.() ||
+    "";
+
+  const relative = ["core", "pdf", "lib", "opendataloader-pdf-cli.jar"];
+
+  // PathUtils.join does not accept an empty first segment.
+  if (baseDir && join) {
+    return join(baseDir, ...relative);
+  }
+
+  // Absolute fallbacks for development / test environments where the addon
+  // directory API is unavailable or returns empty.
+  const candidates: string[] = [];
+  if (baseDir) {
+    candidates.push(baseDir + "/" + relative.join("/"));
+  }
+  candidates.push(
+    "D:\\github_code\\leadero\\src\\core\\pdf\\lib\\opendataloader-pdf-cli.jar",
+    ".scaffold/build/addon/core/pdf/lib/opendataloader-pdf-cli.jar",
+    "core/pdf/lib/opendataloader-pdf-cli.jar",
+  );
+
+  for (const candidate of candidates) {
+    try {
+      let exists = false;
+      if (typeof IOUtils !== "undefined" && IOUtils.exists) {
+        exists = await IOUtils.exists(candidate);
+      } else if (typeof Zotero.File !== "undefined" && Zotero.File.exists) {
+        exists = await Zotero.File.exists(candidate);
+      }
+      if (exists) return candidate;
+    } catch {
+      // ignore and try next candidate
+    }
+  }
+
+  // Last resort: return the relative path under baseDir and let the caller
+  // surface the resulting file-not-found error.
+  return baseDir
+    ? `${baseDir}/${relative.join("/")}`
+    : `./core/pdf/lib/opendataloader-pdf-cli.jar`;
+}
+
+/**
+ * Run an external process via nsIProcess.runwAsync + observer pattern.
+ * Mirrors CodeExecutor.runProcess but simplified for single-shot Java calls.
+ */
+function runProcess(
+  resolvedExe: string,
+  args: string[],
+  timeoutMs: number,
+): Promise<ExecResult> {
+  return new Promise((resolve) => {
+    try {
+      const Cc = (Components as any).classes;
+      const Ci = (Components as any).interfaces;
+      const Services = (globalThis as any).Services as any;
+
+      const isWindows = (
+        Services.appinfo?.OS?.toUpperCase?.() ||
+        (navigator as any)?.platform ||
+        ""
+      ).startsWith("WIN");
+
+      // Temp files for stdout/stderr capture
+      const tmpDir =
+        (Zotero as any).getTempDirectory?.() ||
+        Cc["@mozilla.org/file/directory-service;1"]
+          .getService(Ci.nsProperties)
+          .get("TmpD", Ci.nsIFile);
+
+      const ts = Date.now();
+      const makeFile = (suffix: string) => {
+        const f = tmpDir.clone();
+        f.append(`leadero-odl-${ts}-${suffix}.txt`);
+        return f.path;
+      };
+
+      const stdoutPath = makeFile("out");
+      const stderrPath = makeFile("err");
+
+      let batPath: string | null = null;
+
+      const cleanup = () => {
+        if (batPath) {
+          try {
+            const batFile = Cc["@mozilla.org/file/local;1"].createInstance(
+              Ci.nsIFile,
+            );
+            batFile.initWithPath(batPath);
+            if (batFile.exists()) batFile.remove(false);
+          } catch {
+            /* ignore */
+          }
+          batPath = null;
+        }
+      };
+
+      const finish = (timedOut: boolean) => {
+        if (timedOut) {
+          cleanup();
+          resolve({
+            exitCode: -1,
+            stdout: "",
+            stderr: "Process timed out",
+            timedOut: true,
+          });
+          return;
+        }
+
+        let stdout = "";
+        let stderr = "";
+        try {
+          const Z = (globalThis as any).Zotero;
+          if (Z?.File?.getContents) {
+            const outFile = Cc["@mozilla.org/file/local;1"].createInstance(
+              Ci.nsIFile,
+            );
+            outFile.initWithPath(stdoutPath);
+            if (outFile.exists()) stdout = Z.File.getContents(outFile) || "";
+
+            const errFile = Cc["@mozilla.org/file/local;1"].createInstance(
+              Ci.nsIFile,
+            );
+            errFile.initWithPath(stderrPath);
+            if (errFile.exists()) stderr = Z.File.getContents(errFile) || "";
+          }
+        } catch {
+          // ignore read errors
+        }
+
+        cleanup();
+        resolve({ exitCode: 0, stdout, stderr, timedOut: false });
+      };
+
+      // Timeout guard
+      const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+      timer.initWithCallback(
+        {
+          notify: () => {
+            // We can't easily kill nsIProcess without a reference, so rely on
+            // the observer firing eventually or the process exiting on its own.
+            // The exec call will still resolve via the observer.
+          },
+        },
+        timeoutMs + 5000,
+        Ci.nsITimer.TYPE_ONE_SHOT,
+      );
+
+      // Observer
+      const observer = {
+        observe: (_subject: any, topic: string) => {
+          timer.cancel();
+          if (topic === "process-finished") {
+            finish(false);
+          } else {
+            // process-failed
+            cleanup();
+            resolve({
+              exitCode: -1,
+              stdout: "",
+              stderr: "Process failed to launch",
+              timedOut: false,
+            });
+          }
+        },
+        QueryInterface: (iid: any) => {
+          if (iid.equals(Ci.nsIObserver) || iid.equals(Ci.nsISupports))
+            return observer;
+          throw Components.results.NS_NOINTERFACE;
+        },
+      };
+
+      if (isWindows) {
+        // Build a .bat file to avoid nsIProcess.assembleCmdLine quoting issues
+        const batContent = buildBatContent(
+          resolvedExe,
+          args,
+          stdoutPath,
+          stderrPath,
+        );
+        batPath = writeTempFile(batContent, "bat");
+
+        const batFile = Cc["@mozilla.org/file/local;1"].createInstance(
+          Ci.nsIFile,
+        );
+        batFile.initWithPath(batPath);
+        const proc = Cc["@mozilla.org/process/util;1"].createInstance(
+          Ci.nsIProcess,
+        );
+        proc.init(batFile);
+        try {
+          proc.startHidden = true;
+        } catch {
+          /* older runtime */
+        }
+        proc.runwAsync([], 0, observer);
+      } else {
+        // Unix: shell wrapper with redirection
+        const shPath = "/bin/sh";
+        const cmd = buildUnixCommand(resolvedExe, args, stdoutPath, stderrPath);
+
+        const shellFile = Cc["@mozilla.org/file/local;1"].createInstance(
+          Ci.nsIFile,
+        );
+        shellFile.initWithPath(shPath);
+        const proc = Cc["@mozilla.org/process/util;1"].createInstance(
+          Ci.nsIProcess,
+        );
+        proc.init(shellFile);
+        proc.runwAsync(["-c", cmd], 2, observer);
+      }
+
+      // Hard timeout fallback: resolve after timeoutMs even if process is still running.
+      // This is a safety net; the caller should treat timedOut=true as failure.
+      setTimeout(() => {
+        timer.cancel();
+        cleanup();
+        resolve({
+          exitCode: -1,
+          stdout: "",
+          stderr: "Process timed out",
+          timedOut: true,
+        });
+      }, timeoutMs);
+    } catch (e: any) {
+      resolve({
+        exitCode: -1,
+        stdout: "",
+        stderr: e?.message || String(e),
+        timedOut: false,
+      });
+    }
+  });
+}
+
+function buildBatContent(
+  command: string,
+  args: string[],
+  stdoutPath: string,
+  stderrPath: string,
+): string {
+  const q = (s: string) => `"${s}"`;
+  let lines = "@echo off\r\n";
+  lines += `${q(command)} ${args.map((a) => q(a)).join(" ")} > ${q(stdoutPath)} 2> ${q(stderrPath)}\r\n`;
+  return lines;
+}
+
+function buildUnixCommand(
+  command: string,
+  args: string[],
+  stdoutPath: string,
+  stderrPath: string,
+): string {
+  const esc = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
+  return `${esc(command)} ${args.map((a) => esc(a)).join(" ")} > ${esc(stdoutPath)} 2> ${esc(stderrPath)}`;
+}
+
+function writeTempFile(content: string, ext: string): string {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+
+  const tmpDir =
+    (Zotero as any).getTempDirectory?.() ||
+    Cc["@mozilla.org/file/directory-service;1"]
+      .getService(Ci.nsIProperties)
+      .get("TmpD", Ci.nsIFile);
+
+  const file = tmpDir.clone();
+  file.append(`leadero-odl-${Date.now()}.${ext}`);
+
+  const stream = Cc["@mozilla.org/network/file-output-stream;1"].createInstance(
+    Ci.nsIFileOutputStream,
+  );
+  stream.init(file, -1, -1, 0);
+  const converter = Cc[
+    "@mozilla.org/intl/converter-output-stream;1"
+  ].createInstance(Ci.nsIConverterOutputStream);
+  converter.init(stream, "UTF-8", 0, 0);
+  converter.writeString(content);
+  converter.close();
+
+  return file.path;
+}
+
+// ─── Temp dir helpers ─────────────────────────────────────────────────────
+
+function createTempDir(): string {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  const tmpDir =
+    (Zotero as any).getTempDirectory?.() ||
+    Cc["@mozilla.org/file/directory-service;1"]
+      .getService(Ci.nsIProperties)
+      .get("TmpD", Ci.nsIFile);
+
+  const dir = tmpDir.clone();
+  dir.append(`leadero-odl-${Date.now()}`);
+  dir.createUnique(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+  return dir.path;
+}
+
+function readFile(path: string): Promise<string> {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  const Z = (globalThis as any).Zotero;
+
+  const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  file.initWithPath(path);
+
+  if (Z?.File?.getContents) {
+    return Promise.resolve(Z.File.getContents(file) || "");
+  }
+
+  return new Promise((resolve) => {
+    const stream = Cc[
+      "@mozilla.org/network/file-input-stream;1"
+    ].createInstance(Ci.nsIFileInputStream);
+    stream.init(file, -1, -1, 0);
+    const converter = Cc[
+      "@mozilla.org/intl/converter-input-stream;1"
+    ].createInstance(Ci.nsIConverterInputStream);
+    converter.init(stream, "UTF-8", 0, 0);
+    const parts: string[] = [];
+    let out: any;
+    while (converter.readString(4096, (out = {}))) {
+      parts.push(out.value);
+    }
+    converter.close();
+    resolve(parts.join(""));
+  });
+}
+
+function removePath(path: string): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      const Cc = (Components as any).classes;
+      const Ci = (Components as any).interfaces;
+      const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      file.initWithPath(path);
+      if (file.exists()) {
+        file.remove(true);
+      }
+    } catch {
+      // best-effort
+    }
+    resolve();
+  });
+}
+
+// ─── Image extraction ─────────────────────────────────────────────────────
+
+/**
+ * Extract embedded base64 images from markdown.
+ * Returns a map of filename → data:image/... URI.
+ */
+function extractImagesFromMarkdown(markdown: string): Record<string, string> {
+  const images: Record<string, string> = {};
+
+  // Match Markdown image syntax: ![alt](data:image/png;base64,....)
+  // Also match HTML <img src="data:image/..."> as fallback.
+  const mdRegex =
+    /!\[([^\]]*)\]\((data:image\/[^;]+;base64,[A-Za-z0-9+/=]+)\)/g;
+  let match;
+  while ((match = mdRegex.exec(markdown)) !== null) {
+    const alt = match[1] || `image-${Object.keys(images).length + 1}`;
+    const dataUri = match[2];
+    images[`${alt}.png`] = dataUri;
+  }
+
+  // HTML img fallback
+  const htmlRegex = /<img[^>]+src="(data:image\/[^"]+)"[^>]*>/g;
+  while ((match = htmlRegex.exec(markdown)) !== null) {
+    const dataUri = match[1];
+    const idx = Object.keys(images).length + 1;
+    images[`image-${idx}.png`] = dataUri;
+  }
+
+  return images;
+}
+
+// ─── Main parse entry point ───────────────────────────────────────────────
+
+/**
+ * Shared runner: invoke the OpenDataLoader JAR and return the raw output
+ * string regardless of format.
+ */
+async function runOpenDataLoader(
+  filePath: string,
+  options?: OpenDataLoaderPdfParseOptions,
+): Promise<{ success: true; raw: string } | { success: false; error: string }> {
+  const jarPath = await getJarPath();
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  const jarFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  jarFile.initWithPath(jarPath);
+  if (!jarFile.exists()) {
+    return {
+      success: false,
+      error: `JAR file not found at ${jarPath}. Please ensure opendataloader-pdf-cli.jar is present.`,
+    };
+  }
+
+  const config = loadConfig();
+  const outputDir = createTempDir();
+
+  try {
+    if (options?.signal?.aborted) {
+      return { success: false, error: "OpenDataLoader parsing aborted" };
+    }
+
+    const format = options?.format ?? "json";
+    const args: string[] = [
+      "--format",
+      format,
+      "--output-dir",
+      outputDir,
+      "--reading-order",
+      config.readingOrder,
+      "--table-method",
+      config.tableMethod,
+    ];
+
+    if (config.useStructTree) {
+      args.push("--use-struct-tree");
+    }
+
+    if (options?.startPage != null || options?.endPage != null) {
+      const start = options?.startPage ?? 1;
+      const end = options?.endPage ?? start;
+      if (end >= start) {
+        args.push("--pages", `${start}-${end}`);
+      }
+    }
+
+    args.push(filePath);
+
+    const result = await execJava(args, config.timeout * 1000);
+
+    if (options?.signal?.aborted) {
+      return { success: false, error: "OpenDataLoader parsing aborted" };
+    }
+
+    if (result.timedOut) {
+      return { success: false, error: `Parse timed out (${config.timeout}s)` };
+    }
+
+    if (result.exitCode !== 0) {
+      const errorMsg =
+        result.stderr.trim() ||
+        result.stdout.trim() ||
+        `java exited with code ${result.exitCode}`;
+      return { success: false, error: errorMsg };
+    }
+
+    const inputBaseName =
+      filePath
+        .split(/[\\/]/)
+        .pop()
+        ?.replace(/\.[^.]+$/, "") || "document";
+    const ext = format === "markdown" ? ".md" : ".json";
+    const outputPath = `${outputDir}/${inputBaseName}${ext}`;
+
+    let raw: string;
+    try {
+      raw = await readFile(outputPath);
+    } catch {
+      const dirFile = Cc["@mozilla.org/file/local;1"].createInstance(
+        Ci.nsIFile,
+      );
+      dirFile.initWithPath(outputDir);
+      const entries = dirFile.directoryEntries;
+      let found = "";
+      while (entries.hasMoreElements()) {
+        const entry = entries.getNext().QueryInterface(Ci.nsIFile);
+        if (entry.leafName.endsWith(ext)) {
+          found = entry.path;
+          break;
+        }
+      }
+      if (!found) {
+        return {
+          success: false,
+          error: `No ${ext} output found in ${outputDir}`,
+        };
+      }
+      raw = await readFile(found);
+    }
+
+    if (!raw || !raw.trim()) {
+      return { success: false, error: `Conversion produced no ${ext} output` };
+    }
+
+    return { success: true, raw };
+  } finally {
+    await removePath(outputDir);
+  }
+}
+
+/**
+ * Parse a PDF to structured JSON via OpenDataLoader.
+ */
+export async function parsePdfToJson(
+  filePath: string,
+  options?: OpenDataLoaderPdfParseOptions,
+): Promise<OpenDataLoaderJsonParseResult> {
+  const runResult = await runOpenDataLoader(filePath, options);
+
+  if (!runResult.success) {
+    return {
+      success: false,
+      data: null,
+      source: "opendataloader-pdf",
+      error: runResult.error,
+    };
+  }
+
+  try {
+    return {
+      success: true,
+      data: JSON.parse(runResult.raw),
+      source: "opendataloader-pdf",
+    };
+  } catch (e: any) {
+    return {
+      success: false,
+      data: null,
+      source: "opendataloader-pdf",
+      error: `Failed to parse JSON output: ${e.message}`,
+    };
+  }
+}
+
+/**
+ * Parse a PDF to Markdown via OpenDataLoader.
+ */
+export async function parsePdfToMarkdown(
+  filePath: string,
+  options?: OpenDataLoaderPdfParseOptions,
+): Promise<OpenDataLoaderPdfParseResult> {
+  const runResult = await runOpenDataLoader(filePath, {
+    ...options,
+    format: "markdown",
+  });
+
+  if (!runResult.success) {
+    return {
+      success: false,
+      markdown: "",
+      images: {},
+      source: "opendataloader-pdf",
+      error: runResult.error,
+    };
+  }
+
+  const images = extractImagesFromMarkdown(runResult.raw);
+
+  return {
+    success: true,
+    markdown: runResult.raw,
+    images,
+    source: "opendataloader-pdf",
+  };
+}

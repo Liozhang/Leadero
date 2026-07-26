@@ -16,14 +16,21 @@
 const FIXTURE_DIR = "D:\\github_code\\leadero\\test\\fixtures";
 
 async function fixtureExists(name) {
-  try { return await IOUtils.exists(FIXTURE_DIR + "\\" + name); } catch { return false; }
+  try {
+    return await IOUtils.exists(FIXTURE_DIR + "\\" + name);
+  } catch {
+    return false;
+  }
 }
 
 async function waitInitialized() {
   const start = Date.now();
   while (Date.now() - start < 60000) {
-    if (Zotero.Leadero?.data?.initialized === true &&
-        Zotero.Leadero?.splitTranslate?.translateAndSplitWithPdf2zh) return true;
+    if (
+      Zotero.Leadero?.data?.initialized === true &&
+      Zotero.Leadero?.splitTranslate?.translateAndSplitWithPdf2zh
+    )
+      return true;
     await new Promise((r) => setTimeout(r, 500));
   }
   return false;
@@ -35,20 +42,34 @@ describe("pdf2zh 端到端翻译+分屏", function () {
   it("translateAndSplitWithPdf2zh 应翻译 PDF 并分屏打开", async function () {
     const diagFile = "D:\\github_code\\leadero\\.scaffold\\pdf2zh-e2e-diag.txt";
     let diagBuf = "";
-    const writeDiag = (s) => { diagBuf += s; try { IOUtils.writeUTF8(diagFile, diagBuf); } catch {} };
+    const writeDiag = (s) => {
+      diagBuf += s;
+      try {
+        IOUtils.writeUTF8(diagFile, diagBuf);
+      } catch {
+        /* expected — ignore */
+      }
+    };
 
     // 前置检查（不用 this.skip，直接 return）
     const hasFixture = await fixtureExists("a.pdf");
-    if (!hasFixture) { writeDiag("SKIP: no fixture\n"); return; }
+    if (!hasFixture) {
+      writeDiag("SKIP: no fixture\n");
+      return;
+    }
 
     writeDiag("step1: waiting for Leadero init\n");
     const ready = await waitInitialized();
-    if (!ready) { writeDiag("SKIP: Leadero not initialized\n"); return; }
+    if (!ready) {
+      writeDiag("SKIP: Leadero not initialized\n");
+      return;
+    }
     writeDiag("step2: Leadero ready\n");
 
     // 检查 pdf2zh 环境（分别检查 test DataDir 和真实 DataDir）
     const realDataDir = "C:\\Users\\ZHHlo\\Zotero";
-    const standExeReal = realDataDir + "\\leadero\\pdf2zh-standalone\\pdf2zh\\build\\pdf2zh.exe";
+    const standExeReal =
+      realDataDir + "\\leadero\\pdf2zh-standalone\\pdf2zh\\build\\pdf2zh.exe";
     let standExe = null;
     try {
       if (await IOUtils.exists(standExeReal)) standExe = standExeReal;
@@ -56,7 +77,10 @@ describe("pdf2zh 端到端翻译+分屏", function () {
       writeDiag("step3-err: " + e + "\n");
     }
     writeDiag("step3: standExe=" + standExe + "\n");
-    if (!standExe) { writeDiag("SKIP: no standalone at " + standExeReal + "\n"); return; }
+    if (!standExe) {
+      writeDiag("SKIP: no standalone at " + standExeReal + "\n");
+      return;
+    }
 
     // 导入 fixture
     const parent = new Zotero.Item("journalArticle");
@@ -74,23 +98,37 @@ describe("pdf2zh 端到端翻译+分屏", function () {
     let tabID = null;
     try {
       writeDiag("step5: calling translateAndSplitWithPdf2zh\n");
-      const result = await Zotero.Leadero.splitTranslate.translateAndSplitWithPdf2zh({
-        sourceItem: att,
-        onProgress: (msg) => writeDiag("  " + msg + "\n"),
-      });
+      const result =
+        await Zotero.Leadero.splitTranslate.translateAndSplitWithPdf2zh({
+          sourceItem: att,
+          onProgress: (msg) => writeDiag("  " + msg + "\n"),
+        });
 
       writeDiag("step6: result=" + JSON.stringify(result) + "\n");
-      window.expect(result.translatedAttachmentId, "应返回译文 attachment id").to.be.a("number");
+      window
+        .expect(result.translatedAttachmentId, "应返回译文 attachment id")
+        .to.be.a("number");
       const translatedAtt = Zotero.Items.get(result.translatedAttachmentId);
-      window.expect(translatedAtt, "译文 attachment 应存在").to.not.be.undefined;
+      window.expect(translatedAtt, "译文 attachment 应存在").to.not.be
+        .undefined;
       window.expect(result.splitTabID, "应返回分屏 tabID").to.be.a("string");
       tabID = result.splitTabID;
       writeDiag("step7: SUCCESS\n");
     } catch (e) {
-      writeDiag("ERROR: " + (e?.message || e) + "\nSTACK: " + (e?.stack || "").slice(0, 500) + "\n");
+      writeDiag(
+        "ERROR: " +
+          (e?.message || e) +
+          "\nSTACK: " +
+          (e?.stack || "").slice(0, 500) +
+          "\n",
+      );
       throw e;
     } finally {
-      try { if (tabID) Zotero.Leadero.splitView.cleanupTabResources(tabID); } catch {}
+      try {
+        if (tabID) Zotero.Leadero.splitView.cleanupTabResources(tabID);
+      } catch {
+        /* expected — ignore */
+      }
       try {
         const children = parent.getAttachments();
         for (const childId of children) {
@@ -99,8 +137,14 @@ describe("pdf2zh 端到端翻译+分屏", function () {
             if (child) await child.eraseTx();
           }
         }
-      } catch {}
-      try { await parent.eraseTx(); } catch {}
+      } catch {
+        /* expected — ignore */
+      }
+      try {
+        await parent.eraseTx();
+      } catch {
+        /* expected — ignore */
+      }
     }
   });
 });

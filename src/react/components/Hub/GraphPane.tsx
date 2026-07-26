@@ -15,35 +15,46 @@
  * @module react/components/Hub/GraphPane
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getString } from '../../utils/locale';
-import { hubRequest } from '../../utils/hubBridge';
-import { Icon } from '../../utils/icons';
-import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
-import { GraphFilterDialog } from './graph/GraphFilterDialog';
-import { applyGraphFilter, DEFAULT_FILTER, isDefaultFilter, type GraphFilterState } from './graph/graphFilter';
-import EmptyState from '../ui/EmptyState';
-import ErrorBanner from '../ui/ErrorBanner';
-import Button from '../ui/Button';
-import { Chip } from '../ui/Chip';
-import { SidebarPane } from '../ui/SidebarPane';
-import { DetailPanel } from '../ui/DetailPanel';
-import { useToast } from '../ui/Toast';
-import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { getString } from "../../utils/locale";
+import { hubRequest } from "../../utils/hubBridge";
+import { Icon } from "../../utils/icons";
+import UnifiedGraphCanvas from "./graph/UnifiedGraphCanvas";
+import { GraphFilterDialog } from "./graph/GraphFilterDialog";
+import {
+  applyGraphFilter,
+  DEFAULT_FILTER,
+  isDefaultFilter,
+  type GraphFilterState,
+} from "./graph/graphFilter";
+import EmptyState from "../ui/EmptyState";
+import ErrorBanner from "../ui/ErrorBanner";
+import Button from "../ui/Button";
+import { Chip } from "../ui/Chip";
+import { SidebarPane } from "../ui/SidebarPane";
+import { DetailPanel } from "../ui/DetailPanel";
+import { useToast } from "../ui/Toast";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import {
   brainToUnified,
   paperToUnified,
   domainToUnified,
   mergeLayers,
-} from './graph/adapters';
-import { getEdgeColorVar, isEdgeDashed } from './graph/nodeRender';
+} from "./graph/adapters";
+import { getEdgeColorVar, isEdgeDashed } from "./graph/nodeRender";
 import type {
   GraphLayer,
   UnifiedGraphData,
   UnifiedGraphNode,
   UnifiedGraphEdge,
-} from './graph/unifiedGraphTypes';
-import type { HubFunc } from './hubTypes';
+} from "./graph/unifiedGraphTypes";
+import type { HubFunc } from "./hubTypes";
 
 // ── Layer config ───────────────────────────────────────────────────
 
@@ -65,22 +76,22 @@ interface LayerConfig {
  */
 const LAYERS: LayerConfig[] = [
   {
-    key: 'concept',
-    labelKey: 'hub-graph-layer-concept',
-    dotVar: 'var(--type-theory)',
-    title: 'Concept knowledge network — concepts extracted from your papers',
+    key: "concept",
+    labelKey: "hub-graph-layer-concept",
+    dotVar: "var(--type-theory)",
+    title: "Concept knowledge network — concepts extracted from your papers",
   },
   {
-    key: 'paper',
-    labelKey: 'hub-graph-layer-paper',
-    dotVar: 'var(--graph-node-default)',
-    title: 'Citation network — how your papers cite each other',
+    key: "paper",
+    labelKey: "hub-graph-layer-paper",
+    dotVar: "var(--graph-node-default)",
+    title: "Citation network — how your papers cite each other",
   },
   {
-    key: 'cross',
-    labelKey: 'hub-graph-layer-cross',
-    dotVar: 'var(--discovery-researcher)',
-    title: 'Cross-domain entities — researchers, institutions, technologies',
+    key: "cross",
+    labelKey: "hub-graph-layer-cross",
+    dotVar: "var(--discovery-researcher)",
+    title: "Cross-domain entities — researchers, institutions, technologies",
   },
 ];
 
@@ -97,43 +108,75 @@ interface LegendEntry {
 }
 const LEGEND: Record<GraphLayer, LegendEntry[]> = {
   concept: [
-    { type: 'extends', layer: 'concept' },
-    { type: 'uses', layer: 'concept' },
-    { type: 'contradicts', layer: 'concept' },
-    { type: 'prerequisite', layer: 'concept' },
-    { type: 'alternative_to', layer: 'concept' },
-    { type: 'related_to', layer: 'concept' },
+    { type: "extends", layer: "concept" },
+    { type: "uses", layer: "concept" },
+    { type: "contradicts", layer: "concept" },
+    { type: "prerequisite", layer: "concept" },
+    { type: "alternative_to", layer: "concept" },
+    { type: "related_to", layer: "concept" },
   ],
   paper: [
-    { type: 'cites', layer: 'paper', directed: true },
-    { type: 'cited-by', layer: 'paper', directed: true },
-    { type: 'similar', layer: 'paper' },
+    { type: "cites", layer: "paper", directed: true },
+    { type: "cited-by", layer: "paper", directed: true },
+    { type: "similar", layer: "paper" },
   ],
-  cross: [
-    { type: 'related', layer: 'cross' },
-  ],
+  cross: [{ type: "related", layer: "cross" }],
 };
 
 /** edge type → 显示标签：下划线转空格 + 首字母大写（同 GraphFilterDialog） */
 function prettifyEdgeType(type: string): string {
-  return type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 // ── Raw payload types（与 adapters 输入对齐） ──────────────────────
 
 interface BrainNetworkGraph {
-  nodes: Array<{ id: number; label: string; level?: string; knowledgeType?: string | null; domain?: string | null; confidence?: number }>;
-  edges: Array<{ source: number; target: number; type: string; strength?: number }>;
+  nodes: Array<{
+    id: number;
+    label: string;
+    level?: string;
+    knowledgeType?: string | null;
+    domain?: string | null;
+    confidence?: number;
+  }>;
+  edges: Array<{
+    source: number;
+    target: number;
+    type: string;
+    strength?: number;
+  }>;
 }
 
 interface PaperGraph {
-  nodes: Array<{ id: number; title: string; year?: number; citationCount?: number; doi?: string }>;
-  edges: Array<{ source: number; target: number; type: string; strength?: number }>;
+  nodes: Array<{
+    id: number;
+    title: string;
+    year?: number;
+    citationCount?: number;
+    doi?: string;
+  }>;
+  edges: Array<{
+    source: number;
+    target: number;
+    type: string;
+    strength?: number;
+  }>;
 }
 
 interface EntityGraph {
-  nodes: Array<{ id: string; name: string; type?: string; confidence?: number }>;
-  edges: Array<{ source: string; target: string; relation_type?: string; type?: string; strength?: number }>;
+  nodes: Array<{
+    id: string;
+    name: string;
+    type?: string;
+    confidence?: number;
+  }>;
+  edges: Array<{
+    source: string;
+    target: string;
+    relation_type?: string;
+    type?: string;
+    strength?: number;
+  }>;
 }
 
 const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
@@ -148,9 +191,14 @@ interface Props {
   isActive?: boolean;
 }
 
-export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.ReactElement {
+export function GraphPane({
+  onSwitchFunc,
+  isActive = true,
+}: Props): React.ReactElement {
   const toast = useToast();
-  const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(() => new Set<GraphLayer>(['concept']));
+  const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(
+    () => new Set<GraphLayer>(["concept"]),
+  );
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
   // 图谱过滤（漏斗弹窗触发；切换图层时重置）
@@ -161,7 +209,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
   // ContextMenu (for the "more actions" button in the detail panel)
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(
+    null,
+  );
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
@@ -177,50 +227,56 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
       // 三层并发拉取；单层失败返回 null 不拖垮其他层（per-call catch）。
       const tasks: Promise<UnifiedGraphData | null>[] = [];
 
-      if (activeLayers.has('concept')) {
+      if (activeLayers.has("concept")) {
         tasks.push(
-          hubRequest<BrainNetworkGraph>('brain.getNetwork', {
+          hubRequest<BrainNetworkGraph>("brain.getNetwork", {
             sinceDays: RECENT_DAYS,
             maxNodes: 30,
           })
-            .then(r => r ? brainToUnified(r.nodes ?? [], r.edges ?? []) : null)
-            .catch((e: any) => {
-              setLayerErrors(prev => [...prev, 'concept']);
+            .then((r) =>
+              r ? brainToUnified(r.nodes ?? [], r.edges ?? []) : null,
+            )
+            .catch((_e: any) => {
+              setLayerErrors((prev) => [...prev, "concept"]);
               return null;
-            })
+            }),
         );
       }
 
-      if (activeLayers.has('paper')) {
+      if (activeLayers.has("paper")) {
         tasks.push(
-          hubRequest<PaperGraph>('citation.buildGraph', {
+          hubRequest<PaperGraph>("citation.buildGraph", {
             sinceDays: RECENT_DAYS,
             maxNodes: 50,
           })
-            .then(r => r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null)
-            .catch((e: any) => {
-              setLayerErrors(prev => [...prev, 'paper']);
+            .then((r) =>
+              r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null,
+            )
+            .catch((_e: any) => {
+              setLayerErrors((prev) => [...prev, "paper"]);
               return null;
-            })
+            }),
         );
       }
 
-      if (activeLayers.has('cross')) {
+      if (activeLayers.has("cross")) {
         tasks.push(
-          hubRequest<EntityGraph>('discovery.getEntityGraph', {
+          hubRequest<EntityGraph>("discovery.getEntityGraph", {
             sinceDays: RECENT_DAYS,
             maxNodes: 50,
           })
-            .then(r => r ? domainToUnified(r.nodes ?? [], r.edges ?? []) : null)
-            .catch((e: any) => {
-              setLayerErrors(prev => [...prev, 'cross']);
+            .then((r) =>
+              r ? domainToUnified(r.nodes ?? [], r.edges ?? []) : null,
+            )
+            .catch((_e: any) => {
+              setLayerErrors((prev) => [...prev, "cross"]);
               return null;
-            })
+            }),
         );
       }
 
       const results = await Promise.all(tasks);
-      if (myId !== reqIdRef.current) return;  // 我已过期，不 setData
+      if (myId !== reqIdRef.current) return; // 我已过期，不 setData
       const parts = results.filter((r): r is UnifiedGraphData => r !== null);
       setData(parts.length ? mergeLayers(...parts) : EMPTY_DATA);
     } catch {
@@ -234,7 +290,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
     }
   }, [activeLayers]);
 
-  useEffect(() => { void fetchData(); }, [fetchData]);
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   // Hub keep-alive：切回图谱功能区时刷新数据（keep-alive 不卸载组件，
   // activeLayers 不变则上面的 effect 不会重新触发，需独立信号）。
@@ -246,7 +304,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   // 节点列表变化后清空选中：旧 id 可能不在新图里，避免详情面板悬空。
   // 以 nodes 引用为依赖（fetchData 保证新拓扑产生新数组引用）。
   useEffect(() => {
-    setSelectedNodeId(prev => (prev && data.nodes.some(n => n.id === prev) ? prev : null));
+    setSelectedNodeId((prev) =>
+      prev && data.nodes.some((n) => n.id === prev) ? prev : null,
+    );
   }, [data.nodes]);
 
   // 过滤结果：被 dim 的节点 id / 边索引，传给 UnifiedGraphCanvas 控制透明度
@@ -256,19 +316,30 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   );
 
   const selectedNode = selectedNodeId
-    ? data.nodes.find(n => n.id === selectedNodeId) ?? null
+    ? (data.nodes.find((n) => n.id === selectedNodeId) ?? null)
     : null;
 
   // 关联节点：选中节点的邻居（去重，排除自身）
-  const relatedNodes = useMemo(() => selectedNodeId
-    ? [...new Set(
-        data.edges
-          .filter(e => e.source === selectedNodeId || e.target === selectedNodeId)
-          .flatMap(e => (e.source === selectedNodeId ? [e.target] : [e.source]))
-      )]
-      .map(id => data.nodes.find(n => n.id === id))
-      .filter((n): n is UnifiedGraphNode => !!n)
-    : [], [data.edges, data.nodes, selectedNodeId]);
+  const relatedNodes = useMemo(
+    () =>
+      selectedNodeId
+        ? [
+            ...new Set(
+              data.edges
+                .filter(
+                  (e) =>
+                    e.source === selectedNodeId || e.target === selectedNodeId,
+                )
+                .flatMap((e) =>
+                  e.source === selectedNodeId ? [e.target] : [e.source],
+                ),
+            ),
+          ]
+            .map((id) => data.nodes.find((n) => n.id === id))
+            .filter((n): n is UnifiedGraphNode => !!n)
+        : [],
+    [data.edges, data.nodes, selectedNodeId],
+  );
 
   // 最近节点：图内全部节点（未选中时左栏展示）。fetchData 按 sinceDays 拉取，
   // 数组顺序已隐含时间近度，取 top-30 即可（左栏导航密度上限）。
@@ -277,54 +348,64 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   // 图例条目：按激活图层展开 LEGEND 配置。颜色/虚线取自 nodeRender，与画布一致。
   // 构造最小 UnifiedGraphEdge（仅 layer/type/strength/directed 影响颜色），source/
   // target 用占位值——getEdgeColorVar/isEdgeDashed 不读取它们。
-  const legendEntries = useMemo(() => LAYERS
-    .filter(cfg => activeLayers.has(cfg.key))
-    .flatMap(cfg => LEGEND[cfg.key].map(entry => {
-      const edge: UnifiedGraphEdge = {
-        source: '', target: '', layer: entry.layer,
-        type: entry.type, strength: 0.5, directed: entry.directed,
-      };
-      return {
-        type: entry.type,
-        label: prettifyEdgeType(entry.type),
-        color: getEdgeColorVar(edge),
-        dashed: isEdgeDashed(edge),
-        layer: cfg.key,
-      };
-    })), [activeLayers]);
+  const legendEntries = useMemo(
+    () =>
+      LAYERS.filter((cfg) => activeLayers.has(cfg.key)).flatMap((cfg) =>
+        LEGEND[cfg.key].map((entry) => {
+          const edge: UnifiedGraphEdge = {
+            source: "",
+            target: "",
+            layer: entry.layer,
+            type: entry.type,
+            strength: 0.5,
+            directed: entry.directed,
+          };
+          return {
+            type: entry.type,
+            label: prettifyEdgeType(entry.type),
+            color: getEdgeColorVar(edge),
+            dashed: isEdgeDashed(edge),
+            layer: cfg.key,
+          };
+        }),
+      ),
+    [activeLayers],
+  );
 
   // ContextMenu items (4 secondary actions)
   const menuItems = useMemo<ContextMenuItem[]>(() => {
     if (!selectedNode) return [];
     const items: ContextMenuItem[] = [];
-    if (selectedNode.layer === 'concept') {
+    if (selectedNode.layer === "concept") {
       items.push({
-        label: getString('hub-flow-cross-entities'),
-        onClick: () => setActiveLayers(prev => new Set(prev).add('cross')),
+        label: getString("hub-flow-cross-entities"),
+        onClick: () => setActiveLayers((prev) => new Set(prev).add("cross")),
       });
     }
     items.push(
       {
-        label: getString('hub-flow-open-in-research'),
+        label: getString("hub-flow-open-in-research"),
         // 携带选中节点的 label 作为 seed，research 的 NewResearchForm 预填到「研究问题」字段。
-        onClick: () => onSwitchFunc?.('research', selectedNode.label),
+        onClick: () => onSwitchFunc?.("research", selectedNode.label),
       },
       {
-        label: getString('hub-flow-add-tracking'),
+        label: getString("hub-flow-add-tracking"),
         onClick: () => {
-          void hubRequest('discovery.createDomain', {
+          void hubRequest("discovery.createDomain", {
             name: selectedNode.label,
             seedKeywords: [selectedNode.label],
             scope: selectedNode.layer,
           })
-            .then(() => toast.success(getString('hub-flow-add-tracking-done')))
-            .catch(() => toast.error(getString('hub-flow-failed')));
+            .then(() => toast.success(getString("hub-flow-add-tracking-done")))
+            .catch(() => toast.error(getString("hub-flow-failed")));
         },
       },
       {
-        label: getString('hub-flow-start-chat'),
+        label: getString("hub-flow-start-chat"),
         onClick: () => {
-          void hubRequest('chat.open').catch(() => toast.error(getString('hub-flow-failed')));
+          void hubRequest("chat.open").catch(() =>
+            toast.error(getString("hub-flow-failed")),
+          );
         },
       },
     );
@@ -338,7 +419,7 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
   };
 
   const toggleLayer = useCallback((layer: GraphLayer) => {
-    setActiveLayers(prev => {
+    setActiveLayers((prev) => {
       // 至少保留 1 层：该层是激活态且是唯一激活层时，不允许关。
       if (prev.has(layer) && prev.size === 1) return prev;
       const next = new Set(prev);
@@ -352,13 +433,20 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
 
   // 空状态：无数据且非全部图层加载失败（全失败时显示 ErrorBanner 而非空状态 CTA，
   // 避免"加载失败"banner 与"前往 Brain 提取"CTA 语义冲突）。
-  const isEmpty = !loading && data.nodes.length === 0 && layerErrors.length < activeLayers.size;
+  const isEmpty =
+    !loading &&
+    data.nodes.length === 0 &&
+    layerErrors.length < activeLayers.size;
 
   return (
     <div className="hub-graph-pane">
       {/* 图层 toggle — Chip 组件（Phase 2e 统一） */}
-      <div className="hub-graph-layers" role="group" aria-label={getString('hub-graph-layers')}>
-        {LAYERS.map(cfg => {
+      <div
+        className="hub-graph-layers"
+        role="group"
+        aria-label={getString("hub-graph-layers")}
+      >
+        {LAYERS.map((cfg) => {
           const active = activeLayers.has(cfg.key);
           const disabled = active && activeLayers.size === 1;
           return (
@@ -367,7 +455,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
               dotColor={cfg.dotVar}
               selected={active}
               disabled={disabled}
-              title={disabled ? getString('hub-graph-layer-keep-one') : cfg.title}
+              title={
+                disabled ? getString("hub-graph-layer-keep-one") : cfg.title
+              }
               onClick={() => toggleLayer(cfg.key)}
             >
               {getString(cfg.labelKey)}
@@ -376,9 +466,9 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
         })}
         <button
           type="button"
-          className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? ' has-filter' : ''}`}
-          aria-label={getString('hub-graph-filter-title')}
-          title={getString('hub-graph-filter-title')}
+          className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? " has-filter" : ""}`}
+          aria-label={getString("hub-graph-filter-title")}
+          title={getString("hub-graph-filter-title")}
           aria-pressed={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
@@ -387,8 +477,8 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
         <button
           type="button"
           className="hub-graph-filter-btn"
-          aria-label={getString('btn-refresh')}
-          title={getString('btn-refresh')}
+          aria-label={getString("btn-refresh")}
+          title={getString("btn-refresh")}
           disabled={loading}
           onClick={() => void fetchData()}
         >
@@ -398,25 +488,29 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
 
       {layerErrors.length > 0 && (
         <div className="hub-graph-layer-errors">
-          {layerErrors.map(layer => (
+          {layerErrors.map((layer) => (
             <ErrorBanner
               key={layer}
-              message={getString('hub-graph-layer-load-failed', { args: { layer: getString('hub-graph-layer-' + layer) } })}
-              onDismiss={() => setLayerErrors(prev => prev.filter(l => l !== layer))}
+              message={getString("hub-graph-layer-load-failed", {
+                args: { layer: getString("hub-graph-layer-" + layer) },
+              })}
+              onDismiss={() =>
+                setLayerErrors((prev) => prev.filter((l) => l !== layer))
+              }
             />
           ))}
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                disabled={loading}
-                loading={loading}
-                loadingText={getString('common-loading')}
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() => void fetchData()}
-              >
-                {getString('btn-retry')}
-              </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            disabled={loading}
+            loading={loading}
+            loadingText={getString("common-loading")}
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => void fetchData()}
+          >
+            {getString("btn-retry")}
+          </Button>
         </div>
       )}
 
@@ -426,29 +520,38 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
          * 空数据时隐藏整栏（让 EmptyState 居中全宽，避免 220px 纯浪费）。 */}
         {!isEmpty && (
           <SidebarPane
-            title={selectedNode ? getString('hub-graph-info-related-nodes') : getString('hub-graph-info-recent-nodes')}
+            title={
+              selectedNode
+                ? getString("hub-graph-info-related-nodes")
+                : getString("hub-graph-info-recent-nodes")
+            }
             className="hub-graph-nav"
           >
             <div className="hub-graph-nav-list">
-              {(selectedNode ? relatedNodes : recentNodes).map(n => (
+              {(selectedNode ? relatedNodes : recentNodes).map((n) => (
                 <button
                   type="button"
                   key={n.id}
-                  className={`hub-graph-nav-item${n.id === selectedNodeId ? ' active' : ''}`}
+                  className={`hub-graph-nav-item${n.id === selectedNodeId ? " active" : ""}`}
                   onClick={() => setSelectedNodeId(n.id)}
                   title={n.label}
                 >
                   <span className="hub-graph-nav-item-name">{n.label}</span>
                   {n.layer && (
                     <span className="hub-graph-nav-item-type">
-                      {getString(LAYERS.find(l => l.key === n.layer)?.labelKey ?? 'hub-graph-layer-concept')}
+                      {getString(
+                        LAYERS.find((l) => l.key === n.layer)?.labelKey ??
+                          "hub-graph-layer-concept",
+                      )}
                     </span>
                   )}
                 </button>
               ))}
               {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
                 <p className="hub-graph-nav-empty">
-                  {selectedNode ? getString('hub-graph-info-no-related') : getString('hub-graph-info-no-recent')}
+                  {selectedNode
+                    ? getString("hub-graph-info-no-related")
+                    : getString("hub-graph-info-no-recent")}
                 </p>
               )}
             </div>
@@ -460,14 +563,14 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
           {loading && (
             <div className="hub-graph-loading">
               <div className="leadero-spinner" />
-              {getString('hub-graph-loading')}
+              {getString("hub-graph-loading")}
             </div>
           )}
           {!loading && (
             <UnifiedGraphCanvas
               data={data}
               selectedId={selectedNodeId}
-              onNodeClick={n => setSelectedNodeId(n.id)}
+              onNodeClick={(n) => setSelectedNodeId(n.id)}
               dimmedNodeIds={dimmedNodeIds}
               dimmedEdgeIndices={dimmedEdgeIndices}
             />
@@ -476,32 +579,40 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
             <div className="hub-graph-empty">
               <EmptyState
                 icon={<Icon name="shareNetwork" size={24} />}
-                title={getString('hub-graph-empty')}
-                desc={getString('hub-graph-empty-desc')}
+                title={getString("hub-graph-empty")}
+                desc={getString("hub-graph-empty-desc")}
               >
                 <Button
                   type="button"
                   variant="solid"
                   size="md"
-                  onClick={() => onSwitchFunc?.('brain')}
+                  onClick={() => onSwitchFunc?.("brain")}
                 >
-                  {getString('hub-graph-empty-cta')}
+                  {getString("hub-graph-empty-cta")}
                 </Button>
               </EmptyState>
             </div>
           )}
           {/* 图例：当前激活图层的边颜色 → 关系类型映射。仅在有数据时显示。 */}
           {!loading && !isEmpty && legendEntries.length > 0 && (
-            <div className="hub-graph-legend" aria-label={getString('hub-graph-legend-title')}>
-              <span className="hub-graph-legend-title">{getString('hub-graph-legend-title')}</span>
+            <div
+              className="hub-graph-legend"
+              aria-label={getString("hub-graph-legend-title")}
+            >
+              <span className="hub-graph-legend-title">
+                {getString("hub-graph-legend-title")}
+              </span>
               <div className="hub-graph-legend-items">
                 {legendEntries.map((e, i) => (
-                  <span className="hub-graph-legend-item" key={`${e.layer}-${e.type}-${i}`}>
+                  <span
+                    className="hub-graph-legend-item"
+                    key={`${e.layer}-${e.type}-${i}`}
+                  >
                     <span
                       className="hub-graph-legend-swatch"
                       style={{
                         borderTopColor: e.color,
-                        borderTopStyle: e.dashed ? 'dashed' : 'solid',
+                        borderTopStyle: e.dashed ? "dashed" : "solid",
                       }}
                     />
                     {e.label}
@@ -524,32 +635,37 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
                   variant="subtle"
                   size="compact"
                   onClick={() => {
-                    void navigator.clipboard.writeText(selectedNode.label).then(() => {
-                      toast.success(getString('research-copy-success'));
-                    }).catch(() => {
-                      toast.error(getString('hub-flow-failed'));
-                    });
+                    void navigator.clipboard
+                      .writeText(selectedNode.label)
+                      .then(() => {
+                        toast.success(getString("research-copy-success"));
+                      })
+                      .catch(() => {
+                        toast.error(getString("hub-flow-failed"));
+                      });
                   }}
                 >
                   <Icon name="copy" size={14} />
-                  {getString('hub-flow-copy')}
+                  {getString("hub-flow-copy")}
                 </Button>
-                {selectedNode.layer === 'concept' && (
+                {selectedNode.layer === "concept" && (
                   <Button
                     variant="subtle"
                     size="compact"
-                    onClick={() => setActiveLayers(prev => new Set(prev).add('paper'))}
+                    onClick={() =>
+                      setActiveLayers((prev) => new Set(prev).add("paper"))
+                    }
                   >
                     <Icon name="fileText" size={14} />
-                    {getString('hub-flow-related-papers')}
+                    {getString("hub-flow-related-papers")}
                   </Button>
                 )}
                 <Button
                   variant="subtle"
                   size="icon"
                   onClick={handleMenuOpen}
-                  aria-label={getString('hub-flow-more')}
-                  title={getString('hub-flow-more')}
+                  aria-label={getString("hub-flow-more")}
+                  title={getString("hub-flow-more")}
                 >
                   <Icon name="moreHorizontal" size={14} />
                 </Button>
@@ -563,19 +679,30 @@ export function GraphPane({ onSwitchFunc, isActive = true }: Props): React.React
               </>
             )
           }
-          empty={<p className="hub-graph-detail-pending">{getString('hub-graph-detail-pending')}</p>}
+          empty={
+            <p className="hub-graph-detail-pending">
+              {getString("hub-graph-detail-pending")}
+            </p>
+          }
         >
           {selectedNode && (
             <>
               <div className="hub-graph-detail-header">
-                <span className="hub-graph-detail-label">{selectedNode.label}</span>
+                <span className="hub-graph-detail-label">
+                  {selectedNode.label}
+                </span>
                 <span className="hub-graph-detail-layer">
-                  {getString('hub-graph-layer-' + (selectedNode.layer || 'concept'))}
+                  {getString(
+                    "hub-graph-layer-" + (selectedNode.layer || "concept"),
+                  )}
                 </span>
               </div>
               <div className="hub-graph-detail-meta">
                 {selectedNode.confidence != null && (
-                  <span>{getString('hub-graph-detail-confidence')}: {Math.round(selectedNode.confidence * 100)}%</span>
+                  <span>
+                    {getString("hub-graph-detail-confidence")}:{" "}
+                    {Math.round(selectedNode.confidence * 100)}%
+                  </span>
                 )}
                 {selectedNode.year != null && <span>{selectedNode.year}</span>}
               </div>

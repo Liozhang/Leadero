@@ -8,7 +8,7 @@
  * up (mirroring what initialize() does, minus the Zotero IO).
  */
 import { describe, it, expect, beforeEach } from "vitest";
-// @ts-ignore — Zotero is a global in the plugin runtime; stub it for unit tests.
+// @ts-expect-error — Zotero is a global in the plugin runtime; stub it for unit tests.
 globalThis.Zotero = { debug: () => {} } as any;
 
 import { AICacheManager } from "../../../src/core/cache/AICache";

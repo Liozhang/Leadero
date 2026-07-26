@@ -12,7 +12,13 @@
 const fs = require("fs");
 const path = require("path");
 
-const katexDistDir = path.join(__dirname, "..", "node_modules", "katex", "dist");
+const katexDistDir = path.join(
+  __dirname,
+  "..",
+  "node_modules",
+  "katex",
+  "dist",
+);
 const outDir = path.join(__dirname, "..", "addon", "content", "css");
 
 const cssPath = path.join(katexDistDir, "katex.min.css");
@@ -25,7 +31,7 @@ try {
   let css = fs.readFileSync(cssPath, "utf8");
 
   // Match url(fonts/XXX.woff2) — capture the filename
-  const woff2Regex = /url\(fonts\/([A-Za-z0-9_\-]+\.woff2)\)/g;
+  const woff2Regex = /url\(fonts\/([A-Za-z0-9_-]+\.woff2)\)/g;
   let replacements = 0;
   let totalBytes = 0;
 
@@ -48,7 +54,9 @@ try {
 
   const cssKb = (Buffer.byteLength(css, "utf8") / 1024).toFixed(1);
   const fontKb = (totalBytes / 1024).toFixed(1);
-  console.log(`  ✓ katex-bundled.css built (${cssKb} KB, ${replacements} fonts embedded, ${fontKb} KB raw)`);
+  console.log(
+    `  ✓ katex-bundled.css built (${cssKb} KB, ${replacements} fonts embedded, ${fontKb} KB raw)`,
+  );
 } catch (e) {
   console.error("  ✗ Failed to build katex-bundled.css:", e.message);
   process.exit(1);

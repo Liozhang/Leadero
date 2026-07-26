@@ -46,7 +46,7 @@ class ContextBudgetManager {
   allocateBudget(
     contextWindow: number,
     historyTokenEstimate: number,
-    itemCount: number,
+    _itemCount: number,
   ): BudgetAllocation {
     const systemPrompt = SYSTEM_PROMPT_RESERVE;
     const outputReserve = OUTPUT_RESERVE;
@@ -58,7 +58,7 @@ class ContextBudgetManager {
 
   /**
    * Resolve a single item's context within a token budget.
-   * Checks AICache for MinerU markdown first, falls back to Zotero fulltext.
+   * Checks AICache for OpenDataLoader PDF markdown first, falls back to Zotero fulltext.
    */
   async resolveItemContext(
     itemId: number,
@@ -220,7 +220,28 @@ class ContextBudgetManager {
   }
 
   /**
-   * Get item full text. Priority: MinerU cache → native markdown cache → on-demand native → plain text.
+   * Get OpenDataLoader-generated markdown for an item.
+   * Returns null if ODL is disabled or parsing fails.
+   */
+  private async getOdlMarkdown(itemId: number): Promise<string | null> {
+    try {
+      const { default: AICache, CacheKeys } = await import("../cache/AICache");
+      const { analyzePdf } = await import("../pdf/PdfAnalyzerPipeline");
+
+      const analysis = await analyzePdf(itemId, { source: "opendataloader" });
+      if (analysis.filteredMarkdown && analysis.filteredMarkdown.length > 100) {
+        await AICache.set(CacheKeys.odlMarkdown(itemId), analysis.filteredMarkdown);
+        return analysis.filteredMarkdown;
+      }
+    } catch {
+      // ODL may fail (Java missing, JAR missing, parse error, etc.)
+    }
+
+    return null;
+  }
+
+  /**
+   * Get item full text. Priority: OpenDataLoader PDF cache → native markdown cache → on-demand native → plain text.
    */
   private async getItemFullText(itemId: number): Promise<string | null> {
     try {
@@ -233,9 +254,13 @@ class ContextBudgetManager {
       const attID = getFirstPdfAttachment(itemId);
       if (!attID) return null;
 
-      // 1. MinerU cache (highest quality)
-      const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(itemId));
-      if (mineruMd) return mineruMd;
+      // 1. OpenDataLoader PDF cache (highest quality)
+      const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(itemId));
+      if (odlMd) return odlMd;
+
+      // 1b. On-demand OpenDataLoader generation (fills the ODL cache on miss)
+      const odlGenerated = await this.getOdlMarkdown(itemId);
+      if (odlGenerated) return odlGenerated;
 
       // 2. Native markdown cache
       const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(itemId));

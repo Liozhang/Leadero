@@ -16,8 +16,6 @@ const path = require("path");
 const outDir = path.join(
   __dirname,
   "..",
-  ".scaffold",
-  "build",
   "addon",
   "content",
   "scripts"

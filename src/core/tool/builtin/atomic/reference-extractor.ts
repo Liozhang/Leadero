@@ -50,13 +50,13 @@ const BIBLIOGRAPHY_MARKERS = [
   /^\s*References?\s+\d+\s*$/i,
   /^\s*Bibliography\s+\d+\s*$/i,
   // English — numbered section headers: "6. References", "7 References"
-  /^\s*\d+[\.\s]+\s*References?\s*$/i,
+  /^\s*\d+[.\s]+\s*References?\s*$/i,
   // Chinese
   /^\s*参考文献\s*$/,
   /^\s*引用文献\s*$/,
   /^\s*参考资料\s*$/,
   // Chinese references with section prefix (e.g. 六、参考文献)
-  /^\s*[\d一二三四五六七八九十]+[\.\s、]+?\s*参考文献\s*$/,
+  /^\s*[\d一二三四五六七八九十]+[.\s、]+?\s*参考文献\s*$/,
   // Chinese — with trailing page numbers (PDF artifact)
   /^\s*参考文献\s+\d+\s*$/,
 ];
@@ -66,18 +66,18 @@ const BIBLIOGRAPHY_MARKERS = [
  * Common formats: [1], 1., (1), [Smith2020], etc.
  */
 const REFERENCE_ENTRY_PATTERNS = [
-  /^\s*\[\d+\]/,      // [1], [2], ...
-  /^\s*\d+\.\s/,       // 1. 2. ...
-  /^\s*\(\d+\)\s/,     // (1), (2), ...
+  /^\s*\[\d+\]/, // [1], [2], ...
+  /^\s*\d+\.\s/, // 1. 2. ...
+  /^\s*\(\d+\)\s/, // (1), (2), ...
   /^\s*\[\w+\d{4}\]/, // [Smith2020], [Author2021]
-  /^\s*【\d+】/,       // 【1】, 【2】 — Chinese full-width brackets
-  /^\s*\d+\)\s/,       // 1) 2) — close-paren style
+  /^\s*【\d+】/, // 【1】, 【2】 — Chinese full-width brackets
+  /^\s*\d+\)\s/, // 1) 2) — close-paren style
 ];
 
 /**
  * DOI pattern: 10.prefix/suffix
  */
-const DOI_PATTERN = /10\.\d{4,9}\/[\w\.\-\/\(\)\[\]%]+/gi;
+const DOI_PATTERN = /10\.\d{4,9}\/[\w./()[\]%-]+/gi;
 
 /**
  * Year pattern: 4-digit year in parentheses or after author
@@ -100,8 +100,8 @@ const URL_PATTERN = /https?:\/\/[^\s,;)\]}>]+/gi;
 export function isBibliographyHeader(line: string): boolean {
   let trimmed = line.trim();
   // Strip markdown heading prefix (##, ###, etc.) — renderMarkdown() wraps headings
-  trimmed = trimmed.replace(/^#{1,6}\s+/, '');
-  return BIBLIOGRAPHY_MARKERS.some(p => p.test(trimmed));
+  trimmed = trimmed.replace(/^#{1,6}\s+/, "");
+  return BIBLIOGRAPHY_MARKERS.some((p) => p.test(trimmed));
 }
 
 /**
@@ -109,7 +109,7 @@ export function isBibliographyHeader(line: string): boolean {
  */
 export function isReferenceEntryStart(line: string): boolean {
   const trimmed = line.trim();
-  return REFERENCE_ENTRY_PATTERNS.some(p => p.test(trimmed));
+  return REFERENCE_ENTRY_PATTERNS.some((p) => p.test(trimmed));
 }
 
 /**
@@ -148,7 +148,7 @@ function extractDOI(text: string): string | undefined {
   const match = text.match(DOI_PATTERN);
   if (!match) return undefined;
   // Strip trailing punctuation not part of the DOI
-  const doi = match[0].replace(/[.,;:!?)\]]+$/, '');
+  const doi = match[0].replace(/[.,;:!?)\]]+$/, "");
   return doi || undefined;
 }
 
@@ -167,9 +167,9 @@ function extractArxivId(text: string): string | undefined {
 function extractURL(text: string): string | undefined {
   const match = text.match(URL_PATTERN);
   if (!match) return undefined;
-  const url = match[0].replace(/[.,;:!?)\]]+$/, '');
+  const url = match[0].replace(/[.,;:!?)\]]+$/, "");
   // Skip DOI URLs (already handled by extractDOI)
-  if (url.includes('doi.org/')) return undefined;
+  if (url.includes("doi.org/")) return undefined;
   return url || undefined;
 }
 
@@ -193,10 +193,11 @@ function extractYear(text: string): string | undefined {
  * Handles: [1], 【1】, 1., 1)
  */
 function stripRefNumber(text: string): string {
-  return text.replace(/^\s*\[\d+\]\s*/, "")
-             .replace(/^\s*【\d+】\s*/, "")
-             .replace(/^\s*\d+\.\s*/, "")
-             .replace(/^\s*\d+\)\s*/, "");
+  return text
+    .replace(/^\s*\[\d+\]\s*/, "")
+    .replace(/^\s*【\d+】\s*/, "")
+    .replace(/^\s*\d+\.\s*/, "")
+    .replace(/^\s*\d+\)\s*/, "");
 }
 
 /**
@@ -226,13 +227,15 @@ function extractTitle(text: string): string | undefined {
 
   // Try to extract title between authors and year
   // Pattern: "Author, A., & Author, B. (Year). Title. Source."
-  const titleMatch = cleaned.match(/(?:\(\d{4}\)|\d{4}[\.\s])\.?\s*([^.]+?)\./);
+  const titleMatch = cleaned.match(/(?:\(\d{4}\)|\d{4}[.\s])\.?\s*([^.]+?)\./);
   if (titleMatch) {
     return titleMatch[1].trim();
   }
 
   // Vancouver: "Author AB, Jones CD. Title. Journal. Year;Vol(Issue):Pages."
-  const vancouverTitle = cleaned.match(/\.\s+([^.]+?)\.\s+[A-Z\u4e00-\u9fff][^.,;]+?\.\s*\d{4}\s*;/);
+  const vancouverTitle = cleaned.match(
+    /\.\s+([^.]+?)\.\s+[A-Z\u4e00-\u9fff][^.,;]+?\.\s*\d{4}\s*;/,
+  );
   if (vancouverTitle) {
     return vancouverTitle[1].trim();
   }
@@ -244,7 +247,7 @@ function extractTitle(text: string): string | undefined {
   }
 
   // Or: "Author A, Author B. Year. Title..."
-  const altMatch = cleaned.match(/[\.\s]\s*(\d{4})[\.\s](.+?)(?:\.|$)/);
+  const altMatch = cleaned.match(/[.\s]\s*(\d{4})[.\s](.+?)(?:\.|$)/);
   if (altMatch) {
     return altMatch[2].trim();
   }
@@ -299,7 +302,9 @@ function extractSource(text: string): string | undefined {
   const cjkClass = "[A-Z\u4e00-\u9fff]";
 
   // Pattern 0: Chinese references — "期刊名, 年份" or "期刊名, 年, 卷(期): 页码"
-  const chineseJournal = cleaned.match(/([^,，.]+?)[,，]\s*(?:\d{4}|(?:19|20)\d{2})/);
+  const chineseJournal = cleaned.match(
+    /([^,，.]+?)[,，]\s*(?:\d{4}|(?:19|20)\d{2})/,
+  );
   if (chineseJournal) {
     const source = chineseJournal[1].trim();
     if (source.length > 2 && /[\u4e00-\u9fff]/.test(source)) {
@@ -308,7 +313,9 @@ function extractSource(text: string): string | undefined {
   }
 
   // Pattern 0.5: Vancouver — "Title. Journal. Year;Vol:Pages."
-  const vancouver = cleaned.match(/\.\s+([A-Z\u4e00-\u9fff][^.,;\n]+?)\.\s*\d{4}\s*;/);
+  const vancouver = cleaned.match(
+    /\.\s+([A-Z\u4e00-\u9fff][^.,;\n]+?)\.\s*\d{4}\s*;/,
+  );
   if (vancouver) {
     const source = vancouver[1].trim();
     if (source.length > 3 && !source.includes("http")) {
@@ -317,19 +324,31 @@ function extractSource(text: string): string | undefined {
   }
 
   // Pattern 1: After title — "Author (Year). Title. Journal Name, vol, pp."
-  const afterTitle = cleaned.match(/\(\d{4}\)\.?\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/);
+  const afterTitle = cleaned.match(
+    /\(\d{4}\)\.?\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/,
+  );
   if (afterTitle) {
     const source = afterTitle[1].trim();
-    if (source.length > 5 && !source.includes("http") && !/^[a-z]/.test(source)) {
+    if (
+      source.length > 5 &&
+      !source.includes("http") &&
+      !/^[a-z]/.test(source)
+    ) {
       return source;
     }
   }
 
   // Pattern 2: After year — "Author. Year. Title. Journal, Volume(Issue), Pages."
-  const afterYear = cleaned.match(/\d{4}[\.\s]\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/);
+  const afterYear = cleaned.match(
+    /\d{4}[.\s]\s*[^.]+\.\s*([A-Z][^.]+?)(?:,\s*\d|\.|$)/,
+  );
   if (afterYear) {
     const source = afterYear[1].trim();
-    if (source.length > 5 && !source.includes("http") && !/^[a-z]/.test(source)) {
+    if (
+      source.length > 5 &&
+      !source.includes("http") &&
+      !/^[a-z]/.test(source)
+    ) {
       return source;
     }
   }
@@ -352,7 +371,8 @@ function extractSource(text: string): string | undefined {
 function resplitLongLines(fullText: string): string[] {
   // Split on patterns that typically indicate reference entries or section headers.
   // Insert a newline before each match so they start their own line.
-  const splitPattern = /(?=\s*(?:\[\d+\]|\d+\.\s+\w|\(\d{4}\)\s+\w|【\d+】|\d+\)\s+\w)(?:\s|$))/g;
+  const splitPattern =
+    /(?=\s*(?:\[\d+\]|\d+\.\s+\w|\(\d{4}\)\s+\w|【\d+】|\d+\)\s+\w)(?:\s|$))/g;
   const resplit = fullText.replace(splitPattern, "\n");
   return resplit.split("\n");
 }
@@ -366,7 +386,7 @@ function resplitLongLines(fullText: string): string[] {
  */
 export function extractReferences(
   fullText: string,
-  pageSeparator: string = "\n\n--- PAGE ---\n\n"
+  pageSeparator: string = "\n\n--- PAGE ---\n\n",
 ): ExtractedReference[] {
   let lines = fullText.split("\n");
   let bibStart = findBibliographyStart(lines);
@@ -495,7 +515,7 @@ export function countReferences(fullText: string): number {
  */
 export function scanFullTextSupplementary(
   fullText: string,
-  existingDois?: Set<string>
+  existingDois?: Set<string>,
 ): ExtractedReference[] {
   if (!fullText) return [];
   const knownDois = existingDois || new Set<string>();
@@ -510,7 +530,8 @@ export function scanFullTextSupplementary(
   }
 
   // --- Layer 1: Full-text DOI scan ---
-  const ARXIV_URL_PATTERN = /https?:\/\/arxiv\.org\/abs\/(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
+  const ARXIV_URL_PATTERN =
+    /https?:\/\/arxiv\.org\/abs\/(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     let match: RegExpExecArray | null;
@@ -523,7 +544,10 @@ export function scanFullTextSupplementary(
       knownDois.add(doi.toLowerCase());
       // Find surrounding context (up to 200 chars)
       const start = Math.max(0, i - 2);
-      const contextLines = lines.slice(start, Math.min(i + 3, lines.length)).join(" ").trim();
+      const contextLines = lines
+        .slice(start, Math.min(i + 3, lines.length))
+        .join(" ")
+        .trim();
       results.push({
         text: contextLines,
         doi,
@@ -574,7 +598,12 @@ export function scanFullTextSupplementary(
       if (normArxiv && knownArxivIds.has(normArxiv)) continue;
       if (normArxiv) knownArxivIds.add(normArxiv);
 
-      results.push({ ...ref, context: "mid-section", confidence: 0.85, ...(normArxiv && { arxivId: normArxiv }) });
+      results.push({
+        ...ref,
+        context: "mid-section",
+        confidence: 0.85,
+        ...(normArxiv && { arxivId: normArxiv }),
+      });
     }
   }
 
@@ -585,7 +614,10 @@ export function scanFullTextSupplementary(
  * Extract references from a mid-paper bibliography section.
  * Stops at the next section header or a line that clearly starts a new section.
  */
-function extractMidSectionReferences(lines: string[], startIdx: number): ExtractedReference[] {
+function extractMidSectionReferences(
+  lines: string[],
+  startIdx: number,
+): ExtractedReference[] {
   const refs: ExtractedReference[] = [];
   let currentEntry: string[] = [];
 

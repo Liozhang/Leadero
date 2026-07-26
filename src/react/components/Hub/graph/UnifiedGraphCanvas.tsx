@@ -11,29 +11,29 @@
  * @module react/components/Hub/graph/UnifiedGraphCanvas
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import {
   forceSimulation,
   forceLink,
   forceManyBody,
   forceCenter,
   forceCollide,
-} from 'd3-force';
+} from "d3-force";
 import type {
   Simulation,
   SimulationNodeDatum,
   SimulationLinkDatum,
-} from 'd3-force';
-import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../../graphConstants';
-import { useForceGraphInteraction } from '../../../hooks/useForceGraphInteraction';
-import { getString } from '../../../utils/locale';
-import { formatCount } from '../../../utils/format';
-import type { FluentMessageId } from '../../../../../typings/i10n';
+} from "d3-force";
+import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../../graphConstants";
+import { useForceGraphInteraction } from "../../../hooks/useForceGraphInteraction";
+import { getString } from "../../../utils/locale";
+import { formatCount } from "../../../utils/format";
+import type { FluentMessageId } from "../../../../../typings/i10n";
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
   UnifiedGraphEdge,
-} from './unifiedGraphTypes';
+} from "./unifiedGraphTypes";
 import {
   getNodeShape,
   getNodeColorVar,
@@ -42,7 +42,7 @@ import {
   getEdgeColorVar,
   isEdgeDashed,
   getEdgeStrokeWidth,
-} from './nodeRender';
+} from "./nodeRender";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -73,8 +73,6 @@ const RECT_HEIGHT_FACTOR = 1.4;
 const HOVER_RING_STROKE_WIDTH = 2;
 const HOVER_RING_STROKE_OPACITY = 0.35;
 const NODE_HOVER_STROKE_WIDTH = 2.5;
-const EDGE_STROKE_NORMAL = 1.5;
-const EDGE_STROKE_LIT = 2.5;
 const EDGE_OPACITY_FILTER_DIM = 0.08;
 const EDGE_OPACITY_HOVER_DIM = 0.15;
 const EDGE_OPACITY_NORMAL = 0.8;
@@ -90,24 +88,29 @@ const EMPTY_NUM_SET: Set<number> = new Set();
 /** Tooltip 副信息：按 layer 选有代表性的属性展示 */
 function tooltipSubtitle(node: UnifiedGraphNode): string {
   switch (node.layer) {
-    case 'concept': {
+    case "concept": {
       const parts: string[] = [];
       if (node.knowledgeType) parts.push(node.knowledgeType);
       if (node.level) parts.push(`L${node.level}`);
-      if (node.confidence != null) parts.push(`${Math.round(node.confidence * 100)}%`);
-      return parts.join(' · ');
+      if (node.confidence != null)
+        parts.push(`${Math.round(node.confidence * 100)}%`);
+      return parts.join(" · ");
     }
-    case 'paper': {
+    case "paper": {
       const parts: string[] = [];
       if (node.year) parts.push(String(node.year));
-      if (node.citationCount != null) parts.push(`${getString('recommend-category-citations')} ${formatCount(node.citationCount)}`);
-      return parts.join(' · ');
+      if (node.citationCount != null)
+        parts.push(
+          `${getString("recommend-category-citations")} ${formatCount(node.citationCount)}`,
+        );
+      return parts.join(" · ");
     }
-    case 'cross': {
+    case "cross": {
       const parts: string[] = [];
       if (node.entityType) parts.push(node.entityType);
-      if (node.confidence != null) parts.push(`${Math.round(node.confidence * 100)}%`);
-      return parts.join(' · ');
+      if (node.confidence != null)
+        parts.push(`${Math.round(node.confidence * 100)}%`);
+      return parts.join(" · ");
     }
   }
 }
@@ -126,13 +129,21 @@ interface Props {
   dimmedEdgeIndices?: Set<number>;
 }
 
-export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimmedNodeIds, dimmedEdgeIndices }: Props): React.ReactElement {
+export default function UnifiedGraphCanvas({
+  data,
+  selectedId,
+  onNodeClick,
+  dimmedNodeIds,
+  dimmedEdgeIndices,
+}: Props): React.ReactElement {
   const { nodes, edges } = data;
   // 缺省复用空 Set，has() 恒为 false（无过滤）
   const nodeDimIds = dimmedNodeIds ?? EMPTY_STR_SET;
   const edgeDimIdx = dimmedEdgeIndices ?? EMPTY_NUM_SET;
 
-  const simRef = useRef<Simulation<UnifiedSimNode, UnifiedSimEdge> | null>(null);
+  const simRef = useRef<Simulation<UnifiedSimNode, UnifiedSimEdge> | null>(
+    null,
+  );
   const nodesRef = useRef<UnifiedSimNode[]>([]);
   const linksRef = useRef<UnifiedSimEdge[]>([]);
 
@@ -140,32 +151,49 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
   const [tick, setTick] = useState(0);
 
   const {
-    containerRef, svgRef, sizeRef,
-    transform, setTransform, size,
-    hovered, setHovered, dragging,
-    handleBgDown, handleNodeDown, handleMouseMove, handleMouseUp,
+    containerRef,
+    svgRef,
+    sizeRef,
+    transform,
+    setTransform,
+    size,
+    hovered,
+    setHovered,
+    dragging,
+    handleBgDown,
+    handleNodeDown,
+    handleMouseMove,
+    handleMouseUp,
     handleNodeClick,
-    zoomBy, scheduleRender,
-    neighborIds, hoveredNode, tooltipPos,
+    zoomBy,
+    scheduleRender,
+    neighborIds,
+    hoveredNode,
+    tooltipPos,
   } = useForceGraphInteraction<UnifiedSimNode, UnifiedSimEdge, string>({
-    simRef, nodesRef, linksRef,
-    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
-    onSimulationTick: () => setTick(t => t + 1),
-    onDragTick: () => setTick(t => t + 1),
+    simRef,
+    nodesRef,
+    linksRef,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    onSimulationTick: () => setTick((t) => t + 1),
+    onDragTick: () => setTick((t) => t + 1),
     // 仅当上层提供回调时启用点击（hook 内部 drag-vs-click 消歧 + 250ms 延迟）。
     // 把 id 映射回 UnifiedGraphNode，让上层直接拿节点数据。
-    onNodeClick: onNodeClick ? (id) => {
-      const sn = nodesRef.current.find(n => n.id === id);
-      if (sn) onNodeClick(sn.data);
-    } : undefined,
+    onNodeClick: onNodeClick
+      ? (id) => {
+          const sn = nodesRef.current.find((n) => n.id === id);
+          if (sn) onNodeClick(sn.data);
+        }
+      : undefined,
   });
 
   // ── Simulation ──
   useEffect(() => {
     simRef.current?.stop();
 
-    const sn: UnifiedSimNode[] = nodes.map(n => ({ id: n.id, data: n }));
-    const sl: UnifiedSimEdge[] = edges.map(e => ({
+    const sn: UnifiedSimNode[] = nodes.map((n) => ({ id: n.id, data: n }));
+    const sl: UnifiedSimEdge[] = edges.map((e) => ({
       source: e.source,
       target: e.target,
       data: e,
@@ -175,16 +203,31 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
 
     // collide radius：每节点独立半径 + padding，避免大小不一的节点碰撞
     const sim = forceSimulation<UnifiedSimNode>(sn)
-      .force('link', forceLink<UnifiedSimNode, UnifiedSimEdge>(sl).id(d => d.id).distance(LINK_DIST))
-      .force('charge', forceManyBody().strength(CHARGE))
-      .force('center', forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2))
-      .force('collide', forceCollide<UnifiedSimNode>().radius(d => getNodeCollideRadius(d.data)))
+      .force(
+        "link",
+        forceLink<UnifiedSimNode, UnifiedSimEdge>(sl)
+          .id((d) => d.id)
+          .distance(LINK_DIST),
+      )
+      .force("charge", forceManyBody().strength(CHARGE))
+      .force(
+        "center",
+        forceCenter(sizeRef.current.w / 2, sizeRef.current.h / 2),
+      )
+      .force(
+        "collide",
+        forceCollide<UnifiedSimNode>().radius((d) =>
+          getNodeCollideRadius(d.data),
+        ),
+      )
       .alphaDecay(0.02)
-      .on('tick', scheduleRender);
+      .on("tick", scheduleRender);
 
     simRef.current = sim;
     setTransform({ x: 0, y: 0, k: 1 });
-    return () => { sim.stop(); };
+    return () => {
+      sim.stop();
+    };
     // deps: nodes/edges — force simulation restart triggers on topology change
   }, [nodes, edges, sizeRef, setTransform, scheduleRender]);
 
@@ -203,9 +246,40 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
       onMouseLeave={handleMouseUp}
     >
       <div className="hub-graph-zoom">
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-in')} title={getString('hub-graph-zoom-in')} disabled={transform.k >= MAX_ZOOM - 0.01} onClick={() => zoomBy(1.2)}>+</button>
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-out')} title={getString('hub-graph-zoom-out')} disabled={transform.k <= MIN_ZOOM + 0.01} onClick={() => zoomBy(1 / 1.2)}>{'−'}</button>
-        <button type="button" className="hub-graph-zoom-btn" aria-label={getString('hub-graph-zoom-reset')} title={getString('hub-graph-zoom-reset')} disabled={Math.abs(transform.k - 1) < 0.01 && transform.x === 0 && transform.y === 0} onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <button
+          type="button"
+          className="hub-graph-zoom-btn"
+          aria-label={getString("hub-graph-zoom-in")}
+          title={getString("hub-graph-zoom-in")}
+          disabled={transform.k >= MAX_ZOOM - 0.01}
+          onClick={() => zoomBy(1.2)}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          className="hub-graph-zoom-btn"
+          aria-label={getString("hub-graph-zoom-out")}
+          title={getString("hub-graph-zoom-out")}
+          disabled={transform.k <= MIN_ZOOM + 0.01}
+          onClick={() => zoomBy(1 / 1.2)}
+        >
+          {"−"}
+        </button>
+        <button
+          type="button"
+          className="hub-graph-zoom-btn"
+          aria-label={getString("hub-graph-zoom-reset")}
+          title={getString("hub-graph-zoom-reset")}
+          disabled={
+            Math.abs(transform.k - 1) < 0.01 &&
+            transform.x === 0 &&
+            transform.y === 0
+          }
+          onClick={() => setTransform({ x: 0, y: 0, k: 1 })}
+        >
+          1:1
+        </button>
       </div>
 
       <svg
@@ -215,15 +289,31 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
         height={size.h}
         onMouseDown={handleBgDown}
         role="img"
-        aria-label={getString('hub-graph-layers')}
+        aria-label={getString("hub-graph-layers")}
       >
         {/* 有向边箭头（paper cites/cited-by）：fill 用 var()，Gecko 解析（同 GlobeSpinner）。
             id 加 hub- 前缀，避免与 Brain pane 内 ForceGraph 的 arrow-* 同文档冲突。 */}
         <defs>
-          <marker id="hub-arrow-cites" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <marker
+            id="hub-arrow-cites"
+            viewBox="0 0 10 10"
+            refX="10"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
             <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
           </marker>
-          <marker id="hub-arrow-cited-by" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <marker
+            id="hub-arrow-cited-by"
+            viewBox="0 0 10 10"
+            refX="10"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
             <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
           </marker>
         </defs>
@@ -232,21 +322,27 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
           {sl.map((link, i) => {
             const s = link.source as UnifiedSimNode;
             const t = link.target as UnifiedSimNode;
-            if (s.x == null || s.y == null || t.x == null || t.y == null) return null;
+            if (s.x == null || s.y == null || t.x == null || t.y == null)
+              return null;
             const color = getEdgeColorVar(link.data);
             const dashed = isEdgeDashed(link.data);
             const edgeWidth = getEdgeStrokeWidth(link.data);
-            const lit = hovered !== null && (s.id === hovered || t.id === hovered);
+            const lit =
+              hovered !== null && (s.id === hovered || t.id === hovered);
             const hoverDim = hovered !== null && !lit;
             const filterDim = edgeDimIdx.has(i);
             const directed = link.data.directed === true;
             // directed 边端点缩短到节点边缘：让箭头露出不被节点遮挡。
             // undirected 边保持贯穿（端点在节点中心，无箭头不影响视觉）。
-            let x1 = s.x, y1 = s.y, x2 = t.x, y2 = t.y;
+            let x1 = s.x,
+              y1 = s.y,
+              x2 = t.x,
+              y2 = t.y;
             if (directed) {
               const r1 = getNodeRadius(s.data);
               const r2 = getNodeRadius(t.data);
-              const dx = t.x - s.x, dy = t.y - s.y;
+              const dx = t.x - s.x,
+                dy = t.y - s.y;
               const dist = Math.hypot(dx, dy) || 1;
               x1 = s.x + (dx / dist) * r1;
               y1 = s.y + (dy / dist) * r1;
@@ -254,19 +350,31 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
               y2 = t.y - (dy / dist) * r2;
             }
             return (
-              <line key={`e${i}`}
-                x1={x1} y1={y1} x2={x2} y2={y2}
+              <line
+                key={`e${i}`}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
                 stroke={color}
                 strokeWidth={lit ? edgeWidth * 1.7 : edgeWidth}
-                strokeDasharray={dashed ? '6,3' : undefined}
-                strokeOpacity={filterDim ? EDGE_OPACITY_FILTER_DIM : hoverDim ? EDGE_OPACITY_HOVER_DIM : EDGE_OPACITY_NORMAL}
-                markerEnd={directed ? `url(#hub-arrow-${link.data.type})` : undefined}
+                strokeDasharray={dashed ? "6,3" : undefined}
+                strokeOpacity={
+                  filterDim
+                    ? EDGE_OPACITY_FILTER_DIM
+                    : hoverDim
+                      ? EDGE_OPACITY_HOVER_DIM
+                      : EDGE_OPACITY_NORMAL
+                }
+                markerEnd={
+                  directed ? `url(#hub-arrow-${link.data.type})` : undefined
+                }
               />
             );
           })}
 
           {/* Nodes */}
-          {sn.map(node => {
+          {sn.map((node) => {
             if (node.x == null || node.y == null) return null;
             const r = getNodeRadius(node.data);
             const shape = getNodeShape(node.data.layer);
@@ -281,63 +389,103 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
             const filterDim = nodeDimIds.has(node.id);
             // 三档：filterDim(0.08) > hoverDim(0.25) > 正常(1)；过滤优先级最高，
             // 被过滤节点即使被 hover 也保持淡（hover ring 仍显示以供定位点击）。
-            const fillOpacity = filterDim ? NODE_FILL_FILTER_DIM : hoverDim ? NODE_FILL_HOVER_DIM : 1;
+            const fillOpacity = filterDim
+              ? NODE_FILL_FILTER_DIM
+              : hoverDim
+                ? NODE_FILL_HOVER_DIM
+                : 1;
             return (
-              <g key={`n${node.id}`} transform={`translate(${node.x},${node.y})`}
+              <g
+                key={`n${node.id}`}
+                transform={`translate(${node.x},${node.y})`}
                 tabIndex={0}
                 role="button"
                 aria-label={node.data.label}
-                onMouseDown={e => handleNodeDown(e, node.id)}
-                onClick={e => handleNodeClick(e, node.id)}
+                onMouseDown={(e) => handleNodeDown(e, node.id)}
+                onClick={(e) => handleNodeClick(e, node.id)}
                 onMouseEnter={() => setHovered(node.id)}
                 onMouseLeave={() => setHovered(null)}
                 onFocus={() => setHovered(node.id)}
                 onBlur={() => setHovered(null)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     // Keyboard activation: skip drag-vs-click disambiguation,
                     // call onNodeClick directly (not hook's handleNodeClick
                     // which expects a real MouseEvent for dx/dy check).
                     if (onNodeClick) {
-                      const sn = nodesRef.current.find(n => n.id === node.id);
+                      const sn = nodesRef.current.find((n) => n.id === node.id);
                       if (sn) onNodeClick(sn.data);
                     }
                   }
                 }}
-                style={{ cursor: dragging === node.id ? 'grabbing' : 'grab' }}
+                style={{ cursor: dragging === node.id ? "grabbing" : "grab" }}
               >
                 {/* Hover ring */}
                 {isHov && (
-                  <circle r={r + HOVER_RING_GAP} fill="none"
-                    style={{ stroke: color, strokeWidth: HOVER_RING_STROKE_WIDTH, strokeOpacity: HOVER_RING_STROKE_OPACITY }} />
+                  <circle
+                    r={r + HOVER_RING_GAP}
+                    fill="none"
+                    style={{
+                      stroke: color,
+                      strokeWidth: HOVER_RING_STROKE_WIDTH,
+                      strokeOpacity: HOVER_RING_STROKE_OPACITY,
+                    }}
+                  />
                 )}
                 {/* Node body — 按 layer 选形状 */}
-                {shape === 'circle' && (
-                  <circle r={r}
+                {shape === "circle" && (
+                  <circle
+                    r={r}
                     fill={color}
                     fillOpacity={fillOpacity}
-                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
+                    style={
+                      isHov
+                        ? {
+                            stroke: "var(--accent-blue)",
+                            strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                          }
+                        : undefined
+                    }
                   />
                 )}
-                {shape === 'rect' && (
+                {shape === "rect" && (
                   <rect
-                    x={-r} y={-r * RECT_HEIGHT_FACTOR / 2}
-                    width={r * 2} height={r * RECT_HEIGHT_FACTOR}
-                    rx={4} ry={4}
+                    x={-r}
+                    y={(-r * RECT_HEIGHT_FACTOR) / 2}
+                    width={r * 2}
+                    height={r * RECT_HEIGHT_FACTOR}
+                    rx={4}
+                    ry={4}
                     fill={color}
                     fillOpacity={fillOpacity}
-                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
+                    style={
+                      isHov
+                        ? {
+                            stroke: "var(--accent-blue)",
+                            strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                          }
+                        : undefined
+                    }
                   />
                 )}
-                {shape === 'diamond' && (
+                {shape === "diamond" && (
                   <rect
-                    x={-r} y={-r}
-                    width={r * 2} height={r * 2}
+                    x={-r}
+                    y={-r}
+                    width={r * 2}
+                    height={r * 2}
                     transform="rotate(45)"
                     fill={color}
                     fillOpacity={fillOpacity}
-                    style={isHov ? { stroke: 'var(--accent-blue)', strokeWidth: NODE_HOVER_STROKE_WIDTH } : undefined}
+                    style={
+                      isHov
+                        ? {
+                            stroke: "var(--accent-blue)",
+                            strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                          }
+                        : undefined
+                    }
                   />
                 )}
                 {/* 持久文字标签：仅 hover/选中节点显示，避免全图标签重叠。
@@ -360,16 +508,26 @@ export default function UnifiedGraphCanvas({ data, selectedId, onNodeClick, dimm
 
       {/* Tooltip */}
       {hoveredNode && (
-        <div className="hub-graph-tooltip"
+        <div
+          className="hub-graph-tooltip"
           style={{
             left: Math.min(tooltipPos.x + TOOLTIP_OFFSET_X, size.w - 270),
-            top: Math.min(Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4), size.h - 60),
+            top: Math.min(
+              Math.max(tooltipPos.y + TOOLTIP_OFFSET_Y, 4),
+              size.h - 60,
+            ),
           }}
         >
-          <div className="hub-graph-tooltip-title">{hoveredNode.data.label}</div>
+          <div className="hub-graph-tooltip-title">
+            {hoveredNode.data.label}
+          </div>
           <div className="hub-graph-tooltip-meta">
-            {getString(`hub-graph-layer-${hoveredNode.data.layer}` as FluentMessageId)}
-            {tooltipSubtitle(hoveredNode.data) && <> &middot; {tooltipSubtitle(hoveredNode.data)}</>}
+            {getString(
+              `hub-graph-layer-${hoveredNode.data.layer}` as FluentMessageId,
+            )}
+            {tooltipSubtitle(hoveredNode.data) && (
+              <> &middot; {tooltipSubtitle(hoveredNode.data)}</>
+            )}
           </div>
         </div>
       )}

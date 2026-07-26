@@ -13,6 +13,7 @@
 
 import { analyzePdf } from "../../../pdf/PdfAnalyzerPipeline";
 import type { AnalyzeOptions } from "../../../pdf/PdfIR";
+import { getPref } from "../../../../utils/prefs";
 
 export interface BodyTextResult {
   success: boolean;
@@ -52,8 +53,10 @@ export async function extractPdfBodyText(
   maxPages?: number,
 ): Promise<BodyTextResult> {
   try {
+    const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
     const options: AnalyzeOptions = {
       maxPages,
+      source: useOdl ? "opendataloader" : "pdfjs",
     };
 
     const analysis = await analyzePdf(itemId, options);

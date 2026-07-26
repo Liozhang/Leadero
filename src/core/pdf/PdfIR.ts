@@ -117,6 +117,8 @@ export interface PdfChartArea {
   hasAxes: boolean;
   hasLegend: boolean;
   confidence: number;
+  /** Embedded base64 image data URI (from OpenDataLoader JSON `image.data`) */
+  imageDataUri?: string;
 }
 
 // ─── Formula ─────────────────────────────────────────────────────────
@@ -133,7 +135,11 @@ export interface PdfFormula {
 
 // ─── Header / footer / page-number ───────────────────────────────────
 
-export type RepeatedRegionType = "header" | "footer" | "page-number" | "running-head";
+export type RepeatedRegionType =
+  | "header"
+  | "footer"
+  | "page-number"
+  | "running-head";
 
 export interface RepeatedElement {
   text: string;
@@ -178,7 +184,7 @@ export interface PdfPageAnalysis {
 // ─── Document-level analysis result ──────────────────────────────────
 
 export interface PdfDocumentAnalysis {
-  source: "tier1-pdfjs" | "tier2-mineru";
+  source: "tier1-pdfjs" | "tier2-opendataloader-pdf";
   totalPages: number;
   pages: PdfPageAnalysis[];
 
@@ -221,4 +227,6 @@ export interface AnalyzeOptions {
   preserveRawItems?: boolean;
   /** Abort signal for cancellation */
   signal?: AbortSignal;
+  /** Choose the PDF analysis backend. Defaults to pdf.js. */
+  source?: "pdfjs" | "opendataloader";
 }

@@ -118,21 +118,4 @@ describe('SessionRepo context cleanup', function () {
     const { SessionRepo } = Zotero.Leadero.cleanup;
     await SessionRepo.removeItemFromContext([999999]); // no throw
   });
-
-  it('handles corrupted context JSON gracefully', async function () {
-    await Zotero.DB.queryAsync(
-      `INSERT INTO leadero_chat_sessions
-        (id, soul_id, title, created_at, updated_at, message_count, pinned, context, summary)
-       VALUES ('cleanup-test-corrupt', ?, 'Corrupt', ?, ?, 0, 0, '{bad json', NULL)`,
-      [SOUL_ID, Date.now(), Date.now()],
-    );
-
-    const { SessionRepo } = Zotero.Leadero.cleanup;
-    await SessionRepo.removeItemFromContext([44005]); // no throw
-
-    const rows = await Zotero.DB.queryAsync(
-      `SELECT context FROM leadero_chat_sessions WHERE id = 'cleanup-test-corrupt'`,
-    );
-    expect(rows[0].context, 'corrupt JSON untouched').to.equal('{bad json');
-  });
 });

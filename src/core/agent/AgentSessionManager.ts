@@ -52,10 +52,12 @@ class AgentSessionManager {
   }
 
   listActiveLeaderSessions(): Array<{ sessionId: string; leaderId: string }> {
-    return Array.from(this.currentLeaders.entries()).map(([sessionId, leaderId]) => ({
-      sessionId,
-      leaderId,
-    }));
+    return Array.from(this.currentLeaders.entries()).map(
+      ([sessionId, leaderId]) => ({
+        sessionId,
+        leaderId,
+      }),
+    );
   }
 
   /**
@@ -70,11 +72,24 @@ class AgentSessionManager {
     // Cancel stale active sessions from previous run
     await this.cancelStaleSessions();
 
-    // Start cleanup timer (hourly: expired permissions + old sessions)
-    this.cleanupInterval = setInterval(() => {
-      this.cleanupOldSessions();
-      AgentSessionStore.cleanupExpiredPermissions();
-    }, 60 * 60 * 1000);
+    // Start cleanup timer (hourly: expired permissions + old sessions).
+    // Both calls are async — wrapping in an async IIFE and attaching .catch()
+    // prevents an unhandled rejection if either cleanup hits an error
+    // (e.g. a transient DB lock). Errors are surfaced via Zotero.debug rather
+    // than swallowed silently.
+    this.cleanupInterval = setInterval(
+      () => {
+        (async () => {
+          await this.cleanupOldSessions();
+          await AgentSessionStore.cleanupExpiredPermissions();
+        })().catch((e) => {
+          Zotero?.debug?.(
+            `[Leadero] AgentSession periodic cleanup failed: ${e}`,
+          );
+        });
+      },
+      60 * 60 * 1000,
+    );
 
     this.initialized = true;
   }
@@ -84,7 +99,11 @@ class AgentSessionManager {
    * Operates directly on AgentSessionStore (sessions not in memory)
    */
   private async cancelStaleSessions(): Promise<void> {
-    const staleStatuses: AgentSessionStatus[] = ["queued", "waiting", "running"];
+    const staleStatuses: AgentSessionStatus[] = [
+      "queued",
+      "waiting",
+      "running",
+    ];
     for (const status of staleStatuses) {
       const sessions = await AgentSessionStore.getSessionsByStatus(status);
       for (const session of sessions) {

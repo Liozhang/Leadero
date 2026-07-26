@@ -7,69 +7,76 @@
 
 // chai 由 scaffold 自动加载（window.expect / window.assert / window.chai）
 const expect = window.expect;
-const assert = window.assert;
 // debug 输出到 scaffold 控制台（reporter 内置）
 const debug = window.debug;
 
-
-describe('Leadero addon 全局状态', function () {
+describe("Leadero addon 全局状态", function () {
   this.timeout(30000);
 
-  it('Zotero.Leadero 已加载', function () {
-    expect(Zotero.Leadero, 'Zotero.Leadero 应存在').to.exist;
+  it("Zotero.Leadero 已加载", function () {
+    expect(Zotero.Leadero, "Zotero.Leadero 应存在").to.exist;
   });
 
-  it('addon 已标记 initialized', function () {
-    expect(Zotero.Leadero?.data?.initialized, 'data.initialized 应为 true').to.equal(true);
+  it("addon 已标记 initialized", function () {
+    expect(
+      Zotero.Leadero?.data?.initialized,
+      "data.initialized 应为 true",
+    ).to.equal(true);
   });
 
-  it('addon.data.locale.current 已初始化', function () {
-    expect(Zotero.Leadero?.data?.locale?.current, 'locale.current 应存在').to.exist;
+  it("addon.data.locale.current 已初始化", function () {
+    expect(Zotero.Leadero?.data?.locale?.current, "locale.current 应存在").to
+      .exist;
   });
 });
 
-
-describe('cacheSnapshot 完整性', function () {
+describe("cacheSnapshot 完整性", function () {
   this.timeout(30000);
 
-  it('cacheSnapshot 已预热', function () {
+  it("cacheSnapshot 已预热", function () {
     const s = Zotero.Leadero?.data?.locale?.cacheSnapshot;
-    expect(s, 'cacheSnapshot 应存在（hooks.onStartup 应已预热）').to.exist;
+    expect(s, "cacheSnapshot 应存在（hooks.onStartup 应已预热）").to.exist;
   });
 
-  it('cacheSnapshot 含 ≥2000 个 key', function () {
+  it("cacheSnapshot 含 ≥2000 个 key", function () {
     const s = Zotero.Leadero?.data?.locale?.cacheSnapshot || {};
     const keys = Object.keys(s);
-    expect(keys.length, `实际 ${keys.length} 个 key，预期 ≥2000`).to.be.at.least(2000);
+    expect(
+      keys.length,
+      `实际 ${keys.length} 个 key，预期 ≥2000`,
+    ).to.be.at.least(2000);
   });
 
-  it('cacheSnapshot 含真实翻译（非 key 本身）', function () {
+  it("cacheSnapshot 含真实翻译（非 key 本身）", function () {
     const s = Zotero.Leadero?.data?.locale?.cacheSnapshot || {};
-    const samples = ['brain-dash-title', 'common-loading', 'research-dash-title'];
+    const samples = [
+      "brain-dash-title",
+      "common-loading",
+      "research-dash-title",
+    ];
     for (const key of samples) {
-      expect(s[key], `${key} 应有翻译值`).to.be.a('string');
+      expect(s[key], `${key} 应有翻译值`).to.be.a("string");
       expect(s[key], `${key} 不应等于 key 本身（裸露）`).to.not.equal(key);
       expect(s[key].length, `${key} 翻译值不应为空`).to.be.greaterThan(0);
     }
   });
 });
 
-
-describe('Localization 实例直接调用', function () {
+describe("Localization 实例直接调用", function () {
   this.timeout(30000);
 
-  it('formatMessagesSync 能解析单个 key', function () {
+  it("formatMessagesSync 能解析单个 key", function () {
     const l10n = Zotero.Leadero?.data?.locale?.current;
-    const msgs = l10n.formatMessagesSync([{ id: 'leadero-brain-dash-title' }]);
-    expect(msgs[0]?.value, '应返回 brain-dash-title 的翻译').to.be.a('string');
-    expect(msgs[0]?.value).to.not.equal('leadero-brain-dash-title');
+    const msgs = l10n.formatMessagesSync([{ id: "leadero-brain-dash-title" }]);
+    expect(msgs[0]?.value, "应返回 brain-dash-title 的翻译").to.be.a("string");
+    expect(msgs[0]?.value).to.not.equal("leadero-brain-dash-title");
   });
 
-  it('formatMessagesSync 批量解析 2290 个 key 性能 < 2s', function () {
+  it("formatMessagesSync 批量解析 2290 个 key 性能 < 2s", function () {
     const l10n = Zotero.Leadero?.data?.locale?.current;
     const s = Zotero.Leadero?.data?.locale?.cacheSnapshot || {};
     const keys = Object.keys(s);
-    const ids = keys.map(k => ({ id: `leadero-${k}` }));
+    const ids = keys.map((k) => ({ id: `leadero-${k}` }));
     const start = Date.now();
     const msgs = l10n.formatMessagesSync(ids);
     const elapsed = Date.now() - start;
@@ -79,11 +86,10 @@ describe('Localization 实例直接调用', function () {
   });
 });
 
-
-describe('SpiderMonkey 类字段初始化验证', function () {
+describe("SpiderMonkey 类字段初始化验证", function () {
   this.timeout(30000);
 
-  it('SpiderMonkey 类字段初始化验证', function () {
+  it("SpiderMonkey 类字段初始化验证", function () {
     // 验证 Zotero SpiderMonkey 是否支持 ES2022 类字段
     class MockBase {
       destroyed = false;
@@ -91,7 +97,9 @@ describe('SpiderMonkey 类字段初始化验证', function () {
       progressThrottleTimer = null;
     }
     class MockChild extends MockBase {
-      constructor() { super(); }
+      constructor() {
+        super();
+      }
     }
     const inst = new MockChild();
     const diag = {
@@ -100,8 +108,10 @@ describe('SpiderMonkey 类字段初始化验证', function () {
       progressThrottleTimer: inst.progressThrottleTimer,
       ownKeys: Object.keys(inst),
     };
-    debug('MockChild 字段初始化: ' + JSON.stringify(diag));
-    expect(inst.destroyed, 'MockChild.destroyed 应为 false（类字段应正确初始化）').to.equal(false);
+    debug("MockChild 字段初始化: " + JSON.stringify(diag));
+    expect(
+      inst.destroyed,
+      "MockChild.destroyed 应为 false（类字段应正确初始化）",
+    ).to.equal(false);
   });
 });
-

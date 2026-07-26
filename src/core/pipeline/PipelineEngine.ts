@@ -446,7 +446,11 @@ class PipelineEngine {
         error: isCancelled ? undefined : errorMsg,
         updatedAt: Date.now(),
       });
-      if (queueId) failQueue(queueId, isCancelled ? "Paused — resumable" : "Resumed pipeline failed");
+      if (queueId)
+        failQueue(
+          queueId,
+          isCancelled ? "Paused — resumable" : "Resumed pipeline failed",
+        );
       return {
         sessionId,
         pipelineType: "",
@@ -655,7 +659,9 @@ class PipelineEngine {
           });
           completeQueue(
             state.queueId,
-            partialReport ? "Paused — partial report available" : "Paused — context limit",
+            partialReport
+              ? "Paused — partial report available"
+              : "Paused — context limit",
           );
           return {
             sessionId: state.sessionId,
@@ -757,10 +763,14 @@ class PipelineEngine {
           if (subTaskKey && subTaskLabels.length > 0) {
             // Derive per-subtask durations from _iterationSummaries (startTime/endTime 已记录)
             const summaries = (state.mutable as any)?._iterationSummaries ?? {};
-            const subTaskDurations: (number | undefined)[] = subTasks.map((_, idx) => {
-              const s = summaries[idx + 1];
-              return s?.startTime && s?.endTime ? s.endTime - s.startTime : undefined;
-            });
+            const subTaskDurations: (number | undefined)[] = subTasks.map(
+              (_, idx) => {
+                const s = summaries[idx + 1];
+                return s?.startTime && s?.endTime
+                  ? s.endTime - s.startTime
+                  : undefined;
+              },
+            );
             state.onProgress?.({
               pipelineType: definition.type,
               stage: "executing",
@@ -860,9 +870,12 @@ class PipelineEngine {
             }
           } catch (e) {
             const errMsg = toErrorMessage(e);
-            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+            if (!state.mutable._qualityWarnings)
+              state.mutable._qualityWarnings = [];
             state.mutable._qualityWarnings.push(
-              getString('pipeline-warning-quality-gate-failed', { args: { detail: errMsg } }),
+              getString("pipeline-warning-quality-gate-failed", {
+                args: { detail: errMsg },
+              }),
             );
           }
         }
@@ -1071,7 +1084,8 @@ class PipelineEngine {
         state.report(
           `Phase ${phaseIndex + 1}: resume optimization skipped (${prevCount} re-executions) — running fresh`,
         );
-        if (!state.mutable._stagnationWarnings) state.mutable._stagnationWarnings = [];
+        if (!state.mutable._stagnationWarnings)
+          state.mutable._stagnationWarnings = [];
         state.mutable._stagnationWarnings.push(
           `Phase "${phase.label}" resume optimization skipped after ${prevCount} attempts — running fresh execution`,
         );
@@ -1178,7 +1192,7 @@ class PipelineEngine {
     const template = phase.systemPromptKey
       ? promptTemplateManager.getTemplate(phase.systemPromptKey)
       : null;
-    let systemPrompt = template?.content || phase.fallbackPrompt;
+    const systemPrompt = template?.content || phase.fallbackPrompt;
 
     // I-C: manifest injection removed from systemPrompt — buildMessage receives
     // evidenceManifest via PhaseContext and injects it into the user message when
@@ -1258,7 +1272,9 @@ class PipelineEngine {
         if (!Array.isArray(state.mutable._metadataMismatches)) {
           state.mutable._metadataMismatches = [];
         }
-        (state.mutable._metadataMismatches as any[]).push(...result.metadataMismatches);
+        (state.mutable._metadataMismatches as any[]).push(
+          ...result.metadataMismatches,
+        );
       }
     }
     const truncated = !!(result as any).truncated || result.needsMore;
@@ -1316,7 +1332,7 @@ class PipelineEngine {
       const template = phase.systemPromptKey
         ? promptTemplateManager.getTemplate(phase.systemPromptKey)
         : null;
-      let systemPrompt = template?.content || phase.fallbackPrompt;
+      const systemPrompt = template?.content || phase.fallbackPrompt;
       // I-C: manifest injection removed (see runPhaseOnce comment above)
 
       if (hooks.onSubTaskStart) {
@@ -1412,9 +1428,14 @@ class PipelineEngine {
       // I-1: strip self-review tags + claim-evidence JSON block before computing
       // prevDraftEnding — otherwise the next section's LLM sees internal markers.
       const cleanDraftForContinuity = (result.content || "")
-        .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
-        .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
-      const draftParagraphs = cleanDraftForContinuity.split("\n\n").filter(Boolean);
+        .replace(
+          /<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g,
+          "",
+        )
+        .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, "");
+      const draftParagraphs = cleanDraftForContinuity
+        .split("\n\n")
+        .filter(Boolean);
       const draftTail =
         draftParagraphs.length > 1
           ? draftParagraphs.slice(-2).join("\n\n")
@@ -1466,7 +1487,7 @@ class PipelineEngine {
             : await hooks.buildMessage(ctx, subTasks[i]);
 
           // Rebuild systemPrompt (manifest handled by buildMessage via ctx)
-          let loopSystemPrompt = template?.content || phase.fallbackPrompt;
+          const loopSystemPrompt = template?.content || phase.fallbackPrompt;
           // I-C: loop manifest injection removed (same rationale as runPhaseOnce)
 
           const loopResult = await agent.execute({

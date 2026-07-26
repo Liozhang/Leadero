@@ -30,15 +30,15 @@ declare const __buildVersion__: string;
  * Declaration stub lets TypeScript resolve the dynamic import without
  * forcing the dependency on all developers/users.
  */
-declare module '@xenova/transformers' {
+declare module "@xenova/transformers" {
   export interface PipelineOptions {
-    device?: 'cpu' | 'wasm' | 'webgpu';
-    dtype?: 'fp32' | 'fp16' | 'q8' | 'int8';
+    device?: "cpu" | "wasm" | "webgpu";
+    dtype?: "fp32" | "fp16" | "q8" | "int8";
     cache_dir?: string;
   }
 
   export interface FeatureExtractionOptions {
-    pooling?: 'mean' | 'cls' | 'none';
+    pooling?: "mean" | "cls" | "none";
     normalize?: boolean;
   }
 
@@ -48,7 +48,7 @@ declare module '@xenova/transformers' {
   ) => Promise<{ data: Float32Array | number[]; dims: number[] }>;
 
   export function pipeline(
-    task: 'feature-extraction' | string,
+    task: "feature-extraction" | string,
     model: string,
     options?: PipelineOptions,
   ): Promise<Pipeline>;

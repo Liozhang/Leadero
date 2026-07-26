@@ -27,7 +27,7 @@ async function findFixturePdf() {
         exists = await IOUtils.exists(probe);
       }
       if (exists) return probe;
-    } catch (e) {
+    } catch {
       /* try next */
     }
   }
@@ -70,7 +70,9 @@ describe("PDF 栅格化 — Zotero 集成", function () {
   it("生产栅格化器 ZoteroPdfRasterizer 能渲染出非空 RGB 像素", async function () {
     const fixturePath = await findFixturePdf();
     if (!fixturePath) {
-      throw new Error("未找到 test/fixtures/a.pdf（本机放置后再跑，gitignore 不入库）");
+      throw new Error(
+        "未找到 test/fixtures/a.pdf（本机放置后再跑，gitignore 不入库）",
+      );
     }
     const parent = new Zotero.Item("journalArticle");
     parent.setField("title", "rasterize test");
@@ -83,19 +85,25 @@ describe("PDF 栅格化 — Zotero 集成", function () {
 
     try {
       // 复用 reader 的 pdf.js 必须先在 reader 打开 PDF
-      await Zotero.Reader.open(attachmentId, undefined, { openInWindow: false });
+      await Zotero.Reader.open(attachmentId, undefined, {
+        openInWindow: false,
+      });
       // 等 PDFViewerApplication 加载完 pdfDocument
       await new Promise((resolve) => setTimeout(resolve, 4000));
 
       const rasterize = Zotero.Leadero.pdfTranslation.zoteroPdfRasterizer;
-      const result = await rasterize({ attachmentId, pageNum: 1, targetWidth: 800 });
+      const result = await rasterize({
+        attachmentId,
+        pageNum: 1,
+        targetWidth: 800,
+      });
 
       window.expect(result.rgb, "应返回 RGB 像素数组").to.not.be.undefined;
       window.expect(result.width, "宽度应≈800").to.be.greaterThan(700);
       window.expect(result.height, "高度应>0").to.be.greaterThan(0);
-      window.expect(result.rgb.length, "RGB 字节数应为 width*height*3").to.equal(
-        result.width * result.height * 3,
-      );
+      window
+        .expect(result.rgb.length, "RGB 字节数应为 width*height*3")
+        .to.equal(result.width * result.height * 3);
 
       // 像素非全白（pdf.js render 真的画了内容）
       const rgb = result.rgb;
@@ -109,22 +117,24 @@ describe("PDF 栅格化 — Zotero 集成", function () {
     } finally {
       // 关闭 reader + 清理 attachment
       try {
-        const readers = Zotero.Reader.getReaders ? Zotero.Reader.getReaders() : [];
+        const readers = Zotero.Reader.getReaders
+          ? Zotero.Reader.getReaders()
+          : [];
         for (const r of readers) {
           if ((r._itemID ?? r.itemID) === attachmentId) {
             try {
               r.close ? r.close() : null;
-            } catch (e) {
+            } catch {
               /* ignore */
             }
           }
         }
-      } catch (e) {
+      } catch {
         /* ignore */
       }
       try {
         await parent.eraseTx();
-      } catch (e) {
+      } catch {
         /* best-effort */
       }
     }

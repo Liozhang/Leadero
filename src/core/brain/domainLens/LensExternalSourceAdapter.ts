@@ -32,6 +32,7 @@ class LensExternalSourceAdapter {
    */
   async ingest(externalSourceId: number): Promise<IngestResult> {
     const source = await lensStore.getExternalSource(externalSourceId);
+    Zotero.debug(`[Leadero] LensExternalSourceAdapter.ingest id=${externalSourceId} source=${source ? 'found' : 'null'}`);
     if (!source) {
       return {
         processed: false,

@@ -91,18 +91,13 @@ pref("security.bypassWhitelist", "[]");
 // Stored separately from bypassWhitelist so an empty whitelist is unambiguous.
 pref("security.bypassModeKind", "whitelist");
 
-// MinerU PDF Parser Settings
-pref("pdfParser.mineru.enabled", false);
-pref("pdfParser.mineru.serverUrl", "");
-pref("pdfParser.mineru.apiKey", "");
-pref("pdfParser.mineru.backend", "hybrid-auto-engine");
-pref("pdfParser.mineru.parseMethod", "auto");
-
-pref("pdfParser.mineru.formulaEnable", false);
-pref("pdfParser.mineru.tableEnable", false);
-pref("pdfParser.mineru.returnImages", false);
-pref("pdfParser.mineru.timeout", 300);
-pref("pdfParser.mineru.autoWatch", false);
+// OpenDataLoader PDF Parser Settings (compat keys retained)
+pref("pdfParser.opendataloader.enabled", false);
+pref("pdfParser.opendataloader.tableEnable", "default");
+pref("pdfParser.opendataloader.returnImages", false);
+pref("pdfParser.opendataloader.timeout", 300);
+pref("pdfParser.opendataloader.autoWatch", false);
+pref("pdfParser.opendataloader.useStructTree", false);
 
 // Native PDF Parser (Built-in)
 pref("pdfParser.native.enabled", true);

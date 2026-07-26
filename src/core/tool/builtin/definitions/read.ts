@@ -121,7 +121,7 @@ const definitions: ToolConfig[] = [
         id: "parse-pdf-to-markdown",
         name: "Parse PDF to Markdown",
         description:
-          "Convert PDF to structured Markdown preserving headings, lists, and basic table structure. Uses built-in converter by default (no external service). If MinerU server is configured and enabled, it will be used for higher quality output (better table/formula detection). For plain text extraction, use get-pdf-text.",
+          "Convert PDF to structured Markdown preserving headings, lists, and basic table structure. Uses built-in converter by default (no external service). If OpenDataLoader PDF is configured and enabled, it will be used for higher quality output (better table/formula detection). For plain text extraction, use get-pdf-text.",
         category: "read",
         parameters: [
           {

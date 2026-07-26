@@ -5,8 +5,8 @@
  * src/react (createRoot + Root.render/unmount). If `@types/react-dom` is ever
  * added as a dependency, delete this file.
  */
-declare module 'react-dom/client' {
-  import type { ReactElement } from 'react';
+declare module "react-dom/client" {
+  import type { ReactElement } from "react";
 
   export interface Root {
     render(children: ReactElement | null): void;

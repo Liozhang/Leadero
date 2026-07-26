@@ -457,7 +457,7 @@ export const CacheKeys = {
   search: (query: string) => `ai:search:${btoa(unescape(encodeURIComponent(query)))}`,
   related: (itemID: number) => `ai:related:${itemID}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
-  mineruMarkdown: (itemID: number) => `content:mineru:${itemID}`,
+  odlMarkdown: (itemID: number) => `content:odl:${itemID}`,
   nativeMarkdown: (itemID: number) => `content:nativemd:${itemID}`,
   paperStructure: (itemID: number, mode: string) => `analysis:structure:${itemID}:${mode}`,
 };
@@ -607,7 +607,7 @@ export async function invalidateItem(itemID: number): Promise<void> {
   cache.delete(CacheKeys.keywords(itemID));
   cache.delete(CacheKeys.related(itemID));
   cache.delete(CacheKeys.fulltext(itemID));
-  cache.delete(CacheKeys.mineruMarkdown(itemID));
+  cache.delete(CacheKeys.odlMarkdown(itemID));
   cache.delete(CacheKeys.nativeMarkdown(itemID));
   cache.delete(CacheKeys.paperStructure(itemID, "heading"));
   cache.delete(CacheKeys.paperStructure(itemID, "ai"));

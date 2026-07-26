@@ -26,23 +26,32 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as zlib from "node:zlib";
 
 // vitest 直接 import TS 源（内置 TS 转译），不走构建产物
 import { DocLayoutOnnxDetector } from "../src/core/pdf/layout/DocLayoutOnnxDetector";
 
 const MODEL_PATH_CANDIDATES = [
   process.env.DOCLAYOUT_ONNX_PATH,
-  path.join(__dirname, "..", "test", "fixtures", "doclayout_yolo_docstructbench_imgsz1024.onnx"),
+  path.join(
+    __dirname,
+    "..",
+    "test",
+    "fixtures",
+    "doclayout_yolo_docstructbench_imgsz1024.onnx",
+  ),
 ].filter(Boolean) as string[];
 
 function resolveModelPath(): string | null {
-  return MODEL_PATH_CANDIDATES.find((p) => {
-    try {
-      return fs.existsSync(p);
-    } catch {
-      return false;
-    }
-  }) ?? null;
+  return (
+    MODEL_PATH_CANDIDATES.find((p) => {
+      try {
+        return fs.existsSync(p);
+      } catch {
+        return false;
+      }
+    }) ?? null
+  );
 }
 
 // 模型缺失时整组跳过 —— vitest 4 原生支持 describe.skipIf。
@@ -94,7 +103,7 @@ describe.skipIf(!hasModel)("DocLayout-YOLO 算子兼容性闸门", () => {
 // 真实页面用例单独成组：无模型 skip，无 PNG fixture 也 skip（不依赖模型）。
 describe.skipIf(!hasModel)("DocLayout-YOLO 端到端（需 PNG fixture）", () => {
   const pngPath = path.join(__dirname, "..", "test", "fixtures", "a-page1.png");
-  let pngExists = false;
+  let pngExists: boolean;
   try {
     pngExists = fs.existsSync(pngPath);
   } catch {
@@ -113,7 +122,10 @@ describe.skipIf(!hasModel)("DocLayout-YOLO 端到端（需 PNG fixture）", () =
         // （"text"=9, "section-header"=7, "title"=10, "caption"=0, "list-item"=3）
         const textCls = new Set([0, 3, 7, 9, 10]);
         const textBoxes = result.boxes.filter((b) => textCls.has(b.cls));
-        expect(textBoxes.length, "真实页面至少应检测到1个文本框").toBeGreaterThan(0);
+        expect(
+          textBoxes.length,
+          "真实页面至少应检测到1个文本框",
+        ).toBeGreaterThan(0);
       } finally {
         detector.dispose();
       }
@@ -127,26 +139,38 @@ describe.skipIf(!hasModel)("DocLayout-YOLO 端到端（需 PNG fixture）", () =
  * 仅支持 8-bit 非隔行 PNG。完整生产栅格化走 Zotero reader iframe（见研究文档 §4）。
  * 这里仅够测试用：用 Node 内置 zlib 解 inflate，处理关键块。
  */
-function decodePngToRgb(buf: Buffer): { rgb: Uint8Array; height: number; width: number } {
+function decodePngToRgb(buf: Buffer): {
+  rgb: Uint8Array;
+  height: number;
+  width: number;
+} {
   if (buf[0] !== 0x89 || buf[1] !== 0x50) throw new Error("not a PNG");
-  const zlib = require("node:zlib");
-  let width = 0, height = 0, bitDepth = 8, colorType = 2;
-  let idat: Buffer[] = [];
+  let width = 0,
+    height = 0,
+    bitDepth = 8,
+    colorType = 2;
+  const idat: Buffer[] = [];
   let off = 8;
   while (off < buf.length) {
-    const len = buf.readUInt32BE(off); off += 4;
-    const type = buf.toString("ascii", off, off + 4); off += 4;
-    const data = buf.subarray(off, off + len); off += len + 4; // +4 CRC
+    const len = buf.readUInt32BE(off);
+    off += 4;
+    const type = buf.toString("ascii", off, off + 4);
+    off += 4;
+    const data = buf.subarray(off, off + len);
+    off += len + 4; // +4 CRC
     if (type === "IHDR") {
       width = data.readUInt32BE(0);
       height = data.readUInt32BE(4);
-      bitDepth = data[8]; colorType = data[9];
+      bitDepth = data[8];
+      colorType = data[9];
     } else if (type === "IDAT") {
       idat.push(data);
     } else if (type === "IEND") break;
   }
   if (colorType !== 2 || bitDepth !== 8) {
-    throw new Error(`test fixture 仅支持 8-bit RGB PNG (colorType=2)，当前 colorType=${colorType} bitDepth=${bitDepth}`);
+    throw new Error(
+      `test fixture 仅支持 8-bit RGB PNG (colorType=2)，当前 colorType=${colorType} bitDepth=${bitDepth}`,
+    );
   }
   const raw = zlib.inflateSync(Buffer.concat(idat));
   const channels = 3;
@@ -158,21 +182,30 @@ function decodePngToRgb(buf: Buffer): { rgb: Uint8Array; height: number; width: 
     const filter = raw[rowStart];
     const row = Buffer.from(raw.subarray(rowStart + 1, rowStart + stride));
     unfilter(filter, row, prev, channels);
-    for (let x = 0; x < width * channels; x++) rgb[y * width * channels + x] = row[x];
+    for (let x = 0; x < width * channels; x++)
+      rgb[y * width * channels + x] = row[x];
     prev.set(raw.subarray(rowStart, rowStart + stride));
   }
   return { rgb, height, width };
 }
 
-function unfilter(filter: number, row: Buffer, prev: Uint8Array, channels: number): void {
+function unfilter(
+  filter: number,
+  row: Buffer,
+  prev: Uint8Array,
+  channels: number,
+): void {
   const bpp = channels;
   switch (filter) {
-    case 0: break; // None
+    case 0:
+      break; // None
     case 1: // Sub
-      for (let i = bpp; i < row.length; i++) row[i] = (row[i] + row[i - bpp]) & 0xff;
+      for (let i = bpp; i < row.length; i++)
+        row[i] = (row[i] + row[i - bpp]) & 0xff;
       break;
     case 2: // Up
-      for (let i = 0; i < row.length; i++) row[i] = (row[i] + prev[i + 1]) & 0xff;
+      for (let i = 0; i < row.length; i++)
+        row[i] = (row[i] + prev[i + 1]) & 0xff;
       break;
     case 3: // Average
       for (let i = 0; i < row.length; i++) {
@@ -187,7 +220,9 @@ function unfilter(filter: number, row: Buffer, prev: Uint8Array, channels: numbe
         const b = prev[i + 1];
         const c = i >= bpp ? prev[i + 1 - bpp] : 0;
         const p = a + b - c;
-        const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        const pa = Math.abs(p - a),
+          pb = Math.abs(p - b),
+          pc = Math.abs(p - c);
         const pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
         row[i] = (row[i] + pr) & 0xff;
       }

@@ -12,6 +12,8 @@ import {
   getFirstPdfAttachment,
   type PageText,
 } from "../../../pdf/PdfTextProvider";
+import { getPref } from "../../../../utils/prefs";
+import { analyzePdf } from "../../../pdf/PdfAnalyzerPipeline";
 
 export interface ExtractTextResult {
   success: boolean;
@@ -19,7 +21,7 @@ export interface ExtractTextResult {
   totalPages: number;
   pages: PageText[];
   totalChars: number;
-  source: "pdfworker" | "attachmentText" | "fulltext-cache" | "fulltext-index" | "grobid";
+  source: "pdfworker" | "attachmentText" | "fulltext-cache" | "fulltext-index" | "grobid" | "opendataloader-pdf";
   error?: string;
 }
 
@@ -36,7 +38,8 @@ export interface ExtractTextResult {
  */
 export async function extractPdfTextByPage(
   itemId: number,
-  maxPages?: number
+  maxPages?: number,
+  signal?: AbortSignal,
 ): Promise<ExtractTextResult> {
   const attachmentId = getFirstPdfAttachment(itemId);
   if (!attachmentId) {
@@ -49,6 +52,39 @@ export async function extractPdfTextByPage(
   }
 
   try {
+    // Strategy 1: OpenDataLoader (cleaner structured text, when enabled)
+    const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
+    if (useOdl) {
+      try {
+        const analysis = await analyzePdf(itemId, {
+          source: "opendataloader",
+          maxPages: maxPages ?? undefined,
+          signal,
+        });
+        if (analysis.totalPages > 0 && analysis.pages.length > 0) {
+          let pages: PageText[] = analysis.pages.map((p) => ({
+            pageNumber: p.pageNumber,
+            text: p.textBlocks.map((tb) => tb.text).join("\n"),
+            charCount: p.textBlocks.reduce((sum, tb) => sum + tb.text.length, 0),
+          }));
+          if (maxPages && pages.length > maxPages) {
+            pages = pages.slice(0, maxPages);
+          }
+          return {
+            success: true,
+            itemId,
+            totalPages: analysis.totalPages,
+            pages,
+            totalChars: analysis.filteredText.length,
+            source: "opendataloader-pdf",
+          };
+        }
+      } catch {
+        // Fall through to PdfTextProvider
+      }
+    }
+
+    // Strategy 2: PdfTextProvider (pdfworker / attachmentText / fulltext-cache)
     const result = await getPdfFullText(attachmentId, maxPages ?? null);
     if (!result || !result.text) {
       return { success: false, itemId, totalPages: 0, pages: [], totalChars: 0, source: "fulltext-cache", error: "Full-text content not available. Re-index the PDF in Zotero." };

@@ -6,9 +6,9 @@
  * metadata, expandable to full view.
  */
 
-import React, { useState, useCallback } from 'react';
-import { runningInIframe } from '../../../utils/bridge';
-import { getString } from '../../../utils/locale';
+import React, { useState, useCallback } from "react";
+import { runningInIframe } from "../../../utils/bridge";
+import { getString } from "../../../utils/locale";
 
 interface PaperImage {
   dataUrl: string;
@@ -31,15 +31,68 @@ interface PaperImagesDisplayProps {
   };
 }
 
-export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }) => {
+export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
+  result,
+}) => {
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
 
+  // Hooks must run unconditionally on every render (Rules of Hooks).
+  // The early returns below used to sit ABOVE these useCallback calls,
+  // which violated the rule and could corrupt React's hook order state.
+  const handleOpen = useCallback(async (img: PaperImage) => {
+    try {
+      const ext = img.format === "png" ? "png" : "jpg";
+      if (runningInIframe()) {
+        const bridge = (window as any).__bridge;
+        if (bridge) {
+          await bridge.request("image.openInSystem", {
+            content: img.dataUrl,
+            ext,
+          });
+        }
+      } else {
+        const api = (window as any).leaderoAPI;
+        if (api?.image?.openInSystem) {
+          await api.image.openInSystem(img.dataUrl, ext);
+        }
+      }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperImagesDisplay: openInSystem failed: " + e);
+    }
+  }, []);
+
+  const handleSave = useCallback(async (img: PaperImage) => {
+    try {
+      const ext = img.format === "png" ? "png" : "jpg";
+      const raw = img.dataUrl.includes(",")
+        ? img.dataUrl.slice(img.dataUrl.indexOf(",") + 1)
+        : img.dataUrl;
+      const filename = `figure-p${img.pageNumber}-${img.label || img.format}.${ext}`;
+      if (runningInIframe()) {
+        const bridge = (window as any).__bridge;
+        if (bridge) {
+          await bridge.request("image.saveToFile", { content: raw, filename });
+        }
+      } else {
+        const api = (window as any).leaderoAPI;
+        if (api?.image?.saveToFile) {
+          await api.image.saveToFile(raw, filename);
+        }
+      }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperImagesDisplay: saveToFile failed: " + e);
+    }
+  }, []);
+
+  const formatSize = (bytes?: number) => {
+    if (!bytes) return "";
+    if (bytes < 1024) return `${bytes}B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  };
+
   if (result.error) {
-    return (
-      <div className="tool-result-paper-images-error">
-        {result.error}
-      </div>
-    );
+    return <div className="tool-result-paper-images-error">{result.error}</div>;
   }
 
   const images = result.images || [];
@@ -51,58 +104,11 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }
     );
   }
 
-  const handleOpen = useCallback(async (img: PaperImage) => {
-    try {
-      const ext = img.format === 'png' ? 'png' : 'jpg';
-      if (runningInIframe()) {
-        const bridge = (window as any).__bridge;
-        if (bridge) {
-          await bridge.request('image.openInSystem', { content: img.dataUrl, ext });
-        }
-      } else {
-        const api = (window as any).leaderoAPI;
-        if (api?.image?.openInSystem) {
-          await api.image.openInSystem(img.dataUrl, ext);
-        }
-      }
-    } catch (e) {
-      Zotero.debug('[Leadero] PaperImagesDisplay: openInSystem failed: ' + e);
-    }
-  }, []);
-
-  const handleSave = useCallback(async (img: PaperImage) => {
-    try {
-      const ext = img.format === 'png' ? 'png' : 'jpg';
-      const raw = img.dataUrl.includes(',') ? img.dataUrl.slice(img.dataUrl.indexOf(',') + 1) : img.dataUrl;
-      const filename = `figure-p${img.pageNumber}-${img.label || img.format}.${ext}`;
-      if (runningInIframe()) {
-        const bridge = (window as any).__bridge;
-        if (bridge) {
-          await bridge.request('image.saveToFile', { content: raw, filename });
-        }
-      } else {
-        const api = (window as any).leaderoAPI;
-        if (api?.image?.saveToFile) {
-          await api.image.saveToFile(raw, filename);
-        }
-      }
-    } catch (e) {
-      Zotero.debug('[Leadero] PaperImagesDisplay: saveToFile failed: ' + e);
-    }
-  }, []);
-
-  const formatSize = (bytes?: number) => {
-    if (!bytes) return '';
-    if (bytes < 1024) return `${bytes}B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-  };
-
   return (
     <div className="tool-result-paper-images">
       <div className="tool-result-paper-images-header">
         <span className="tool-result-paper-images-badge">
-          {images.length} image{images.length !== 1 ? 's' : ''} extracted
+          {images.length} image{images.length !== 1 ? "s" : ""} extracted
         </span>
       </div>
 
@@ -110,30 +116,58 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }
         {images.map((img, idx) => (
           <div
             key={idx}
-            className={`tool-result-paper-images-card ${expandedIdx === idx ? 'expanded' : ''}`}
+            className={`tool-result-paper-images-card ${expandedIdx === idx ? "expanded" : ""}`}
             onClick={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
           >
             <div className="tool-result-paper-images-thumb">
-              <img src={img.dataUrl} alt={img.caption || img.label || `Figure on page ${img.pageNumber}`} />
+              <img
+                src={img.dataUrl}
+                alt={
+                  img.caption || img.label || `Figure on page ${img.pageNumber}`
+                }
+              />
             </div>
             <div className="tool-result-paper-images-meta">
-              <span className="tool-result-paper-images-page">p.{img.pageNumber}</span>
-              {img.label && <span className="tool-result-paper-images-label">{img.label}</span>}
-              {img.width && img.height && (
-                <span className="tool-result-paper-images-dims">{img.width}x{img.height}</span>
+              <span className="tool-result-paper-images-page">
+                p.{img.pageNumber}
+              </span>
+              {img.label && (
+                <span className="tool-result-paper-images-label">
+                  {img.label}
+                </span>
               )}
-              {img.size && <span className="tool-result-paper-images-size">{formatSize(img.size)}</span>}
+              {img.width && img.height && (
+                <span className="tool-result-paper-images-dims">
+                  {img.width}x{img.height}
+                </span>
+              )}
+              {img.size && (
+                <span className="tool-result-paper-images-size">
+                  {formatSize(img.size)}
+                </span>
+              )}
             </div>
             {img.caption && (
-              <div className="tool-result-paper-images-caption">{img.caption}</div>
+              <div className="tool-result-paper-images-caption">
+                {img.caption}
+              </div>
             )}
             {expandedIdx === idx && (
-              <div className="tool-result-paper-images-actions" onClick={(e) => e.stopPropagation()}>
-                <button className="tool-result-image-btn" onClick={() => handleOpen(img)}>
-                  {getString('btn-open')}
+              <div
+                className="tool-result-paper-images-actions"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  className="tool-result-image-btn"
+                  onClick={() => handleOpen(img)}
+                >
+                  {getString("btn-open")}
                 </button>
-                <button className="tool-result-image-btn" onClick={() => handleSave(img)}>
-                  {getString('btn-save')}
+                <button
+                  className="tool-result-image-btn"
+                  onClick={() => handleSave(img)}
+                >
+                  {getString("btn-save")}
                 </button>
               </div>
             )}
@@ -142,21 +176,36 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({ result }
       </div>
 
       {expandedIdx !== null && (
-        <div className="tool-result-paper-images-fullview" onClick={() => setExpandedIdx(null)}>
+        <div
+          className="tool-result-paper-images-fullview"
+          onClick={() => setExpandedIdx(null)}
+        >
           <img
             src={images[expandedIdx].dataUrl}
-            alt={images[expandedIdx].caption || 'Full view'}
+            alt={images[expandedIdx].caption || "Full view"}
             onClick={(e) => e.stopPropagation()}
           />
-          <div className="tool-result-paper-images-fullview-actions" onClick={(e) => e.stopPropagation()}>
-            <button className="tool-result-image-btn" onClick={() => handleOpen(images[expandedIdx])}>
-              {getString('btn-open')}
+          <div
+            className="tool-result-paper-images-fullview-actions"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="tool-result-image-btn"
+              onClick={() => handleOpen(images[expandedIdx])}
+            >
+              {getString("btn-open")}
             </button>
-            <button className="tool-result-image-btn" onClick={() => handleSave(images[expandedIdx])}>
-              {getString('btn-save')}
+            <button
+              className="tool-result-image-btn"
+              onClick={() => handleSave(images[expandedIdx])}
+            >
+              {getString("btn-save")}
             </button>
-            <button className="tool-result-image-btn" onClick={() => setExpandedIdx(null)}>
-              {getString('btn-close')}
+            <button
+              className="tool-result-image-btn"
+              onClick={() => setExpandedIdx(null)}
+            >
+              {getString("btn-close")}
             </button>
           </div>
         </div>

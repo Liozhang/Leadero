@@ -18,7 +18,9 @@ const inputFile = process.argv[2];
 const outputFile = process.argv[3];
 
 if (!inputFile) {
-  console.error("Usage: node scripts/import-cass.cjs <input.xlsx> [output.json]");
+  console.error(
+    "Usage: node scripts/import-cass.cjs <input.xlsx> [output.json]",
+  );
   process.exit(1);
 }
 
@@ -31,27 +33,27 @@ console.log(`Total rows: ${data.length}`);
 
 // --- English mapping for major categories ---
 const MAJOR_CATEGORY_EN = {
-  "数学": "Mathematics",
-  "物理与天体物理": "Physics & Astrophysics",
-  "化学": "Chemistry",
-  "地球科学": "Earth Science",
-  "生物学": "Biology",
-  "农林科学": "Agricultural Sciences",
-  "医学": "Medicine",
-  "工程技术": "Engineering & Technology",
-  "材料科学": "Materials Science",
-  "计算机科学": "Computer Science",
-  "环境科学与生态学": "Environmental Science & Ecology",
-  "管理学": "Management",
-  "经济学": "Economics",
-  "教育学": "Education",
-  "心理学": "Psychology",
-  "历史学": "History",
-  "文学": "Literature",
-  "哲学": "Philosophy",
-  "社会学": "Sociology",
-  "综合性期刊": "Multidisciplinary",
-  "艺术学": "Arts",
+  数学: "Mathematics",
+  物理与天体物理: "Physics & Astrophysics",
+  化学: "Chemistry",
+  地球科学: "Earth Science",
+  生物学: "Biology",
+  农林科学: "Agricultural Sciences",
+  医学: "Medicine",
+  工程技术: "Engineering & Technology",
+  材料科学: "Materials Science",
+  计算机科学: "Computer Science",
+  环境科学与生态学: "Environmental Science & Ecology",
+  管理学: "Management",
+  经济学: "Economics",
+  教育学: "Education",
+  心理学: "Psychology",
+  历史学: "History",
+  文学: "Literature",
+  哲学: "Philosophy",
+  社会学: "Sociology",
+  综合性期刊: "Multidisciplinary",
+  艺术学: "Arts",
 };
 
 // --- Helpers ---
@@ -65,18 +67,6 @@ function normalizeJournalName(name) {
   return String(name).trim().replace(/\s+/g, " ").toUpperCase();
 }
 
-function parseFloatSafe(val) {
-  if (val == null || val === "") return null;
-  const n = parseFloat(val);
-  return isNaN(n) ? null : n;
-}
-
-function parseIntSafe(val) {
-  if (val == null || val === "") return null;
-  const n = parseInt(val, 10);
-  return isNaN(n) ? null : n;
-}
-
 /**
  * Parse quartile string "1 [10/904]" or "2" into {q, r, t}.
  */
@@ -85,7 +75,11 @@ function parseQuartile(str) {
   str = String(str).trim();
   const match = str.match(/^(\d+)\s*\[(\d+)\/(\d+)\]$/);
   if (match) {
-    return { q: parseInt(match[1], 10), r: parseInt(match[2], 10), t: parseInt(match[3], 10) };
+    return {
+      q: parseInt(match[1], 10),
+      r: parseInt(match[2], 10),
+      t: parseInt(match[3], 10),
+    };
   }
   const num = parseInt(str, 10);
   if (!isNaN(num) && num >= 1 && num <= 4) {
@@ -130,7 +124,7 @@ const unique = [];
 
 for (const row of data) {
   const merged = row["ISSN/EISSN"] || "";
-  const [issn, eissn] = splitISSN(merged);
+  const [issn] = splitISSN(merged);
   const name = normalizeJournalName(row["Journal"]);
 
   const dedupKey = issn || name;
@@ -204,7 +198,11 @@ for (const row of unique) {
 // --- Write JSON (runtime resource) ---
 const jsonOutPath = path.resolve(`addon/data/cass-${CASS_YEAR}.json`);
 fs.mkdirSync(path.dirname(jsonOutPath), { recursive: true });
-fs.writeFileSync(jsonOutPath, JSON.stringify({ year: CASS_YEAR, data: tuples }), "utf-8");
+fs.writeFileSync(
+  jsonOutPath,
+  JSON.stringify({ year: CASS_YEAR, data: tuples }),
+  "utf-8",
+);
 console.log(`Wrote ${unique.length} data rows to ${jsonOutPath}`);
 
 const jsonSize = fs.statSync(jsonOutPath).size;
@@ -212,7 +210,9 @@ console.log(`JSON size: ${(jsonSize / 1024 / 1024).toFixed(2)} MB`);
 
 // Optional legacy <output> argument (informational — JSON path is fixed).
 if (outputFile) {
-  console.log(`(legacy output arg "${outputFile}" ignored — JSON written to ${jsonOutPath})`);
+  console.log(
+    `(legacy output arg "${outputFile}" ignored — JSON written to ${jsonOutPath})`,
+  );
 }
 
 // --- SQL escaping for verification dump ---
@@ -255,7 +255,7 @@ for (const row of unique) {
   }
 
   sqlLines.push(
-    `INSERT OR IGNORE INTO leadero_cass_quartiles (cass_year, journal_name, issn, eissn, is_review, is_oa, wos_category, major_category, major_category_en, major_quartile, major_rank, major_total, is_top, minor_categories) VALUES (${CASS_YEAR}, ${escSqlStr(normalizeJournalName(row["Journal"]))}, ${issn ? `'${issn}'` : "NULL"}, ${eissn ? `'${eissn}'` : "NULL"}, ${isReview}, ${isOA}, ${escSqlStr(row["Web of Science"] || null)}, ${escSqlStr(majorCat)}, ${escSqlStr(majorCatEn)}, ${majorQ.q ?? 0}, ${majorQ.r ?? "NULL"}, ${majorQ.t ?? "NULL"}, ${isTop}, ${escSqlStr(JSON.stringify(minors))});`
+    `INSERT OR IGNORE INTO leadero_cass_quartiles (cass_year, journal_name, issn, eissn, is_review, is_oa, wos_category, major_category, major_category_en, major_quartile, major_rank, major_total, is_top, minor_categories) VALUES (${CASS_YEAR}, ${escSqlStr(normalizeJournalName(row["Journal"]))}, ${issn ? `'${issn}'` : "NULL"}, ${eissn ? `'${eissn}'` : "NULL"}, ${isReview}, ${isOA}, ${escSqlStr(row["Web of Science"] || null)}, ${escSqlStr(majorCat)}, ${escSqlStr(majorCatEn)}, ${majorQ.q ?? 0}, ${majorQ.r ?? "NULL"}, ${majorQ.t ?? "NULL"}, ${isTop}, ${escSqlStr(JSON.stringify(minors))});`,
   );
 }
 fs.writeFileSync(sqlPath, sqlLines.join("\n"), "utf-8");

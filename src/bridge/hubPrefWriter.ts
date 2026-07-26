@@ -16,9 +16,9 @@
  *
  * @module bridge/hubPrefWriter
  */
-import { setPrefDynamic, getPrefDynamic } from '../utils/prefs';
-import ConfigManager from '../utils/config/ConfigManager';
-import { broadcastPrefChanged } from './broadcastPrefChanged';
+import { setPrefDynamic, getPrefDynamic } from "../utils/prefs";
+import ConfigManager from "../utils/config/ConfigManager";
+import { broadcastPrefChanged } from "./broadcastPrefChanged";
 
 /** Provider/model 写入结果。 */
 export interface PrefWriteResult {
@@ -45,10 +45,11 @@ export function scheduleHealthCheck(): void {
     healthCheckRunning = true;
     try {
       // 动态 import 避免循环依赖（ProviderHealthChecker 可能间接引用此模块的下游）
-      const [{ default: providerHealthChecker }, { default: aiHealthChecker }] = await Promise.all([
-        import('../core/search/ProviderHealthChecker'),
-        import('../core/ai/AIProviderHealthChecker'),
-      ]);
+      const [{ default: providerHealthChecker }, { default: aiHealthChecker }] =
+        await Promise.all([
+          import("../core/search/ProviderHealthChecker"),
+          import("../core/ai/AIProviderHealthChecker"),
+        ]);
       await Promise.all([
         providerHealthChecker.runAllTests().catch(() => {}),
         aiHealthChecker.runCheck().catch(() => {}),
@@ -89,8 +90,8 @@ export async function setApiKey(payload: {
 
     if (payload.clearsPdfCache) {
       // 复刻 prefApiKeys.ts 的 clearPdfCache 行为
-      import('../core/metadata/PDFCache')
-        .then(m => (m as any).default?.clear?.())
+      import("../core/metadata/PDFCache")
+        .then((m) => (m as any).default?.clear?.())
         .catch(() => {});
     }
 
@@ -115,7 +116,7 @@ export async function setProviderApiKey(payload: {
 }): Promise<PrefWriteResult> {
   try {
     const provider = ConfigManager.getProvider(payload.providerId);
-    if (!provider) return { success: false, error: 'Provider not found' };
+    if (!provider) return { success: false, error: "Provider not found" };
     provider.apiKey = payload.apiKey;
     ConfigManager.updateProvider(provider); // 内存 + pref 双写 + invalidateRegistryCache
     scheduleHealthCheck();
@@ -146,14 +147,14 @@ export function setGlobalParam(key: string, value: any): PrefWriteResult {
 
 /** Model 参数字段白名单（防止任意 field 写入）。 */
 const MODEL_FIELDS = new Set([
-  'temperature',
-  'contextWindow',
-  'maxOutputTokens',
-  'thinkingEnabled',
-  'thinkingModel',
-  'capabilities',
-  'name',
-  'supportsVision',
+  "temperature",
+  "contextWindow",
+  "maxOutputTokens",
+  "thinkingEnabled",
+  "thinkingModel",
+  "capabilities",
+  "name",
+  "supportsVision",
 ]);
 
 /**
@@ -172,8 +173,10 @@ export function setModelParam(payload: {
     if (!MODEL_FIELDS.has(payload.field)) {
       return { success: false, error: `Field not allowed: ${payload.field}` };
     }
-    const model = ConfigManager.getAllModels().find(m => m.id === payload.modelId);
-    if (!model) return { success: false, error: 'Model not found' };
+    const model = ConfigManager.getAllModels().find(
+      (m) => m.id === payload.modelId,
+    );
+    if (!model) return { success: false, error: "Model not found" };
     (model as any)[payload.field] = payload.value;
     ConfigManager.updateModel(model);
     broadcastPrefChanged(`model:${payload.modelId}:${payload.field}`);
@@ -203,17 +206,17 @@ export async function setFeatureModel(payload: {
     // embedding 特殊路径（对齐原生 prefProviderFeatureConfig.ts:139-141 行为）：
     // 写 embedding.local.model + embedding.mode=local + 显式清空 ai.selection.embedding
     // 注意：调用方传的 modelId 是裸模型名（如 "Xenova/all-MiniLM-L6-v2"），不带 local: 前缀。
-    if (payload.feature === 'embedding') {
-      const prevModel = String(getPrefDynamic('embedding.local.model') || '');
-      setPrefDynamic('embedding.local.model', payload.modelId);
-      setPrefDynamic('embedding.mode', 'local');
-      ConfigManager.setModelForFeature('embedding', '');
-      broadcastPrefChanged('embedding.local.model');
-      broadcastPrefChanged('ai.selection.embedding');
+    if (payload.feature === "embedding") {
+      const prevModel = String(getPrefDynamic("embedding.local.model") || "");
+      setPrefDynamic("embedding.local.model", payload.modelId);
+      setPrefDynamic("embedding.mode", "local");
+      ConfigManager.setModelForFeature("embedding", "");
+      broadcastPrefChanged("embedding.local.model");
+      broadcastPrefChanged("ai.selection.embedding");
       // 触发 PdfChunkStore 重新索引（异步、best-effort）——参考原生行为
       if (prevModel && prevModel !== payload.modelId) {
-        import('../core/search/PdfChunkStore')
-          .then(m => (m as any).default?.deleteChunksByModel?.(prevModel))
+        import("../core/search/PdfChunkStore")
+          .then((m) => (m as any).default?.deleteChunksByModel?.(prevModel))
           .catch(() => {});
       }
       return { success: true };
@@ -237,9 +240,9 @@ export async function setFeatureModel(payload: {
  */
 export async function listDownloadedEmbeddingModels(): Promise<string[]> {
   try {
-    const mod: any = await import('../core/embedding/ModelDownloadManager');
+    const mod: any = await import("../core/embedding/ModelDownloadManager");
     const mgr = mod?.default;
-    if (mgr && typeof mgr.listDownloadedModels === 'function') {
+    if (mgr && typeof mgr.listDownloadedModels === "function") {
       const list = await mgr.listDownloadedModels();
       if (Array.isArray(list) && list.length > 0) return list;
     }
@@ -248,24 +251,25 @@ export async function listDownloadedEmbeddingModels(): Promise<string[]> {
   }
   // Fallback：原生 menulist 里硬编码的 3 个 Xenova 模型
   return [
-    'Xenova/all-MiniLM-L6-v2',
-    'Xenova/multilingual-e5-large',
-    'Xenova/paraphrase-multilingual-MiniLM-L12-v2',
+    "Xenova/all-MiniLM-L6-v2",
+    "Xenova/multilingual-e5-large",
+    "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
   ];
 }
 
 // ==================== B2: 需 reload 的 section 副作用 ====================
 
 /**
- * 写 autoAnalyze.* / autoScan.* / pdfParser.mineru.autoWatch 等 AutoAnalyzer 消费的 pref。
+ * 写 autoAnalyze.* / autoScan.* / pdfParser.opendataloader.autoWatch 等 AutoAnalyzer 消费的 pref。
  * AutoAnalyzer 启动时把 pref 缓存进 this.config，必须显式 reloadFromPrefs 才能生效。
  * 参考 src/modules/prefs/prefEvents.ts:68-75 的原生行为。
+ * 注意：pdfParser.opendataloader.autoWatch 属于 OpenDataLoader PDF（旧 pref key 保留用于兼容）。
  */
 export function setAutoAnalyzerParam(key: string, value: any): PrefWriteResult {
   try {
     setPrefDynamic(key, value);
-    import('../core/AutoAnalyzer')
-      .then(m => (m as any).default?.reloadFromPrefs?.())
+    import("../core/AutoAnalyzer")
+      .then((m) => (m as any).default?.reloadFromPrefs?.())
       .catch(() => {});
     broadcastPrefChanged(key);
     return { success: true };
@@ -281,8 +285,8 @@ export function setAutoAnalyzerParam(key: string, value: any): PrefWriteResult {
 export function setAutoActionsParam(key: string, value: any): PrefWriteResult {
   try {
     setPrefDynamic(key, value);
-    import('../core/AutoActions')
-      .then(m => (m as any).default?.reloadFromPrefs?.())
+    import("../core/AutoActions")
+      .then((m) => (m as any).default?.reloadFromPrefs?.())
       .catch(() => {});
     broadcastPrefChanged(key);
     return { success: true };
@@ -311,10 +315,10 @@ export function setBrainParam(key: string, value: any): PrefWriteResult {
  */
 export async function setPromptDir(path: string): Promise<PrefWriteResult> {
   try {
-    setPrefDynamic('prompts.customDir', path);
-    const mod: any = await import('../core/prompt/PromptTemplateManager');
+    setPrefDynamic("prompts.customDir", path);
+    const mod: any = await import("../core/prompt/PromptTemplateManager");
     await mod?.default?.reload?.();
-    broadcastPrefChanged('prompts.customDir');
+    broadcastPrefChanged("prompts.customDir");
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e?.message || String(e) };
@@ -330,8 +334,8 @@ export async function setPromptDir(path: string): Promise<PrefWriteResult> {
  */
 export function setToolsDisabled(disabledIds: string[]): PrefWriteResult {
   try {
-    setPrefDynamic('tools.disabled', JSON.stringify(disabledIds));
-    broadcastPrefChanged('tools.disabled');
+    setPrefDynamic("tools.disabled", JSON.stringify(disabledIds));
+    broadcastPrefChanged("tools.disabled");
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e?.message || String(e) };
@@ -349,12 +353,15 @@ export function setToolsDisabled(disabledIds: string[]): PrefWriteResult {
  *
  * updateKey 内部同时更新内存 Map 和 pref（双写）。
  */
-export async function updateShortcut(id: string, newKey: string): Promise<PrefWriteResult> {
+export async function updateShortcut(
+  id: string,
+  newKey: string,
+): Promise<PrefWriteResult> {
   try {
-    const mod: any = await import('../ui/shortcuts/ShortcutManager');
+    const mod: any = await import("../ui/shortcuts/ShortcutManager");
     const mgr = mod?.default;
-    if (!mgr || typeof mgr.updateKey !== 'function') {
-      return { success: false, error: 'ShortcutManager unavailable' };
+    if (!mgr || typeof mgr.updateKey !== "function") {
+      return { success: false, error: "ShortcutManager unavailable" };
     }
     const ok = mgr.updateKey(id, newKey);
     if (!ok) return { success: false, error: `Cannot update shortcut: ${id}` };
@@ -370,10 +377,10 @@ export async function updateShortcut(id: string, newKey: string): Promise<PrefWr
  */
 export async function resetShortcut(id: string): Promise<PrefWriteResult> {
   try {
-    const mod: any = await import('../ui/shortcuts/ShortcutManager');
+    const mod: any = await import("../ui/shortcuts/ShortcutManager");
     const mgr = mod?.default;
-    if (!mgr || typeof mgr.resetToDefault !== 'function') {
-      return { success: false, error: 'ShortcutManager unavailable' };
+    if (!mgr || typeof mgr.resetToDefault !== "function") {
+      return { success: false, error: "ShortcutManager unavailable" };
     }
     const ok = mgr.resetToDefault(id);
     if (!ok) return { success: false, error: `Shortcut not found: ${id}` };
@@ -389,13 +396,13 @@ export async function resetShortcut(id: string): Promise<PrefWriteResult> {
  */
 export async function resetAllShortcuts(): Promise<PrefWriteResult> {
   try {
-    const mod: any = await import('../ui/shortcuts/ShortcutManager');
+    const mod: any = await import("../ui/shortcuts/ShortcutManager");
     const mgr = mod?.default;
-    if (!mgr || typeof mgr.resetAllToDefaults !== 'function') {
-      return { success: false, error: 'ShortcutManager unavailable' };
+    if (!mgr || typeof mgr.resetAllToDefaults !== "function") {
+      return { success: false, error: "ShortcutManager unavailable" };
     }
     mgr.resetAllToDefaults();
-    broadcastPrefChanged('shortcut:all');
+    broadcastPrefChanged("shortcut:all");
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e?.message || String(e) };

@@ -31,8 +31,8 @@ import { detectCharts } from "./layout/ChartDetector";
 import { extractLineSegments, detectDrawingClusters, getStructElements } from "./PdfStructAnalyzer";
 import { detectScanPage } from "./layout/ScanDetector";
 import { classifyBlock } from "./layout/SectionDetector";
+import { analyzePdfFromOpenDataLoader } from "./OpenDataLoaderJsonAdapter";
 import { getPref } from "../../utils/prefs";
-import { PREF_PREFIX } from "../../utils/constants";
 
 function isAnalysisEnabled(): boolean {
   try {
@@ -193,6 +193,15 @@ export async function analyzePdf(
       hasRawItems: false,
       processingMs: Date.now() - startTime,
     };
+  }
+
+  // Allow callers to opt into the OpenDataLoader backend.
+  if (options?.source === "opendataloader") {
+    return analyzePdfFromOpenDataLoader(itemId, {
+      startPage: options?.maxPages ? 1 : undefined,
+      endPage: options?.maxPages,
+      signal: options?.signal,
+    });
   }
 
   // Load document

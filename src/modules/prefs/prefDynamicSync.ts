@@ -3,7 +3,7 @@
  *
  * 背景：
  *  Zotero PreferencePane 框架对带 `preference=` 属性的元素内置了双向绑定（observer
- *  自动反向更新 DOM）。但 Leadero 的部分字段（API Keys / MinerU / PDF Download 等）
+ *  自动反向更新 DOM）。但 Leadero 的部分字段（API Keys / OpenDataLoader PDF / PDF Download 等）
  *  没带 `preference=`，走的是 prefApiKeys.ts / prefPdfParser.ts 等手写的
  *  `getElementById + addEventListener('change', ...)` 单向同步（DOM → pref）。
  *  这些字段在 Hub 改 pref 后不会自动刷新，用户切回原生面板会看到旧值。
@@ -28,7 +28,7 @@ import { API_KEY_FIELDS } from "./prefApiKeys";
  *
  * 来源：
  *  - API_KEY_FIELDS（prefApiKeys.ts 从 apiKeySchema.ts 派生的单一真相源，导出 fieldIds + prefKeys 平行数组）
- *  - MinerU 字段（preferences.xhtml 行 118-167，手动维护）
+ *  - OpenDataLoader PDF 字段（preferences.xhtml 行 118-167，手动维护）
  *  - PDF Download 字段（preferences.xhtml 行 762-801）
  *  - 自定义 PDF 源（preferences.xhtml 行 818-822）
  *  - Discovery blacklist（preferences.xhtml 行 893-901）
@@ -42,49 +42,83 @@ interface DynamicFieldMap {
   elementId: string;
   /** Dynamic pref key（不含 prefsPrefix） */
   prefKey: string;
-  /** input 类型：text/number/password/textarea/checkbox；决定如何赋值 */
-  kind: 'text' | 'checkbox';
+  /** input 类型：text/number/password/textarea/checkbox/menulist；决定如何赋值 */
+  kind: "text" | "checkbox" | "menulist";
 }
 
-const MINERU_FIELDS: DynamicFieldMap[] = [
-  { elementId: 'mineru-enabled', prefKey: 'pdfParser.mineru.enabled', kind: 'checkbox' },
-  { elementId: 'mineru-server-url', prefKey: 'pdfParser.mineru.serverUrl', kind: 'text' },
-  { elementId: 'mineru-api-key', prefKey: 'pdfParser.mineru.apiKey', kind: 'text' },
-  { elementId: 'mineru-timeout', prefKey: 'pdfParser.mineru.timeout', kind: 'text' },
-  { elementId: 'mineru-formula', prefKey: 'pdfParser.mineru.formulaEnable', kind: 'checkbox' },
-  { elementId: 'mineru-table', prefKey: 'pdfParser.mineru.tableEnable', kind: 'checkbox' },
-  { elementId: 'mineru-images', prefKey: 'pdfParser.mineru.returnImages', kind: 'checkbox' },
-  // mineru-backend / mineru-parse-method 是 menulist，XUL 控件赋值方式不同（setAttribute value），
-  // 暂不在此处理（用户切原生面板时手动改 menulist 也罕见）。
+const ODL_FIELDS: DynamicFieldMap[] = [
+  {
+    elementId: "opendataloader-enabled",
+    prefKey: "pdfParser.opendataloader.enabled",
+    kind: "checkbox",
+  },
+  {
+    elementId: "opendataloader-table-enable",
+    prefKey: "pdfParser.opendataloader.tableEnable",
+    kind: "menulist",
+  },
+  {
+    elementId: "opendataloader-images",
+    prefKey: "pdfParser.opendataloader.returnImages",
+    kind: "checkbox",
+  },
 ];
 
 const PDF_DOWNLOAD_FIELDS: DynamicFieldMap[] = [
-  { elementId: 'pdf-batch-workers', prefKey: 'pdfDownload.batchWorkers', kind: 'text' },
-  { elementId: 'institutional-webvpn-school', prefKey: 'institutional.webvpn.school', kind: 'text' },
-  { elementId: 'institutional-carsi-idp', prefKey: 'institutional.carsi.idp', kind: 'text' },
-  { elementId: 'institutional-ezproxy-url', prefKey: 'institutional.ezproxy.url', kind: 'text' },
+  {
+    elementId: "pdf-batch-workers",
+    prefKey: "pdfDownload.batchWorkers",
+    kind: "text",
+  },
+  {
+    elementId: "institutional-webvpn-school",
+    prefKey: "institutional.webvpn.school",
+    kind: "text",
+  },
+  {
+    elementId: "institutional-carsi-idp",
+    prefKey: "institutional.carsi.idp",
+    kind: "text",
+  },
+  {
+    elementId: "institutional-ezproxy-url",
+    prefKey: "institutional.ezproxy.url",
+    kind: "text",
+  },
 ];
 
 const MISC_FIELDS: DynamicFieldMap[] = [
-  { elementId: 'pdffinder-custom-sources', prefKey: 'pdfFinder.customSources', kind: 'text' },
-  { elementId: 'discovery-blacklist-domains', prefKey: 'discovery.blacklist', kind: 'text' },
+  {
+    elementId: "pdffinder-custom-sources",
+    prefKey: "pdfFinder.customSources",
+    kind: "text",
+  },
+  {
+    elementId: "discovery-blacklist-domains",
+    prefKey: "discovery.blacklist",
+    kind: "text",
+  },
   // discovery-blacklist-journals 共享同一个 pref（blacklist JSON），与 domains 共用同步
-  { elementId: 'ui-globe-animated', prefKey: 'ui.globeAnimated', kind: 'checkbox' },
+  {
+    elementId: "ui-globe-animated",
+    prefKey: "ui.globeAnimated",
+    kind: "checkbox",
+  },
 ];
 
 /**
- * 完整映射表：API Keys（22 字段）+ MinerU（7）+ PDF Download（4）+ Misc（3）。
+ * 完整映射表：API Keys（22 字段）+ OpenDataLoader PDF（3）+ PDF Download（4）+ Misc（3）。
  * 派生 API Keys 字段时用 API_KEY_FIELDS 的 fieldIds/prefKeys 平行数组。
  */
 const DYNAMIC_FIELDS: DynamicFieldMap[] = [
-  ...API_KEY_FIELDS.flatMap(group =>
+  ...API_KEY_FIELDS.flatMap((group) =>
     group.fieldIds.map((fieldId, i) => ({
       elementId: fieldId,
       prefKey: group.prefKeys[i],
-      kind: 'text' as const, // password/text input 都按 text 赋值（type 由 XHTML 决定）
+      kind: "text" as const, // password/text input 都按 text 赋值（type 由 XHTML 决定）
     })),
   ),
-  ...MINERU_FIELDS,
+  ...ODL_FIELDS,
   ...PDF_DOWNLOAD_FIELDS,
   ...MISC_FIELDS,
 ];
@@ -143,7 +177,7 @@ function syncDynamicFieldFromPref(doc: Document, fullPrefKey: string): void {
 
   // discovery.blacklist 是 JSON 对象（{domains, journals}），同时影响两个 textarea。
   // 这里特殊处理：blacklist 改了，两个 textarea 都要重读。
-  if (shortKey === 'discovery.blacklist') {
+  if (shortKey === "discovery.blacklist") {
     syncDiscoveryBlacklistTextareas(doc);
     return;
   }
@@ -159,10 +193,14 @@ function syncDynamicFieldFromPref(doc: Document, fullPrefKey: string): void {
     if (!elem) return;
 
     const value = getPrefDynamic(field.prefKey);
-    if (field.kind === 'checkbox') {
+    if (field.kind === "checkbox") {
       (elem as HTMLInputElement).checked = !!value;
+    } else if (field.kind === "menulist") {
+      (elem as HTMLSelectElement).value = String(value ?? "");
     } else {
-      (elem as HTMLInputElement | HTMLTextAreaElement).value = String(value ?? '');
+      (elem as HTMLInputElement | HTMLTextAreaElement).value = String(
+        value ?? "",
+      );
     }
     return;
   }
@@ -174,15 +212,23 @@ function syncDynamicFieldFromPref(doc: Document, fullPrefKey: string): void {
  */
 function syncDiscoveryBlacklistTextareas(doc: Document): void {
   try {
-    const raw = getPrefDynamic('discovery.blacklist');
+    const raw = getPrefDynamic("discovery.blacklist");
     let parsed: { domains?: string[]; journals?: string[] } = {};
-    if (typeof raw === 'string' && raw) {
-      try { parsed = JSON.parse(raw); } catch { /* ignore */ }
+    if (typeof raw === "string" && raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        /* ignore */
+      }
     }
-    const domainsEl = doc.getElementById(`${PREFIX}-discovery-blacklist-domains`) as HTMLTextAreaElement | null;
-    const journalsEl = doc.getElementById(`${PREFIX}-discovery-blacklist-journals`) as HTMLTextAreaElement | null;
-    if (domainsEl) domainsEl.value = (parsed.domains ?? []).join('\n');
-    if (journalsEl) journalsEl.value = (parsed.journals ?? []).join('\n');
+    const domainsEl = doc.getElementById(
+      `${PREFIX}-discovery-blacklist-domains`,
+    ) as HTMLTextAreaElement | null;
+    const journalsEl = doc.getElementById(
+      `${PREFIX}-discovery-blacklist-journals`,
+    ) as HTMLTextAreaElement | null;
+    if (domainsEl) domainsEl.value = (parsed.domains ?? []).join("\n");
+    if (journalsEl) journalsEl.value = (parsed.journals ?? []).join("\n");
   } catch (e) {
     Zotero.debug(`[Leadero] syncDiscoveryBlacklistTextareas failed: ${e}`);
   }

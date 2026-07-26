@@ -30,12 +30,12 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ### AI Advanced Settings
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Temperature | `ai.temperature` | `0.7` | 全局默认温度，模型和 Agent 级别可覆盖 |
-| Tool Concurrency | `ai.toolConcurrency` | `3` | Agent 同时执行的工具数上限 |
-| Max Iterations | `ai.maxIterations` | `100` | Agent 单次执行最大迭代次数 |
-| Max Context | `ai.model.maxContext` | `128000` | 上下文窗口 Token 上限 |
+| 配置项           | Pref Key              | 默认值   | 说明                                  |
+| ---------------- | --------------------- | -------- | ------------------------------------- |
+| Temperature      | `ai.temperature`      | `0.7`    | 全局默认温度，模型和 Agent 级别可覆盖 |
+| Tool Concurrency | `ai.toolConcurrency`  | `3`      | Agent 同时执行的工具数上限            |
+| Max Iterations   | `ai.maxIterations`    | `100`    | Agent 单次执行最大迭代次数            |
+| Max Context      | `ai.model.maxContext` | `128000` | 上下文窗口 Token 上限                 |
 
 ### Deep Thinking
 
@@ -71,11 +71,11 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ## Translation & Clipboard
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Enable Translation | `translate.enabled` | `false` | 启用翻译功能 |
-| Auto Translate | `translate.auto` | `false` | 自动翻译选中文本 |
-| Max Characters | `translate.maxChars` | `10000` | 单次翻译最大字符数 |
+| 配置项             | Pref Key             | 默认值  | 说明               |
+| ------------------ | -------------------- | ------- | ------------------ |
+| Enable Translation | `translate.enabled`  | `false` | 启用翻译功能       |
+| Auto Translate     | `translate.auto`     | `false` | 自动翻译选中文本   |
+| Max Characters     | `translate.maxChars` | `10000` | 单次翻译最大字符数 |
 
 可在阅读器侧边栏中显示翻译面板，并指定专用的 Translation Model。
 
@@ -83,10 +83,10 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ### Search Engine
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Default Search Engine | `search.web.defaultProvider` | `duckduckgo` | 默认网络搜索引擎 |
-| AI Query Rewrite | `search.queryRewrite` | `true` | 使用 AI 改写搜索查询 |
+| 配置项                | Pref Key                     | 默认值       | 说明                 |
+| --------------------- | ---------------------------- | ------------ | -------------------- |
+| Default Search Engine | `search.web.defaultProvider` | `duckduckgo` | 默认网络搜索引擎     |
+| AI Query Rewrite      | `search.queryRewrite`        | `true`       | 使用 AI 改写搜索查询 |
 
 支持的搜索引擎：DuckDuckGo（免费）、Serper.dev、Brave Search、Tavily、Google Custom Search、Bing、Perplexity、Exa.ai、SearXNG、Wikipedia、archive.org
 
@@ -106,11 +106,11 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ## MCP Server
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Enable MCP Client | `mcp.client.enabled` | `false` | 启用 MCP 客户端 |
-| Server Configuration | `mcp.client.servers` | `""` | MCP 服务器配置（JSON） |
-| Relay URL | `mcp.client.relayUrl` | `""` | MCP 中继服务器地址 |
+| 配置项               | Pref Key              | 默认值  | 说明                   |
+| -------------------- | --------------------- | ------- | ---------------------- |
+| Enable MCP Client    | `mcp.client.enabled`  | `false` | 启用 MCP 客户端        |
+| Server Configuration | `mcp.client.servers`  | `""`    | MCP 服务器配置（JSON） |
+| Relay URL            | `mcp.client.relayUrl` | `""`    | MCP 中继服务器地址     |
 
 支持 stdio、SSE、HTTP 连接方式。
 
@@ -118,41 +118,41 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ### Auto Analysis
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Auto Analyze New Item | `autoAnalyze.new` | `false` | 新条目自动分析 |
-| Re-analyze on Tag Change | `autoAnalyze.tagChange` | `false` | 标签变更时重新分析 |
-| Analyze on Annotation | `autoAnalyze.annotation` | `false` | 添加标注时触发分析 |
-| Analysis Delay | `autoAnalyze.delay` | `2000` | 分析延迟（ms） |
+| 配置项                   | Pref Key                 | 默认值  | 说明               |
+| ------------------------ | ------------------------ | ------- | ------------------ |
+| Auto Analyze New Item    | `autoAnalyze.new`        | `false` | 新条目自动分析     |
+| Re-analyze on Tag Change | `autoAnalyze.tagChange`  | `false` | 标签变更时重新分析 |
+| Analyze on Annotation    | `autoAnalyze.annotation` | `false` | 添加标注时触发分析 |
+| Analysis Delay           | `autoAnalyze.delay`      | `2000`  | 分析延迟（ms）     |
 
 ### Auto Scan
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Auto-scan Metadata | `autoScan.enabled` | `false` | 自动扫描条目元数据 |
-| Auto-create Notes | `autoScan.createNote` | `true` | 自动创建扫描笔记 |
+| 配置项             | Pref Key              | 默认值  | 说明               |
+| ------------------ | --------------------- | ------- | ------------------ |
+| Auto-scan Metadata | `autoScan.enabled`    | `false` | 自动扫描条目元数据 |
+| Auto-create Notes  | `autoScan.createNote` | `true`  | 自动创建扫描笔记   |
 
 ### Auto Actions（无需 AI Token）
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Retraction Check | `autoActions.retractionCheck` | `false` | 检查新条目的撤稿状态 |
+| 配置项              | Pref Key                        | 默认值  | 说明                 |
+| ------------------- | ------------------------------- | ------- | -------------------- |
+| Retraction Check    | `autoActions.retractionCheck`   | `false` | 检查新条目的撤稿状态 |
 | Annotation Tag Sync | `autoActions.annotationTagSync` | `false` | 同步标注标签到父条目 |
-| Duplicate Check | `autoActions.duplicateCheck` | `false` | 新条目查重 |
-| Action Delay | `autoActions.delay` | `3000` | 操作延迟（ms） |
+| Duplicate Check     | `autoActions.duplicateCheck`    | `false` | 新条目查重           |
+| Action Delay        | `autoActions.delay`             | `3000`  | 操作延迟（ms）       |
 
 ### Academic Brain
 
 AI 驱动的学术知识提取和管理：
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Enable Brain | `brain.enabled` | `false` | 启用学术知识图谱 |
-| Manual Only | `brain.manualOnly` | `true` | 仅手动触发（不自动学习） |
-| Batch Limit | `brain.batchLimit` | `5` | 批量提取上限 |
-| Confidence Threshold | `brain.confidenceThreshold` | `0.5` | 最低置信度 |
-| Abstraction Level | `brain.abstractionLevel` | `L3` | 最低抽象层级（L1-L5） |
-| Infer Relations | `brain.inferRelations` | `false` | 推断概念关系（消耗额外 Token） |
+| 配置项               | Pref Key                    | 默认值  | 说明                           |
+| -------------------- | --------------------------- | ------- | ------------------------------ |
+| Enable Brain         | `brain.enabled`             | `false` | 启用学术知识图谱               |
+| Manual Only          | `brain.manualOnly`          | `true`  | 仅手动触发（不自动学习）       |
+| Batch Limit          | `brain.batchLimit`          | `5`     | 批量提取上限                   |
+| Confidence Threshold | `brain.confidenceThreshold` | `0.5`   | 最低置信度                     |
+| Abstraction Level    | `brain.abstractionLevel`    | `L3`    | 最低抽象层级（L1-L5）          |
+| Infer Relations      | `brain.inferRelations`      | `false` | 推断概念关系（消耗额外 Token） |
 
 知识来源：论文全文 (`brain.source.papers`)、标注与高亮 (`brain.source.annotations`)、用户笔记 (`brain.source.notes`)。
 
@@ -160,46 +160,41 @@ AI 驱动的学术知识提取和管理：
 
 ### Discovery & Recommendations
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Auto-extract Concepts | `discovery.autoExtract` | `false` | 分析论文时自动提取概念 |
-| Search Blacklist | `discovery.blacklist` | `{}` | 排除低质量来源（按域名/期刊） |
+| 配置项                | Pref Key                | 默认值  | 说明                          |
+| --------------------- | ----------------------- | ------- | ----------------------------- |
+| Auto-extract Concepts | `discovery.autoExtract` | `false` | 分析论文时自动提取概念        |
+| Search Blacklist      | `discovery.blacklist`   | `{}`    | 排除低质量来源（按域名/期刊） |
 
 ### Vision
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Enable Vision | `vision.enabled` | `false` | 启用图片分析 |
-| Max Image Size | `vision.maxImageSizeKB` | `5120` | 图片大小上限（KB） |
+| 配置项         | Pref Key                | 默认值  | 说明               |
+| -------------- | ----------------------- | ------- | ------------------ |
+| Enable Vision  | `vision.enabled`        | `false` | 启用图片分析       |
+| Max Image Size | `vision.maxImageSizeKB` | `5120`  | 图片大小上限（KB） |
 
-### PDF Parser
+### OpenDataLoader PDF Parser
 
 **内置解析器** (`pdfParser.native.enabled`，默认启用)：基于 pdf.js 的基础文本提取。
 
-**MinerU PDF Parser**：支持更精确的文本提取、公式识别和表格解析（需 MinerU 服务器）：
+**OpenDataLoader PDF Parser**：本地 JVM 引擎，支持更精确的文本提取、表格解析和结构识别：
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Enable MinerU | `pdfParser.mineru.enabled` | `false` | 启用 MinerU 解析 |
-| Server URL | `pdfParser.mineru.serverUrl` | `""` | MinerU 服务器地址 |
-| API Key | `pdfParser.mineru.apiKey` | `""` | API Key（本地部署可留空） |
-| Engine | `pdfParser.mineru.backend` | `auto` | 引擎模式：auto / pipeline / vlm |
-| Parse Method | `pdfParser.mineru.parseMethod` | `auto` | 解析模式：auto / text / ocr |
-| Formula Recognition | `pdfParser.mineru.formulaEnable` | `true` | 公式识别 |
-| Table Recognition | `pdfParser.mineru.tableEnable` | `true` | 表格识别 |
-| Extract Images | `pdfParser.mineru.returnImages` | `false` | 提取图片 |
-| Timeout | `pdfParser.mineru.timeout` | `60` | 超时（秒） |
+| 配置项                    | Pref Key                        | 默认值    | 说明                                                  |
+| ------------------------- | ------------------------------- | --------- | ----------------------------------------------------- |
+| Enable OpenDataLoader PDF | `pdfParser.opendataloader.enabled`      | `false`   | 启用 OpenDataLoader PDF 解析（pref key 保留用于兼容） |
+| Table Recognition         | `pdfParser.opendataloader.tableEnable`  | `default` | 表格识别模式：default / cluster                       |
+| Extract Images            | `pdfParser.opendataloader.returnImages` | `false`   | 提取图片并嵌入 Markdown                               |
+| Timeout                   | `pdfParser.opendataloader.timeout`      | `300`     | 超时（秒）                                            |
 
 **PDF Layout Analysis**：内置分析引擎，检测多栏布局、表格、公式、图表、引用标记等（`pdfAnalysis.*` 系列，默认全部启用）。
 
 ### Code Execution
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Enable Code Execution | `security.codeExec.enabled` | `false` | 允许 AI 执行代码 |
-| Execution Timeout | `security.codeExec.timeout` | `300000` | 执行超时（ms） |
-| Whitelist | `security.codeExec.whitelist` | `[]` | 允许的命令白名单（JSON） |
-| Max Output Length | `security.codeExec.maxOutputLength` | `100000` | 输出长度上限 |
+| 配置项                | Pref Key                            | 默认值   | 说明                     |
+| --------------------- | ----------------------------------- | -------- | ------------------------ |
+| Enable Code Execution | `security.codeExec.enabled`         | `false`  | 允许 AI 执行代码         |
+| Execution Timeout     | `security.codeExec.timeout`         | `300000` | 执行超时（ms）           |
+| Whitelist             | `security.codeExec.whitelist`       | `[]`     | 允许的命令白名单（JSON） |
+| Max Output Length     | `security.codeExec.maxOutputLength` | `100000` | 输出长度上限             |
 
 > 代码执行支持 JavaScript、Python、R、Node.js、Bash 等。可通过白名单自动批准，或逐次手动确认。
 
@@ -215,14 +210,14 @@ AI 驱动的学术知识提取和管理：
 
 ### Advanced
 
-| 配置项 | Pref Key | 默认值 | 说明 |
-|---|---|---|---|
-| Debug Logging | `advanced.debugLog` | `false` | 启用调试日志 |
-| Request Timeout | `advanced.timeout` | `300000` | 请求超时（ms） |
-| Context Budget Items | `context.budget.maxItems` | `5` | 上下文预算最大条目数 |
-| Context Budget Tokens | `context.budget.abstractTokens` | `500` | 摘要 Token 预算 |
-| Cron Enabled | `cron.enabled` | `false` | 启用定时任务 |
-| Cron Poll Interval | `cron.pollInterval` | `60000` | 轮询间隔（ms） |
+| 配置项                | Pref Key                        | 默认值   | 说明                 |
+| --------------------- | ------------------------------- | -------- | -------------------- |
+| Debug Logging         | `advanced.debugLog`             | `false`  | 启用调试日志         |
+| Request Timeout       | `advanced.timeout`              | `300000` | 请求超时（ms）       |
+| Context Budget Items  | `context.budget.maxItems`       | `5`      | 上下文预算最大条目数 |
+| Context Budget Tokens | `context.budget.abstractTokens` | `500`    | 摘要 Token 预算      |
+| Cron Enabled          | `cron.enabled`                  | `false`  | 启用定时任务         |
+| Cron Poll Interval    | `cron.pollInterval`             | `60000`  | 轮询间隔（ms）       |
 
 ### Data Management
 

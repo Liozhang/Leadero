@@ -20,35 +20,53 @@ async function parsePaperStructureImpl(args: {
   const attId = getFirstPdfAttachment(args.itemId);
   if (!attId) throw new Error(`No PDF attachment found for item ${args.itemId}`);
 
-  // Try MinerU cache → native markdown cache → plain text
-  const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(args.itemId));
+  // Try OpenDataLoader PDF cache → native markdown cache → plain text
+  const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
   const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(args.itemId));
 
   let markdown: string | null = null;
   let totalPages = 0;
   let source = "plain";
 
-  if (mineruMd) {
-    markdown = mineruMd;
-    source = "mineru";
-  } else if (nativeMd) {
-    markdown = nativeMd;
-    source = "native";
+  if (odlMd) {
+    markdown = odlMd;
+    source = "opendataloader-pdf";
   } else {
-    // On-demand native conversion
+    // On-demand OpenDataLoader generation (fills ODL cache on miss)
     try {
-      const { isNativePdfParserEnabled, convertPdfToMarkdown } = await import("../../../../pdf/PdfMarkdownConverter");
-      if (isNativePdfParserEnabled()) {
-        const result = await convertPdfToMarkdown(attId, { maxPages: 50 });
-        if (result.success && result.markdown) {
-          await AICache.set(CacheKeys.nativeMarkdown(args.itemId), result.markdown);
-          markdown = result.markdown;
-          source = "native";
-          if (result.stats) totalPages = result.stats.pageCount;
-        }
+      const { analyzePdf } = await import("../../../../pdf/PdfAnalyzerPipeline");
+      const odlAnalysis = await analyzePdf(args.itemId, { source: "opendataloader" });
+      if (odlAnalysis.filteredMarkdown && odlAnalysis.filteredMarkdown.length > 100) {
+        await AICache.set(CacheKeys.odlMarkdown(args.itemId), odlAnalysis.filteredMarkdown);
+        markdown = odlAnalysis.filteredMarkdown;
+        source = "opendataloader-pdf";
+        if (odlAnalysis.totalPages > 0) totalPages = odlAnalysis.totalPages;
       }
     } catch (e) {
-      Zotero.debug('[Leadero] pdf handler: native conversion failed: ' + e);
+      Zotero.debug('[Leadero] pdf handler: opendataloader generation failed: ' + e);
+    }
+  }
+
+  if (!markdown) {
+    if (nativeMd) {
+      markdown = nativeMd;
+      source = "native";
+    } else {
+      // On-demand native conversion
+      try {
+        const { isNativePdfParserEnabled, convertPdfToMarkdown } = await import("../../../../pdf/PdfMarkdownConverter");
+        if (isNativePdfParserEnabled()) {
+          const result = await convertPdfToMarkdown(attId, { maxPages: 50, itemId: args.itemId });
+          if (result.success && result.markdown) {
+            await AICache.set(CacheKeys.nativeMarkdown(args.itemId), result.markdown);
+            markdown = result.markdown;
+            source = "native";
+            if (result.stats) totalPages = result.stats.pageCount;
+          }
+        }
+      } catch (e) {
+        Zotero.debug('[Leadero] pdf handler: native conversion failed: ' + e);
+      }
     }
   }
 
@@ -122,12 +140,15 @@ const handlers = {
     }
 
     const { analyzePdf } = await import("../../../../pdf/PdfAnalyzerPipeline");
+    const { getPref } = await import("../../../../../utils/prefs");
+    const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
     // When pageNumber is specified, only analyze up to that page (optimization)
     // The actual filtering is done below by t.pageNumber === args.pageNumber
     // maxPages takes precedence; otherwise default to pageNumber as upper bound
     const effectiveMaxPages = args.maxPages || args.pageNumber || undefined;
     const analysis = await analyzePdf(args.itemId, {
       maxPages: effectiveMaxPages,
+      source: useOdl ? "opendataloader" : "pdfjs",
     });
 
     if (analysis.totalPages === 0) {

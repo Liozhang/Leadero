@@ -16,6 +16,7 @@ import type { PdfPageAnalysis, RawTextItem } from "./PdfIR";
 import type { PdfTextBlock } from "./PdfIR";
 import { classifyBlock } from "./layout/SectionDetector";
 import { analyzePdf } from "./PdfAnalyzerPipeline";
+import { getPref } from "../../utils/prefs";
 import {
   extractReferences as textFallbackExtract,
   isReferenceEntryStart,
@@ -138,9 +139,11 @@ function extractSource(text: string): string | undefined {
 export async function extractPositionalReferences(
   itemId: number,
 ): Promise<RefExtractionResult> {
+  const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
   const analysis = await analyzePdf(itemId, {
     preserveRawItems: true,
     maxPages: 100,
+    source: useOdl ? "opendataloader" : "pdfjs",
   });
 
   if (!analysis.hasRawItems || analysis.pages.length === 0) {

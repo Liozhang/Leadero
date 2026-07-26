@@ -15,7 +15,7 @@
  * 2. Route to the appropriate extractor
  * 3. Truncate result to MAX_CHARS characters
  */
-export async function loadAttachmentSpec(attachmentItemId: number): Promise<string> {
+export async function loadAttachmentSpec(attachmentItemId: number, signal?: AbortSignal): Promise<string> {
   const item = await Zotero.Items.getAsync(attachmentItemId);
   if (!item) return "";
 
@@ -28,7 +28,7 @@ export async function loadAttachmentSpec(attachmentItemId: number): Promise<stri
   let text: string;
   switch (ext) {
     case "pdf":
-      text = await extractFromPdf(attachmentItemId);
+      text = await extractFromPdf(attachmentItemId, signal);
       break;
     case "tex":
     case "latex":
@@ -55,7 +55,25 @@ export async function loadAttachmentSpec(attachmentItemId: number): Promise<stri
 
 // ── Extractors ──────────────────────────────────────────────────
 
-async function extractFromPdf(attachmentItemId: number): Promise<string> {
+async function extractFromPdf(attachmentItemId: number, signal?: AbortSignal): Promise<string> {
+  // Try OpenDataLoader first when enabled (cleaner structured text)
+  try {
+    const { getPref } = await import("../../../../utils/prefs");
+    const { analyzePdf } = await import("../../../pdf/PdfAnalyzerPipeline");
+    if (getPref("pdfParser.opendataloader.enabled") as boolean) {
+      const analysis = await analyzePdf(attachmentItemId, {
+        source: "opendataloader",
+        maxPages: 10,
+        signal,
+      });
+      if (analysis.filteredText && analysis.filteredText.trim().length > 0) {
+        return analysis.filteredText;
+      }
+    }
+  } catch {
+    // Fall through to PdfTextProvider
+  }
+
   const { getPdfFullText } = await import("../../../pdf/PdfTextProvider");
   const result = await getPdfFullText(attachmentItemId, 10);
   return result?.text || "";

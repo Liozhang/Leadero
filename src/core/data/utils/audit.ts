@@ -252,9 +252,21 @@ export async function restoreSnapshot(snapshotId: number, tx?: boolean): Promise
       for (const r of batch) {
         for (const c of columns) params.push(r[c] ?? null);
       }
+
+      // Count rows before insert. SQLite changes() is unreliable across
+      // Zotero's wrapped connection, so we compute the delta explicitly.
+      const beforeRow = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS c FROM ${tableName}`,
+      );
+      const beforeCount = Number(beforeRow[0]?.c ?? 0);
+
       await Zotero.DB.queryAsync(sql, params);
-      const ch = await Zotero.DB.queryAsync(`SELECT changes() AS c`);
-      restored += ch[0].c ?? 0;
+
+      const afterRow = await Zotero.DB.queryAsync(
+        `SELECT COUNT(*) AS c FROM ${tableName}`,
+      );
+      const afterCount = Number(afterRow[0]?.c ?? 0);
+      restored += afterCount - beforeCount;
     }
     return { restored };
   };

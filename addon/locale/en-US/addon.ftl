@@ -2859,7 +2859,7 @@ hub-settings-instutional-status-out = Not logged in
 hub-settings-instutional-login-failed = Login failed: { $reason }
 
 # === Hub Settings Part B2: section titles + missing keys ===
-hub-settings-section-mineru = MinerU
+hub-settings-section-opendataloader-pdf = OpenDataLoader PDF
 hub-settings-section-auto-analysis = Auto Analysis
 hub-settings-section-auto-scan = Auto Scan
 hub-settings-section-auto-actions = Auto Actions

@@ -14,6 +14,7 @@ import type { PdfTextBlock, PdfPageAnalysis } from "./PdfIR";
 import { computeGlobalBodyFontSize } from "./utils/fontSize";
 import { classifyBlock, type BlockRole } from "./layout/SectionDetector";
 import { analyzePdf } from "./PdfAnalyzerPipeline";
+import { getPref } from "../../utils/prefs";
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -339,7 +340,11 @@ export async function buildSectionTree(itemId: number): Promise<SectionTree> {
   const startTime = Date.now();
 
   // Run the full PDF analysis pipeline
-  const analysis = await analyzePdf(itemId, { maxPages: 100 });
+  const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
+  const analysis = await analyzePdf(itemId, {
+    maxPages: 100,
+    source: useOdl ? "opendataloader" : "pdfjs",
+  });
 
   if (analysis.totalPages === 0 || analysis.pages.length === 0) {
     return {

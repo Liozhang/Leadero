@@ -29,19 +29,35 @@ describe('DomainLensStore: inquiries + external_sources', function () {
   });
 
   it('creates an inquiry and reads it back', async function () {
-    const id = await store.createInquiry({
-      question: `${TEST_PREFIX} transformer vs SSM`,
-      scopeType: 'collection',
-      scope: { collectionIds: [1, 2] },
-    });
-    expect(id).to.be.a('number');
-    expect(id).to.be.greaterThan(0);
+    try {
+      const id = await store.createInquiry({
+        question: `${TEST_PREFIX} transformer vs SSM`,
+        scopeType: 'collection',
+        scope: { collectionIds: [1, 2] },
+      });
+      Zotero.debug(`[DIAG store] createInquiry returned id=${id} type=${typeof id}`);
+      window.assert(id > 0, 'createInquiry should return positive id');
 
-    const inquiry = await store.getInquiry(id);
-    expect(inquiry.question).to.include('transformer');
-    expect(inquiry.scopeType).to.equal('collection');
-    expect(inquiry.status).to.equal('pending');
-    expect(inquiry.scope.collectionIds).to.deep.equal([1, 2]);
+      // Direct DB query to verify row exists and property access works
+      const rawRows = await Zotero.DB.queryAsync(
+        `SELECT id, question, scope_type, scope, status, created_at FROM leadero_lens_inquiries WHERE id = ?`,
+        [id],
+      );
+      window.assert(rawRows?.length === 1, `expected 1 row for id=${id}, got ${rawRows?.length}`);
+      window.assert(rawRows[0].id === id, 'raw row id should match returned id');
+      window.assert(typeof rawRows[0].question === 'string', 'raw row question should be a string');
+
+      const inquiry = await store.getInquiry(id);
+      Zotero.debug(`[DIAG store] getInquiry(${id}) returned=${JSON.stringify(inquiry)}`);
+      window.assert(inquiry, 'getInquiry should not return null');
+      window.assert(inquiry.question.includes('transformer'), 'question mismatch');
+      window.assert(inquiry.scopeType === 'collection', 'scopeType mismatch');
+      window.assert(inquiry.status === 'pending', 'status mismatch');
+      window.assert(JSON.stringify(inquiry.scope.collectionIds) === JSON.stringify([1, 2]), 'scope mismatch');
+    } catch (e) {
+      Zotero.debug(`[DIAG store] test error: ${e instanceof Error ? e.message : String(e)}\n${e instanceof Error ? e.stack : ''}`);
+      throw e;
+    }
   });
 
   it('updates inquiry status', async function () {
@@ -57,12 +73,14 @@ describe('DomainLensStore: inquiries + external_sources', function () {
   });
 
   it('lists inquiries ordered by createdAt desc', async function () {
+    // Ensure clean state
+    await Zotero.DB.queryAsync(`DELETE FROM leadero_lens_inquiries`);
     const id1 = await store.createInquiry({
       question: `${TEST_PREFIX} list A`,
       scopeType: 'mixed',
       scope: {},
     });
-    await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => setTimeout(r, 100)); // increase delay for timestamp precision
     const id2 = await store.createInquiry({
       question: `${TEST_PREFIX} list B`,
       scopeType: 'mixed',
@@ -70,6 +88,11 @@ describe('DomainLensStore: inquiries + external_sources', function () {
     });
     const list = await store.listInquiries();
     const filtered = list.filter((i) => i.question.startsWith(TEST_PREFIX));
+    Zotero.debug(`[DIAG listInquiries] id1=${id1} id2=${id2} total=${list.length} filtered=${filtered.length}`);
+    for (const i of list) {
+      Zotero.debug(`[DIAG listInquiries] id=${i.id} question=${i.question.substring(0, 40)} createdAt=${i.createdAt}`);
+    }
+    expect(filtered.length).to.be.greaterThanOrEqual(2);
     expect(filtered[0].id).to.equal(id2);
     expect(filtered[1].id).to.equal(id1);
   });
@@ -99,14 +122,34 @@ describe('DomainLensStore: inquiries + external_sources', function () {
   });
 
   it('adds and fetches an external source', async function () {
-    const id = await store.addExternalSource({
-      sourceKind: 'pasted_text',
-      title: `${TEST_PREFIX} note`,
-      rawText: 'Some pasted content about transformers.',
-    });
-    const src = await store.getExternalSource(id);
-    expect(src.sourceKind).to.equal('pasted_text');
-    expect(src.rawText).to.include('transformers');
+    try {
+      const id = await store.addExternalSource({
+        sourceKind: 'pasted_text',
+        title: `${TEST_PREFIX} note`,
+        rawText: 'Some pasted content about transformers.',
+      });
+      Zotero.debug(`[DIAG store] addExternalSource returned id=${id} type=${typeof id}`);
+      window.assert(id > 0, 'addExternalSource should return positive id');
+
+      // Direct DB check
+      const rawRows = await Zotero.DB.queryAsync(
+        `SELECT id, source_kind, title, raw_text FROM leadero_external_sources WHERE id = ?`,
+        [id],
+      );
+      Zotero.debug(`[DIAG store] getExternalSource raw rows count=${rawRows?.length}`);
+      if (rawRows?.length > 0) {
+        Zotero.debug(`[DIAG store] raw row: id=${rawRows[0].id} kind=${rawRows[0].source_kind} title=${rawRows[0].title}`);
+      }
+
+      const src = await store.getExternalSource(id);
+      Zotero.debug(`[DIAG store] getExternalSource(${id}) returned=${JSON.stringify(src)}`);
+      window.assert(src, 'getExternalSource should not return null');
+      window.assert(src.sourceKind === 'pasted_text', 'sourceKind mismatch');
+      window.assert(src.rawText.includes('transformers'), 'rawText mismatch');
+    } catch (e) {
+      Zotero.debug(`[DIAG store] addExternalSource test error: ${e instanceof Error ? e.message : String(e)}`);
+      throw e;
+    }
   });
 
   it('lists external sources by kind', async function () {

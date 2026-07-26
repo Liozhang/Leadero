@@ -115,9 +115,9 @@ const handlers = {
     let markdown: string | null = null;
     try {
       const { default: AICache, CacheKeys } = await import("../../../cache/AICache");
-      const mineruMd = await AICache.get<string>(CacheKeys.mineruMarkdown(args.itemId));
+      const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
       const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(args.itemId));
-      markdown = mineruMd || nativeMd || null;
+      markdown = odlMd || nativeMd || null;
     } catch {
       // Fall through to plain text
     }

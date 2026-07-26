@@ -20,10 +20,14 @@ async function findFixture(name) {
   for (const dir of FIXTURE_DIR_CANDIDATES) {
     try {
       const probe = dir + "\\" + name;
-      if (typeof IOUtils !== "undefined" && IOUtils.exists && (await IOUtils.exists(probe))) {
+      if (
+        typeof IOUtils !== "undefined" &&
+        IOUtils.exists &&
+        (await IOUtils.exists(probe))
+      ) {
         return probe;
       }
-    } catch (e) {
+    } catch {
       /* try next */
     }
   }
@@ -37,7 +41,9 @@ describe("分屏阅读器 — Zotero 集成", function () {
     const pdfA = await findFixture("a.pdf");
     const pdfB = await findFixture("b.pdf");
     if (!pdfA || !pdfB) {
-      throw new Error("需要 test/fixtures/a.pdf 和 b.pdf（gitignore 不入库，本机放置）");
+      throw new Error(
+        "需要 test/fixtures/a.pdf 和 b.pdf（gitignore 不入库，本机放置）",
+      );
     }
 
     // 两个独立 parent item 各挂一个 PDF attachment
@@ -50,8 +56,14 @@ describe("分屏阅读器 — Zotero 集成", function () {
 
     let tabID = null;
     try {
-      const att1 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent1.id });
-      const att2 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent2.id });
+      const att1 = await Zotero.Attachments.importFromFile({
+        file: pdfA,
+        parentItemID: parent1.id,
+      });
+      const att2 = await Zotero.Attachments.importFromFile({
+        file: pdfB,
+        parentItemID: parent2.id,
+      });
 
       const win = Zotero.getMainWindow();
       const splitView = Zotero.Leadero.splitView;
@@ -65,11 +77,14 @@ describe("分屏阅读器 — Zotero 集成", function () {
       const state = splitView.getSplitTabState(tabID);
       window.expect(state, "state 应存在").to.not.be.undefined;
       window.expect(state.leftBrowser, "左 browser 应存在").to.not.be.undefined;
-      window.expect(state.rightBrowser, "右 browser 应存在").to.not.be.undefined;
+      window.expect(state.rightBrowser, "右 browser 应存在").to.not.be
+        .undefined;
 
       // 两个 reader 都应就绪（_reader 可达）
       window.expect(state.leftAdapter.ready, "左 reader 应就绪").to.equal(true);
-      window.expect(state.rightAdapter.ready, "右 reader 应就绪").to.equal(true);
+      window
+        .expect(state.rightAdapter.ready, "右 reader 应就绪")
+        .to.equal(true);
 
       // scrollContainer 可达（pdf.js #viewerContainer）
       const leftScroll = state.leftAdapter.getScrollContainer();
@@ -79,13 +94,13 @@ describe("分屏阅读器 — Zotero 集成", function () {
     } finally {
       try {
         if (tabID) Zotero.Leadero.splitView.cleanupTabResources(tabID);
-      } catch (e) {
+      } catch {
         /* ignore */
       }
       try {
         await parent1.eraseTx();
         await parent2.eraseTx();
-      } catch (e) {
+      } catch {
         /* best-effort */
       }
     }
@@ -106,8 +121,14 @@ describe("分屏阅读器 — Zotero 集成", function () {
 
     let tabID = null;
     try {
-      const att1 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent1.id });
-      const att2 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent2.id });
+      const att1 = await Zotero.Attachments.importFromFile({
+        file: pdfB,
+        parentItemID: parent1.id,
+      });
+      const att2 = await Zotero.Attachments.importFromFile({
+        file: pdfB,
+        parentItemID: parent2.id,
+      });
       const win = Zotero.getMainWindow();
       const splitView = Zotero.Leadero.splitView;
       tabID = await splitView.openSplitView(win, att1, att2);
@@ -119,12 +140,25 @@ describe("分屏阅读器 — Zotero 集成", function () {
 
       const diagFile = "D:\\github_code\\leadero\\.scaffold\\sync-diag.txt";
       let diagBuf = "";
-      const writeDiag = (s) => { diagBuf += s; try { IOUtils.writeUTF8(diagFile, diagBuf); } catch {} };
+      const writeDiag = (s) => {
+        diagBuf += s;
+        try {
+          IOUtils.writeUTF8(diagFile, diagBuf);
+        } catch {
+          /* expected — ignore */
+        }
+      };
 
       // 读初始页码
       const leftBefore = state.leftAdapter.getPreciseState();
       const rightBefore = state.rightAdapter.getPreciseState();
-      writeDiag("before: left=" + JSON.stringify(leftBefore) + " right=" + JSON.stringify(rightBefore) + "\n");
+      writeDiag(
+        "before: left=" +
+          JSON.stringify(leftBefore) +
+          " right=" +
+          JSON.stringify(rightBefore) +
+          "\n",
+      );
 
       // 诊断：探测 PDFViewerApplication 的实际路径
       try {
@@ -133,22 +167,41 @@ describe("分屏阅读器 — Zotero 集成", function () {
         const rWrapped = readerWin.wrappedJSObject || readerWin;
         const rInternal = rWrapped._reader?._internalReader;
         const rPrimaryView = rInternal?._primaryView;
-        writeDiag("diag: _reader=" + !!rWrapped._reader +
-          " _internalReader=" + !!rInternal +
-          " _primaryView=" + !!rPrimaryView +
-          " _iframe=" + !!rPrimaryView?._iframe + "\n");
+        writeDiag(
+          "diag: _reader=" +
+            !!rWrapped._reader +
+            " _internalReader=" +
+            !!rInternal +
+            " _primaryView=" +
+            !!rPrimaryView +
+            " _iframe=" +
+            !!rPrimaryView?._iframe +
+            "\n",
+        );
         if (rPrimaryView?._iframe) {
           const pIframeWin = rPrimaryView._iframe.contentWindow;
           const pWrapped = pIframeWin?.wrappedJSObject || pIframeWin;
-          writeDiag("diag2: PDFViewerApplication=" + !!pWrapped?.PDFViewerApplication +
-            " pdfViewer=" + !!pWrapped?.PDFViewerApplication?.pdfViewer + "\n");
+          writeDiag(
+            "diag2: PDFViewerApplication=" +
+              !!pWrapped?.PDFViewerApplication +
+              " pdfViewer=" +
+              !!pWrapped?.PDFViewerApplication?.pdfViewer +
+              "\n",
+          );
           // 也检查内层 iframe
-          const innerDocs = pWrapped?.document?.querySelectorAll?.("iframe") || [];
+          const innerDocs =
+            pWrapped?.document?.querySelectorAll?.("iframe") || [];
           writeDiag("diag3: inner iframes=" + innerDocs.length + "\n");
           for (let i = 0; i < Math.min(innerDocs.length, 3); i++) {
             const innerWin = innerDocs[i].contentWindow;
             const innerWrapped = innerWin?.wrappedJSObject || innerWin;
-            writeDiag("diag3-" + i + ": PDFViewerApplication=" + !!innerWrapped?.PDFViewerApplication + "\n");
+            writeDiag(
+              "diag3-" +
+                i +
+                ": PDFViewerApplication=" +
+                !!innerWrapped?.PDFViewerApplication +
+                "\n",
+            );
           }
         }
       } catch (e) {
@@ -157,18 +210,28 @@ describe("分屏阅读器 — Zotero 集成", function () {
 
       // 翻页：直接用 pdfViewer.currentPageNumber（getPreciseState 证明 pdfViewer 可达）
       try {
-        const leftPdfViewer = state.leftAdapter.getPdfViewer?.() || null;
         // getPdfViewer 是 private——用 getPreciseState 验证可达后，直接走 browser 路径
-        const leftReader = state.leftAdapter.browser.contentWindow.wrappedJSObject?._reader;
+        const leftReader =
+          state.leftAdapter.browser.contentWindow.wrappedJSObject?._reader;
         const leftPrimaryView = leftReader?._primaryView;
         const leftIframe = leftPrimaryView?._iframe;
         const leftIframeWin = leftIframe?.contentWindow;
         const leftWrapped = leftIframeWin?.wrappedJSObject || leftIframeWin;
         const pdfViewer = leftWrapped?.PDFViewerApplication?.pdfViewer;
         if (pdfViewer) {
-          writeDiag("pdfViewer found, currentPage=" + pdfViewer.currentPageNumber + " pagesCount=" + pdfViewer.pagesCount + "\n");
+          writeDiag(
+            "pdfViewer found, currentPage=" +
+              pdfViewer.currentPageNumber +
+              " pagesCount=" +
+              pdfViewer.pagesCount +
+              "\n",
+          );
           pdfViewer.currentPageNumber = 5;
-          writeDiag("set currentPageNumber=5, now=" + pdfViewer.currentPageNumber + "\n");
+          writeDiag(
+            "set currentPageNumber=5, now=" +
+              pdfViewer.currentPageNumber +
+              "\n",
+          );
         } else {
           writeDiag("pdfViewer NOT found via _primaryView._iframe path\n");
         }
@@ -181,23 +244,33 @@ describe("分屏阅读器 — Zotero 集成", function () {
 
       const leftAfter = state.leftAdapter.getPreciseState();
       const rightAfter = state.rightAdapter.getPreciseState();
-      writeDiag("after: left=" + JSON.stringify(leftAfter) + " right=" + JSON.stringify(rightAfter) + "\n");
+      writeDiag(
+        "after: left=" +
+          JSON.stringify(leftAfter) +
+          " right=" +
+          JSON.stringify(rightAfter) +
+          "\n",
+      );
 
       // 断言：左侧翻到了第5页附近（pageIndex >= 3）
-      window.expect(leftAfter?.pageIndex, "左侧应翻到第5页附近").to.be.greaterThan(2);
+      window
+        .expect(leftAfter?.pageIndex, "左侧应翻到第5页附近")
+        .to.be.greaterThan(2);
       // 断言：右侧跟随到同一页（pageIndex 差距 <= 1）
-      const pageDiff = Math.abs((rightAfter?.pageIndex ?? 0) - (leftAfter?.pageIndex ?? 0));
+      const pageDiff = Math.abs(
+        (rightAfter?.pageIndex ?? 0) - (leftAfter?.pageIndex ?? 0),
+      );
       window.expect(pageDiff, "左右页码差应<=1（同步生效）").to.be.lessThan(2);
     } finally {
       try {
         if (tabID) Zotero.Leadero.splitView.cleanupTabResources(tabID);
-      } catch (e) {
+      } catch {
         /* ignore */
       }
       try {
         await parent1.eraseTx();
         await parent2.eraseTx();
-      } catch (e) {
+      } catch {
         /* best-effort */
       }
     }
@@ -215,24 +288,32 @@ describe("分屏阅读器 — Zotero 集成", function () {
     parent2.setField("title", "cleanup-right");
     await parent2.saveTx();
 
-    let tabID = null;
+    let tabID;
     try {
-      const att1 = await Zotero.Attachments.importFromFile({ file: pdfA, parentItemID: parent1.id });
-      const att2 = await Zotero.Attachments.importFromFile({ file: pdfB, parentItemID: parent2.id });
+      const att1 = await Zotero.Attachments.importFromFile({
+        file: pdfA,
+        parentItemID: parent1.id,
+      });
+      const att2 = await Zotero.Attachments.importFromFile({
+        file: pdfB,
+        parentItemID: parent2.id,
+      });
       const win = Zotero.getMainWindow();
       const splitView = Zotero.Leadero.splitView;
       tabID = await splitView.openSplitView(win, att1, att2);
-      window.expect(splitView.getSplitTabState(tabID), "清理前 state 应存在").to.not.be.undefined;
+      window.expect(splitView.getSplitTabState(tabID), "清理前 state 应存在").to
+        .not.be.undefined;
 
       splitView.cleanupTabResources(tabID);
-      window
-        .expect(splitView.getSplitTabState(tabID), "清理后 state 应为 undefined")
-        .to.be.undefined;
+      window.expect(
+        splitView.getSplitTabState(tabID),
+        "清理后 state 应为 undefined",
+      ).to.be.undefined;
     } finally {
       try {
         await parent1.eraseTx();
         await parent2.eraseTx();
-      } catch (e) {
+      } catch {
         /* best-effort */
       }
     }

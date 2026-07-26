@@ -14,7 +14,7 @@ export default defineConfig({
     "https://github.com/{{owner}}/{{repo}}/releases/download/v{{version}}/{{xpiName}}.xpi",
 
   build: {
-    assets: ["addon/**/*.*"],
+    assets: ["addon/**/*.*", "src/core/pdf/lib/*.jar"],
     define: {
       ...pkg.config,
       author: pkg.author,
@@ -136,7 +136,7 @@ if (typeof Buffer === "undefined") {
                   content = content.replace(/var isPthread[\s\S]*$/, "");
                   content = content.replace(
                     /[A-Za-z_$][A-Za-z0-9_$]*\("node:os"\)/g,
-                    '({cpus:()=>[1,2,3,4]})',
+                    "({cpus:()=>[1,2,3,4]})",
                   );
                   return { contents: content, loader: "js" };
                 },
@@ -149,7 +149,7 @@ if (typeof Buffer === "undefined") {
                 const before = content;
                 content = content.replace(
                   /[A-Za-z_$][A-Za-z0-9_$]*\("node:os"\)/g,
-                  '({cpus:()=>[1,2,3,4]})',
+                  "({cpus:()=>[1,2,3,4]})",
                 );
                 content = content.replace(
                   /import\.meta\b/g,
@@ -180,5 +180,4 @@ if (typeof Buffer === "undefined") {
     // 默认关闭 watch（用 --no-watch 或开 watch 都可）
     watch: false,
   },
-
 });
