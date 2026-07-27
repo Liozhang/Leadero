@@ -59,12 +59,12 @@ function JavaRuntimeStatus(): React.ReactElement {
       const r = await hubRequest<{ success: boolean; error?: string }>(
         "settings.javaRuntime.install",
       );
-      if (r.success) {
+      if (r?.success) {
         toast.success(getString("prefs-java-runtime-installed-ok"));
       } else {
         toast.error(
           getString("prefs-java-runtime-install-failed") +
-            (r.error ? `: ${r.error}` : ""),
+            (r?.error ? `: ${r.error}` : ""),
         );
       }
       await refresh();

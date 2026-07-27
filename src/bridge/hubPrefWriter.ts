@@ -290,17 +290,27 @@ export interface JavaRuntimeInstallResult {
 
 /**
  * Download + extract a portable Temurin JRE into the user's data directory.
- * Real-time progress is pushed via hubNotify('javaRuntime.installProgress')
+ * Real-time progress is pushed via sendNotifyToIframe('javaRuntime.installProgress')
  * so the React layer can show download/extract percentages. Resolves once
  * the JRE is ready (or on error).
  */
 export async function installJavaRuntime(): Promise<JavaRuntimeInstallResult> {
   try {
     const { downloadJRE } = await import("../core/pdf/JavaRuntimeManager");
-    const { hubNotify } = await import("../react/utils/hubBridge");
     const path = await downloadJRE(17, (p) => {
       try {
-        hubNotify("javaRuntime.installProgress", p);
+        // Best-effort: push progress to Hub iframe via window bridge
+        const wm = (Components.classes as any)['@mozilla.org/appshell/window-mediator;1']
+          ?.getService((Components.interfaces as any).nsIWindowMediator);
+        if (!wm) return;
+        const enumerator = wm.getEnumerator('leadero:hub');
+        while (enumerator.hasMoreElements()) {
+          const win = enumerator.getNext() as any;
+          const bridge = win?.__hubBridge;
+          if (bridge && typeof bridge.sendNotifyToIframe === 'function') {
+            bridge.sendNotifyToIframe('javaRuntime.installProgress', p);
+          }
+        }
       } catch {
         /* best-effort */
       }

@@ -11,7 +11,6 @@ import {
   PREFIX,
   showConnectionResultGeneric,
   clearTestStatus,
-  NULL_WIN,
 } from "./prefUtils";
 
 /** Initialize OpenDataLoader PDF Parser and Discovery blacklist event bindings. */
