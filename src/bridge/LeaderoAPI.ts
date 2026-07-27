@@ -597,6 +597,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
         listDownloadedModels: () =>
           hubPrefWriter.listDownloadedEmbeddingModels(),
       },
+      javaRuntime: {
+        status: () => hubPrefWriter.getJavaRuntimeStatus(),
+        install: () => hubPrefWriter.installJavaRuntime(),
+      },
     },
     cost: {
       getTotal: (sessionId: string) => {

@@ -2849,7 +2849,6 @@ pref-model-supports-vision-label = Supports vision input
 # === Hub Settings Part B1: section titles ===
 hub-settings-section-chat = Chat
 hub-settings-section-translation = Translation
-hub-settings-section-pdf2zh = PDFMathTranslate
 hub-settings-section-agent = Agent
 hub-settings-section-advanced-pdf = Advanced PDF Analysis
 hub-settings-section-advanced = Advanced
@@ -2865,7 +2864,6 @@ hub-settings-tab-system = System
 hub-settings-section-institutional = Institutional Access
 hub-settings-section-blacklist = Blacklist
 hub-settings-section-soul = Active Soul
-hub-settings-section-pdf2zh-env = Python Environment
 hub-settings-cleared = History cleared.
 hub-settings-exported = Exported to { $path }.
 hub-settings-export-cancelled = Export cancelled.

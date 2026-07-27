@@ -1,8 +1,7 @@
 /**
  * ParagraphAssembler — Stage A of layout-preserving translation.
  *
- * Ported from PDFMathTranslate `pdf2zh/converter.py:228-342` (the "# A. 原文档解析"
- * section). Walks page characters in z-order and groups them into paragraphs +
+ * Walks page characters in z-order and groups them into paragraphs +
  * formula groups using the multi-stack algorithm, driven by the layout
  * classification array (which regions are text vs abandon).
  *

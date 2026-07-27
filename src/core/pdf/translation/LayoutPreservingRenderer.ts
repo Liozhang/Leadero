@@ -1,8 +1,7 @@
 /**
  * LayoutPreservingRenderer — Stage C of layout-preserving translation.
  *
- * Ported from PDFMathTranslate `pdf2zh/converter.py:367-528` (the "# C. 新文档排版"
- * section). Renders translated text back into the PDF at the original paragraph
+ * Renders translated text back into the PDF at the original paragraph
  * coordinates, with line-wrapping and dynamic line-height adjustment so the
  * translation fits within the original paragraph's bounding box.
  *

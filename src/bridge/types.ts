@@ -258,6 +258,16 @@ export interface LeaderoAPI {
     embedding: {
       listDownloadedModels(): Promise<string[]>;
     };
+    javaRuntime: {
+      status(): Promise<{
+        ready: boolean;
+        version?: string;
+        path?: string;
+        managed?: boolean;
+        error?: string;
+      }>;
+      install(): Promise<{ success: boolean; path?: string; error?: string }>;
+    };
   };
   cost: {
     getTotal(

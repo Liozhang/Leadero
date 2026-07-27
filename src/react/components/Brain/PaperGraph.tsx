@@ -11,15 +11,54 @@ import type {
   SimulationNodeDatum,
   SimulationLinkDatum,
 } from "d3-force";
-import { yearToColor } from "../../../core/citation/CitationGraphBuilder";
 import type {
   PaperNode,
   PaperEdge,
-  YearColorScale,
 } from "../../../core/citation/CitationGraphBuilder";
 import { getString } from "../../utils/locale";
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../graphConstants";
 import { useForceGraphInteraction } from "../../hooks/useForceGraphInteraction";
+
+// ── Inlined year-color utilities (moved from core/citation/CitationGraphBuilder) ──
+
+interface YearColorScale {
+  old: string;
+  mid: string;
+  new: string;
+}
+
+const DEFAULT_YEAR_COLORS: YearColorScale = {
+  old: "#2ea8e5",
+  mid: "#16a34a",
+  new: "#dc2626",
+};
+
+function interpolateColor(a: string, b: string, t: number): string {
+  const ar = parseInt(a.slice(1, 3), 16);
+  const ag = parseInt(a.slice(3, 5), 16);
+  const ab = parseInt(a.slice(5, 7), 16);
+  const br = parseInt(b.slice(1, 3), 16);
+  const bg = parseInt(b.slice(3, 5), 16);
+  const bb = parseInt(b.slice(5, 7), 16);
+  const r = Math.round(ar + (br - ar) * t);
+  const g = Math.round(ag + (bg - ag) * t);
+  const bl = Math.round(ab + (bb - ab) * t);
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${bl.toString(16).padStart(2, "0")}`;
+}
+
+function yearToColor(
+  year: number,
+  minYear: number,
+  maxYear: number,
+  colors: YearColorScale = DEFAULT_YEAR_COLORS,
+): string {
+  if (maxYear <= minYear) return colors.old;
+  const t = Math.max(0, Math.min(1, (year - minYear) / (maxYear - minYear)));
+  if (t < 0.5) {
+    return interpolateColor(colors.old, colors.mid, t * 2);
+  }
+  return interpolateColor(colors.mid, colors.new, (t - 0.5) * 2);
+}
 
 // ── Types ──────────────────────────────────────────────────────────
 

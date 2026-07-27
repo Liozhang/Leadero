@@ -2831,7 +2831,6 @@ pref-model-supports-vision-label = 支持视觉输入
 # === Hub Settings Part B1: section 标题 ===
 hub-settings-section-chat = 聊天
 hub-settings-section-translation = 翻译
-hub-settings-section-pdf2zh = PDFMathTranslate
 hub-settings-section-agent = Agent
 hub-settings-section-advanced-pdf = 高级 PDF 分析
 hub-settings-section-advanced = 高级
@@ -2847,7 +2846,6 @@ hub-settings-tab-system = 系统
 hub-settings-section-institutional = 机构访问
 hub-settings-section-blacklist = 黑名单
 hub-settings-section-soul = 当前人格
-hub-settings-section-pdf2zh-env = Python 环境
 hub-settings-cleared = 历史已清空。
 hub-settings-exported = 已导出到 { $path }。
 hub-settings-export-cancelled = 导出已取消。

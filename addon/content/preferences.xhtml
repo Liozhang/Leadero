@@ -283,22 +283,6 @@
       </html:div>
     </html:div>
     </html:div>
-
-    <!-- Hidden: legacy elements kept for prefProvider.ts compatibility.
-         Listeners are still bound in bindUnifiedEvents(), but elements are
-         display:none so the handlers are effectively unreachable from UI.
-         TODO: remove these elements and their bindings once prefProvider.ts
-         is fully migrated to the unified model list. -->
-    <html:div style="display: none;">
-      <button class="pref-action-link" id="leadero-provider-add-btn"></button>
-      <button class="pref-action-link" id="leadero-provider-edit-btn"></button>
-      <html:div id="leadero-provider-edit-form"></html:div>
-      <html:input type="text" id="leadero-provider-name" />
-      <button class="pref-action-link" id="leadero-provider-confirm-btn"></button>
-      <button class="pref-action-link" id="leadero-provider-cancel-btn"></button>
-    </html:div>
-
-    </html:div>
   </html:div>
 
   <!-- ========== Category: Chat &amp; Agent ========== -->
@@ -358,20 +342,6 @@
             class="pref-number-input-short" />
         </html:div>
       </html:div>
-    </groupbox>
-
-    <!-- ==================== PDFMathTranslate (pdf2zh) — REMOVED ====================
-         The split-view translation feature now uses OpenDataLoader (Java jar +
-         Leadero's configured translation model) as its implementation. The pdf2zh
-         (Python subprocess) path has been replaced. Its source files remain in the
-         tree (src/core/pdf/pdf2zh/, src/core/pdf/translation/pdf2zhAdapter.ts) as a
-         recoverable fallback but are no longer wired to any UI. The pdf2zh.* prefs
-         are retained for backward compatibility but have no effect.
-         To restore: re-add this groupbox and uncomment registerPdf2zhMenu() in
-         src/hooks/servicesInit.ts. -->
-    <groupbox aria-label="PDFMathTranslate (removed)" collapsed="true" hidden="true">
-      <label><html:h2 class="groupbox-title">PDFMathTranslate (已移除)</html:h2></label>
-      <html:p class="pref-description">分屏翻译已改用 OpenDataLoader 实现，此面板已停用。</html:p>
     </groupbox>
 
     <!-- ==================== Agent Configuration ==================== -->

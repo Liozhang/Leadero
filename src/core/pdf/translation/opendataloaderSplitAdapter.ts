@@ -30,15 +30,14 @@
  *     requires inferring chart bboxes from draw-instruction density (PyMuPDF,
  *     unavailable in Zotero) — tracked as a known limitation.
  *   - Tables / background / grid lines: ❌ not recovered (white-page rendering).
- * This is intentionally less faithful than pdf2zh (which injects content
- * streams into the original PDF), so the pdf2zh source is retained in the tree
- * as a recoverable fallback.
+ * OpenDataLoader renders text on fresh pages rather than injecting content
+ * streams into the original PDF.
  *
  * Translation model: reuses ModelRouter.resolve("translate.reader") with the
  * formula-preserving prompt — same contract as splitTranslateOrchestrator.
  * If no model is configured for the "translation" feature, this throws a
- * friendly error (no silent Bing fallback here, unlike pdf2zh — the local
- * pipeline cannot use a free MT API the way a subprocess can).
+ * friendly error (no silent Bing fallback here — the local pipeline
+ * cannot use a free MT API the way an external subprocess can).
  *
  * @module core/pdf/translation/opendataloaderSplitAdapter
  */
@@ -90,7 +89,6 @@ function fontCandidatePaths(filename: string): string[] {
   } catch {
     /* ignore */
   }
-  candidates.push(`D:\\github_code\\leadero\\test\\fixtures\\${filename}`);
   return candidates;
 }
 

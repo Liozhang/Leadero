@@ -601,7 +601,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       className={`lit-result-title ${article.abstract ? "expandable" : ""}`}
                       onClick={
                         article.abstract ? () => toggleExpand(key) : undefined
-                      } role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                      }
+                      role={article.abstract ? "button" : undefined}
+                      tabIndex={article.abstract ? 0 : undefined}
                       onKeyDown={
                         article.abstract
                           ? (e) => {
@@ -612,8 +614,6 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                             }
                           : undefined
                       }
-                      role={article.abstract ? "button" : undefined}
-                      tabIndex={article.abstract ? 0 : undefined}
                     >
                       {article.title}
                       {article.abstract && (

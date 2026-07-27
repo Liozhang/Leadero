@@ -7,7 +7,7 @@ import { testProviderConnection } from "./prefProviderConnection";
 import { populateProviderDropdown, populatePresetProviderSelect } from "./prefProviderDropdown";
 import { populateFeatureConfigGrid, handleFeatureCheckboxChange } from "./prefProviderFeatureConfig";
 import { renderUnifiedModelList } from "./prefProviderList";
-import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel, handleProviderEditSave } from "./prefProviderOperations";
+import { showModelDetail, handlePresetProviderQuickAdd, loadProviderFields, populateRecommendedModels, handleModelConfirm, handleModelCancel } from "./prefProviderOperations";
 import { bindProviderFieldSave, bindProviderAdapterSave, bindModelFieldSave } from "./prefProviderFieldSave";
 
 // ==================== Init ====================
@@ -59,13 +59,6 @@ function bindUnifiedEvents(doc: Document) {
     handleModelCancel(doc);
   });
 
-  // Provider add button (now opens preset quick add + model form)
-  doc.getElementById("leadero-provider-add-btn")?.addEventListener("click", () => {
-    // Deselect model, open new model form
-    if (modelList) modelList.clearSelection();
-    showModelDetail(doc);
-  });
-
   // Preset provider quick add
   const presetSelect = doc.getElementById("leadero-preset-provider-select") as any;
   if (presetSelect) {
@@ -115,18 +108,6 @@ function bindUnifiedEvents(doc: Document) {
     }
   });
 
-  // Provider save button (inside edit panel)
-  doc.getElementById("leadero-provider-confirm-btn")?.addEventListener("click", async () => {
-    await handleProviderEditSave(doc);
-  });
-
-  // Provider cancel button (inside edit panel)
-  doc.getElementById("leadero-provider-cancel-btn")?.addEventListener("click", () => {
-    const editPanel = doc.getElementById("leadero-provider-edit-form") as HTMLElement | null;
-    if (editPanel) editPanel.style.display = "none";
-    providerModelState.providerFormIsNew = false;
-  });
-
   // Auth buttons
   doc.getElementById("leadero-auth-login-btn")?.addEventListener("click", async () => {
     const providerSelect = doc.getElementById("leadero-model-provider") as any;
@@ -162,8 +143,7 @@ function bindUnifiedEvents(doc: Document) {
     }
   }
 
-  // Provider field real-time save (inside edit panel)
-  bindProviderFieldSave(doc, "leadero-provider-name", "name");
+  // Provider field real-time save (for unified model form fields)
   bindProviderFieldSave(doc, "leadero-provider-baseurl", "baseUrl");
   bindProviderFieldSave(doc, "leadero-provider-apikey", "apiKey");
   bindProviderAdapterSave(doc);

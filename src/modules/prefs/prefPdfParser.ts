@@ -148,16 +148,29 @@ export function bindPdfParserAndDiscoveryEvents(doc: Document) {
             }),
           );
         } else {
-          Services.prompt.alert(
-            NULL_WIN,
-            "Leadero",
-            result.error || getString("pref-opendataloader-pdf-unhealthy"),
+          // Inline the failure reason (previously a blocking alert). If it's a
+          // missing Java runtime, point the user at the one-click install in
+          // Hub settings or the manual download page.
+          const raw = (result.error || "").toLowerCase();
+          const isJava =
+            raw.includes("java") || raw.includes("jvm");
+          const msg = isJava
+            ? getString("pref-opendataloader-pdf-java-missing")
+            : result.error || getString("pref-opendataloader-pdf-unhealthy");
+          showConnectionResultGeneric(
+            doc,
+            `${PREFIX}-opendataloader-test-status`,
+            `${PREFIX}-opendataloader-test-message`,
+            false,
+            msg,
           );
         }
       } catch (e: any) {
-        Services.prompt.alert(
-          NULL_WIN,
-          "Leadero",
+        showConnectionResultGeneric(
+          doc,
+          `${PREFIX}-opendataloader-test-status`,
+          `${PREFIX}-opendataloader-test-message`,
+          false,
           (e as Error).message ||
             getString("pref-opendataloader-pdf-connect-failed"),
         );

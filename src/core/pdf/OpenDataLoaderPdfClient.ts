@@ -11,6 +11,7 @@
  */
 
 import { getPref } from "../../utils/prefs";
+import { getCachedManagedJavaExe } from "./JavaRuntimeManager";
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -102,6 +103,15 @@ function loadConfig(): OpenDataLoaderPdfConfig {
  * Check whether Java is available on PATH.
  */
 export async function checkHealth(): Promise<HealthResult> {
+  // Refresh the managed-JRE cache first so resolveJavaExecutable() (sync) can
+  // pick up a freshly-downloaded JRE without a Zotero restart. Dynamic import
+  // to avoid a circular dependency (JavaRuntimeManager imports checkHealth).
+  try {
+    const { getManagedJavaExe } = await import("./JavaRuntimeManager");
+    await getManagedJavaExe();
+  } catch {
+    /* best-effort: fall through to system detection */
+  }
   const javaExe = resolveJavaExecutable();
   if (!javaExe) {
     return {
@@ -137,6 +147,20 @@ function resolveJavaExecutable(): string | null {
   const Cc = (Components as any).classes;
   const Ci = (Components as any).interfaces;
   const Services = (globalThis as any).Services as any;
+
+  // 0. Plugin-managed JRE (downloaded by JavaRuntimeManager). checkHealth()
+  //    refreshes this cache on each health probe; if a managed JRE exists it
+  //    wins over system PATH so the user never needs to touch PATH/restart.
+  const managed = getCachedManagedJavaExe();
+  if (managed) {
+    const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    try {
+      file.initWithPath(managed);
+      if (file.exists() && file.isExecutable()) return managed;
+    } catch {
+      /* bad cached path — fall through */
+    }
+  }
 
   const createFile = (path: string) => {
     try {

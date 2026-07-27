@@ -2,8 +2,7 @@
  * LayoutArrayBuilder — Convert DocLayout-YOLO detections into the 2D layout
  * classification array consumed by ParagraphAssembler.
  *
- * Ported from PDFMathTranslate `pdf2zh/high_level.py:134-159`. The DocLayout-YOLO
- * model outputs bounding boxes in *image pixel space* (y-down); the assembler
+ * The DocLayout-YOLO model outputs bounding boxes in *image pixel space* (y-down); the assembler
  * consumes a classification array indexed in *PDF user space* (y-up, points).
  * This module bridges the two: it builds a `width × height` Int32Array in PDF
  * point space and rasterizes each detection box into it.

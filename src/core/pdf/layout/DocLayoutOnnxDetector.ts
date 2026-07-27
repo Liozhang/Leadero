@@ -7,10 +7,7 @@
  * it provides far higher recall on complex layouts (multi-column, mixed
  * figure/text) at the cost of a ~72MB model download and per-page inference.
  *
- * Ported from PDFMathTranslate/babeldoc `pdf2zh/doclayout.py` (OnnxModel),
- * preserving its preprocessing (letterbox + stride alignment) and postprocessing
- * (conf filter + box rescaling) exactly so results match the Python reference.
- *
+ * Runs the DocLayout-YOLO DocStructBench model (imgsz=1024) through ONNX Runtime
  * Zotero/XUL notes:
  * - Uses `onnxruntime-web` directly (NOT via @xenova/transformers) so we can
  *   pin a recent ORT build with broader operator coverage — the DocStructBench

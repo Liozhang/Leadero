@@ -556,11 +556,26 @@ prefs-opendataloader-pdf-table = Table Method
 prefs-opendataloader-pdf-table-default = Default
 prefs-opendataloader-pdf-table-cluster = Cluster (better detection)
 prefs-opendataloader-pdf-images = Extract Images
+prefs-opendataloader-pdf-desc =
+    OpenDataLoader parses PDFs into structured text via a local Java program, feeding Leadero's AI analysis and the "Translate & Split" feature.
+    In the PDF reader, right-click the page and choose "翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)" to translate the document side by side. The menu is available by default; on first use it checks that Java 11+ and a configured translation model are present, and guides setup if not.
 prefs-opendataloader-pdf-test = Test OpenDataLoader PDF
 
 pref-opendataloader-pdf-connected = Connected{ $version }
 pref-opendataloader-pdf-unhealthy = Service unhealthy
 pref-opendataloader-pdf-connect-failed = Connection failed
+pref-opendataloader-pdf-java-missing = Java not found. Click "Download & Install Java" in Hub Settings → OpenDataLoader PDF, or visit https://adoptium.net to install manually, then click "Test" again.
+
+# ========== Java Runtime (for OpenDataLoader) ==========
+prefs-java-runtime-status-label = Java Runtime
+prefs-java-runtime-checking = Checking…
+prefs-java-runtime-ready = Java { $version } detected
+prefs-java-runtime-not-found = Java not detected. Click "Download & Install" to auto-install (no admin rights needed), or install manually then "Recheck".
+prefs-java-runtime-download = Download & Install
+prefs-java-runtime-installing = Installing…
+prefs-java-runtime-recheck = Recheck
+prefs-java-runtime-installed-ok = Java installed. You can now use Translate & Split.
+prefs-java-runtime-install-failed = Java install failed
 
 # ========== Custom PDF Sources ==========
 prefs-custom-pdf-title = Custom PDF Sources
@@ -712,23 +727,3 @@ pref-institutional-login-timeout = { $type } login timed out
 pref-institutional-login-cancelled = { $type } login cancelled
 pref-institutional-logout-confirm = Clear { $type } session? Cached PDFs will be cleared.
 pref-institutional-logout-success = { $type } logged out
-
-# PDFMathTranslate (pdf2zh)
-pref-pdf2zh-title = PDF Layout-Preserving Translation (PDFMathTranslate)
-pref-pdf2zh-enabled = Enable PDF split translation (via Python subprocess)
-pref-pdf2zh-service = Translation Service
-pref-pdf2zh-model = Model (optional)
-pref-pdf2zh-api-key = API Key
-pref-pdf2zh-base-url = API Base URL (optional)
-pref-pdf2zh-lang-in = Source Language
-pref-pdf2zh-lang-out = Target Language
-pref-pdf2zh-pypi-mirror = pip Mirror
-pref-pdf2zh-detect = Detect Environment
-pref-pdf2zh-install = Create/Install Environment
-pref-pdf2zh-test = Test Configuration
-pref-pdf2zh-desc = Layout-preserving PDF translation via PDFMathTranslate engine, displaying source and translated text side-by-side in a split reader. Uses the configured model below, or falls back to free Bing translation.
-pref-pdf2zh-section-service = Translation Service
-pref-pdf2zh-service-hint = Bing is free (no API key needed). For OpenAI etc., leave API key empty to auto-use Leadero's configured translation model.
-pref-pdf2zh-section-lang = Language Pair
-pref-pdf2zh-section-env = Environment
-pref-pdf2zh-env-hint = Click "Create/Install" to download the prebuilt binary (~521MB, no Python needed) or use a local Python venv.

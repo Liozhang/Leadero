@@ -1,8 +1,7 @@
 /**
  * translateParagraphs — Stage B of layout-preserving translation.
  *
- * Ported from PDFMathTranslate `pdf2zh/converter.py:345-364` (the "# B. 段落翻译"
- * section). Translates each assembled paragraph text, preserving `{vn}` formula
+ * Translates each assembled paragraph text, preserving `{vn}` formula
  * placeholders so Stage C can stitch formulas back in.
  *
  * Two key behaviors from converter.py:

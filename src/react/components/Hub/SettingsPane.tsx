@@ -26,7 +26,6 @@ import { ApiKeysSection } from './settings/ApiKeysSection';
 import { AiModelsSection } from './settings/AiModelsSection';
 import { ChatSection } from './settings/ChatSection';
 import { TranslationSection } from './settings/TranslationSection';
-import { Pdf2zhSection } from './settings/Pdf2zhSection';
 import { AgentSection } from './settings/AgentSection';
 import { AdvancedPdfSection } from './settings/AdvancedPdfSection';
 import { AdvancedSection } from './settings/AdvancedSection';
@@ -70,7 +69,7 @@ import {
 /** 当前生效的分类。完整 25 个 section。 */
 export type SettingsCategoryId =
   | 'apikeys' | 'ai-models'
-  | 'chat' | 'translation' | 'pdf2zh' | 'agent'
+  | 'chat' | 'translation' | 'agent'
   | 'advanced-pdf' | 'advanced' | 'item-columns'
   | 'custom-pdf-sources' | 'scihub' | 'pdf-download' | 'discovery'
   | 'opendataloader-pdf' | 'auto-analysis' | 'auto-scan' | 'auto-actions'
@@ -127,7 +126,6 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
   {
     labelKey: 'hub-settings-tab-pdf',
     items: [
-      { id: 'pdf2zh', labelKey: 'hub-settings-section-pdf2zh', icon: FileTextIconSvg },
       { id: 'opendataloader-pdf', labelKey: 'hub-settings-section-opendataloader-pdf', icon: FileTextIconSvg },
       { id: 'advanced-pdf', labelKey: 'hub-settings-section-advanced-pdf', icon: TerminalIconSvg },
       { id: 'pdf-download', labelKey: 'hub-settings-tab-pdf-download', icon: DownloadIconSvg },
@@ -160,7 +158,6 @@ const SECTION_RENDERERS: {
   { id: 'ai-models', Comp: AiModelsSection, hasActive: true },
   { id: 'chat', Comp: ChatSection },
   { id: 'translation', Comp: TranslationSection },
-  { id: 'pdf2zh', Comp: Pdf2zhSection },
   { id: 'agent', Comp: AgentSection },
   { id: 'advanced-pdf', Comp: AdvancedPdfSection },
   { id: 'pdf-download', Comp: PdfDownloadSection },

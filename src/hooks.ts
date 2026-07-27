@@ -24,41 +24,6 @@ async function onStartup() {
   initLocale();
   registerCaptchaHandlers();
 
-  // One-time pref migration: pdfParser.mineru.* → pdfParser.opendataloader.*
-  // Runs before servicesInit so all services read the new keys.
-  const OLD_ODL_KEYS = [
-    "pdfParser.mineru.enabled",
-    "pdfParser.mineru.tableEnable",
-    "pdfParser.mineru.returnImages",
-    "pdfParser.mineru.timeout",
-    "pdfParser.mineru.autoWatch",
-    "pdfParser.mineru.useStructTree",
-  ] as const;
-
-  const NEW_ODL_KEYS = [
-    "pdfParser.opendataloader.enabled",
-    "pdfParser.opendataloader.tableEnable",
-    "pdfParser.opendataloader.returnImages",
-    "pdfParser.opendataloader.timeout",
-    "pdfParser.opendataloader.autoWatch",
-    "pdfParser.opendataloader.useStructTree",
-  ] as const;
-
-  let odlMigrationDone = false;
-  for (let i = 0; i < OLD_ODL_KEYS.length; i++) {
-    const oldKey = OLD_ODL_KEYS[i];
-    const newKey = NEW_ODL_KEYS[i];
-    const oldVal = Zotero.Prefs.get(`${config.prefsPrefix}.${oldKey}`, true);
-    if (oldVal !== undefined) {
-      Zotero.Prefs.set(`${config.prefsPrefix}.${newKey}`, oldVal, true);
-      Zotero.Prefs.clear(`${config.prefsPrefix}.${oldKey}`, true);
-      odlMigrationDone = true;
-    }
-  }
-  if (odlMigrationDone) {
-    Zotero.debug("[Leadero] Migrated pdfParser.mineru.* prefs to pdfParser.opendataloader.*");
-  }
-
   await servicesInit();
 
   // 预热 locale cache snapshot：所有子窗口（chat/brain/research/tracking/etc.）

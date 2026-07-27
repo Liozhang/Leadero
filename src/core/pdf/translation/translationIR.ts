@@ -1,8 +1,7 @@
 /**
  * translationIR — Intermediate Representation for layout-preserving PDF translation.
  *
- * Ported from PDFMathTranslate `pdf2zh/converter.py` data structures. These types
- * are the contract between the three pipeline stages (A: assemble, B: translate,
+ * These types are the contract between the three pipeline stages (A: assemble, B: translate,
  * C: render), mirroring the parallel-array model in converter.py where `sstk[i]`
  * (text), `pstk[i]` (geometry), and the translated `news[i]` all align by index `i`.
  *

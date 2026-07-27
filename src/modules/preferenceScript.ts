@@ -53,10 +53,6 @@ export async function registerPrefsScripts(_window: Window) {
   bindActionButtons();
   if (doc) {
     bindPdfParserAndDiscoveryEvents(doc);
-    // pdf2zh settings panel has been removed (split-view translation now uses
-    // OpenDataLoader). bindPdf2zhEvents is a no-op when the panel elements are
-    // absent, but we skip it entirely to avoid needless DOM lookups.
-    // bindPdf2zhEvents(doc);
     bindApiKeyEvents(doc);
     bindPdfDownloadPrefs(doc);
     initCollapsiblePanels(doc);

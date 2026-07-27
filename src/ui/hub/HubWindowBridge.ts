@@ -1181,13 +1181,13 @@ export class HubWindowBridge extends BaseWindowBridge {
         case 'settings.setModelParam':
         case 'settings.setFeatureModel':
         case 'settings.embedding.listDownloaded':
+        case 'settings.javaRuntime.status':
+        case 'settings.javaRuntime.install':
         case 'chat.clearAllHistory':
         case 'chat.exportAllHistory':
         case 'soul.list':
         case 'soul.getActive':
         case 'soul.switchSoul':
-        case 'pdf2zh.detect':
-        case 'pdf2zh.test':
         case 'institutional.isLoggedIn':
         case 'institutional.login':
         case 'institutional.logout':
@@ -1297,6 +1297,12 @@ export class HubWindowBridge extends BaseWindowBridge {
             case 'settings.embedding.listDownloaded':
               result = await api.settings.embedding.listDownloadedModels();
               break;
+            case 'settings.javaRuntime.status':
+              result = await api.settings.javaRuntime.status();
+              break;
+            case 'settings.javaRuntime.install':
+              result = await api.settings.javaRuntime.install();
+              break;
             case 'chat.clearAllHistory':
               result = await api.chat.clearAllHistory();
               break;
@@ -1312,22 +1318,6 @@ export class HubWindowBridge extends BaseWindowBridge {
             case 'soul.switchSoul':
               result = api.soul.switchSoul(payload?.id);
               break;
-            case 'pdf2zh.detect':
-            case 'pdf2zh.test': {
-              const { default: PythonEnvManager } = await import('../../core/pdf/pdf2zh/PythonEnvManager');
-              try {
-                const status = await PythonEnvManager.checkReady();
-                result = {
-                  success: status.ready,
-                  message: status.ready
-                    ? `pdf2zh ${status.pdf2zhVersion ?? ''} ready`.trim()
-                    : (status.error || 'Not ready'),
-                };
-              } catch (e: any) {
-                result = { success: false, message: e?.message || String(e) };
-              }
-              break;
-            }
             case 'institutional.isLoggedIn': {
               const { default: institutionalManager } = await import('../../core/metadata/PDFFinderInstitutional');
               result = institutionalManager.isLoggedIn(payload?.type);

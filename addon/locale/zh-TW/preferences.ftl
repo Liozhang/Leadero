@@ -541,11 +541,26 @@ prefs-opendataloader-pdf-table = 表格方法
 prefs-opendataloader-pdf-table-default = 預設
 prefs-opendataloader-pdf-table-cluster = 集群（更好的偵測效果）
 prefs-opendataloader-pdf-images = 提取圖片
+prefs-opendataloader-pdf-desc =
+    OpenDataLoader 透過本地 Java 程式把 PDF 解析為結構化文字，供 Leadero 的 AI 分析與「翻譯並分屏」功能使用。
+    在 PDF 閱讀器中右鍵頁面，選擇「翻譯並分屏 (OpenDataLoader, 需 Java + 翻譯模型)」即可對照翻譯。該選單預設可用；首次點擊時會檢查 Java 11+ 與已設定的翻譯模型，若缺失會引導你完成安裝。
 prefs-opendataloader-pdf-test = 測試 OpenDataLoader PDF
 
 pref-opendataloader-pdf-connected = 已連線{ $version }
 pref-opendataloader-pdf-unhealthy = 服務異常
 pref-opendataloader-pdf-connect-failed = 連線失敗
+pref-opendataloader-pdf-java-missing = 未偵測到 Java。請在 Hub 設定 → OpenDataLoader PDF 中點擊「下載安裝 Java」，或造訪 https://adoptium.net 手動安裝後重新偵測。
+
+# ========== Java 執行階段（OpenDataLoader 依賴） ==========
+prefs-java-runtime-status-label = Java 執行階段
+prefs-java-runtime-checking = 偵測中…
+prefs-java-runtime-ready = 已偵測到 Java { $version }
+prefs-java-runtime-not-found = 未偵測到 Java。點擊「下載安裝」自動安裝（無需管理員權限），或手動安裝後點「重新偵測」。
+prefs-java-runtime-download = 下載安裝
+prefs-java-runtime-installing = 安裝中…
+prefs-java-runtime-recheck = 重新偵測
+prefs-java-runtime-installed-ok = Java 安裝完成，現在可以使用「翻譯並分屏」了。
+prefs-java-runtime-install-failed = Java 安裝失敗
 
 # ========== 自訂 PDF 來源 ==========
 prefs-custom-pdf-title = 自訂 PDF 來源
@@ -705,22 +720,3 @@ pref-institutional-login-cancelled = { $type } 登入已取消
 pref-institutional-logout-confirm = 清除 { $type } 工作階段？快取的 PDF 將被清除。
 pref-institutional-logout-success = { $type } 已登出
 
-# PDFMathTranslate (pdf2zh)
-pref-pdf2zh-title = PDF 佈局保留翻譯 (PDFMathTranslate)
-pref-pdf2zh-enabled = 啟用 PDF 分屏翻譯（透過 Python 子程序）
-pref-pdf2zh-service = 翻譯服務
-pref-pdf2zh-model = 模型（可選）
-pref-pdf2zh-api-key = API 金鑰
-pref-pdf2zh-base-url = API Base URL（可選）
-pref-pdf2zh-lang-in = 來源語言
-pref-pdf2zh-lang-out = 目標語言
-pref-pdf2zh-pypi-mirror = pip 鏡像源
-pref-pdf2zh-detect = 偵測環境
-pref-pdf2zh-install = 建立/安裝環境
-pref-pdf2zh-test = 測試設定
-pref-pdf2zh-desc = 透過 PDFMathTranslate 引擎實現佈局保留型 PDF 翻譯，在分屏閱讀器中並排顯示原文與譯文。翻譯服務優先使用下方配置的模型，未配置時使用 Bing 免費翻譯。
-pref-pdf2zh-section-service = 翻譯服務
-pref-pdf2zh-service-hint = 選擇 Bing 可免費使用（無需 API 金鑰）。若選擇 OpenAI 等，留空 API 金鑰將自動使用 Leadero 已配置的翻譯模型。
-pref-pdf2zh-section-lang = 語言對
-pref-pdf2zh-section-env = 環境管理
-pref-pdf2zh-env-hint = 點擊「建立/安裝環境」下載預編譯版（推薦，約 521MB，無需 Python）或使用本地 Python venv。

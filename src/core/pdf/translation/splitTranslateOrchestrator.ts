@@ -63,8 +63,6 @@ function assetCandidatePaths(filename: string): string[] {
   } catch {
     /* ignore */
   }
-  // Dev/test fallback — hardcoded absolute path (same drive as the repo).
-  candidates.push(`D:\\github_code\\leadero\\test\\fixtures\\${filename}`);
   return candidates;
 }
 

@@ -258,6 +258,59 @@ export async function listDownloadedEmbeddingModels(): Promise<string[]> {
   ];
 }
 
+// ==================== Java Runtime (for OpenDataLoader) ====================
+
+export interface JavaRuntimeStatus {
+  ready: boolean;
+  version?: string;
+  path?: string;
+  managed?: boolean;
+  error?: string;
+}
+
+/**
+ * Query whether a usable Java runtime is available. Prefers the plugin-managed
+ * JRE (downloaded via installJavaRuntime), falls back to system detection.
+ * Exposed to React via the `settings.javaRuntime.status` action.
+ */
+export async function getJavaRuntimeStatus(): Promise<JavaRuntimeStatus> {
+  try {
+    const { getJavaStatus } = await import("../core/pdf/JavaRuntimeManager");
+    return await getJavaStatus();
+  } catch (e: any) {
+    return { ready: false, error: e?.message || String(e) };
+  }
+}
+
+export interface JavaRuntimeInstallResult {
+  success: boolean;
+  path?: string;
+  error?: string;
+}
+
+/**
+ * Download + extract a portable Temurin JRE into the user's data directory.
+ * Real-time progress is pushed via hubNotify('javaRuntime.installProgress')
+ * so the React layer can show download/extract percentages. Resolves once
+ * the JRE is ready (or on error).
+ */
+export async function installJavaRuntime(): Promise<JavaRuntimeInstallResult> {
+  try {
+    const { downloadJRE } = await import("../core/pdf/JavaRuntimeManager");
+    const { hubNotify } = await import("../react/utils/hubBridge");
+    const path = await downloadJRE(17, (p) => {
+      try {
+        hubNotify("javaRuntime.installProgress", p);
+      } catch {
+        /* best-effort */
+      }
+    });
+    return { success: true, path };
+  } catch (e: any) {
+    return { success: false, error: e?.message || String(e) };
+  }
+}
+
 // ==================== B2: 需 reload 的 section 副作用 ====================
 
 /**

@@ -25,7 +25,6 @@
 
 import type { SplitTabState, ReaderPaneAdapter, SplitSide } from "./types";
 import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
-import { getPrefDynamic } from "../../../utils/prefs";
 
 // ─── Module state: one entry per open split-view tab ──────────────────
 
@@ -298,38 +297,6 @@ function startViewStateSync(state: SplitTabState): void {
   state.timeoutIds.push(intervalId);
 }
 
-/**
- * Convert raw pdf2zh error messages to user-friendly Chinese.
- */
-function friendlyPdf2zhError(msg: string): string {
-  const m = msg.toLowerCase();
-  if (
-    m.includes("未安装") ||
-    m.includes("not installed") ||
-    m.includes("not ready")
-  )
-    return "pdf2zh 未安装。请在 Leadero 设置 → PDFMathTranslate 中点击「创建/安装环境」";
-  if (
-    m.includes("网络") ||
-    m.includes("network") ||
-    m.includes("timeout") ||
-    m.includes("连接") ||
-    m.includes("translate.google") ||
-    m.includes("bing")
-  )
-    return (
-      "翻译服务网络错误：" +
-      msg.slice(0, 100) +
-      "\n请检查网络连接，或在设置中换一个翻译服务"
-    );
-  if (m.includes("permission") || m.includes("denied"))
-    return "权限不足：" + msg.slice(0, 100);
-  if (m.includes("exit 1") || m.includes("return code: 1"))
-    return "pdf2zh 执行失败（exit 1）。可能原因：PDF 损坏、翻译服务不可用、或缺少运行时依赖";
-  if (msg.length > 200) return msg.slice(0, 200) + "…";
-  return msg;
-}
-
 // ─── Menu registration (reader context menu) ──────────────────────────
 
 /**
@@ -356,7 +323,7 @@ export function registerSplitViewMenu(): void {
         if (!append) return;
 
         append({
-          label: "Split View (Leadero)",
+          label: "分屏对照（不翻译）",
           onCommand: async () => {
             try {
               await handleSplitFromReader(reader);
@@ -420,89 +387,7 @@ export function unregisterSplitViewMenu(): void {
 }
 
 /**
- * Register a "Translate & Split (pdf2zh)" item in the reader's context menu.
- * This drives the pdf2zh (Python subprocess) translation path — appears only
- * when pdf2zh.enabled pref is true. Retained as a high-fidelity fallback to the
- * OpenDataLoader path (pdf2zh injects content streams into the original PDF,
- * preserving figures, while ODL renders text on fresh pages).
- */
-export function registerPdf2zhMenu(): void {
-  const Reader = (Zotero as any).Reader;
-  if (!Reader || typeof Reader.registerEventListener !== "function") return;
-  const pluginID = (globalThis as any).addon?.data?.config?.addonID;
-
-  try {
-    Reader.registerEventListener(
-      "createViewContextMenu",
-      (event: any) => {
-        const { reader, append } = event;
-        if (!append) return;
-        // Check if pdf2zh is enabled — only show menu item if so
-        if (!getPrefDynamic("pdf2zh.enabled")) return;
-
-        append({
-          label: "Translate & Split (pdf2zh, 高保真备选)",
-          onCommand: async () => {
-            const sourceItemID: number = reader?.itemID;
-            if (!sourceItemID) return;
-            const sourceItem = (Zotero as any).Items.get(sourceItemID);
-            if (!sourceItem) return;
-
-            let progress: any = null;
-            try {
-              progress = new (Zotero as any).ProgressWindow();
-              progress.changeHeadline("Leadero: pdf2zh 翻译中…");
-              progress.addDescription("准备…");
-              progress.show();
-
-              const { translateAndSplitWithPdf2zh } =
-                await import("../translation/pdf2zhAdapter");
-              const result = await translateAndSplitWithPdf2zh({
-                sourceItem,
-                onProgress: (msg: string) => {
-                  try {
-                    progress.addDescription(msg);
-                  } catch {
-                    /* best-effort */
-                  }
-                },
-                openSplitView,
-              });
-
-              try {
-                progress.addDescription(
-                  `完成：已分屏打开（attachment ${result.translatedAttachmentId}）`,
-                );
-                progress.startCloseTimer?.(4000);
-              } catch {
-                /* ignore */
-              }
-            } catch (e: any) {
-              Zotero.debug("[Leadero pdf2zh] failed: " + e);
-              const rawMsg = e?.message || String(e);
-              const friendly = friendlyPdf2zhError(rawMsg);
-              try {
-                progress?.addDescription("✗ " + friendly);
-                progress?.startCloseTimer?.(10000);
-              } catch {
-                /* ignore */
-              }
-              (Zotero as any).alert?.("Translate & Split (pdf2zh)", friendly);
-            }
-          },
-        });
-      },
-      pluginID,
-    );
-  } catch (e) {
-    Zotero.debug("[Leadero pdf2zh] menu registration error: " + e);
-  }
-}
-
-/**
  * Convert raw OpenDataLoader translation error messages to user-friendly Chinese.
- * Distinct from friendlyPdf2zhError because the failure modes differ (JVM vs
- * Python, no subprocess exit codes).
  */
 function friendlyOdlError(msg: string): string {
   const m = msg.toLowerCase();
@@ -513,7 +398,7 @@ function friendlyOdlError(msg: string): string {
   )
     return (
       "需要安装 Java 11+ 才能使用 OpenDataLoader 翻译。\n" +
-      "请从 https://adoptium.net 下载安装后重试，或在设置中启用 pdf2zh 备选方案。"
+      "请从 https://adoptium.net 下载安装后重试。"
     );
   if (m.includes("jar") || m.includes("opendataloader-pdf-cli"))
     return "OpenDataLoader 解析组件缺失（jar 文件未找到）。请重新安装插件。";
@@ -537,6 +422,86 @@ function friendlyOdlError(msg: string): string {
 }
 
 /**
+ * Whether an error message indicates a missing/failed Java runtime (vs other
+ * ODL failures like missing jar, network, or unconfigured translation model).
+ */
+function isJavaMissingError(msg: string): boolean {
+  const m = (msg || "").toLowerCase();
+  return (
+    m.includes("java") ||
+    m.includes("jvm") ||
+    m.includes("需要安装 java") ||
+    m.includes("java runtime not found")
+  );
+}
+
+/**
+ * Guide the user through downloading a bundled JRE when Java is missing.
+ *
+ * Flow: confirm dialog (下载安装 / 手动打开下载页 / 取消) → if download chosen,
+ * run JavaRuntimeManager.downloadJRE with a ProgressWindow showing download +
+ * extract progress → on success tell the user to retry the menu item. Returns
+ * true if a JRE is now available (so the caller can hint at retry).
+ */
+async function handleMissingJava(): Promise<boolean> {
+  const Services = (globalThis as any).Services;
+  const win = (Zotero as any).getMainWindow();
+  // Services.prompt.confirm gives OK/Cancel. We overload: OK = download, and
+  // offer the manual download URL in the body for Cancel users.
+  const body =
+    "需要 Java 11+ 才能使用「翻译并分屏」。\n\n" +
+    "点击「确定」自动下载安装 Java（约 40MB，解压到插件目录，无需管理员权限）；\n" +
+    "或点击「取消」后手动访问 https://adoptium.net 下载。";
+  const wantInstall = Services.prompt.confirm(
+    win,
+    "需要安装 Java",
+    body,
+  );
+  if (!wantInstall) {
+    // User chose Cancel — open the manual download page for them.
+    try {
+      (Zotero as any).launchURL?.("https://adoptium.net");
+    } catch {
+      /* best-effort */
+    }
+    return false;
+  }
+
+  // Download + extract with progress.
+  const progress = new (Zotero as any).ProgressWindow();
+  progress.changeHeadline("Leadero: 正在安装 Java 运行时…");
+  progress.addDescription("准备下载…");
+  progress.show();
+  try {
+    const { downloadJRE } = await import("../JavaRuntimeManager");
+    await downloadJRE(17, (p) => {
+      try {
+        progress.addDescription(`${p.message || p.phase} (${p.percent}%)`);
+      } catch {
+        /* best-effort */
+      }
+    });
+    progress.addDescription("✓ Java 安装完成。请再次点击「翻译并分屏」。");
+    progress.startCloseTimer?.(8000);
+    return true;
+  } catch (e: any) {
+    Zotero.debug("[Leadero odl] JRE install failed: " + e);
+    const failMsg =
+      "Java 安装失败：" +
+      (e?.message || String(e)) +
+      "\n请手动从 https://adoptium.net 下载安装后重试。";
+    progress.addDescription("✗ " + failMsg);
+    progress.startCloseTimer?.(15000);
+    try {
+      (Zotero as any).launchURL?.("https://adoptium.net");
+    } catch {
+      /* best-effort */
+    }
+    return false;
+  }
+}
+
+/**
  * Register a "Translate & Split (OpenDataLoader)" item in the reader's context
  * menu. This is the DEFAULT translation path (no ORT dependency, no Python —
  * only needs Java + the Leadero-configured translation model). Appears only
@@ -553,11 +518,9 @@ export function registerOpenDataLoaderMenu(): void {
       (event: any) => {
         const { reader, append } = event;
         if (!append) return;
-        // Gate: only show when the ODL translation feature is enabled.
-        if (!getPrefDynamic("opendataloader.translate.enabled")) return;
 
         append({
-          label: "翻译并分屏 (OpenDataLoader)",
+          label: "翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)",
           onCommand: async () => {
             const sourceItemID: number = reader?.itemID;
             if (!sourceItemID) return;
@@ -597,6 +560,19 @@ export function registerOpenDataLoaderMenu(): void {
             } catch (e: any) {
               Zotero.debug("[Leadero odl] failed: " + e);
               const rawMsg = e?.message || String(e);
+              // Close the in-flight translation progress so it doesn't linger
+              // behind the install dialog.
+              try {
+                progress?.startCloseTimer?.(1000);
+              } catch {
+                /* ignore */
+              }
+              // Special-case missing Java: offer to download a bundled JRE
+              // instead of a dead-end blocking alert.
+              if (isJavaMissingError(rawMsg)) {
+                await handleMissingJava();
+                return;
+              }
               const friendly = friendlyOdlError(rawMsg);
               try {
                 progress?.addDescription("✗ " + friendly);
