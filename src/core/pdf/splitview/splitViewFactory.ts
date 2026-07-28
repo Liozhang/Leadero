@@ -26,6 +26,48 @@
 import type { SplitTabState, ReaderPaneAdapter, SplitSide } from "./types";
 import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
 
+// ─── Sync helpers (exported for unit testing) ─────────────────────────
+
+/**
+ * Convert a content-realm onChangeViewState payload into the internal
+ * {pageIndex, scale, top, left} shape.
+ *
+ * pdf.js reports `pageNumber` (1-indexed); our internal state uses `pageIndex`
+ * (0-indexed). `top`/`left` are normalised 0-1 scroll fractions in both
+ * the viewState callback and _setState, so they pass through unchanged.
+ */
+export function viewStateToInternal(viewState: any): {
+  pageIndex: number;
+  scale: number;
+  top: number;
+  left: number;
+} {
+  return {
+    pageIndex: (viewState.pageNumber || 1) - 1,
+    scale: viewState.scale ?? 1,
+    top: viewState.top ?? 0,
+    left: viewState.left ?? 0,
+  };
+}
+
+/**
+ * Return true when `curr` differs from `prev` by more than trivial jitter.
+ * Used by the legacy polling path; the event-driven path calls
+ * `applyPreciseState` unconditionally (the reader already debounces
+ * onChangeViewState).
+ */
+export function statesDiffer(
+  curr: { pageIndex: number; top: number; left: number },
+  prev: { pageIndex: number; top: number; left: number } | null,
+  threshold = 8,
+): boolean {
+  if (!prev) return true;
+  if (curr.pageIndex !== prev.pageIndex) return true;
+  if (Math.abs((curr.top ?? 0) - (prev.top ?? 0)) > threshold) return true;
+  if (Math.abs((curr.left ?? 0) - (prev.left ?? 0)) > threshold) return true;
+  return false;
+}
+
 // ─── Module state: one entry per open split-view tab ──────────────────
 
 const stateMap = new Map<string, SplitTabState>();
@@ -170,15 +212,50 @@ async function buildSplitPanes(
   };
   stateMap.set(tabID, state);
 
+  // Event-driven sync callbacks: each pane's onChangeViewState drives the other.
+  // Uses suppressOnChangeViewState to prevent ping-pong when _setState triggers
+  // the target pane's onChangeViewState.
+  const makeSyncCallback = (
+    sourceAdapter: ReaderPaneAdapter,
+    targetAdapter: ReaderPaneAdapter,
+  ): ((viewState: any) => void) => {
+    return (viewState: any) => {
+      if (sourceAdapter.suppressOnChangeViewState) return;
+      const targetState = viewStateToInternal(viewState);
+      // Set target's suppress flag BEFORE applyPreciseState so that any
+      // onChangeViewState fired by _setState is ignored.
+      targetAdapter.suppressOnChangeViewState = true;
+      targetAdapter.applyPreciseState(targetState).then(
+        () => {
+          // Clear after a short delay to cover async callback firing.
+          setTimeout(() => {
+            targetAdapter.suppressOnChangeViewState = false;
+          }, 50);
+        },
+        () => {
+          // applyPreciseState rejected — clear flag anyway.
+          targetAdapter.suppressOnChangeViewState = false;
+        },
+      );
+    };
+  };
+
   // Start both readers. Failures here surface in the returned promise.
   await Promise.all([
-    state.leftAdapter!.attach(leftBrowser, { tabID, side: "left" }),
-    state.rightAdapter!.attach(rightBrowser, { tabID, side: "right" }),
+    state.leftAdapter!.attach(leftBrowser, {
+      tabID,
+      side: "left",
+      onChangeViewState: makeSyncCallback(state.leftAdapter!, state.rightAdapter!),
+    }),
+    state.rightAdapter!.attach(rightBrowser, {
+      tabID,
+      side: "right",
+      onChangeViewState: makeSyncCallback(state.rightAdapter!, state.leftAdapter!),
+    }),
   ]);
 
-  // Wire resizer + scroll sync (now that readers are ready).
+  // Wire resizer (sync is event-driven via onChangeViewState above).
   installResizer(state);
-  startViewStateSync(state);
 
   return true;
 }
@@ -223,78 +300,6 @@ function installResizer(state: SplitTabState): void {
   // move/up on the window so dragging beyond the resizer still tracks.
   addTrackedListener(state, state.win, "mousemove", onMouseMove);
   addTrackedListener(state, state.win, "mouseup", onMouseUp);
-}
-
-// ─── View-state sync (replaces cross-realm scroll event approach) ──────
-//
-// Root cause of old scroll sync failure: addEventListener('scroll') on a
-// content-realm DOM element (#viewerContainer) doesn't reliably fire in the
-// chrome realm (where leadero.js runs). Instead, we use reader's built-in
-// onChangeViewState callback — it fires from inside the content realm (where
-// pdf.js lives) on every scroll/page change (debounced by reader internally),
-// and the callback crosses realms safely (cloneInto with cloneFunctions).
-//
-// This gives us {pageIndex, scale, top, left} — enough for page-level sync
-// plus within-page offset. We apply it via _setState (also runs in content
-// realm), avoiding any direct DOM manipulation from chrome.
-
-const SYNC_MIN_INTERVAL = 100; // ms — reader already debounces, this prevents flooding
-
-/**
- * Wire onChangeViewState on BOTH adapters to drive bidirectional sync.
- * When either side scrolls/changes page, the other side is updated.
- */
-function startViewStateSync(state: SplitTabState): void {
-  if (!state.leftAdapter || !state.rightAdapter) return;
-
-  // The factory already called attach() which passed onChangeViewState via
-  // readerConfig. But attach() was called by buildSplitPanes without our
-  // callback — we need to inject the sync callback. We do this by re-setting
-  // the internal reader's onChangeViewState via the adapter.
-  //
-  // Simpler approach: poll the primary adapter's getPreciseState() on a timer,
-  // and apply to secondary. This avoids needing to re-wire attach().
-  //
-  // But the BEST approach (per research) is: reader's onChangeViewState already
-  // fires on scroll. We just need to hook it. Since attach() didn't pass our
-  // callback, we use a polling fallback that reads getPreciseState periodically.
-
-  let lastPageIndex = -1;
-  let lastSyncTime = 0;
-  let lastSource: "left" | "right" | null = null;
-
-  const pollAndSync = () => {
-    if (state.isCleaningUp || state.syncPaused) return;
-
-    const now = Date.now();
-    if (now - lastSyncTime < SYNC_MIN_INTERVAL) return;
-
-    // Check both sides — sync from whichever changed
-    const leftState = state.leftAdapter?.getPreciseState();
-    const rightState = state.rightAdapter?.getPreciseState();
-    if (!leftState || !rightState) return;
-
-    if (leftState.pageIndex !== lastPageIndex && lastSource !== "right") {
-      // Left changed → sync right
-      lastSource = "left";
-      lastPageIndex = leftState.pageIndex;
-      lastSyncTime = now;
-      state.rightAdapter?.applyPreciseState(leftState);
-    } else if (
-      rightState.pageIndex !== lastPageIndex &&
-      lastSource !== "left"
-    ) {
-      // Right changed → sync left
-      lastSource = "right";
-      lastPageIndex = rightState.pageIndex;
-      lastSyncTime = now;
-      state.leftAdapter?.applyPreciseState(rightState);
-    }
-  };
-
-  // Poll every 200ms — lightweight (just reads _location, no DOM manipulation)
-  const intervalId = (state.win as any).setInterval(pollAndSync, 200);
-  state.timeoutIds.push(intervalId);
 }
 
 // ─── Menu registration (reader context menu) ──────────────────────────
@@ -361,14 +366,24 @@ async function handleSplitFromReader(reader: any): Promise<void> {
   if (parentItemID) {
     const parent = (Zotero as any).Items.get(parentItemID);
     const attachmentIDs = parent?.getAttachments?.() || [];
+    // Collect ALL candidate PDF attachments, then pick the most recently added
+    // one. The previous code took the FIRST in the (unspecified) iteration
+    // order, which after multiple translations could open an OLD translation
+    // instead of the latest. dateAdded descending = newest first.
+    const candidates: any[] = [];
     for (const id of attachmentIDs) {
       if (id === leftItemID) continue;
       const att = (Zotero as any).Items.get(id);
       if (att && att.attachmentContentType === "application/pdf") {
-        rightItem = att;
-        break;
+        candidates.push(att);
       }
     }
+    candidates.sort((a, b) => {
+      const da = a?.dateAdded || "";
+      const db = b?.dateAdded || "";
+      return db < da ? -1 : db > da ? 1 : 0; // descending (newest first)
+    });
+    if (candidates.length > 0) rightItem = candidates[0];
   }
   if (!rightItem) {
     throw new Error(

@@ -2,11 +2,8 @@
 
 import { getString } from "../../../../utils/locale";
 import { getPrefDynamic } from "../../../../utils/prefs";
-import modelRouter from "../../../ai/ModelRouter";
-import ConfigManager from "../../../../utils/config/ConfigManager";
 import { ClipboardManager } from "../../../utils/ClipboardManager";
 import { truncate } from "../../../../utils/truncate";
-import languageHandlers from "../handlers/language";
 
 const handlers = {
   async clipboardRead(_args: { format?: "plain" | "html" }): Promise<any> {
@@ -66,7 +63,7 @@ const handlers = {
     sourceLanguage?: string;
     model?: string;
   }): Promise<any> {
-    const { text, sourceLanguage, model: requestedModel } = args;
+    const { text, sourceLanguage } = args;
     const targetLanguage = args.targetLanguage || Zotero.locale || 'en-US';
 
     if (!text || text.trim().length === 0) {
@@ -77,12 +74,7 @@ const handlers = {
       };
     }
 
-    // Read config from pref (skill argument can override pref)
     const maxChars = (getPrefDynamic("translate.maxChars") as number) ?? 10000;
-    const defaultModel = ConfigManager.getModelForFeature("translation") || "glm-4.5-flash";
-    const model = requestedModel || defaultModel;  // Argument takes priority, otherwise use pref
-
-    // Truncate oversized text (prevent token overflow)
     let truncated = false;
     let processingText = text;
     if (maxChars > 0 && text.length > maxChars) {
@@ -90,46 +82,19 @@ const handlers = {
       truncated = true;
     }
 
-    // Build translation prompt
-    const sourceLangDesc = sourceLanguage
-      ? (getString(`language-${sourceLanguage}` as any) || sourceLanguage)
-      : getString("language-auto");
-
-    const targetLangDesc = languageHandlers.getLanguageName(targetLanguage);
-
-    const systemPrompt = `Translate the following text from ${sourceLangDesc} to ${targetLangDesc}. Output ONLY the translated text.`;
-
     try {
-      // Get AI Provider
-      const provider = modelRouter.resolve("translate.text");
-      if (!provider) {
-        return {
-          success: false,
-          error: "ai-not-configured",
-          message: getString("translate-ai-not-configured"),
-        };
-      }
-
-      // Call AI (use provider.execute, supports model override)
-      const result = await provider.execute({
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: processingText },
-        ],
-        model: model,
-        maxTokens: Math.min(processingText.length * 2, 4000),
-      });
+      const { createTranslator } = await import("../../../translation/translationEngines");
+      const translate = createTranslator(targetLanguage, sourceLanguage);
+      const result = await translate(processingText, targetLanguage, sourceLanguage);
 
       return {
         success: true,
-        translatedText: result.content,
+        translatedText: result,
         truncated,
         originalLength: text.length,
-        translatedLength: result.content.length,
-        modelUsed: model,
+        translatedLength: result.length,
       };
     } catch (error: any) {
-      // Specific error mapping
       if (error.message?.includes("quota") || error.message?.includes("rate limit") || error.message?.includes("billing")) {
         return {
           success: false,
@@ -150,12 +115,15 @@ const handlers = {
         return {
           success: false,
           error: "invalid-model",
-          message:
-            getString("translate-invalid-model"),
+          message: getString("translate-invalid-model"),
         };
       }
 
-      throw error;
+      return {
+        success: false,
+        error: "translation-failed",
+        message: error.message || String(error),
+      };
     }
   },
 

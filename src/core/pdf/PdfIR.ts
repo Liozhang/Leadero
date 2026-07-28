@@ -24,6 +24,13 @@ export interface PdfTextBlock {
   fontName: string;
   /** True if this item has no visible content (spacing marker) */
   hasEOL: boolean;
+  /**
+   * Source text color as emitted by OpenDataLoader (e.g. `"[0.0, 0.0, 1.0]"`
+   * for blue, `"[0.7]"` for gray). Optional — when absent the renderer falls
+   * back to black. Parsed downstream by `parseTextColor`. Added so body
+   * paragraphs (not just table cells) can recover their original color.
+   */
+  textColor?: string;
 }
 
 /**
@@ -88,6 +95,16 @@ export interface PdfTableCell {
   colspan: number;
   rowspan: number;
   bbox: BBox;
+  /**
+   * Font size recovered from the cell's first child paragraph, when available.
+   * Optional — the translate renderer falls back to a 9pt default when absent.
+   * Added so translated table cells don't all render at a fixed 9pt.
+   */
+  fontSize?: number;
+  /** Source font name, for bold/italic recovery. Optional. */
+  fontName?: string;
+  /** Source text color string (parsed downstream). Optional. */
+  textColor?: string;
 }
 
 // ─── Column layout ───────────────────────────────────────────────────

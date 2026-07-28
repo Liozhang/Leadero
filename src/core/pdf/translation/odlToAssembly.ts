@@ -41,6 +41,7 @@ import type {
   Paragraph,
   PlacedImage,
 } from "./translationIR";
+import { parseFontStyle, parseTextColor } from "./fontStyleParser";
 
 /** Per-page page geometry, returned alongside the per-page assemblies. */
 export interface PageSize {
@@ -118,12 +119,29 @@ function pageToAssembly(
     if (!text) continue;
 
     const { x, y, width, height } = block.bbox;
-    // Clamp degenerate sizes: a zero/negative font size breaks the renderer's
-    // line-height math (`while (lines.length * size * lh > height ...)`).
-    const size = block.fontSize > 0 ? block.fontSize : 1;
+    // Clamp degenerate font sizes. The previous clamp (`>0 ? :1`) mapped ODL's
+    // spacing runs (fontSize=0) to 1pt, producing invisible text and wasting a
+    // translation call. A 1pt glyph is unreadable anyway; fall back to a
+    // legible 10pt so even malformed inputs render something usable.
+    const size = block.fontSize > 4 ? block.fontSize : 10;
     // Guard against zero-area boxes (would make wrap width collapse to the
     // renderer's `Math.max(10, x1 - x0)` floor — harmless, but keep it real).
     const w = width > 0 ? width : 1;
+
+    // Detect element-level rotated text (vertical sidebar / margin note).
+    // ODL reports these as a bbox whose WIDTH ≈ one font size (because the
+    // rotated text's visual width is a single glyph) and whose HEIGHT is many
+    // times the font size (because the whole rotated line stack becomes the
+    // vertical extent). The renderer only supports horizontal text, so drawing
+    // into such a narrow box produces a tall column of one-char-per-line that
+    // overflows into the body text. We skip these — leaving the original
+    // rotated text untouched is far better than a garbled translation column.
+    // Verified precise on real fixtures: a.json's sidebar (w=5.455≈fontSize
+    // 5.455, h=605.6) is caught; b.json's 174 short paragraphs (single chars /
+    // short titles where h≈fontSize, not h>5×fontSize) are NOT caught.
+    const isRotated =
+      Math.abs(w - size) < 2 && height > size * 5 && text.length > 20;
+    if (isRotated) continue;
 
     // Formula detection: ODL folds formula characters into ordinary text. Flag
     // dense-formula paragraphs so the adapter can crop + VLM-extract LaTeX.
@@ -136,6 +154,11 @@ function pageToAssembly(
       });
     }
 
+    // Recover source styling that ODL folds into the font name + textColor.
+    // Both are optional; when absent the renderer keeps legacy behaviour.
+    const style = parseFontStyle(block.fontName);
+    const color = parseTextColor(block.textColor);
+
     paragraphs.push({
       x0: x,
       x1: x + w,
@@ -145,6 +168,10 @@ function pageToAssembly(
       size,
       x: x,
       brk: false,
+      sourceFontSize: block.fontSize,
+      ...(style.bold ? { bold: true } : {}),
+      ...(style.italic ? { italic: true } : {}),
+      ...(color ? { color } : {}),
     });
     texts.push(text);
     paragraphIndex++;
@@ -164,9 +191,13 @@ function pageToAssembly(
         if (!cellText) continue;
         const { x, y, width, height } = cell.bbox;
         const cw = width > 0 ? width : 1;
-        // Cells don't carry a font size in PdfTable; use a compact size that
-        // fits typical table content. The renderer wraps to the cell width.
-        const csize = 9;
+        // Prefer the cell's recovered font size; fall back to a compact 9pt
+        // only when ODL gave us nothing. This stops all cells from being
+        // forced to 9pt regardless of the source's actual table typography.
+        const csize = cell.fontSize && cell.fontSize > 4 ? cell.fontSize : 9;
+        // Recover bold/italic/color just like body paragraphs.
+        const cstyle = parseFontStyle(cell.fontName);
+        const ccolor = parseTextColor(cell.textColor);
         paragraphs.push({
           x0: x,
           x1: x + cw,
@@ -176,6 +207,10 @@ function pageToAssembly(
           size: csize,
           x: x,
           brk: false,
+          sourceFontSize: cell.fontSize,
+          ...(cstyle.bold ? { bold: true } : {}),
+          ...(cstyle.italic ? { italic: true } : {}),
+          ...(ccolor ? { color: ccolor } : {}),
         });
         texts.push(cellText);
         paragraphIndex++;
@@ -191,6 +226,11 @@ function pageToAssembly(
       paragraphs,
       formulas: [],
       globalLines: [],
+      // Empty by default — the orchestrator fills this with formula region
+      // screenshots (rasterized from the reader) for the renderer to paste
+      // back at the original bboxes. Initialized here so the renderer can
+      // always read `assembly.placedFormulas` without a null-check.
+      placedFormulas: [],
       // Only attach `images` when non-empty, so the legacy ORT path (which
       // never sets it) and the common ODL path (no raster images) both
       // produce the same shape the renderer already understands.
@@ -218,8 +258,10 @@ const FORMULA_CHAR_RE =
  * Heuristic: treat a paragraph as formula-bearing when it has at least
  * `threshold` formula-character matches. Threshold of 2 balances recall (catch
  * short inline-math runs like "β = 0.05") against false positives (a stray
- * Greek letter in running text shouldn't trigger a vision call). Exported for
- * unit testing.
+ * single Greek letter in running text doesn't trigger it). Verified against the
+ * real b.json fixture: statistical prose mentioning β once per paragraph stays
+ * below the threshold, while genuine inline math (α + β ≥ 2 chars) is caught.
+ * Exported for unit testing.
  */
 export function isFormulaParagraph(text: string, threshold = 2): boolean {
   const matches = text.match(FORMULA_CHAR_RE);

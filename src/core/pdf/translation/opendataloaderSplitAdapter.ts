@@ -52,12 +52,12 @@ import {
 import { rasterizeRegionToDataURL } from "./ZoteroPdfRasterizer";
 import {
   translateParagraphs,
-  formulaPreservingPrompt,
   type ParagraphTranslator,
 } from "./translateParagraphs";
 import { renderLayoutPreserving, renderOverlayTranslated } from "./LayoutPreservingRenderer";
 import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
+import { getPrefDynamic } from "../../../utils/prefs";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -108,49 +108,38 @@ async function readFontBytes(filename: string): Promise<ArrayBuffer | null> {
   return null;
 }
 
-// ─── Translator (bypasses translateText for formula-preserving prompt) ──
+/**
+ * Resolve the regular CJK font plus any Bold/Italic variants present in the
+ * cache dir. Each variant is optional: when the file is absent the renderer
+ * silently degrades to regular for that style. The conventional filenames are
+ * `NotoSansSC.ttf` (regular), `NotoSansSC-Bold.ttf`, `-Italic.ttf`,
+ * `-BoldItalic.ttf`. Users opt into bold/italic recovery simply by placing the
+ * extra TTFs in `{DataDir}/leadero/translation-assets/`.
+ */
+async function readFontVariants(): Promise<{
+  regular: ArrayBuffer | null;
+  bold: ArrayBuffer | null;
+  italic: ArrayBuffer | null;
+  boldItalic: ArrayBuffer | null;
+}> {
+  const [regular, bold, italic, boldItalic] = await Promise.all([
+    readFontBytes("NotoSansSC.ttf"),
+    readFontBytes("NotoSansSC-Bold.ttf"),
+    readFontBytes("NotoSansSC-Italic.ttf"),
+    readFontBytes("NotoSansSC-BoldItalic.ttf"),
+  ]);
+  return { regular, bold, italic, boldItalic };
+}
 
-const LANG_NAMES: Record<string, string> = {
-  "zh-CN": "Simplified Chinese",
-  "zh-TW": "Traditional Chinese",
-  "en-US": "English",
-  "ja-JP": "Japanese",
-  "ko-KR": "Korean",
-  "fr-FR": "French",
-  "de-DE": "German",
-  "es-ES": "Spanish",
-};
+// ─── Translator (bypasses translateText for formula-preserving prompt) ──
 
 function makeTranslator(
   targetLanguage: string,
   sourceLanguage?: string,
 ): ParagraphTranslator {
   return async (text, _tgt, _src) => {
-    const { default: modelRouter } = await import("../../ai/ModelRouter");
-    const provider = modelRouter.resolve("translate.reader");
-    if (!provider) {
-      throw new Error(
-        "翻译未配置（请在 Leadero 设置里为「翻译」功能配置 AI 模型）",
-      );
-    }
-    const targetDesc = LANG_NAMES[targetLanguage] || targetLanguage;
-    const sourceDesc = sourceLanguage
-      ? LANG_NAMES[sourceLanguage] || sourceLanguage
-      : "auto-detect";
-    const systemPrompt = formulaPreservingPrompt(targetDesc, sourceDesc);
-    const model = modelRouter.resolveModelId?.("translate.reader") || "";
-    const result = await provider.execute({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: text },
-      ],
-      model,
-      maxTokens: Math.min(text.length * 2, 4000),
-    });
-    if (!result || !result.content) {
-      throw new Error("翻译返回空结果");
-    }
-    return result.content;
+    const { createTranslator } = await import("../../translation/translationEngines");
+    return createTranslator(targetLanguage, sourceLanguage)(text, targetLanguage, sourceLanguage);
   };
 }
 
@@ -247,9 +236,35 @@ export async function translateAndSplitWithOpenDataLoader(
     }
   }
 
-  // 4. Load CJK font (optional — null degrades to Helvetica).
-  const targetLanguage = "zh-CN";
-  const cjkFontBytes = await readFontBytes("NotoSansSC.ttf");
+  // 4. Resolve target language (from pref, default zh-CN) and load CJK font +
+  //    optional Bold/Italic variants. Warn loudly if the CJK font is missing
+  //    for a CJK target — without it every glyph becomes '?' then '…'.
+  const targetLanguage =
+    (getPrefDynamic("translation.targetLanguage") as string | undefined) || "zh-CN";
+  const fontVariants = await readFontVariants();
+  const cjkFontBytes = fontVariants.regular;
+  const isCjkTarget = /^(zh|ja|ko)/i.test(targetLanguage);
+  if (!cjkFontBytes && isCjkTarget) {
+    onProgress(
+      "⚠️ 未找到中文字体 NotoSansSC.ttf — 译文将显示为问号。请将字体放入 " +
+        `${(Zotero as any).DataDirectory?.dir || "<数据目录>"}/leadero/translation-assets/`,
+    );
+  }
+
+  // 4b. Capture formula screenshots for visual preservation. Independent of
+  //     the VLM LaTeX-extraction step above: even when VLM is unavailable or
+  //     fails, we rasterize each formula-bearing region so the renderer can
+  //     paste a clean image of the source math at the original bbox (instead
+  //     of dropping the {vn} token and leaving dangling text). Requires the
+  //     reader to be open — we open it transiently here.
+  if (formulaBlocks.length > 0) {
+    await captureFormulaScreenshots(
+      sourceItem.id,
+      assemblies,
+      formulaBlocks,
+      onProgress,
+    );
+  }
 
   const translator = makeTranslator(targetLanguage);
 
@@ -295,7 +310,18 @@ export async function translateAndSplitWithOpenDataLoader(
       sourcePdfBytes,
       assemblies,
       translatedSets,
-      { targetLanguage, ...(cjkFontBytes ? { cjkFontBytes } : {}) },
+      {
+        targetLanguage,
+        ...(cjkFontBytes ? { cjkFontBytes } : {}),
+        ...(fontVariants.bold ? { boldFontBytes: fontVariants.bold } : {}),
+        ...(fontVariants.italic
+          ? { italicFontBytes: fontVariants.italic }
+          : {}),
+        ...(fontVariants.boldItalic
+          ? { boldItalicFontBytes: fontVariants.boldItalic }
+          : {}),
+        docTitle: `译文 (${targetLanguage})`,
+      },
     );
     merged = result.bytes;
   } else {
@@ -310,6 +336,13 @@ export async function translateAndSplitWithOpenDataLoader(
           pageWidth: pageSizes[i].width,
           pageHeight: pageSizes[i].height,
           ...(cjkFontBytes ? { cjkFontBytes } : {}),
+          ...(fontVariants.bold ? { boldFontBytes: fontVariants.bold } : {}),
+          ...(fontVariants.italic
+            ? { italicFontBytes: fontVariants.italic }
+            : {}),
+          ...(fontVariants.boldItalic
+            ? { boldItalicFontBytes: fontVariants.boldItalic }
+            : {}),
         },
       );
       pageBytes.push(render.bytes);
@@ -409,14 +442,18 @@ async function extractFormulasForTranslation(
       } catch {
         // VLM extraction failed. If we have a crop, paste it back as an image
         // at the formula's bbox (better than corrupted symbols getting
-        // translated). The renderer composites PlacedImage via embedPng.
+        // translated). Store in placedFormulas (NOT assembly.images) so BOTH
+        // overlay and white-page render modes composite it — overlay mode does
+        // not render `assembly.images` (it skips them to avoid double-drawing
+        // the source's own images), which previously caused the formula region
+        // to appear as a blank white hole in the default overlay path.
         if (dataUrl) {
           const placed = {
             bbox: { x: fb.bbox.x, y: fb.bbox.y, width: fb.bbox.width, height: fb.bbox.height },
             dataUri: dataUrl,
           };
-          if (assembly.images) assembly.images.push(placed);
-          else assembly.images = [placed];
+          if (!assembly.placedFormulas) assembly.placedFormulas = [];
+          assembly.placedFormulas.push(placed);
           // Clear the text so the corrupted symbols aren't also drawn under the
           // image (the renderer skips empty translated text).
           assembly.texts[fb.paragraphIndex] = "";
@@ -441,5 +478,84 @@ async function extractFormulasForTranslation(
       (failed - imageFallback > 0
         ? `，${failed - imageFallback} 段失败已保留原文`
         : ""),
+  );
+}
+
+/**
+ * Rasterize each formula-bearing paragraph's bbox and store the screenshot in
+ * `assembly.placedFormulas`. This is the visual-preservation path: the renderer
+ * pastes these images back at the original coordinates so formulas survive
+ * translation as clean images instead of being dropped (Phase 1 behaviour)
+ * or rendered as raw LaTeX text.
+ *
+ * Independent of `extractFormulasForTranslation` (VLM LaTeX): we capture
+ * screenshots regardless of whether a vision model is configured, so formulas
+ * are always preserved visually. When VLM is also available, both run — the
+ * LaTeX splice gives selectable text and the screenshot is a fallback.
+ *
+ * Opens the source PDF in a reader transiently (the rasterizer needs a live
+ * pdf.js instance), then closes it. Failures are soft: a single bad crop is
+ * skipped without aborting the whole document.
+ */
+async function captureFormulaScreenshots(
+  attachmentId: number,
+  assemblies: import("./translationIR").AssemblyResult[],
+  formulaBlocks: import("./odlToAssembly").FormulaBlock[],
+  onProgress: (msg: string) => void,
+): Promise<void> {
+  let reader: any;
+  try {
+    reader = await (Zotero as any).Reader.open(attachmentId);
+    await waitForReaderPdf(reader);
+  } catch (_e) {
+    onProgress("无法打开 reader 进行公式截图，公式将以文本形式处理");
+    return;
+  }
+
+  let captured = 0;
+  let failed = 0;
+  try {
+    for (const fb of formulaBlocks) {
+      const assembly = assemblies[fb.pageNumber - 1];
+      if (!assembly) continue;
+      try {
+        const dataUrl = await rasterizeRegionToDataURL({
+          attachmentId,
+          pageNum: fb.pageNumber,
+          bbox: fb.bbox,
+        });
+        if (dataUrl) {
+          // Initialize the placedFormulas array if the assembler didn't.
+          if (!assembly.placedFormulas) assembly.placedFormulas = [];
+          assembly.placedFormulas.push({
+            bbox: {
+              x: fb.bbox.x,
+              y: fb.bbox.y,
+              width: fb.bbox.width,
+              height: fb.bbox.height,
+            },
+            dataUri: dataUrl,
+          });
+          captured++;
+        } else {
+          failed++;
+        }
+      } catch {
+        failed++;
+      }
+      if (captured > 0 && captured % 5 === 0) {
+        onProgress(`公式截图进度：${captured}/${formulaBlocks.length}`);
+      }
+    }
+  } finally {
+    try {
+      reader?.close?.();
+    } catch {
+      /* best-effort */
+    }
+  }
+  onProgress(
+    `公式截图完成：${captured} 段成功` +
+      (failed > 0 ? `，${failed} 段失败` : ""),
   );
 }

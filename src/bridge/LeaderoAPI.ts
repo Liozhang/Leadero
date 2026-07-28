@@ -30,8 +30,8 @@ import type { FluentMessageId } from "../../typings/i10n";
 import { getString } from "../utils/locale";
 import { exportToFile, FileFilters, openFile } from "../utils/filePicker";
 import { truncate } from "../utils/truncate";
+import { createTranslator } from "../core/translation/translationEngines";
 import noteVersionStore from "../core/notes/NoteVersionStore";
-import modelRouter from "../core/ai/ModelRouter";
 import taskRegistry from "../core/agent/TaskRegistry";
 import ProtocolStore from "../core/protocol/ProtocolStore";
 import PipelineStore from "../core/protocol/PipelineStore";
@@ -693,9 +693,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
 
         const maxChars =
           (getPrefDynamic("translate.maxChars") as number) ?? 10000;
-        const defaultModel = ConfigManager.getModelForFeature("translation");
-        const model = defaultModel || "";
-
         let truncated = false;
         let processingText = text;
         if (maxChars > 0 && text.length > maxChars) {
@@ -703,44 +700,13 @@ export function buildLeaderoAPI(): LeaderoAPI {
           truncated = true;
         }
 
-        const langNames: Record<string, string> = {
-          "zh-CN": "Simplified Chinese",
-          "zh-TW": "Traditional Chinese",
-          "en-US": "English",
-          "ja-JP": "Japanese",
-          "ko-KR": "Korean",
-          "fr-FR": "French",
-          "de-DE": "German",
-          "es-ES": "Spanish",
-        };
-        const sourceLangDesc = sourceLanguage
-          ? getString(`language-${sourceLanguage}` as FluentMessageId) ||
-            sourceLanguage
-          : getString("language-auto");
-        const targetLangDesc = langNames[targetLanguage] || targetLanguage;
-
-        const systemPrompt = `You are a professional translator. Translate the following text from ${sourceLangDesc} to ${targetLangDesc}.\nOutput ONLY the translated text, no explanations. Preserve formulas and citations unchanged.`;
-
         try {
-          const provider = modelRouter.resolve("translate.reader");
-          if (!provider) {
-            return { success: false, error: "ai-not-configured" };
-          }
-
-          const result = await provider.execute({
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: processingText },
-            ],
-            model,
-            maxTokens: Math.min(processingText.length * 2, 4000),
-          });
-
+          const translate = createTranslator(targetLanguage, sourceLanguage);
+          const result = await translate(processingText, targetLanguage, sourceLanguage);
           return {
             success: true,
-            translatedText: result.content,
+            translatedText: result,
             truncated,
-            modelUsed: model,
           };
         } catch (error: any) {
           const msg = error?.message || String(error);

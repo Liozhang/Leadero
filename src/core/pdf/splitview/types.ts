@@ -69,6 +69,8 @@ export interface ReaderPaneAttachOptions {
   initialState?: any;
   /** Called when the reader raises its context menu. */
   onOpenContextMenu?: (params: { x: number; y: number }) => void;
+  /** Called when the reader's view state changes (scroll/page change). */
+  onChangeViewState?: (state: any) => void;
 }
 
 /**
@@ -82,6 +84,12 @@ export interface ReaderPaneAdapter {
   browser: any;
   /** True once createReader has finished and _reader is available. */
   ready: boolean;
+  /**
+   * When true, the pane's onChangeViewState callback will ignore view-state
+   * changes. Used to suppress ping-pong when applyPreciseState is driving the
+   * other pane programmatically.
+   */
+  suppressOnChangeViewState?: boolean;
 
   attach(browser: any, opts: ReaderPaneAttachOptions): Promise<void>;
   /** The single scroll DOM element sync listens on (pdf.js #viewerContainer). */

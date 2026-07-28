@@ -30,7 +30,6 @@
 
 import {
   translatePdfPage,
-  formulaPreservingPrompt,
 } from "./translatePdfLayout";
 import type { ParagraphTranslator } from "./translateParagraphs";
 import { zoteroPdfRasterizer } from "./ZoteroPdfRasterizer";
@@ -38,6 +37,7 @@ import { DocLayoutOnnxDetector } from "../layout/DocLayoutOnnxDetector";
 import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
 import { openSplitView } from "../splitview/splitViewFactory";
+import { getPrefDynamic } from "../../../utils/prefs";
 
 // ─── Asset cache resolution ───────────────────────────────────────────
 
@@ -91,49 +91,15 @@ async function readAssetBytes(filename: string): Promise<ArrayBuffer | null> {
   }
 }
 
-// ─── Translator (bypasses translateText for formula-preserving prompt) ──
-
-const LANG_NAMES: Record<string, string> = {
-  "zh-CN": "Simplified Chinese",
-  "zh-TW": "Traditional Chinese",
-  "en-US": "English",
-  "ja-JP": "Japanese",
-  "ko-KR": "Korean",
-  "fr-FR": "French",
-  "de-DE": "German",
-  "es-ES": "Spanish",
-};
+// ─── Translator ──────────────────────────────────────────────────────
 
 function makeTranslator(
   targetLanguage: string,
   sourceLanguage?: string,
 ): ParagraphTranslator {
   return async (text, _tgt, _src) => {
-    const { default: modelRouter } = await import("../../ai/ModelRouter");
-    const provider = modelRouter.resolve("translate.reader");
-    if (!provider) {
-      throw new Error(
-        "翻译未配置（请在 Leadero 设置里配置 AI 模型的翻译功能）",
-      );
-    }
-    const targetDesc = LANG_NAMES[targetLanguage] || targetLanguage;
-    const sourceDesc = sourceLanguage
-      ? LANG_NAMES[sourceLanguage] || sourceLanguage
-      : "auto-detect";
-    const systemPrompt = formulaPreservingPrompt(targetDesc, sourceDesc);
-    const model = modelRouter.resolveModelId?.("translate.reader") || "";
-    const result = await provider.execute({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: text },
-      ],
-      model,
-      maxTokens: Math.min(text.length * 2, 4000),
-    });
-    if (!result || !result.content) {
-      throw new Error("翻译返回空结果");
-    }
-    return result.content;
+    const { createTranslator } = await import("../../translation/translationEngines");
+    return createTranslator(targetLanguage, sourceLanguage)(text, targetLanguage, sourceLanguage);
   };
 }
 
@@ -376,7 +342,9 @@ export function registerSplitTranslateMenu(): void {
 
               const result = await orchestrateSplitTranslate({
                 sourceItem,
-                targetLanguage: "zh-CN",
+                targetLanguage:
+                  (getPrefDynamic("translation.targetLanguage") as string | undefined) ||
+                  "zh-CN",
                 onProgress: ({ page, total, message }) => {
                   try {
                     progress.addDescription(message);

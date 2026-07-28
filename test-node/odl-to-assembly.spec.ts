@@ -41,6 +41,7 @@ function buildAnalysis(
       height: number;
       fontSize?: number;
       fontName?: string;
+      textColor?: string;
     }>;
     chartAreas?: Array<{
       x: number;
@@ -69,6 +70,7 @@ function buildAnalysis(
         fontSize: b.fontSize ?? 10,
         fontName: b.fontName ?? "Helvetica",
         hasEOL: false,
+        ...(b.textColor != null ? { textColor: b.textColor } : {}),
       })),
       regions: [],
       tables: (pg.tables ?? []).map((t) => ({
@@ -199,8 +201,12 @@ describe("odlAnalysisToAssembly", () => {
     const { assemblies } = odlAnalysisToAssembly(analysis);
     const a = assemblies[0];
 
-    // fontSize 0 → clamped to 1 so renderer line-height math doesn't break.
-    expect(a.paragraphs[0].size).toBe(1);
+    // fontSize 0 → clamped to a legible default (10) so the renderer doesn't
+    // produce invisible 1pt text. The original clamp-to-1 was a degradation
+    // bug; a 1pt glyph is unreadable. See odlToAssembly.ts size clamp.
+    expect(a.paragraphs[0].size).toBe(10);
+    // The source fontSize is preserved separately for reference.
+    expect(a.paragraphs[0].sourceFontSize).toBe(0);
     // width 0 → x1 still > x0 (renderer's Math.max(10, x1-x0) floor is safe either way).
     expect(a.paragraphs[1].x1).toBeGreaterThan(a.paragraphs[1].x0);
   });
@@ -308,6 +314,26 @@ describe("odlAnalysisToAssembly", () => {
     expect(geneP.y0).toBe(610);
     // "Gene" landed at index 1, "P-value" at index 2 (cell x=130).
     expect(a.paragraphs[2].x0).toBe(130);
+  });
+
+  it("preserves textColor from ODL text blocks into PdfTextBlock", () => {
+    const analysis = buildAnalysis([
+      {
+        blocks: [
+          { text: "red text", x: 50, y: 700, width: 200, height: 15, fontSize: 10, textColor: "#FF0000" },
+          { text: "blue text", x: 50, y: 650, width: 200, height: 15, fontSize: 10, textColor: "rgb(0,0,255)" },
+          { text: "no color", x: 50, y: 600, width: 200, height: 15, fontSize: 10 },
+        ],
+      },
+    ]);
+
+    const { assemblies } = odlAnalysisToAssembly(analysis);
+    const paragraphs = assemblies[0].paragraphs;
+
+    // textColor is parsed into paragraph.color (0-1 RGB) by odlToAssembly.
+    expect(paragraphs[0].color).toEqual({ r: 1, g: 0, b: 0 });
+    expect(paragraphs[1].color).toEqual({ r: 0, g: 0, b: 1 });
+    expect(paragraphs[2].color).toBeUndefined();
   });
 
   it("table cells render when fed through the renderer", async () => {

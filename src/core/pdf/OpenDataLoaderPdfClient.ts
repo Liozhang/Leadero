@@ -135,6 +135,25 @@ export async function checkHealth(): Promise<HealthResult> {
     result.stderr.match(/Java\(TM\) SE Runtime Environment.*"([^"]+)"/);
   const version = versionMatch ? versionMatch[1] : undefined;
 
+  // Verify the major version is >= 11. The opendataloader-pdf jar is compiled
+  // for Java 11 bytecode; running it on Java 8 crashes with a cryptic
+  // UnsupportedClassVersionError instead of a clear "upgrade Java" message.
+  // We extract the major version (for 1.x style "1.8" → 8, for modern "17.0.1" → 17).
+  if (version) {
+    let major: number | undefined;
+    const parts = version.split(".");
+    const first = parseInt(parts[0], 10);
+    if (!Number.isNaN(first)) {
+      major = first === 1 && parts.length > 1 ? parseInt(parts[1], 10) : first;
+    }
+    if (major !== undefined && !Number.isNaN(major) && major < 11) {
+      return {
+        healthy: false,
+        error: `检测到 Java ${version},但 OpenDataLoader 需要 Java 11+。请从 https://adoptium.net 安装较新版本。`,
+      };
+    }
+  }
+
   return { healthy: true, version };
 }
 
@@ -352,6 +371,17 @@ function runProcess(
             /* ignore */
           }
           batPath = null;
+        }
+        // Also remove the stdout/stderr capture files — previously these leaked
+        // on every jar invocation, accumulating in the temp dir over time.
+        for (const p of [stdoutPath, stderrPath]) {
+          try {
+            const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+            f.initWithPath(p);
+            if (f.exists()) f.remove(false);
+          } catch {
+            /* ignore */
+          }
         }
       };
 

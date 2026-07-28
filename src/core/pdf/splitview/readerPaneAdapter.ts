@@ -44,6 +44,7 @@ export class ReaderPane implements ReaderPaneAdapter {
   readonly item: any;
   browser: any;
   ready = false;
+  suppressOnChangeViewState = false;
 
   private tabID = "";
   private side: "left" | "right" = "left";
@@ -68,6 +69,7 @@ export class ReaderPane implements ReaderPaneAdapter {
     const config = buildReaderConfig(this.item, {
       initialState: opts.initialState,
       onOpenContextMenu: opts.onOpenContextMenu,
+      onChangeViewState: opts.onChangeViewState,
     });
 
     wrappedWin.createReader(cloneIntoConfig(config, win));
@@ -182,17 +184,25 @@ export class ReaderPane implements ReaderPaneAdapter {
    * Apply precise view state to this pane (jump to page + offset).
    * Ported from zotero-split-viewer ZoteroReaderAdapter.applyPreciseState (247-295).
    * Uses _setState which internally calls pdfViewer.scrollPageIntoView — this runs
-   * inside the content realm via cloneInto, so no cross-realm DOM manipulation.
+   * inside the content realm via cloneInto, so no direct DOM manipulation.
+   *
+   * NOTE: pdf.js _setState expects `pageNumber` (1-indexed), while our internal
+   * state uses `pageIndex` (0-indexed). We add 1 before passing it in.
+   *
+   * The sync callback sets `suppressOnChangeViewState = true` on this pane BEFORE
+   * calling applyPreciseState, and clears it after a short delay once _setState
+   * completes. That flag prevents the _setState-triggered onChangeViewState from
+   * ping-ponging back to the source pane.
    */
   async applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void> {
     const internalReader = this.getInternalReader();
     const primaryView = internalReader?._primaryView;
     if (!primaryView?._setState) return;
-    // Clamp pageIndex to valid range
+    // Clamp pageIndex to valid range and convert to 1-indexed pageNumber
     const pdfViewer = this.getPdfViewer();
     const maxPage = pdfViewer?.pagesCount ?? 999;
     const clamped = {
-      pageIndex: Math.max(0, Math.min(maxPage - 1, state.pageIndex)),
+      pageNumber: Math.max(1, Math.min(maxPage, state.pageIndex + 1)),
       scale: state.scale,
       top: state.top,
       left: state.left,
@@ -205,9 +215,9 @@ export class ReaderPane implements ReaderPaneAdapter {
       ? Cu.cloneInto(clamped, win, { wrapReflectors: true })
       : clamped;
     try {
-      primaryView._setState(cloned);
-    } catch {
-      /* best-effort */
+      await primaryView._setState(cloned);
+    } catch (e: any) {
+      Zotero.debug?.("[Leadero splitView] applyPreciseState _setState failed: " + (e?.message || String(e)));
     }
   }
 

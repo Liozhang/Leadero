@@ -28,9 +28,9 @@ export interface Paragraph {
   x0: number;
   /** Right boundary. */
   x1: number;
-  /** Top boundary (paragraph bbox envelope). */
+  /** Paragraph bbox LOWER edge (bottom), in PDF user space y-up. Same as `y`. */
   y0: number;
-  /** Bottom boundary. */
+  /** Paragraph bbox UPPER edge (top), in PDF user space y-up. */
   y1: number;
   /** Font size. */
   size: number;
@@ -40,6 +40,24 @@ export interface Paragraph {
    * edge — converter.py:287-289). Gates C-stage wrapping.
    */
   brk: boolean;
+  // ─── Style hints (optional, all default to legacy behaviour when absent) ──
+  // Added to recover source styling lost in the original Phase 1 renderer.
+  // ALL optional → existing call sites and the ORT pipeline are unaffected.
+  /** Text color in 0–1 RGB, parsed from ODL `textColor`. Absent = black. */
+  color?: { r: number; g: number; b: number };
+  /** True when source font name indicates bold (e.g. `*-Bold*`, `*Heavy*`). */
+  bold?: boolean;
+  /** True when source font name indicates italic (e.g. `*-Italic*`, `*Oblique*`). */
+  italic?: boolean;
+  /** Original font size before any clamping; used so tables can recover cell size. */
+  sourceFontSize?: number;
+  /**
+   * Page background fill color at this paragraph's bbox (0–1 RGB). When known,
+   * the white cover-up mask uses this instead of opaque white so colored
+   * callouts / code blocks / striped table rows aren't punched through.
+   * Sampling requires the rasterizer; absent keeps legacy white mask.
+   */
+  backgroundColor?: { r: number; g: number; b: number };
 }
 
 // ─── Character / line proxies (pdfminer LTChar / LTLine stand-ins) ────
@@ -139,6 +157,13 @@ export interface AssemblyResult {
   globalLines: LtLineLike[];
   /** Optional raster images to composite onto the page (ODL path only). */
   images?: PlacedImage[];
+  /**
+   * Formula region screenshots to composite back at their original bboxes
+   * (ODL path only). When present, the renderer covers the original (corrupted)
+   * formula text with a mask and pastes the cropped image on top — preserving
+   * the formula visually instead of dropping it or rendering raw LaTeX.
+   */
+  placedFormulas?: PlacedImage[];
 }
 
 // ─── Layout classification array (converter.py high_level.py:134-159) ─

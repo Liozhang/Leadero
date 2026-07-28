@@ -293,6 +293,20 @@ pref-translate-model = 翻译模型
 pref-translate-maxchars = 最大字符数
 pref-translate-section-enabled = 在阅读器侧边栏显示翻译面板
 pref-translate-auto = 选中文本自动翻译
+pref-translate-engine-type = 翻译引擎
+pref-translate-engine-ai = AI 模型
+pref-translate-engine-google = Google 翻译
+pref-translate-engine-bing = Bing 翻译
+pref-translate-engine-deepl = DeepL
+pref-translate-engine-custom = 自定义 API
+pref-translate-engine-google-key = Google API 密钥
+pref-translate-engine-bing-key = Bing API 密钥
+pref-translate-engine-bing-region = Bing 区域
+pref-translate-engine-deepl-key = DeepL API 密钥
+pref-translate-engine-deepl-free = 使用 DeepL 免费端点
+pref-translate-engine-custom-url = 自定义 API 地址
+pref-translate-engine-custom-key = 自定义 API 密钥
+pref-translate-engine-custom-model = 自定义模型名称
 
 # ========== 统一模型配置 ==========
 pref-unified-section = AI 模型配置

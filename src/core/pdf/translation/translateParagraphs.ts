@@ -81,14 +81,25 @@ export async function translateParagraphs(
     while (cursor < tasks.length) {
       const current = cursor++;
       const { index, text } = tasks[current];
-      try {
-        const out = await translate(text, targetLanguage, sourceLanguage);
+      // One retry with a short backoff before falling back to the original
+      // text. This absorbs transient network/rate-limit errors (the audit
+      // showed a real "9/9 paragraphs failed" case caused by an API blip)
+      // without the complexity of a full exponential-backoff retry policy.
+      let out: string | null = null;
+      for (let attempt = 0; attempt < 2 && out === null; attempt++) {
+        try {
+          out = await translate(text, targetLanguage, sourceLanguage);
+        } catch {
+          if (attempt === 0) {
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        }
+      }
+      if (out !== null) {
         results[index] = out;
         status[index] = { translated: out, skippedFormula: false, failed: false };
-      } catch {
+      } else {
         // Fallback: keep original on failure (better than dropping the paragraph).
-        // converter.py retries via @retry decorator; here we fail soft so a single
-        // model error doesn't abort the whole document.
         results[index] = text;
         status[index] = { translated: text, skippedFormula: false, failed: true };
       }

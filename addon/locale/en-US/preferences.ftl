@@ -292,6 +292,20 @@ pref-translate-model = Translation Model
 pref-translate-maxchars = Max Characters
 pref-translate-section-enabled = Show translation panel in reader sidebar
 pref-translate-auto = Auto-translate selected text
+pref-translate-engine-type = Translation Engine
+pref-translate-engine-ai = AI Model
+pref-translate-engine-google = Google Translate
+pref-translate-engine-bing = Bing Translator
+pref-translate-engine-deepl = DeepL
+pref-translate-engine-custom = Custom API
+pref-translate-engine-google-key = Google API Key
+pref-translate-engine-bing-key = Bing API Key
+pref-translate-engine-bing-region = Bing Region
+pref-translate-engine-deepl-key = DeepL API Key
+pref-translate-engine-deepl-free = Use DeepL Free Endpoint
+pref-translate-engine-custom-url = Custom API URL
+pref-translate-engine-custom-key = Custom API Key
+pref-translate-engine-custom-model = Custom Model Name
 
 # ========== Unified Model Configuration ==========
 pref-unified-section = AI Model Configuration

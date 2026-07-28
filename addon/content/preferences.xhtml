@@ -340,6 +340,67 @@
             id="zotero-prefpane-__addonRef__-translate-maxchars"
             preference="extensions.zotero.leadero.translate.maxChars" min="100" max="50000" step="100" value="10000"
             class="pref-number-input-short" />
+
+          <html:label data-l10n-id="pref-translate-engine-type"></html:label>
+          <html:select id="zotero-prefpane-__addonRef__-translate-engine-type"
+            preference="extensions.zotero.leadero.translate.engineType"
+            class="pref-select"
+            oncommand="Zotero.Prefs.set('extensions.zotero.leadero.translate.engineType', this.value, true);">
+            <html:option value="ai" data-l10n-id="pref-translate-engine-ai"></html:option>
+            <html:option value="google" data-l10n-id="pref-translate-engine-google"></html:option>
+            <html:option value="bing" data-l10n-id="pref-translate-engine-bing"></html:option>
+            <html:option value="deepl" data-l10n-id="pref-translate-engine-deepl"></html:option>
+            <html:option value="custom" data-l10n-id="pref-translate-engine-custom"></html:option>
+          </html:select>
+
+          <html:label data-l10n-id="pref-translate-engine-google-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-google-key"
+            preference="extensions.zotero.leadero.translate.google.apiKey"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-bing-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-bing-key"
+            preference="extensions.zotero.leadero.translate.bing.apiKey"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-bing-region"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-bing-region"
+            preference="extensions.zotero.leadero.translate.bing.region"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-deepl-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-deepl-key"
+            preference="extensions.zotero.leadero.translate.deepl.apiKey"
+            class="pref-text-input" />
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox"
+              id="zotero-prefpane-__addonRef__-translate-deepl-free"
+              preference="extensions.zotero.leadero.translate.deepl.useFree" />
+            <html:span data-l10n-id="pref-translate-engine-deepl-free"></html:span>
+          </html:label>
+
+          <html:label data-l10n-id="pref-translate-engine-custom-url"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-custom-url"
+            preference="extensions.zotero.leadero.translate.custom.apiUrl"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-custom-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-custom-key"
+            preference="extensions.zotero.leadero.translate.custom.apiKey"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-custom-model"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-custom-model"
+            preference="extensions.zotero.leadero.translate.custom.model"
+            class="pref-text-input" />
         </html:div>
       </html:div>
     </groupbox>

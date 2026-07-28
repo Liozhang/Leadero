@@ -188,6 +188,12 @@ const KEY_NORMALIZATION_MAP: Record<string, string> = {
   "column number": "columnNumber",
   "row span": "rowSpan",
   "column span": "columnSpan",
+  // ODL nests list children under "list items" (space-separated). Without this
+  // mapping the adapter's `ODLList.listItems` field stayed undefined, so every
+  // list's children were silently dropped (b.json lost 6.2% of its text this way).
+  "list items": "listItems",
+  "number of list items": "numberOfListItems",
+  "numbering style": "numberingStyle",
 };
 
 function normalizeOdlElement(el: any): void {
@@ -200,6 +206,14 @@ function normalizeOdlElement(el: any): void {
   if (Array.isArray(el.kids)) {
     for (const kid of el.kids) {
       normalizeOdlElement(kid);
+    }
+  }
+  // Recurse into list items so their snake_case keys get normalized too.
+  // Without this, list item content/bbox/font were left under their original
+  // space-separated keys and never read by the typed accessors downstream.
+  if (Array.isArray(el.listItems)) {
+    for (const item of el.listItems) {
+      normalizeOdlElement(item);
     }
   }
   if (Array.isArray(el.rows)) {
@@ -223,6 +237,33 @@ function toBBox(box: [number, number, number, number]): BBox {
   };
 }
 
+/**
+ * Infer the real page dimension from a content extent. OpenDataLoader JSON
+ * carries no MediaBox, so we only know how far the content reaches. A standard
+ * page (US Letter, A4, Legal) with 72pt (1 inch) margins on both sides has a
+ * known content-area width/height. If the observed content extent fits within
+ * that content area (i.e. is <= it and not absurdly smaller), we snap to that
+ * standard page. `candidates` is a list of `[pageSize, contentArea]` pairs.
+ *
+ * Returns the standard page size, or 0 if no standard is plausible (caller
+ * falls back to the raw content extent).
+ */
+function inferStandardPage(
+  contentExtent: number,
+  candidates: Array<[number, number]>,
+): number {
+  if (contentExtent <= 0) return 0;
+  // Accept a standard page if the content extent is at least 60% of its content
+  // area and at most 100% (content shouldn't exceed the printable area, but
+  // allow a little slack for full-bleed elements).
+  for (const [pageSize, contentArea] of candidates) {
+    if (contentExtent >= contentArea * 0.6 && contentExtent <= contentArea * 1.1) {
+      return pageSize;
+    }
+  }
+  return 0;
+}
+
 function textPropsToBlock(
   el: ODLHeading | ODLParagraph | ODLListItem,
   _role: LayoutRole,
@@ -233,6 +274,7 @@ function textPropsToBlock(
     fontSize: el.fontSize,
     fontName: el.font,
     hasEOL: false,
+    ...(el.textColor != null ? { textColor: el.textColor } : {}),
   };
 }
 
@@ -266,6 +308,10 @@ function isTextBlock(el: ODLContentElement): el is ODLTextBlock {
 
 function isListItem(el: ODLContentElement): el is ODLListItem {
   return el.type === "list item";
+}
+
+function isList(el: ODLContentElement): el is ODLList {
+  return el.type === "list";
 }
 
 function isFormula(el: ODLContentElement): el is ODLFormula {
@@ -337,12 +383,21 @@ export function adaptOpenDataLoaderJson(
 
     let pageWidth = 0;
     let pageHeight = 0;
+    // Track the content extent's LOWER edges too, so we can estimate the real
+    // page size from the content range + typical margins. OpenDataLoader's JSON
+    // does NOT carry a MediaBox, so the previous code (max right/top only)
+    // under-sized pages whenever content didn't fill the page (e.g. the last
+    // page of a paper). For a.pdf the estimate was 540×682 vs the real 612×792.
+    let minLeft = Infinity;
+    let minBottom = Infinity;
 
     for (const kid of kids) {
       // Track page dimensions from any bbox.
-      const [, , right, top] = kid.boundingBox;
+      const [left, bottom, right, top] = kid.boundingBox;
       pageWidth = Math.max(pageWidth, right);
       pageHeight = Math.max(pageHeight, top);
+      if (left < minLeft) minLeft = left;
+      if (bottom < minBottom) minBottom = bottom;
 
       if (isHeading(kid)) {
         const block = textPropsToBlock(kid, "heading");
@@ -434,14 +489,10 @@ export function adaptOpenDataLoaderJson(
           ...(kid.url ? { url: kid.url } : {}),
         };
         allCitations.push(citation);
-        // Also emit as text block so downstream text consumers see it.
-        textBlocks.push({
-          text: kid.content,
-          bbox,
-          fontSize: kid.fontSize || 10,
-          fontName: kid.font || "",
-          hasEOL: false,
-        });
+        // NOTE: citations (e.g. "[1]", "(Smith, 2020)") are NOT pushed into
+        // textBlocks. They should be preserved verbatim, not translated.
+        // Downstream text consumers read them via `allCitations` / the
+        // document-level `filteredText` aggregate instead.
       } else if (isHeaderFooter(kid)) {
         const regionType: RepeatedRegionType =
           kid.type === "header" ? "header" : "footer";
@@ -456,16 +507,11 @@ export function adaptOpenDataLoaderJson(
           bbox: toBBox(kid.boundingBox),
           occurrences: 1,
         });
-        // Also emit as text block for completeness.
-        if (text) {
-          textBlocks.push({
-            text,
-            bbox: toBBox(kid.boundingBox),
-            fontSize: 0,
-            fontName: "",
-            hasEOL: false,
-          });
-        }
+        // NOTE: headers/footers (page numbers, running heads) are NOT pushed
+        // into textBlocks. They were previously emitted with fontSize:0 (then
+        // clamped to 10pt) and got translated — producing translated page
+        // numbers and re-translating the same running head on every page.
+        // They remain available via `repeatedElements` for filtering/analysis.
       } else if (isCaption(kid)) {
         const block: PdfTextBlock = {
           text: kid.content,
@@ -498,13 +544,60 @@ export function adaptOpenDataLoaderJson(
           confidence: 1,
           content: [block],
         });
+      } else if (isList(kid)) {
+        // ODL nests the actual text under list → list items[]. Without this
+        // branch the list container was skipped entirely and its children were
+        // never flattened into textBlocks, silently dropping ~6% of b.json's
+        // text content. Each list item carries content/bbox/font exactly like
+        // a paragraph, so we reuse textPropsToBlock. Nested paragraph kids
+        // inside an item are flattened too (rare but present in real docs).
+        const items = kid.listItems ?? [];
+        for (const item of items) {
+          const itemText = (item.content || "").trim();
+          if (itemText) {
+            const block = textPropsToBlock(item, "body");
+            textBlocks.push(block);
+            filteredTextParts.push(itemText);
+            filteredMarkdownParts.push(`- ${itemText}`);
+            regions.push({
+              role: "body",
+              bbox: block.bbox,
+              pageNumber: kid.pageNumber,
+              confidence: 1,
+              content: [block],
+            });
+          }
+          // Some list items nest further paragraph kids (observed in b.json).
+          if (Array.isArray(item.kids)) {
+            for (const nested of item.kids) {
+              if (isParagraph(nested) || isCaption(nested)) {
+                const nestedBlock = textPropsToBlock(nested as any, "body");
+                textBlocks.push(nestedBlock);
+                filteredTextParts.push((nested as any).content);
+                filteredMarkdownParts.push((nested as any).content);
+              }
+            }
+          }
+        }
       }
     }
 
+    // Estimate the real page size. ODL JSON carries no MediaBox, and the raw
+    // `max right/top` underestimates whenever content doesn't fill the page
+    // (last page of a paper, sparse pages). We compute the content extent
+    // (max-min) and use it as a LOWER BOUND: a real page is at least as wide/tall
+    // as its content, and most documents use one consistent page size throughout.
+    // The final per-page value is reconciled against the document-wide median in
+    // `adaptOpenDataLoaderJson` after all pages are processed (see below). This
+    // only affects the WHITE-PAGE fallback render path; overlay mode (the
+    // default) uses the source PDF's real MediaBox.
+    const contentW = minLeft !== Infinity ? pageWidth - minLeft : pageWidth;
+    const contentH = minBottom !== Infinity ? pageHeight - minBottom : pageHeight;
+
     pages.push({
       pageNumber: pageNum,
-      width: pageWidth || 612,
-      height: pageHeight || 792,
+      width: contentW || 612,
+      height: contentH || 792,
       textBlocks,
       regions,
       tables,
@@ -515,6 +608,35 @@ export function adaptOpenDataLoaderJson(
       citations: [],
       isScanned: false,
     });
+  }
+
+  // Reconcile per-page sizes: most documents use ONE consistent page size
+  // throughout, but ODL gives us only content extent per page. Sparse pages
+  // (last page, section breaks) report a much smaller extent than full pages.
+  // Take the MEDIAN content extent across all pages as the document's content
+  // footprint, then SNAP to the nearest standard paper size whose content area
+  // (page minus two 72pt margins) could contain that footprint. This is a
+  // fallback for the WHITE-PAGE render path only; overlay mode (the default)
+  // reads the real MediaBox from the source PDF.
+  if (pages.length > 0) {
+    const ws = pages.map((p) => p.width).sort((a, b) => a - b);
+    const hs = pages.map((p) => p.height).sort((a, b) => a - b);
+    const medianW = ws[Math.floor(ws.length / 2)];
+    const medianH = hs[Math.floor(hs.length / 2)];
+    const finalW = inferStandardPage(medianW, [
+      [612, 468],
+      [595, 451],
+      [612, 468],
+    ]) || medianW || 612;
+    const finalH = inferStandardPage(medianH, [
+      [792, 648],
+      [842, 698],
+      [1008, 864],
+    ]) || medianH || 792;
+    for (const p of pages) {
+      p.width = finalW;
+      p.height = finalH;
+    }
   }
 
   return {
@@ -540,15 +662,32 @@ export function adaptOpenDataLoaderJson(
 function adaptTable(odl: ODLTable): PdfTable {
   const rows: PdfTableRow[] = [];
   for (const row of odl.rows) {
-    const cells: PdfTableCell[] = row.cells.map((cell) => ({
-      text: cell.kids
-        .map((k) => ("content" in k ? k.content : ""))
-        .join(" ")
-        .trim(),
-      colspan: cell.columnSpan,
-      rowspan: cell.rowSpan,
-      bbox: toBBox(cell.boundingBox),
-    }));
+    const cells: PdfTableCell[] = row.cells.map((cell) => {
+      // Recover per-cell font size / name / color from the first child that
+      // carries them. ODL table cells contain paragraph kids; without this
+      // the translate renderer hard-codes all cells to 9pt.
+      const styled = cell.kids.find(
+        (k) => "fontSize" in k && typeof k.fontSize === "number",
+      ) as
+        | (ODLContentElement & {
+            fontSize?: number;
+            font?: string;
+            textColor?: string;
+          })
+        | undefined;
+      return {
+        text: cell.kids
+          .map((k) => ("content" in k ? k.content : ""))
+          .join(" ")
+          .trim(),
+        colspan: cell.columnSpan,
+        rowspan: cell.rowSpan,
+        bbox: toBBox(cell.boundingBox),
+        ...(styled?.fontSize ? { fontSize: styled.fontSize } : {}),
+        ...(styled?.font ? { fontName: styled.font } : {}),
+        ...(styled?.textColor ? { textColor: styled.textColor } : {}),
+      };
+    });
     rows.push({ cells });
   }
   return {
