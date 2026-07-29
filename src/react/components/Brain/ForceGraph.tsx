@@ -86,6 +86,7 @@ function getLevelLabels(): Record<string, string> {
     L2: getString('brain-level-L2' as any),
     L3: getString('brain-level-L3' as any),
     L4: getString('brain-level-L4' as any),
+    L5: getString('brain-level-L5' as any),
   };
 }
 

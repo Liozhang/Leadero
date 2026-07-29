@@ -43,7 +43,7 @@ export function BrainOverview({
     byDomain: {},
     byLevel: {},
   };
-  const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0);
+  const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
   const pct =
     s.totalKnowledge > 0 ? Math.round((l3plus / s.totalKnowledge) * 100) : 0;
   const domainCount = Object.keys(s.byDomain || {}).length;

@@ -39,6 +39,8 @@ import { AutoAnalysisSection } from './settings/AutoAnalysisSection';
 import { AutoScanSection } from './settings/AutoScanSection';
 import { AutoActionsSection } from './settings/AutoActionsSection';
 import { BrainSection } from './settings/BrainSection';
+import { CronSection } from './settings/CronSection';
+import { HooksSection } from './settings/HooksSection';
 import { PromptTemplatesSection } from './settings/PromptTemplatesSection';
 import { ToolsSection } from './settings/ToolsSection';
 import { ShortcutsSection } from './settings/ShortcutsSection';
@@ -64,6 +66,8 @@ import {
   XIconSvg,
   BrainIconSvg,
   ShieldCheckIconSvg,
+  ClockIconSvg,
+  ShareNetworkIconSvg,
 } from '../../utils/icons';
 
 /** 当前生效的分类。完整 25 个 section。 */
@@ -73,7 +77,7 @@ export type SettingsCategoryId =
   | 'advanced-pdf' | 'advanced' | 'item-columns'
   | 'custom-pdf-sources' | 'scihub' | 'pdf-download' | 'discovery'
   | 'opendataloader-pdf' | 'auto-analysis' | 'auto-scan' | 'auto-actions'
-  | 'brain' | 'prompt-templates' | 'tools'
+  | 'brain' | 'cron' | 'hooks' | 'prompt-templates' | 'tools'
   | 'shortcuts' | 'security' | 'backup'
   | 'mcp' | 'about';
 
@@ -112,8 +116,10 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
       { id: 'auto-scan', labelKey: 'hub-settings-section-auto-scan', icon: FileTextIconSvg },
       { id: 'auto-actions', labelKey: 'hub-settings-section-auto-actions', icon: BoltIconSvg },
       { id: 'discovery', labelKey: 'hub-settings-section-discovery', icon: RssIconSvg },
-      { id: 'brain', labelKey: 'hub-settings-section-brain', icon: BrainIconSvg },
-    ],
+              { id: 'brain', labelKey: 'hub-settings-section-brain', icon: BrainIconSvg },
+              { id: 'cron', labelKey: 'hub-settings-section-cron', icon: ClockIconSvg },
+              { id: 'hooks', labelKey: 'hub-settings-section-hooks', icon: ShareNetworkIconSvg },
+            ],
   },
   {
     labelKey: 'hub-settings-tab-security-shortcuts',
@@ -171,6 +177,8 @@ const SECTION_RENDERERS: {
   { id: 'auto-scan', Comp: AutoScanSection },
   { id: 'auto-actions', Comp: AutoActionsSection },
   { id: 'brain', Comp: BrainSection },
+  { id: 'cron', Comp: CronSection },
+  { id: 'hooks', Comp: HooksSection },
   { id: 'prompt-templates', Comp: PromptTemplatesSection },
   { id: 'tools', Comp: ToolsSection },
   { id: 'shortcuts', Comp: ShortcutsSection },
@@ -327,14 +335,13 @@ export function SettingsPane({ isActive }: SettingsPaneProps): React.ReactElemen
             </nav>
 
             <main className="hub-settings-content">
-              {/* lazy mount + keep-alive：首次切到某分类才挂载；之后用 display 切换保留 state。
+              {/* lazy mount + keep-alive：首次切到某分类才挂载；之后用 .hidden 切换保留 state。
                   每个分类用 SLOT 宏展开，避免每段重复样板。 */}
               {SECTION_RENDERERS.map(({ id, Comp, hasActive }) => (
                 mounted.has(id) ? (
                   <div
                     key={id}
-                    className="hub-settings-section-slot"
-                    style={{ display: activeCategory === id ? 'block' : 'none' }}
+                    className={`hub-settings-section-slot${activeCategory === id ? '' : ' hidden'}`}
                   >
                     <Comp isActive={hasActive ? (isActive && activeCategory === id) : undefined} />
                   </div>

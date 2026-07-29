@@ -81,7 +81,8 @@
   width: var(--dash-nav-width);
   flex-shrink: 0;
   background: var(--card-bg);
-  border-right: 1px solid var(--fill-quinary);
+  border-right: none;
+  box-shadow: 4px 0 12px -4px var(--fill-quinary);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -170,7 +171,7 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--page-content-padding);
   flex-shrink: 0;
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--fill-quarternary);
   background: transparent;
   /* chip 为 nowrap，窄宽度下会溢出；允许横向滚动而非被 pane-slot overflow:hidden 裁切。
      与 .leadero-tabbar（shared.css）一致的滚动条策略。 */
@@ -445,7 +446,7 @@
   gap: var(--space-1);
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--fill-quarternary);
 }
 
 .leadero-root .hub-graph-detail-label {
@@ -1321,7 +1322,7 @@
 .leadero-root .hub-settings-topbar {
   flex-shrink: 0;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--stroke-thin);
+  border-bottom: 1px solid var(--fill-quinary);
   background: var(--hub-bg-elev);
 }
 
@@ -1384,11 +1385,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: var(--dash-nav-width) 1fr;
 }
 
 .leadero-root .hub-settings-nav {
-  border-right: 1px solid var(--stroke-thin);
+  border-right: none;
+  box-shadow: 4px 0 12px -4px var(--fill-quinary);
   padding: var(--space-3) var(--space-2);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1448,12 +1450,15 @@
 .leadero-root .hub-settings-content {
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--page-content-padding);
 }
 
 .leadero-root .hub-settings-section-slot {
   max-width: 780px;
   margin: 0 auto;
+}
+.leadero-root .hub-settings-section-slot.hidden {
+  display: none;
 }
 
 /* ---- View（一个分类的根容器） ---- */

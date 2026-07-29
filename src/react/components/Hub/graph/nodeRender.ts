@@ -116,6 +116,7 @@ function levelColorVar(level?: string): string {
     case 'L2': return 'var(--level-L2)';
     case 'L3': return 'var(--level-L3)';
     case 'L4': return 'var(--level-L4)';
+    case 'L5': return 'var(--level-L5)';
     default:   return 'var(--graph-node-default)';
   }
 }

@@ -177,45 +177,27 @@ function pageToAssembly(
     paragraphIndex++;
   }
 
-  // Table cells: ODL detects tables (border-based, default engine) with row/
-  // column structure + per-cell bbox + cell text. Each non-empty cell is added
-  // as an additional paragraph so its text is translated and rendered back at
-  // the cell's coordinates. We do NOT draw grid lines (white-page rendering),
-  // so the table appears as aligned translated text blocks in the right cells —
-  // readable, though without the original borders. Cell font size is taken
-  // from any nested paragraph's font size when available, else a small default.
-  for (const table of page.tables) {
-    for (const row of table.rows) {
-      for (const cell of row.cells) {
-        const cellText = (cell.text || "").trim();
-        if (!cellText) continue;
-        const { x, y, width, height } = cell.bbox;
-        const cw = width > 0 ? width : 1;
-        // Prefer the cell's recovered font size; fall back to a compact 9pt
-        // only when ODL gave us nothing. This stops all cells from being
-        // forced to 9pt regardless of the source's actual table typography.
-        const csize = cell.fontSize && cell.fontSize > 4 ? cell.fontSize : 9;
-        // Recover bold/italic/color just like body paragraphs.
-        const cstyle = parseFontStyle(cell.fontName);
-        const ccolor = parseTextColor(cell.textColor);
-        paragraphs.push({
-          x0: x,
-          x1: x + cw,
-          y0: y,
-          y1: y + Math.max(height, csize),
-          y: y,
-          size: csize,
-          x: x,
-          brk: false,
-          sourceFontSize: cell.fontSize,
-          ...(cstyle.bold ? { bold: true } : {}),
-          ...(cstyle.italic ? { italic: true } : {}),
-          ...(ccolor ? { color: ccolor } : {}),
-        });
-        texts.push(cellText);
-        paragraphIndex++;
-      }
-    }
+  // Tables: SKIP entirely (keep the source table as-is).
+  //
+  // Previously each non-empty cell was added as a translatable paragraph and
+  // the renderer drew a white mask over the cell + translated text. The result
+  // was poor: grid lines were broken by the masks, merged cells misaligned,
+  // and short data values (often untranslated anyway) rendered out of context.
+  // In overlay mode (the default), the source PDF's table is already present
+  // in the loaded document, so NOT masking/translating cells leaves the
+  // original table fully intact — readers see the source table in the
+  // translated PDF and the body text translated around it. This matches the
+  // user's confirmed preference.
+  //
+  // (In white-page fallback mode the table will be absent because it was never
+  // added to `paragraphs`; that mode already loses vector content, so this is
+  // an acceptable, consistent trade-off.)
+  //
+  // The loop below is intentionally a no-op; it's kept as a documented marker
+  // of where table handling would go if cell-level translation is ever wanted
+  // again.
+  for (const _table of page.tables) {
+    // intentionally skipped
   }
 
   const images = extractImages(page);

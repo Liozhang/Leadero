@@ -41,7 +41,12 @@ export function viewStateToInternal(viewState: any): {
   scale: number;
   top: number;
   left: number;
-} {
+} | null {
+  // Zotero's reader fires onChangeViewState with a null payload during tab
+  // close / switch / teardown. Without this guard we threw
+  // "can't access property 'pageNumber', viewState is null" (repeated in the
+  // console during split-view teardown). Returning null lets callers no-op.
+  if (!viewState || typeof viewState !== "object") return null;
   return {
     pageIndex: (viewState.pageNumber || 1) - 1,
     scale: viewState.scale ?? 1,
@@ -222,6 +227,8 @@ async function buildSplitPanes(
     return (viewState: any) => {
       if (sourceAdapter.suppressOnChangeViewState) return;
       const targetState = viewStateToInternal(viewState);
+      // null = reader is tearing down / switching tab; skip sync silently.
+      if (!targetState) return;
       // Set target's suppress flag BEFORE applyPreciseState so that any
       // onChangeViewState fired by _setState is ignored.
       targetAdapter.suppressOnChangeViewState = true;
@@ -240,19 +247,22 @@ async function buildSplitPanes(
     };
   };
 
-  // Start both readers. Failures here surface in the returned promise.
-  await Promise.all([
-    state.leftAdapter!.attach(leftBrowser, {
-      tabID,
-      side: "left",
-      onChangeViewState: makeSyncCallback(state.leftAdapter!, state.rightAdapter!),
-    }),
-    state.rightAdapter!.attach(rightBrowser, {
-      tabID,
-      side: "right",
-      onChangeViewState: makeSyncCallback(state.rightAdapter!, state.leftAdapter!),
-    }),
-  ]);
+  // Start both readers SERIALLY (left then right). The previous Promise.all
+  // launched both createReader calls concurrently inside the same tab, which
+  // raced Zotero's internal tab bookkeeping and produced a flurry of
+  // "can't access property 'type', tab is undefined" errors from
+  // tabs.js:849 during split-view init. Sequential attach lets each reader
+  // fully register before the next starts.
+  await state.leftAdapter!.attach(leftBrowser, {
+    tabID,
+    side: "left",
+    onChangeViewState: makeSyncCallback(state.leftAdapter!, state.rightAdapter!),
+  });
+  await state.rightAdapter!.attach(rightBrowser, {
+    tabID,
+    side: "right",
+    onChangeViewState: makeSyncCallback(state.rightAdapter!, state.leftAdapter!),
+  });
 
   // Wire resizer (sync is event-driven via onChangeViewState above).
   installResizer(state);

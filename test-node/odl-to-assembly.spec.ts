@@ -282,7 +282,10 @@ describe("odlAnalysisToAssembly", () => {
     expect(assemblies[0].globalLines).toEqual([]);
   });
 
-  it("adds table cells as translatable paragraphs at cell coordinates", () => {
+  it("SKIPS table cells (tables kept as source, not translated)", () => {
+    // Behavior change: tables are now kept as-is in the source PDF rather than
+    // having each cell translated. So table cells must NOT appear in the
+    // paragraphs/texts arrays — only the body text block does.
     const analysis = buildAnalysis([
       {
         blocks: [{ text: "Intro", x: 50, y: 700, width: 200, height: 15, fontSize: 11 }],
@@ -293,7 +296,7 @@ describe("odlAnalysisToAssembly", () => {
             cells: [
               { text: "Gene", x: 50, y: 610, width: 80, height: 14 },
               { text: "P-value", x: 130, y: 610, width: 80, height: 14 },
-              { text: "", x: 210, y: 610, width: 80, height: 14 }, // empty cell skipped
+              { text: "", x: 210, y: 610, width: 80, height: 14 },
             ],
           },
         ],
@@ -303,17 +306,9 @@ describe("odlAnalysisToAssembly", () => {
     const { assemblies } = odlAnalysisToAssembly(analysis);
     const a = assemblies[0];
 
-    // 1 text block + 2 non-empty cells = 3 paragraphs.
-    expect(a.paragraphs).toHaveLength(3);
-    expect(a.texts).toEqual(["Intro", "Gene", "P-value"]);
-
-    // Cell paragraphs use the cell's bbox.
-    const geneP = a.paragraphs[1];
-    expect(geneP.x0).toBe(50);
-    expect(geneP.x1).toBe(130); // x + width
-    expect(geneP.y0).toBe(610);
-    // "Gene" landed at index 1, "P-value" at index 2 (cell x=130).
-    expect(a.paragraphs[2].x0).toBe(130);
+    // Only the body "Intro" paragraph — table cells are intentionally skipped.
+    expect(a.paragraphs).toHaveLength(1);
+    expect(a.texts).toEqual(["Intro"]);
   });
 
   it("preserves textColor from ODL text blocks into PdfTextBlock", () => {
@@ -336,7 +331,9 @@ describe("odlAnalysisToAssembly", () => {
     expect(paragraphs[2].color).toBeUndefined();
   });
 
-  it("table cells render when fed through the renderer", async () => {
+  it("table cells are NOT rendered (tables kept as source)", async () => {
+    // Behavior change: tables are skipped entirely, so a page with only a
+    // table produces no renderable paragraphs.
     const analysis = buildAnalysis([
       {
         blocks: [],
@@ -351,14 +348,15 @@ describe("odlAnalysisToAssembly", () => {
     ]);
     const { assemblies, pageSizes } = odlAnalysisToAssembly(analysis);
 
-    const result = await renderLayoutPreserving(assemblies[0], ["结果"], {
+    const result = await renderLayoutPreserving(assemblies[0], [], {
       targetLanguage: "zh-CN",
       pageWidth: pageSizes[0].width,
       pageHeight: pageSizes[0].height,
     });
 
     expect(result.bytes.length).toBeGreaterThan(0);
-    expect(result.stats.paragraphsRendered).toBe(1);
+    // No paragraphs rendered (table cells skipped, no body text).
+    expect(result.stats.paragraphsRendered).toBe(0);
   });
 });
 

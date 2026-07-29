@@ -118,7 +118,7 @@ export function BrainInsightsTab(): React.ReactElement {
           if (!byLevel[lv]) byLevel[lv] = [];
           byLevel[lv].push(c);
         }
-        for (const level of ["L1", "L2", "L3", "L4"]) {
+        for (const level of ["L1", "L2", "L3", "L4", "L5"]) {
           const lvItems = byLevel[level];
           if (!lvItems || lvItems.length === 0) continue;
           lines.push(`## ${LEVEL_NAMES(level)} (${lvItems.length})\n`);

@@ -472,6 +472,9 @@ brain-level-L3 = L3 — Pattern
 brain-level-L4 = L4 — Paradigm
   .label = L4 — Paradigm
   .value = L4
+brain-level-L5 = L5 — Meta-Paradigm
+  .label = L5 — Meta-Paradigm
+  .value = L5
 brain-knowledge-type-method = Method
 brain-knowledge-type-theory = Theory
 brain-knowledge-type-fact = Fact
@@ -741,3 +744,21 @@ pref-institutional-login-timeout = { $type } login timed out
 pref-institutional-login-cancelled = { $type } login cancelled
 pref-institutional-logout-confirm = Clear { $type } session? Cached PDFs will be cleared.
 pref-institutional-logout-success = { $type } logged out
+
+# ========== Cron ==========
+pref-cron-title = Cron Scheduler
+pref-cron-desc = Enable scheduled background jobs. Poll interval controls how often the scheduler checks for due jobs.
+pref-cron-enabled = Enable Cron Scheduler
+pref-cron-poll-interval = Poll Interval (ms)
+
+# ========== Hooks ==========
+pref-hooks-title = Hooks
+pref-hooks-desc = Configure event hooks. Each hook is a JSON object with event, action, and enabled fields.
+pref-hooks-config = Hook Configuration
+pref-hooks-placeholder = [{"event": "item.added", "action": "autoAnalyze", "enabled": true}]
+
+# ========== Security Additions ==========
+pref-security-auto-approve-label = Auto-approve read-only operations
+pref-security-remote-exec-label = Enable remote execution
+pref-security-codeexec-whitelist-label = Code execution whitelist
+pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]

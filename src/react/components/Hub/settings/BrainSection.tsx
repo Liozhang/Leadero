@@ -31,6 +31,7 @@ const ABSTRACTION_OPTIONS = [
   { value: "L1", label: getString("brain-level-L1") || "L1" },
   { value: "L3", label: getString("brain-level-L3") || "L3" },
   { value: "L4", label: getString("brain-level-L4") || "L4" },
+  { value: "L5", label: getString("brain-level-L5") || "L5" },
 ];
 
 export function BrainSection(): React.ReactElement {

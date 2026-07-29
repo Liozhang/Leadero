@@ -28,6 +28,7 @@
   --color-level-L2: #f59e0b;
   --color-level-L3: #2ea8e5;
   --color-level-L4: #7c3aed;
+  --color-level-L5: #0d9488;
 
   /* ── Typography: type scale (13px base, matches Zotero native) ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
@@ -251,7 +252,7 @@
   --type-tool: #0891b2;         --type-tool-bg: rgba(6, 182, 212, 0.08);
 
   /* ── Graph structural colors ── */
-  --level-L1: var(--color-level-L1);  --level-L2: var(--color-level-L2);  --level-L3: var(--color-level-L3);  --level-L4: var(--color-level-L4);
+  --level-L1: var(--color-level-L1);  --level-L2: var(--color-level-L2);  --level-L3: var(--color-level-L3);  --level-L4: var(--color-level-L4);  --level-L5: var(--color-level-L5);
   --edge-related: #94a3b8;      --edge-extends: #2ea8e5;
   --edge-contradicts: #dc2626;  --edge-uses: #16a34a;
   --edge-alternative: #f59e0b;  --edge-prerequisite: #7c3aed;
@@ -660,6 +661,7 @@
     /* ── Graph level colors ── */
     --color-level-L1: #f87171;   /* red-400    (was #dc2626) */
     --color-level-L4: #a78bfa;   /* violet-400 (was #7c3aed) */
+    --color-level-L5: #2dd4bf;   /* teal-400   (was #0d9488) */
     /* Preserved: L2 #f59e0b, L3 #2ea8e5 (already ≥4.5:1) */
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);

@@ -1921,10 +1921,16 @@ soul-name-interrogator = 审问者
 # ── Grill / Alignment ──
 grill-already-running = 已有一个拷问会话正在进行，请先结束或取消当前会话。
 grill-no-active-session = 当前没有活跃的拷问会话。
-grill-intro-plan = 我将逐个提问来压力测试这个计划。
-grill-intro-agent = 我将逐个提问来审查当前 Agent/输出的关键假设与风险。
+grill-intro-plan = 我将分批提问来压力测试这个计划。
+grill-intro-agent = 我将分批提问来审查当前 Agent/输出的关键假设与风险。
 grill-question-placeholder = Q1（占位）：这个计划中最关键的假设是什么？如果它不成立，整个方案会如何失效？
 grill-summary-placeholder = 拷问会话已结束。本骨架版本暂不生成摘要。
+grill-card-title = 拷问会话
+grill-card-cancel = 结束会话
+grill-card-skip = 跳过
+grill-card-submit = 提交答案
+grill-card-recommended = 推荐答案
+grill-card-placeholder = 输入你的回答…
 
 # ── Research Dashboard UI ──
 research-dash-title = 深度研究
@@ -2737,6 +2743,7 @@ hub-graph-filter-level-l1 = L1 · 实例
 hub-graph-filter-level-l2 = L2 · 概念
 hub-graph-filter-level-l3 = L3 · 模式
 hub-graph-filter-level-l4 = L4 · 范式
+hub-graph-filter-level-l5 = L5 · 元范式
 hub-flow-copy = 复制
 hub-flow-related-papers = 相关论文
 hub-flow-cross-entities = 跨域实体
@@ -2859,6 +2866,8 @@ hub-settings-section-auto-analysis = 自动分析
 hub-settings-section-auto-scan = 自动扫描
 hub-settings-section-auto-actions = 自动动作
 hub-settings-section-brain = Brain
+hub-settings-section-cron = 定时任务
+hub-settings-section-hooks = Hooks
 hub-settings-section-prompt-templates = Prompt 模板
 hub-settings-section-tools = 工具
 hub-settings-tab-automation = 自动化

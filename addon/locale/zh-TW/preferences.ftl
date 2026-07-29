@@ -443,6 +443,9 @@ brain-level-L3 = L3 — 模式級
 brain-level-L4 = L4 — 範式級
   .label = L4 — 範式級
   .value = L4
+brain-level-L5 = L5 — 元範式級
+  .label = L5 — 元範式級
+  .value = L5
 brain-knowledge-type-method = 方法
 brain-knowledge-type-theory = 理論
 brain-knowledge-type-fact = 事實
@@ -719,4 +722,22 @@ pref-institutional-login-timeout = { $type } 登入逾時
 pref-institutional-login-cancelled = { $type } 登入已取消
 pref-institutional-logout-confirm = 清除 { $type } 工作階段？快取的 PDF 將被清除。
 pref-institutional-logout-success = { $type } 已登出
+
+# ========== 定時任務 ==========
+pref-cron-title = 定時任務排程器
+pref-cron-desc = 啟用背景定時任務。輪詢間隔控制排程器檢查到期任務的頻率。
+pref-cron-enabled = 啟用定時任務排程器
+pref-cron-poll-interval = 輪詢間隔（毫秒）
+
+# ========== Hooks ==========
+pref-hooks-title = Hooks
+pref-hooks-desc = 設定事件鉤子。每個鉤子是包含 event、action 和 enabled 欄位的 JSON 物件。
+pref-hooks-config = Hook 設定
+pref-hooks-placeholder = [{"event": "item.added", "action": "autoAnalyze", "enabled": true}]
+
+# ========== 安全補充 ==========
+pref-security-auto-approve-label = 自動審批唯讀操作
+pref-security-remote-exec-label = 啟用遠端執行
+pref-security-codeexec-whitelist-label = 程式碼執行白名單
+pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
 

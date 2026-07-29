@@ -4,7 +4,7 @@
  *
  * 消费时机：A 类（readerSections.ts 和 ToolManager 每次读）。
  */
-import React, { useState, useMemo } from "react";
+import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";

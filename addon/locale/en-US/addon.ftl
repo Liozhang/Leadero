@@ -1945,10 +1945,16 @@ soul-name-interrogator = Interrogator
 # ── Grill / Alignment ──
 grill-already-running = A grill session is already running. Finish or cancel it before starting a new one.
 grill-no-active-session = No active grill session.
-grill-intro-plan = I'll stress-test this plan. One question at a time.
-grill-intro-agent = I'll interrogate the current agent/output for weak assumptions and risks. One question at a time.
+grill-intro-plan = I'll stress-test this plan. Questions arrive in batches — answer them all in one card.
+grill-intro-agent = I'll interrogate the current agent/output for weak assumptions and risks. Questions arrive in batches — answer them all in one card.
 grill-question-placeholder = Q1 (placeholder): What is the single most important assumption in this plan that, if false, would invalidate the whole approach?
 grill-summary-placeholder = Grill session ended. Summary generation is not implemented in this skeleton.
+grill-card-title = Grill Session
+grill-card-cancel = End Session
+grill-card-skip = Skip
+grill-card-submit = Submit Answers
+grill-card-recommended = Recommended answer
+grill-card-placeholder = Type your answer…
 
 # ── Research Dashboard UI ──
 research-dash-title = Deep Research
@@ -2755,6 +2761,7 @@ hub-graph-filter-level-l1 = L1 · Instance
 hub-graph-filter-level-l2 = L2 · Concept
 hub-graph-filter-level-l3 = L3 · Pattern
 hub-graph-filter-level-l4 = L4 · Paradigm
+hub-graph-filter-level-l5 = L5 · Meta-Paradigm
 hub-flow-copy = Copy
 hub-flow-related-papers = Related papers
 hub-flow-cross-entities = Cross-domain entities
@@ -2877,6 +2884,8 @@ hub-settings-section-auto-analysis = Auto Analysis
 hub-settings-section-auto-scan = Auto Scan
 hub-settings-section-auto-actions = Auto Actions
 hub-settings-section-brain = Brain
+hub-settings-section-cron = Cron
+hub-settings-section-hooks = Hooks
 hub-settings-section-prompt-templates = Prompt Templates
 hub-settings-section-tools = Tools
 hub-settings-tab-automation = Automation

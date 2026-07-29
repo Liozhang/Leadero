@@ -472,6 +472,9 @@ brain-level-L3 = L3 — 模式级
 brain-level-L4 = L4 — 范式级
   .label = L4 — 范式级
   .value = L4
+brain-level-L5 = L5 — 元范式级
+  .label = L5 — 元范式级
+  .value = L5
 brain-knowledge-type-method = 方法
 brain-knowledge-type-theory = 理论
 brain-knowledge-type-fact = 事实
@@ -741,3 +744,21 @@ pref-institutional-login-timeout = { $type } 登录超时
 pref-institutional-login-cancelled = { $type } 登录已取消
 pref-institutional-logout-confirm = 清除 { $type } 会话？缓存的 PDF 将被清除。
 pref-institutional-logout-success = { $type } 已登出
+
+# ========== 定时任务 ==========
+pref-cron-title = 定时任务调度器
+pref-cron-desc = 启用后台定时任务。轮询间隔控制调度器检查到期任务的频率。
+pref-cron-enabled = 启用定时任务调度器
+pref-cron-poll-interval = 轮询间隔（毫秒）
+
+# ========== Hooks ==========
+pref-hooks-title = Hooks
+pref-hooks-desc = 配置事件钩子。每个钩子是包含 event、action 和 enabled 字段的 JSON 对象。
+pref-hooks-config = Hook 配置
+pref-hooks-placeholder = [{"event": "item.added", "action": "autoAnalyze", "enabled": true}]
+
+# ========== 安全补充 ==========
+pref-security-auto-approve-label = 自动审批只读操作
+pref-security-remote-exec-label = 启用远程执行
+pref-security-codeexec-whitelist-label = 代码执行白名单
+pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]

@@ -19,7 +19,7 @@ import { handleResearchStart, handleResearchCancel, handleResumeResearch, handle
 import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
 import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage, handleCompactSession } from './session';
 import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleGetUndoState, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './sharedActions';
-import { handleGrillStart, handleGrillEnd } from './grill';
+import { handleGrillStart, handleGrillAnswer, handleGrillEnd } from './grill';
 import {
   handleProtocolList, handleProtocolGet, handleProtocolCreate,
   handleProtocolUpdate, handleProtocolDelete
@@ -131,6 +131,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     resumeResearch: (p) => handleResumeResearch(ctx, p),
     deleteResearchSession: (p) => handleDeleteResearchSession(ctx, p),
     grillStart: (p) => handleGrillStart(ctx, p),
+    grillAnswer: (p) => handleGrillAnswer(ctx, p),
     grillEnd: () => handleGrillEnd(ctx),
     executeUndo: (p) => handleExecuteUndo(ctx, p),
     getUndoState: (p) => handleGetUndoState(ctx, p),

@@ -3,8 +3,8 @@
  * @module types/brain
  */
 
-/** Knowledge abstraction levels (1=instance → 4=paradigm) */
-export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4';
+/** Knowledge abstraction levels (1=instance → 5=meta-paradigm) */
+export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 
 /** Knowledge type categories */
 export type BrainKnowledgeType = 'method' | 'theory' | 'fact' | 'metric' | 'problem' | 'tool';

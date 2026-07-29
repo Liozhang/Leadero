@@ -11,7 +11,7 @@
  * - 边：edgeType 不在白名单 OR 任一端点被节点过滤 dim → dimmed。
  *   端点判定避免「两端几乎不可见而中间边仍亮」的断裂感。
  *
- * 字段值以 unifiedGraphTypes.ts 为准（小写代码值：method/theory/…、L1-L4、
+ * 字段值以 unifiedGraphTypes.ts 为准（小写代码值：method/theory/…、L1-L5、
  * researcher/journal/…），显示文案由 GraphFilterDialog 通过 locale 映射，不在此处处理。
  *
  * @module react/components/Hub/graph/graphFilter
@@ -23,7 +23,7 @@ import type { GraphLayer, UnifiedGraphData, UnifiedGraphNode } from './unifiedGr
 export interface GraphFilterState {
   /** concept 层 knowledgeType 白名单（值：method/theory/fact/metric/problem/tool） */
   knowledgeTypes: string[];
-  /** concept 层 level 白名单（值：L1/L2/L3/L4） */
+  /** concept 层 level 白名单（值：L1/L2/L3/L4/L5） */
   levels: string[];
   /** cross 层 entityType 白名单（值：researcher/journal/technology/… 共 15 种） */
   entityTypes: string[];

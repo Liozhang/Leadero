@@ -19,6 +19,7 @@ import { PendingAssistantView } from '../AgentRun/PendingAssistantView';
 import { ApprovalCard } from '../Cards/ApprovalCard';
 import { ContinuationCard } from '../Cards/ContinuationCard';
 import { ReviewCard } from '../Cards/ReviewCard';
+import { GrillCard } from '../Cards/GrillCard';
 import { sendToBackend } from '../../utils/bridge';
 import { ScrollToBottomButton } from './ScrollToBottomButton';
 import { MessageSearch } from './MessageSearch';
@@ -101,7 +102,7 @@ function OverlayCards({
             try {
               sendToBackend('importArticles', { articles: selected });
             } catch {
-              addToast({ message: getString('review-card-import-failed'), severity: 'error' });
+              addToast({ message: getString('chat-error-generic'), severity: 'error' });
             }
           }}
           onSaveAsNote={(selected: ArticleResult[]) => {
@@ -115,6 +116,9 @@ function OverlayCards({
           }}
         />
       )}
+
+      {/* Grill card — per-question textareas */}
+      <GrillCard />
     </>
   );
 }

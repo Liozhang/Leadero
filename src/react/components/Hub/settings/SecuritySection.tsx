@@ -17,7 +17,7 @@ import ErrorBoundary from "../../ui/ErrorBoundary";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Toggle } from "../../ui/Toggle";
-import { NumberField, ToggleField } from "./PrefFields";
+import { NumberField, ToggleField, TextAreaField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { useConfirm } from "../../ui/ConfirmDialog";
@@ -204,6 +204,21 @@ export function SecuritySection(): React.ReactElement {
               min={1000}
               max={1000000}
               step={1000}
+            />
+            <ToggleField
+              prefKey="security.autoApproveReadOps"
+              labelKey="pref-security-auto-approve-label"
+            />
+            <ToggleField
+              prefKey="security.remoteExec.enabled"
+              labelKey="pref-security-remote-exec-label"
+            />
+            <TextAreaField
+              prefKey="security.codeExec.whitelist"
+              labelKey="pref-security-codeexec-whitelist-label"
+              placeholderKey="pref-security-codeexec-whitelist-placeholder"
+              rows={4}
+              jsonValidate
             />
           </div>
         </div>

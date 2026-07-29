@@ -47,12 +47,13 @@ const KT_CHIPS = [
   { value: 'tool', labelKey: 'hub-graph-filter-kt-tool', dot: 'var(--type-tool)' },
 ] as const;
 
-// concept 层 level chip 配置（value=L1-L4 代码值）
+// concept 层 level chip 配置（value=L1-L5 代码值）
 const LEVEL_CHIPS = [
   { value: 'L1', labelKey: 'hub-graph-filter-level-l1', dot: 'var(--level-L1)' },
   { value: 'L2', labelKey: 'hub-graph-filter-level-l2', dot: 'var(--level-L2)' },
   { value: 'L3', labelKey: 'hub-graph-filter-level-l3', dot: 'var(--level-L3)' },
   { value: 'L4', labelKey: 'hub-graph-filter-level-l4', dot: 'var(--level-L4)' },
+  { value: 'L5', labelKey: 'hub-graph-filter-level-l5', dot: 'var(--level-L5)' },
 ] as const;
 
 function toggleInArray(arr: string[], value: string): string[] {

@@ -934,7 +934,6 @@ function wrapTextMixed(
 
   const lines: string[] = [];
   let line = "";
-  let lineStart = 0; // index in `text` where current line began (for kinsoku)
 
   let i = 0;
   while (i < text.length) {
@@ -954,7 +953,6 @@ function wrapTextMixed(
     if (line.length === 0) {
       lines.push(ch);
       i++;
-      lineStart = i;
       line = "";
       continue;
     }
@@ -968,7 +966,6 @@ function wrapTextMixed(
       line += ch;
       lines.push(line);
       i++;
-      lineStart = i;
       line = "";
       continue;
     }
@@ -979,7 +976,6 @@ function wrapTextMixed(
       const opener = line[line.length - 1];
       lines.push(line.slice(0, -1));
       line = opener;
-      lineStart = i - 1;
       continue;
     }
 
@@ -1001,14 +997,12 @@ function wrapTextMixed(
     // start fresh with `ch`.
     if (lastSpace <= 0 && line.length > 8 && looksLikeUrlOrToken(line)) {
       lines.push(line);
-      lineStart = i;
       line = "";
       continue;
     }
 
     // Case E: generic break before ch.
     lines.push(line);
-    lineStart = i;
     line = "";
     // don't advance i — ch starts the next line
   }

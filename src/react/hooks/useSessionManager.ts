@@ -35,6 +35,7 @@ import {
   promptTemplatesAtom,
 } from "../atoms/sidebar";
 import { resetMessageUIStateAtom } from "../atoms/messageUIState";
+import { setGrillCardStateAtom, DEFAULT_GRILL_CARD_STATE } from "../atoms/grill";
 import { readerItemAtom } from "../atoms/reader";
 import { useLeaderoAPI } from "./useLeaderoAPI";
 import { useClipboard } from "./useClipboard";
@@ -309,6 +310,16 @@ export function useSessionManager(
             .replace("{ $error }", detail.error || "")
             .replace("{ $error}", detail.error || ""),
         );
+      } else if (detail.type === "grill_batch") {
+        // Backend pushed a batch of grill questions — activate the overlay card.
+        getStore().set(setGrillCardStateAtom, {
+          active: true,
+          questions: detail.questions ?? [],
+          batchIndex: detail.batchIndex ?? 0,
+          sessionId: detail.sessionId ?? '',
+        });
+      } else if (detail.type === "grill_end") {
+        getStore().set(setGrillCardStateAtom, DEFAULT_GRILL_CARD_STATE);
       } else {
         setErrorMessage("");
       }

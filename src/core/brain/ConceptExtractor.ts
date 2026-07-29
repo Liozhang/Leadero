@@ -30,9 +30,10 @@ import type {
 
 const EXTRACTION_PROMPT = `You are an academic knowledge extraction system. Your task is to extract transferable, public academic knowledge from the given text.
 
-## Abstraction Levels (1=instance → 4=paradigm)
+## Abstraction Levels (1=instance → 5=meta-paradigm)
 
-- L4 (Paradigm): Fundamental paradigm shifts — "deep learning moved from supervised to self-supervised"
+- L5 (Meta-Paradigm): Cross-domain worldview shifts — "from reductionist decomposition to end-to-end learning", "from static benchmarks to dynamic evaluation"
+- L4 (Paradigm): Fundamental paradigm shifts within a field — "deep learning moved from supervised to self-supervised"
 - L3 (Pattern): Cross-paper transferable methods and theories — "self-attention enables global dependency modeling", "two-stage retrieval: recall then rerank"
 - L2 (Concept): Specific instances of methods, theories, or facts — "ResNet skip connection", "BLEU score evaluates machine translation quality"
 - L1 (Instance): Specific parameters, configurations, or data values — ONLY extract when detail-level extraction is requested. Covers hyperparameters (lr=0.001), hardware configs (8×A100), dataset facts (ImageNet has 1000 classes), training tricks. Skip trivial specifics like random seeds.
@@ -59,7 +60,7 @@ Knowledge from papers is NOT automatically correct. Apply critical evaluation:
 ## Extraction Rules
 
 1. Extract concepts that would be useful to ANOTHER researcher in the field
-2. Each concept must have BOTH a level (L1-L4) AND a type (method/theory/fact/metric/problem/tool)
+2. Each concept must have BOTH a level (L1-L5) AND a type (method/theory/fact/metric/problem/tool)
 3. When detail extraction is NOT requested: Skip L1 instance-level parameters, hardware specs. Still extract important domain facts (e.g., "ImageNet has 1000 classes") at L2+.
 4. When detail extraction IS requested: Also extract all L1 concrete parameters — hyperparameters, hardware, training config, data preprocessing details.
 5. Each concept should be self-contained and understandable without the source paper
@@ -74,7 +75,7 @@ Return a JSON object with exactly this structure:
     {
       "concept": "short name (2-5 words)",
       "description": "clear 1-2 sentence explanation",
-      "level": "L1" | "L2" | "L3" | "L4",
+      "level": "L1" | "L2" | "L3" | "L4" | "L5",
       "type": "method" | "theory" | "fact" | "metric" | "problem" | "tool",
       "domain": "field name (e.g., NLP, Computer Vision, Machine Learning)",
       "confidence": 0.0-1.0,
@@ -691,7 +692,7 @@ class ConceptExtractor {
     if (!extractL1) return '';
     return `## L1 Detail Extraction Enabled
 
-The user has enabled instance-level extraction. In addition to L2-L4 concepts, extract ALL L1 instance-level details:
+The user has enabled instance-level extraction. In addition to L2-L5 concepts, extract ALL L1 instance-level details:
 - Hyperparameters: learning rates, batch sizes, dropout rates, weight decay, optimizer settings
 - Hardware configurations: GPU models, counts, memory, training time
 - Training details: number of epochs, warmup steps, learning rate schedules, early stopping criteria
@@ -738,9 +739,9 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
       const minConfidence = (getPref('brain.confidenceThreshold') as number) ?? 0.5;
       const minAbstraction = (getPref('brain.abstractionLevel') as string) ?? 'L2';
       const extractL1 = !!(getPref('brain.extractL1') as boolean);
-      const levelOrder: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4 };
+      const levelOrder: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4, L5: 5 };
       const minLevelNum = levelOrder[minAbstraction] ?? 2;
-      const validLevels = new Set(['L1', 'L2', 'L3', 'L4']);
+      const validLevels = new Set(['L1', 'L2', 'L3', 'L4', 'L5']);
       const validTypes = new Set(['method', 'theory', 'fact', 'metric', 'problem', 'tool']);
 
       // Validate and filter concepts

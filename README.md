@@ -25,12 +25,12 @@
 
 ## Key Features
 
-- **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels.
+- **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels (L1-L5).
 - **Deep Research** -- A five-stage pipeline that surveys your library, deep-dives each dimension, writes a structured report with verified citations.
-- **Domain Discovery** -- Mines your library across 11 entity dimensions (methods, datasets, theories, researchers, institutions, and more).
-- **12 Specialist Agents** -- each with isolated long-term memory.
-- **180 Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
-- **Multi-Layer Verification** -- Outputs are checked for citation validity, claim-source consistency, and metadata accuracy. Chat runs three layers; Deep Research runs pipeline citation checks + metadata fabrication detection + cross-soul peer review.
+- **Domain Discovery** -- Mines your library across 7 universal entity dimensions (methods, datasets, theories, researchers, institutions, and more), plus AI-discovered custom types.
+- **15 Specialist Agents** -- each with isolated long-term memory.
+- **100+ Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
+- **Multi-Layer Verification** -- Outputs are checked for citation validity, claim-source consistency, and metadata accuracy. Chat runs three verification layers; Deep Research runs pipeline citation checks + metadata fabrication detection + cross-soul peer review.
 - **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
 - **Automation & RSS** -- Background auto-actions, cron jobs, hook system, RSS feed monitoring. Your library self-organizes over time.
 
@@ -72,7 +72,7 @@ Give Leadero a research question. It runs a five-stage pipeline: explore your li
 
 ### Domain Discovery
 
-A four-stage mining engine that analyzes your library across 11 entity dimensions -- methods, datasets, theories, key researchers, institutions, publication venues, temporal trends, keywords, research paradigms, research gaps, and emerging trends. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
+A four-stage mining engine that analyzes your library across 7 universal entity dimensions (plus AI-discovered custom types) -- methods, datasets, theories, key researchers, institutions, publication venues, and more. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
 
 [How It Works](docs/domain-discovery.md)
 

@@ -166,3 +166,121 @@ export const QUESTION_TREES: QuestionTree[] = [
 export function getTreeByMode(mode: string): QuestionTree | undefined {
   return QUESTION_TREES.find(t => t.mode === mode) ?? PLAN_TREE;
 }
+
+// ─── Batch helpers ─────────────────────────────────────────────────
+
+/** Questions per batch when pushing to the user. */
+export const GRILL_BATCH_SIZE = 3;
+
+/**
+ * Render a batch of questions into a single message string.
+ *
+ * @param steps  The full step array from the tree.
+ * @param start  Zero-based index of the first question in this batch.
+ * @param count  How many questions to include (clamped to remaining steps).
+ */
+export function renderBatchQuestions(
+  steps: QuestionStep[],
+  start: number,
+  count: number = GRILL_BATCH_SIZE,
+): string {
+  const slice = steps.slice(start, start + count);
+  return slice
+    .map((step, i) => {
+      const n = start + i + 1;
+      return `Q${n}: ${step.question}\n   Recommended: ${step.recommendedAnswer}`;
+    })
+    .join("\n\n");
+}
+
+/**
+ * Parse a free-form user reply into `expectedCount` answer strings.
+ *
+ * Resolution order:
+ *  1. **Numbered prefixes** — `1.` `2.` / `Q1:` `A1:` / `①②③` are detected;
+ *     entries are sorted by their numeric label, so `3,1,2` → correct order.
+ *  2. **Blank-line paragraphs** — two+ consecutive newlines act as separators.
+ *  3. **Fallback** — entire text becomes answer[0], rest is empty string.
+ *
+ * The returned array is always exactly `expectedCount` long (truncated or
+ * padded with empty strings).
+ */
+export function parseBatchAnswers(raw: string, expectedCount: number): string[] {
+  if (expectedCount <= 0) return [];
+  const text = raw.trim();
+  if (!text) return new Array(expectedCount).fill("");
+
+  // ── Strategy 1: numbered prefixes ──────────────────────────────
+  // Matches (after optional Q/A prefix and number):
+  //   "1. text"  "1) text"  "Q1: text"  "A1: text"
+  //   "① text"  "②text"  (circled numerals — no separator needed)
+  //
+  // We need TWO regex variants because circled numerals don't use a
+  // trailing separator like `. ) :`.
+  type Match = { pos: number; label: number; contentStart: number };
+  const matches: Match[] = [];
+
+  // Variant A: digit-based prefixes with separator.
+  const digitRegex = /(?:^|\n)[ \t]*(?:Q|A|q|a)?(\d+)[ \t]*[.):][ \t]*/g;
+  let m: RegExpExecArray | null;
+  while ((m = digitRegex.exec(text)) !== null) {
+    matches.push({ pos: m.index, label: parseInt(m[1], 10), contentStart: m.index + m[0].length });
+  }
+
+  // Variant B: circled numerals (①②③…⑩) — only if variant A found nothing,
+  // to avoid mixing two numbering styles.
+  if (matches.length < 2) {
+    const circledRegex = /(?:^|\n)[ \t]*([①②③④⑤⑥⑦⑧⑨⑩])[ \t]*/g;
+    while ((m = circledRegex.exec(text)) !== null) {
+      const label = m[1].charCodeAt(0) - 0x245F; // ① = U+2460 → 1
+      matches.push({ pos: m.index, label, contentStart: m.index + m[0].length });
+    }
+  }
+
+  if (matches.length >= 2) {
+    // Sort matches by their physical position in the text, then slice
+    // content between consecutive prefixes.
+    matches.sort((a, b) => a.pos - b.pos);
+    const result: string[] = [];
+    for (let i = 0; i < matches.length; i++) {
+      const contentStart = matches[i].contentStart;
+      const contentEnd = i + 1 < matches.length ? matches[i + 1].pos : text.length;
+      result.push(text.slice(contentStart, contentEnd).trim());
+    }
+    // Map by label: result[i] corresponds to the i-th match in text order.
+    // Re-index so answer[label-1] = content, regardless of text order.
+    const labeled: string[] = [];
+    for (let i = 0; i < matches.length; i++) {
+      const label = matches[i].label;
+      if (label >= 1 && label <= expectedCount) {
+        labeled[label - 1] = result[i];
+      }
+    }
+    // Fill gaps with empty strings, then pad/truncate to expectedCount.
+    const final: string[] = [];
+    for (let i = 0; i < expectedCount; i++) {
+      final.push(labeled[i] ?? "");
+    }
+    return final;
+  }
+
+  // ── Strategy 2: blank-line paragraphs ──────────────────────────
+  const paragraphs = text
+    .split(/\n[ \t]*\n+/) // two+ newlines (allowing spaces/tabs on the blank line)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+
+  if (paragraphs.length >= 2) {
+    return padOrTruncate(paragraphs, expectedCount);
+  }
+
+  // ── Strategy 3: fallback — entire text is answer[0] ────────────
+  return padOrTruncate([text], expectedCount);
+}
+
+/** Ensure the array is exactly `len` long. */
+function padOrTruncate(arr: string[], len: number): string[] {
+  if (arr.length === len) return arr;
+  if (arr.length > len) return arr.slice(0, len);
+  return [...arr, ...new Array(len - arr.length).fill("")];
+}

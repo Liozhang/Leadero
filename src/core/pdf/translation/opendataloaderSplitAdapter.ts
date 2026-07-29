@@ -411,6 +411,8 @@ async function extractFormulasForTranslation(
     reader = await (Zotero as any).Reader.open(attachmentId);
     await waitForReaderPdf(reader);
   } catch (_e) {
+    // Close the half-initialized reader to avoid a dangling tab.
+    try { reader?.close?.(); } catch { /* best-effort */ }
     onProgress("无法打开 reader 进行公式截图，跳过公式提取");
     return;
   }
@@ -508,6 +510,10 @@ async function captureFormulaScreenshots(
     reader = await (Zotero as any).Reader.open(attachmentId);
     await waitForReaderPdf(reader);
   } catch (_e) {
+    // Reader.open may have succeeded but waitForReaderPdf timed out — close the
+    // half-initialized reader so it doesn't leave a dangling tab that triggers
+    // "can't access property 'type', tab is undefined" later.
+    try { reader?.close?.(); } catch { /* best-effort */ }
     onProgress("无法打开 reader 进行公式截图，公式将以文本形式处理");
     return;
   }

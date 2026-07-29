@@ -59,7 +59,7 @@ const definitions: ToolConfig[] = [
         type: "string",
         description: "Filter by concept abstraction level",
         required: false,
-        enum: ["L1", "L2", "L3", "L4"],
+        enum: ["L1", "L2", "L3", "L4", "L5"],
       },
       {
         name: "knowledgeType",

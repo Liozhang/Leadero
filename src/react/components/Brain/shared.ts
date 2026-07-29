@@ -65,6 +65,7 @@ export const LEVEL_TOOLTIPS: Record<string, string> = {
   L2: 'L2 — Concept',
   L3: 'L3 — Pattern',
   L4: 'L4 — Paradigm',
+  L5: 'L5 — Meta-Paradigm',
 };
 
 /** Resolve the PostMessageBridge instance attached to window. */

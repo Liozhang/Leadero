@@ -15,7 +15,8 @@
 .leadero-root .hub-sidenav {
   width: var(--hub-nav-width);
   background: var(--gradient-hub-shell);
-  border-right: 1px solid var(--fill-quinary);
+  border-right: none;
+  box-shadow: 4px 0 12px -4px var(--fill-quinary);
   display: flex;
   flex-direction: column;
   /* 统一四周内边距（原 14/10/10 不对称），避免 brand 区双 padding 口袋 */
@@ -30,9 +31,9 @@
   align-items: center;
   gap: var(--space-2-5);
   /* 不再加独立 padding：由 sidenav 根的 space-2-5 统一提供左右内边距。
-     仅留 padding-bottom + border + margin 分隔品牌区与导航项。 */
+     仅留 padding-bottom + 柔和分隔 + margin 分隔品牌区与导航项。 */
   padding: 0 0 var(--space-2-5);
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--fill-quarternary);
   margin-bottom: var(--space-2-5);
 }
 .leadero-root .hub-sidenav-brand-mark {
@@ -161,9 +162,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-5);
-  border-bottom: 1px solid var(--fill-quinary);
-  /* 毛玻璃：叠在半透明底色上营造悬浮感。用 rgba 不依赖 color-mix
-     （Zotero Gecko 版本兼容性更稳）。 */
+  /* 毛玻璃 + 不同背景色已足够分隔顶栏与内容区，移除硬边框 */
   background: var(--hub-bg-elev);
   backdrop-filter: var(--hub-backdrop-frost);
   -webkit-backdrop-filter: var(--hub-backdrop-frost);
