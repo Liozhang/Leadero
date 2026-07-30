@@ -372,6 +372,7 @@ export type FluentMessageId =
   | 'clipboard-error'
   | 'clipboard-permission-denied'
   | 'clipboard-read'
+  | 'clipboard-disabled'
   | 'clipboard-read-desc'
   | 'cmd-slash-hint'
   | 'codeblock-collapse'
