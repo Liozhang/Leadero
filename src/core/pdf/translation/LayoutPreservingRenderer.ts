@@ -972,7 +972,11 @@ function wrapTextMixed(
 
     // Case C: kinsoku on the line tail — if the last char of `line` is an
     // opening bracket, it shouldn't end the line; pull it to the next line.
-    if (line.length > 0 && NO_LINE_END.has(line[line.length - 1])) {
+    // Guard `line.length > 1`: when the line is a single opener, removing it
+    // leaves an empty prefix and the next iteration would re-trigger Case C
+    // forever (the opener alone can't advance `i`). Letting a single opener
+    // fall through to Case E forces progress and avoids the infinite loop.
+    if (line.length > 1 && NO_LINE_END.has(line[line.length - 1])) {
       const opener = line[line.length - 1];
       lines.push(line.slice(0, -1));
       line = opener;

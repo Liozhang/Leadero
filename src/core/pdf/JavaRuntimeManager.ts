@@ -512,8 +512,7 @@ export async function downloadJRE(
 
 /**
  * Resolve a usable java, preferring the managed JRE. Returns a status object
- * suitable for UI display. Reuses OpenDataLoaderPdfClient.checkHealth for the
- * version probe to avoid duplicating the `java -version` parsing.
+ * suitable for UI display.
  */
 export async function getJavaStatus(): Promise<JavaStatus> {
   const managed = await getManagedJavaExe();
@@ -529,21 +528,24 @@ export async function getJavaStatus(): Promise<JavaStatus> {
       };
     }
   }
-  // Fall back to system detection via the existing client.
-  try {
-    const { checkHealth } = await import("./OpenDataLoaderPdfClient");
-    const health = await checkHealth();
-    if (health.healthy) {
+  // System PATH fallback (avoids circular import of OpenDataLoaderPdfClient).
+  const systemJava = findSystemJava();
+  if (systemJava) {
+    const probe = await execCommand(systemJava, ["-version"], { timeout: 10000 });
+    if (probe.exitCode === 0) {
+      const vMatch =
+        probe.stderr.match(/version "([^"]+)"/) ||
+        probe.stderr.match(/Java\(TM\) SE Runtime Environment.*"([^"]+)"/);
       return {
         ready: true,
-        version: health.version,
+        version: vMatch ? vMatch[1] : undefined,
+        path: systemJava,
         managed: false,
       };
     }
-    return { ready: false, error: health.error };
-  } catch (e: any) {
-    return { ready: false, error: e?.message || String(e) };
   }
+
+  return { ready: false, error: "Java runtime not found. Please install Java 11+ and add it to PATH." };
 }
 
 const JavaRuntimeManager = {
